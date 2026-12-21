@@ -35,3 +35,32 @@ target_link_libraries(trace_runner PRIVATE pet_core nlohmann_json::nlohmann_json
 
 file(GLOB TRACE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/traces/*.json)
 add_test(NAME golden_traces COMMAND trace_runner ${TRACE_FILES})
+
+# ---- Simulator (Plan 2) ----
+# Tests for the sim's pure helpers (no LVGL needed).
+file(GLOB SIM_TEST_SRC CONFIGURE_DEPENDS sim/tests/test_frame_stats.cpp sim/tests/main.cpp)
+add_executable(pet_sim_tests ${SIM_TEST_SRC})
+target_link_libraries(pet_sim_tests PRIVATE doctest::doctest)
+target_include_directories(pet_sim_tests PRIVATE sim ${doctest_SOURCE_DIR})
+add_test(NAME sim_tests COMMAND pet_sim_tests)
+
+# LVGL, pinned to a release tag; our lv_conf.h lives in sim/. Demos, examples and ThorVG are not needed.
+set(LV_BUILD_CONF_PATH ${CMAKE_SOURCE_DIR}/sim/lv_conf.h CACHE PATH "" FORCE)
+set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
+set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(CONFIG_LV_USE_THORVG_INTERNAL OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(lvgl
+  GIT_REPOSITORY https://github.com/lvgl/lvgl.git
+  GIT_TAG v9.3.0
+  GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(lvgl)
+find_package(SDL2 REQUIRED)
+target_link_libraries(lvgl PUBLIC SDL2::SDL2)
+
+add_executable(pet_sim sim/main.cpp sim/platform_sdl.cpp)
+target_link_libraries(pet_sim PRIVATE lvgl::lvgl)
+target_include_directories(pet_sim PRIVATE sim)
+
+# Runs with no display at all (DISPLAY unset), as CI would.
+add_test(NAME sim_probe_headless COMMAND ${CMAKE_COMMAND} -E env --unset=DISPLAY $<TARGET_FILE:pet_sim> --probe --headless --frames 60)
+set_tests_properties(sim_probe_headless PROPERTIES PASS_REGULAR_EXPRESSION "frames=60 ")
