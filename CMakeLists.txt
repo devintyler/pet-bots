@@ -72,10 +72,26 @@ FetchContent_MakeAvailable(lvgl)
 find_package(SDL2 REQUIRED)
 target_link_libraries(lvgl PUBLIC SDL2::SDL2)
 
-add_executable(pet_sim sim/main.cpp sim/platform_sdl.cpp)
-target_link_libraries(pet_sim PRIVATE lvgl::lvgl)
-target_include_directories(pet_sim PRIVATE sim)
 
 # Runs with no display at all (DISPLAY unset), as CI would.
 add_test(NAME sim_probe_headless COMMAND ${CMAKE_COMMAND} -E env --unset=DISPLAY $<TARGET_FILE:pet_sim> --probe --headless --frames 60)
 set_tests_properties(sim_probe_headless PROPERTIES PASS_REGULAR_EXPRESSION "frames=60 ")
+
+# The LVGL scene (shared with the firmware later), the sim's snapshot helper, and the headless scene tests.
+add_library(pet_ui STATIC shell/ui/scene.cpp)
+target_include_directories(pet_ui PUBLIC shell shell/ui)
+target_link_libraries(pet_ui PUBLIC pet_shell lvgl::lvgl)
+
+add_library(pet_sim_support STATIC sim/platform_sdl.cpp sim/snapshot.cpp)
+target_include_directories(pet_sim_support PUBLIC sim)
+target_link_libraries(pet_sim_support PUBLIC lvgl::lvgl pet_core)
+
+add_executable(pet_scene_tests sim/tests/test_scene_headless.cpp sim/tests/scene_main.cpp)
+target_link_libraries(pet_scene_tests PRIVATE pet_ui pet_sim_support doctest::doctest)
+target_include_directories(pet_scene_tests PRIVATE ${doctest_SOURCE_DIR})
+target_compile_definitions(pet_scene_tests PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art")
+add_test(NAME scene_tests COMMAND ${CMAKE_COMMAND} -E env --unset=DISPLAY $<TARGET_FILE:pet_scene_tests>)
+
+add_executable(pet_sim sim/main.cpp)
+target_link_libraries(pet_sim PRIVATE pet_ui pet_sim_support)
+target_compile_definitions(pet_sim PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art")

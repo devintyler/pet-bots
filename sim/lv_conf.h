@@ -6,7 +6,8 @@
 #define LV_COLOR_DEPTH 16
 
 #define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
-#define LV_MEM_SIZE (256 * 1024)
+/* 4 MB: a full-screen ARGB snapshot (480x480x4 = 0.9 MB) must fit. The sim has RAM to spare. */
+#define LV_MEM_SIZE (4 * 1024 * 1024)
 #define LV_USE_STDLIB_STRING LV_STDLIB_BUILTIN
 #define LV_USE_STDLIB_SPRINTF LV_STDLIB_BUILTIN
 
