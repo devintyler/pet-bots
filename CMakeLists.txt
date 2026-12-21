@@ -66,7 +66,7 @@ if(EMSCRIPTEN)
   # ---- Browser build ----
   # The sprite sheet and demo timeline are baked into index.data (preloaded into the page's virtual file system
   # at the same paths main.cpp looks for), so the page loads nothing from anywhere else.
-  add_executable(pet_web sim/main.cpp sim/demo_timeline.cpp)
+  add_executable(pet_web sim/main.cpp sim/demo_timeline.cpp sim/state_lock.cpp)
   target_link_libraries(pet_web PRIVATE pet_ui pet_sim_support nlohmann_json::nlohmann_json)
   target_compile_definitions(pet_web PRIVATE PET_ART_DIR="/art" PET_SIM_DIR="/sim")
   set_target_properties(pet_web PROPERTIES
@@ -104,7 +104,7 @@ target_compile_definitions(pet_shell_tests PRIVATE PET_ART_DIR="${CMAKE_SOURCE_D
 add_test(NAME shell_tests COMMAND pet_shell_tests)
 
 # Tests for the sim's pure helpers (no LVGL needed).
-add_executable(pet_sim_tests sim/tests/test_frame_stats.cpp sim/tests/test_demo_timeline.cpp sim/tests/main.cpp sim/demo_timeline.cpp)
+add_executable(pet_sim_tests sim/tests/test_frame_stats.cpp sim/tests/test_demo_timeline.cpp sim/tests/test_state_lock.cpp sim/tests/main.cpp sim/demo_timeline.cpp sim/state_lock.cpp)
 target_link_libraries(pet_sim_tests PRIVATE pet_core nlohmann_json::nlohmann_json doctest::doctest)
 target_include_directories(pet_sim_tests PRIVATE sim ${doctest_SOURCE_DIR})
 target_compile_definitions(pet_sim_tests PRIVATE PET_SIM_DIR="${CMAKE_SOURCE_DIR}/sim")
@@ -116,10 +116,15 @@ target_include_directories(pet_scene_tests PRIVATE ${doctest_SOURCE_DIR})
 target_compile_definitions(pet_scene_tests PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art")
 add_test(NAME scene_tests COMMAND ${CMAKE_COMMAND} -E env --unset=DISPLAY $<TARGET_FILE:pet_scene_tests>)
 
-add_executable(pet_sim sim/main.cpp sim/demo_timeline.cpp)
+add_executable(pet_sim sim/main.cpp sim/demo_timeline.cpp sim/state_lock.cpp)
 target_link_libraries(pet_sim PRIVATE pet_ui pet_sim_support nlohmann_json::nlohmann_json)
 target_compile_definitions(pet_sim PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art" PET_SIM_DIR="${CMAKE_SOURCE_DIR}/sim")
 
-# Runs with no display at all (DISPLAY unset), as CI would.
-add_test(NAME sim_probe_headless COMMAND ${CMAKE_COMMAND} -E env --unset=DISPLAY $<TARGET_FILE:pet_sim> --probe --headless --frames 60)
+# No display at all: DISPLAY and WAYLAND_DISPLAY unset and SDL forced to x11 (otherwise SDL may find another way to
+# open a window and the test would prove nothing). The same command fails without --headless and works with it,
+# so the flag is what makes the no-display run possible.
+set(NO_DISPLAY_ENV ${CMAKE_COMMAND} -E env --unset=DISPLAY --unset=WAYLAND_DISPLAY SDL_VIDEODRIVER=x11)
+add_test(NAME sim_probe_headless COMMAND ${NO_DISPLAY_ENV} $<TARGET_FILE:pet_sim> --probe --headless --frames 60)
 set_tests_properties(sim_probe_headless PROPERTIES PASS_REGULAR_EXPRESSION "frames=60 ")
+add_test(NAME sim_probe_without_headless_flag_fails_cleanly COMMAND ${NO_DISPLAY_ENV} $<TARGET_FILE:pet_sim> --probe --frames 60)
+set_tests_properties(sim_probe_without_headless_flag_fails_cleanly PROPERTIES WILL_FAIL TRUE)  # exit code only

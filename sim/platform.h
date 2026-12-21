@@ -6,6 +6,7 @@
 namespace sim {
 
 // Creates the LVGL display (w x h pixels). `headless` selects SDL's dummy video driver so it runs with DISPLAY unset.
+// Returns nullptr (after printing why) if no window can be opened.
 lv_display_t* platform_init(int w, int h, bool headless);
 
 // The focus group the keyboard feeds (not LVGL's default group, so buttons do not start grabbing Tab/arrows).

@@ -14,6 +14,7 @@
 #include "input.h"
 #include "platform.h"
 #include "snapshot.h"
+#include "state_lock.h"
 #include "ui/scene.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -52,7 +53,9 @@ pet::Sheet g_sheet;
 pet::SimApp* g_app = nullptr;
 pet::Scene* g_scene = nullptr;
 Controls g_controls;
-bool g_autosave = false;
+bool g_autosave = false;    // save at exit
+bool g_state_ok = true;     // false: this run must not write the state file (the reason was printed)
+StateLock g_lock;
 uint32_t g_last_ms = 0;
 uint32_t g_title_ms = 0;
 
@@ -84,8 +87,21 @@ std::string default_state_path() {
     return base + "/pet-bots/state.bin";
 }
 
+// True if this run may write the state file. A run that holds the lock may; otherwise it says why it may not.
+// (A normal run takes the lock at startup; a --fresh run only if the owner presses S.)
+bool may_write_state() {
+    if (!g_state_ok) return false;
+    std::string why;
+    if (!g_lock.acquire(g_opt.state, why)) {
+        fprintf(stderr, "%s: not saving\n", why.c_str());
+        g_state_ok = false;
+    }
+    return g_state_ok;
+}
+
 // Saves to the state path, making its folder first.
 bool save_state() {
+    if (!may_write_state()) return false;
     std::error_code ec;
     fs::create_directories(fs::path(g_opt.state).parent_path(), ec);
     if (!g_app->save(g_opt.state.c_str())) {
@@ -96,22 +112,53 @@ bool save_state() {
     return true;
 }
 
+// Where a damaged state file goes: state.bin.damaged, then .damaged.1, .damaged.2 ... never over an existing file.
+std::string aside_name(const std::string& path) {
+    std::string name = path + ".damaged";
+    for (int n = 1; fs::exists(name); n++) name = path + ".damaged." + std::to_string(n);
+    return name;
+}
+
 // Loads the saved state if there is a valid one; otherwise starts a new creature with the demo timeline.
+// A file we cannot make sense of is never overwritten: a damaged one is moved aside, and one that is merely
+// unreadable or from another version is left exactly where it is, with saving switched off for this run.
 void start_creature() {
     g_app = new pet::SimApp(static_cast<uint32_t>(time(nullptr)));  // the sim clock starts at real now
-    g_autosave = !g_opt.fresh;
-    if (!g_opt.fresh && fs::exists(g_opt.state)) {
-        if (g_app->load(g_opt.state.c_str())) {
-            fprintf(stderr, "loaded state from %s\n", g_opt.state.c_str());
-            return;
+    if (!g_opt.fresh) {
+        if (may_write_state()) {  // take the lock before reading, so a second instance cannot save under us
+            switch (g_app->try_load(g_opt.state.c_str())) {
+                case pet::LoadResult::Ok:
+                    fprintf(stderr, "loaded state from %s\n", g_opt.state.c_str());
+                    g_autosave = true;
+                    return;
+                case pet::LoadResult::Missing:
+                    break;
+                case pet::LoadResult::Damaged: {
+                    std::string aside = aside_name(g_opt.state);
+                    std::error_code ec;
+                    fs::rename(g_opt.state, aside, ec);
+                    if (ec) {
+                        fprintf(stderr, "state file %s is damaged and could not be moved aside (%s): not saving\n",
+                                g_opt.state.c_str(), ec.message().c_str());
+                        g_state_ok = false;
+                    } else {
+                        fprintf(stderr, "state file %s is damaged: moved to %s, starting fresh\n", g_opt.state.c_str(),
+                                aside.c_str());
+                    }
+                    break;
+                }
+                case pet::LoadResult::OtherVersion:
+                    fprintf(stderr, "state file %s is from another version of the save format: left as it is, not saving\n",
+                            g_opt.state.c_str());
+                    g_state_ok = false;
+                    break;
+                case pet::LoadResult::Unreadable:
+                    fprintf(stderr, "state file %s cannot be read: left as it is, not saving\n", g_opt.state.c_str());
+                    g_state_ok = false;
+                    break;
+            }
+            g_autosave = g_state_ok;
         }
-        // Never overwrite a file we could not read: move it aside so the owner (or I) can look at it.
-        std::string aside = g_opt.state + ".damaged";
-        std::error_code ec;
-        fs::rename(g_opt.state, aside, ec);
-        fprintf(stderr, "state file %s is damaged: %s, starting fresh\n", g_opt.state.c_str(),
-                ec ? "could NOT move it aside (autosave off)" : ("moved to " + aside).c_str());
-        if (ec) g_autosave = false;
     }
     std::vector<pet::Entry> demo;
     if (load_demo_timeline(std::string(PET_SIM_DIR) + "/demo_timeline.json", g_app->now(), demo))
@@ -140,8 +187,9 @@ void update_title() {
     char when[32];
     strftime(when, sizeof when, "%Y-%m-%d %H:%M", gmtime(&t));
     char title[96];
-    snprintf(title, sizeof title, "pet_sim | %ux | %s | %s UTC", pet::SPEEDS[g_app->speed()],
-             g_controls.shape == pet::Shape::Round ? "round" : "square", when);
+    snprintf(title, sizeof title, "pet_sim | %ux | %s | %s UTC%s", pet::SPEEDS[g_app->speed()],
+             g_controls.shape == pet::Shape::Round ? "round" : "square", when,
+             g_app->clock_clamped() ? " | CLOCK AT ITS LIMIT (year 2105): stopped" : "");
     sim::platform_set_title(title);
 }
 
@@ -221,7 +269,7 @@ int finish() {
         fprintf(stderr, "could not write snapshot %s\n", g_opt.snapshot.c_str());
         rc = 1;
     }
-    if (!g_opt.probe && g_autosave && !save_state()) rc = 1;
+    if (!g_opt.probe && g_autosave && g_state_ok && !save_state()) rc = 1;
     print_stats();
     return rc;
 }
@@ -243,7 +291,7 @@ int main(int argc, char** argv) {
     g_opt.fresh = true;  // v1: no saved state in the browser (docs/simulator.md): every page load is a new creature
 #endif
     if (g_opt.state.empty()) g_opt.state = default_state_path();
-    sim::platform_init(WINDOW, WINDOW, g_opt.headless);
+    if (!sim::platform_init(WINDOW, WINDOW, g_opt.headless)) return 1;
     if (g_opt.probe) probe_setup();
     else if (!sim_setup()) return 1;
     g_last_ms = sim::platform_now_ms();

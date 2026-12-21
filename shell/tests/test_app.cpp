@@ -1,3 +1,5 @@
+#include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <algorithm>
 #include <cstdio>
@@ -91,18 +93,55 @@ TEST_CASE("86400x_with_30_due_entries_is_bounded") {
     CHECK(app.timeline().count == 0);
 }
 
-TEST_CASE("a_day_in_one_frame_drops_late_entries_and_queues_nothing") {
+TEST_CASE("a_day_in_one_frame_loses_nothing") {
+    // A whole simulated day in one advance() call is walked in steps of at most the core's late window, so no
+    // entry is ever "hours late": every one plays (the earlier version dropped them unseen).
     SimApp app(START);
     auto v = thoughts(30);
     app.load_timeline(v.data(), v.size());
     app.set_speed(3);
-    app.advance(1000);  // a whole day passes in one call: the entries are hours late
-    CHECK(app.pending_thoughts() == 0);
+    app.advance(1000);
     Log log = app.log();
     CHECK(log.count == 30);
-    for (int i = 0; i < log.count; i++) CHECK(log.records[i].outcome == Outcome::Dropped);
+    for (int i = 0; i < log.count; i++) CHECK(log.records[i].outcome == Outcome::Done);
+    CHECK(app.now() == START + 86400);
 }
 
+// Frames of a given length at 86400x: 1 ms of real time is 86 simulated seconds, so a 33 ms frame is 47 minutes,
+// longer than the core's 30 minute late window.
+static void run_frames_at_max_speed(uint32_t frame_ms, int entries) {
+    SimApp app(START);
+    std::vector<Entry> v;
+    for (int i = 1; i <= entries; i++) v.push_back(thought(i, START + 60 + i * 97, "x"));  // spread over ~1.7 h
+    app.load_timeline(v.data(), v.size());
+    REQUIRE(app.timeline().count == entries);
+    app.set_speed(3);
+    for (int f = 0; f < 200; f++) app.advance(frame_ms);  // far past every entry
+    Log log = app.log();
+    INFO("frame " << frame_ms << " ms");
+    CHECK(log.count == entries);
+    int done = 0;
+    for (int i = 0; i < log.count; i++) done += log.records[i].outcome == Outcome::Done;
+    CHECK(done == entries);  // none dropped
+}
+
+TEST_CASE("no_entry_is_dropped_at_86400x_whatever_the_frame_length") {
+    run_frames_at_max_speed(25, 64);
+    run_frames_at_max_speed(33, 64);
+    run_frames_at_max_speed(50, 64);
+    run_frames_at_max_speed(1000, 64);
+}
+
+TEST_CASE("work_per_call_is_capped_and_the_remainder_is_carried") {
+    SimApp app(START);
+    app.set_speed(3);
+    app.advance(10'000);  // 10 real seconds = 10 simulated days in one call: more than one call may do
+    Seconds after_first = app.now();
+    CHECK(after_first > START);
+    CHECK(after_first < START + 10 * 86400);  // capped: not all of it in one call
+    for (int i = 0; i < 20; i++) app.advance(0);  // the carried remainder is worked off by later calls
+    CHECK(app.now() == START + 10 * 86400);       // and the clock ends up exact
+}
 TEST_CASE("thought_queue_is_fifo_and_capped") {
     SimApp app(START);
     auto v = thoughts(20);
@@ -174,7 +213,7 @@ TEST_CASE("damaged_state_file_is_rejected_and_not_overwritten") {
     good.advance(1000);
     REQUIRE(good.save(tmp.path("state.bin").c_str()));
     auto bytes = slurp(tmp.path("state.bin"));
-    REQUIRE(bytes.size() == SAVE_BYTES);
+    REQUIRE(bytes.size() == SAVE_BYTES + SimApp::TRAILER_BYTES_EMPTY);
     bytes[100] ^= 0x55;
     { std::ofstream f(tmp.path("state.bin"), std::ios::binary); f.write(bytes.data(), bytes.size()); }
 
@@ -207,7 +246,7 @@ TEST_CASE("save_is_atomic") {
     a.advance(1000);
     REQUIRE(a.save(p.c_str()));
     auto second = slurp(p);
-    CHECK(second.size() == SAVE_BYTES);  // replaced whole, never a mix or a short file
+    CHECK(second.size() == SAVE_BYTES + SimApp::TRAILER_BYTES_EMPTY);  // replaced whole, never a mix or a short file
     CHECK(second != first);
     CHECK_FALSE(fs::exists(p + ".tmp"));  // the temp file was renamed away
     SimApp b(START);
@@ -266,4 +305,161 @@ TEST_CASE("load_after_a_fast_forward_continues_the_clock_from_the_saved_time") {
     SimApp c(START + 100 * 86400);
     REQUIRE(c.load(tmp.path("state.bin").c_str()));
     CHECK(c.now() == START + 100 * 86400);
+}
+
+TEST_CASE("waiting_thoughts_survive_a_save_and_load") {
+    TmpDir tmp;
+    SimApp a(START);
+    std::vector<Entry> v;
+    for (int i = 1; i <= 12; i++) v.push_back(thought(i, START + i, ("waiting " + std::to_string(i)).c_str(), i % 5));
+    a.load_timeline(v.data(), v.size());
+    a.set_speed(1);
+    a.advance(1000);  // all 12 played and queued, none shown yet
+    REQUIRE(a.pending_thoughts() == 12);
+    REQUIRE(a.timeline().count == 0);  // they have left the timeline: only the queue still holds them
+    REQUIRE(a.save(tmp.path("state.bin").c_str()));
+
+    SimApp b(START);
+    REQUIRE(b.load(tmp.path("state.bin").c_str()));
+    CHECK(b.pending_thoughts() == 12);
+    char buf[ENTRY_TEXT_BYTES];
+    int anim;
+    for (int i = 1; i <= 12; i++) {
+        REQUIRE(b.pop_thought(buf, sizeof buf, &anim));
+        CHECK(std::string(buf) == "waiting " + std::to_string(i));
+        CHECK(anim == i % 5);
+    }
+    CHECK_FALSE(b.pop_thought(buf, sizeof buf, &anim));
+}
+
+TEST_CASE("a_damaged_queue_trailer_costs_only_the_queue") {
+    TmpDir tmp;
+    SimApp a(START);
+    Entry e = thought(1, START + 1, "hello");
+    a.load_timeline(&e, 1);
+    a.set_speed(1);
+    a.advance(1000);
+    REQUIRE(a.pending_thoughts() == 1);
+    REQUIRE(a.save(tmp.path("state.bin").c_str()));
+    auto bytes = slurp(tmp.path("state.bin"));
+    bytes[SAVE_BYTES + 6] ^= 0x01;  // inside the trailer
+    { std::ofstream f(tmp.path("state.bin"), std::ios::binary); f.write(bytes.data(), bytes.size()); }
+    SimApp b(START);
+    CHECK(b.try_load(tmp.path("state.bin").c_str()) == LoadResult::Ok);  // the core state is intact
+    CHECK(b.pending_thoughts() == 0);
+}
+
+TEST_CASE("a_file_without_a_trailer_still_loads") {
+    TmpDir tmp;
+    SimApp a(START);
+    REQUIRE(a.save(tmp.path("state.bin").c_str()));
+    fs::resize_file(tmp.path("state.bin"), SAVE_BYTES);  // as written before the trailer existed
+    SimApp b(START);
+    CHECK(b.try_load(tmp.path("state.bin").c_str()) == LoadResult::Ok);
+}
+
+TEST_CASE("try_load_tells_the_failures_apart") {
+    TmpDir tmp;
+    SimApp a(START);
+    REQUIRE(a.save(tmp.path("good.bin").c_str()));
+    SimApp b(START);
+    CHECK(b.try_load(tmp.path("missing.bin").c_str()) == LoadResult::Missing);
+
+    auto bytes = slurp(tmp.path("good.bin"));
+    auto write = [&](const char* name, const std::vector<char>& d) {
+        std::ofstream f(tmp.path(name), std::ios::binary);
+        f.write(d.data(), d.size());
+    };
+    auto damaged = bytes;
+    damaged[200] ^= 1;
+    write("damaged.bin", damaged);
+    CHECK(b.try_load(tmp.path("damaged.bin").c_str()) == LoadResult::Damaged);
+    write("short.bin", std::vector<char>(bytes.begin(), bytes.begin() + 100));
+    CHECK(b.try_load(tmp.path("short.bin").c_str()) == LoadResult::Damaged);
+    write("empty.bin", {});
+    CHECK(b.try_load(tmp.path("empty.bin").c_str()) == LoadResult::Damaged);
+
+    // An intact file from another contract version: not damaged, so the caller must not touch it.
+    auto other = bytes;
+    other[4] = static_cast<char>(CONTRACT_VERSION + 1);
+    uint32_t crc = crc32(reinterpret_cast<const uint8_t*>(other.data()), SAVE_BYTES - 4);
+    for (int i = 0; i < 4; i++) other[SAVE_BYTES - 4 + i] = static_cast<char>(crc >> (8 * i));
+    write("other.bin", other);
+    CHECK(b.try_load(tmp.path("other.bin").c_str()) == LoadResult::OtherVersion);
+    // The same version byte without a matching checksum is just a damaged file.
+    auto garbled = other;
+    garbled[SAVE_BYTES - 1] ^= 0x55;
+    write("garbled.bin", garbled);
+    CHECK(b.try_load(tmp.path("garbled.bin").c_str()) == LoadResult::Damaged);
+    write("magic_only.bin", std::vector<char>{'P', 'E', 'T', 'S', '-', 'x'});
+    CHECK(b.try_load(tmp.path("magic_only.bin").c_str()) == LoadResult::Damaged);
+
+    if (getuid() != 0) {  // root ignores file modes
+        write("locked.bin", bytes);
+        chmod(tmp.path("locked.bin").c_str(), 0);
+        CHECK(b.try_load(tmp.path("locked.bin").c_str()) == LoadResult::Unreadable);
+        chmod(tmp.path("locked.bin").c_str(), 0600);
+    }
+    CHECK(b.try_load(tmp.path("good.bin").c_str()) == LoadResult::Ok);
+}
+
+TEST_CASE("two_processes_saving_to_the_same_file_never_fail") {
+    // The temp file name is per process, so two sim instances cannot trample each other's half-written file.
+    TmpDir tmp;
+    std::string p = tmp.path("state.bin");
+    SimApp seed(START);
+    REQUIRE(seed.save(p.c_str()));
+    pid_t kids[2];
+    for (int k = 0; k < 2; k++) {
+        kids[k] = fork();
+        REQUIRE(kids[k] >= 0);
+        if (kids[k] == 0) {
+            SimApp me(START + k);
+            int failed = 0;
+            for (int i = 0; i < 300; i++) failed += !me.save(p.c_str());
+            _exit(failed ? 1 : 0);
+        }
+    }
+    for (pid_t kid : kids) {
+        int status = 0;
+        waitpid(kid, &status, 0);
+        CHECK(WIFEXITED(status));
+        CHECK(WEXITSTATUS(status) == 0);  // every save of every process succeeded
+    }
+    SimApp check(START);
+    CHECK(check.load(p.c_str()));  // and whichever won, the file is whole
+}
+
+TEST_CASE("the_clock_stops_at_the_end_of_32_bit_time_instead_of_wrapping") {
+    constexpr uint32_t NEAR_END = 0xFFFFFFFFu - 100'000;
+    SimApp app(NEAR_END);
+    app.set_speed(3);
+    Seconds last = app.now();
+    for (int i = 0; i < 5; i++) {
+        app.advance(1000);
+        CHECK(app.now() >= last);  // never goes backwards
+        last = app.now();
+    }
+    CHECK(app.now() == SimApp::CLOCK_MAX);
+    CHECK(app.clock_clamped());
+    CHECK(app.creature().last_tick == SimApp::CLOCK_MAX);
+    int hunger = app.creature().level[HUNGER];
+    app.advance(1000);  // stopped: nothing moves any more
+    CHECK(app.creature().level[HUNGER] == hunger);
+
+    // A state saved at the limit loads as "now is the limit", not as a 57-year gap or a clock reset.
+    TmpDir tmp;
+    REQUIRE(app.save(tmp.path("state.bin").c_str()));
+    SimApp later(START);
+    REQUIRE(later.load(tmp.path("state.bin").c_str()));
+    CHECK(later.now() == SimApp::CLOCK_MAX);
+    CHECK(later.creature().level[HUNGER] == hunger);
+}
+
+TEST_CASE("a_normal_clock_is_not_clamped") {
+    SimApp app(START);
+    CHECK_FALSE(app.clock_clamped());
+    app.set_speed(3);
+    app.advance(1000);
+    CHECK_FALSE(app.clock_clamped());
 }

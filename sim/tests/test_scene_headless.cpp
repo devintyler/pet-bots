@@ -123,6 +123,7 @@ TEST_CASE("hungry_differs_from_idle") {
     Fixture hungry;
     hungry.app.set_speed(3);
     hungry.app.advance(1700);  // ~41 simulated hours: hunger < 250, energy still above
+    for (int i = 0; i < 3; i++) hungry.app.advance(0);  // one call does at most 64 steps; later calls finish the rest
     REQUIRE(hungry.app.creature().level[static_cast<int>(Need::Hunger)] < 250);
     hungry.scene->update(0);
     CHECK(hungry.scene->current_anim() == AnimId::Hungry);
