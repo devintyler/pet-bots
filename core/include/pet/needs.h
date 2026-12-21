@@ -4,6 +4,10 @@
 
 namespace pet {
 
+// Creature::frac is kept in units of 1/DECAY_SCALE of a level: 3600 s per hour times 100 for percentages,
+// so an hourly rate times a percentage can be added to it directly.
+constexpr uint64_t DECAY_SCALE = 3600ull * 100ull;
+
 Creature make_creature(Seconds now);
 
 // Applies decay from c.last_tick up to now. Safe for any gap and for a clock that went backwards.

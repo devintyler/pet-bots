@@ -5,9 +5,6 @@ namespace pet {
 
 namespace {
 
-// frac is kept in units of 1/(3600*100) level, so an hourly rate times a percentage can be added directly.
-constexpr uint64_t DECAY_SCALE = 3600ull * 100ull;
-
 uint16_t add_clamped(uint16_t level, uint16_t gain) {
     uint32_t sum = uint32_t(level) + gain;
     return sum > LEVEL_MAX ? LEVEL_MAX : uint16_t(sum);
