@@ -96,3 +96,51 @@ def test_runner_enum_tables_match_enums_json():
     expected = load("enums.json")
     expected.pop("version")
     assert printed == expected
+
+
+# ---- the runner and schema must not pass vacuously -------------------------------------------------------
+
+def run_runner(trace, tmp_path):
+    path = tmp_path / "mutated.json"
+    path.write_text(json.dumps(trace))
+    return subprocess.run([str(RUNNER), str(path)], capture_output=True, text=True)
+
+
+def good_trace():
+    return json.loads((ROOT / "traces" / "02-feed-and-pet.json").read_text())
+
+
+def test_unmutated_trace_passes_the_runner(tmp_path):
+    assert run_runner(good_trace(), tmp_path).returncode == 0
+
+
+def test_schema_rejects_empty_expect_and_empty_steps():
+    for key in ("expect", "steps"):
+        t = good_trace()
+        t[key] = []
+        with pytest.raises(jsonschema.ValidationError):
+            trace_validator().validate(t)
+
+
+def test_runner_fails_on_wrong_expected_value(tmp_path):
+    t = good_trace()
+    t["expect"][0]["levels"][0] += 1
+    assert run_runner(t, tmp_path).returncode != 0
+
+
+def test_runner_fails_on_empty_expect(tmp_path):
+    t = good_trace()
+    t["expect"] = []
+    assert run_runner(t, tmp_path).returncode != 0
+
+
+def test_runner_fails_when_after_matches_no_step(tmp_path):
+    t = good_trace()
+    t["expect"][0]["after"] = len(t["steps"]) + 3  # a typo that used to be silently skipped
+    assert run_runner(t, tmp_path).returncode != 0
+
+
+def test_runner_fails_when_trailing_steps_reach_no_expect(tmp_path):
+    t = good_trace()
+    t["expect"] = [e for e in t["expect"] if e["after"] != len(t["steps"]) - 1]
+    assert run_runner(t, tmp_path).returncode != 0

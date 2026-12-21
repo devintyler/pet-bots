@@ -19,7 +19,7 @@
       }
     },
     "steps": {
-      "type": "array",
+      "type": "array", "minItems": 1,
       "items": {
         "type": "object", "additionalProperties": false,
         "required": ["t", "do"],
@@ -31,7 +31,7 @@
       }
     },
     "expect": {
-      "type": "array",
+      "type": "array", "minItems": 1,
       "items": {
         "type": "object", "additionalProperties": false,
         "required": ["after", "stage", "levels", "log", "played"],

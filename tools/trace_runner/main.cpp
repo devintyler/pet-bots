@@ -72,6 +72,30 @@ int run_trace(const json& t, const std::string& file) {
 
     int bad = 0;
     const json& steps = t.at("steps");
+    const json& expects = t.at("expect");
+
+    // A trace that checks nothing must not pass: every expect must point at a real step, and the last step
+    // must be checked, so no step can run without ever reaching an expectation.
+    if (expects.empty() || steps.empty()) {
+        std::printf("FAIL %s: needs at least one step and one expect\n", file.c_str());
+        return 1;
+    }
+    size_t last_checked = 0;
+    for (const json& ex : expects) {
+        size_t after = ex.at("after");
+        if (after >= steps.size()) {
+            std::printf("FAIL %s: expect after=%zu but there are only %zu steps\n", file.c_str(), after, steps.size());
+            bad++;
+        } else if (after > last_checked) {
+            last_checked = after;
+        }
+    }
+    if (last_checked != steps.size() - 1) {
+        std::printf("FAIL %s: steps after step %zu are never checked by an expect\n", file.c_str(), last_checked);
+        bad++;
+    }
+    if (bad) return bad;
+
     for (size_t i = 0; i < steps.size(); i++) {
         const json& s = steps[i];
         Seconds now = s.at("t");
@@ -98,7 +122,7 @@ int run_trace(const json& t, const std::string& file) {
         size_t n = drain_log(log, out, LOG_CAPACITY);
         all_log.insert(all_log.end(), out, out + n);
 
-        for (const json& ex : t.at("expect")) {
+        for (const json& ex : expects) {
             if (ex.at("after") != i) continue;
             json actual = {{"stage", STAGE_NAMES[int(c.stage)]},
                            {"levels", std::vector<int>(c.level, c.level + NEED_COUNT)},
