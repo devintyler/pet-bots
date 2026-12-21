@@ -4,6 +4,7 @@
 #include <vector>
 #include "doctest/doctest.h"
 #include "pet/persist.h"  // pet::crc32, used to rebuild a valid checksum after the test edits a byte
+#include "anim.h"
 #include "sheet.h"
 
 using pet::Sheet;
@@ -144,4 +145,12 @@ TEST_CASE("out_is_untouched_unless_ok") {
     parse_sheet(v.data(), v.size(), s);
     CHECK(s.w == 0xAB);
     CHECK(s.frame_count == 0xABAB);
+}
+
+TEST_CASE("placeholder_has_an_animation_for_every_anim_id") {
+    // Guards the contract between tools/sheet_pack.py NAMES and pet::AnimId.
+    auto v = load_placeholder();
+    Sheet s;
+    REQUIRE(parse_sheet(v.data(), v.size(), s) == SheetStatus::Ok);
+    for (uint8_t id = 0; id < static_cast<uint8_t>(pet::AnimId::Count); id++) CHECK(pet::find_anim(s, id) != nullptr);
 }
