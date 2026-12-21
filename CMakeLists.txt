@@ -81,6 +81,13 @@ if(EMSCRIPTEN)
 endif()
 
 # ---- Desktop build: tests and pet_sim ----
+# -DPET_SANITIZE=ON builds everything with AddressSanitizer and UBSan (tools/test_asan.sh does that for the tests).
+option(PET_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+if(PET_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
 file(GLOB TEST_SRC CONFIGURE_DEPENDS core/tests/*.cpp)
 add_executable(pet_tests ${TEST_SRC})
 target_link_libraries(pet_tests PRIVATE pet_core doctest::doctest)

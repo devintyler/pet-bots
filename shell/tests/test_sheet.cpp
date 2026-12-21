@@ -23,6 +23,16 @@ static std::vector<uint8_t> load_placeholder() {
     return v;
 }
 
+// A copy of the first n bytes in its own heap allocation of exactly n bytes, so a read past the end is a read past
+// the allocation: AddressSanitizer (tools/test_asan.sh) sees it. A test that parses a prefix of a bigger buffer
+// would let a missing bounds check read the rest of that buffer unnoticed.
+static std::vector<uint8_t> exact_copy(const uint8_t* p, size_t n) {
+    std::vector<uint8_t> v;
+    v.reserve(n);
+    v.assign(p, p + n);
+    return v;
+}
+
 // After editing a byte, recompute the trailing CRC so only the edited field is wrong.
 static void fix_crc(std::vector<uint8_t>& v) {
     uint32_t c = pet::crc32(v.data(), v.size() - 4);
@@ -71,9 +81,10 @@ TEST_CASE("rejects_flipped_byte_as_bad_crc") {
 TEST_CASE("rejects_truncation_at_every_length") {
     auto v = load_placeholder();
     for (size_t len = 0; len < v.size(); len++) {
+        auto cut = exact_copy(v.data(), len);  // its own allocation each time
         Sheet s;
         INFO("length " << len);
-        CHECK(parse_sheet(v.data(), len, s) != SheetStatus::Ok);
+        CHECK(parse_sheet(cut.data(), cut.size(), s) != SheetStatus::Ok);
     }
 }
 
@@ -153,4 +164,112 @@ TEST_CASE("placeholder_has_an_animation_for_every_anim_id") {
     Sheet s;
     REQUIRE(parse_sheet(v.data(), v.size(), s) == SheetStatus::Ok);
     for (uint8_t id = 0; id < static_cast<uint8_t>(pet::AnimId::Count); id++) CHECK(pet::find_anim(s, id) != nullptr);
+}
+
+TEST_CASE("rejects_a_pixel_section_that_does_not_match_the_frame_count") {
+    // The header promises frame_count * w * h pixel bytes. One byte more or less (with a correct CRC, so only the
+    // length is wrong) must be refused: this is the check that keeps the pixel reads inside the buffer.
+    auto v = load_placeholder();
+    auto shorter = std::vector<uint8_t>(v.begin(), v.end() - 5);  // drop the last pixel byte, keep the CRC slot
+    fix_crc(shorter);
+    Sheet s;
+    CHECK(parse_sheet(shorter.data(), shorter.size(), s) == SheetStatus::TooShort);
+    auto longer = v;
+    longer.insert(longer.end() - 4, 1);  // one pixel byte too many
+    fix_crc(longer);
+    CHECK(parse_sheet(longer.data(), longer.size(), s) == SheetStatus::BadSize);
+}
+
+TEST_CASE("rejects_every_out_of_range_frame_index_of_every_animation") {
+    auto v = load_placeholder();
+    Sheet probe;
+    REQUIRE(parse_sheet(v.data(), v.size(), probe) == SheetStatus::Ok);
+    int tried = 0;
+    for (int a = 0; a < probe.anim_count; a++) {
+        for (int k = 0; k < probe.anims[a].length; k++) {
+            auto w = v;
+            size_t at = static_cast<size_t>(probe.anims[a].frames - v.data()) + k;  // where this index lives
+            w[at] = static_cast<uint8_t>(probe.frame_count);                          // first value past the end
+            fix_crc(w);
+            Sheet s;
+            INFO("animation " << a << " frame slot " << k);
+            CHECK(parse_sheet(w.data(), w.size(), s) == SheetStatus::BadIndex);
+            tried++;
+        }
+    }
+    CHECK(tried >= 10);  // the placeholder has 5 animations of 2-4 frames: this really covered them all
+}
+
+TEST_CASE("out_is_untouched_when_the_crc_fails_too") {
+    auto v = load_placeholder();
+    v[v.size() - 10] ^= 0x01;  // a pixel byte: the structure is fine, only the checksum is wrong
+    Sheet s;
+    memset(&s, 0xAB, sizeof s);
+    Sheet before;
+    memcpy(&before, &s, sizeof s);
+    CHECK(parse_sheet(v.data(), v.size(), s) == SheetStatus::BadCrc);
+    CHECK(memcmp(&s, &before, sizeof s) == 0);  // every byte, padding included
+}
+
+TEST_CASE("an_ok_parse_points_only_inside_the_buffer") {
+    auto v = load_placeholder();
+    auto buf = exact_copy(v.data(), v.size());
+    Sheet s;
+    REQUIRE(parse_sheet(buf.data(), buf.size(), s) == SheetStatus::Ok);
+    const uint8_t* lo = buf.data();
+    const uint8_t* hi = buf.data() + buf.size();
+    CHECK((s.pixels >= lo && s.pixels + size_t(s.frame_count) * s.w * s.h <= hi - 4));
+    for (int a = 0; a < s.anim_count; a++) CHECK((s.anims[a].frames >= lo && s.anims[a].frames + s.anims[a].length <= hi));
+}
+
+// A small deterministic fuzz: mutated copies of the placeholder (bytes flipped, set to extremes, deleted, inserted,
+// truncated, grown), each in an exactly sized allocation, half of them with the CRC repaired so the mutation gets
+// past the checksum and into the structure checks. Whatever the result, no crash and no read outside the buffer
+// (run under ASan to see that), and an Ok result must be internally consistent.
+TEST_CASE("fuzz_mutated_sheets_never_crash_and_ok_results_are_consistent") {
+    const auto base = load_placeholder();
+    uint64_t x = 0x9E3779B97F4A7C15ull;  // fixed seed: every run sees the same inputs
+    auto rnd = [&](uint32_t n) {         // xorshift64*
+        x ^= x >> 12; x ^= x << 25; x ^= x >> 27;
+        return static_cast<uint32_t>((x * 0x2545F4914F6CDD1Dull) >> 33) % n;
+    };
+    int seen[6] = {};
+    for (int iter = 0; iter < 6000; iter++) {
+        auto w = base;
+        int muts = 1 + rnd(3);
+        for (int m = 0; m < muts; m++) {
+            switch (rnd(7)) {
+                case 0: if (!w.empty()) w[rnd(w.size())] ^= 1u << rnd(8); break;
+                case 1: if (!w.empty()) w[rnd(w.size())] = static_cast<uint8_t>(rnd(256)); break;
+                case 2: { static const uint8_t ext[] = {0, 1, 2, 16, 17, 63, 64, 65, 255}; if (w.size() > 12) w[4 + rnd(8)] = ext[rnd(9)]; break; }  // header
+                case 3: if (!w.empty()) w.erase(w.begin() + rnd(w.size())); break;
+                case 4: w.insert(w.begin() + rnd(w.size() + 1), static_cast<uint8_t>(rnd(256))); break;
+                case 5: w.resize(rnd(w.size() + 1)); break;
+                case 6: w.resize(w.size() + 1 + rnd(40), static_cast<uint8_t>(rnd(256))); break;
+            }
+        }
+        if (w.size() >= 4 && rnd(2)) fix_crc(w);
+        auto buf = exact_copy(w.data(), w.size());
+        Sheet s;
+        SheetStatus st = parse_sheet(buf.data(), buf.size(), s);
+        seen[static_cast<int>(st)]++;
+        if (st != SheetStatus::Ok) continue;
+        REQUIRE((s.w >= 1 && s.w <= 64 && s.h >= 1 && s.h <= 64));
+        REQUIRE((s.palette_size >= 1 && s.palette_size <= 16));
+        REQUIRE((s.anim_count >= 1 && s.anim_count <= 8));
+        REQUIRE((s.frame_count >= 1 && s.frame_count <= 256));
+        size_t px = size_t(s.frame_count) * s.w * s.h;
+        REQUIRE(s.pixels + px <= buf.data() + buf.size() - 4);
+        for (size_t i = 0; i < px; i++) REQUIRE(s.pixels[i] < s.palette_size);
+        for (int a = 0; a < s.anim_count; a++) {
+            REQUIRE(s.anims[a].length >= 1);
+            for (int k = 0; k < s.anims[a].length; k++) REQUIRE(s.anims[a].frames[k] < s.frame_count);
+        }
+    }
+    // The fuzz must actually reach every outcome, or it proves little.
+    for (SheetStatus st : {SheetStatus::Ok, SheetStatus::TooShort, SheetStatus::BadMagic, SheetStatus::BadCrc,
+                           SheetStatus::BadSize, SheetStatus::BadIndex}) {
+        INFO("status " << int(st));
+        CHECK(seen[static_cast<int>(st)] > 0);
+    }
 }

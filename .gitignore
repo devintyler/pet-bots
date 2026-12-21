@@ -5,3 +5,4 @@ __pycache__/
 .env
 .superpowers/
 build-web/
+build-asan/

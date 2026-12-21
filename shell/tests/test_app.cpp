@@ -463,3 +463,60 @@ TEST_CASE("a_normal_clock_is_not_clamped") {
     app.advance(1000);
     CHECK_FALSE(app.clock_clamped());
 }
+
+// ---- save() when something goes wrong after (or while) the temp file is written ----
+// The old file must be exactly as it was, the failure must be reported, and no temp file may be left behind.
+// The earlier "save_is_atomic" only saw saves succeed, so writing straight to the target, or ignoring write
+// errors, would have passed it.
+
+static std::vector<std::string> leftovers(const std::string& dir) {  // anything that looks like a temp file
+    std::vector<std::string> v;
+    for (auto& e : fs::directory_iterator(dir))
+        if (e.path().filename().string().find(".tmp") != std::string::npos) v.push_back(e.path().filename().string());
+    return v;
+}
+
+TEST_CASE("a_save_that_cannot_create_its_temp_file_reports_failure_and_keeps_the_old_file") {
+    if (getuid() == 0) return;  // root ignores directory modes
+    TmpDir tmp;
+    std::string p = tmp.path("state.bin");
+    SimApp a(START);
+    REQUIRE(a.save(p.c_str()));
+    auto old = slurp(p);
+    a.set_speed(2);
+    a.advance(1000);  // the state to save now differs from the file
+    chmod(tmp.dir.c_str(), 0555);  // no new files in this folder; the existing file itself stays writable
+    bool saved = a.save(p.c_str());
+    chmod(tmp.dir.c_str(), 0755);
+    CHECK_FALSE(saved);  // writing straight into the target would "succeed" here: it must not
+    CHECK(slurp(p) == old);
+    CHECK(leftovers(tmp.dir.string()).empty());
+}
+
+TEST_CASE("a_save_whose_rename_fails_reports_failure_and_cleans_up") {
+    TmpDir tmp;
+    std::string p = tmp.path("state.bin");
+    fs::create_directories(p);  // the target is a directory: the temp file is written fine, the rename cannot succeed
+    { std::ofstream(p + "/inside") << "x"; }
+    SimApp a(START);
+    CHECK_FALSE(a.save(p.c_str()));
+    CHECK(fs::is_directory(p));
+    CHECK(fs::exists(p + "/inside"));
+    CHECK(leftovers(tmp.dir.string()).empty());
+}
+
+TEST_CASE("a_write_error_is_reported_and_the_old_file_survives") {
+    TmpDir tmp;
+    std::string p = tmp.path("state.bin");
+    SimApp a(START);
+    REQUIRE(a.save(p.c_str()));
+    auto old = slurp(p);
+    // Make the temp file a link to /dev/full, where every write fails with "no space left on device".
+    fs::create_symlink("/dev/full", SimApp::temp_path(p));
+    a.set_speed(2);
+    a.advance(1000);
+    CHECK_FALSE(a.save(p.c_str()));  // ignoring write errors would rename the bad temp file over the good one
+    CHECK(slurp(p) == old);
+    CHECK_FALSE(fs::is_symlink(p));
+    CHECK(leftovers(tmp.dir.string()).empty());
+}
