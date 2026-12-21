@@ -115,7 +115,7 @@ class Sim {
     this.parts = this.parts.filter(p => p.age < p.life);
   }
   wagVal() { const m = this.mood, t = this.time; return m === "happy" ? Math.sin(t * 16) * 0.55 : Math.sin(t * 2.5) * 0.12; }
-  tailAngle() { return this.tailLean.x * (0.6 + this.wagVal() * 0.8 + this.tail.lag.x * 1.4); }   // canvas convention (cw positive)
+  tailAngle() { return clamp(this.tailLean.x * (0.5 + this.wagVal() * 0.7) + this.tail.lag.x * -0.9, -1.15, 1.15); }   // canvas convention (cw positive)
   pose() {
     const m = this.mood, t = this.time;
     const breath = m === "asleep" ? Math.sin(t * 1.6) * 0.035 : Math.sin(t * 2.3) * 0.018;
@@ -346,7 +346,7 @@ function makeGrass(n, o) {
   for (let r = 0; r <= rows; r++) { const y = r / rows; pos.push(-0.5, y, 0, 0.5, y, 0); if (r < rows) { const a = r * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
   const off = new Float32Array(n * 3), prm = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { off.set([o.x[0] + rnd() * (o.x[1] - o.x[0]), 0, o.z[0] + rnd() * (o.z[1] - o.z[0])], i * 3);
+  for (let i = 0; i < n; i++) { let bx = o.x[0] + rnd() * (o.x[1] - o.x[0]); if (o.avoid && Math.abs(bx) < o.avoid) bx = Math.sign(bx || 1) * (o.avoid + rnd() * 30); off.set([bx, 0, o.z[0] + rnd() * (o.z[1] - o.z[0])], i * 3);
     prm.set([o.w[0] + rnd() * (o.w[1] - o.w[0]), o.h[0] + rnd() * (o.h[1] - o.h[0]), rnd() * 6.28, 0.75 + rnd() * 0.35], i * 4); }
   geo.setAttribute("iOff", new THREE.InstancedBufferAttribute(off, 3)); geo.setAttribute("iP", new THREE.InstancedBufferAttribute(prm, 4)); geo.instanceCount = n;
   const mat = new THREE.ShaderMaterial({
@@ -369,8 +369,8 @@ function makeGrass(n, o) {
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = o.order; scene.add(m); return m;
 }
 makeGrass(300, { x: [-420, 420], z: [-60, -8], w: [2.0, 3.2], h: [8, 16], soft: 0.25, base: "#2f6a44", tip: "#8fcf6a", order: 58 });
-makeGrass(70, { x: [-300, 300], z: [14, 46], w: [2.2, 3.4], h: [6, 12], soft: 0.3, base: "#2c6a46", tip: "#a8dc72", order: 205 });
-makeGrass(34, { x: [-110, 110], z: [60, 84], w: [4, 6], h: [20, 38], soft: 0.85, base: "#1f4f38", tip: "#6fb860", order: 260 });
+makeGrass(46, { x: [-300, 300], z: [16, 46], w: [2.2, 3.4], h: [4, 8], soft: 0.3, base: "#2c6a46", tip: "#a8dc72", order: 205 });
+makeGrass(26, { x: [-120, 120], z: [60, 84], w: [4, 6], h: [14, 30], soft: 0.85, base: "#1f4f38", tip: "#6fb860", order: 260, avoid: 38 });
 
 // light shafts and fireflies (additive)
 const shafts = [-260, -120, 40, 210, 350].map((x, i) => {
@@ -494,7 +494,10 @@ const ff = parseFloat(hash.get("t") || "0"), pk = parseFloat(hash.get("poke") ||
 if (hash.has("hidepanel")) document.getElementById("panel").style.display = "none";
 if (hash.has("set")) { try { Object.assign(S, JSON.parse(decodeURIComponent(hash.get("set")))); for (const k in inputs) if (k in S) { inputs[k][0].value = S[k]; inputs[k][1].textContent = S[k]; } buildHills(); buildTrees(); } catch (e) { console.warn(e); } }
 function runTo(T) { while (sim.time < T - 1e-9) { if (pk >= 0 && sim.time <= pk && sim.time + STEP > pk) sim.poke(); advance(STEP); } }
-if (hash.has("film")) {
+if (hash.has("bench")) {     // CPU-side cost of a frame (software GL here, so the GPU part is not representative)
+  const gl = renderer.getContext(); const t0 = performance.now(); let n = 0; for (; n < 60; n++) { advance(1 / 60); renderFrame(); } gl.finish();
+  document.getElementById("hud").textContent = `bench: ${((performance.now() - t0) / n).toFixed(1)} ms/frame (software GL) draw calls ${renderer.info.render.calls} tris ${renderer.info.render.triangles}`;
+} else if (hash.has("film")) {
   // #film=START,SPAN,N : render N frames across SPAN seconds, crop around the creature, tile them
   const [t0, span, n] = hash.get("film").split(",").map(parseFloat); const cols = Math.min(n, 6), rows = Math.ceil(n / cols);
   const cw = 300, ch = 300, out = document.createElement("canvas"); out.width = cw * cols; out.height = ch * rows;
