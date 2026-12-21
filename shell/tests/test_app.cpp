@@ -243,3 +243,27 @@ TEST_CASE("set_speed_clamps_a_bad_index") {
     app.advance(1000);
     CHECK(app.now() == START + 86400 + 1);  // the slowest
 }
+
+TEST_CASE("load_after_a_fast_forward_continues_the_clock_from_the_saved_time") {
+    // Saved while the sim was days ahead of real time; loaded in a new run that starts at real "now" again.
+    // The clock must resume at the saved time, not jump back (which would freeze the creature's decay).
+    TmpDir tmp;
+    SimApp a(START);
+    a.set_speed(3);
+    a.advance(1000);  // one simulated day
+    a.press(Action::Pet);
+    REQUIRE(a.save(tmp.path("state.bin").c_str()));
+
+    SimApp b(START);
+    REQUIRE(b.load(tmp.path("state.bin").c_str()));
+    CHECK(b.now() == a.now());
+    b.set_speed(2);
+    int before = b.creature().level[HUNGER];
+    b.advance(1000);  // an hour of sim time passes, so decay resumes normally
+    CHECK(before - b.creature().level[HUNGER] > 0);
+
+    // A state saved in the past loads without moving the clock: the creature lives through the gap.
+    SimApp c(START + 100 * 86400);
+    REQUIRE(c.load(tmp.path("state.bin").c_str()));
+    CHECK(c.now() == START + 100 * 86400);
+}

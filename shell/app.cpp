@@ -102,6 +102,8 @@ bool SimApp::load(const char* path) {
     // pet::load writes its outputs only on Ok, so a failed load leaves this object exactly as it was.
     if (pet::load(buf.data(), n, creature_, timeline_, log_) != LoadStatus::Ok) return false;
     qhead_ = queued_ = 0;  // thoughts shown before the save belong to the old run
+    // Never let the clock sit behind the creature: the core would treat that as a clock reset and stop decaying.
+    if (creature_.last_tick > now()) start_ += creature_.last_tick - now();
     return true;
 }
 

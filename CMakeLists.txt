@@ -53,10 +53,10 @@ target_compile_definitions(pet_shell_tests PRIVATE PET_ART_DIR="${CMAKE_SOURCE_D
 add_test(NAME shell_tests COMMAND pet_shell_tests)
 
 # Tests for the sim's pure helpers (no LVGL needed).
-file(GLOB SIM_TEST_SRC CONFIGURE_DEPENDS sim/tests/test_frame_stats.cpp sim/tests/main.cpp)
-add_executable(pet_sim_tests ${SIM_TEST_SRC})
-target_link_libraries(pet_sim_tests PRIVATE doctest::doctest)
+add_executable(pet_sim_tests sim/tests/test_frame_stats.cpp sim/tests/test_demo_timeline.cpp sim/tests/main.cpp sim/demo_timeline.cpp)
+target_link_libraries(pet_sim_tests PRIVATE pet_core nlohmann_json::nlohmann_json doctest::doctest)
 target_include_directories(pet_sim_tests PRIVATE sim ${doctest_SOURCE_DIR})
+target_compile_definitions(pet_sim_tests PRIVATE PET_SIM_DIR="${CMAKE_SOURCE_DIR}/sim")
 add_test(NAME sim_tests COMMAND pet_sim_tests)
 
 # LVGL, pinned to a release tag; our lv_conf.h lives in sim/. Demos, examples and ThorVG are not needed.
@@ -82,16 +82,16 @@ add_library(pet_ui STATIC shell/ui/scene.cpp)
 target_include_directories(pet_ui PUBLIC shell shell/ui)
 target_link_libraries(pet_ui PUBLIC pet_shell lvgl::lvgl)
 
-add_library(pet_sim_support STATIC sim/platform_sdl.cpp sim/snapshot.cpp)
+add_library(pet_sim_support STATIC sim/platform_sdl.cpp sim/snapshot.cpp sim/input.cpp)
 target_include_directories(pet_sim_support PUBLIC sim)
-target_link_libraries(pet_sim_support PUBLIC lvgl::lvgl pet_core)
+target_link_libraries(pet_sim_support PUBLIC lvgl::lvgl pet_core pet_ui)
 
-add_executable(pet_scene_tests sim/tests/test_scene_headless.cpp sim/tests/scene_main.cpp)
+add_executable(pet_scene_tests sim/tests/test_scene_headless.cpp sim/tests/test_input_headless.cpp sim/tests/scene_main.cpp)
 target_link_libraries(pet_scene_tests PRIVATE pet_ui pet_sim_support doctest::doctest)
 target_include_directories(pet_scene_tests PRIVATE ${doctest_SOURCE_DIR})
 target_compile_definitions(pet_scene_tests PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art")
 add_test(NAME scene_tests COMMAND ${CMAKE_COMMAND} -E env --unset=DISPLAY $<TARGET_FILE:pet_scene_tests>)
 
-add_executable(pet_sim sim/main.cpp)
-target_link_libraries(pet_sim PRIVATE pet_ui pet_sim_support)
-target_compile_definitions(pet_sim PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art")
+add_executable(pet_sim sim/main.cpp sim/demo_timeline.cpp)
+target_link_libraries(pet_sim PRIVATE pet_ui pet_sim_support nlohmann_json::nlohmann_json)
+target_compile_definitions(pet_sim PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art" PET_SIM_DIR="${CMAKE_SOURCE_DIR}/sim")

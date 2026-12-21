@@ -20,6 +20,7 @@ public:
 
     // 0..3 into SPEEDS (anything else is clamped). The clock stays continuous: only future time is scaled.
     void set_speed(int index);
+    int speed() const { return speed_; }  // the index last set
 
     // `real_ms` of real time passed. Moves the sim clock, then plays every timeline entry that came due.
     void advance(uint32_t real_ms);
@@ -47,6 +48,8 @@ public:
     // renamed over it, so a crash leaves either the old file or the new one. False on any failure (old file kept).
     bool save(const char* path) const;
     // Replaces the state from a file. On any failure (missing, truncated, damaged) returns false and changes nothing.
+    // If the file was saved at a sim time ahead of this clock (the owner had fast-forwarded), the clock resumes
+    // from that time instead of jumping back; a file from the past is lived through as ordinary time away.
     bool load(const char* path);
 
 private:
