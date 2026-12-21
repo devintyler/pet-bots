@@ -1,0 +1,110 @@
+{
+ "name": "cancelled id re-sent",
+ "contract_version": 1,
+ "start": {
+  "t": 0,
+  "levels": [
+   1000,
+   1000,
+   1000,
+   1000
+  ],
+  "last_touch": 0
+ },
+ "steps": [
+  {
+   "t": 0,
+   "do": "load_timeline",
+   "entries": [
+    {
+     "id": 1,
+     "at": 10200,
+     "kind": "Thought",
+     "gate_need": "Hunger",
+     "gate_min": 0,
+     "anim": 0,
+     "sound": 0,
+     "replaces": 0,
+     "text": "a"
+    }
+   ]
+  },
+  {
+   "t": 100,
+   "do": "load_timeline",
+   "entries": [
+    {
+     "id": 2,
+     "at": 10800,
+     "kind": "Thought",
+     "gate_need": "Hunger",
+     "gate_min": 0,
+     "anim": 0,
+     "sound": 0,
+     "replaces": 1,
+     "text": "b"
+    }
+   ]
+  },
+  {
+   "t": 200,
+   "do": "load_timeline",
+   "entries": [
+    {
+     "id": 1,
+     "at": 10200,
+     "kind": "Thought",
+     "gate_need": "Hunger",
+     "gate_min": 0,
+     "anim": 0,
+     "sound": 0,
+     "replaces": 0,
+     "text": "a"
+    },
+    {
+     "id": 2,
+     "at": 10800,
+     "kind": "Thought",
+     "gate_need": "Hunger",
+     "gate_min": 0,
+     "anim": 0,
+     "sound": 0,
+     "replaces": 1,
+     "text": "b"
+    }
+   ]
+  },
+  {
+   "t": 10800,
+   "do": "run"
+  }
+ ],
+ "expect": [
+  {
+   "after": 3,
+   "stage": "Active",
+   "levels": [
+    940,
+    964,
+    925,
+    982
+   ],
+   "log": [
+    {
+     "id": 2,
+     "ran_at": 10800,
+     "outcome": "Done",
+     "levels": [
+      940,
+      964,
+      925,
+      982
+     ]
+    }
+   ],
+   "played": [
+    2
+   ]
+  }
+ ]
+}

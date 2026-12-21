@@ -79,8 +79,8 @@ def trace_validator():
     return jsonschema.Draft202012Validator(load("trace.schema.json"), registry=Registry().with_resources(resources))
 
 
-def test_there_are_five_traces():
-    assert len(TRACES) == 5
+def test_all_eleven_traces_are_present():
+    assert len(TRACES) == 11
 
 
 @pytest.mark.parametrize("path", TRACES, ids=lambda p: p.name)
