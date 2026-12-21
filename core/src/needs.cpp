@@ -42,10 +42,26 @@ Creature make_creature(Seconds now) {
 void tick(Creature& c, Seconds now) {
     if (now < c.last_tick) {  // the clock went backwards (RTC reset): never decay, just resync
         c.last_tick = now;
+        if (c.last_touch > now) c.last_touch = now;  // else idle time would look negative / huge
         return;
     }
-    decay(c, now - c.last_tick, 100);
+    // The creature's life since the last touch has three phases. Each is integrated as one segment (no
+    // per-second loop), so a gap of months costs the same as a gap of a minute.
+    uint64_t from = c.last_tick, to = now;
+    uint64_t drowsy_at = uint64_t(c.last_touch) + DROWSY_AFTER_S;
+    uint64_t asleep_at = uint64_t(c.last_touch) + ASLEEP_AFTER_S;
+
+    uint64_t active_end = to < drowsy_at ? to : drowsy_at;  // [from, drowsy_at): full rate
+    if (active_end > from) decay(c, active_end - from, 100);
+
+    uint64_t drowsy_start = from > drowsy_at ? from : drowsy_at;  // [drowsy_at, asleep_at): reduced rate
+    uint64_t drowsy_end = to < asleep_at ? to : asleep_at;
+    if (drowsy_end > drowsy_start) decay(c, drowsy_end - drowsy_start, DROWSY_RATE_PERCENT);
+    // From asleep_at on: decay is frozen, nothing to do.
+
     c.last_tick = now;
+    uint64_t idle = uint64_t(now) - c.last_touch;
+    c.stage = idle >= ASLEEP_AFTER_S ? Stage::Asleep : idle >= DROWSY_AFTER_S ? Stage::Drowsy : Stage::Active;
 }
 
 void act(Creature& c, Action a, Seconds now) {
