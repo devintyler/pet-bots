@@ -79,7 +79,10 @@ pass the same traces as the simulator build.
 
 ### Preservation
 Inactive for N days (default 2-3, configurable): active -> drowsy -> asleep. Asleep = screen off, decay frozen, deep sleep
-for battery. A touch or any message wakes it. **My call (open to the owner): no death**; the plant in xfriend-bot can
+for battery. A touch or any message wakes it. Entries that came due while it slept are dropped (logged as `Dropped`), never held
+and replayed on waking. **The device reports its stage in the sync**, and the brain does not send entries to a
+creature whose last reported stage is Asleep: the owner's return wakes it first, then the brain tops up the
+timeline. **My call (open to the owner): no death**; the plant in xfriend-bot can
 die, but here preservation sleep is the whole answer.
 
 ### Display
@@ -164,6 +167,13 @@ committing the stack (frame rate with the real sprites, memory, audio latency, T
 ## Left to the builder
 Exact fixed-point formats, file formats, LVGL animation approach, sound synthesis design, test harness details,
 timeline entry schema, how the simulator fakes time (fast-forward).
+
+## Open items (builder)
+- The core remembers the last 64 played or cancelled ids so a re-sent timeline cannot replay them. A very large
+  replacement batch can push old ids out of that ring, and a re-sent old id could then play again. Decide later
+  whether the ring grows or the id rule changes (for example ids that only ever increase, with a floor).
+- After a clock reset the core keeps the creature's idle time, but a jump forward again (the clock restored) is
+  indistinguishable from a long gap; the shell must not tick until the time is trusted (sync or NTP).
 
 ## Open questions for the owner
 - Round or square screen (decided from simulator).
