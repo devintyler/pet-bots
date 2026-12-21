@@ -138,7 +138,11 @@ randomness (mystery eggs). No breeding. Store contents, prices and rotation are 
 ## Animation and look (direction, owner 2026-12-21)
 B + C: a **layered-parts creature on springs** (squash and stretch, anticipation, overshoot, ears/arms/tail lag) in a
 **lit, layered 3D world** with depth blur and warm light. **Turn-around:** a creature is flat to the camera but, when it
-changes direction, its parts swing round at different depths for a moment of real 3D (the HD-2D feel). Placeholder art
+changes direction, it turns over like a thin flat card (Paper Mario / HD-2D): a Y-axis rotation of the visual container
+only, double-sided or with the mirrored art swapped at the 90 degree midpoint. **Depth must be visible only during the
+flip, and thin** (owner, 2026-12-21: a permanent slab with thick edges was tried and rejected). Between flips the
+character looks flat, with the layered parts (an arm passing in front of or behind the body) giving the light 3D
+feel the owner liked. Placeholder art
 so far (a bunny); the character design is the next big unknown: limbs with hands, an expressive face, "more to them".
 Open: pixel art vs high-res (the owner is open to either), and how the pocket renders it (simplified layers or sprite
 frames). AI parts-sheet and layer-splitting tools exist (Scenario rigging sheets, Layer.ai Spine components, AI layer
