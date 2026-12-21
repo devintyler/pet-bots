@@ -174,6 +174,10 @@ timeline entry schema, how the simulator fakes time (fast-forward).
   whether the ring grows or the id rule changes (for example ids that only ever increase, with a floor).
 - After a clock reset the core keeps the creature's idle time, but a jump forward again (the clock restored) is
   indistinguishable from a long gap; the shell must not tick until the time is trusted (sync or NTP).
+- The simulator's round mask clips the full-width need bars along the bottom edge (a circle is narrower there). A
+  round screen needs its own bar layout (shorter or curved bars). Input to the round vs square decision.
+- The timeline entry `anim` byte has no "no cue" value, so anim 0 (Idle) forces Idle for 4 s over Hungry or Happy.
+  The contract should reserve 255 for "none" (a contract change, for Plan 3).
 
 ## Open questions for the owner
 - Round or square screen (decided from simulator).
