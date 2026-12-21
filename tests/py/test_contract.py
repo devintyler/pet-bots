@@ -61,3 +61,38 @@ def test_enums_json_has_expected_names():
         "Outcome": ["Done", "Botched", "Skipped", "Dropped"],
         "Action": ["Feed", "Pet", "Play"],
     }
+
+
+# ---- golden traces -------------------------------------------------------------------------------------
+
+from referencing import Registry, Resource  # noqa: E402  (kept next to the tests that use it)
+import subprocess  # noqa: E402
+
+TRACES = sorted((ROOT / "traces").glob("*.json"))
+RUNNER = ROOT / "build" / "trace_runner"
+
+
+def trace_validator():
+    # trace.schema.json refers to the other two schemas by name, so register all of them.
+    resources = [(n, Resource.from_contents(load(n))) for n in
+                 ("timeline-entry.schema.json", "log-record.schema.json", "trace.schema.json")]
+    return jsonschema.Draft202012Validator(load("trace.schema.json"), registry=Registry().with_resources(resources))
+
+
+def test_there_are_five_traces():
+    assert len(TRACES) == 5
+
+
+@pytest.mark.parametrize("path", TRACES, ids=lambda p: p.name)
+def test_traces_validate_against_schema(path):
+    trace_validator().validate(json.loads(path.read_text()))
+
+
+def test_runner_enum_tables_match_enums_json():
+    # The runner has its own name tables (name <-> enum value); they must be the contract's, in order.
+    assert RUNNER.exists(), "build first: tools/test.sh builds build/trace_runner"
+    printed = json.loads(subprocess.run([str(RUNNER), "--print-enums"], capture_output=True, text=True,
+                                        check=True).stdout)
+    expected = load("enums.json")
+    expected.pop("version")
+    assert printed == expected

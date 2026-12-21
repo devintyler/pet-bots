@@ -25,3 +25,13 @@ target_include_directories(pet_tests PRIVATE ${doctest_SOURCE_DIR})
 
 enable_testing()
 add_test(NAME core_tests COMMAND pet_tests)
+
+# Golden traces: the runner is the only place that uses nlohmann/json (never the core).
+FetchContent_Declare(json
+  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+FetchContent_MakeAvailable(json)
+add_executable(trace_runner tools/trace_runner/main.cpp)
+target_link_libraries(trace_runner PRIVATE pet_core nlohmann_json::nlohmann_json)
+
+file(GLOB TRACE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/traces/*.json)
+add_test(NAME golden_traces COMMAND trace_runner ${TRACE_FILES})
