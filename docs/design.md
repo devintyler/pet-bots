@@ -1,189 +1,197 @@
-# Pocket pet (working name) — design
+# Pocket pet (working name) — design, v2
 
-Status: DRAFT for the owner's approval. Written 2026-12-19 from a design discussion.
-Home: this file lives in xfriend-bot for now; it moves into the new repo as its first document.
-Nothing is built until this is approved.
+Status: v2, written 2026-12-21 from the owner's design discussion; **for the owner's review** (v1 of 2026-12-19 is in git
+history). v2 changes the centre of gravity: the product is a **home the creatures live in**, seen in a browser from
+anywhere; the pocket device is a visit with one of them. Plans written before v2 (core, contract, simulator) stay valid
+as foundations; the plan order is rewritten at the end of this file.
+
+## What changed from v1
+- Home-first: a browser "home" with all the creatures is the main experience. The pocket device takes one out with you.
+- Carefree, not a responsibility: no death, nothing demanding; play and emotion lead, care is optional.
+- The creatures' own lives (with the model and with each other) are the point; interaction with the owner is welcome, not required.
+- New: a world server that runs the home, interaction templates, items, a made-up voice, development and transformation.
+- Animation direction: layered parts on springs inside a lit 3D world ("HD-2D" feel), not frame sheets. Sprite sheets remain an option for the pocket.
 
 ## Intent
-A small digital creature, Pokemon/Digimon in feel, pixel-art, that lives on its own. It has stats and needs, and
-it *invents*: thoughts, things it made, activities, songs, gifts. A tamagotchi differs from this in one way: an LLM mind
-behind it. The owner looks after it, talks to it, and carries it in a pocket or bag. It is a different feel from Luna
-(the Telegram companion): non-verbal creatures (digital animal sounds, no voice) whose meaning is "translated" into
-English text the owner reads.
+Creatures that feel real, unique and full of personality, that live in a place, get up to things with each other, make
+things, and grow, and that surprise the owner. The owner opens it and is wowed: by the unpredictability (an LLM mind
+choosing what to do, say and make, with some chaos), and by the polish: exciting, intuitive, **squishy** animation that
+is nothing like a "phone game ad" (still pictures puppeted by simple tweens).
 
-**The real driver (owner, 2026-12-19):** the creatures doing their own thing, with the AI mind and with each other, as
-much as interacting with the owner. Like Luna, the pull is coming back to surprises: something interesting happened
-while away. Care (feed, pet, play; needs: hunger, energy, boredom, closeness; to be developed further) is the base, and
-the creature-to-creature and solo life is the point.
+Touchstones (the owner: do not weight any one heavily): **Animal Crossing** (a world that develops without you,
+benefits from you, is sad when you are gone, never punishes absence) and **Sonic Adventure 2's Chao Garden** (individual
+creatures shaped by how they are treated, wandering, interacting, evolving). Art references: Rabi-Ribi, Fields of
+Mistria, BloodRayne Betrayal: Fresh Bites, Ruffy and the Riverside, Chicken Journey, Goodboy Galaxy. Open to pixel art,
+high-res cute or HD-2D; the owner liked a smooth, springy creature (squishiest and most alive in the 2026-12-21 test)
+inside a lit, layered 3D world, and wants to combine them.
 
-The thing that must be true: **when the owner comes back after two days, the creature visibly lived those two days**
-(stats moved, and it has invented things to show), whether or not it could reach the brain meanwhile.
+## The experience (owner's scenarios)
+1. **Home (browser, later a dedicated screen).** Open a home with all your pets: a field, cave, farm or house (undecided,
+   maybe swappable). Interact with them, visit the store, get new ones, dismiss old ones. Watch them in real time play,
+   fight, talk, make things for you or each other. Spontaneity over fixed interactions: "almost shocked" by what they
+   decide. Close the browser: a coarse simulation ticks on; next time there are things to see.
+2. **Pocket.** Pick one pet; it is "teleported" to the handheld for a simpler, one-at-a-time interaction that is still
+   unpredictable. Swap which pet you carry over the internet without booting a PC.
+3. **Later:** talking with a pet, it seeing you, it calling you (when allowed), a physical pet button.
 
 ## Goals
-- A creature that runs on its own on-device for days with no connection (code + pre-written content).
-- Invention on a rolling basis (thoughts, creations, activities), shown on return and as proactive notifications.
-- Connected = richer: the brain adds surprises and overrides planned events. Expected to be the common case.
-- Several creatures that know each other (roster, pairwise bonds), with a goodbye party and mourning when one is released.
-- High polish: smooth pixel animation, synthesized creature sounds, pocket-sized, durable enough for a pocket or bag.
-- Built PC-first: a simulator runs the real core, so features (mic, speaker, camera, ...) are tested before hardware is bought.
-- Borrow from public repos and from xfriend-bot where it fits.
+- A world that runs itself, benefits from the owner's attention, and is never harmed by absence.
+- Spontaneity: model-chosen actions, words and made things, with some chaos, inside a reliable animation system.
+- Polish: squishy motion, a place that has depth and light, intuitive controls.
+- Creature-to-creature life (play, fights, gifts, hugs, arguments), personal development, rare transformations.
+- A pocket device that carries one creature, works offline for days, and syncs back.
+- Built and tested without hardware first (simulator and browser).
 
 ## Non-goals
-- No spoken voice for the creatures. No Luna-style long chat memory (summaries, facts, diary) for this project.
-- Not a general assistant or notification device. No multi-user, no cloud service for others.
-- Not clip-on-a-backpack durability (pocket or bag, not dangling).
-- Camera and conversation by microphone are explored later, not v1.
+- No spoken or recorded voices: invented sounds only. No Luna-style long chat memory.
+- Not a general assistant. No multi-user, no cloud service for others.
+- Camera and microphone conversation are explored later.
+- No breeding or combination-solving.
 
 ## Anti-goals (a failure even if it technically works)
-- The creature feels like a stat counter with canned lines (invention must be visible).
-- The device is unusable or dead after a trip with no internet.
-- Neglect punishes the owner: the creature sleeps ("preservation"), it does not suffer on and on while they are away.
-- Releasing a creature feels cheap, or the others do not react.
-- Creature collecting turns into a math game (breeding combinations, optimizing for a wanted result).
-- Spending money (image/video generation) without the owner's explicit go each time.
+- It feels like every other Tamagotchi: few buttons, canned interactions, demanding care.
+- A responsibility: guilt, death or punishment for being away.
+- "Phone game ad" animation: poorly animated stills.
+- A massive process burning money when nobody is looking.
+- Spending money (image/video generation, LLM beyond budget) without the owner's go.
 
 ## Constraints
-- C++ for the core and firmware (owner's decision: polish, smooth animation and sound). I write most of the code; the owner reviews to learn.
-- Portable screen 2" or smaller; small enough to carry. Home view may be bigger (see Display).
-- New repo. xfriend-bot (Luna) is not touched; ideas and some code are borrowed.
-- Brain runs on the owner's mini pc (Python), reachable by a public endpoint. Nothing inbound to the device.
-- Paid generation needs the owner's go (see xfriend-bot memory "spend needs a go").
-- Privacy: nothing from the owner's Luna data is used or read for this project.
+- C++ for the core and the pocket firmware; the browser home is a web client; the world server is Python on the mini pc.
+- Browser access from anywhere is a main benefit (no external screen needed): the world server is reachable remotely
+  with proper auth (see Link and security).
+- LLM spend is capped by a budget (see Models and budget). Paid generation needs the owner's go.
+- New repo; xfriend-bot is a read-only source of ideas. Privacy: nothing from the owner's Luna data is used.
+- The owner reviews code to learn: readable code, short comments where a choice is not obvious.
+
+## Care model (carefree)
+Replaces "needs that kill". Play and changing emotions lead; basic care is optional and shapes mood and appearance,
+never health. **Absence:** a creature is sad or lonely when you are gone and glad when you return; after a few days it
+falls asleep (preservation) and is never harmed. **Cleaning:** a creature gets dirty if you do not groom it, which
+changes how it looks, not how it is. **Feeding:** optional comfort and a way to give gifts, not a clock. **Play and
+company:** playing with the owner and with each other feeds a creature's state of mind. The existing core's four
+needs (hunger, energy, boredom, closeness) are an implementation of an earlier idea: they will be reshaped into a
+mood model (for example joy, energy, curiosity, affection, plus a cosmetic dirt level) in a later plan, keeping the
+decay, preservation and timeline machinery.
+
+## World and autonomy
+A **world server** (Python, mini pc) owns the home: creatures, items, the store, relationships. It decides what happens:
+- **Watching (a browser or the pocket is connected):** live behaviour. Fast reflexes in code; the model deliberates in
+  the background (seconds) and picks the next thing (a verb, who with, how, what is said), like Luna thinking.
+- **Away:** a coarse simulation. Few model calls, chunky outcomes (a long scene between pets, an egg hatching, a gift
+  made), written as events to show on return. No always-on heavy process.
+- **Budget:** a daily LLM target with per-role caps; when it runs low, behaviour degrades gracefully (more code-driven
+  idling, cheaper model) and big moments are protected.
+- **Handoff to the pocket ("teleport"):** the server marks a creature as out with the owner and stops simulating it in the
+  home (shown as away); the device runs it with the C++ core and a timeline, offline if needed; on reconnect or return
+  the device log is merged and the creature goes home. The server is authoritative whenever connected. Details in the
+  sync plan.
+
+## Interactions
+Choreography templates with roles (initiator, target), positions and timing, run by code. The model chooses which one,
+with whom, the manner (playful, grumpy, shy) and what is said; that is where the surprise comes from. Version one:
+**tag and chase, a tussle (an ACME dust ball with limbs and stars: contact is hidden, so no two-body animation),
+an argument (speech bubbles), giving an item, a hug, a leap-over.** More later. Creatures need hands that hold and reach,
+an expressive face, legs that jump, and bodies that squash.
+
+## Items
+Anything physical the model invents (food, an object, a useless rock). To render "anything": a catalog of a couple of
+hundred base shapes, tinted and with small accessories, composed from the model's choice (instant, free, works
+offline); rare or special items may get a generated picture, once, cached, from the budget (owner's go per paid step).
+Code owns the category (food, object, curio) and the effect; the model names and describes. Items can be regifted, fed,
+or displayed. A simple basket per creature and per owner for now.
+
+## Voice and text
+Invented, adorable, unrealistic sounds (cute chittering, growling), not animal recordings. A **babble synthesizer** (in
+the manner of Animal Crossing's Animalese): each creature has a voice (pitch range, timbre family such as cute or
+gruff, speed, wobble); sound is generated from its short text, one chirp or growl per syllable, with contour from
+punctuation and emotion. The brain sends text and an emotion; the browser (WebAudio) or the device (I2S, C++) makes the
+sound, so the pocket talks offline. Text is English, short, deliberately imperfect, a blend of baby and adult
+language. A code filter degrades the model's line by the creature's language level (dropped letters, mangled words,
+shorter sentences), so a cheap model stays consistent and a creature visibly learns as it develops.
+
+## Development and transformation
+Creatures change on their own, shaped by what they do and with whom (Chao-like). **Subtle change** is continuous and
+parameter-driven: size, proportions, ear shape, markings, tint, accessories, voice. **Transformation** is a rare event
+(a few per lifetime, with a build-up) that swaps to a new set of parts or new art, in the Digimon manner. Code tracks
+traits (for example fighter, lover, maker) and decides the form; the model names it and writes how it feels.
+New forms need new art: that is where generated-art budget goes, with the owner's go.
+
+## Roster, store, eggs
+Roster cap is open (v1 about 3-4; may grow into an island). Pairwise relationships. **Release:** a goodbye party, then
+the others are sad for a couple of days; a "meadow" record is kept. **Eggs:** found by a creature while away (chance
+events) plus a small store paid with sparks earned by play and by the creatures' own creations, giving minor control over
+randomness (mystery eggs). No breeding. Store contents, prices and rotation are still open.
 
 ## Architecture
-Three parts and a contract between them.
+1. **Core (C++, no hardware dependencies).** Per-creature state, mood, sleep stages, timeline player, event log,
+   persistence, sync format. Time is an argument. Integer math, fixed tables. Built and tested (Plan 1). It runs
+   the pocket device and the simulator; the browser may also run it as WebAssembly.
+2. **Pocket shell.** LVGL UI, ESP-IDF firmware, audio, touch, sensors, network; the SDL simulator and a WebAssembly
+   build run the same code on a PC (built in Plan 2).
+3. **World server and brain (Python).** Creature decisions, interaction choice, chapters, items, the store, budget,
+   notifications. Code decides, the model writes.
+4. **Home client (browser, WebGL, three.js).** The lit 3D home with layered creatures on springs, the tuning panel
+   during development, the store and controls, WebAudio voices. Talks to the world server.
+5. **The contract** (versioned): creature state, timeline entries, event log, sync, plus the home protocol. Golden traces
+   keep the C++ builds honest.
 
-1. **Core (C++, no hardware dependencies).** Stats, needs, mood, sleep stages, the timeline player, the event log, the
-   roster and pairwise bonds, the sync format. Takes time as an argument. Pure functions over a flat state, integer math,
-   fixed-size tables. Compiled twice: into the PC simulator and into the firmware, so there is no port.
-2. **Shell.** Display, animation, audio, touch and sensors, network. LVGL for UI and animation; ESP-IDF firmware for
-   audio (I2S, real-time synthesis), TLS and sleep control; LVGL's SDL simulator on the PC. The simulator fakes the mic,
-   speaker, camera and sensors with the PC's own (plug-in "senses").
-3. **Brain (Python, mini pc).** Writes the timeline, invents things, writes English translations of creature sounds,
-   writes the retrospective after a gap, draws new creatures. Follows xfriend-bot's rule: **code decides, the model writes.**
+## Animation and look (direction, owner 2026-12-21)
+B + C: a **layered-parts creature on springs** (squash and stretch, anticipation, overshoot, ears/arms/tail lag) in a
+**lit, layered 3D world** with depth blur and warm light. **Turn-around:** a creature is flat to the camera but, when it
+changes direction, its parts swing round at different depths for a moment of real 3D (the HD-2D feel). Placeholder art
+so far (a bunny); the character design is the next big unknown: limbs with hands, an expressive face, "more to them".
+Open: pixel art vs high-res (the owner is open to either), and how the pocket renders it (simplified layers or sprite
+frames). AI parts-sheet and layer-splitting tools exist (Scenario rigging sheets, Layer.ai Spine components, AI layer
+splitters) but are vendor claims: trial one at a time with the owner's go. Luna's video-clip pipeline is not used.
 
-**The contract** (the real product, versioned): state, timeline entries, event log, sync request/response. It is
-specified before code and covered by *golden tests*: recorded input traces with expected states. The firmware must
-pass the same traces as the simulator build.
+## Display
+Home: any browser screen. Pocket: a 2" or smaller **square** screen for now (the owner prefers square; round is
+revisited when the hardware is known; it affects UI layout only, not the core). Text and controls in the simulator are
+too small and space is wasted: rework with larger elements.
 
-### The loop that makes it feel alive
-- **Rolling timeline.** While connected, the brain keeps a written timeline at least ~48 hours ahead (a thought,
-  something it makes, an activity; each with a time and a sound/animation cue). The device plays it by its own clock.
-  The brain tops it up on a tick so the buffer never runs dry.
-- **Stats gate the timeline in code.** A starving or exhausted creature skips or botches creative entries. The device
-  logs what actually happened.
-- **Reconnect.** The brain reads the log and writes the retrospective: what it did, how it felt, what exists now.
-- **Surprises.** When connected the brain can add events or override planned ones.
-- **Write-ahead lines.** A stash of model-written lines per mood/situation (and English glosses for its sounds) for use offline.
-- **Event log is untrusted input to the model.** Fields are numbers and enumerations, never free text, so a bad device cannot inject prompts.
+## Link and security
+Pocket and browser reach the world server over HTTPS with per-device tokens and rate limits; nothing inbound to the
+device; browser sign-in on a public-reachable endpoint needs real auth and no Funnel-style exposure of unauthenticated
+routes. Event logs from devices are untrusted (numbers and enumerations only).
 
-### Preservation
-Inactive for N days (default 2-3, configurable): active -> drowsy -> asleep. Asleep = screen off, decay frozen, deep sleep
-for battery. A touch or any message wakes it. Entries that came due while it slept are dropped (logged as `Dropped`), never held
-and replayed on waking. **The device reports its stage in the sync**, and the brain does not send entries to a
-creature whose last reported stage is Asleep: the owner's return wakes it first, then the brain tops up the
-timeline. **My call (open to the owner): no death**; the plant in xfriend-bot can
-die, but here preservation sleep is the whole answer.
+## Models and budget
+Choose the model per role: bulk live behaviour (cheap, DeepSeek by default), rare high-value moments (hatching, big
+scenes, special items), offline chapters (one batched call), image generation (decided by the art spike). Model per
+role is configuration; quality is measured with replays (the xfriend-bot pattern). A daily budget with per-role caps.
 
-### Display
-Art is authored at a small logical resolution and scaled by whole numbers, so one sprite set fits every screen.
-The simulator has a switchable round/square mask so shape is decided from real creatures, not guesses. Portable: 2" or
-under. Home: the same core on a bigger screen (3"+), or just the simulator on a spare monitor/tablet, shows the whole
-roster interacting. The portable shows the one creature with the owner.
-
-### Multiple creatures
-Roster cap ~3-4 (my call). Pairwise closeness values (pairs stay few). One awake on the portable; the others "at home".
-Release = goodbye party, then a mourning state of about two days on the others (brain writes their reactions);
-a "meadow" record is kept on the brain side. New creature = an egg: the brain invents the species (look, temperament,
-sounds), then the image pipeline draws and cuts out the sprites (xfriend-bot's gift/room pipeline, WaveSpeed Nano Banana +
-cut-out, about $0.06 per draw; each paid step needs the owner's go). **Eggs (owner, 2026-12-19):** (1) found by a creature while away, as chance events in its timeline, a surprise on
-return; (2) a small shop, paid with sparks earned by care and by the creatures' own creations, that gives minor control
-over the randomness (mystery eggs, the brain writes the descriptions). **No breeding and no bond eggs**: no
-combination-solving; the lack of control and the surprise is the point.
-
-### Proactive
-The creature tells the owner something (a gift, a song, a text) as a notification they tap or click to open.
-My call for v1: a send-only notification (xfriend-bot's maintenance-bot pattern, Telegram) with a link to a small
-viewer, and the same on the PC simulator as a desktop notification. Later: a proper app.
-
-### Link and security
-Device-initiated HTTPS to a public endpoint on the mini pc: per-device token, TLS, rate limits, schema-checked
-payloads, revocable. Nothing inbound to the device. Offline = keeps going. BLE to a phone is a later option.
-
-### Animation (owner, 2026-12-19)
-A new path, not Luna's. Luna's room poses (generated video clips lifted onto flat colour, then cut) worked but were a
-hard, costly process, and their motion sometimes ghosts; that is not wanted here. Plan: **sprite sheets**: small,
-deliberately "lower quality" pixel frames per creature (idle, walk, eat, sleep, happy, sad, make-something, ...),
-played by the shell at a fixed frame set, with whole-pixel sprites and no cross-fading between poses. How the sheets
-are made (hand-drawn, drawn by an image model one frame at a time with a fixed palette and a clean-up step, or a
-mix) is to be tried in a spike before the pipeline is designed; a new species must be producible without a hand-made
-step per frame if eggs are to be a surprise. Smoothness comes from the shell (frame timing, easing of position and
-particles), not from interpolated pictures.
-
-### Future option: the island
-If a home and a portable version both exist, the roster can grow into a full island with many creatures to choose
-from (owner, 2026-12-19). Not v1. The v1 design keeps this open: creatures and bonds are keyed by id, the home view
-shows the group, and the portable carries one.
-
-## Approaches considered
-- **Prototype in Python on the PC, port to C++.** Rejected: the core is small but a port is a second source of bugs.
-- **MicroPython on the ESP32.** Rejected by the owner's polish goal: slow animation compositing, awkward audio
-  synthesis and camera, memory-heavy TLS.
-- **C++ with Arduino and LovyanGFX/TFT_eSPI.** Fast to start and what many pet projects use, but no ready PC
-  simulator, and LVGL 9.1 compatibility issues were reported with LovyanGFX.
-- **Chosen: one C++ core + LVGL + ESP-IDF + SDL simulator + Python brain.** Same code in the simulator and on the chip.
-  Cost: steeper start, no hot-reload, LVGL is a UI toolkit not a game engine (heavy particle effects need custom drawing).
-
-## Hardware (starting list, verify before ordering)
-- Core board: an ESP32-S3 touch board with PSRAM, speaker driver, mics, motion sensor and battery connector.
-  Candidates: Waveshare ESP32-S3-Touch-LCD-1.85B, ESP32-S3-Touch-LCD-2 (a printable case exists), a 1.75" round AMOLED
-  board. Round vs square is decided after seeing creatures in the simulator. AMOLED: deep blacks and near-zero power
-  asleep, but burn-in care for static UI.
-- Battery: single-cell LiPo ~1000-2000 mAh with a **matching connector and polarity** (check the pinout).
-- Extras, only if the board lacks them: I2S mic (INMP441), I2S amp + 3 W speaker, vibration motor + driver, light
-  sensor, touch pad, fuel gauge, camera module (later).
-- Tools: soldering iron (owner has), headers, jumper wires, breadboard, multimeter.
-- Shell: 3D-printed. Pocket needs: a protected/recessed screen, a stiff-and-soft combination (rigid shell, TPU bumper), no
-  accidental waking in a pocket (face-down/dark or a deliberate gesture puts it to sleep), battery away from heat, speaker
-  and mic ports that lint cannot block. Custom shell designed after the board is chosen.
-- Order one board after the simulator and a feasibility check say go. Extras only on a demonstrated need.
-
-## What to borrow
-- From xfriend-bot: code-decides/model-writes; scheduled-message and room-sitting patterns; gift drawing and cut-out
-  pipeline; maintenance alerts; replay scripts for tuning prompts; "spend needs a go". Not the persona, memory tiers or long memory.
-- Public repos (check licences and activity before using): beccamakes/esp32-s3-tamagotchi (LVGL, MIT), cifertech/TamaFi
-  (MIT), Anthropic's Claude Desktop Buddy (open-source ESP32-S3 desk companion over BLE), Stack-chan Minimal (Apache 2.0),
-  LVGL's official PC simulator.
+## Hardware
+See `docs/parts.md` (first purchase list, specs unverified). Order boards once the simulator and the feasibility
+checks say go; the pocket firmware plan comes after the home exists.
 
 ## Testing
-Golden traces for the core on both builds; unit tests; simulator for feel; a feasibility spike on a real board before
-committing the stack (frame rate with the real sprites, memory, audio latency, TLS memory).
+Golden traces for the core; unit tests; replays for model behaviour (real model, made-up worlds, a few cents a run);
+frame-time evidence plus the owner's eye in a real browser (VNC is not representative); tuning sliders so feel is set
+by the owner and recorded as settings.
 
-## Rough order (detail goes in the plan)
-0. New repo, contract spec, golden-test harness. 1. Core + simulator with one creature on placeholder art.
-2. Brain: timeline, retrospective, surprises, notification. 3. Roster and bonds, release and mourning.
-4. Senses in the simulator (mic, speaker, then camera). 5. Hardware bring-up and feasibility. 6. Shell and polish.
-
-## Left to the builder
-Exact fixed-point formats, file formats, LVGL animation approach, sound synthesis design, test harness details,
-timeline entry schema, how the simulator fakes time (fast-forward).
+## Plan order (rewritten for v2)
+Done: Plan 1 (core and contract), Plan 2 (simulator, desktop and browser build).
+In flight: spike, a layered 3D creature with turn-around and tuning sliders (`spike-world3d`).
+Proposed next:
+- **A. Hero creature and art direction:** concept art, the parts pipeline, the first real creature (paid steps need the go).
+- **B. Home prototype v1 (browser):** the lit world, the hero creature on springs, the six interaction templates with scripted
+  behaviour, no model yet; tuned with the owner.
+- **C. World server v1:** creature state and mood model, the interaction chooser (model), chapters while away, items,
+  budget; contract v2 (including the "no cue" anim value). Owner can watch the home live.
+- **D. Voice:** the babble synthesizer in WebAudio, then C++ for the pocket.
+- **E. Items, store and eggs; development and transformation.**
+- **F. Pocket integration:** teleport and sync, a simpler renderer, notifications; then hardware bring-up and the shell.
 
 ## Open items (builder)
-- The core remembers the last 64 played or cancelled ids so a re-sent timeline cannot replay them. A very large
-  replacement batch can push old ids out of that ring, and a re-sent old id could then play again. Decide later
-  whether the ring grows or the id rule changes (for example ids that only ever increase, with a floor).
-- After a clock reset the core keeps the creature's idle time, but a jump forward again (the clock restored) is
-  indistinguishable from a long gap; the shell must not tick until the time is trusted (sync or NTP).
-- The simulator's round mask clips the full-width need bars along the bottom edge (a circle is narrower there). A
-  round screen needs its own bar layout (shorter or curved bars). Input to the round vs square decision.
-- The timeline entry `anim` byte has no "no cue" value, so anim 0 (Idle) forces Idle for 4 s over Hungry or Happy.
-  The contract should reserve 255 for "none" (a contract change, for Plan 3).
+- The core remembers the last 64 played or cancelled ids; a very large replacement batch can push old ids out and a
+  re-sent old id could play again. Decide later (ids that only increase, with a floor, is one answer).
+- After a clock reset the core keeps idle time, but a forward jump is indistinguishable from a long gap; the shell must
+  not tick until the time is trusted (sync or NTP).
+- The timeline entry `anim` byte has no "none" value (anim 0 forces Idle for 4 s); reserve 255 for none in contract v2.
+- The simulator's round mask clips the full-width need bars; a round screen needs its own bar layout.
 
 ## Open questions for the owner
-- Round or square screen (decided from simulator).
-- Can a creature ever die, or is sleep the whole answer? (default: sleep only)
-- Egg details still to design: how often one is found, what sparks cost, what the shop sells, how the shop rotates
-  (the mix itself is decided: found while away + shop, no breeding).
-- Roster cap (default 3-4; may grow into the island later).
-- Notification channel beyond the v1 default.
-- Repo name and where it lives (private GitHub like xfriend-bot, default yes).
+- Home setting: field, cave, farm or house (or swappable).
+- Pixel art, high-res, or HD-2D for the final look; how the pocket renders it.
+- Roster cap; store contents and prices; how often eggs are found.
+- Daily LLM budget target.
+- Notification channel beyond the first default.
