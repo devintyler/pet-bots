@@ -186,7 +186,7 @@ void update_title() {
     time_t t = g_app->now();
     char when[32];
     strftime(when, sizeof when, "%Y-%m-%d %H:%M", gmtime(&t));
-    char title[96];
+    char title[160];
     snprintf(title, sizeof title, "pet_sim | %ux | %s | %s UTC%s", pet::SPEEDS[g_app->speed()],
              g_controls.shape == pet::Shape::Round ? "round" : "square", when,
              g_app->clock_clamped() ? " | CLOCK AT ITS LIMIT (year 2105): stopped" : "");
