@@ -26,6 +26,11 @@ struct Creature {
     Stage stage;
     Seconds last_tick;   // time up to which decay has been applied
     Seconds last_touch;  // last time the owner acted on the creature
+    // The most recent sleep the creature was woken from: asleep during [asleep_from, asleep_to). Timeline
+    // entries that came due inside it are "slept through" (dropped) however late the poll happens, so it
+    // does not matter whether the owner's touch or the timeline poll comes first. Empty (0, 0) at birth.
+    Seconds asleep_from;
+    Seconds asleep_to;
 };
 
 enum class Kind : uint8_t { Thought, Make, Activity, Sound };

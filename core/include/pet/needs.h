@@ -13,7 +13,9 @@ Creature make_creature(Seconds now);
 // Applies decay from c.last_tick up to now. Safe for any gap and for a clock that went backwards.
 void tick(Creature& c, Seconds now);
 
-// An action is a touch: decay is brought up to date first, then the effect is applied.
+// An action is a touch: decay is brought up to date first, then the effect is applied. If the creature was
+// asleep, the sleep is remembered (Creature::asleep_from/to) so timeline entries that came due during it are
+// still dropped by run_due() whether it runs before or after this call.
 void act(Creature& c, Action a, Seconds now);
 
 }  // namespace pet

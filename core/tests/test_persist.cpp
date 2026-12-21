@@ -14,7 +14,7 @@ constexpr Seconds HOUR = 3600;
 // Byte offsets into a saved buffer (see the format comment in persist.h).
 constexpr size_t OFF_VERSION = 4;
 constexpr size_t OFF_LEVEL0 = 5;           // first need level, u16 LE
-constexpr size_t OFF_TIMELINE = 5 + 33;    // timeline count byte; first entry follows
+constexpr size_t OFF_TIMELINE = 5 + 41;    // timeline count byte; first entry follows
 constexpr size_t OFF_ENTRY0_KIND = OFF_TIMELINE + 1 + 8;
 
 struct World {

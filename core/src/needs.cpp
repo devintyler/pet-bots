@@ -66,6 +66,11 @@ void tick(Creature& c, Seconds now) {
 
 void act(Creature& c, Action a, Seconds now) {
     tick(c, now);
+    if (c.stage == Stage::Asleep) {  // remember the sleep this touch ends (see Creature::asleep_from)
+        uint64_t from = uint64_t(c.last_touch) + ASLEEP_AFTER_S;
+        c.asleep_from = from > now ? now : Seconds(from);
+        c.asleep_to = now;
+    }
     auto& lvl = c.level;
     switch (a) {
         case Action::Feed:

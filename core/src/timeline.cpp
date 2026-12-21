@@ -41,6 +41,13 @@ bool valid(const Entry& e) {
     return e.id != 0 && e.kind <= Kind::Sound && e.gate_need < Need::Count && e.gate_min <= LEVEL_MAX;
 }
 
+// Did the creature sleep through the moment `at`? Decided from when the entry came due, never from the
+// stage at poll time, so a touch that wakes the creature before the poll cannot let old entries play.
+bool slept_through(const Creature& c, Seconds at) {
+    if (uint64_t(at) >= uint64_t(c.last_touch) + ASLEEP_AFTER_S) return true;  // asleep right now
+    return at >= c.asleep_from && at < c.asleep_to;                              // asleep before the last wake
+}
+
 }  // namespace
 
 uint8_t merge(Timeline& tl, const Entry* in, size_t n) {
@@ -83,9 +90,8 @@ size_t run_due(Creature& c, Timeline& tl, Log& log, Seconds now, Entry* played, 
         Outcome outcome;
         if (now - e.at > LATE_WINDOW_S) {
             outcome = Outcome::Dropped;  // missed it: say so once in the log, do not play it late
-        } else if (c.stage == Stage::Asleep) {
-            outcome = Outcome::Dropped;  // slept through it. Dropping now (not holding) means that waking
-                                         // the creature never replays a pile of old entries at once.
+        } else if (slept_through(c, e.at)) {
+            outcome = Outcome::Dropped;  // dropping (not holding) means waking never replays old entries
         } else if (c.level[int(e.gate_need)] < e.gate_min) {
             outcome = e.kind == Kind::Make ? Outcome::Botched : Outcome::Skipped;
         } else {

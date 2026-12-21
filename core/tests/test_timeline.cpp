@@ -1,4 +1,5 @@
 #include <cstring>
+#include <initializer_list>
 #include <doctest/doctest.h>
 #include "pet/config.h"
 #include "pet/needs.h"
@@ -245,4 +246,76 @@ TEST_CASE("timeline end is the latest entry") {
     merge1(tl, mk(2, 900));
     merge1(tl, mk(3, 700));
     CHECK(timeline_end(tl) == 900);
+}
+
+namespace {
+
+struct Scenario {
+    Creature c = make_creature(0);  // never touched: asleep from 72 h on
+    Timeline tl{};
+    Log log{};
+    size_t shown = 0;
+};
+
+// Entries come due while the creature sleeps (80 h + 60/120/180 s); at 80 h + 200 s it is petted and polled.
+void asleep_scenario(Scenario& s, bool touch_first) {
+    const Seconds T = 80 * HOUR, now = T + 200;
+    for (uint32_t i = 1; i <= 3; i++) merge1(s.tl, mk(i, T + 60 * i));
+    Entry out[4];
+    if (touch_first) act(s.c, Action::Pet, now);
+    s.shown = run_due(s.c, s.tl, s.log, now, out, 4);
+    if (!touch_first) act(s.c, Action::Pet, now);
+}
+
+}  // namespace
+
+TEST_CASE("touch before or after the poll gives the same result for entries due while asleep") {
+    Scenario first, second;
+    asleep_scenario(first, true);
+    asleep_scenario(second, false);
+    for (Scenario* s : {&first, &second}) {
+        CHECK(s->shown == 0);  // nothing is played in a burst on wake
+        CHECK(s->tl.count == 0);
+        CHECK(s->c.stage == Stage::Active);
+        LogRecord out[4];
+        REQUIRE(drain_log(s->log, out, 4) == 3);
+        for (int i = 0; i < 3; i++) {
+            CHECK(out[i].id == uint32_t(i + 1));
+            CHECK(out[i].outcome == Outcome::Dropped);
+        }
+    }
+    for (int i = 0; i < NEED_COUNT; i++) CHECK(first.c.level[i] == second.c.level[i]);
+}
+
+TEST_CASE("an entry due just before the asleep boundary is handled as awake") {
+    // Due 60 s before the 72 h mark, polled 5 s after it: the creature was awake when it came due.
+    Creature c = make_creature(0);
+    Timeline tl{};
+    Log log{};
+    merge1(tl, mk(1, ASLEEP_AFTER_S - 60));
+    merge1(tl, mk(2, ASLEEP_AFTER_S));  // due at the boundary itself: asleep by then
+    Entry shown[4];
+    CHECK(run_due(c, tl, log, ASLEEP_AFTER_S + 5, shown, 4) == 1);
+    CHECK(shown[0].id == 1);
+    LogRecord out[4];
+    REQUIRE(drain_log(log, out, 4) == 2);
+    CHECK(out[0].outcome == Outcome::Done);
+    CHECK(out[1].outcome == Outcome::Dropped);
+}
+
+TEST_CASE("entries due during an earlier sleep are still dropped when the touch comes after a long gap") {
+    // Asleep from 72 h, entry due at 90 h, owner returns at 100 h, polls at 100 h + 10 min: still within
+    // the late window of nothing, but slept through. And one due after the wake is played normally.
+    Creature c = make_creature(0);
+    Timeline tl{};
+    Log log{};
+    merge1(tl, mk(1, 90 * HOUR));
+    act(c, Action::Pet, 100 * HOUR);
+    merge1(tl, mk(2, 100 * HOUR + 300));
+    Entry shown[4];
+    CHECK(run_due(c, tl, log, 100 * HOUR + 600, shown, 4) == 1);
+    CHECK(shown[0].id == 2);
+    LogRecord out[4];
+    REQUIRE(drain_log(log, out, 4) == 2);
+    CHECK(out[0].outcome == Outcome::Dropped);
 }

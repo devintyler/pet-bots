@@ -47,6 +47,8 @@ size_t save(const Creature& c, const Timeline& tl, const Log& log, uint8_t* buf,
     w.u8(uint8_t(c.stage));
     w.u32(c.last_tick);
     w.u32(c.last_touch);
+    w.u32(c.asleep_from);
+    w.u32(c.asleep_to);
 
     w.u8(tl.count);
     for (int i = 0; i < TIMELINE_CAPACITY; i++) {
@@ -111,6 +113,9 @@ LoadStatus load(const uint8_t* buf, size_t len, Creature& out_c, Timeline& out_t
     c.stage = Stage(stage);
     c.last_tick = r.u32();
     c.last_touch = r.u32();
+    c.asleep_from = r.u32();
+    c.asleep_to = r.u32();
+    if (c.asleep_from > c.asleep_to) return LoadStatus::OutOfRange;
 
     tl.count = r.u8();
     if (tl.count > TIMELINE_CAPACITY) return LoadStatus::OutOfRange;
