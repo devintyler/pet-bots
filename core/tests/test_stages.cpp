@@ -90,3 +90,15 @@ TEST_CASE("a touch time ahead of now counts as no idle time, not as a huge one")
     CHECK(c.stage == Stage::Active);
     CHECK(lv(c, Need::Hunger) == 800);
 }
+
+TEST_CASE("a clock reset keeps the idle time: an asleep creature stays asleep and frozen") {
+    const Seconds T0 = 1000000000;  // a realistic unix time, so there is room to go back
+    Creature c = make_creature(T0);
+    tick(c, T0 + 80 * HOUR);
+    REQUIRE(c.stage == Stage::Asleep);
+    Creature frozen = c;
+    tick(c, T0 + 10 * HOUR);  // RTC jumped back
+    tick(c, T0 + 20 * HOUR);
+    CHECK(c.stage == Stage::Asleep);  // it was not "touched" by the glitch
+    for (int i = 0; i < NEED_COUNT; i++) CHECK(c.level[i] == frozen.level[i]);
+}

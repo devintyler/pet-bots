@@ -38,8 +38,11 @@ Creature make_creature(Seconds now) {
 
 void tick(Creature& c, Seconds now) {
     if (now < c.last_tick) {  // the clock went backwards (RTC reset): never decay, just resync
+        // Keep the idle time the creature had, so a clock glitch neither wakes a sleeping creature nor
+        // makes an active one look neglected. (If `now` is too small to hold that idle time, use all of it.)
+        uint64_t idle = c.last_tick > c.last_touch ? uint64_t(c.last_tick) - c.last_touch : 0;
+        c.last_touch = now >= idle ? Seconds(now - idle) : 0;
         c.last_tick = now;
-        if (c.last_touch > now) c.last_touch = now;  // else idle time would look negative / huge
         return;
     }
     // The creature's life since the last touch has three phases. Each is integrated as one segment (no

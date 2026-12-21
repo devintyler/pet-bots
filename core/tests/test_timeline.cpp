@@ -144,7 +144,7 @@ TEST_CASE("entry late beyond window is dropped not played") {
     CHECK(run_due(c2, tl2, log2, LATE_WINDOW_S, shown, 4) == 1);  // exactly at the edge: played late
 }
 
-TEST_CASE("asleep entries are not run then dropped after wake") {
+TEST_CASE("entries due while asleep are dropped at once, never replayed in a burst on wake") {
     const Seconds T = 80 * HOUR;
     Creature c = make_creature(0);  // untouched for 80 h: Asleep
     Timeline tl{};
@@ -153,18 +153,35 @@ TEST_CASE("asleep entries are not run then dropped after wake") {
     merge1(tl, mk(2, T + 60));
     merge1(tl, mk(3, T + 120));
     Entry shown[4];
-    CHECK(run_due(c, tl, log, T + 200, shown, 4) == 0);  // asleep: held, not played, not logged
+    // All three are only minutes late (inside the late window), but the creature is asleep.
+    CHECK(run_due(c, tl, log, T + 200, shown, 4) == 0);
     CHECK(c.stage == Stage::Asleep);
-    CHECK(tl.count == 3);
-    CHECK(log.count == 0);
+    CHECK(tl.count == 0);
 
     act(c, Action::Pet, T + 200);  // the owner touches it: it wakes up
-    // Later than the window: nothing replays in a burst, all three are dropped and logged.
-    CHECK(run_due(c, tl, log, T + 200 + LATE_WINDOW_S, shown, 4) == 0);
-    CHECK(tl.count == 0);
+    CHECK(run_due(c, tl, log, T + 201, shown, 4) == 0);  // nothing left to play
     LogRecord out[8];
     REQUIRE(drain_log(log, out, 8) == 3);
     for (int i = 0; i < 3; i++) CHECK(out[i].outcome == Outcome::Dropped);
+}
+
+TEST_CASE("an entry cancelled by replaces stays cancelled when the brain re-sends it") {
+    Creature c = make_creature(0);
+    Timeline tl{};
+    Log log{};
+    merge1(tl, mk(3, 1000));
+    Entry four = mk(4, 2000);
+    four.replaces = 3;
+    merge1(tl, four);
+    Entry resend[] = {mk(3, 1000), four};  // an overlapping timeline, same ids again
+    CHECK(merge(tl, resend, 2) == 0);
+    // Order inside one batch must not matter either: the replacement can come before its target.
+    Timeline tl2{};
+    Entry batch[] = {four, mk(3, 1000)};
+    CHECK(merge(tl2, batch, 2) == 1);
+    Entry shown[4];
+    REQUIRE(run_due(c, tl, log, 2000, shown, 4) == 1);
+    CHECK(shown[0].id == 4);
 }
 
 TEST_CASE("run_due stops at the display capacity and keeps the rest pending") {

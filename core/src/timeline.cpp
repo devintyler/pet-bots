@@ -57,6 +57,9 @@ uint8_t merge(Timeline& tl, const Entry* in, size_t n) {
                     break;
                 }
             }
+            // Remember the cancelled id like a played one: if the brain re-sends the old entry in an
+            // overlapping timeline (or sends it later in the same batch) it must not come back.
+            if (!was_played(tl, e.replaces)) remember_played(tl, e.replaces);
         }
 
         // Insert after any entries with the same `at`, so equal times keep their arrival order.
@@ -81,7 +84,8 @@ size_t run_due(Creature& c, Timeline& tl, Log& log, Seconds now, Entry* played, 
         if (now - e.at > LATE_WINDOW_S) {
             outcome = Outcome::Dropped;  // missed it: say so once in the log, do not play it late
         } else if (c.stage == Stage::Asleep) {
-            break;  // asleep creatures do nothing; the rest are due too, so stop. They drop once late.
+            outcome = Outcome::Dropped;  // slept through it. Dropping now (not holding) means that waking
+                                         // the creature never replays a pile of old entries at once.
         } else if (c.level[int(e.gate_need)] < e.gate_min) {
             outcome = e.kind == Kind::Make ? Outcome::Botched : Outcome::Skipped;
         } else {
