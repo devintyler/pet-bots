@@ -1,0 +1,137 @@
+{
+  "_comment": "Demo timeline for pet_sim. Entry schema (contract/timeline-entry.schema.json) except that 'at' is replaced by 'at_offset_s': seconds after the creature's birth. main.cpp adds it to the start time.",
+  "entries": [
+    {
+      "id": 1,
+      "at_offset_s": 3600,
+      "kind": "Thought",
+      "gate_need": "Hunger",
+      "gate_min": 0,
+      "anim": 0,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I wonder what is beyond the wall."
+    },
+    {
+      "id": 2,
+      "at_offset_s": 10800,
+      "kind": "Thought",
+      "gate_need": "Hunger",
+      "gate_min": 0,
+      "anim": 1,
+      "sound": 0,
+      "replaces": 0,
+      "text": "Today feels like a good day."
+    },
+    {
+      "id": 3,
+      "at_offset_s": 21600,
+      "kind": "Make",
+      "gate_need": "Energy",
+      "gate_min": 300,
+      "anim": 1,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I made a little pile of pebbles."
+    },
+    {
+      "id": 4,
+      "at_offset_s": 36000,
+      "kind": "Thought",
+      "gate_need": "Closeness",
+      "gate_min": 0,
+      "anim": 0,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I hope you come back soon."
+    },
+    {
+      "id": 5,
+      "at_offset_s": 57600,
+      "kind": "Activity",
+      "gate_need": "Energy",
+      "gate_min": 200,
+      "anim": 1,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I chased my own shadow around."
+    },
+    {
+      "id": 6,
+      "at_offset_s": 79200,
+      "kind": "Thought",
+      "gate_need": "Hunger",
+      "gate_min": 0,
+      "anim": 2,
+      "sound": 0,
+      "replaces": 0,
+      "text": "My tummy is thinking about snacks."
+    },
+    {
+      "id": 7,
+      "at_offset_s": 100800,
+      "kind": "Make",
+      "gate_need": "Boredom",
+      "gate_min": 300,
+      "anim": 1,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I hummed a tune and it stuck."
+    },
+    {
+      "id": 8,
+      "at_offset_s": 129600,
+      "kind": "Thought",
+      "gate_need": "Energy",
+      "gate_min": 0,
+      "anim": 3,
+      "sound": 0,
+      "replaces": 0,
+      "text": "So sleepy, but the stars are nice."
+    },
+    {
+      "id": 9,
+      "at_offset_s": 158400,
+      "kind": "Activity",
+      "gate_need": "Hunger",
+      "gate_min": 200,
+      "anim": 1,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I counted the clouds. Eleven."
+    },
+    {
+      "id": 10,
+      "at_offset_s": 187200,
+      "kind": "Thought",
+      "gate_need": "Closeness",
+      "gate_min": 0,
+      "anim": 0,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I drew you in the dust."
+    },
+    {
+      "id": 11,
+      "at_offset_s": 216000,
+      "kind": "Make",
+      "gate_need": "Energy",
+      "gate_min": 300,
+      "anim": 1,
+      "sound": 0,
+      "replaces": 0,
+      "text": "I built a tiny house out of leaves."
+    },
+    {
+      "id": 12,
+      "at_offset_s": 244800,
+      "kind": "Thought",
+      "gate_need": "Hunger",
+      "gate_min": 0,
+      "anim": 0,
+      "sound": 0,
+      "replaces": 0,
+      "text": "Is it morning yet?"
+    }
+  ]
+}
