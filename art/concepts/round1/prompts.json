@@ -1,0 +1,50 @@
+{
+ "c01-moss-pebble.png": [
+  "moss-pebble",
+  "A round pebble-bodied creature with mossy patches and a small glowing crystal on its forehead."
+ ],
+ "c02-bud.png": [
+  "bud",
+  "A rounded bud-bodied creature with a closed flower bulb on its back and leaf-shaped ears."
+ ],
+ "c03-jelly.png": [
+  "jelly",
+  "A translucent squishy jelly blob with a softly glowing orb inside, tiny arms and little feet."
+ ],
+ "c04-leaf-cat.png": [
+  "leaf-cat",
+  "A round, cat-like fantasy creature with a leaf-shaped tail, small curled horns and a star marking."
+ ],
+ "c05-mushroom-dog.png": [
+  "mushroom-dog",
+  "A stout dog-like fantasy creature with floppy mushroom-cap ears and a short curled tail."
+ ],
+ "c06-capling.png": [
+  "capling",
+  "A small creature with a big mushroom-cap head on a little body, with an expressive face under the cap."
+ ],
+ "c07-cloud-puff.png": [
+  "cloud-puff",
+  "A fluffy cloud-bodied creature with little limbs and a soft smile."
+ ],
+ "c08-gem.png": [
+  "gem",
+  "A faceted crystal-bodied creature with chunky limbs, cute and friendly, not sharp or scary."
+ ],
+ "c09-pond-sprite.png": [
+  "pond-sprite",
+  "A pond-dwelling blob creature wearing a lily pad as a hat, with webbed feet."
+ ],
+ "c10-ember-rock.png": [
+  "ember-rock",
+  "A coal-black rock-bodied creature with softly glowing orange cracks, friendly and not menacing."
+ ],
+ "c11-fuzz-moth.png": [
+  "fuzz-moth",
+  "A fuzzy round-bodied creature with big feathery ear-like leaves."
+ ],
+ "c12-stump-lantern.png": [
+  "stump-lantern",
+  "A tree-stump-bodied creature with a small lantern growing from its head."
+ ]
+}
