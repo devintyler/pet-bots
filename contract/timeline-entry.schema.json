@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "timeline-entry.schema.json",
+  "title": "Timeline entry (contract v1), brain -> device",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "at", "kind", "gate_need", "gate_min", "anim", "sound", "replaces", "text"],
+  "properties": {
+    "id": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+    "at": {"type": "integer", "minimum": 0, "maximum": 4294967295, "description": "unix seconds"},
+    "kind": {"enum": ["Thought", "Make", "Activity", "Sound"]},
+    "gate_need": {"enum": ["Hunger", "Energy", "Boredom", "Closeness"]},
+    "gate_min": {"type": "integer", "minimum": 0, "maximum": 1000},
+    "anim": {"type": "integer", "minimum": 0, "maximum": 255},
+    "sound": {"type": "integer", "minimum": 0, "maximum": 255},
+    "replaces": {"type": "integer", "minimum": 0, "maximum": 4294967295, "description": "0 = replaces nothing"},
+    "text": {"type": "string", "maxLength": 95, "description": "device buffer is 96 bytes incl. NUL; the core truncates by bytes"}
+  }
+}
