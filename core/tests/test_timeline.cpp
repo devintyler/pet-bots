@@ -82,6 +82,9 @@ TEST_CASE("merge rejects id 0 and bad enums") {
     Entry bad_need = mk(2, 10);
     bad_need.gate_need = Need::Count;
     CHECK(merge1(tl, bad_need) == 0);
+    Entry bad_gate = mk(3, 10);
+    bad_gate.gate_min = 1001;  // above LEVEL_MAX: load() rejects it, so merge() must never accept it
+    CHECK(merge1(tl, bad_gate) == 0);
     CHECK(tl.count == 0);
 }
 

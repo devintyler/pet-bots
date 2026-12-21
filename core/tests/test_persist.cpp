@@ -171,3 +171,18 @@ TEST_CASE("save with small buffer returns zero") {
     CHECK(save(w.c, w.tl, w.log, buf.data(), buf.size()) == 0);
     CHECK(save(w.c, w.tl, w.log, buf.data(), SAVE_BYTES - 1) == 0);
 }
+
+TEST_CASE("anything merge accepts can be saved and loaded again") {
+    // merge() and load() must agree on what a valid entry is, or a good timeline could be lost on reboot.
+    World w{};
+    w.c = make_creature(0);
+    Entry e{};
+    e.id = 1; e.at = 50; e.gate_min = 1000;  // the largest gate merge accepts
+    CHECK(merge(w.tl, &e, 1) == 1);
+    e.id = 2; e.gate_min = 1001;
+    CHECK(merge(w.tl, &e, 1) == 0);
+    auto buf = saved(w);
+    World r{};
+    CHECK(load(buf.data(), buf.size(), r.c, r.tl, r.log) == LoadStatus::Ok);
+    CHECK(r.tl.count == 1);
+}

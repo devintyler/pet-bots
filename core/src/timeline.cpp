@@ -35,8 +35,10 @@ void push_log(Log& log, const LogRecord& rec) {
     if (log.count < LOG_CAPACITY) log.count++;
 }
 
+// Must accept exactly what persist.cpp's load() accepts, or a timeline that merged fine would be lost
+// on the next boot. (The contract schema also caps gate_min at 1000.)
 bool valid(const Entry& e) {
-    return e.id != 0 && e.kind <= Kind::Sound && e.gate_need < Need::Count;
+    return e.id != 0 && e.kind <= Kind::Sound && e.gate_need < Need::Count && e.gate_min <= LEVEL_MAX;
 }
 
 }  // namespace
