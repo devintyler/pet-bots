@@ -28,4 +28,48 @@ struct Creature {
     Seconds last_touch;  // last time the owner acted on the creature
 };
 
+enum class Kind : uint8_t { Thought, Make, Activity, Sound };
+enum class Outcome : uint8_t { Done, Botched, Skipped, Dropped };
+
+constexpr int TIMELINE_CAPACITY = 64;
+constexpr int LOG_CAPACITY = 128;
+constexpr int ENTRY_TEXT_BYTES = 96;  // 95 characters + NUL
+
+// One planned happening, written by the brain. `text` is shown to the owner but never read by code.
+struct Entry {
+    uint32_t id;  // unique, never reused, 0 = invalid
+    Seconds at;
+    Kind kind;
+    Need gate_need;     // the creature must have at least gate_min of this need ...
+    uint16_t gate_min;  // ... or the entry is skipped (botched for Make)
+    uint8_t anim;       // animation / sound cues: indexes into the shell's tables
+    uint8_t sound;
+    uint32_t replaces;  // id of a pending entry this one cancels, 0 = none
+    char text[ENTRY_TEXT_BYTES];
+};
+
+// What the device reports back. Numbers and enumerations only: the brain treats the log as untrusted.
+struct LogRecord {
+    uint32_t id;
+    Seconds ran_at;
+    Outcome outcome;
+    uint16_t levels[NEED_COUNT];
+};
+
+struct Timeline {
+    Entry entries[TIMELINE_CAPACITY];  // pending, sorted by `at`
+    uint8_t count;
+    // Ring of the last 64 ids that were played or dropped, so a re-sent timeline cannot replay them.
+    uint32_t played_ids[TIMELINE_CAPACITY];
+    uint8_t played_count;
+    uint8_t played_head;  // next slot to write
+};
+
+// Ring buffer: when full, the oldest record is overwritten.
+struct Log {
+    LogRecord records[LOG_CAPACITY];
+    uint8_t head;  // next slot to write
+    uint8_t count;
+};
+
 }  // namespace pet

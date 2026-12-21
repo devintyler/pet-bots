@@ -18,4 +18,9 @@ constexpr uint16_t PET_GAIN = 100;           // Closeness
 constexpr uint16_t PLAY_BOREDOM_GAIN = 300;  // Boredom
 constexpr uint16_t PLAY_ENERGY_COST = 50;    // Energy
 
+// An entry more than this late is dropped instead of played (the creature missed it).
+constexpr Seconds LATE_WINDOW_S = 30 * 60;
+// How far ahead the brain should keep the timeline. Only exposed here; the brain enforces it.
+constexpr Seconds TIMELINE_AHEAD_TARGET_S = 48 * 3600;
+
 }  // namespace pet
