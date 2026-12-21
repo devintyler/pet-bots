@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""THROWAWAY SPIKE: turn a concept image into a parts sheet or an expression sheet (WaveSpeed Nano Banana 2 edit).
+
+Usage: refine.py CONCEPT_ID parts|expressions      (paid, about $0.063; spend measured from the balance)
+Reads the concept from art/concepts/round1/, writes art/concepts/round2/ and a copy in build-web/web/concepts/.
+"""
+import base64
+import shutil
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import generate as g  # noqa: E402  (key loading, balance, CONCEPTS)
+
+R1 = g.ROOT / "art" / "concepts" / "round1"
+R2 = g.ROOT / "art" / "concepts" / "round2"
+MODEL = "google/nano-banana-2/edit"
+
+PROMPTS = {
+    "parts": ("Using this exact creature as the reference, make a character parts sheet on a plain light-grey background for a 2D "
+              "layered puppet. Show each body part separately and completely, with no overlaps and nothing cut off: the full body "
+              "(including the area normally hidden behind the arms), the left arm, the right arm, the left foot, the right foot, "
+              "{extra}. Same art style, colours and outline as the reference, each part at the same scale as in the reference, "
+              "arranged in a loose grid with space between them, no text."),
+    "expressions": ("Using this exact creature's face, draw the head six times in a 3x2 grid on a plain light-grey background, same "
+                    "style: happy with closed smiling eyes, surprised with wide eyes and a small open mouth, sleepy with half-closed "
+                    "eyes, asleep with closed eyes, sad, and laughing with an open mouth."),
+}
+EXTRA = {3: "and the glowing orb"}
+
+
+def main():
+    cid, kind = int(sys.argv[1]), sys.argv[2]
+    slug = g.CONCEPTS[cid][0]
+    src = R1 / f"c{cid:02d}-{slug}.png"
+    prompt = PROMPTS[kind].format(extra=EXTRA.get(cid, "and any tail or other attached part"))
+    print(f"[{cid}] {slug} {kind}\n    {prompt}")
+    h = {"Authorization": f"Bearer {g.load_key()}"}
+    before = g.balance(h)
+    img = "data:image/png;base64," + base64.b64encode(src.read_bytes()).decode()
+    r = requests.post(f"{g.API}/{MODEL}", headers=h, timeout=60,
+                      json={"prompt": prompt, "images": [img], "resolution": "1k", "output_format": "png"})
+    if not r.ok:
+        raise SystemExit(f"submit refused ({r.status_code}): {r.text[:300]}")
+    pid = r.json()["data"]["id"]
+    for _ in range(120):
+        time.sleep(2)
+        d = requests.get(f"{g.API}/predictions/{pid}/result", headers=h, timeout=30).json()["data"]
+        if d["status"] == "completed":
+            break
+        if d["status"] in ("failed", "cancelled", "timeout", "deleted"):
+            raise SystemExit(f"job {pid} ended {d['status']}: {d.get('error')}")
+    else:
+        raise SystemExit(f"job {pid} still running after 4 minutes (it may still be charged)")
+    R2.mkdir(parents=True, exist_ok=True)
+    out = R2 / f"c{cid:02d}-{slug}-{kind}.png"
+    out.write_bytes(requests.get(d["outputs"][0], timeout=120).content)
+    g.OUT.mkdir(parents=True, exist_ok=True)
+    shutil.copy(out, g.OUT / out.name)
+    print(f"    saved {out.name} (job {pid})\nspend: ${before - g.balance(h):.3f}")
+
+
+main()
