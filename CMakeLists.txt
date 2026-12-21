@@ -5,6 +5,15 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Must come before any target is created: add_compile_options() only affects targets defined after it, and the code
+# under test (core, shell) is a library defined below.
+# -DPET_SANITIZE=ON builds everything with AddressSanitizer and UBSan (tools/test_asan.sh does that for the tests).
+option(PET_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+if(PET_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
 # Two builds from one source tree: the desktop one (tests + pet_sim, SDL2 from the system) and the browser one
 # (emcmake: only pet_web, SDL2 from Emscripten's port). Everything outside the platform glue is shared.
 if(EMSCRIPTEN)
@@ -81,12 +90,6 @@ if(EMSCRIPTEN)
 endif()
 
 # ---- Desktop build: tests and pet_sim ----
-# -DPET_SANITIZE=ON builds everything with AddressSanitizer and UBSan (tools/test_asan.sh does that for the tests).
-option(PET_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
-if(PET_SANITIZE)
-  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
-  add_link_options(-fsanitize=address,undefined)
-endif()
 
 file(GLOB TEST_SRC CONFIGURE_DEPENDS core/tests/*.cpp)
 add_executable(pet_tests ${TEST_SRC})

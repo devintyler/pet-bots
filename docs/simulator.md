@@ -41,6 +41,18 @@ creature starts; it is never overwritten. A new creature gets `sim/demo_timeline
 simulated days; `at_offset_s` is seconds after birth). When a state saved at a fast-forwarded time is loaded, the
 clock resumes from that time rather than jumping back.
 
+Saving details: the file is the core's save block followed by a small trailer holding the thoughts still waiting to be
+shown (the core's loader ignores trailing bytes). Each damaged file is kept: `state.bin.damaged`, then `.damaged.1`,
+`.damaged.2`, ... A file that cannot be read, or that is intact but from another version of the format, is left exactly
+where it is and that run does not save (it says so). A lock file `state.bin.lock` (flock, released by the kernel when the
+process dies) keeps a second running sim from saving over the first; the second one still runs but does not save.
+The sim clock stops at the end of what 32-bit unix time can hold (a day short of year 2106; about 8 hours at 86400x) and
+the window title says so: use `--fresh` or delete the state to start over.
+
+Fast-forward: one frame at 86400x can be tens of simulated minutes. The clock is walked in steps of at most 30 simulated
+minutes (the core's late window) and the due entries are played after each, so none are dropped; at most 64 steps are
+done per frame and the rest is carried to the next frame.
+
 ## Options
 `--probe` (a moving square: the frame-time probe), `--frames N` (stop after N frames), `--headless` (no window; works
 with `DISPLAY` unset, for CI), `--snapshot out.png` (write the screen after the last frame; 480x480),
@@ -58,6 +70,12 @@ renderer: avg ~3.9 ms, p99 ~12 ms.
 
 **Smoothness over VNC is not representative**: VNC drops and batches frames, so the picture can stutter while the
 numbers are good (and the numbers cannot show tearing). Judge feel in the browser build (below) on a real screen.
+
+## Checks on the tests themselves
+- `tools/test_asan.sh`: the window-less C++ tests under AddressSanitizer + UBSan (the sheet-parser tests use exactly sized
+  buffers, so a missing bounds check is a sanitizer error).
+- `tools/mutation_check.py`: breaks the code on purpose, one change at a time (a wrong sprite frame, red/blue swapped, an
+  unchecked length, a non-atomic save, ...), and reports whether the tests noticed. Everything it lists is KILLED.
 
 ## Layout of the code
 - `core/` the hardware-free core (unchanged by the simulator work).

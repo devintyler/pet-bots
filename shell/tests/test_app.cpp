@@ -516,7 +516,8 @@ TEST_CASE("a_write_error_is_reported_and_the_old_file_survives") {
     a.set_speed(2);
     a.advance(1000);
     CHECK_FALSE(a.save(p.c_str()));  // ignoring write errors would rename the bad temp file over the good one
+    // Check the link first: reading it if it were there would never end (/dev/full is an endless stream of zeros).
+    REQUIRE_FALSE(fs::is_symlink(p));
     CHECK(slurp(p) == old);
-    CHECK_FALSE(fs::is_symlink(p));
     CHECK(leftovers(tmp.dir.string()).empty());
 }
