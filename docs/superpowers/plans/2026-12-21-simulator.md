@@ -4,9 +4,9 @@
 
 **Goal:** A PC simulator (`pet_sim`) that runs the real core with a fast-forwardable clock, shows one creature on a small pixel screen (placeholder art, round or square mask), lets the owner feed, pet and play with it, shows timeline thoughts, and logs frame times.
 
-**Architecture:** Three layers. (1) `shell/` pure C++ with no LVGL: sprite-sheet format and parser, animation choice and frame stepping, the sim clock and app logic. (2) `shell/ui/` the LVGL scene (sprite, need bars, buttons, thought text, mask): this is shared later with the firmware. (3) `sim/` the SDL platform glue and `main`. Art for now is procedurally generated placeholder sheets; real sheets come from the sprite spike (Plan 4) and must use the same format.
+**Architecture:** Three layers. (1) `shell/` pure C++ with no LVGL: sprite-sheet format and parser, animation choice and frame stepping, the sim clock and app logic. (2) `shell/ui/` the LVGL scene (sprite, need bars, buttons, thought text, mask): this is shared later with the firmware. (3) `sim/` the SDL platform glue and `main`. Art for now is procedurally generated placeholder sheets; real sheets come from the sprite spike (Plan 4) and must use the same format. The same sources also build for the browser (Emscripten/WebAssembly), so smoothness can be judged on the owner's own screen without VNC (Task 7).
 
-**Tech Stack:** C++17, LVGL 9.x with its SDL driver (pin a release tag; confirm the SDL window and snapshot calls exist in that tag before building on them), SDL2 (installed, 2.30.0), doctest, nlohmann/json (sim only), Python 3 + Pillow for the sheet packer and placeholder generator (install into `/home/devin/pet-env`).
+**Tech Stack:** C++17, Emscripten (emsdk installed under the home folder, no sudo, for the web build only), LVGL 9.x with its SDL driver (pin a release tag; confirm the SDL window and snapshot calls exist in that tag before building on them), SDL2 (installed, 2.30.0), doctest, nlohmann/json (sim only), Python 3 + Pillow for the sheet packer and placeholder generator (install into `/home/devin/pet-env`).
 
 **Spec:** `docs/design.md` (Display, Animation, Testing). Core from `docs/superpowers/plans/2026-12-19-core-and-contract.md`, unchanged by this plan.
 
@@ -24,7 +24,8 @@
 - No floats in animation choice or frame stepping (integer milliseconds). The LVGL scene may use LVGL's own integer API only.
 - Smooth motion: frames advance by elapsed time, never a fixed step; the sprite is drawn at whole-pixel positions (pixel art) and scaled by whole numbers only. (The owner's Motion rule from xfriend-bot, adapted to pixel art.)
 - Pin every fetched dependency to a release tag. Never commit secrets.
-- Judging smoothness over VNC is unreliable (owner knows); the frame-time log is the evidence, not the eye.
+- Judging smoothness over VNC is unreliable (owner knows); the frame-time log is the evidence, and the browser build (Task 7) is the way to see it.
+- The program's main loop is one function, `frame(uint32_t now_ms)`, that does a single frame (input, `advance`, scene update, draw) and returns; desktop `main` calls it in a loop, the web build hands it to the browser. No blocking loops or sleeps inside it, no threads (the web build does not use them).
 
 ## Review Focus
 - Hostile or truncated `.psheet` (bad magic, frame count 0, index past the palette, size fields that overflow): rejected, never read out of bounds. Test in Task 2.
@@ -32,6 +33,7 @@
 - Saving state at quit or crash: atomic write (temp file then rename), a damaged state file is not loaded and not overwritten. Test in Task 4.
 - Toggling round/square or the speed mid-animation: no crash, no animation restart glitch. Test in Task 5.
 - Running with no display (`DISPLAY` unset, CI): the headless mode still works. Test in Task 1.
+- The web bundle loads nothing from the internet and the server binds only to the address given (never all interfaces). Test in Task 7.
 - A creature that is Asleep or whose needs are all 0: still renders a valid frame and bars at 0 width without underflow. Test in Task 5.
 
 ---
@@ -57,7 +59,7 @@
 - [ ] **Step 1: Write `test_frame_stats.cpp`:** `p99_of_known_samples` (100 samples 1..100 -> p99 = 99), `ring_keeps_last_512`, `empty_stats_are_zero`.
 - [ ] **Step 2: Run `tools/test.sh`**; expected: FAIL (header missing).
 - [ ] **Step 3: Implement `FrameStats`.** Fetch LVGL pinned to a release tag via FetchContent with an `lv_conf.h` of ours in `sim/` (SDL driver on, 16-bit colour, no demos, built-in font Montserrat 14 only).
-- [ ] **Step 4: Implement `main.cpp` and `platform_sdl.cpp`:** create the LVGL SDL window, run the moving-square probe, print stats. `--headless` sets `SDL_VIDEODRIVER=dummy` before init so it runs with `DISPLAY` unset.
+- [ ] **Step 4: Implement `main.cpp` and `platform_sdl.cpp`:** create the LVGL SDL window, run the moving-square probe, print stats. The probe runs through a `bool frame(uint32_t now_ms)` function (returns false to quit); `main` only loops over it. `--headless` sets `SDL_VIDEODRIVER=dummy` before init so it runs with `DISPLAY` unset.
 - [ ] **Step 5: Add ctest `sim_probe_headless`** running `pet_sim --probe --headless --frames 60`; expect exit 0 and a `frames=60` line (ctest PASS_REGULAR_EXPRESSION). Run `tools/test.sh`; expected: PASS.
 - [ ] **Step 6: Manual check (owner, over VNC):** `build/pet_sim --probe --frames 600` shows a window. Record the printed stats in the commit message. Commit `feat(sim): LVGL window and frame-time probe`.
 
@@ -136,9 +138,23 @@
 - [ ] **Step 4: Run `tools/test.sh`**; expected: PASS.
 - [ ] **Step 5: Manual check (owner, over VNC):** run `build/pet_sim`, press `4`, wait ~10 s: the creature goes hungry, then sleepy, then (after more simulated days) asleep; `F` feeds it; `M` toggles the mask. Record what you saw in the commit message. Commit `feat(sim): input, stats and docs`; push.
 
+### Task 7: Browser build (WebAssembly)
+
+**Files:** Create `sim/web/shell.html`, `tools/web_build.sh`, `tools/web_serve.sh`; modify `CMakeLists.txt` (target `pet_web`, only configured when the Emscripten toolchain file is passed), `sim/main.cpp` (a web entry that calls `frame()` from `emscripten_set_main_loop`), `docs/simulator.md`.
+
+**Interfaces:**
+- Consumes: Tasks 1-6 (the `frame()` function, the scene, `SimApp`).
+- Produces: `tools/web_build.sh` installs/activates emsdk under `~/emsdk` (pinned version, `git clone` + `./emsdk install/activate`, no sudo), configures a separate `build-web/` with the Emscripten toolchain and builds `pet_web` to `build-web/web/index.html`, `.js`, `.wasm` and the placeholder sheet and demo timeline as preloaded files (no network fetch at runtime). `tools/web_serve.sh [PORT] [BIND_ADDR]` serves that folder with `python3 -m http.server` (correct `.wasm` type), binding only to the address given (default: refuse to start without one, never 0.0.0.0), printing the URL. State persistence in the browser uses IDBFS or is off for v1 (say which in `docs/simulator.md`); thought text, buttons, keys (F/P/L, 1-4, M) and touch input work as on desktop.
+
+- [ ] **Step 1: Write the failing checks:** `tools/web_build.sh --check` exits non-zero without emsdk and prints what is missing; a Python test `test_web_bundle_files` (skipped when `build-web/` is absent) checks the output has `index.html`, `.js`, `.wasm`, that the `.wasm` is under 8 MB, and that `index.html` has no absolute or external URLs (nothing is loaded from the internet).
+- [ ] **Step 2: Run `tools/test.sh`**; expected: the new test is skipped or FAILs as designed until the build exists.
+- [ ] **Step 3: Implement the emsdk setup, the CMake target and the web entry.** The desktop and web builds share every source file except the platform glue; SDL input maps to the same `SimApp` calls.
+- [ ] **Step 4: Run `tools/web_build.sh`, then `tools/test.sh`**; expected: build succeeds, bundle test PASSES, desktop tests still PASS.
+- [ ] **Step 5: Manual check (owner, in a browser on the PC):** serve with `tools/web_serve.sh 8799 <tailnet or LAN address>` (port 8799 is the permanent test port from xfriend-bot's CLAUDE.md; stop any preview using it first, and stop this when done; never Funnel), open the URL, press `4` and watch the creature, `M` to toggle the mask. Note the browser and the felt smoothness in the commit message; the on-page frame stats (shown in a corner of the page) are the evidence. Commit `feat(sim): browser build`; push.
+
 ---
 
 ## Self-review notes
-- Spec coverage: simulator shows the real core, fast-forward, round/square mask, frame-time evidence, placeholder art through the final sheet format. Not here (later plans): the brain, real sprites (Plan 4 spike), sound, roster, firmware, senses.
+- Spec coverage: simulator (desktop and browser) shows the real core, fast-forward, round/square mask, frame-time evidence, placeholder art through the final sheet format. Not here (later plans): the brain, real sprites (Plan 4 spike), sound, roster, firmware, senses.
 - The `anim` byte in timeline entries now has a meaning (`AnimId`); the `sound` byte stays unused until sound is designed.
 - Assumptions above are the owner's to change; a different logical size or zoom only touches constants in `scene.cpp`.
