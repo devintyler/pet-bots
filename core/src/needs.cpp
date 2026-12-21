@@ -57,7 +57,7 @@ void tick(Creature& c, Seconds now) {
     // From asleep_at on: decay is frozen, nothing to do.
 
     c.last_tick = now;
-    uint64_t idle = uint64_t(now) - c.last_touch;
+    uint64_t idle = now > c.last_touch ? uint64_t(now) - c.last_touch : 0;  // touch 'in the future': no idle time
     c.stage = idle >= ASLEEP_AFTER_S ? Stage::Asleep : idle >= DROWSY_AFTER_S ? Stage::Drowsy : Stage::Active;
 }
 

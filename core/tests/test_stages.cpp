@@ -81,3 +81,12 @@ TEST_CASE("clock reset to before last touch is repaired") {
     CHECK(c.last_touch == 10 * HOUR);  // else the creature would look untouched for ages
     CHECK(c.stage == Stage::Active);
 }
+
+TEST_CASE("a touch time ahead of now counts as no idle time, not as a huge one") {
+    // Could come from a damaged-but-checksummed save or a clock repair; must never make it fall asleep.
+    Creature c = make_creature(0);
+    c.last_touch = 500 * HOUR;
+    tick(c, 10 * HOUR);
+    CHECK(c.stage == Stage::Active);
+    CHECK(lv(c, Need::Hunger) == 800);
+}
