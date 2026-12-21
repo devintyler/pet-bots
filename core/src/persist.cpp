@@ -142,6 +142,8 @@ LoadStatus load(const uint8_t* buf, size_t len, Creature& out_c, Timeline& out_t
     tl.played_count = r.u8();
     tl.played_head = r.u8();
     if (tl.played_count > TIMELINE_CAPACITY || tl.played_head >= TIMELINE_CAPACITY) return LoadStatus::OutOfRange;
+    // The ring fills from slot 0, so until it is full the next write slot equals the count.
+    if (tl.played_count < TIMELINE_CAPACITY && tl.played_head != tl.played_count) return LoadStatus::OutOfRange;
     for (int i = 0; i < TIMELINE_CAPACITY; i++) tl.played_ids[i] = r.u32();
 
     log.head = r.u8();

@@ -15,6 +15,7 @@ constexpr Seconds HOUR = 3600;
 constexpr size_t OFF_VERSION = 4;
 constexpr size_t OFF_LEVEL0 = 5;           // first need level, u16 LE
 constexpr size_t OFF_TIMELINE = 5 + 41;    // timeline count byte; first entry follows
+constexpr size_t OFF_PLAYED = OFF_TIMELINE + 1 + TIMELINE_CAPACITY * SAVE_ENTRY_BYTES;  // played_count, played_head
 constexpr size_t OFF_ENTRY0_KIND = OFF_TIMELINE + 1 + 8;
 
 struct World {
@@ -185,4 +186,38 @@ TEST_CASE("anything merge accepts can be saved and loaded again") {
     World r{};
     CHECK(load(buf.data(), buf.size(), r.c, r.tl, r.log) == LoadStatus::Ok);
     CHECK(r.tl.count == 1);
+}
+
+TEST_CASE("an inconsistent played ring is rejected even with valid crc") {
+    // Until the ring is full, the next write slot is exactly the number of ids stored.
+    World w = sample();  // played_count 1, played_head 1
+    World r{};
+    auto buf = saved(w);
+    buf[OFF_PLAYED + 1] = 5;  // head 5 with only one id stored
+    fix_crc(buf);
+    CHECK(load(buf.data(), buf.size(), r.c, r.tl, r.log) == LoadStatus::OutOfRange);
+
+    buf = saved(w);
+    buf[OFF_PLAYED] = 64;  // a full ring may have its head anywhere below 64
+    buf[OFF_PLAYED + 1] = 5;
+    fix_crc(buf);
+    CHECK(load(buf.data(), buf.size(), r.c, r.tl, r.log) == LoadStatus::Ok);
+
+    buf[OFF_PLAYED + 1] = 64;  // but not out of range
+    fix_crc(buf);
+    CHECK(load(buf.data(), buf.size(), r.c, r.tl, r.log) == LoadStatus::OutOfRange);
+}
+
+TEST_CASE("the remembered sleep window survives a save and an inverted one is rejected") {
+    World w = sample();
+    w.c.asleep_from = 300;
+    w.c.asleep_to = 900;
+    auto buf = saved(w);
+    World r{};
+    REQUIRE(load(buf.data(), buf.size(), r.c, r.tl, r.log) == LoadStatus::Ok);
+    CHECK(r.c.asleep_from == 300);
+    CHECK(r.c.asleep_to == 900);
+    w.c.asleep_from = 901;
+    buf = saved(w);
+    CHECK(load(buf.data(), buf.size(), r.c, r.tl, r.log) == LoadStatus::OutOfRange);
 }
