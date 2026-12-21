@@ -25,3 +25,8 @@ mini pc. Started 2026-12-19 from a design discussion in the xfriend-bot repo (Lu
 - Never read Luna's conversation data (`xfriend_data/` in xfriend-bot): it is private and not needed.
 - Never commit `.env` or anything with keys. No chat quotes or real names in files or commit messages.
 - Private GitHub repo `devintyler/pet-bots`; `git push` after committing finished work.
+- Worktrees (`.claude/worktrees/`; Remote Control sessions start in one, spawn mode `worktree`): when the work is done
+  and merged into `main` (and pushed), remove your own worktree and its branch as the last step (`git worktree remove
+  <path>` + `git branch -d <branch>`, never `-D`). Leave it if the work is unmerged or waiting for the owner's review.
+  Never touch another session's worktree.
+- Python for tests: `/home/devin/pet-env` (pytest, jsonschema). C++ tests: `tools/test.sh` once Task 1 of Plan 1 exists.

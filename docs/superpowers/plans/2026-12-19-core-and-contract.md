@@ -40,14 +40,14 @@
 
 ### Task 1: Scaffold and test harness
 
-**Files:** Create `CMakeLists.txt`, `tools/test.sh`, `core/include/pet/types.h`, `core/tests/test_smoke.cpp`, `.gitignore`.
+**Files:** Create `CMakeLists.txt`, `tools/test.sh`, `core/include/pet/types.h`, `core/tests/test_smoke.cpp`; `.gitignore` already exists (has `build/`).
 
 **Interfaces:**
 - Produces: CMake target `pet_core` (static lib, C++17, warnings as errors), test executable `pet_tests`, `constexpr int CONTRACT_VERSION = 1;` in `pet/types.h`, `tools/test.sh` (configures `build/`, builds, runs ctest and `pytest tests/py`).
 
 - [ ] **Step 1: Write `core/tests/test_smoke.cpp`** with `TEST_CASE("contract version is 1")` asserting `pet::CONTRACT_VERSION == 1`.
 - [ ] **Step 2: Run `tools/test.sh`**; expected: fails (nothing builds yet).
-- [ ] **Step 3: Create the CMake project and `types.h`.** doctest via FetchContent pinned to a tag; `-Wall -Wextra -Werror`; add `build/` to `.gitignore`.
+- [ ] **Step 3: Create the CMake project and `types.h`.** doctest via FetchContent pinned to a tag; `-Wall -Wextra -Werror`.
 - [ ] **Step 4: Run `tools/test.sh`**; expected: 1 test passes (pytest step may report "no tests" until Task 2).
 - [ ] **Step 5: Commit** `chore: scaffold core build and test harness`.
 
