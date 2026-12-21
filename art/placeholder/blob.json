@@ -1,0 +1,56 @@
+{
+  "frame_w": 32,
+  "frame_h": 32,
+  "animations": [
+    {
+      "name": "idle",
+      "fps": 4,
+      "loop": true,
+      "frames": [
+        0,
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "happy",
+      "fps": 8,
+      "loop": true,
+      "frames": [
+        3,
+        4,
+        5,
+        4
+      ]
+    },
+    {
+      "name": "hungry",
+      "fps": 3,
+      "loop": true,
+      "frames": [
+        6,
+        7
+      ]
+    },
+    {
+      "name": "sleepy",
+      "fps": 2,
+      "loop": true,
+      "frames": [
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "name": "asleep",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        11,
+        12
+      ]
+    }
+  ]
+}

@@ -37,6 +37,21 @@ file(GLOB TRACE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/traces/*.json)
 add_test(NAME golden_traces COMMAND trace_runner ${TRACE_FILES})
 
 # ---- Simulator (Plan 2) ----
+# The shell's pure part (no LVGL, no SDL): sprite sheets, animation, the app logic. Compiled into the sim and,
+# later, the firmware.
+file(GLOB SHELL_SRC CONFIGURE_DEPENDS shell/*.cpp)
+add_library(pet_shell STATIC ${SHELL_SRC})
+target_include_directories(pet_shell PUBLIC shell)
+target_link_libraries(pet_shell PUBLIC pet_core)
+target_compile_options(pet_shell PUBLIC -Wall -Wextra -Werror)
+
+file(GLOB SHELL_TEST_SRC CONFIGURE_DEPENDS shell/tests/*.cpp)
+add_executable(pet_shell_tests ${SHELL_TEST_SRC})
+target_link_libraries(pet_shell_tests PRIVATE pet_shell doctest::doctest)
+target_include_directories(pet_shell_tests PRIVATE ${doctest_SOURCE_DIR})
+target_compile_definitions(pet_shell_tests PRIVATE PET_ART_DIR="${CMAKE_SOURCE_DIR}/art")
+add_test(NAME shell_tests COMMAND pet_shell_tests)
+
 # Tests for the sim's pure helpers (no LVGL needed).
 file(GLOB SIM_TEST_SRC CONFIGURE_DEPENDS sim/tests/test_frame_stats.cpp sim/tests/main.cpp)
 add_executable(pet_sim_tests ${SIM_TEST_SRC})
