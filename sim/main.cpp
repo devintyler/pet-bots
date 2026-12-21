@@ -15,13 +15,20 @@
 #include "platform.h"
 #include "snapshot.h"
 #include "ui/scene.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 namespace fs = std::filesystem;
 
 namespace {
 
 constexpr int WINDOW = 480;  // 120 logical pixels at 4x zoom
+#ifdef __EMSCRIPTEN__
+constexpr uint32_t STATS_EVERY_MS = 1000;  // the page shows these numbers, so refresh them often
+#else
 constexpr uint32_t STATS_EVERY_MS = 5000;
+#endif
 
 struct Options {
     bool probe = false;
@@ -186,32 +193,29 @@ bool parse(int argc, char** argv, Options& o) {
     return true;
 }
 
-void print_stats() { printf("frames=%u min=%u avg=%u p99=%u\n", g_frame, g_stats.min_us(), g_stats.avg_us(), g_stats.p99_us()); }
+void print_stats() { printf("frames=%u min=%u avg=%u p99=%u\n", g_frame, g_stats.min_us(), g_stats.avg_us(), g_stats.p99_us()); fflush(stdout); }
 
-}  // namespace
+// One iteration of the outer loop: time one frame(), keep the stats. Returns false to quit.
+bool tick() {
+    static uint32_t last_print_ms = g_last_ms;
+    auto t0 = std::chrono::steady_clock::now();
+    uint32_t now_ms = sim::platform_now_ms();
+    bool go = frame(now_ms);
+    auto us = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
+    g_stats.add(us);
+    if (!go) return false;
+    if (now_ms - last_print_ms >= STATS_EVERY_MS) { last_print_ms = now_ms; print_stats(); }
+#ifndef __EMSCRIPTEN__
+    // Pace to ~60 fps outside frame() (the measured time is the work only, not the wait). In the browser,
+    // requestAnimationFrame does the pacing.
+    constexpr uint32_t FRAME_BUDGET_US = 16667;
+    if (!g_opt.headless && us < FRAME_BUDGET_US) sim::platform_delay_ms((FRAME_BUDGET_US - us) / 1000);
+#endif
+    return true;
+}
 
-int main(int argc, char** argv) {
-    if (!parse(argc, argv, g_opt)) return 2;
-    if (g_opt.state.empty()) g_opt.state = default_state_path();
-    sim::platform_init(WINDOW, WINDOW, g_opt.headless);
-    if (g_opt.probe) probe_setup();
-    else if (!sim_setup()) return 1;
-    g_last_ms = sim::platform_now_ms();
-    uint32_t last_print_ms = g_last_ms;
-
-    constexpr uint32_t FRAME_BUDGET_US = 16667;  // ~60 fps
-    for (;;) {
-        auto t0 = std::chrono::steady_clock::now();
-        uint32_t now_ms = sim::platform_now_ms();
-        bool go = frame(now_ms);
-        auto us = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
-        g_stats.add(us);
-        if (!go) break;
-        if (now_ms - last_print_ms >= STATS_EVERY_MS) { last_print_ms = now_ms; print_stats(); }
-        // Pace to ~60 fps outside frame() (the measured time is the work only, not the wait).
-        if (!g_opt.headless && us < FRAME_BUDGET_US) sim::platform_delay_ms((FRAME_BUDGET_US - us) / 1000);
-    }
-
+// Ends the run: optional snapshot, autosave, final stats. Returns the exit code.
+int finish() {
     int rc = 0;
     if (!g_opt.snapshot.empty() && !snapshot_png(lv_screen_active(), g_opt.snapshot.c_str())) {
         fprintf(stderr, "could not write snapshot %s\n", g_opt.snapshot.c_str());
@@ -220,4 +224,35 @@ int main(int argc, char** argv) {
     if (!g_opt.probe && g_autosave && !save_state()) rc = 1;
     print_stats();
     return rc;
+}
+
+#ifdef __EMSCRIPTEN__
+void web_tick() {
+    if (!tick()) {
+        emscripten_cancel_main_loop();
+        finish();
+    }
+}
+#endif
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (!parse(argc, argv, g_opt)) return 2;
+#ifdef __EMSCRIPTEN__
+    g_opt.fresh = true;  // v1: no saved state in the browser (docs/simulator.md): every page load is a new creature
+#endif
+    if (g_opt.state.empty()) g_opt.state = default_state_path();
+    sim::platform_init(WINDOW, WINDOW, g_opt.headless);
+    if (g_opt.probe) probe_setup();
+    else if (!sim_setup()) return 1;
+    g_last_ms = sim::platform_now_ms();
+
+#ifdef __EMSCRIPTEN__
+    emscripten_set_main_loop(web_tick, 0, 1);  // 0 = once per browser animation frame; never returns
+    return 0;
+#else
+    while (tick()) {}
+    return finish();
+#endif
 }

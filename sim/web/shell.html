@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pet_sim</title>
+<style>
+  html, body { margin: 0; background: #111; color: #ccc; font: 14px/1.4 monospace; }
+  #wrap { position: relative; width: 480px; margin: 12px auto; }
+  canvas { display: block; width: 480px; height: 480px; image-rendering: pixelated; outline: none; background: #000; }
+  #stats { position: fixed; top: 4px; left: 4px; margin: 0; padding: 2px 6px; background: rgba(0,0,0,.6); color: #8f8; font-size: 12px; pointer-events: none; }
+  #help { width: 480px; margin: 0 auto; color: #999; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+  <pre id="stats">loading...</pre>
+</div>
+<div id="help">Click the picture first so it gets the keys. F feed, P pet, L play, 1-4 speed (1x, 60x, 3600x, 86400x), M round/square mask. Click the creature to pet it. The green numbers are frame times in microseconds (last 512 frames).</div>
+<script>
+  // Everything the program prints goes to the console; lines starting "frames=" also update the stats corner.
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    print: function (line) {
+      console.log(line);
+      if (line.indexOf('frames=') === 0) document.getElementById('stats').textContent = line.replace(/ /g, '\n');
+    },
+    printErr: function (line) { console.warn(line); },
+    onRuntimeInitialized: function () { document.getElementById('canvas').focus(); }
+  };
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

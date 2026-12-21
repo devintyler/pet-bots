@@ -57,7 +57,7 @@ under 16,667 us: `p99` below that means almost every frame fit. On the dev machi
 renderer: avg ~3.9 ms, p99 ~12 ms.
 
 **Smoothness over VNC is not representative**: VNC drops and batches frames, so the picture can stutter while the
-numbers are good (and the numbers cannot show tearing). Judge feel in the browser build (Task 7) on a real screen.
+numbers are good (and the numbers cannot show tearing). Judge feel in the browser build (below) on a real screen.
 
 ## Layout of the code
 - `core/` the hardware-free core (unchanged by the simulator work).
@@ -66,3 +66,25 @@ numbers are good (and the numbers cannot show tearing). Judge feel in the browse
 - `sim/` SDL window and input glue, the demo timeline loader, the snapshot helper, `main`.
 - `tools/make_placeholder.py` + `tools/sheet_pack.py` build `art/placeholder/blob.psheet` (a palette-indexed sheet,
   max 16 colours, index 0 transparent; format described in `shell/sheet.h`).
+
+## Browser build (WebAssembly)
+The same sources, built with Emscripten, run in a page: no VNC in the way, so smoothness can be judged on your own
+screen. The pinned toolchain is emsdk / Emscripten **7.0.5**, installed under `~/emsdk` (no sudo; about 330 MB the first
+time). emsdk uses its own Node (24.19.0 for this release), not the system one.
+```
+tools/web_build.sh --check    # is the toolchain ready? says what is missing if not
+tools/web_build.sh            # install if needed, then build into build-web/web/ (index.html, .js, .wasm, .data)
+tools/web_serve.sh 8799 ADDR  # serve it; ADDR is required (a LAN or tailnet address, or 127.0.0.1)
+```
+`web_serve.sh` listens only on the address you give and refuses 0.0.0.0 and `::`. Port 8799 is the permanent test port
+from xfriend-bot's CLAUDE.md: stop any preview using it first, stop this when done, and never use a public tunnel
+(Funnel). Open `http://ADDR:8799/`, click the picture once so it takes the keys, then use the same keys as on the desktop
+(F/P/L, 1-4, M) or tap the buttons and the creature. The green box in the page corner is the frame-time evidence
+(microseconds, last 512 frames, refreshed every second).
+
+- **Saved state: off in v1.** Every page load starts a new creature with the demo timeline (a browser has no stable
+  place for `state.bin` yet; IDBFS can come later). `S` does nothing useful there.
+- Nothing is fetched at runtime: the sprite sheet and demo timeline are packed into `index.data`; the page has no
+  external URLs (checked by `tests/py/test_web.py` once `build-web/` exists).
+- Checked in headless Firefox (software rendering, files answered from disk with no server): loads, no console errors,
+  keys work, p99 ~12 ms at the page's 480x480.
