@@ -68,6 +68,47 @@ RAILING = [[(161, 320), (1077, 319), (1076, 349), (161, 350)], [(171, 406), (106
     [(a, 340), (b, 340), (b, 470), (a, 470)] for a, b in ((177, 207), (299, 329), (413, 444), (487, 515), (752, 778), (911, 941), (1035, 1062))]
 
 
+def fill_holes(colour, alpha, src, box, largest):
+    x0, y0, x1, y1 = box
+    solid = ndi.binary_closing(alpha[y0:y1, x0:x1] > 0.5, iterations=2)
+    lab, n = ndi.label(ndi.binary_fill_holes(solid) & (alpha[y0:y1, x0:x1] < 0.99))
+    size = np.bincount(lab.ravel())
+    holes = (lab > 0) & (size[lab] < largest)
+    # not the soft rim of the outline: only what is well inside the silhouette
+    holes &= ndi.binary_erosion(ndi.binary_fill_holes(solid), iterations=3)
+    alpha[y0:y1, x0:x1][holes] = 1
+    colour[y0:y1, x0:x1][holes] = src[y0:y1, x0:x1][holes]
+
+
+def fade_halo(colour, alpha, centre, radius):
+    """The painted glow round the stall's lantern was mixed with the grey background and reads as a white blob: make
+    its pale pixels mostly see-through (the code glow goes on top)."""
+    yy, xx = np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]]
+    pale = (np.hypot(xx - centre[0], yy - centre[1]) < radius) & (colour[..., 2] > 170) & (colour[..., 0] > 215)
+    alpha[pale] *= 0.25
+
+
+def level(name, colour, alpha, sx, sy):
+    """Make a piece's foot sit level. The shelf is sheared (uprights stay upright, nothing gets wider or taller); the
+    log, painted running uphill, is turned a little."""
+    if name == "shelf":                                    # the front bottom edge drops 0.15 per pixel to the right
+        m, ref = 0.15, 938 - sx
+        h, w = alpha.shape
+        pad, under = int(m * (w - ref)) + 2, int(m * ref) + 2
+        out = [ndi.affine_transform(c, [[1, m], [0, 1]], offset=[-m * ref - pad, 0], output_shape=(h + pad + under, w), order=1)
+               for c in (*np.moveaxis(colour * alpha[..., None], 2, 0), alpha)]
+        sy -= pad
+    elif name == "log":
+        out = [ndi.rotate(c, -15, order=1) for c in (*np.moveaxis(colour * alpha[..., None], 2, 0), alpha)]
+    else:
+        return colour, alpha, sx, sy
+    a = np.clip(out[3], 0, 1)
+    c = np.clip(np.dstack(out[:3]) / np.maximum(a, 1e-4)[..., None], 0, 255)
+    ys, xs = np.nonzero(a > 0.05)
+    box = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+    return c[box], a[box], sx + int(xs.min()), sy + int(ys.min())
+
+
 def pieces_of(sheet, boxes):
     src = rgb_of(sheet)
     colour, alpha = cut(src)
@@ -75,9 +116,11 @@ def pieces_of(sheet, boxes):
         for name, keep in KEEP.items():
             x0, y0, x1, y1 = boxes[name]
             alpha[y0:y1, x0:x1] *= poly_mask(alpha.shape, keep)[y0:y1, x0:x1]
-        yy, xx = np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]]
-        swirl = np.hypot(xx - 852, yy - 528) < 74      # the portal's pale middle is paint, not background
-        alpha[swirl], colour[swirl] = 1, src[swirl]
+        # Pale paint inside a solid thing gets taken for background (highlights, the portal's whole middle). In these
+        # pieces nothing can be seen through, so enclosed holes (the portal's: any size) are filled from the painting.
+        for name, largest in (("portal", 10 ** 7), ("shelf", 600), ("stone", 600)):
+            fill_holes(colour, alpha, src, boxes[name], largest)
+        fade_halo(colour, alpha, (332, 180), 36)
     lab, n = ndi.label(alpha > 0.05)
     centres = ndi.center_of_mass(alpha > 0.05, lab, range(1, n + 1))
     for name, (x0, y0, x1, y1) in boxes.items():
@@ -90,7 +133,7 @@ def pieces_of(sheet, boxes):
             xx = np.arange(a.shape[1])                                             # let it end raggedly in the grass
             depth = 20 + 9 * np.sin(xx * 0.21) + 6 * np.sin(xx * 0.57 + 1)
             a = a * np.clip((a.shape[0] - np.arange(a.shape[0])[:, None] - 1) / np.maximum(depth, 4), 0, 1)
-        yield name, colour[sy:ey, sx:ex], a, int(sx), int(sy)
+        yield (name, *level(name, colour[sy:ey, sx:ex], a, int(sx), int(sy)))
         if name == "tree":
             rails = np.max([poly_mask(alpha.shape, r) for r in RAILING], axis=0)[sy:ey, sx:ex]
             yield "treefront", colour[sy:ey, sx:ex], a * rails, int(sx), int(sy)

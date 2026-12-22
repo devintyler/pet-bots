@@ -32,7 +32,8 @@ wandering a layout is fun to watch before any background art exists. Open `index
 - Scenery rule: a standing object is an upright, unstretched card at one depth; only ground things (textures, trails,
   pond, tree roots, rugs) lie flat. The moss bed can be either (**bed** button, `#bed=flat`). The tree house is one
   painting; its railing is a second piece drawn over it at the same place, so a creature on the deck stands between.
-  Only the main routes show as trails; the other walk-map routes cross the grass.
+  Props cast no drawn shadow (it read as floating): they are sunk a little with grass in front of the base (the flat
+  offering stone keeps its contact shadow). Only the main routes show as trails; the other walk-map routes cross the grass.
 - Art pieces (`art` in a scene): the meadow's cozy hollow tree, painted on plain grey and cut by
   `piece_cutout.py pieces/tree.json` into `back` (the whole tree) and `front` (what covers a creature inside the
   hollow), sharp and blurred. Leaves and vines sway, lanterns flicker, painted specks twinkle. A creature climbs the
