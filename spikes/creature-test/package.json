@@ -1,0 +1,14 @@
+{
+  "name": "creature-test",
+  "private": true,
+  "type": "module",
+  "description": "Blind test: can a model, called through the API, write creatures as good as the visual test's own?",
+  "scripts": {
+    "test": "node --test --test-timeout=60000 test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "delaunator": "^5.1.0",
+    "zod": "^4.6.7"
+  }
+}
