@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which ones do you like?</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./page.css">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","delaunator":"../vendor/delaunator/index.js","robust-predicates":"../vendor/robust-predicates/index.js"}}</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="canvas" aria-label="The creatures"></canvas>
+  <div id="names"></div>
+  <p id="note" role="status"></p>
+</main>
+<aside id="panel" aria-label="Controls"><div id="controls"></div></aside>
+<aside id="card" aria-label="One creature" hidden></aside>
+<script type="module" src="./page.js"></script>
+</body>
+</html>
