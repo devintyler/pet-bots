@@ -86,3 +86,7 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - Two fresh sessions (`claude-opus-5-6` and `claude-fable-5-2`) each review the project with the same brief
   (`docs/reviews/brief.md`), goals first, without seeing each other's work. Then pause and compare with the owner.
 - The architecture plan afterwards is likely Opus 5.6 only.
+
+## Under consideration: a second owner (owner, 2026-12-22)
+Someone the owner knows, on the home network, in the same world: both act as owners with separate inventories, and
+creatures recognize each individually. Not decided or thought through further; the outside reviewers are asked about it.

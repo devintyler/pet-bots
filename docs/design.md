@@ -48,7 +48,8 @@ looking at things, napping, making things); creature-to-creature life builds as 
 
 ## Non-goals
 - No spoken or recorded voices: invented sounds only. No Luna-style long chat memory.
-- Not a general assistant. No multi-user, no cloud service for others.
+- Not a general assistant. No cloud service for others. (Multi-user: a second owner is under consideration, see
+  decisions.md.)
 - Camera and microphone conversation are explored later.
 - No breeding or combination-solving.
 

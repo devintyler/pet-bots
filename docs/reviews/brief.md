@@ -27,8 +27,13 @@ is fun to watch alone; reachable in a browser from anywhere; the handheld works 
 demanding care); a responsibility (guilt, death, punishment for absence); animation like a phone-game ad (still
 pictures pushed around by tweens); money burning while nobody is looking.
 
-**Fixed:** one owner, not a service for others; no death or punishment; capped spend, and paid generation only with the
+**Fixed:** a private home project, not a service for the public; no death or punishment; capped spend, and paid generation only with the
 owner's go; invented creature sounds, no recorded or spoken voices.
+
+**Being considered, not decided (owner, 2026-12-22):** a second owner, someone the owner knows, on the same home
+network, sharing the same world. Each would act as an owner with a separate inventory, and creatures would recognize
+each of them individually. Nothing beyond that is thought through. In both parts, say what this would take, what should
+be designed in now, what can wait, and which questions the owner should answer.
 
 **Context:** the server runs on the owner's Linux mini PC. The work is built by Claude sessions; the owner reviews code
 to learn and judges look and feel by eye. It is a hobby project, so effort and money both matter.
