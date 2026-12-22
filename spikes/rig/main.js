@@ -7,7 +7,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- settings (live, from the panel)
 const DEF = {
-  armK: 120, armC: 7, armRest: 0.37, armSwing: 1.5, shoulderY: 445, armInset: 0, walkLean: 1.5, leanSpeed: 1.0, jelly: 0.4, jellyK: 115, jellyC: 4.5, stepLift: 2.8, orbGlow: 1.0, orbSize: 0.7,
+  armK: 120, armC: 7, armRest: 0.37, armSwing: 1.5, shoulderY: 445, armInset: 0, walkLean: 1.5, leanSpeed: 1.0, jelly: 0.4, jellyK: 115, jellyC: 4.5, stepLift: 2.8, orbGlow: 1.0, orbSize: 0.7, orbShift: 14, orbY: 0,
   squash: 0.55, anticip: 0.30, hopH: 36, gravity: 430, turnDur: 0.30, walkSpeed: 45, walkYaw: 0.08,
   turnStyle: "card", flipThick: 3, flipLift: 3, freezeFlip: false,
   camTilt: 13.5, camLag: 1.25, dof: 0.9,
@@ -19,7 +19,7 @@ const SLIDERS = [
   ["Jelly", null],
   ["jelly", "wobble amount", 0, 2.5, 0.05], ["jellyK", "wobble stiffness", 30, 400, 5], ["jellyC", "wobble damping", 0.5, 20, 0.25], ["stepLift", "leg lift (walk)", 0, 6, 0.1],
   ["Orb", null],
-  ["orbGlow", "orb glow", 0, 2, 0.05], ["orbSize", "orb size", 0.5, 2, 0.05],
+  ["orbShift", "orb shift toward facing (sheet px)", -20, 40, 1], ["orbY", "orb height (sheet px, + = up)", -30, 30, 1], ["orbGlow", "orb glow", 0, 2, 0.05], ["orbSize", "orb size", 0.5, 2, 0.05],
   ["Body", null],
   ["squash", "squash amount", 0, 2, 0.05], ["anticip", "anticipation (s)", 0.05, 0.7, 0.01],
   ["hopH", "hop height", 10, 90, 1], ["gravity", "gravity", 150, 900, 10],
@@ -456,7 +456,7 @@ function applyPose(sim) {
   deformMesh(rig.body); for (const m of flipEdges) { if (m.visible) deformMesh(m); }
   // orb: sits in the belly, floats a little behind the body's motion (its own lag), pulses
   const pulse = 1 + 0.06 * Math.sin(sim.time * 2.2) + 0.03 * Math.sin(sim.time * 5.3), glow = S.orbGlow * (sim.mood === "asleep" ? 0.7 : 1) * (1 + 0.15 * P.f * 0) * (0.85 + 0.15 * Math.sin(sim.time * 2.2));
-  const oc = deformPoint(rig.orbCentre.x, rig.orbCentre.y - sim.jbob2.x * 2.0 * S.jelly);
+  const oc = deformPoint(rig.orbCentre.x + S.orbShift * U, rig.orbCentre.y + S.orbY * U - sim.jbob2.x * 2.0 * S.jelly);   // art space is mirrored by mir, so +x is always toward the facing; it flips with the mirror at the edge-on moment of the flip
   rig.orb.position.set(oc[0], oc[1], 0.5); rig.orb.scale.set(S.orbSize * pulse, S.orbSize * pulse, 1);
   rig.orb.material.opacity = 0.9; rig.orb.material.color.setScalar(1);
   const hs = 38 * S.orbSize * (0.9 + 0.1 * pulse) * (0.7 + 0.5 * S.orbGlow); rig.halo.scale.set(hs, hs, 1); rig.halo.position.set(oc[0], oc[1], 1); rig.halo.material.opacity = clamp(0.55 * glow, 0, 1);
