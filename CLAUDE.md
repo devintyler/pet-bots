@@ -8,6 +8,7 @@ Started 2026-12-19 from a design discussion in the xfriend-bot repo (Luna, the T
 ## Read first
 - `docs/design.md` — **v2 (2026-12-21)**: the vision, goals/non-goals/anti-goals, architecture, decisions and open
   questions, and the current plan order. Read this before anything else.
+- `docs/decisions.md` — running log of owner decisions, current state and working notes. Keep it updated.
 - `docs/superpowers/plans/` — Plan 1 (core and contract) and Plan 2 (simulator) are done; later plans follow the order in the design.
 - `docs/parts.md` — first purchase list (specs unverified: check listings before ordering).
 - `docs/borrowing-from-xfriend-bot.md` — patterns worth copying from `/home/devin/Friend/xfriend-bot` (read-only
