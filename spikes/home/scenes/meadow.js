@@ -83,7 +83,7 @@ const onTrail = (x, z, pad) => onJetty(x, z) || trails.some(({ pts, half }) => p
 // stands there (default: bottom middle), rows of the sheet below `ground` lie flat, `sway` is how far the top moves,
 // `blur` 1 is always soft, `contact` is the width of a contact shadow (hardly used). art/home/meadow/ has the sheets.
 const items = [];
-const r = rng(5);
+let r = rng(5);
 const [F, M, T] = lanes;
 const behind = (i, x, d) => laneZ(lanes[i], x) - d;
 const pick = (list) => list[Math.floor(r() * list.length)];
@@ -166,12 +166,20 @@ solid("mushrooms", -555, M.y, -520, 52); solid("mushrooms", 110, M.y, -600, 38);
 for (const [x, z, k] of [[-1000, -440, "bells"], [-945, -485, "buttercups"], [-1055, -470, "bells"], [-985, -520, "poppies"], [40, -540, "buttercups"], [330, -565, "poppies"], [260, -530, "bells"], [1000, -540, "poppies"], [-430, -620, "bells"]]) bloom(x, M.y, z, 40 + r() * 22, k);
 
 // ---- places on the front meadow
+const LOG = { x: 110, z: -70 };
 skirt(add("portal", -1068, 0, behind(0, -1068, 42), { h: 168, at: [852, 712], swirl: { c: [850, 547], r: 79 } }), 24);
 for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, x = -1025 + Math.cos(a) * 112, z = laneZ(F, -1025) + 8 + Math.sin(a) * 62;
   if (Math.abs(Math.sin(a)) > 0.3) { if (i % 3) tuft(x, 0, z, 14); else solid("mushrooms", x, 0, z, 22); } }
 add("stone", 1028, 0, behind(0, 1028, 40), { w: 96, at: [520, 652], contact: 100 });
 bloom(960, 0, behind(0, 960, 62), 38, "buttercups"); bloom(1095, 0, behind(0, 1095, 55), 44, "bells");
-skirt(add("log", -420, -9, laneZ(F, -420) + 125, { w: 162 }), 30, -7);
+// A big mossy rock where the fallen log first was. The log's grass used random numbers there, and everything scattered
+// after it depends on how many: so lay the log's old cover, throw it away, and draw the rock and log from their own.
+{ const n = items.length; skirt(add("log", -420, -9, laneZ(F, -420) + 125, { w: 162 }), 30, -7); items.length = n;
+  const main = r; r = rng(23);
+  skirt(add("rocks2", -420, -13, laneZ(F, -420) + 125, { h: 104 }), 30, -7);
+  // the log: an accent in the middle of the field, clear of the trails, the walk routes and the roaming patches
+  skirt(add("log", LOG.x, -6, LOG.z, { w: 162 }), 30, -4);
+  r = main; }
 for (const [x, dz, k, h] of [[-352, -52, "poppies", 40], [-300, -44, "bells", 36], [-480, -46, "buttercups", 36], [-405, -66, "bells", 46], [-150, -62, "buttercups", 34], [-105, -74, "bells", 38], [-200, 120, "poppies", 30], [-520, 100, "bells", 40]])
   bloom(x, 0, laneZ(F, x) + dz, h, k);
 
@@ -235,6 +243,10 @@ for (let i = 0; i < 300; i++) { const front = i % 2, x = front ? -3000 + r() * 6
   if (i % 9 < 6) tuft(x, l.y, z, 20 + r() * 20); else if (i % 9 < 8) bloom(x, l.y, z); else plant(pick(["pine1", "pine2", "rocks2"]), x, l.y, front ? F.front + 90 : z, 60 + r() * 60); }
 // the near lip of the ground
 for (let x = -2600; x <= 2600; x += 38) tuft(x + r() * 26, -6, F.front + 92 + r() * 10, 18 + r() * 16, { lip: true });
+
+// no scattered rock or mushroom clump through the log or right in front of it (their grass may stay)
+for (let i = items.length - 1; i >= 0; i--) { const it = items[i];
+  if ((it.s in WIDE) && Math.abs(it.x - LOG.x) < 110 && it.z > LOG.z - 30 && it.z < LOG.z + 45) items.splice(i, 1); }
 
 // ---- big out-of-focus pieces close to the camera
 const near = (s, x, z, h, more) => add(s, x, -8, z, { h, fg: true, blur: 1, tint: "#c3d4bd", sway: h * 0.04, ...more });
