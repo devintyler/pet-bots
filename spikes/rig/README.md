@@ -29,3 +29,6 @@ presets (localStorage `rigPresets`, `rigPresets_cat`) and sliders; the sim, the 
 
 Face extraction assumes flat art: features are dark or cool/white, the skin is warm and light (`face.lum_hi`). A dark-skinned
 creature needs a different rule.
+5. **Extra poses (lying asleep):** do not ask an edit model to "draw this creature lying down" (it keeps the reference's
+   standing head and adds a second creature). Give two references, a pose image and the character image, and say the result
+   is a completely new drawing with exactly one creature (`spikes/concepts/pose.py`). The jelly's sleeping image is a good pose reference.
