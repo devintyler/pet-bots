@@ -98,6 +98,22 @@ with whom, the manner (playful, grumpy, shy) and what is said; that is where the
 an argument (speech bubbles), giving an item, a hug, a leap-over.** More later. Creatures need hands that hold and reach,
 an expressive face, legs that jump, and bodies that squash.
 
+## Core mechanics and what each is for (owner, 2026-12-22)
+All of these are core; none is optional scope. A good week:
+- **Eggs: something completely new arrives.** The first creature hatches from an egg in the first week. A few more eggs
+  may follow: found by a creature, from events not yet thought of, or bought. An egg gets a whole hatching moment,
+  maybe after about a day of incubation, and becomes something entirely new that the model decides, **with no input from
+  the owner**. Creatures can always be dismissed, so nothing is permanent.
+- **Store: a little randomness from outside.** A small, limited stock: food, odd items, and sometimes (not always) one
+  egg. A minor part of the experience; it gives the model a way to put surprises in front of the owner. Currency plays
+  a small part and only stops the owner buying everything: it could be sparks that creatures generate (more when well
+  cared for or clean) or be left out in favour of limited stock alone (open).
+- **Items: a gifting game with limits.** The owner and each creature have a basket (the owner's may be unlimited at
+  first, to see how the system works). Creatures make things and give them to the owner or each other; a creature with a
+  full basket chooses one to gift or toss. Items need no function, but creatures should be able to take them out and
+  play with them (hold them, or they bounce by themselves). Creatures may ask for things they want; if the owner agrees,
+  the model makes it.
+
 ## Items
 Anything physical the model invents (food, an object, a useless rock). To render "anything": a catalog of a couple of
 hundred base shapes, tinted and with small accessories, composed from the model's choice (instant, free, works
