@@ -125,3 +125,8 @@ strictly than the owner means it (the brief had left this out).
 - Idea, not decided: Opus itself creates each new creature, triggered by the app, using the subscription rather than
   paid API calls, while the egg "incubates" (deliberately not too quick).
 - The corner runs well on the owner's phone. Glitch artifacts appear on phone and PC: add to the cleanup list.
+
+## Before the architecture plan (owner, 2026-12-22)
+- No second owner to design for: someone may occasionally look on their phone, nothing more.
+- Opus creates new creatures on the owner's monthly API credits (about $100). Interactions use DeepSeek for now.
+- Architecture plan: by the visual test session, from `docs/reviews/architecture-brief.md`.
