@@ -81,3 +81,8 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - **Money:** WaveSpeed about $1.46.
 - **Working style that worked:** short messages with a question at the end; prompts shown before any paid image; the design
   session looks at the stills before the owner does; verify a session's claims (tests, images) before reporting.
+
+## Outside review (owner, 2026-12-22)
+- Two fresh sessions (`claude-opus-5-6` and `claude-fable-5-2`) each review the project with the same brief
+  (`docs/reviews/brief.md`), goals first, without seeing each other's work. Then pause and compare with the owner.
+- The architecture plan afterwards is likely Opus 5.6 only.

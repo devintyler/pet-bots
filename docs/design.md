@@ -1,7 +1,7 @@
 # Pocket pet (working name) — design, v2
 
-Status: v2, written 2026-12-21 from the owner's design discussion; **for the owner's review** (v1 of 2026-12-19 is in git
-history). v2 changes the centre of gravity: the product is a **home the creatures live in**, seen in a browser from
+Status: v2, written 2026-12-21 from the owner's design discussion, brought up to date 2026-12-22; **for the owner's
+review** (v1 of 2026-12-19 is in git history). v2 changes the centre of gravity: the product is a **home the creatures live in**, seen in a browser from
 anywhere; the pocket device is a visit with one of them. Plans written before v2 (core, contract, simulator) stay valid
 as foundations; the plan order is rewritten at the end of this file.
 
@@ -146,10 +146,11 @@ changes direction, it turns over like a thin flat card (Paper Mario / HD-2D): a 
 only, double-sided or with the mirrored art swapped at the 90 degree midpoint. **Depth must be visible only during the
 flip, and thin** (owner, 2026-12-21: a permanent slab with thick edges was tried and rejected). Between flips the
 character looks flat, with the layered parts (an arm passing in front of or behind the body) giving the light 3D
-feel the owner liked. Placeholder art
-so far (a bunny); the character design is the next big unknown: limbs with hands, an expressive face, "more to them".
-Open: pixel art vs high-res (the owner is open to either), and how the pocket renders it (simplified layers or sprite
-frames). AI parts-sheet and layer-splitting tools exist (Scenario rigging sheets, Layer.ai Spine components, AI layer
+feel the owner liked. Two creatures from AI
+concept art (a jelly and a leaf cat) are rigged, tuned and approved in the browser; the recipe is in `spikes/rig/`. The home
+is painted high-res art: the meadow is painted and approved, the crystal cave is still flat polygons. Depth of field
+exists in the spike (grows with zoom, focus follows the creature, blurred foreground); its strength is still to be
+tuned. Open: how the pocket renders a creature (simplified layers or sprite frames). AI parts-sheet and layer-splitting tools exist (Scenario rigging sheets, Layer.ai Spine components, AI layer
 splitters) but are vendor claims: trial one at a time with the owner's go. Luna's video-clip pipeline is not used.
 
 ## Home backdrops (owner, 2026-12-22)
@@ -184,7 +185,9 @@ by the owner and recorded as settings.
 
 ## Plan order (rewritten for v2)
 Done: Plan 1 (core and contract), Plan 2 (simulator, desktop and browser build).
-In flight: spike, a layered 3D creature with turn-around and tuning sliders (`spike-world3d`).
+Done since (throwaway spikes, not product code): the layered 3D creature with turn-around (`spikes/world3d/`), two rigged
+creatures (`spikes/rig/`), and a home with both wandering it, sitting, sleeping and meeting (`spikes/home/`), with the
+painted meadow. Next: an outside review of this design, then an architecture plan for the real app.
 Proposed next:
 - **A. Hero creature and art direction:** concept art, the parts pipeline, the first real creature (paid steps need the go).
 - **B. Home prototype v1 (browser):** the lit world, the hero creature on springs, the six interaction templates with scripted
@@ -204,8 +207,7 @@ Proposed next:
 - The simulator's round mask clips the full-width need bars; a round screen needs its own bar layout.
 
 ## Open questions for the owner
-- Home setting: field, cave, farm or house (or swappable).
-- Pixel art, high-res, or HD-2D for the final look; how the pocket renders it.
+- How the pocket renders a creature. (Home settings are decided: meadow and crystal cave; a cottage yard is a later idea.)
 - Roster cap; store contents and prices; how often eggs are found.
 - Daily LLM budget target.
 - Notification channel beyond the first default.
