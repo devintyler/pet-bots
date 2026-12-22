@@ -190,8 +190,8 @@ function rootBender(art, info, group) {
 
 // ---------------------------------------------------------------- art pieces (painted, cut into layers by piece_cutout.py)
 const lanterns = [], specks = [], roots = [];
-const storedAngle = parseFloat(hash.get("rootangle") ?? localStorage.getItem("homeRootAngle"));
-let rootAngle = Number.isFinite(storedAngle) ? clamp(storedAngle, 0, 90) : 60;
+const storedAngle = parseFloat(hash.get("rootangle") ?? localStorage.getItem("homeRootAngle2"));             // new key: the old default may be stored
+let rootAngle = Number.isFinite(storedAngle) ? clamp(storedAngle, 0, 90) : 42;
 const bendRoots = () => roots.forEach(f => f(rootAngle));
 const ramp = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 for (const art of data.art || []) {
@@ -547,7 +547,7 @@ for (const b of document.querySelectorAll("[data-scene]")) { b.classList.toggle(
 for (const b of document.querySelectorAll("[data-follow]")) b.onclick = () => { const c = world.creatures.find(c => c.id === b.dataset.follow); c.ignored = 0; setMode(mode === c.id ? "free" : c.id); };
 $("both").onclick = () => { setMode(mode === "both" ? "free" : "both"); if (mode === "free") goal.h = baseH(); };
 $("root").value = rootAngle; $("rootV").textContent = rootAngle + "\u00b0";
-$("root").oninput = () => { rootAngle = +$("root").value; localStorage.setItem("homeRootAngle", rootAngle); $("rootV").textContent = rootAngle + "\u00b0"; bendRoots(); };
+$("root").oninput = () => { rootAngle = +$("root").value; localStorage.setItem("homeRootAngle2", rootAngle); $("rootV").textContent = rootAngle + "\u00b0"; bendRoots(); };
 if (!data.art) $("root").closest("label").style.display = "none";
 $("bLabels").onclick = () => { showLabels = !showLabels; marks(); };
 $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };

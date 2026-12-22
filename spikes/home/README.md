@@ -28,7 +28,7 @@ wandering a layout is fun to watch before any background art exists. Open `index
   `piece_cutout.py pieces/tree.json` into `back` (the whole tree) and `front` (what covers a creature inside the
   hollow), sharp and blurred. Leaves and vines sway, lanterns flicker, painted specks twinkle. A creature climbs the
   steps to sleep inside. `#lean=mirror` or `#lean=4` tries it turned.
-- **Root angle** slider (`#rootangle=0..90`, default 60): what touches the road lies on the ground, so it stays put against
+- **Root angle** slider (`#rootangle=0..90`, default 42): what touches the road lies on the ground, so it stays put against
   it. 0 folds flat at the tree's ground line; 60 lets the big root leave the trunk higher and come down in a long curve;
   above 60 the ends lift too, and 90 is one upright card, as first built.
 - Follow zoom: starting to follow zooms in (never out) until a creature is that percent of the screen height

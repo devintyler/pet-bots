@@ -86,6 +86,13 @@ export default {
     const footNear = part("foot_near", null, mir), armNear = part("arm_near");
     const mane = part("mane", RIG.maneCentre); addEdges(mane.g, mane.m, "mane");
     const head = part("head", RIG.neck); addEdges(head.g, head.m, "head");
+    // for sitting: the outline of each foot (its mesh's own units), to find the lowest point however it is turned
+    const outline = (name) => { const img = T[name].image, c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d");
+      g.drawImage(img, 0, 0); const a = g.getImageData(0, 0, c.width, c.height).data, p = MAN.parts[name], pts = [];
+      for (let x = 0; x < c.width; x += 4) { let top = -1, low = -1; for (let y = 0; y < c.height; y++) if (a[(y * c.width + x) * 4 + 3] > 128) { if (top < 0) top = y; low = y; }
+        if (top >= 0) for (const y of [top, low]) pts.push([(x / c.width - 0.5) * p.w * U, (0.5 - y / c.height) * p.h * U]); }
+      return pts; };
+    const soles = [outline("foot_near"), outline("foot_far")];
     const faces = {};
     for (const k in MAN.faces) { const m = reg(mesh(head.m.geometry, T["face_" + k], RIG.orderOf.face)); m.position.copy(head.m.position); m.visible = false; head.g.add(m); faces[k] = m; }
 
@@ -158,7 +165,7 @@ export default {
         // feet: step in turn, and squash with the same spring as the body (+ = crouch or landing), a little stretched in the air
         const G = RIG.footGive, give = (sim.sq.x - G.air * clamp(sim.h / 12, 0, 1)) * S.footSquash;
         upper.position.y = -give * G.dip * U - 9.5 * clamp(sit, 0, 1.1);            // sitting: down onto the ground                                          // the legs shorten or lengthen under the body
-        [[footNear, 1], [footFar, -1]].forEach(([f, s]) => {
+        [[footNear, 1], [footFar, -1]].forEach(([f, s], i) => {
           const up = P.moving ? Math.max(0, s * P.step) : 0, air = clamp(sim.h / 14, 0, 1);
           f.g.scale.set(1 + give * G.wide, 1 - give * G.flat, 1);                      // pivot = the sole, so it stays on the ground
           f.g.position.set(f.rest.x + up * 1.6, f.rest.y + up * S.stepLift * 0.8 + air * 1.2, f.rest.z); f.g.rotation.z = up * 0.18 - air * 0.12 * s;
@@ -169,9 +176,12 @@ export default {
           if (u <= 0) return;
           const a = (90 + (S.sitAngle ?? 15)) * Math.PI / 180 * u, fx = 1, fy = 1 - 0.22 * u, c = Math.cos(a), sn = Math.sin(a);          // foreshortened: it points partly at us
           const x0 = f.rest.x + f.m.position.x, y0 = f.rest.y + f.m.position.y;                            // the middle of the foot, standing
-          const cx = x0 + ((near ? 3 : 18) * reach - x0) * u, cy = y0 + ((near ? 5.5 : 8.5) - y0) * u;
+          // both rest on one ground line (the far one a touch higher: three-quarter view), placed by their real lowest point
+          const low = Math.min(...soles[i].map(([x, y]) => x * fx * sn + y * fy * c)), ground = near ? -2.5 : -0.5;
+          const cx = x0 + ((near ? 3 : 17) * reach - x0) * u, cy = y0 + (ground - low - y0) * u;
           const mx = f.m.position.x * fx, my = f.m.position.y * fy;
-          f.g.scale.set(fx, fy, 1); f.g.rotation.z = a; f.g.position.set(cx - (mx * c - my * sn), cy - (mx * sn + my * c), f.rest.z + 4 * u);
+          // the same depth for both: a difference in depth shows as a difference in height under the tilted camera
+          f.g.scale.set(fx, fy, 1); f.g.rotation.z = a; f.g.position.set(cx - (mx * c - my * sn), cy - (mx * sn + my * c), f.rest.z + (4 - f.rest.z) * Math.min(1, u));
         });
         // arms: same rules as the jelly. Always the near arm (side -1) in front and the far arm behind, in the art's own space;
         // the mirror group swaps their screen sides only when the facing flips, at the edge-on moment of the card flip.
