@@ -142,3 +142,7 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
   `main` (the tag keeps it). The two paid tests still need their own go, with prompts shown.
 - Glitches: very brief black hexagons at random (PC and phone). Ears and other appendages (not arms or legs) flap
   rapidly all the time, with little or no movement of the body.
+
+## Full home, and the visual test fixes (owner, 2026-12-22)
+- When the home is full, a new egg rests in the nest until there is room. It never spoils.
+- The black-shape and flapping fixes go into the visual test now, with a springiness slider (`spike/visual-test-fixes`).
