@@ -14,6 +14,8 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
   before any redraw.
 
 ## Creatures
+- Approved and merged 2026-12-22: sitting for both creatures, follow zoom 22%, painted hollow tree with curved roots
+  (root angle 42).
 - Jelly (`c03`) and leaf cat (`c04`) are rigged (`spikes/rig/`), tuned by the owner (`settings.json`, `settings.cat.json`).
 - Favourites waiting: moss-pebble, capling, gem, ember-rock, fuzz-moth, stump-lantern.
 - The game starts with ONE creature; it must be fun to watch alone.
