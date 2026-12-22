@@ -36,10 +36,20 @@ const mat = (extra) => new THREE.MeshBasicMaterial({ transparent: true, depthTes
 const air = new THREE.Color(data.haze.color), hazeK = { value: data.haze.strength };
 const farness = (z) => Math.pow(clamp((60 - z) / 1900, 0, 1), 0.8);
 const haze = { of: (z) => hash.has("nohaze") ? 0 : hazeK.value * farness(z) };
-const propMat = (map, far) => new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
-  defines: map ? { MAP: 1 } : {}, uniforms: { map: { value: map }, air: { value: air }, hazeK, alpha: { value: 1 }, farAll: { value: far } },
+const swayTime = { value: 0 };                             // leaves and vines of art pieces
+const swayAt = (w, x, t) => [w * (3.2 * Math.sin(t * 0.9 + x * 0.011) + 1.1 * Math.sin(t * 2.1 + x * 0.047)), w * 1.4 * Math.sin(t * 1.3 + x * 0.031)];
+const propMat = (map, far, sways) => new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+  defines: { ...(map ? { MAP: 1 } : {}), ...(sways ? { SWAY: 1 } : {}) }, uniforms: { map: { value: map }, air: { value: air }, hazeK, alpha: { value: 1 }, farAll: { value: far }, swayTime },
   vertexShader: `attribute vec4 tint; attribute float far; uniform float farAll; varying vec4 vC; varying float vF; varying vec2 vUv;
-    void main(){ vC = tint; vF = max(far, farAll); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    #ifdef SWAY
+    attribute float sway; uniform float swayTime;
+    #endif
+    void main(){ vC = tint; vF = max(far, farAll); vUv = uv; vec3 p = position;
+    #ifdef SWAY
+      p.x += sway * (3.2 * sin(swayTime * 0.9 + position.x * 0.011) + 1.1 * sin(swayTime * 2.1 + position.x * 0.047));   // same as swayAt()
+      p.y += sway * 1.4 * sin(swayTime * 1.3 + position.x * 0.031);
+    #endif
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
   fragmentShader: `uniform sampler2D map; uniform vec3 air; uniform float hazeK, alpha; varying vec4 vC; varying float vF; varying vec2 vUv;
     void main(){
     #ifdef MAP
@@ -142,6 +152,41 @@ const flyUniforms = { uTime: { value: 0 }, uPx: { value: 1 }, uC: { value: new T
       vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aS.z * uPx * 1400.0 / -mv.z; vA = 0.25 + 0.6 * pow(0.5 + 0.5*sin(uTime*(1.2+aS.w*1.5) + aS.x*5.0), 2.0); }`,
     fragmentShader: `uniform vec3 uC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5)*2.0; float a = pow(max(0.0, 1.0 - d), 2.0) * vA; gl_FragColor = vec4(uC*a, a); }` }));
   m.renderOrder = ORDER_GLOW; m.frustumCulled = false; scene.add(m); }
+
+// ---------------------------------------------------------------- art pieces (painted, cut into layers by piece_cutout.py)
+const lanterns = [], specks = [];
+const ramp = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+for (const art of data.art || []) {
+  const info = await (await fetch(art.dir + "piece.json")).json(), P = info.pad, s = art.s;
+  const load = async (name) => { const t = await new THREE.TextureLoader().loadAsync(art.dir + name + ".png"); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  // the group turns and mirrors about the hollow's floor, so a creature's spot stays put
+  const [ax, ay] = art.anchor, [fx, fy] = art.floor, group = new THREE.Group();
+  group.position.set(art.x + (fx - ax) * s * art.flip, art.y + (ay - fy) * s, art.z); group.scale.x = art.flip; group.rotation.z = art.rot; scene.add(group);
+  const local = (px, py) => [(px - fx) * s, (fy - py) * s];
+  const swayWeight = (px, py) => Math.max(ramp(art.canopy[0], art.canopy[1], py), py < art.tip[2] ? ramp(art.tip[0], art.tip[1], px) : 0,
+    ...art.vines.map(([x, y, r]) => 0.6 * Math.exp(-((px - x) ** 2 + (py - y) ** 2) / (r * r))));
+  const layer = (map, sort) => {
+    const g = new THREE.PlaneGeometry(info.w * s, info.h * s, 72, 44); g.translate(...local(info.w / 2 - P, info.h / 2 - P), 0);
+    const n = g.attributes.position.count, sway = new Float32Array(n);
+    for (let i = 0; i < n; i++) sway[i] = swayWeight(g.attributes.uv.getX(i) * info.w - P, (1 - g.attributes.uv.getY(i)) * info.h - P);
+    g.setAttribute("sway", new THREE.BufferAttribute(sway, 1)); g.setAttribute("far", new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute("tint", new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+    const m = new THREE.Mesh(g, propMat(map, hash.has("nohaze") ? 0 : 0.5 * farness(art.z), true)); m.renderOrder = orderOf(sort); m.frustumCulled = false; group.add(m); return m;
+  };
+  for (const [name, sort] of [["back", art.backSort], ["front", art.frontSort]]) {
+    const near = layer(await load(name), sort), soft = layer(await load(name + "_soft"), sort); soft.visible = false;
+    if (!hash.has("nodof")) focusList.push({ z: art.z, near, soft, always: false, front: false, clear: null });
+  }
+  if (!hash.has("noshade")) { const m = flatShadow(contactTex); m.position.set(art.x, art.y + 0.8, art.z + 40); m.scale.set(620 * s, 170 * s, 1); m.renderOrder = orderOf(art.backSort - 0.5); m.material.opacity = 0.75; }
+  const lamp = (parent, px, py, r, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), mat({ map: glowTex, color, blending: THREE.AdditiveBlending }));
+    m.position.set(...local(px, py), 0); m.renderOrder = ORDER_GLOW; parent.add(m); return m; };
+  for (const [px, py, r] of art.lanterns) lanterns.push({ m: lamp(group, px, py, r * s, "#ffc960"), ph: px * 0.37 });
+  for (const [x, y] of info.specks) { const px = x - P, py = y - P, m = lamp(group, px, py, 9, "#e8ff8a"); specks.push({ m, at: local(px, py), w: swayWeight(px, py), ph: px * 0.17 + py * 0.29 }); }
+}
+function animateArt(t) {
+  swayTime.value = t; const night = +($("tod").value || 0);
+  for (const l of lanterns) { const f = 0.86 + 0.09 * Math.sin(t * 7.3 + l.ph) + 0.05 * Math.sin(t * 17.9 + l.ph * 3); l.m.material.opacity = (0.3 + 0.55 * night) * f; l.m.scale.setScalar(0.93 + 0.08 * f); }
+  for (const p of specks) { const [dx, dy] = swayAt(p.w, p.at[0], t); p.m.position.set(p.at[0] + dx, p.at[1] + dy, 0); p.m.material.opacity = (0.12 + 0.8 * Math.max(0, Math.sin(t * 1.3 + p.ph)) ** 3) * (0.55 + 0.45 * night); }
+}
 
 // ---------------------------------------------------------------- particles (hearts, z's, sparks, splash drops)
 const ptex = {
@@ -345,6 +390,12 @@ function limit(g) {
 // unit of view height); walking away from the camera makes the view window shrink to make up for it, coming closer widens
 // it. The wheel changes followK. Centring wins over the world bounds, so the scenery runs on well past the walkable area.
 let followK = null;
+// Follow zoom: starting to follow zooms in (never out) until a creature is about this tall, as a percent of the screen's
+// height. A narrow portrait window counts as shorter, so the creature does not fill its width.
+const CREATURE_H = 75;                                         // world units, about a standing creature
+let followPct = clamp(parseFloat(hash.get("followzoom") ?? localStorage.getItem("homeFollowZoom") ?? 18) || 18, 8, 35);
+const portrait = () => Math.min(1, aspect() * 1.3);
+const followZoomK = () => followPct / 100 / CREATURE_H * portrait();
 const seenY = (c) => camH() + (c.y + c.h * 0.5 + 50 - camH()) * sizeAt(c.z);   // half of a hop's arc: enough to stay with it, not enough to jiggle
 function follow(c) {
   if (followK === null) followK = sizeAt(c.z) / view.h;                    // keep the size it has right now
@@ -423,7 +474,7 @@ function applyLabels() {
 
 function renderFrame() {
   for (const a of actors) applyActor(a);
-  applyParticles(); flyUniforms.uTime.value = world.creatures[0].time; flyUniforms.uPx.value = renderer.getPixelRatio() * Math.min(2.5, view.ht / view.h) * 0.62; applyCamera(); renderer.render(scene, camera); applyLabels();
+  applyParticles(); animateArt(world.creatures[0].time); flyUniforms.uTime.value = world.creatures[0].time; flyUniforms.uPx.value = renderer.getPixelRatio() * Math.min(2.5, view.ht / view.h) * 0.62; applyCamera(); renderer.render(scene, camera); applyLabels(); zoomReadout();
 }
 const STEP = 1 / 120;
 function advance(dt) {
@@ -434,7 +485,11 @@ function advance(dt) {
 // ---------------------------------------------------------------- controls
 const $ = (id) => document.getElementById(id);
 function marks() { for (const b of document.querySelectorAll("[data-follow]")) b.classList.toggle("on", mode === b.dataset.follow); $("both").classList.toggle("on", mode === "both"); $("bLabels").classList.toggle("on", showLabels); $("bMap").classList.toggle("on", mapLines.visible); }
-const setMode = (m) => { if (m !== mode) followK = null; mode = m; if (m === "free") goal.h = Math.min(goal.h, maxH()); marks(); };
+const setMode = (m) => {
+  const changed = m !== mode; mode = m;
+  if (changed) { const c = followed(); followK = c ? Math.max(followK ?? sizeAt(c.z) / view.h, followZoomK()) : null; }   // closer already? keep it
+  if (m === "free") goal.h = Math.min(goal.h, maxH()); marks();
+};
 for (const b of document.querySelectorAll("[data-scene]")) { b.classList.toggle("on", b.dataset.scene === data.id); b.onclick = () => { localStorage.setItem("homeScene", b.dataset.scene); if (location.hash) location.hash = "scene=" + b.dataset.scene; else location.reload(); }; }
 for (const b of document.querySelectorAll("[data-follow]")) b.onclick = () => { const c = world.creatures.find(c => c.id === b.dataset.follow); c.ignored = 0; setMode(mode === c.id ? "free" : c.id); };
 $("both").onclick = () => { setMode(mode === "both" ? "free" : "both"); if (mode === "free") goal.h = baseH(); };
@@ -443,6 +498,13 @@ $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };
 $("tod").oninput = () => setTime(+$("tod").value);
 $("tilt").value = tilt; $("tiltV").textContent = "+" + tilt + "\u00b0";
 $("tilt").oninput = () => { tilt = +$("tilt").value; localStorage.setItem("homeTilt", tilt); $("tiltV").textContent = "+" + tilt + "\u00b0"; };
+$("fz").value = followPct;
+$("fz").oninput = () => { followPct = +$("fz").value; localStorage.setItem("homeFollowZoom", followPct); if (followed()) followK = followZoomK(); zoomReadout(); };
+function zoomReadout() {
+  const c = followed() || world.creatures[0], k = followed() && followK ? followK : sizeAt(c.z) / view.h;
+  const text = `${followPct}% (now ${Math.round(k * CREATURE_H / portrait() * 100)}%)`;
+  if ($("fzV").textContent !== text) $("fzV").textContent = text;
+}
 const slider = (id, initial, show, apply) => { const i = $(id); i.value = initial; const f = () => { apply(+i.value); $(id + "V").textContent = show(+i.value); }; i.oninput = f; f(); };
 let fast = 1;
 slider("pace", 1, v => v + "x", v => world.pace = v);
@@ -511,7 +573,7 @@ resize(); marks();
 // Tilting pushes near things down and tall far things up; a scene with tiltFrame opens its starting view to keep both in.
 const open = tilt * (data.tiltFrame || 0);
 goal.h = hash.has("overview") ? maxH() : (baseH() + open) / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY - (open ? tilt : 0));
-if (followed()) followK = 1 / goal.h;                                              // a follow link: the zoom is for a creature on the middle lane
+if (followed()) followK = hash.has("zoom") ? 1 / goal.h : Math.max(1 / goal.h, followZoomK());                                              // a follow link: the zoom is for a creature on the middle lane
 snap();
 function runTo(T) { while (world.creatures[0].time < T - 1e-9) advance(STEP); }
 const hud = $("hud");

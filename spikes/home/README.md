@@ -24,6 +24,12 @@ wandering a layout is fun to watch before any background art exists. Open `index
   zoom. Click a creature to follow it or wake it. While following, the creature stays centred at the same size on
   screen (the wheel changes that size), and foreground pieces thin out when they would cover it. Settings: one or two creatures, pace, togetherness, how long it is
   ignored before it goes to bed, day/night, walk speed, time speed.
+- Art pieces (`art` in a scene): the meadow's cozy hollow tree, painted on plain grey and cut by
+  `piece_cutout.py pieces/tree.json` into `back` (the whole tree) and `front` (what covers a creature inside the
+  hollow), sharp and blurred. Leaves and vines sway, lanterns flicker, painted specks twinkle. A creature climbs the
+  steps to sleep inside. `#lean=mirror` or `#lean=4` tries it turned.
+- Follow zoom: starting to follow zooms in (never out) until a creature is that percent of the screen height
+  (slider, default 18, remembered; `#followzoom=N`).
 - Stills and checks (hash): `#scene=cave`, `who=jelly|cat|both`, `t=SEC`, `seed=N`, `at=jelly:<zone>`,
   `go=cat:<zone>`, `still`, `follow=cat`, `both`, `cx=X`, `cy=Y`, `zoom=Z`, `overview`, `ignore=SEC`, `labels`, `map`,
   `tod=0..1`, `meet=1`, `nohaze`, `nodof`, `noshade`, `film=T0,SPAN,N&track=jelly&cols=4`, `bench`, `live`, `aa=0|1`.
