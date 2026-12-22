@@ -1,6 +1,7 @@
 // Behaviour (scripted, no model) on top of the rig spike's simulation. The springs, hop, card flip and pose() are the
 // rig's code; what is new is WHERE the creature is (a walk-map route) and WHAT it feels like doing there.
 import { route } from "./walkmap.js";
+import { inPatch } from "./terrain.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Spring {
@@ -13,7 +14,7 @@ class Jig { constructor() { this.lag = new Spring(100, 7); this.flare = new Spri
 const easeInOutBack = (x) => { const c1 = 2.2, c2 = c1 * 1.525; return x < 0.5 ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2 : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (2 * x - 2) + c2) + 2) / 2; };
 
 // how much each kind of place appeals
-const WEIGHT = { play: 3, water: 3.4, look: 2.4, watch: 1.6, sleep: 0.45, roost: 1, shop: 1, shelf: 1, gift: 1, portal: 0.5, farewell: 0.6 };
+const WEIGHT = { play: 3, water: 3.4, look: 2.4, watch: 1.6, sleep: 0.45, roost: 1, shop: 1, shelf: 1, gift: 1, portal: 0.5, farewell: 0.6, roam: 6 };
 const DOING = { look: "having a look", watch: "watching the motes", play: "playing", water: "splashing", sleep: "sleeping", roost: "sitting by the eggs", shop: "looking at the shop", shelf: "admiring the shelf", gift: "at the gift spot", portal: "off to the pocket", farewell: "waving goodbye" };
 
 export class Creature {
@@ -26,9 +27,10 @@ export class Creature {
     this.faceDir = 1; this.forceYaw = null; this.th = 0; this.flipF = 0; this.yaw = 0; this.turnT = -1; this.turnA = 0; this.turnB = 0; this.headLead = 0.07;
     // world state
     this.lie = 0; this.ignored = 0; this.settle = 0; this.node = null; this.steps = []; this.seg = null; this.goal = null; this.acts = []; this.act = null; this.sit = false; this.vanish = 0; this.moving = false; this.doing = "looking around"; this.meet = null; this.lastZone = null; this.zFar = 0;
+    this.roam = null; this.strolls = 0; this.strolling = null;       // open patches: which one, moves left in it, the move under way
   }
   rand() { this.rngState = (this.rngState * 1664525 + 1013904223) >>> 0; return this.rngState / 4294967296; }
-  place(nodeId) { const n = this.world.nodes[nodeId]; this.node = nodeId; this.x = n.x; this.y = n.y; this.z = n.z; this.steps = []; this.seg = null; this.acts = []; this.act = null; this.goal = null; }
+  place(nodeId) { const n = this.world.nodes[nodeId]; this.node = nodeId; this.x = n.x; this.y = n.y; this.z = n.z; this.steps = []; this.seg = null; this.acts = []; this.act = null; this.goal = null; this.roam = null; this.strolls = 0; this.strolling = null; }
   setMood(m) { if (m !== this.mood) { this.mood = m; this.pt = 0; } }
 
   // ---- deciding
@@ -37,8 +39,13 @@ export class Creature {
     if (this.ignored > this.world.ignoreAfter) return this.bedtime(busy);
     const other = this.world.creatures.find(c => c !== this);
     // sometimes just go and see what the other one is up to (this is what makes meetings happen)
-    if (other && other.vanish === 0 && this.rand() < 0.05 + 0.45 * this.world.together) { const n = other.seg ? other.seg.to : other.node; if (this.goTo(n)) { this.goal = null; this.doing = "visiting the " + other.id; return; } }
-    const zones = this.world.scene.zones.filter(z => !busy.has(z.id) && z.id !== this.lastZone);
+    if (other && other.vanish === 0 && this.rand() < 0.05 + 0.45 * this.world.together) {
+      // out in the open: go and stand beside it
+      const p = other.goal?.patch || (other.roam && (other.node === null || other.strolls > 0) && inPatch(other.roam, other.x, other.z) ? other.roam : null);
+      if (p) { this.goZone({ ...this.patchZone(p), beside: other }); return; }
+      const n = other.seg ? other.seg.to : other.node; if (n && this.goTo(n)) { this.goal = null; this.strolls = 0; this.doing = "visiting the " + other.id; return; }
+    }
+    const zones = [...this.world.scene.zones, ...this.world.scene.patches.map(p => this.patchZone(p))].filter(z => !busy.has(z.id) && z.id !== this.lastZone);
     const w = zones.map(z => { const n = this.world.nodes[z.at]; return WEIGHT[z.type] / (1 + Math.abs(n.x - this.x) / 900); });   // nearer is a bit likelier
     let pick = this.rand() * w.reduce((a, b) => a + b, 0), i = 0; while (pick > w[i] && i < zones.length - 1) pick -= w[i++];
     this.goZone(zones[i]);
@@ -58,13 +65,92 @@ export class Creature {
     if (this.act?.lie || this.mood === "sleepy" || this.mood === "asleep") { this.act = null; this.acts = [["wake", 1.6], ["happy", 1.6]]; this.doing = "getting up"; }
     else if (this.vanish === 0 && !this.seg) this.poke();
   }
-  goZone(z) { if (this.goTo(z.at)) { this.goal = z; this.lastZone = z.id; this.doing = "going to: " + z.label; if (this.steps.length === 0) this.arrive(); } }
-  goTo(nodeId) { const steps = route(this.world.nodes, this.node, nodeId); if (!steps) return false; this.steps = steps; return true; }
+  goZone(z) { if (this.goTo(z.at)) { this.goal = z; this.lastZone = z.id; this.strolls = 0; this.strolling = null; this.doing = "going to: " + z.label; if (this.steps.length === 0) this.arrive(); } }
+  goTo(nodeId) {
+    if (this.node) { const steps = route(this.world.nodes, this.node, nodeId); if (!steps) return false; this.steps = steps; return true; }
+    // standing free in a patch: leave by whichever of its path points makes the whole trip shortest
+    let best = null;
+    for (const gate of this.roam.gates) {
+      const steps = route(this.world.nodes, gate, nodeId); if (!steps) continue;
+      const g = this.world.nodes[gate]; let cost = Math.hypot(g.x - this.x, g.z - this.z), last = g;
+      for (const s of steps) { const n = this.world.nodes[s.to]; cost += Math.hypot(n.x - last.x, n.y - last.y, n.z - last.z); last = n; }
+      if (!best || cost < best.cost) best = { cost, gate, g, steps };
+    }
+    if (!best) return false;
+    const out = this.curve(this.roam, best.g); out[out.length - 1] = { ...out[out.length - 1], to: best.gate };      // the last bit lands on the path point
+    this.steps = [...out, ...best.steps]; return true;
+  }
+
+  // ---- open patches
+  // a patch as a destination: walk the paths to its nearest path point, then wander off them
+  patchZone(p) {
+    const d = (id) => Math.abs(this.world.nodes[id].x - this.x);
+    return { id: "patch:" + p.id, type: "roam", label: p.label, patch: p, at: p.gates.reduce((a, b) => d(b) < d(a) ? b : a) };
+  }
+  // A gently bent line to a point in the patch, as short straight steps. The facing is decided once for the whole move, and
+  // only if it goes clearly sideways: heading mostly toward or away from the camera keeps the last facing (no flicker).
+  curve(p, to, opts = {}) {
+    const a = { x: this.x, z: this.z }, dx = to.x - a.x, dz = to.z - a.z, bend = (this.rand() - 0.5) * 0.6;
+    const cx = a.x + dx / 2 - dz * bend, cz = a.z + dz / 2 + dx * bend;
+    const at = (u, qx, qz) => ({ x: (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * qx + u * u * to.x, z: (1 - u) * (1 - u) * a.z + 2 * u * (1 - u) * qz + u * u * to.z });
+    let pts = Array.from({ length: 10 }, (_, i) => at((i + 1) / 10, cx, cz));
+    if (!pts.every(q => inPatch(p, q.x, q.z))) pts = pts.map((_, i) => at((i + 1) / 10, a.x + dx / 2, a.z + dz / 2));       // too bendy for the patch: straight
+    const dir = Math.abs(dx) > 30 && Math.abs(dx) > 0.5 * Math.abs(dz) ? Math.sign(dx) : 0;
+    return pts.map(q => ({ to: null, type: "free", pt: { x: q.x, y: p.ground(q.x), z: q.z }, dir, ...opts }));
+  }
+  // personal space: far enough apart sideways, or one well behind the other
+  crowds(x, z, o, gapX = 85, gapZ = 75) { return Math.abs(x - o.x) < gapX && Math.abs(z - o.z) < gapZ; }
+  crowded() { return this.world.creatures.some(o => o !== this && o.vanish === 0 && !o.moving && this.crowds(this.x, this.z, o, o.lie > 0.5 ? 85 : 68, 60)); }
+  canWait(o) { return o.node === null && !o.act?.lie && !["sleepy", "asleep", "wake"].includes(o.mood) && !o.meet; }
+  stroll() {
+    const p = this.roam, others = this.world.creatures.filter(c => c !== this && c.vanish === 0).flatMap(c => c.strolling ? [c, c.strolling.to] : [c]);
+    const beside = this.goal?.beside;
+    let to = null;
+    if (beside && inPatch(p, beside.x, beside.z)) {       // next to the other one, on the side we come from if there is room
+      const side = Math.sign(this.x - beside.x) || 1;
+      to = [side, -side].map(s => ({ x: beside.x + s * 82, z: beside.z + 4 })).find(q => inPatch(p, q.x, q.z)) || null;
+    }
+    const meet = !!to;
+    if (meet && this.canWait(beside)) { beside.steps = beside.steps.filter(s => s.type !== "free"); beside.strolling = null; beside.act = null; beside.acts = [["idle", 15]]; }   // it waits for us
+    for (let i = 0; !to && i < 40; i++) {
+      const q = { x: p.cx + (this.rand() * 2 - 1) * p.rx, z: p.cz + (this.rand() * 2 - 1) * p.rz };
+      if (inPatch(p, q.x, q.z, 3) && Math.hypot(q.x - this.x, q.z - this.z) > 55 && !others.some(o => this.crowds(q.x, q.z, o))) to = q;
+    }
+    if (!to) { this.acts = [["idle", 2 + this.rand() * 3]]; return; }
+    this.strolling = { to, meet: meet ? beside : null };
+    this.steps = this.curve(p, to, { yields: !meet });
+    this.doing = meet ? "coming over to the " + beside.id : "wandering: " + p.label;
+    if (this.goal) this.goal.beside = null;
+  }
+  // at the end of a move: stand, sit, lie down or play a while
+  rest() {
+    const { meet } = this.strolling; this.strolling = null;
+    const r = this.rand(), n = () => this.rand() * 3;
+    if (!meet && this.crowded()) { this.strolls = Math.max(1, this.strolls); this.acts = [["idle", 0.7]]; return; }   // too close: a beat, then move on
+    if (meet && this.crowds(this.x, this.z, meet, 130, 50) && !this.crowds(this.x, this.z, meet, 60, 50) && (!meet.seg || meet.seg.type === "free")) {
+      this.face(Math.sign(meet.x - this.x) || this.dir); this.doing = "side by side with the " + meet.id;
+      this.acts = [["idle", 5 + n(), { sit: !this.inWater }], ["happy", 1.5]];
+      if (this.canWait(meet)) { meet.seg = null;                                                    // the other one turns to it and stays
+        meet.doing = "side by side with the " + this.id; meet.face(Math.sign(this.x - meet.x) || meet.dir); meet.steps = []; meet.strolling = null; meet.act = null; meet.acts = [["idle", 5 + n(), { sit: !meet.inWater }], ["happy", 1.5]]; }
+      return;
+    }
+    if (this.inWater) this.acts = r < 0.3 ? [["hop", 1.6], ["idle", 1 + n()]] : r < 0.45 ? [["happy", 1.8]] : [["idle", 0.6 + n()]];
+    else if (r < 0.1) this.acts = [["sleepy", 2], ["asleep", 9 + n() * 2, { lie: true }], ["wake", 1.6]];
+    else if (r < 0.36) this.acts = [["idle", 4 + n(), { sit: true }]];
+    else if (r < 0.48) this.acts = [["happy", 1.8], ["idle", 1]];
+    else this.acts = [["idle", 0.8 + n()]];
+  }
 
   // what to do on arrival: a short list of [mood, seconds, options]
   arrive() {
     const z = this.goal, r = () => this.rand();
+    if (this.strolling) return this.rest();
     if (!z) { this.acts = [["idle", 1.5 + r() * 2]]; return; }
+    // if this place is in an open patch, wander about it for a while afterwards
+    const p = z.patch || this.world.scene.patches.find(p => inPatch(p, this.x, this.z) && Math.abs(this.y - p.ground(this.x)) < 8);
+    if (p && z.type !== "sleep" && z.type !== "portal") { this.roam = p; this.strolls = z.type === "roam" ? 3 + Math.floor(r() * 4) : 1 + Math.floor(r() * 3); }
+    if (p && this.strolls && this.crowded()) { this.acts = [["idle", 0.7]]; return; }          // the spot is taken: make room
+    if (z.type === "roam") { this.acts = []; return; }
     this.doing = DOING[z.type];
     const A = {
       play: r() < 0.2 ? [["idle", 2], ["sleepy", 2.5], ["asleep", 5, {}], ["wake", 1.4]] : [["happy", 2.4], ["hop", 2 + r()], ["idle", 1.5]],     // sometimes it dozes off standing
@@ -111,7 +197,7 @@ export class Creature {
   aheadDir() {
     let dx = this.seg.b.x - this.x, last = this.seg.b;
     for (const s of this.steps) {
-      const n = this.world.nodes[s.to], step = n.x - last.x;
+      const n = s.pt || this.world.nodes[s.to], step = n.x - last.x;
       if (Math.abs(dx) >= 40 || s.type === "hop" || step * dx < 0) break;
       dx += step; last = n;
     }
@@ -123,8 +209,8 @@ export class Creature {
     if (this.settle > 0) { this.settle -= dt; this.setMood("idle"); return true; }         // stay put a moment after landing
     if (!this.seg) {
       if (!this.steps.length) return false;
-      const s = this.steps.shift(), a = this.world.nodes[this.node], b = this.world.nodes[s.to];
-      this.seg = { to: s.to, type: s.type, a, b, len: Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), d: 0 };
+      const s = this.steps.shift(), a = this.node ? this.world.nodes[this.node] : { x: this.x, y: this.y, z: this.z }, b = s.pt || this.world.nodes[s.to];
+      this.seg = { to: s.to, type: s.type, dir: s.dir, yields: s.yields, a, b, len: Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), d: 0 };
       if (s.type === "hop") { const H = this.S.hopH * 0.55 + Math.abs(b.y - a.y) * 0.45; this.seg.H = H; this.seg.wait = this.S.anticip; this.seg.air = false; }
     }
     const g = this.seg, a = g.a, b = g.b, S = this.S;
@@ -143,13 +229,16 @@ export class Creature {
       return true;
     }
     this.setMood("walk");
-    this.face(this.aheadDir());
+    if (g.type !== "free") this.face(this.aheadDir()); else if (g.dir) this.face(g.dir);
     if (this.turnT >= 0) return true;                                                     // stand still while the card turns
+    // about to walk into the other one: stop here instead
+    if (g.yields && this.world.creatures.some(o => o !== this && o.vanish === 0 && this.crowds(g.b.x, g.b.z, o, 70, 55) && Math.hypot(o.x - g.b.x, o.z - g.b.z) < Math.hypot(o.x - this.x, o.z - this.z))) {
+      this.node = null; this.seg = null; this.steps = []; return true; }
     g.d += this.spd * dt;
     const u = g.len ? Math.min(1, g.d / g.len) : 1;
     this.x = a.x + (b.x - a.x) * u; this.y = a.y + (b.y - a.y) * u; this.z = a.z + (b.z - a.z) * u; this.moving = true;
     if (u >= 1) { this.node = g.to; this.seg = null;
-      if (this.steps.length && !this.inWater && this.rand() < 0.05) this.acts = [["idle", 1 + this.rand() * 2]]; }   // stop to take in the view
+      if (g.type === "walk" && this.steps.length && !this.inWater && this.rand() < 0.05) this.acts = [["idle", 1 + this.rand() * 2]]; }   // stop to take in the view
     return true;
   }
 
@@ -158,7 +247,7 @@ export class Creature {
     if (this.meet) return;                                  // the meeting (below) is in charge
     // ignored for too long: drop what it was doing at the next point where it can, and go to bed
     if (this.ignored > this.world.ignoreAfter && !this.seg && this.settle <= 0 && this.vanish === 0 && !this.act?.lie && !this.acts.some(a => a[2]?.lie) && this.goal?.type !== "sleep" && this.goal?.type !== "portal") {
-      this.steps = []; this.acts = []; this.act = null; this.goal = null; this.bedtime(new Set(this.world.creatures.filter(c => c !== this && c.goal).map(c => c.goal.id))); }
+      this.steps = []; this.acts = []; this.act = null; this.goal = null; this.strolls = 0; this.strolling = null; this.bedtime(new Set(this.world.creatures.filter(c => c !== this && c.goal).map(c => c.goal.id))); }
     if (this.act) {
       this.act.left -= dt; if (this.act.left > 0) return;
       this.act = null; this.sit = false;
@@ -170,6 +259,7 @@ export class Creature {
       return;
     }
     if (this.travel(dt)) { if (!this.steps.length && !this.seg) this.arrive(); return; }
+    if (this.strolls > 0) { this.strolls--; this.setMood("idle"); this.stroll(); return; }
     this.goal = null; this.setMood("idle"); this.choose();
   }
 

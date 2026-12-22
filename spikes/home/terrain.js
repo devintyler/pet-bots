@@ -7,7 +7,11 @@ import { poly } from "./greybox.js";
 
 export function laneZ(lane, x) { return lane.z + (lane.wiggle || 0) * Math.sin(x / 190 + (lane.phase || 0)); }
 
-export function buildWalk({ lanes, connectors, spurs = {}, zones, dips = [], x0, x1 }) {
+// An open patch: an ellipse { lane, cx, cz, rx, rz } on one tier where creatures roam freely. It is convex, so a straight
+// line between two points inside it stays inside. `margin` shrinks it (or grows it, if negative).
+export function inPatch(p, x, z, margin = 0) { return ((x - p.cx) / (p.rx - margin)) ** 2 + ((z - p.cz) / (p.rz - margin)) ** 2 <= 1; }
+
+export function buildWalk({ lanes, connectors, spurs = {}, zones, dips = [], patches = [], x0, x1 }) {
   const ends = lanes.map(l => [l.from ?? x0 + 50, l.to ?? x1 - 50]);
   const xs = ends.map(e => new Set(e));
   ends.forEach(([a, b], i) => { for (let x = a; x < b; x += 150) xs[i].add(x); });
@@ -15,6 +19,10 @@ export function buildWalk({ lanes, connectors, spurs = {}, zones, dips = [], x0,
   for (const s of Object.values(spurs)) xs[s.from[0]].add(s.from[1]);
   for (const z of zones) if (z.lane !== undefined) xs[z.lane].add(z.x);
   for (const d of dips) for (const x of [d.x0, d.x0 + 60, d.x1 - 60, d.x1]) xs[d.lane].add(x);
+  for (const p of patches) {          // a path point near each end of the stretch of lane inside the patch: in and out happens there
+    const inside = []; for (let x = p.cx - p.rx; x <= p.cx + p.rx; x += 4) if (inPatch(p, x, laneZ(lanes[p.lane], x), 4)) inside.push(Math.round(x));
+    if (inside.length) { xs[p.lane].add(inside[0]); xs[p.lane].add(inside[inside.length - 1]); }
+  }
   const paths = {}, sorted = xs.map(s => [...s].sort((a, b) => a - b));
   const yAt = (i, x) => { let y = lanes[i].y; for (const d of dips) if (d.lane === i && x > d.x0 && x < d.x1) y -= d.depth * Math.min(1, (x - d.x0) / 60, (d.x1 - x) / 60); return y; };
   const point = (i, x) => [x, yAt(i, x), laneZ(lanes[i], x)];
@@ -34,6 +42,8 @@ export function buildWalk({ lanes, connectors, spurs = {}, zones, dips = [], x0,
   for (const [name, s] of Object.entries(spurs)) paths[name] = [point(...s.from), ...s.pts];
   return {
     paths, links,
+    patches: patches.map(p => ({ ...p, ground: (x) => yAt(p.lane, x),
+      gates: paths["L" + p.lane].flatMap((q, i) => inPatch(p, q[0], q[2]) ? ["L" + p.lane + "@" + i] : []) })),
     zones: zones.map(z => ({ ...z, at: z.lane !== undefined ? id(z.lane, z.x) : z.spur + "@" + (paths[z.spur].length - 1) })),
   };
 }

@@ -73,20 +73,25 @@ function buildBlurred(p, blur) {
   const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0); geo.setAttribute("far", new THREE.Float32BufferAttribute(new Float32Array(4), 1)); geo.setAttribute("tint", new THREE.Float32BufferAttribute(new Float32Array(16), 4));
   const m = new THREE.Mesh(geo, propMat(t, hazeless(p) ? 0 : farness(p.z))); m.position.set(p.x + (x0 + x1) / 2, p.y + (y0 + y1) / 2, p.z); m.renderOrder = orderOf(p.sort ?? p.z); return m;
 }
+const groundBack = data.lanes.filter(l => l.from === undefined).at(-1);           // where the ground ends and the backdrop starts
+groundBack.z = groundBack.back;
 // Each standing prop has a picture for normal viewing and a blurrier one; focusProps() crossfades between them.
 const focusList = [];
+const tiltList = [];                                        // pieces that have to shift a little when the camera tilts
 for (const p of data.props) {
   const flatThing = p.terrain || p.flat || p.shapes[0].pts[0].length === 3, dof = !flatThing && !p.nodof && !hash.has("nodof");
   const base = dof ? p.blur ?? (p.z < -850 && p.z > -1400 ? Math.min(5, 1.5 + (-p.z - 850) / 150) : 0) : 0;       // very far, or right at the lens: soft at any zoom
-  const near = base ? buildBlurred(p, base) : buildSharp(p); scene.add(near);
-  if (dof) { const soft = buildBlurred(p, base ? base * 2.2 : 6); soft.visible = false; scene.add(soft);
+  const near = base ? buildBlurred(p, base) : buildSharp(p); scene.add(near); const meshes = [near];
+  if (dof) { const soft = buildBlurred(p, base ? base * 2.2 : 6); soft.visible = false; scene.add(soft); meshes.push(soft);
     const pts = p.shapes.flatMap(s => s.pts), xs = pts.map(q => p.x + q[0]), ys = pts.map(q => p.y + q[1]);
     focusList.push({ z: p.z, near, soft, always: p.z > 150, front: p.z > 100 && { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, clear: null }); }
+  const kind = p.terrain || p.flat ? null : p.z < groundBack.z ? "far" : p.sort === 950 ? "hanging" : p.z > 150 && p.y > 3 ? "front" : null;
+  if (kind) for (const m of meshes) tiltList.push({ m, kind, z: p.z, y: m.position.y, foot: p.y });
 }
 // would this foreground piece cover the followed creature? (both boxes as they appear on the middle lane's depth)
 function covers(f, c) {
-  const k = sizeAt(f.z), kc = sizeAt(c.z), x = view.cx + (c.x - view.cx) * kc, y = CAM_H + (c.y + 50 - CAM_H) * kc, b = f.front;
-  return view.cx + (b.x0 - view.cx) * k < x + 50 * kc && view.cx + (b.x1 - view.cx) * k > x - 50 * kc && CAM_H + (b.y0 - CAM_H) * k < y + 55 * kc && CAM_H + (b.y1 - CAM_H) * k > y - 55 * kc;
+  const H = camH(), k = sizeAt(f.z), kc = sizeAt(c.z), x = view.cx + (c.x - view.cx) * kc, y = H + (c.y + 50 - H) * kc, b = f.front;
+  return view.cx + (b.x0 - view.cx) * k < x + 50 * kc && view.cx + (b.x1 - view.cx) * k > x - 50 * kc && H + (b.y0 - H) * k < y + 55 * kc && H + (b.y1 - H) * k > y - 55 * kc;
 }
 function focusProps(zoom, focusZ) {
   const c = followed();
@@ -117,6 +122,7 @@ const tint = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 tint.renderOrder = ORDER_TINT; tint.frustumCulled = false; scene.add(tint);
 const glowTex = radial([[0, "rgba(255,255,255,1)"], [0.35, "rgba(255,255,255,.4)"], [1, "rgba(255,255,255,0)"]]);
 const glows = data.glows.map(([x, y, z, r, c]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), mat({ map: glowTex, color: c, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); m.renderOrder = ORDER_GLOW; scene.add(m); return m; });
+const farGlows = data.glows.map(([, y, z], i) => [glows[i], y, z]).filter(g => g[2] < groundBack.back);
 function setTime(v) {                                   // 0 day, 0.5 evening, 1 night
   const hex = (s) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255);
   const [a, b, u] = v < 0.5 ? [data.tint.day, data.tint.evening, v * 2] : [data.tint.evening, data.tint.night, v * 2 - 1];
@@ -239,7 +245,7 @@ if (hash.has("meet")) { meetings.chance = 1; meetings.cool = 0; }          // fo
   const mid = data.id === "cave" ? ["mush", "shop"] : ["flowers", "shelf"];
   const nodeOf = (id) => data.zones.find(z => z.id === id)?.at || id;
   world.creatures.forEach((c) => { const i = c.id === "cat" ? 1 : 0; c.place(nodeOf(at[c.id] || mid[i])); c.dir = c.faceDir = i ? -1 : 1; c.yaw = c.dir * c.S.walkYaw; });
-  world.creatures.forEach(c => { if (!go[c.id]) return; const z = data.zones.find(z => z.id === go[c.id]); if (z) c.goZone(z); else { c.goTo(go[c.id]); c.doing = "going"; } });
+  world.creatures.forEach(c => { if (!go[c.id]) return; const p = data.patches.find(p => p.id === go[c.id]), z = p ? c.patchZone(p) : data.zones.find(z => z.id === go[c.id]); if (z) c.goZone(z); else { c.goTo(go[c.id]); c.doing = "going"; } });
   if (hash.has("still")) world.creatures.forEach(c => c.acts = [["idle", 1e9]]); }
 
 // ---------------------------------------------------------------- pose -> meshes (rig spike's applyPose, placed in the world)
@@ -301,6 +307,20 @@ const ZREF = -220, FAR_DIST = 700, NEAR_DIST = 560, CAM_H = data.camH, MIN_H = 1
 let DIST = FAR_DIST, zoomed = 0, focusZ = ZREF;               // zoomed: 0 at the normal view, 1 close up
 const sizeAt = (z) => DIST / (DIST - (z - ZREF));                                  // how big something at depth z looks (1 = middle lane)
 const frontSize = () => sizeAt(data.lanes[0].z + (data.lanes[0].wiggle || 0));
+// Camera tilt, in extra degrees of looking down. The camera is raised but keeps looking level, and the picture is slid to
+// frame the same spot (like a shift lens). So cut-outs stay flat-on and on their feet, and only the ground opens up.
+let tilt = clamp(parseFloat(hash.get("tilt") ?? localStorage.getItem("homeTilt") ?? 6) || 0, 0, 12);
+const camH = () => tilt ? data.baseY + DIST * Math.tan(Math.atan((CAM_H - data.baseY) / DIST) + tilt * Math.PI / 180) : CAM_H;
+function tiltProps() {
+  const rise = camH() - CAM_H;
+  for (const t of tiltList) {
+    const k = sizeAt(t.z);
+    t.m.position.y = t.y - (t.kind === "far" ? rise * (sizeAt(groundBack.back) / k - 1)      // the backdrop stays seated on the far edge of the ground
+      : t.kind === "hanging" ? -rise * (1 - 1 / k)                                           // overhead leaves stay where they were on screen
+      : t.foot * tilt / 12);                                                                 // near pieces settle onto the ground
+  }
+  for (const [m, y, z] of farGlows) m.position.y = y - rise * (sizeAt(groundBack.back) / sizeAt(z) - 1);
+}
 const view = { cx: parseFloat(hash.get("cx") || "0"), cy: data.baseY, h: 0, w: 1280, ht: 720 };
 const goal = { cx: view.cx, cy: data.baseY, h: 0 };
 let mode = hash.get("follow") || (hash.has("both") ? "both" : "free");
@@ -315,8 +335,9 @@ function limit(g) {
   const reach = g.h * aspect() / 2 / frontSize(), lo = Math.min(data.x0 - 60 + reach, data.x0), hi = Math.max(data.x1 + 60 - reach, data.x1);
   g.cx = clamp(g.cx, lo, hi);
   const B = baseH(); let bottom = data.baseY - B / 2 - 40, top = data.baseY + B / 2 + 80, low = 0, high = 0;
-  for (const n of Object.values(world.nodes)) { const k = sizeAt(n.z), mid = CAM_H + (n.y + 50 - CAM_H) * k; low = Math.min(low, mid); high = Math.max(high, mid);
-    bottom = Math.min(bottom, CAM_H + (n.y - CAM_H) * k - 25); top = Math.max(top, CAM_H + (n.y + 130 - CAM_H) * k); }
+  const H = camH();
+  for (const n of Object.values(world.nodes)) { const k = sizeAt(n.z), mid = H + (n.y + 50 - H) * k; low = Math.min(low, mid); high = Math.max(high, mid);
+    bottom = Math.min(bottom, H + (n.y - H) * k - 25); top = Math.max(top, H + (n.y + 130 - H) * k); }
   g.cy = g.h < top - bottom ? clamp(g.cy, Math.min(bottom + g.h / 2, low), Math.max(top - g.h / 2, high)) : data.baseY + (g.h - B) * 0.22;   // zoomed far out: more sky than ground
   return g;
 }
@@ -324,7 +345,7 @@ function limit(g) {
 // unit of view height); walking away from the camera makes the view window shrink to make up for it, coming closer widens
 // it. The wheel changes followK. Centring wins over the world bounds, so the scenery runs on well past the walkable area.
 let followK = null;
-const seenY = (c) => CAM_H + (c.y + c.h * 0.5 + 50 - CAM_H) * sizeAt(c.z);   // half of a hop's arc: enough to stay with it, not enough to jiggle
+const seenY = (c) => camH() + (c.y + c.h * 0.5 + 50 - camH()) * sizeAt(c.z);   // half of a hop's arc: enough to stay with it, not enough to jiggle
 function follow(c) {
   if (followK === null) followK = sizeAt(c.z) / view.h;                    // keep the size it has right now
   goal.h = sizeAt(c.z) / followK;
@@ -361,9 +382,9 @@ function depthStep(dt) {
   focusZ += ((inFocus ? inFocus.z : data.lanes[view.cy < data.baseY - 60 ? 0 : 1].z) - focusZ) * (1 - Math.exp(-dt / 0.35));
 }
 function applyCamera() {
-  focusProps(zoomed, focusZ);
-  const near = 20, k = near / DIST, W = view.h * aspect(), cy = view.cy - CAM_H;
-  camera.position.set(view.cx, CAM_H, ZREF + DIST); camera.updateMatrixWorld();
+  focusProps(zoomed, focusZ); tiltProps();
+  const near = 20, k = near / DIST, W = view.h * aspect(), H = camH(), cy = view.cy - H;
+  camera.position.set(view.cx, H, ZREF + DIST); camera.updateMatrixWorld();
   camera.projectionMatrix.makePerspective(-W / 2 * k, W / 2 * k, (cy + view.h / 2) * k, (cy - view.h / 2) * k, near, 20000);
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
@@ -387,6 +408,11 @@ const mapLines = new THREE.Group(); scene.add(mapLines); mapLines.visible = hash
   for (const n of Object.values(world.nodes)) for (const e of n.out) { const m = world.nodes[e.to]; pts[e.type === "hop" ? "hop" : "walk"].push(n.x, n.y + 2, n.z, m.x, m.y + 2, m.z); }
   for (const [k, p] of Object.entries(pts)) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: k === "hop" ? "#ff3ea5" : "#1b1040", transparent: true, depthTest: false })); l.renderOrder = ORDER_FX + 1; l.frustumCulled = false; mapLines.add(l); } }
+for (const p of data.patches) {                                                    // open patch outlines
+  const pts = Array.from({ length: 64 }, (_, i) => { const a = i / 64 * Math.PI * 2, x = p.cx + Math.cos(a) * p.rx; return new THREE.Vector3(x, Math.max(0, p.ground(x)) + 2, p.cz + Math.sin(a) * p.rz); });
+  const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, depthTest: false }));
+  l.renderOrder = ORDER_FX + 2; l.frustumCulled = false; mapLines.add(l);
+}
 let showLabels = hash.has("labels");
 const labels = data.zones.map(z => { const d = document.createElement("div"); d.className = "lbl"; d.textContent = z.label; document.getElementById("labels").appendChild(d); return { z, d }; });
 const project = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x * 0.5 + 0.5) * view.w, (-v.y * 0.5 + 0.5) * view.ht]; };
@@ -415,6 +441,8 @@ $("both").onclick = () => { setMode(mode === "both" ? "free" : "both"); if (mode
 $("bLabels").onclick = () => { showLabels = !showLabels; marks(); };
 $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };
 $("tod").oninput = () => setTime(+$("tod").value);
+$("tilt").value = tilt; $("tiltV").textContent = "+" + tilt + "\u00b0";
+$("tilt").oninput = () => { tilt = +$("tilt").value; localStorage.setItem("homeTilt", tilt); $("tiltV").textContent = "+" + tilt + "\u00b0"; };
 const slider = (id, initial, show, apply) => { const i = $(id); i.value = initial; const f = () => { apply(+i.value); $(id + "V").textContent = show(+i.value); }; i.oninput = f; f(); };
 let fast = 1;
 slider("pace", 1, v => v + "x", v => world.pace = v);
@@ -480,7 +508,9 @@ addEventListener("resize", () => { resize(); renderFrame(); });
 setTime(+(hash.get("tod") || 0)); $("tod").value = hash.get("tod") || 0;
 if (hash.has("clean")) $("bar").style.display = "none";
 resize(); marks();
-goal.h = hash.has("overview") ? maxH() : baseH() / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY);
+// Tilting pushes near things down and tall far things up; a scene with tiltFrame opens its starting view to keep both in.
+const open = tilt * (data.tiltFrame || 0);
+goal.h = hash.has("overview") ? maxH() : (baseH() + open) / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY - (open ? tilt : 0));
 if (followed()) followK = 1 / goal.h;                                              // a follow link: the zoom is for a creature on the middle lane
 snap();
 function runTo(T) { while (world.creatures[0].time < T - 1e-9) advance(STEP); }
