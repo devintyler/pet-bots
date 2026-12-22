@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { clean } from './src/record.js'; import { Rig } from './src/rig.js'; import * as R from './src/records.js'; import { LIGHT } from './src/shader.js'; import { Post } from './src/post.js';
+const Q=new URLSearchParams(location.search), set=Q.get('set')||'first';
+const list = set==='two'?[R.JELLY,R.HUSH]: set==='second'?R.SECOND: R.FIRST; const cols=+Q.get('cols')||4, only=Q.get('i'); const L=only?[list[+only]]:list;
+const cv=document.getElementById('c'), rn=new THREE.WebGLRenderer({canvas:cv,antialias:true}); const S=+Q.get('px')||340, rows=Math.ceil(L.length/cols), cc=Math.min(cols,L.length);
+rn.setSize(cc*S,rows*S); rn.setClearColor(0xdbe6dc); LIGHT.uFog.value.set(900,1000);
+const scene=new THREE.Scene(), cam=new THREE.OrthographicCamera(-.75*cc+.0,.75*cc,.75*rows,-.75*rows,-10,10);
+const t0=performance.now(); window.rigs=L.map((r,i)=>{const rig=new Rig(clean(r)); rig.mesh.position.set(((i%cols)-(cc-1)/2)*1.5,-(Math.floor(i/cols)-(rows-1)/2)*1.5-.6,0); scene.add(rig.mesh); return rig;});
+window.info='build ms '+(performance.now()-t0).toFixed(0)+' verts '+window.rigs.map(r=>r.nv).join(',')+' fixes '+window.rigs.map(r=>r.rec.fix).flat().join('; ');
+const post=new Post(rn); post.setSize(cc*S,rows*S); Object.assign(post.look,{vignette:0,grain:0,bloom:.4}); window.draw=()=>{ rn.setRenderTarget(post.main); rn.setClearColor(new THREE.Color(0xdbe6dc)); rn.clear(); rn.render(scene,cam); post.finish(cam,false); }; draw(); window.THREE=THREE; window.LIGHT=LIGHT; window.ready=true;
+</script>
