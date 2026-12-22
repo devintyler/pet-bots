@@ -3,6 +3,7 @@
 // them all the way along. One short third level: the tree house on the big tree, up a ladder.
 import { rng } from "../greybox.js";
 import { buildWalk, inPatch, laneZ } from "../terrain.js";
+import feet from "../textures/meadow/feet.js";
 
 const x0 = -1125, x1 = 1125;
 const lanes = [
@@ -31,7 +32,10 @@ const tree = { dir: "textures/meadow/tree/", x: -325, y: lanes[1].y, z: -545, s:
   canopy: [340, 160], tip: [960, 1100, 440], vines: [[470, 355, 45], [850, 385, 55]] };   // what sways
 const tx = (px) => tree.x + (px - tree.anchor[0]) * tree.s * tree.flip, ty = (py) => tree.y + (tree.anchor[1] - py) * tree.s;
 
+// the moss bed: a standing card a little behind the back lane; a creature steps up onto its cushion
+const bedX = 862, bedZ = laneZ(lanes[1], bedX) - 48;
 const spurs = {
+  bed: { from: [1, bedX], pts: [[bedX - 8, lanes[1].y + 26, bedZ + 3]] },
   jetty: { from: [1, 540], pts: [[546, 56, -190], [552, 30, -36]] },
 };
 const zones = [
@@ -46,7 +50,7 @@ const zones = [
   { id: "hollow", type: "sleep", label: "bed: hollow tree", spur: "hollow" },
   { id: "shelf", type: "shelf", label: "display shelf", lane: 1, x: 430 },
   { id: "meadowwatch", type: "watch", label: "watch: the motes", lane: 1, x: 600 },
-  { id: "bank", type: "sleep", label: "bed: moss bed", lane: 1, x: 860 },
+  { id: "bank", type: "sleep", label: "bed: moss bed", spur: "bed" },
   { id: "farewell", type: "farewell", label: "farewell spot", lane: 1, x: 1060 },
   { id: "jettyspot", type: "play", label: "play: jetty", spur: "jetty" },
   { id: "treehouse", type: "watch", label: "watch: from the tree house", lane: 2, x: 50 },
@@ -86,8 +90,10 @@ const pick = (list) => list[Math.floor(r() * list.length)];
 // No shadows under things: a soft ellipse showing below a painted base reads as a gap, and the object floats. Only the
 // offering stone has one (its flat wide bottom hides it). Others are seated with grass blades in front (seat()).
 const add = (s, x, y, z, more) => {
-  items.push({ s, x, y, z, ...more });
+  const item = { s, x, y, z, ...more };
+  items.push(item);
   if (more.contact) items.push({ shadow: { x: x + 4, y: y + 0.8, z: z + 3, w: more.contact * 1.15, d: more.contact * 0.26 }, sort: (more.sort ?? z) - 0.5 });
+  return item;
 };
 // Cards wider than tall that must not stand in a way. How far the point is from a set of walk lines, seen from above:
 const distTo = (lines, x, z) => Math.min(...lines.map(pts => Math.min(...pts.slice(1).map(([bx, bz], i) => { const [ax, az] = pts[i], dx = bx - ax, dz = bz - az,
@@ -102,14 +108,32 @@ function aside(x, z, w) {
 }
 const TINTS = ["#ffffff", "#eef6e4", "#fff4da", "#e2f0e6", "#f6ffe8"];
 const plant = (s, x, y, z, h, more) => add(s, x, y, z, { h, flip: r() < 0.5, tint: pick(TINTS), ...more });
-const seat = (x, y, z, w, n = 3, h = 13) => { for (let i = 0; i < n; i++)
-  plant(pick(["tuft1", "tuft2", "tuft3"]), x + (i / (n - 1) - 0.5) * w + (r() - 0.5) * 10, y - 4, z + 2, h * (0.75 + r() * 0.5), { sway: 1.2 }); };
+// THE COVER-UP (see README): a card's painted bottom edge is curved or ragged, so parts of it hang above the ground and
+// it looks like it floats. Grass stands just in front of it, at the same depth (so it never slides off as the camera
+// moves), as tall as the gap there and a little more. Columns higher than `lift` are overhangs, not base: left alone.
+function skirt(it, lift, ground = it.y, thick = 1) {      // thick > 1: thin posts, so taller and closer tufts
+  const f = feet[it.s], k = it.h ? it.h / f.h : it.w / f.w, flip = it.flip ? -1 : 1;
+  const [ax, ay] = it.at ? [it.at[0] - f.sx, it.at[1] - f.sy] : [f.w / 2, f.h];
+  const base = f.foot.map((row, i) => ({ x: it.x + ((i + 0.5) / f.foot.length * f.w - ax) * k * flip, gap: it.y + (ay - row) * k - ground, row }))
+    .filter(c => c.row >= 0 && c.gap <= lift).sort((a, b) => a.x - b.x);
+  if (!base.length) return;
+  const sort = (it.sort ?? it.z) + 1.5;
+  for (let x = base[0].x + 4; x < base[base.length - 1].x + 2;) {
+    const under = base.filter(c => Math.abs(c.x - x) < 11);
+    if (!under.length) { x += 9; continue; }                       // nothing touches the ground here (a tree house's span)
+    const low = Math.min(0, ...under.map(c => c.gap));       // the paint may reach below the ground: cover that edge too
+    const h = (Math.max(0, ...under.map(c => c.gap)) - low + 7) * 1.2 * thick + r() * 6;
+    plant(pick(["tuft1", "tuft2", "tuft3"]), x, ground + low - h * 0.16, it.z + 2, h, { sway: 1.2, sort });
+    if (r() < 0.14) plant(pick(["buttercups", "poppies", "bells"]), x + (r() - 0.5) * 10, ground + low - 3, it.z + 3, h * 1.15, { sway: 1.2, sort: sort + 0.5 });
+    x += h * (0.55 + r() * 0.3) / thick;
+  }
+}
 const WIDE = { rocks1: 245 / 138, rocks2: 281 / 178, mushrooms: 241 / 167 };       // width per height of the solid scatter
 // a rock or a clump of mushrooms, moved out of the way if need be, its foot sunk a little with grass in front
 function solid(s, x, y, z, h, more) {
   const w = h * WIDE[s], at = aside(x, z, w);
   if (at === null) return;
-  plant(s, at, y - h * 0.07, z, h, more); seat(at, y, z, w * 0.75, w > 80 ? 4 : 2, Math.min(15, 6 + h * 0.15));
+  skirt(plant(s, at, y - h * 0.07, z, h, more), Math.min(26, h * 0.3), y);
 }
 const tuft = (x, y, z, h = 17 + r() * 13, more) => { if (!onTrail(x, z, 3)) plant(pick(["tuft1", "tuft2", "tuft3"]), x, y, z, h, { sway: h * 0.09, ...more }); };
 const bloom = (x, y, z, h = 32 + r() * 18, kind = pick(["bells", "buttercups", "poppies"]), more) => { if (!onTrail(x, z, h * 0.45)) plant(kind, x, y, z, h, { sway: h * 0.07, ...more }); };
@@ -117,7 +141,7 @@ const bloom = (x, y, z, h = 32 + r() * 18, kind = pick(["bells", "buttercups", "
 // ---- the far pine rows
 // (in stands with gaps between them, so the painted forest and hills show through)
 for (let x = -4900; x <= 4900; x += 125) if (Math.sin(x / 290) + Math.sin(x / 113) * 0.6 > -0.35) plant(pick(["pine1", "pine2"]), x + r() * 90, 30, -930 - r() * 170, 170 + r() * 170, { tint: pick(["#cfe0e4", "#d9e8e0", "#c4d8e2"]), blur: 0.45 });
-for (let x = -4880; x <= 4900; x += 330) if (x < -720 || x > 260) plant(pick(["pine1", "pine2"]), x + r() * 110, M.y - 4, -745 - r() * 85, 175 + r() * 100);
+for (let x = -4880; x <= 4900; x += 330) if (x < -720 || x > 260) skirt(plant(pick(["pine1", "pine2"]), x + r() * 110, M.y - 4, -745 - r() * 85, 175 + r() * 100), 16, M.y);
 // a soft hedge along the far edge of the rise, so the ground never ends in a ruled line
 for (let x = -2300; x <= 2300; x += 34) { const z = M.back - 4 + r() * 34, u = r(), y = M.y - 9;       // set low: their feet cover the edge itself
   if (u < 0.6) tuft(x + r() * 30, y, z, 30 + r() * 24); else if (u < 0.85) bloom(x + r() * 30, y, z, 40 + r() * 26); else solid(pick(["rocks1", "rocks2", "mushrooms"]), x, y, z, 34 + r() * 22); }
@@ -125,20 +149,16 @@ for (let x = -2300; x <= 2300; x += 34) { const z = M.back - 4 + r() * 34, u = r
 // ---- places on the rise
 solid("rocks2", -640, M.y, -690, 120);
 solid("rocks1", 640, M.y, -668, 93);
-add("stall", -772, M.y, behind(1, -772, 74), { h: 158, at: [200, 322], lamps: [[332, 180, 30]] });
-seat(-772, M.y, behind(1, -772, 74), 120, 7);
-add("nest", -902, M.y, behind(1, -902, 36), { w: 88, at: [540, 310] });
-seat(-902, M.y, behind(1, -902, 36), 66, 4, 12);
-// the shelf and the log stand a little sunk, with grass grown up round their feet
-add("shelf", 432, M.y - 2, behind(1, 432, 70), { w: 104, at: [852, 325] });
-for (const [dx, h] of [[-44, 17], [-30, 12], [30, 15]]) add("tuft1", 432 + dx, M.y - 4, behind(1, 432, 70) + 2, { h, sway: 1.2 });
-add("sign", 1100, M.y, behind(1, 1100, 30), { h: 128, at: [193, 674] });
-seat(1100, M.y, behind(1, 1100, 30), 26, 2, 15);
-// The moss bed, two ways to compare (#bed=flat, or the button): a standing card at one depth with the creature drawn
-// over it, or lying on the ground like a rug.
-const bed = new URLSearchParams(globalThis.location?.hash.slice(1)).get("bed") || globalThis.localStorage?.getItem("homeBed2") || "standing";
-if (bed === "flat") add("bed", 862, M.y, behind(1, 862, 70), { w: 165, at: [1178, 190], ground: 190 });
-else add("bed", 862, M.y, behind(1, 862, 4), { w: 165, at: [1178, 262], sort: behind(1, 862, 40) });
+skirt(add("stall", -772, M.y, behind(1, -772, 74), { h: 158, at: [200, 322], lamps: [[332, 180, 30]] }), 30);
+skirt(add("nest", -902, M.y, behind(1, -902, 36), { w: 88, at: [540, 310] }), 24);
+// (the shelf and the log stand a little sunk)
+skirt(add("shelf", 432, M.y - 2, behind(1, 432, 70), { w: 104, at: [852, 325] }), 14, M.y);
+skirt(add("sign", 1100, M.y, behind(1, 1100, 30), { h: 128, at: [193, 674] }), 14);
+// the bed, and its front roll again, drawn over whoever is on the cushion
+const bedCard = { w: 185 };
+const bed = add("bed", bedX, M.y - 2, bedZ, bedCard);
+add("bedfront", bedX, M.y - 2, bedZ, { ...bedCard, sort: bedZ + 4 });
+skirt({ ...bed, sort: bedZ + 4 }, 20, M.y);
 for (const [x, z, h] of [[800, behind(1, 800, 92), 40], [935, behind(1, 935, 80), 34]]) solid("mushrooms", x, M.y, z, h);
 bloom(380, M.y, behind(1, 380, 80), 46, "bells"); bloom(486, M.y, behind(1, 486, 76), 40, "poppies");
 bloom(-712, M.y, behind(1, -712, 90), 48, "poppies"); bloom(-850, M.y, behind(1, -850, 80), 42, "buttercups");
@@ -146,14 +166,12 @@ solid("mushrooms", -555, M.y, -520, 52); solid("mushrooms", 110, M.y, -600, 38);
 for (const [x, z, k] of [[-1000, -440, "bells"], [-945, -485, "buttercups"], [-1055, -470, "bells"], [-985, -520, "poppies"], [40, -540, "buttercups"], [330, -565, "poppies"], [260, -530, "bells"], [1000, -540, "poppies"], [-430, -620, "bells"]]) bloom(x, M.y, z, 40 + r() * 22, k);
 
 // ---- places on the front meadow
-add("portal", -1068, 0, behind(0, -1068, 42), { h: 168, at: [852, 712], swirl: { c: [850, 547], r: 79 } });
-seat(-1068, 0, behind(0, -1068, 42), 112, 4, 14);
+skirt(add("portal", -1068, 0, behind(0, -1068, 42), { h: 168, at: [852, 712], swirl: { c: [850, 547], r: 79 } }), 24);
 for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, x = -1025 + Math.cos(a) * 112, z = laneZ(F, -1025) + 8 + Math.sin(a) * 62;
   if (Math.abs(Math.sin(a)) > 0.3) { if (i % 3) tuft(x, 0, z, 14); else solid("mushrooms", x, 0, z, 22); } }
 add("stone", 1028, 0, behind(0, 1028, 40), { w: 96, at: [520, 652], contact: 100 });
 bloom(960, 0, behind(0, 960, 62), 38, "buttercups"); bloom(1095, 0, behind(0, 1095, 55), 44, "bells");
-add("log", -420, -9, laneZ(F, -420) + 125, { w: 162 });
-for (const [dx, h] of [[-72, 26], [-52, 20], [-30, 22], [-6, 18], [20, 19], [44, 17], [66, 22]]) add("tuft2", -420 + dx, -7, laneZ(F, -420) + 127, { h, sway: 1.5 });
+skirt(add("log", -420, -9, laneZ(F, -420) + 125, { w: 162 }), 30, -7);
 for (const [x, dz, k, h] of [[-352, -52, "poppies", 40], [-300, -44, "bells", 36], [-480, -46, "buttercups", 36], [-405, -66, "bells", 46], [-150, -62, "buttercups", 34], [-105, -74, "bells", 38], [-200, 120, "poppies", 30], [-520, 100, "bells", 40]])
   bloom(x, 0, laneZ(F, x) + dz, h, k);
 
@@ -180,12 +198,16 @@ for (const [z0, y0, z1, y1, x0a, x1a, u0, u1] of [[-345, 70, -190, 58, 500, 506,
     items.push({ s: "jetty", z: z1, sort: -763.5, nodof: true, tint: "#b9a58c", quad: [a, b, [b[0], b[1] - 9, b[2]], [a[0], a[1] - 9, a[2]]], src: [[u0, 676], [u1, 676], [u1, 692], [u0, 692]] }); }
 }
 // (just outside the planks and drawn before them, so a post goes down behind the deck instead of sitting on it)
-for (const [x, y, z, h] of [[501, 26, -190, 48], [595, 26, -190, 48], [507, -4, -38, 52], [601, -4, -38, 52]]) add("jetty", x, y, z, { h, crop: [446, 614, 486, 731], sort: -764.5 });
+for (const [x, y, z, h] of [[501, 26, -190, 48], [595, 26, -190, 48], [507, 0, -38, 50], [601, 0, -38, 50]]) add("jetty", x, y, z, { h, crop: [446, 614, 486, 731], sort: -764.5 });
+// the two posts on land get grass; the two in the water get ripples (pond.rings)
+for (const x of [501, 595]) for (const dx of [-7, 6]) plant(pick(["tuft1", "tuft2", "tuft3"]), x + dx, 24, -188, 17 + r() * 6, { sway: 1.2, sort: -764 });
+pond.rings.push([507, -36], [601, -36]);
 
 // ---- the tree house: one painting at the deck's depth (sheet pixel 1160, 705 stands at x 250 on the back meadow). The
 // whole of it is behind a creature there; the railing alone is drawn again in front, at the very same place.
 for (const [piece, sort, lit] of [["tree", T.z - 20, true], ["treefront", T.z + 1, false]])
   add(piece, 250, M.y, T.z, { w: 1092 * 0.37, at: [1160, 705], sort, lamps: lit ? [[651, 222, 34], [845, 325, 28, "#ffd98a"]] : undefined });
+skirt(items.find(it => it.s === "tree"), 34, M.y, 1.4);                     // its posts and the foot of the ladder
 
 // ---- the rise between the two lanes, and scatter
 const onPath = (x, z) => Object.entries(walk.paths).some(([name, pts]) => !/^L/.test(name) && pts.slice(1).some((b, k) => { const a = pts[k], t = (z - a[2]) / (b[2] - a[2]);
@@ -215,13 +237,13 @@ for (let i = 0; i < 300; i++) { const front = i % 2, x = front ? -3000 + r() * 6
 for (let x = -2600; x <= 2600; x += 38) tuft(x + r() * 26, -6, F.front + 92 + r() * 10, 18 + r() * 16);
 
 // ---- big out-of-focus pieces close to the camera
-const near = (s, x, z, h, more) => add(s, x, 6, z, { h, blur: 1, tint: "#c3d4bd", sway: h * 0.04, ...more });
+const near = (s, x, z, h, more) => add(s, x, -8, z, { h, blur: 1, tint: "#c3d4bd", sway: h * 0.04, ...more });
 near("tuft1", -1010, 188, 92); near("bells", -930, 196, 112); near("tuft2", -560, 196, 70); near("rocks2", -800, 190, 90, { sway: 0 });
 near("tuft3", 112, 190, 80); near("poppies", 190, 200, 92); near("rocks1", 236, 194, 76, { sway: 0 }); near("tuft1", 870, 194, 96);
 near("buttercups", 960, 200, 100); near("reeds", 1190, 190, 140); near("tuft2", -250, 205, 56); near("buttercups", -680, 205, 74);
 
 export default {
-  id: "meadow", name: "Meadow", x0, x1, lanes, ...walk, props: [], bed,
+  id: "meadow", name: "Meadow", x0, x1, lanes, ...walk, props: [],
   camH: 265, baseY: 45, tiltFrame: 11, haze: { color: "#cfe0d8", strength: 0.3, creature: "#cfe2f2" },
   art: [tree],
   paint: {

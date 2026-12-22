@@ -128,12 +128,12 @@ export async function buildPaint(env) {
     const e = P.pond, g = new THREE.CircleGeometry(1, 72);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...common,
       uniforms: { map: { value: water }, noiseMap: { value: noiseTex }, time: waterTime, size: { value: new THREE.Vector2(e.rx, e.rz) }, air: { value: air }, hazeK, farAll: { value: far(e.z) },
-        rings: { value: e.rings.map(([x, z]) => new THREE.Vector2(x - e.x, z - e.z)) } },
+        rings: { value: e.rings.map(([x, z]) => new THREE.Vector2(x - e.x, e.z - z)) } },     // the laid-down disc's y points away
       vertexShader: "varying vec2 vP; uniform vec2 size; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform sampler2D map; uniform float time, hazeK, farAll; uniform vec2 size; uniform vec3 air; uniform vec2 rings[${e.rings.length}]; varying vec2 vP;
         ${NOISE}
         void main(){
-          vec2 w = vec2(vP.x * size.x, vP.y * size.y);       // world units from the middle of the pond (y toward the camera)
+          vec2 w = vec2(vP.x * size.x, vP.y * size.y);       // world units from the middle of the pond (y away from the camera)
           float r = length(vP) + (noise(w / 26.0) - 0.5) * 0.07;
           if (r > 1.0) discard;
           vec2 uv = w / vec2(300.0, 560.0) + 0.5 + vec2(sin(w.y * 0.055 + time * 1.3), sin(w.x * 0.035 - time)) * 0.012;
@@ -143,6 +143,7 @@ export async function buildPaint(env) {
           for (int i = 0; i < ${e.rings.length}; i++) {
             float d = length((w - rings[i]) * vec2(1.0, 1.7)), u = fract(time * 0.28 + float(i) * 0.37);
             c += vec3(0.22) * (1.0 - u) * smoothstep(3.0, 0.0, abs(d - 20.0 - u * 42.0));
+            if (i > 2) c += vec3(0.3) * smoothstep(2.5, 0.8, abs(length((w - rings[i]) * vec2(1.0, 0.9)) - 12.0 - 1.5 * sin(time * 2.0 + float(i))));    // round a jetty post
           }
           c += vec3(0.35, 0.42, 0.38) * smoothstep(0.93, 0.965, r) * (0.8 + 0.2 * sin(time * 1.6 + atan(vP.y, vP.x) * 9.0));   // the lip
           c *= 1.0 - 0.35 * smoothstep(0.975, 1.0, r);

@@ -30,9 +30,10 @@ SHEETS = {
         "buttercups": (65, 545, 320, 735), "poppies": (375, 535, 640, 735), "mushrooms": (705, 550, 975, 740), "reeds": (1040, 495, 1320, 735),
     },
     "structures": {
-        "stall": (30, 20, 380, 385), "nest": (385, 120, 680, 340), "shelf": (725, 70, 985, 340), "bed": (1005, 115, 1350, 330),
+        "stall": (30, 20, 380, 385), "nest": (385, 120, 680, 340), "shelf": (725, 70, 985, 340), 
         "sign": (75, 385, 320, 720), "stone": (380, 505, 670, 690), "portal": (715, 430, 1000, 720), "log": (1020, 465, 1340, 705),
     },
+    "bed": {"bed": (0, 0, 1376, 768)},                  # its own sheet (the bed on `structures` is not used)
     "treehouse": {"jetty": (420, 555, 890, 740)},
     "treehouse-whole": {"tree": (0, 0, 1376, 768)},
 }
@@ -66,6 +67,10 @@ KEEP = {
 # through it) is cut into a second piece with exactly the same frame.
 RAILING = [[(161, 320), (1077, 319), (1076, 349), (161, 350)], [(171, 406), (1069, 406), (1068, 435), (171, 436)]] + [
     [(a, 340), (b, 340), (b, 470), (a, 470)] for a, b in ((177, 207), (299, 329), (413, 444), (487, 515), (752, 778), (911, 941), (1035, 1062))]
+
+# The front roll of the moss bed, drawn again over a creature that is on the cushion.
+FRONT_RIM = [(170, 400), (250, 408), (340, 428), (430, 458), (560, 470), (700, 474), (860, 466), (960, 450), (1060, 420), (1130, 395),
+             (1200, 420), (1200, 660), (170, 660)]
 
 
 def fill_holes(colour, alpha, src, box, largest):
@@ -121,6 +126,8 @@ def pieces_of(sheet, boxes):
         for name, largest in (("portal", 10 ** 7), ("shelf", 600), ("stone", 600)):
             fill_holes(colour, alpha, src, boxes[name], largest)
         fade_halo(colour, alpha, (332, 180), 36)
+    if sheet == "bed":
+        fill_holes(colour, alpha, src, boxes["bed"], 10 ** 7)
     lab, n = ndi.label(alpha > 0.05)
     centres = ndi.center_of_mass(alpha > 0.05, lab, range(1, n + 1))
     for name, (x0, y0, x1, y1) in boxes.items():
@@ -137,6 +144,9 @@ def pieces_of(sheet, boxes):
         if name == "tree":
             rails = np.max([poly_mask(alpha.shape, r) for r in RAILING], axis=0)[sy:ey, sx:ex]
             yield "treefront", colour[sy:ey, sx:ex], a * rails, int(sx), int(sy)
+        if name == "bed":
+            rim = poly_mask(alpha.shape, FRONT_RIM)[sy:ey, sx:ex]
+            yield "bedfront", colour[sy:ey, sx:ex], a * rim, int(sx), int(sy)
 
 
 def lily_pads():
@@ -245,6 +255,20 @@ def far_strips():
     rgba(colour, a).save(OUT / "forest.png", optimize=True)
 
 
+def write_feet(pieces, columns=48):
+    """Where each piece's painted bottom edge is: for `columns` strips across it, the lowest painted row (-1: empty).
+    scenes/meadow.js uses this to put grass exactly where a standing card's edge is off the ground."""
+    feet = {}
+    for name, _, alpha, sx, sy in pieces:
+        h, w = alpha.shape
+        rows = []
+        for i in range(columns):
+            solid = np.nonzero((alpha[:, i * w // columns:max((i + 1) * w // columns, i * w // columns + 1)] > 0.5).any(1))[0]
+            rows.append(int(solid.max()) + 1 if len(solid) else -1)
+        feet[name] = {"w": w, "h": h, "sx": sx, "sy": sy, "foot": rows}
+    (OUT / "feet.js").write_text("// written by meadow_art.py\nexport default " + json.dumps(feet) + ";\n")
+
+
 def pack(pieces):
     place, x, y, row = {}, 0, 0, 0
     for name, colour, alpha, sx, sy in sorted(pieces, key=lambda p: -p[2].shape[0]):
@@ -265,6 +289,7 @@ def main():
     pieces = [p for sheet, boxes in SHEETS.items() for p in pieces_of(sheet, boxes)]
     pads, water = lily_pads()
     colour, alpha, info = pack(pieces + pads)
+    write_feet(pieces)
     rgba(colour, alpha).save(OUT / "atlas.png", optimize=True)
     a = ndi.gaussian_filter(alpha, 4.5)
     c = ndi.gaussian_filter(colour * alpha[..., None], (4.5, 4.5, 0)) / np.maximum(a, 1e-4)[..., None]
