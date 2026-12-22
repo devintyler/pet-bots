@@ -1,0 +1,47 @@
+{
+ "_doc": "Face recipe for the cat. Source-sheet pixels (idle = the parts sheet, the others = the 3x3 expressions sheet, the HEAD with mane nine times). Ellipses c, r around ONLY the features: eyes, brows, mouth. g = which base-head slot the feature goes to (brows travel with their eye). nose = the nose tip of that face, the anchor that lines the faces up (the nose and blush stay part of the base head). The floating z's are outside every region.",
+ "idle": {"nose": [160, 262], "regions": [
+  {"g": "eyeL", "c": [120, 240], "r": [26, 33]},
+  {"g": "eyeR", "c": [234, 245], "r": [33, 35]},
+  {"g": "mouth", "c": [165, 285], "r": [31, 11]}]},
+ "happy": {"nose": [168, 218], "regions": [
+  {"g": "eyeL", "c": [121, 202], "r": [25, 12]},
+  {"g": "eyeR", "c": [219, 202], "r": [25, 12]},
+  {"g": "mouth", "c": [169, 232], "r": [31, 11]}]},
+ "surprised": {"nose": [508, 219], "regions": [
+  {"g": "eyeL", "c": [461, 203], "r": [26, 27]},
+  {"g": "eyeR", "c": [556, 200], "r": [26, 28]},
+  {"g": "mouth", "c": [509, 247], "r": [15, 17]}]},
+ "sleepy": {"nose": [836, 224], "regions": [
+  {"g": "eyeL", "c": [791, 213], "r": [28, 15]},
+  {"g": "eyeR", "c": [884, 213], "r": [28, 15]},
+  {"g": "mouth", "c": [836, 247], "r": [15, 9]},
+  {"g": "eyeL", "c": [792, 169], "r": [12, 8], "k": "brow"},
+  {"g": "eyeR", "c": [882, 169], "r": [12, 8], "k": "brow"}]},
+ "asleep": {"nose": [164, 543], "regions": [
+  {"g": "eyeL", "c": [121, 535], "r": [26, 10]},
+  {"g": "eyeR", "c": [213, 535], "r": [26, 10]},
+  {"g": "mouth", "c": [166, 558], "r": [26, 9]}]},
+ "calm": {"nose": [499, 543], "regions": [
+  {"g": "eyeL", "c": [457, 533], "r": [26, 10]},
+  {"g": "eyeR", "c": [549, 533], "r": [26, 10]},
+  {"g": "mouth", "c": [502, 565], "r": [15, 7]}]},
+ "sad": {"nose": [829, 543], "regions": [
+  {"g": "eyeL", "c": [788, 525], "r": [29, 27]},
+  {"g": "eyeR", "c": [881, 525], "r": [29, 27]},
+  {"g": "mouth", "c": [833, 564], "r": [17, 8]},
+  {"g": "eyeL", "c": [793, 490], "r": [11, 9], "k": "brow"},
+  {"g": "eyeR", "c": [873, 490], "r": [11, 9], "k": "brow"}]},
+ "flat": {"nose": [161, 861], "regions": [
+  {"g": "eyeL", "c": [118, 849], "r": [25, 7]},
+  {"g": "eyeR", "c": [212, 849], "r": [25, 7]},
+  {"g": "mouth", "c": [163, 880], "r": [16, 6]}]},
+ "cry": {"nose": [498, 860], "regions": [
+  {"g": "eyeL", "c": [453, 838], "r": [29, 28]},
+  {"g": "eyeR", "c": [551, 840], "r": [30, 32]},
+  {"g": "mouth", "c": [501, 879], "r": [19, 9]}]},
+ "laughing": {"nose": [817, 853], "regions": [
+  {"g": "eyeL", "c": [782, 838], "r": [25, 14]},
+  {"g": "eyeR", "c": [869, 838], "r": [25, 14]},
+  {"g": "mouth", "c": [821, 881], "r": [30, 24]}]}
+}
