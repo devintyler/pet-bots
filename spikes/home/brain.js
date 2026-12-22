@@ -23,6 +23,7 @@ export class Creature {
     this.time = 0; this.pt = 0; this.mood = "idle"; this.x = 0; this.y = 0; this.z = 0; this.vx = 0; this.spd = 0; this.dir = 1; this.h = 0; this.vh = 0;
     this.sq = new Spring(230, 15); this.armL = new Jig(); this.armR = new Jig(); this.ax = 0; this.headLean = new Spring(55, 8);
     this.jsway = new Spring(110, 4.5); this.jbob = new Spring(110, 4.5); this.jbob2 = new Spring(70, 4);
+    this.seat = new Spring(150, 13); this.sitting = false;          // 0 standing .. 1 sitting, with a soft bounce
     this.hop = 0; this.hopT = 0; this.cool = 0; this.blinkIn = 2; this.blink = 0; this.surprise = 0; this.parts = []; this.emit = 0;
     this.faceDir = 1; this.forceYaw = null; this.th = 0; this.flipF = 0; this.yaw = 0; this.turnT = -1; this.turnA = 0; this.turnB = 0; this.headLead = 0.07;
     // world state
@@ -30,7 +31,7 @@ export class Creature {
     this.roam = null; this.strolls = 0; this.strolling = null;       // open patches: which one, moves left in it, the move under way
   }
   rand() { this.rngState = (this.rngState * 1664525 + 1013904223) >>> 0; return this.rngState / 4294967296; }
-  place(nodeId) { const n = this.world.nodes[nodeId]; this.node = nodeId; this.x = n.x; this.y = n.y; this.z = n.z; this.steps = []; this.seg = null; this.acts = []; this.act = null; this.goal = null; this.roam = null; this.strolls = 0; this.strolling = null; }
+  place(nodeId) { const n = this.world.nodes[nodeId]; this.node = nodeId; this.x = n.x; this.y = n.y; this.z = n.z; this.steps = []; this.seg = null; this.acts = []; this.act = null; this.goal = null; this.sitting = false; this.roam = null; this.strolls = 0; this.strolling = null; }
   setMood(m) { if (m !== this.mood) { this.mood = m; this.pt = 0; } }
 
   // ---- deciding
@@ -111,7 +112,7 @@ export class Creature {
       to = [side, -side].map(s => ({ x: beside.x + s * 82, z: beside.z + 4 })).find(q => inPatch(p, q.x, q.z)) || null;
     }
     const meet = !!to;
-    if (meet && this.canWait(beside)) { beside.steps = beside.steps.filter(s => s.type !== "free"); beside.strolling = null; beside.act = null; beside.acts = [["idle", 15]]; }   // it waits for us
+    if (meet && this.canWait(beside)) { beside.steps = beside.steps.filter(s => s.type !== "free"); beside.strolling = null; beside.act = null; beside.acts = [["idle", 15, { sit: beside.sitting }]]; }   // it waits for us
     for (let i = 0; !to && i < 40; i++) {
       const q = { x: p.cx + (this.rand() * 2 - 1) * p.rx, z: p.cz + (this.rand() * 2 - 1) * p.rz };
       if (inPatch(p, q.x, q.z, 3) && Math.hypot(q.x - this.x, q.z - this.z) > 55 && !others.some(o => this.crowds(q.x, q.z, o))) to = q;
@@ -136,8 +137,9 @@ export class Creature {
     }
     if (this.inWater) this.acts = r < 0.3 ? [["hop", 1.6], ["idle", 1 + n()]] : r < 0.45 ? [["happy", 1.8]] : [["idle", 0.6 + n()]];
     else if (r < 0.1) this.acts = [["sleepy", 2], ["asleep", 9 + n() * 2, { lie: true }], ["wake", 1.6]];
-    else if (r < 0.36) this.acts = [["idle", 4 + n(), { sit: true }]];
-    else if (r < 0.48) this.acts = [["happy", 1.8], ["idle", 1]];
+    else if (r < 0.42) this.acts = [["idle", 4 + n(), { sit: true }]];
+    else if (r < 0.48) this.acts = [["idle", 3 + n(), { sit: true }], ["sleepy", 2.5], ...(this.rand() < 0.5 ? [["asleep", 8 + n(), { lie: true }], ["wake", 1.6]] : [["idle", 2, { sit: true }]])];
+    else if (r < 0.58) this.acts = [["happy", 1.8], ["idle", 1]];
     else this.acts = [["idle", 0.8 + n()]];
   }
 
@@ -184,9 +186,9 @@ export class Creature {
     return pre + (b - pre) * (v < 0.75 ? ov * sine(v / 0.75) : ov - (ov - 1) * sine((v - 0.75) / 0.25));
   }
   headExtra() { if (this.turnT < 0) return 0; const T = this.S.turnDur; return clamp(this.turnCurve(Math.min(this.turnT + this.headLead, T)) - this.turnCurve(Math.min(this.turnT, T)), -0.6, 0.6); }
-  face(dir) { if (dir !== this.dir && this.turnT < 0) this.startTurn(dir); }
+  face(dir) { if (dir !== this.dir && this.turnT < 0 && this.seat.x < 0.15) this.startTurn(dir); }      // never turns while seated
   launch(height) { const S = this.S; this.vh = Math.sqrt(2 * S.gravity * height); this.hop = 2; this.sq.t = 0; this.sq.x = -0.22 * S.squash; this.sq.v = 0; this.jbob.v += 4.5; this.jbob2.v += 2.5; }
-  poke() { if (this.h > 0 || this.hop) return; this.launch(this.S.hopH * 0.55); this.surprise = 0.8;
+  poke() { if (this.h > 0 || this.hop) return; this.launch(this.S.hopH * 0.55); this.surprise = 0.8; this.sitting = false; if (this.act?.sit) this.act = null;
     for (let i = 0; i < 5; i++) this.spawn("spark", (this.rand() - .5) * 20, 56 + this.rand() * 16, (this.rand() - .5) * 30, 20 + this.rand() * 20, 0.7); }
   spawn(type, dx, dy, vx, vy, life) { this.parts.push({ type, x: this.x + dx, y: this.y + dy, z: this.z, vx, vy, age: 0, life }); }
   splash(n) { for (let i = 0; i < n; i++) this.spawn("drop", (this.rand() - .5) * 46, -this.y + 3, (this.rand() - .5) * 70, 40 + this.rand() * 50, 0.55); }
@@ -250,15 +252,23 @@ export class Creature {
       this.steps = []; this.acts = []; this.act = null; this.goal = null; this.strolls = 0; this.strolling = null; this.bedtime(new Set(this.world.creatures.filter(c => c !== this && c.goal).map(c => c.goal.id))); }
     if (this.act) {
       this.act.left -= dt; if (this.act.left > 0) return;
-      this.act = null; this.sit = false;
+      this.act = null;
     }
     if (this.acts.length && !(this.seg && this.seg.type === "hop")) {
+      const [nextMood, , next = {}] = this.acts[0];
+      // getting sleepy or lying down can happen from sitting; anything else stands up first, smoothly
+      const stay = !!next.sit || (this.sitting && (nextMood === "sleepy" || nextMood === "asleep"));
+      if (next.sit && this.turnT >= 0) return;                                         // finish turning, then sit
+      this.sitting = stay;
+      if (!stay && this.seat.x > 0.15 && this.lie < 0.5) { this.setMood("idle"); return; }
       const [mood, secs, o = {}] = this.acts.shift();
       this.act = { left: o.gone || o.vanish || o.lie || mood === "sleepy" || mood === "wake" ? secs : secs / this.world.tempo, ...o };       // the pace slider
-      this.setMood(mood); this.sit = !!o.sit;
+      this.setMood(mood);
       return;
     }
-    if (this.travel(dt)) { if (!this.steps.length && !this.seg) this.arrive(); return; }
+    this.sitting = false;
+    if (this.seat.x > 0.15) { this.setMood("idle"); return; }                            // stand up before walking off
+    if (this.travel(dt)) { if (!this.steps.length && !this.seg && this.settle <= 0) this.arrive(); return; }      // after a last hop: arrive once, when settled
     if (this.strolls > 0) { this.strolls--; this.setMood("idle"); this.stroll(); return; }
     this.goal = null; this.setMood("idle"); this.choose();
   }
@@ -267,6 +277,8 @@ export class Creature {
     const S = this.S;
     this.time += dt; this.dtLast = dt; this.pt += dt;
     const pvx = this.vx, pvh = this.vh, pyaw = this.yaw, px = this.x;
+    const seatWas = this.seat.x; this.seat.t = this.sitting ? 1 : 0; this.seat.step(dt);
+    if (seatWas < 0.85 && this.seat.x >= 0.85) { this.jbob.v -= 3; this.jbob2.v -= 2; this.jsway.v += (this.rand() - 0.5) * 2.5; this.sq.v += 0.7; }     // bottom hits the ground
     this.ignored += dt; this.lie = clamp(this.lie + (this.act?.lie ? dt : -dt) / 0.5, 0, 1);             // half a second to lie down or get up
     for (const j of [this.armL, this.armR]) j.tune(S.armK, S.armC);
     this.jsway.k = S.jellyK; this.jsway.c = S.jellyC; this.jbob.k = S.jellyK; this.jbob.c = S.jellyC; this.jbob2.k = S.jellyK * 0.6; this.jbob2.c = S.jellyC * 0.9;
@@ -282,7 +294,7 @@ export class Creature {
         this.flipF = done ? 0 : Math.sin(Math.PI * clamp((this.th - this.turnA) / (this.turnB - this.turnA), 0, 1)); }
       else this.yaw = done ? this.turnB : this.turnCurve(this.turnT);
       if (done) { this.turnT = -1; this.faceDir = this.dir; this.flipF = 0; this.yaw = this.dir * S.walkYaw; } }
-    else { const tgt = m === "walk" ? this.dir * S.walkYaw : m === "idle" ? 0.2 * Math.sin(this.time * 0.55) : m === "happy" ? 0.12 * Math.sin(this.time * 2) : 0;
+    else { const tgt = m === "walk" ? this.dir * S.walkYaw : m === "idle" ? 0.2 * Math.sin(this.time * 0.55) * (1 - clamp(this.seat.x, 0, 0.8)) : m === "happy" ? 0.12 * Math.sin(this.time * 2) : 0;
       this.yaw += (tgt - this.yaw) * Math.min(1, dt * 7); }
     // The springs and the lean were tuned for walking. A long jump travels many times faster, and feeding that speed in
     // made the body rock wildly at take-off and landing, so what the springs feel is capped at about walking speed.
@@ -298,7 +310,7 @@ export class Creature {
     if (this.hop === 2 || this.h > 0) { this.vh -= S.gravity * dt; this.h += this.vh * dt;
       if (this.h <= 0) { const imp = -this.vh; this.h = 0; this.vh = 0; this.hop = 0; this.cool = m === "hop" ? 0.35 : 0.2; if (this.inWater) this.splash(8);
         this.sq.x = clamp(imp / 520, 0.05, 0.38) * S.squash; this.sq.v = 0; this.jbob.v -= imp * 0.028; this.jbob2.v -= imp * 0.018; this.jsway.v += (this.rand() - .5) * imp * 0.01; } }
-    if (this.hop !== 1) this.sq.t = (m === "sleepy" ? 0.1 : m === "asleep" ? 0.16 : m === "wake" && this.pt < 0.7 ? -0.16 : this.sit ? 0.13 : 0) * S.squash;
+    if (this.hop !== 1) this.sq.t = (m === "sleepy" ? 0.1 : m === "asleep" ? 0.16 : m === "wake" && this.pt < 0.7 ? -0.16 : 0) * S.squash;
     // secondary motion
     let dyaw = this.yaw - pyaw; if (Math.abs(dyaw) > 1) dyaw = 0;
     const dvx = this.vx - pvx, dvh = this.vh - pvh;
@@ -325,10 +337,10 @@ export class Creature {
     else if (m === "sleepy") face = "sleepy"; else if (m === "asleep") face = "asleep";
     else if (m === "wake") face = this.pt < 0.6 ? "sleepy" : this.pt < 1.0 ? "surprised" : "idle";
     else if (this.blink > 0) face = "asleep";
-    const walking = this.moving, step = walking ? Math.sin(t * 11) : 0;
-    const sqv = this.sq.x - breath, sy = 1 - sqv + (walking ? Math.sin(t * 22) * 0.02 : 0), sx = 1 + sqv * 0.8;
+    const sit = Math.max(0, this.seat.x), walking = this.moving, step = walking ? Math.sin(t * 11) : 0;
+    const sqv = this.sq.x - breath + 0.13 * this.seat.x * (S.sitSquash ?? 1), sy = 1 - sqv + (walking ? Math.sin(t * 22) * 0.02 : 0), sx = 1 + sqv * 0.8;
     const f = this.flipF, bob = this.inWater ? Math.sin(t * 2.4 + this.index * 2) * 2.2 : 0;
-    return { x: this.x, h: this.h + (walking ? Math.abs(step) * 0.5 : 0) + S.flipLift * f, bob, sx, sy, sz: (1 + sx) / 2, step, face, moving: walking, f,
+    return { sit, x: this.x, h: this.h + (walking ? Math.abs(step) * 0.5 : 0) + S.flipLift * f, bob, sx, sy, sz: (1 + sx) / 2, step, face, moving: walking, f,
       yaw: this.yaw, headYaw: this.yaw + (S.turnStyle === "card" ? this.headExtra() : 0), lean: -(this.vx / Math.max(1, S.walkSpeed)) * S.walkLean * Math.PI / 180 - this.ax * S.leanSpeed * 0.0006 + (walking ? step * 0.02 : 0),
       headTilt: this.jsway.x * 0.3 + (m === "sleepy" ? 0.18 : m === "asleep" ? 0.3 : 0), mood: m, lie: this.lie };
   }
@@ -346,10 +358,10 @@ export class Meetings {
     const entered = near && !this.near; this.near = near;
     if (entered && this.cool <= 0 && free(a) && free(b) && this.world.creatures[0].rand() < (this.chance ?? 0.4 + 0.6 * this.world.together)) this.start(a, b);
   }
-  start(a, b) { this.cur = { t: 0, step: 0, was: [a.doing, b.doing] }; this.count++; for (const c of [a, b]) { c.meet = true; c.setMood("idle"); c.doing = "saying hello"; } }
+  start(a, b) { this.cur = { t: 0, step: 0, was: [a.doing, b.doing] }; this.count++; for (const c of [a, b]) { c.meet = true; c.sitting = false; if (c.act?.sit) c.act = null; c.setMood("idle"); c.doing = "saying hello"; } }
   run(dt, a, b) {
     const m = this.cur; a.face(Math.sign(b.x - a.x) || 1); b.face(Math.sign(a.x - b.x) || -1);
-    if (a.turnT >= 0 || b.turnT >= 0) return;
+    if (a.turnT >= 0 || b.turnT >= 0 || a.seat.x > 0.15 || b.seat.x > 0.15) return;      // stand up first
     m.t += dt;
     const at = (t, fn) => { if (m.t >= t && m.step < t) { m.step = t; fn(); } };
     at(0.35, () => a.poke()); at(0.95, () => b.poke()); at(1.7, () => { a.setMood("happy"); b.setMood("happy"); });

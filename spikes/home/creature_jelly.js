@@ -52,16 +52,41 @@ export default {
     // the legs' x positions (centres of the two legs in the body texture), for the stepping lift
     rig.legX = [sx2u(415), sx2u(610)];
 
+    // ---- sitting: the painted-on legs are trimmed off the body, and the sheet's separate leg is placed in front, twice
+    const cutCanvas = (img, draw) => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); draw(g, c);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    // the body's underside in body.png pixels, on the painted outline's outer edge down both sides (so the new outline
+    // carries straight on from the old one), then across where the legs were
+    const BELLY = [[3, 420], [5, 440], [8, 460], [12, 480], [19, 500], [29, 520], [42, 540], [58, 560], [83, 580], [110, 599], [170, 614], [260, 621], [340, 612], [402, 594], [438, 576], [457, 560], [475, 540], [489, 520], [498, 500], [505, 480], [509, 460], [512, 440], [513, 420]];
+    const belly = (g) => { g.beginPath(); g.moveTo(...BELLY[0]); for (const p of BELLY) g.lineTo(...p); };
+    const seatedMap = cutCanvas(T.body.image, (g, c) => { const [first, last] = [BELLY[0], BELLY[BELLY.length - 1]];
+      g.globalCompositeOperation = "destination-out"; belly(g); g.lineTo(c.width, last[1]); g.lineTo(c.width, c.height); g.lineTo(0, c.height); g.lineTo(0, first[1]); g.closePath(); g.fill();
+      g.globalCompositeOperation = "source-atop"; belly(g); g.strokeStyle = "#2b4c7a"; g.lineWidth = 16; g.lineCap = "round"; g.stroke(); });
+    const standingMap = rig.body.material.map;
+    // Sitting like a toddler: two feet out in front, both pointing the way it faces (art space +x; `mir` turns the whole
+    // creature, so neither foot is ever flipped by itself). Only the foot and a short bit of leg are used, the rest of the
+    // leg is "under" the body.
+    const legImg = T.foot_L.image, legMap = cutCanvas(legImg, (g, c) => {          // trimmed above the ankle, with a rounded end
+      const top = 92, keep = () => { g.beginPath(); g.moveTo(0, c.height); g.lineTo(0, top + 55); g.quadraticCurveTo(10, top, 82, top); g.quadraticCurveTo(142, top, 142, top + 55); g.lineTo(c.width, top + 55); g.lineTo(c.width, c.height); g.closePath(); };
+      g.globalCompositeOperation = "destination-in"; keep(); g.fill(); g.globalCompositeOperation = "source-atop"; g.beginPath(); g.moveTo(6, top + 52); g.quadraticCurveTo(16, top + 3, 82, top + 3); g.quadraticCurveTo(134, top + 3, 140, top + 52); g.strokeStyle = "#2b4c7a"; g.lineWidth = 8; g.stroke(); });
+    const LW = MAN.parts.foot_L.w * U, LH = MAN.parts.foot_L.h * U;
+    // near (in front, lower) and far (a little behind and higher); where the middle of each visible foot ends up
+    const legs = [{ i: 0, x: 3, y: 4.5, order: 107 }, { i: 1, x: 18, y: 8, order: 106 }].map(l => { const g = new THREE.Group(); mir.add(g);
+      const geo = new THREE.PlaneGeometry(LW, LH); geo.translate(0, LH * 0.22, 0);                            // turns about the middle of what is left
+      const m = reg(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: legMap, transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide })));
+      m.frustumCulled = false; m.renderOrder = l.order; g.add(m); g.visible = false; return { g, ...l }; });
+
     // The jelly: where does the body point (x,y) (body-local units, y up from the soles) end up?
     // Layers: a top that lags sideways (sway), a stretch/squash (bob) that is strongest at the top, a belly that follows with a delay (bob2),
     // a constant slow ripple, and the legs that lift in turn while walking.
-    const J = { headLag: 0, sway: 0, bob: 0, bob2: 0, t: 0, step: 0, moving: false, amt: 1, dir: 1 };
+    const J = { drop: 0, headLag: 0, sway: 0, bob: 0, bob2: 0, t: 0, step: 0, moving: false, amt: 1, dir: 1 };
     const LEG_W = 110 * U;
     function deform(x, y, out) {
       const hn = clamp(y / BODY_H, 0, 1.2), a = J.amt, bell = Math.sin(Math.PI * clamp(hn, 0, 1));
       let dx = 0, dy = 0;
       dx += J.sway * J.dir * 9 * Math.pow(hn, 1.6) * a;
       dx += J.headLag * J.dir * 60 * Math.pow(hn, 2.2);                                  // the head's lean follows the body's: the top bends a little after it                                 // top lags behind (J.dir: the art may be mirrored)
+      dy -= J.drop;                                                                    // sitting: the whole body comes down onto the ground
       dy += y * hn * 0.30 * J.bob * a;                                                  // stretch up when bob > 0 (squash when < 0), most at the top
       const squeeze = 1 - 0.28 * J.bob * a * bell + 0.22 * (J.bob2 - J.bob) * a * bell;  // thinner when stretched; the belly lags the top
       const sxn = x * squeeze;
@@ -88,6 +113,13 @@ export default {
         sim.headLean.t = P.lean; sim.headLean.step(Math.min(0.05, sim.dtLast || 0.016));
     // jelly state
     J.sway = sim.jsway.x; J.bob = sim.jbob.x; J.bob2 = sim.jbob2.x; J.t = sim.time; J.step = P.step; J.moving = P.moving; J.amt = S.jelly; J.dir = mir.scale.x; J.headLag = -(sim.headLean.x - P.lean);
+    const sit = P.sit || 0, down = clamp((sit - 0.3) / 0.7, 0, 1.15), seated = sit > 0.3, reach = S.sitReach ?? 1;
+    J.drop = 12.5 * clamp(sit, 0, 1.1);
+    if (rig.body.material.map !== (seated ? seatedMap : standingMap)) rig.body.material.map = seated ? seatedMap : standingMap;
+    for (const l of legs) { l.g.visible = seated;
+      const x0 = rig.legX[l.i], y0 = 9;                                       // from where the leg stands, forward
+      l.g.position.set(x0 + (l.x * reach - x0) * down, y0 + (l.y - y0) * down, 5);
+      l.g.rotation.z = (90 + (S.sitAngle ?? -10)) * Math.PI / 180 * down; l.g.scale.setScalar(1 + 0.18 * down); }      // a bit bigger: nearer to us                                     // the sole swings forward, the toes come up
     deformMesh(rig.body); for (const m of flipEdges) { if (m.visible) deformMesh(m); }
     // orb: sits in the belly, floats a little behind the body's motion (its own lag), pulses
     const pulse = 1 + 0.06 * Math.sin(sim.time * 2.2) + 0.03 * Math.sin(sim.time * 5.3), glow = S.orbGlow * (sim.mood === "asleep" ? 0.7 : 1) * (1 + 0.15 * P.f * 0) * (0.85 + 0.15 * Math.sin(sim.time * 2.2));
@@ -106,7 +138,7 @@ export default {
       const sp = deformPoint(a.rest.x, sy2u(S.shoulderY)); a.g.position.x = sp[0] - a.side * S.armInset * U; a.g.position.y = sp[1];   // inset: each arm toward (+) or away from (-) the body's centre line, symmetric
       // rest: the art's arm is angled out, so it is rotated IN by armRest to hang along the body; swing terms are scaled by armSwing
       const swing = (j.flare.x * 1.1 + (P.moving ? a.side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(sim.time * 9 + (a.side > 0 ? 0 : 1.7)) : 0)) * S.armSwing;
-      a.g.rotation.z = a.side * (swing - S.armRest) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
+      a.g.rotation.z = a.side * (swing - S.armRest - 0.22 * sit) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
       // LAYERING RULE: always exactly one arm in front and one behind, decided by which way the creature FACES (not by the instantaneous yaw).
       // In the art's own space the left arm (side -1) is always the near arm and the right arm (side +1) the far one; the mirror group (mir)
       // puts them on the correct screen sides for each facing. The roles swap on screen only when the facing flips, at the edge-on moment of the card flip.

@@ -25,8 +25,14 @@
   <label>creatures <select id="who"><option value="jelly">1: jelly</option><option value="cat">1: leaf cat</option><option value="both">2: both</option></select></label>
   <button data-scene="meadow">Meadow</button><button data-scene="cave">Crystal cave</button>
   <button data-follow="jelly">Follow jelly</button><button data-follow="cat">Follow cat</button><button id="both">Frame both</button>
+  <button id="sit">Sit</button>
+  <label>sit squash <input id="sq" type="range" min="0" max="2" step="0.05"><span id="sqV"></span></label>
+  <label>sit leg reach <input id="rch" type="range" min="0" max="1.6" step="0.05"><span id="rchV"></span></label>
+  <label title="how steeply the roots leave the trunk: 0 lies flat, 90 stands upright">root angle <input id="root" type="range" min="0" max="90" step="1"><span id="rootV"></span></label><label title="sitting: how far the leg tilts up from pointing straight forward">jelly foot angle <input id="ang-jelly" type="range" min="-45" max="70" step="5"><span id="ang-jellyV"></span></label>
+  <label title="sitting: how far the leg tilts up from pointing straight forward">cat foot angle <input id="ang-cat" type="range" min="-45" max="70" step="5"><span id="ang-catV"></span></label>
   <button id="bLabels">Zones</button><button id="bMap">Walk map</button>
   <label>day <input id="tod" type="range" min="0" max="1" step="0.01" value="0"> night</label>
+  <label title="how tall a creature is on screen when you start following it">follow zoom <input id="fz" type="range" min="8" max="35" step="1"><span id="fzV"></span></label>
   <label>camera tilt <input id="tilt" type="range" min="0" max="12" step="1"><span id="tiltV"></span></label>
   <label>walk speed <input id="pace" type="range" min="0.6" max="2.5" step="0.1"><span id="paceV"></span></label>
   <label>time <input id="fast" type="range" min="1" max="4" step="1"><span id="fastV"></span></label>
@@ -34,6 +40,7 @@
   <label>togetherness <input id="together" type="range" min="0" max="1" step="0.05"><span id="togetherV"></span></label>
   <label>lies down when ignored for <input id="ignore" type="range" min="15" max="600" step="15"><span id="ignoreV"></span></label>
 </div>
+<!-- version -->
 <script>addEventListener("error",e=>{const h=document.getElementById("hud");h.textContent="ERROR: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno;h.style.background="#800"});addEventListener("unhandledrejection",e=>{const h=document.getElementById("hud");h.textContent="REJECT: "+(e.reason&&e.reason.stack||e.reason);h.style.background="#800"})</script>
 <script type="module" src="home.js"></script>
 <script async src="hold.js"></script><!-- empty; lets the headless-still checks wait for the module (test server delays it) -->
