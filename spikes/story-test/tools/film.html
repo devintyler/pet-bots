@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Film strip</title>
+<link rel="stylesheet" href="../page/page.css">
+<style>body{display:block}#stage{width:640px;height:400px}</style>
+<script type="importmap">{"imports":{"three":"../../visual-test/vendor/three/three.module.js","delaunator":"../../visual-test/vendor/delaunator/index.js","robust-predicates":"../../visual-test/vendor/robust-predicates/index.js"}}</script>
+<main id="stage"><canvas id="canvas"></canvas><div id="bubbles"></div></main>
+<script type="module">
+// Plays jobs from tools/film.js and sends back strips of pictures, for looking at motion without a screen.
+import { Theatre } from '../page/theatre.js';
+const post = (o) => fetch('/done', { method: 'POST', body: JSON.stringify(o) });
+try {
+  const { records, things, films, every, cols } = await (await fetch('/job')).json(),
+    th = new Theatre(document.getElementById('canvas'), document.getElementById('bubbles'), records, things),
+    W = 640, H = 400;
+  th.sharp = 1; th.resize();
+  const icons = {};
+  for (const [k, v] of Object.entries(th.icons)) await (icons[k] = Object.assign(new Image(), { src: v })).decode();
+  for (const film of films) {
+    const stage = th.open(film.situation, film.beats), shots = [], dt = 1 / 30;
+    let t = 0, next = 0.3, rest = 0;
+    while (rest < 0.7 && t < 100) {
+      th.step(dt); t += dt;
+      if (stage.over) rest += dt;
+      if (t < next) continue;
+      next += film.every ?? every;
+      th.draw();
+      const c = new OffscreenCanvas(W, H), g = c.getContext('2d');
+      g.drawImage(th.canvas, 0, 0, W, H);
+      for (const [b, e] of th.shown) { // the bubbles are page elements, so they are sketched in here
+        const s = document.getElementById('stage').getBoundingClientRect(), r = e.getBoundingClientRect(), x = r.x - s.x, y = r.y - s.y;
+        g.fillStyle = '#fffdf4'; g.strokeStyle = '#1e3b3a'; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, r.width, r.height, 20); g.fill(); g.stroke();
+        if (b.about) g.drawImage(icons[b.about], x + 10, y + 8, 50, 50);
+        g.fillStyle = '#a83a5b'; g.font = 'bold 18px sans-serif'; g.fillText(b.mark ?? '', x + (b.about ? 62 : 8), y + 38);
+      }
+      const n = stage.now[0]?.b; g.fillStyle = '#000a'; g.fillRect(0, 0, W, 22); g.fillStyle = '#fff'; g.font = '15px sans-serif';
+      g.fillText(t.toFixed(1) + 's ' + stage.now.map((n) => [n.b.who, n.b.do, n.b.how, n.b.to, n.b.feel && '<' + n.b.feel + '>'].filter(Boolean).join(' ')).join('  +  '), 6, 16);
+      shots.push(c);
+    }
+    const k = 0.5, rows = Math.ceil(shots.length / cols), sheet = new OffscreenCanvas(W * k * cols, H * k * rows), g = sheet.getContext('2d');
+    shots.forEach((s, i) => g.drawImage(s, (i % cols) * W * k, Math.floor(i / cols) * H * k, W * k, H * k));
+    const blob = await sheet.convertToBlob({ type: 'image/jpeg', quality: 0.88 });
+    const data = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(blob); });
+    await post({ name: film.name, data, seconds: t });
+  }
+  await post({ end: true });
+} catch (e) { await post({ error: String(e.stack ?? e) }); }
+</script>
