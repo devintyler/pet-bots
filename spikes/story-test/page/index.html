@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which scene is better?</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./page.css">
+<script type="importmap">{"imports":{"three":"../../visual-test/vendor/three/three.module.js","delaunator":"../../visual-test/vendor/delaunator/index.js","robust-predicates":"../../visual-test/vendor/robust-predicates/index.js"}}</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="canvas" aria-label="The scene"></canvas>
+  <div id="bubbles" aria-hidden="true"></div>
+  <div id="curtain"><p id="title" role="status">Drawing the corner&hellip;</p></div>
+</main>
+<section id="bar" aria-label="What to do"></section>
+<section id="after" aria-label="The result" hidden></section>
+<script type="module" src="./page.js"></script>
+</body>
+</html>
