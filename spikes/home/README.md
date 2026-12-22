@@ -24,6 +24,29 @@ wandering a layout is fun to watch before any background art exists. Open `index
   zoom. Click a creature to follow it or wake it. While following, the creature stays centred at the same size on
   screen (the wheel changes that size), and foreground pieces thin out when they would cover it. Settings: one or two creatures, pace, togetherness, how long it is
   ignored before it goes to bed, day/night, walk speed, time speed.
+- Painted meadow (`paint` in the scene, drawn by `paint.js`): sky and two far strips, textured ground with dirt paths
+  from the walk map, the pond, and every loose piece as an item in `scenes/meadow.js` (where it stands, size, ground row,
+  sway). All pieces share one atlas and one vertex buffer that is split at the creatures' and tree's depths, so it is a
+  handful of draw calls. Textures come from `meadow_art.py` (cut from `art/home/meadow/`; rerun it after changing art).
+  Drawn without antialiasing. The cave is still flat polygons.
+- Scenery rule: a standing object is an upright, unstretched card at one depth; only ground things (textures, trails,
+  pond, tree roots, rugs) lie flat. Only the main routes show as trails; the other walk-map routes cross the grass.
+  The tree house is one painting; its railing is a second piece drawn over it at the same place, so a creature on the
+  deck stands between.
+- **The cover-up** (how a card stands on the ground; reuse it in the cave with rocks, crystals and mushrooms). A painted
+  base is curved, slanted or ragged, so a card meets the ground at only a point or two and the rest seems to float. No
+  drawn shadow (a soft ellipse below a base reads as a gap). Instead something stands just in front of the base:
+  1. `meadow_art.py` writes `textures/meadow/feet.js`: for 48 strips across each piece, its lowest painted row.
+  2. `skirt(item, lift, ground, thick)` in `scenes/meadow.js` turns that into how far each strip is off the ground (or
+     reaches below it) and plants tufts across the base, tall enough to hide the line, now and then with a flower.
+     Strips higher than `lift` are overhangs (signpost arms, a tree house's deck) and are left alone; `thick` above 1
+     gives taller, closer tufts for thin posts.
+  3. The tufts share the item's depth, so they never slide off it as the camera moves, and are drawn just after it, so
+     a creature still walks in front.
+  Posts in water get a ripple ring instead (`pond.rings`). The offering stone needs nothing: its wide flat bottom has
+  a tight contact shadow mostly hidden behind it.
+- The moss bed (`bed.png`) is a card a little behind the back lane. A creature steps up onto its cushion (the `bed` spur
+  ends above the ground), and `bedfront`, the front roll cut from the same painting, is drawn over its feet.
 - Art pieces (`art` in a scene): the meadow's cozy hollow tree, painted on plain grey and cut by
   `piece_cutout.py pieces/tree.json` into `back` (the whole tree) and `front` (what covers a creature inside the
   hollow), sharp and blurred. Leaves and vines sway, lanterns flicker, painted specks twinkle. A creature climbs the

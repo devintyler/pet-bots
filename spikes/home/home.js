@@ -8,6 +8,7 @@ import meadow from "./scenes/meadow.js";
 import cave from "./scenes/cave.js";
 import { buildGraph } from "./walkmap.js";
 import { Creature, Meetings } from "./brain.js";
+import { buildPaint } from "./paint.js";
 
 const hash = new URLSearchParams(location.hash.slice(1));
 addEventListener("hashchange", () => location.reload());
@@ -27,7 +28,8 @@ const ZREF = -220, FAR_DIST = 700, NEAR_DIST = 560, CAM_H = data.camH, MIN_H = 1
 const canvas = document.getElementById("gl");
 // antialiasing is the costliest thing on a big canvas (the mini pc's graphics drop from 60 to ~42 fps at 1080p), so big ones go without
 const bigCanvas = innerWidth * innerHeight * Math.min(window.devicePixelRatio || 1, 2) ** 2 > 1.6e6;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: hash.has("aa") ? hash.get("aa") === "1" : !bigCanvas, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+// (the painted meadow has its own soft edges, so it goes without too)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: hash.has("aa") ? hash.get("aa") === "1" : !bigCanvas && !data.paint, preserveDrawingBuffer: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.localClippingEnabled = true;                    // for wading: the creature is cut off at the water line
 const scene = new THREE.Scene();
@@ -228,6 +230,16 @@ for (const art of data.art || []) {
   for (const [x, y] of info.specks) { const px = x - P, py = y - P, m = lamp(group, px, py, 9, "#e8ff8a"); specks.push({ m, at: local(px, py), w: swayWeight(px, py), ph: px * 0.17 + py * 0.29 }); }
 }
 bendRoots();
+// ---------------------------------------------------------------- painted scenery (paint.js): ground, sky and loose pieces
+const paint = data.paint && await buildPaint({ data, scene, hash, get, orderOf, farness, hazeK, air, swayTime, ZREF, FAR_DIST, groundBack, tiltList, renderer, glowTex,
+  camH0: data.baseY + FAR_DIST * Math.tan(Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180) });
+// the draw orders paint.js has to leave room for: each creature (from its shadow up) and the tree's layers
+const artCuts = (data.art || []).flatMap(a => [a.backSort - 0.5, a.backSort, a.frontSort]).map(orderOf);
+function paintFrame(t) {
+  if (!paint) return;
+  paint.update({ t, dist: DIST, zoomed, focusZ, rise: camH() - CAM_H, tilt, night: +($("tod").value || 0), followed: followed(), covers,
+    cuts: [...artCuts, ...actors.map(a => orderOf(a.sim.z) + a.sim.index * 300 - 1)] });
+}
 function animateArt(t) {
   swayTime.value = t; const night = +($("tod").value || 0);
   for (const l of lanterns) { const f = 0.86 + 0.09 * Math.sin(t * 7.3 + l.ph) + 0.05 * Math.sin(t * 17.9 + l.ph * 3); l.m.material.opacity = (0.3 + 0.55 * night) * f; l.m.scale.setScalar(0.93 + 0.08 * f); }
@@ -527,7 +539,7 @@ function applyLabels() {
 
 function renderFrame() {
   for (const a of actors) applyActor(a);
-  applyParticles(); animateArt(world.creatures[0].time); flyUniforms.uTime.value = world.creatures[0].time; flyUniforms.uPx.value = renderer.getPixelRatio() * Math.min(2.5, view.ht / view.h) * 0.62; applyCamera(); renderer.render(scene, camera); applyLabels(); zoomReadout();
+  applyParticles(); animateArt(world.creatures[0].time); flyUniforms.uTime.value = world.creatures[0].time; flyUniforms.uPx.value = renderer.getPixelRatio() * Math.min(2.5, view.ht / view.h) * 0.62; applyCamera(); paintFrame(world.creatures[0].time); renderer.render(scene, camera); applyLabels(); zoomReadout();
 }
 const STEP = 1 / 120;
 function advance(dt) {
