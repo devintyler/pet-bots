@@ -39,6 +39,15 @@ scene.add(new THREE.AmbientLight(0xfff0e0, 2.3)); const keyL = new THREE.Directi
 const orderOf = (sort) => Math.floor((sort + 3000) * 10) * 1000;      // room for 1000 layers inside one depth step
 const mat = (extra) => new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide, ...extra });
 
+// The two camera settings (both remembered). The owner's choice is lens 2, turn 6; lens 1 and turn 0 is the earlier view. lens: how many times farther back the
+// camera is, with a field of view narrowed to match, so flat things on the ground skew that much less toward the edges.
+// turn: the most (degrees) that a standing card turns toward the camera as it goes off centre (paint.js).
+const setting = (k, ls, lo, hi, d) => { const v = parseFloat(hash.get(k) ?? localStorage.getItem(ls)); return Number.isFinite(v) ? clamp(v, lo, hi) : d; };
+let lens = setting("lens", "homeLens", 1, 4, 2), turn = setting("turn", "homeTurn", 0, 20, 6);
+const LOOK = Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180;      // how steeply the usual view looks down
+// the usual view's camera height (lens back along the same line of sight): what laid-down paint is measured from
+const usualH = () => data.baseY + lens * FAR_DIST * Math.tan(LOOK);
+
 // ---------------------------------------------------------------- the scene
 // Distance haze: the farther a point is, the more it takes the colour of the air (per vertex, so the ground fades too).
 // How strong it is, is one shared number that grows as the camera zooms in.
@@ -170,10 +179,11 @@ const flyUniforms = { uTime: { value: 0 }, uPx: { value: 1 }, uC: { value: new T
 // angle 0: flat from the ground line down, a sharp fold. 60: the big root (art.ridge) leaves the trunk higher up and
 // comes down to the ground in one long curve. Above 60 the ends lift too; 90 is the plain upright card.
 function rootBender(art, info, group) {
-  const H0 = data.baseY + FAR_DIST * Math.tan(Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180);
-  const s = art.s, G = art.anchor[1], dCard = FAR_DIST + ZREF - art.z, meshes = [];
+  const s = art.s, G = art.anchor[1], meshes = [];
+  let H0, dCard;                                                                   // the usual view, at this lens
   const onGround = (py) => py > G ? dCard * (H0 - art.y) / (H0 - art.y - (G - py) * s) : dCard;      // distance from the camera
   const bend = ({ mesh, rest }, angle) => {
+    H0 = usualH(); dCard = lens * FAR_DIST + ZREF - art.z;
     const pos = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
     const curve = ramp(0, 60, angle), lift = ramp(60, 90, angle);
     for (let i = 0; i < pos.count; i++) {
@@ -183,7 +193,7 @@ function rootBender(art, info, group) {
       if (py < F) d += (dCard + (onGround(F) - dCard) * ramp(join, F, py) - d) * curve;
       d += (dCard - d) * lift;
       const X = group.position.x + rest[i * 3] * art.flip, Y = group.position.y + rest[i * 3 + 1], u = d / dCard;
-      pos.setXYZ(i, (art.x + (X - art.x) * u - group.position.x) * art.flip, H0 + (Y - H0) * u - group.position.y, FAR_DIST + ZREF - d - art.z);
+      pos.setXYZ(i, (art.x + (X - art.x) * u - group.position.x) * art.flip, H0 + (Y - H0) * u - group.position.y, lens * FAR_DIST + ZREF - d - art.z);
     }
     pos.needsUpdate = true;
   };
@@ -232,12 +242,12 @@ for (const art of data.art || []) {
 bendRoots();
 // ---------------------------------------------------------------- painted scenery (paint.js): ground, sky and loose pieces
 const paint = data.paint && await buildPaint({ data, scene, hash, get, orderOf, farness, hazeK, air, swayTime, ZREF, FAR_DIST, groundBack, tiltList, renderer, glowTex,
-  camH0: data.baseY + FAR_DIST * Math.tan(Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180) });
+  camH0: usualH, lens: () => lens, CAM_H });
 // the draw orders paint.js has to leave room for: each creature (from its shadow up) and the tree's layers
 const artCuts = (data.art || []).flatMap(a => [a.backSort - 0.5, a.backSort, a.frontSort]).map(orderOf);
 function paintFrame(t) {
   if (!paint) return;
-  paint.update({ t, dist: DIST, zoomed, focusZ, rise: camH() - CAM_H, tilt, night: +($("tod").value || 0), followed: followed(), covers,
+  paint.update({ t, dist: DIST, zoomed, focusZ, camH: camH(), camH1: camH1(), tilt, lipZ: lipZ(), turn: turn * Math.PI / 180, cx: view.cx, halfW: view.h * aspect() / 2, night: +($("tod").value || 0), followed: followed(), covers,
     cuts: [...artCuts, ...actors.map(a => orderOf(a.sim.z) + a.sim.index * 300 - 1)] });
 }
 function animateArt(t) {
@@ -414,22 +424,45 @@ function applyParticles() {
 // The camera looks level (cards stay upright) from above the ground. What it shows is a window on the middle lane's depth:
 // centre (cx, cy) and height h. Panning moves the camera sideways, which gives true parallax; zooming and vertical framing
 // only change the projection, so the perspective never changes and the point under the pointer can stay put.
-let DIST = FAR_DIST, zoomed = 0, focusZ = ZREF;               // zoomed: 0 at the normal view, 1 close up
+let DIST = FAR_DIST * lens, zoomed = 0, focusZ = ZREF;               // zoomed: 0 at the normal view, 1 close up
 const sizeAt = (z) => DIST / (DIST - (z - ZREF));                                  // how big something at depth z looks (1 = middle lane)
 const frontSize = () => sizeAt(data.lanes[0].z + (data.lanes[0].wiggle || 0));
 // Camera tilt, in extra degrees of looking down. The camera is raised but keeps looking level, and the picture is slid to
 // frame the same spot (like a shift lens). So cut-outs stay flat-on and on their feet, and only the ground opens up.
 let tilt = clamp(parseFloat(hash.get("tilt") ?? localStorage.getItem("homeTilt") ?? 6) || 0, 0, 12);
-const camH = () => tilt ? data.baseY + DIST * Math.tan(Math.atan((CAM_H - data.baseY) / DIST) + tilt * Math.PI / 180) : CAM_H;
+// A longer lens is the same view from `lens` times as far along the same line of sight. So "today's camera" is always
+// DIST / lens away at height camH1(), and the real one is that offset from the base point, times lens.
+const dist1 = () => DIST / lens;
+const size1 = (z) => dist1() / (dist1() - (z - ZREF));
+const camH1 = (d = dist1()) => tilt ? data.baseY + d * Math.tan(Math.atan((CAM_H - data.baseY) / d) + tilt * Math.PI / 180) : CAM_H;
+const camH = () => data.baseY + lens * (camH1() - data.baseY);
+const edgeSeen = () => camH() + (groundBack.y - camH()) * sizeAt(groundBack.back);        // where the ground's far edge shows
+const edgeSeen1 = () => camH1() + (groundBack.y - camH1()) * size1(groundBack.back);      // ... and where it shows today
+// how far the view is slid up so the far edge, and with it the sky, stays where it is at lens 1
+const lensLift = () => { const h1 = camH1(FAR_DIST), k1 = FAR_DIST / (FAR_DIST - (groundBack.back - ZREF)), h = data.baseY + lens * (h1 - data.baseY), d = lens * FAR_DIST, k = d / (d - (groundBack.back - ZREF));
+  return h + (groundBack.y - h) * k - h1 - (groundBack.y - h1) * k1; };
+// The near edge of the ground: moved toward the camera with a longer lens, so it shows where it does today (300).
+function lipZ() {
+  const F = data.lanes[0], z0 = F.front + 100, h1 = camH1(FAR_DIST), h = data.baseY + lens * (h1 - data.baseY), k1 = FAR_DIST / (FAR_DIST - (z0 - ZREF));
+  return lens === 1 ? z0 : ZREF + lens * FAR_DIST * (1 - 1 / (1 + (h1 - F.y) * (k1 - 1) / (h - F.y)));
+}
+// something far behind the ground stays seated on its far edge (tilt and lens both move the camera up)
+const seat = (z) => (camH() - CAM_H) + (CAM_H - groundBack.y) * size1(groundBack.back) / size1(z) - (camH() - groundBack.y) * sizeAt(groundBack.back) / sizeAt(z);
 function tiltProps() {
-  const rise = camH() - CAM_H;
+  const rise = camH() - CAM_H, rise1 = camH1() - CAM_H;
   for (const t of tiltList) {
+    if (t.kind === "backdrop" || t.kind === "sky") {      // the painted sky and far strips: moved back with the lens, so they look as today
+      const k = size1(t.z), tilted = t.kind === "sky" ? 0 : -rise1 * (size1(groundBack.back) / k - 1);
+      t.m.position.z = t.mz + (ZREF - lens * (ZREF - t.z)) - t.z;
+      t.m.position.y = t.y + tilted + ((camH1() - camH()) * (1 - k) + edgeSeen() - edgeSeen1()) / k;
+      continue;
+    }
     const k = sizeAt(t.z);
-    t.m.position.y = t.y - (t.kind === "far" ? rise * (sizeAt(groundBack.back) / k - 1)      // the backdrop stays seated on the far edge of the ground
-      : t.kind === "hanging" ? -rise * (1 - 1 / k)                                           // overhead leaves stay where they were on screen
-      : t.foot * tilt / 12);                                                                 // near pieces settle onto the ground
+    t.m.position.y = t.kind === "far" ? t.y + seat(t.z)
+      : t.kind === "hanging" ? t.y - rise * (1 - 1 / k)                                      // overhead leaves stay where they were on screen
+      : t.y - t.foot * tilt / 12;                                                            // near pieces settle onto the ground
   }
-  for (const [m, y, z] of farGlows) m.position.y = y - rise * (sizeAt(groundBack.back) / sizeAt(z) - 1);
+  for (const [m, y, z] of farGlows) m.position.y = y + seat(z);
 }
 const view = { cx: parseFloat(hash.get("cx") || "0"), cy: data.baseY, h: 0, w: 1280, ht: 720 };
 const goal = { cx: view.cx, cy: data.baseY, h: 0 };
@@ -444,11 +477,11 @@ function limit(g) {
   g.h = clamp(g.h, MIN_H, maxH());
   const reach = g.h * aspect() / 2 / frontSize(), lo = Math.min(data.x0 - 60 + reach, data.x0), hi = Math.max(data.x1 + 60 - reach, data.x1);
   g.cx = clamp(g.cx, lo, hi);
-  const B = baseH(); let bottom = data.baseY - B / 2 - 40, top = data.baseY + B / 2 + 80, low = 0, high = 0;
+  const B = baseH(); let bottom = data.baseY + lensLift() - B / 2 - 40, top = data.baseY + lensLift() + B / 2 + 80, low = 0, high = 0;
   const H = camH();
   for (const n of Object.values(world.nodes)) { const k = sizeAt(n.z), mid = H + (n.y + 50 - H) * k; low = Math.min(low, mid); high = Math.max(high, mid);
     bottom = Math.min(bottom, H + (n.y - H) * k - 25); top = Math.max(top, H + (n.y + 130 - H) * k); }
-  g.cy = g.h < top - bottom ? clamp(g.cy, Math.min(bottom + g.h / 2, low), Math.max(top - g.h / 2, high)) : data.baseY + (g.h - B) * 0.22;   // zoomed far out: more sky than ground
+  g.cy = g.h < top - bottom ? clamp(g.cy, Math.min(bottom + g.h / 2, low), Math.max(top - g.h / 2, high)) : data.baseY + (g.h - B) * 0.22 + lensLift();   // zoomed far out: more sky than ground
   return g;
 }
 // Follow mode: the creature stays in the middle and stays the SAME SIZE on screen. followK is that size (how big it is per
@@ -491,7 +524,7 @@ function snap() { for (const f of focusList) f.clear = null; depthStep(1e3); for
 function depthStep(dt) {
   const chosen = followed() && followK ? 1 / followK : view.h;       // following: the zoom that was chosen, not the window it keeps resizing
   const u = clamp((baseH() - chosen) / (baseH() - 230), 0, 1); zoomed += (u * u * (3 - 2 * u) - zoomed) * (1 - Math.exp(-dt / 0.12));
-  DIST = FAR_DIST + (NEAR_DIST - FAR_DIST) * zoomed; hazeK.value = data.haze.strength * (1 + 0.25 * zoomed);
+  DIST = lens * (FAR_DIST + (NEAR_DIST - FAR_DIST) * zoomed); hazeK.value = data.haze.strength * (1 + 0.25 * zoomed);
   // focus on the followed creature, else one that is on screen, else the lane being looked at (so looking around is not all blur)
   const onScreen = (c) => Math.abs(c.x - view.cx) < view.h * aspect() / 2 && Math.abs(seenY(c) - view.cy) < view.h / 2;
   const inFocus = followed() || world.creatures.filter(onScreen).sort((a, b) => Math.abs(a.x - view.cx) - Math.abs(b.x - view.cx))[0];
@@ -539,7 +572,7 @@ function applyLabels() {
 
 function renderFrame() {
   for (const a of actors) applyActor(a);
-  applyParticles(); animateArt(world.creatures[0].time); flyUniforms.uTime.value = world.creatures[0].time; flyUniforms.uPx.value = renderer.getPixelRatio() * Math.min(2.5, view.ht / view.h) * 0.62; applyCamera(); paintFrame(world.creatures[0].time); renderer.render(scene, camera); applyLabels(); zoomReadout();
+  applyParticles(); animateArt(world.creatures[0].time); flyUniforms.uTime.value = world.creatures[0].time; flyUniforms.uPx.value = lens * renderer.getPixelRatio() * Math.min(2.5, view.ht / view.h) * 0.62; applyCamera(); paintFrame(world.creatures[0].time); renderer.render(scene, camera); applyLabels(); zoomReadout();
 }
 const STEP = 1 / 120;
 function advance(dt) {
@@ -566,6 +599,34 @@ $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };
 $("tod").oninput = () => setTime(+$("tod").value);
 $("tilt").value = tilt; $("tiltV").textContent = "+" + tilt + "\u00b0";
 $("tilt").oninput = () => { tilt = +$("tilt").value; localStorage.setItem("homeTilt", tilt); $("tiltV").textContent = "+" + tilt + "\u00b0"; };
+// Lens and card turn. "Compare" (or the C key) flips between the earlier view (1, 0) and what the sliders say.
+let compareOff = false, keptGoal = null;
+const lensText = (v) => `${v.toFixed(1)}\u00d7${v === 1 ? " (earlier view)" : ""} ${Math.round(2 * Math.atan(baseH() / 2 / (v * FAR_DIST)) * 180 / Math.PI)}\u00b0 view`;
+function useCamera(l, t) {
+  const lift = lensLift(), old = lens;
+  lens = l; turn = t; DIST *= lens / old;
+  goal.cy += lensLift() - lift; view.cy += lensLift() - lift;
+  bendRoots(); snap(); renderFrame();
+}
+function cameraChoice() {                                         // the sliders' values, shown at once
+  compareOff = false; keptGoal = null;
+  for (const [id, key] of [["lens", "homeLens"], ["turn", "homeTurn"]]) localStorage.setItem(key, $(id).value);
+  cameraShow(); useCamera(+$("lens").value, +$("turn").value);
+}
+function cameraShow() {
+  $("lensV").textContent = lensText(+$("lens").value); $("turnV").textContent = $("turn").value + "\u00b0";
+  $("cmp").classList.toggle("on", compareOff); $("cmp").textContent = compareOff ? "Showing earlier view (C)" : "Compare (C)";
+}
+function compare() {
+  compareOff = !compareOff; cameraShow();
+  if (compareOff) { keptGoal = { ...goal }; useCamera(1, 0); }
+  else { if (keptGoal && mode === "free") { const back = keptGoal; useCamera(+$("lens").value, +$("turn").value); Object.assign(goal, back); Object.assign(view, back); renderFrame(); } else useCamera(+$("lens").value, +$("turn").value); }
+}
+$("lens").value = lens; $("turn").value = turn; cameraShow();
+$("lens").oninput = $("turn").oninput = cameraChoice;
+$("cmp").onclick = compare;
+$("camReset").onclick = () => { $("lens").value = 2; $("turn").value = 6; $("tilt").value = 6; $("tilt").oninput(); cameraChoice(); };
+addEventListener("keydown", e => { if (e.key.toLowerCase() === "c" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) compare(); });
 $("fz").value = followPct;
 $("fz").oninput = () => { followPct = +$("fz").value; localStorage.setItem("homeFollowZoom2", followPct); if (followed()) followK = followZoomK(); zoomReadout(); };
 function zoomReadout() {
@@ -648,7 +709,7 @@ if (hash.has("clean")) $("bar").style.display = "none";
 resize(); marks();
 // Tilting pushes near things down and tall far things up; a scene with tiltFrame opens its starting view to keep both in.
 const open = tilt * (data.tiltFrame || 0);
-goal.h = hash.has("overview") ? maxH() : (baseH() + open) / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY - (open ? tilt : 0));
+goal.h = hash.has("overview") ? maxH() : (baseH() + open) / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY - (open ? tilt : 0) + lensLift());
 if (followed()) followK = hash.has("zoom") ? 1 / goal.h : Math.max(1 / goal.h, followZoomK());                                              // a follow link: the zoom is for a creature on the middle lane
 snap();
 function runTo(T) { while (world.creatures[0].time < T - 1e-9) advance(STEP); }

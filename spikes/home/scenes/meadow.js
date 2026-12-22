@@ -83,7 +83,7 @@ const onTrail = (x, z, pad) => onJetty(x, z) || trails.some(({ pts, half }) => p
 // stands there (default: bottom middle), rows of the sheet below `ground` lie flat, `sway` is how far the top moves,
 // `blur` 1 is always soft, `contact` is the width of a contact shadow (hardly used). art/home/meadow/ has the sheets.
 const items = [];
-const r = rng(5);
+let r = rng(5);
 const [F, M, T] = lanes;
 const behind = (i, x, d) => laneZ(lanes[i], x) - d;
 const pick = (list) => list[Math.floor(r() * list.length)];
@@ -123,8 +123,8 @@ function skirt(it, lift, ground = it.y, thick = 1) {      // thick > 1: thin pos
     if (!under.length) { x += 9; continue; }                       // nothing touches the ground here (a tree house's span)
     const low = Math.min(0, ...under.map(c => c.gap));       // the paint may reach below the ground: cover that edge too
     const h = (Math.max(0, ...under.map(c => c.gap)) - low + 7) * 1.2 * thick + r() * 6;
-    plant(pick(["tuft1", "tuft2", "tuft3"]), x, ground + low - h * 0.16, it.z + 2, h, { sway: 1.2, sort });
-    if (r() < 0.14) plant(pick(["buttercups", "poppies", "bells"]), x + (r() - 0.5) * 10, ground + low - 3, it.z + 3, h * 1.15, { sway: 1.2, sort: sort + 0.5 });
+    plant(pick(["tuft1", "tuft2", "tuft3"]), x, ground + low - h * 0.16, it.z + 2, h, { sway: 1.2, sort, of: it });
+    if (r() < 0.14) plant(pick(["buttercups", "poppies", "bells"]), x + (r() - 0.5) * 10, ground + low - 3, it.z + 3, h * 1.15, { sway: 1.2, sort: sort + 0.5, of: it });
     x += h * (0.55 + r() * 0.3) / thick;
   }
 }
@@ -155,7 +155,7 @@ skirt(add("nest", -902, M.y, behind(1, -902, 36), { w: 88, at: [540, 310] }), 24
 skirt(add("shelf", 432, M.y - 2, behind(1, 432, 70), { w: 104, at: [852, 325] }), 14, M.y);
 skirt(add("sign", 1100, M.y, behind(1, 1100, 30), { h: 128, at: [193, 674] }), 14);
 // the bed, and its front roll again, drawn over whoever is on the cushion
-const bedCard = { w: 185 };
+const bedCard = { w: 185, fixed: true };       // a creature sits on it between the two layers: it does not turn
 const bed = add("bed", bedX, M.y - 2, bedZ, bedCard);
 add("bedfront", bedX, M.y - 2, bedZ, { ...bedCard, sort: bedZ + 4 });
 skirt({ ...bed, sort: bedZ + 4 }, 20, M.y);
@@ -166,12 +166,20 @@ solid("mushrooms", -555, M.y, -520, 52); solid("mushrooms", 110, M.y, -600, 38);
 for (const [x, z, k] of [[-1000, -440, "bells"], [-945, -485, "buttercups"], [-1055, -470, "bells"], [-985, -520, "poppies"], [40, -540, "buttercups"], [330, -565, "poppies"], [260, -530, "bells"], [1000, -540, "poppies"], [-430, -620, "bells"]]) bloom(x, M.y, z, 40 + r() * 22, k);
 
 // ---- places on the front meadow
+const LOG = { x: 110, z: -70 };
 skirt(add("portal", -1068, 0, behind(0, -1068, 42), { h: 168, at: [852, 712], swirl: { c: [850, 547], r: 79 } }), 24);
 for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, x = -1025 + Math.cos(a) * 112, z = laneZ(F, -1025) + 8 + Math.sin(a) * 62;
   if (Math.abs(Math.sin(a)) > 0.3) { if (i % 3) tuft(x, 0, z, 14); else solid("mushrooms", x, 0, z, 22); } }
 add("stone", 1028, 0, behind(0, 1028, 40), { w: 96, at: [520, 652], contact: 100 });
 bloom(960, 0, behind(0, 960, 62), 38, "buttercups"); bloom(1095, 0, behind(0, 1095, 55), 44, "bells");
-skirt(add("log", -420, -9, laneZ(F, -420) + 125, { w: 162 }), 30, -7);
+// A big mossy rock where the fallen log first was. The log's grass used random numbers there, and everything scattered
+// after it depends on how many: so lay the log's old cover, throw it away, and draw the rock and log from their own.
+{ const n = items.length; skirt(add("log", -420, -9, laneZ(F, -420) + 125, { w: 162 }), 30, -7); items.length = n;
+  const main = r; r = rng(23);
+  skirt(add("rocks2", -420, -13, laneZ(F, -420) + 125, { h: 104 }), 30, -7);
+  // the log: an accent in the middle of the field, clear of the trails, the walk routes and the roaming patches
+  skirt(add("log", LOG.x, -6, LOG.z, { w: 162 }), 30, -4);
+  r = main; }
 for (const [x, dz, k, h] of [[-352, -52, "poppies", 40], [-300, -44, "bells", 36], [-480, -46, "buttercups", 36], [-405, -66, "bells", 46], [-150, -62, "buttercups", 34], [-105, -74, "bells", 38], [-200, 120, "poppies", 30], [-520, 100, "bells", 40]])
   bloom(x, 0, laneZ(F, x) + dz, h, k);
 
@@ -198,15 +206,15 @@ for (const [z0, y0, z1, y1, x0a, x1a, u0, u1] of [[-345, 70, -190, 58, 500, 506,
     items.push({ s: "jetty", z: z1, sort: -763.5, nodof: true, tint: "#b9a58c", quad: [a, b, [b[0], b[1] - 9, b[2]], [a[0], a[1] - 9, a[2]]], src: [[u0, 676], [u1, 676], [u1, 692], [u0, 692]] }); }
 }
 // (just outside the planks and drawn before them, so a post goes down behind the deck instead of sitting on it)
-for (const [x, y, z, h] of [[501, 26, -190, 48], [595, 26, -190, 48], [507, 0, -38, 50], [601, 0, -38, 50]]) add("jetty", x, y, z, { h, crop: [446, 614, 486, 731], sort: -764.5 });
+for (const [x, y, z, h] of [[501, 26, -190, 48], [595, 26, -190, 48], [507, 0, -38, 50], [601, 0, -38, 50]]) add("jetty", x, y, z, { h, crop: [446, 614, 486, 731], sort: -764.5, fixed: true });
 // the two posts on land get grass; the two in the water get ripples (pond.rings)
-for (const x of [501, 595]) for (const dx of [-7, 6]) plant(pick(["tuft1", "tuft2", "tuft3"]), x + dx, 24, -188, 17 + r() * 6, { sway: 1.2, sort: -764 });
+for (const x of [501, 595]) for (const dx of [-7, 6]) plant(pick(["tuft1", "tuft2", "tuft3"]), x + dx, 24, -188, 17 + r() * 6, { sway: 1.2, sort: -764, fixed: true });
 pond.rings.push([507, -36], [601, -36]);
 
 // ---- the tree house: one painting at the deck's depth (sheet pixel 1160, 705 stands at x 250 on the back meadow). The
 // whole of it is behind a creature there; the railing alone is drawn again in front, at the very same place.
 for (const [piece, sort, lit] of [["tree", T.z - 20, true], ["treefront", T.z + 1, false]])
-  add(piece, 250, M.y, T.z, { w: 1092 * 0.37, at: [1160, 705], sort, lamps: lit ? [[651, 222, 34], [845, 325, 28, "#ffd98a"]] : undefined });
+  add(piece, 250, M.y, T.z, { fixed: true, w: 1092 * 0.37, at: [1160, 705], sort, lamps: lit ? [[651, 222, 34], [845, 325, 28, "#ffd98a"]] : undefined });
 skirt(items.find(it => it.s === "tree"), 34, M.y, 1.4);                     // its posts and the foot of the ladder
 
 // ---- the rise between the two lanes, and scatter
@@ -234,13 +242,22 @@ for (let x = x0 - 300; x < x1 + 300; x += 62) for (const l of [0, 1]) for (const
 for (let i = 0; i < 300; i++) { const front = i % 2, x = front ? -3000 + r() * 6000 : (r() < 0.5 ? -1 : 1) * (x1 + 60 + r() * 2200), l = front ? F : lanes[(i >> 1) % 2], z = front ? F.front - 20 + r() * 115 : l.back + r() * (l.front - l.back);
   if (i % 9 < 6) tuft(x, l.y, z, 20 + r() * 20); else if (i % 9 < 8) bloom(x, l.y, z); else plant(pick(["pine1", "pine2", "rocks2"]), x, l.y, front ? F.front + 90 : z, 60 + r() * 60); }
 // the near lip of the ground
-for (let x = -2600; x <= 2600; x += 38) tuft(x + r() * 26, -6, F.front + 92 + r() * 10, 18 + r() * 16);
+for (let x = -2600; x <= 2600; x += 38) tuft(x + r() * 26, -6, F.front + 92 + r() * 10, 18 + r() * 16, { lip: true });
+
+// no scattered rock or mushroom clump through the log or right in front of it (their grass may stay)
+for (let i = items.length - 1; i >= 0; i--) { const it = items[i];
+  if ((it.s in WIDE) && Math.abs(it.x - LOG.x) < 110 && it.z > LOG.z - 30 && it.z < LOG.z + 45) items.splice(i, 1); }
 
 // ---- big out-of-focus pieces close to the camera
-const near = (s, x, z, h, more) => add(s, x, -8, z, { h, blur: 1, tint: "#c3d4bd", sway: h * 0.04, ...more });
+const near = (s, x, z, h, more) => add(s, x, -8, z, { h, fg: true, blur: 1, tint: "#c3d4bd", sway: h * 0.04, ...more });
 near("tuft1", -1010, 188, 92); near("bells", -930, 196, 112); near("tuft2", -560, 196, 70); near("rocks2", -800, 190, 90, { sway: 0 });
 near("tuft3", 112, 190, 80); near("poppies", 190, 200, 92); near("rocks1", 236, 194, 76, { sway: 0 }); near("tuft1", 870, 194, 96);
 near("buttercups", 960, 200, 100); near("reeds", 1190, 190, 140); near("tuft2", -250, 205, 56); near("buttercups", -680, 205, 74);
+
+// ---- more meadow past today's near edge. Hidden at lens 1; a longer lens brings the edge (and these) toward the camera.
+for (let i = 0; i < 1100; i++) { const x = -3200 + r() * 6400, z = F.front + 100 + r() * 800;
+  if (i % 7 < 5) plant(pick(["tuft1", "tuft2", "tuft3"]), x, F.y - 2, z, 12 + r() * 18, { sway: 1.4, apron: true });
+  else plant(pick(["bells", "buttercups", "poppies"]), x, F.y - 2, z, 14 + r() * 18, { sway: 1.4, apron: true }); }
 
 export default {
   id: "meadow", name: "Meadow", x0, x1, lanes, ...walk, props: [],

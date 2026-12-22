@@ -54,6 +54,13 @@ wandering a layout is fun to watch before any background art exists. Open `index
 - **Root angle** slider (`#rootangle=0..90`, default 42): what touches the road lies on the ground, so it stays put against
   it. 0 folds flat at the tree's ground line; 60 lets the big root leave the trunk higher and come down in a long curve;
   above 60 the ends lift too, and 90 is one upright card, as first built.
+- **Lens** and **card turn** sliders (experiment, remembered; `#lens=1..4`, `#turn=0..20`; 1 and 0 are the approved look).
+  Lens moves the camera that many times farther back along the same line of sight with a narrower view, so flat ground
+  skews less toward the edges. The sky and far strips, the blurred foreground, the near edge of the ground (with extra
+  meadow, `apron` items) and the laid-down paint are re-derived from it. Card turn swings standing cards about the middle
+  of their base toward the camera; pieces marked `fixed` (tree house, bed, jetty) and the hollow tree never turn.
+  **Compare** (C) flips to today's look; **Reset camera** restores lens 1, turn 0, tilt +6. The cave's greybox
+  stalactites and waterfall are not adjusted for a long lens.
 - Follow zoom: starting to follow zooms in (never out) until a creature is that percent of the screen height
   (slider, default 22, remembered; `#followzoom=N`).
 - Sitting (no new art): `sit` is a spring from standing to sitting (`brain.js`). The jelly swaps in a body with the
