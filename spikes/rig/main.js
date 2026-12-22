@@ -7,15 +7,15 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- settings (live, from the panel)
 const DEF = {
-  armK: 120, armC: 7, armRest: 0.37, armSwing: 1.5, shoulderY: 540, walkLean: 4, leanSpeed: 1.0, jelly: 0.4, jellyK: 115, jellyC: 4.5, stepLift: 2.8, orbGlow: 1.0, orbSize: 0.7,
-  squash: 0.55, anticip: 0.30, hopH: 36, gravity: 430, turnDur: 0.30, walkSpeed: 45, walkYaw: 0.2,
-  turnStyle: "card", flipThick: 4, flipLift: 3, freezeFlip: false,
+  armK: 120, armC: 7, armRest: 0.37, armSwing: 1.5, shoulderY: 445, armInset: 0, walkLean: 1.5, leanSpeed: 1.0, jelly: 0.4, jellyK: 115, jellyC: 4.5, stepLift: 2.8, orbGlow: 1.0, orbSize: 0.7,
+  squash: 0.55, anticip: 0.30, hopH: 36, gravity: 430, turnDur: 0.30, walkSpeed: 45, walkYaw: 0.08,
+  turnStyle: "card", flipThick: 3, flipLift: 3, freezeFlip: false,
   camTilt: 13.5, camLag: 1.25, dof: 0.9,
 };
 const S = { ...DEF };
 const SLIDERS = [
   ["Springs", null],
-  ["shoulderY", "shoulder height (sheet px, down)", 400, 680, 5], ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
+  ["armInset", "arm inset (px: + = front arm tucks in, back arm moves out)", -20, 40, 1], ["shoulderY", "shoulder height (sheet px, down)", 400, 680, 5], ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
   ["Jelly", null],
   ["jelly", "wobble amount", 0, 2.5, 0.05], ["jellyK", "wobble stiffness", 30, 400, 5], ["jellyC", "wobble damping", 0.5, 20, 0.25], ["stepLift", "leg lift (walk)", 0, 6, 0.1],
   ["Orb", null],
@@ -467,18 +467,16 @@ function applyPose(sim) {
   fm.position.set((P.headYaw - P.yaw) * 7, 0, 1.5);                              // the face runs a little ahead of the body into a turn
   // arms: shoulder follows the wobbling flank; swing on springs; the far arm goes behind the body, the near arm in front
   [[sim.armL, rig.arms[0]], [sim.armR, rig.arms[1]]].forEach(([j, a]) => {
-    const sp = deformPoint(a.rest.x, sy2u(S.shoulderY)); a.g.position.x = sp[0]; a.g.position.y = sp[1];
+    const far = a.side > 0;   // (the layering rule is explained below)
+    const sp = deformPoint(a.rest.x, sy2u(S.shoulderY)); a.g.position.x = sp[0] + (far ? 1 : -1) * a.side * S.armInset * U; a.g.position.y = sp[1];   // inset: front arm toward the body centre, back arm away from it
     // rest: the art's arm is angled out, so it is rotated IN by armRest to hang along the body; swing terms are scaled by armSwing
     const swing = (j.flare.x * 1.1 + (P.moving ? a.side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(sim.time * 9 + (a.side > 0 ? 0 : 1.7)) : 0)) * S.armSwing;
     a.g.rotation.z = a.side * (swing - S.armRest) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
-    // LAYERING RULE: the near arm is always in front. The far arm (the side turned away from the camera, from the sign of yaw) tucks behind
-    // the body whenever the creature is turned: behind when it is turned past 0.08 rad, back in front below 0.04 (hysteresis: no flicker from idle sway).
-    // The draw order changes in the same frame; the arm's z follows smoothly so the parallax does not jump.
-    const worldSide = a.side * mir.scale.x, turn = worldSide * P.yaw;
-    if (!a.far && turn > 0.08) a.far = true; else if (a.far && turn < 0.04) a.far = false;
-    const far = !!a.far;
+    // LAYERING RULE: always exactly one arm in front and one behind, decided by which way the creature FACES (not by the instantaneous yaw).
+    // In the art's own space the left arm (side -1) is always the near arm and the right arm (side +1) the far one; the mirror group (mir)
+    // puts them on the correct screen sides for each facing. The roles swap on screen only when the facing flips, at the edge-on moment of the card flip.
     a.dbg = far ? "far/behind" : "front";
-    a.m.renderOrder = far ? ORDER.armFar : ORDER.armNear; a.zs = (a.zs ?? 5) + ((far ? -5 : 5) - (a.zs ?? 5)) * 0.25; a.g.position.z = a.zs; });
+    a.m.renderOrder = far ? ORDER.armFar : ORDER.armNear; a.g.position.z = far ? -5 : 5; });
   // warm key light from the right-front: faces turned toward it are a touch brighter
   const lit = 0.9 + 0.1 * Math.cos(P.yaw - 0.7);
   for (const [mat, base] of tintables) mat.color.setRGB(base.r * lit * 1.0, base.g * lit * 0.97, base.b * lit * 0.9);
@@ -563,10 +561,15 @@ const presetRow = document.createElement("div"); presetRow.className = "row"; pr
 const presetSel = document.createElement("select"); presetRow.appendChild(presetSel); body.appendChild(presetRow);
 const PKEY = "rigPresets"; const getPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) { return {}; } };
 const refreshPresets = (sel) => { const p = getPresets(); presetSel.innerHTML = `<option value="">presets...</option>` + Object.keys(p).map(n => `<option>${n}</option>`).join(""); if (sel) presetSel.value = sel; };
-presetSel.onchange = () => { const p = getPresets()[presetSel.value]; if (p) applySettings(p, true); };
-mkBtn("Save as...", () => { const n = prompt("Preset name?"); if (!n) return; const p = getPresets(); p[n] = diffSettings(); localStorage.setItem(PKEY, JSON.stringify(p)); refreshPresets(n); });
+const LKEY = "rigLastPreset";
+presetSel.onchange = () => { const p = getPresets()[presetSel.value]; if (p) applySettings(p, true); localStorage.setItem(LKEY, presetSel.value); };
+const saveTo = (n) => { const p = getPresets(); p[n] = diffSettings(); localStorage.setItem(PKEY, JSON.stringify(p)); localStorage.setItem(LKEY, n); refreshPresets(n); };
+const saveBtn = mkBtn("Save", () => { saveTo(presetSel.value || "Default"); saveBtn.textContent = "saved \u2713"; setTimeout(() => saveBtn.textContent = "Save", 1200); });
+mkBtn("Save as...", () => { const n = prompt("Preset name?"); if (!n) return; saveTo(n); });
 mkBtn("Delete preset", () => { const n = presetSel.value; if (!n) return; const p = getPresets(); delete p[n]; localStorage.setItem(PKEY, JSON.stringify(p)); refreshPresets(); });
 refreshPresets();
+{ const last = localStorage.getItem(LKEY), p = getPresets();      // re-apply the last used preset, unless a #s= link says otherwise
+  if (last && p[last] && !new URLSearchParams(location.hash.slice(1)).has("s")) { applySettings(p[last], true); presetSel.value = last; } }
 const help = document.createElement("div"); help.className = "hd"; help.style.textTransform = "none"; help.style.letterSpacing = "0";
 help.textContent = "Workflow: tune with the sliders, then Save as... (kept in this browser) or Copy link (the whole tuning in the URL, paste it anywhere). Copy changes gives only what differs from the baseline; Reset to baseline undoes everything.";
 body.appendChild(help);
