@@ -30,13 +30,20 @@ PROMPTS = {
                     "eyes, asleep with closed eyes, sad, and laughing with an open mouth."),
 }
 EXTRA = {3: "and the glowing orb"}
+# Per-creature wording where the generic parts list does not fit (a creature with a separate head, mane and tail).
+CUSTOM = {(4, "parts"): ("Using this exact creature as the reference, make a character parts sheet on a plain light-grey background for a 2D "
+    "layered puppet. Show each body part separately and completely, with no overlaps and nothing cut off: the full body (including "
+    "the area normally hidden behind the head and arms), the head (complete, with its face and horns, including the area normally "
+    "hidden behind the mane), the mane, the left arm, the right arm, the left foot, the right foot, and the leaf-shaped tail. Same art "
+    "style, colours and outline as the reference, each part at the same scale as in the reference, arranged in a loose grid with space "
+    "between them, no shadows, no text.")}
 
 
 def main():
     cid, kind = int(sys.argv[1]), sys.argv[2]
     slug = g.CONCEPTS[cid][0]
     src = R1 / f"c{cid:02d}-{slug}.png"
-    prompt = PROMPTS[kind].format(extra=EXTRA.get(cid, "and any tail or other attached part"))
+    prompt = CUSTOM.get((cid, kind)) or PROMPTS[kind].format(extra=EXTRA.get(cid, "and any tail or other attached part"))
     print(f"[{cid}] {slug} {kind}\n    {prompt}")
     h = {"Authorization": f"Bearer {g.load_key()}"}
     before = g.balance(h)
