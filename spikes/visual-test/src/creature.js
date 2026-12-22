@@ -24,6 +24,7 @@ export class Creature {
   }
   get height() { return this.rig.legL + this.rig.H + (this.rig.headS ? this.rig.headH * 0.92 : 0); }
   get busy() { return !!this.script; }
+  opt(k) { return this.own?.[k] ?? OPTIONS[k]; } // `own` lets one creature differ, for side-by-side comparisons
   // a point on the creature in world space (for gaze, particles and hand-overs)
   worldPoint(lx, ly) { return new THREE.Vector3(this.x + lx * this.facing, this.y + ly, this.z + 0.05); }
   headPoint() { const p = this.rig.hosted === 'head' ? this.rig.headS : { x: this.rig.body.cx[8], y: this.rig.body.cy[8] - this.rig.H * 0.1 }; return this.worldPoint(p.x + 0.06, p.y + (this.rig.hosted === 'head' ? this.rig.headH * 0.45 : 0)); }
@@ -34,7 +35,7 @@ export class Creature {
   run(gen, interrupt = true) { if (this.script && !interrupt) return; this.stopScript(); this.script = { gen, wait: 0 }; }
   stopScript() { this.script = null; this.over = {}; this.faceOver = {}; this.vx = this.vz = 0; this.goal = null; this.onStop?.(); this.onStop = null; }
 
-  update(dt) { this.acc += Math.min(dt, 0.1) * OPTIONS.tempo; let n = 0; while (this.acc >= DT && n < 24) { this.tick(DT); this.acc -= DT; n++; } this.present(); }
+  update(dt) { this.acc += Math.min(dt, 0.1) * this.opt('tempo'); let n = 0; while (this.acc >= DT && n < 24) { this.tick(DT); this.acc -= DT; n++; } this.present(); }
 
   tick(dt) {
     this.t += dt; const P = this.pose, m = this.rec.moves;
@@ -55,7 +56,7 @@ export class Creature {
     // 4. pose
     this.compose(dt);
     // 5. soft body
-    P.rootY = this.y + this.hoverY; const q = OPTIONS.squash; this.rig.step(dt, clamp(ax, -60, 60) * q, clamp(ay, -900, 900) * q + (this.squashKick ? this.squashKick / dt : 0)); this.squashKick = 0;
+    P.rootY = this.y + this.hoverY; const q = this.opt('squash'); this.rig.step(dt, clamp(ax, -60, 60) * q, clamp(ay, -900, 900) * q + (this.squashKick ? this.squashKick / dt : 0)); this.squashKick = 0;
     this.faceTick(dt); if (this.item) this.itemTick(dt);
   }
 
@@ -66,18 +67,18 @@ export class Creature {
   turn(dir) { if (dir === this.wantFacing()) return false; this.flip = 1e-4; this.flipTo = dir; this.swapped = false; return true; }
   wantFacing() { return this.flip > 0 ? this.flipTo : this.facing; }
   turnTick(dt) {
-    const dur = { card: 0.34, lead: 0.5, round: 0.46 }[OPTIONS.turn] * lerp(1.35, 0.85, this.rec.moves.tempo) * lerp(0.9, 1.15, this.rec.moves.weight); this.flip += dt / dur;
-    const at = { card: 0.5, lead: 0.62, round: 0.5 }[OPTIONS.turn];
+    const dur = { card: 0.34, lead: 0.5, round: 0.46 }[this.opt('turn')] * lerp(1.35, 0.85, this.rec.moves.tempo) * lerp(0.9, 1.15, this.rec.moves.weight); this.flip += dt / dur;
+    const at = { card: 0.5, lead: 0.62, round: 0.5 }[this.opt('turn')];
     if (!this.swapped && this.flip >= at) { this.swapped = true; this.facing = this.flipTo; this.mirrorState(); }
-    this.pose.turnC = OPTIONS.turn === 'round' ? Math.abs(Math.cos(Math.PI * smooth(0, 1, this.flip))) : 1;
+    this.pose.turnC = this.opt('turn') === 'round' ? Math.abs(Math.cos(Math.PI * smooth(0, 1, this.flip))) : 1;
     if (this.flip >= 1) { this.flip = 0; this.pose.turnC = 1; this.squashKick += 0.5; }
   }
   mirrorState() { // the soft body lives in "forward = +x" space, so sideways speeds change sign with the mirror
-    const R = this.rig; for (const c of [R.body, ...R.chains.map((p) => p.rb)]) for (let i = 0; i < c.vx.length; i++) c.vx[i] *= -0.5; this.lookYaw = OPTIONS.turn === 'card' ? this.lookYaw : -this.lookYaw * 0.6; this.lastVx = this.vx;
+    const R = this.rig; for (const c of [R.body, ...R.chains.map((p) => p.rb)]) for (let i = 0; i < c.vx.length; i++) c.vx[i] *= -0.5; this.lookYaw = this.opt('turn') === 'card' ? this.lookYaw : -this.lookYaw * 0.6; this.lastVx = this.vx;
   }
   flipAngle() { // rotation of the card about its vertical axis
-    if (!this.flip || OPTIONS.turn === 'round') return 0; const f = this.flip;
-    if (OPTIONS.turn === 'card') { const e = f * f * (3 - 2 * f); return (e < 0.5 ? e : e - 1) * Math.PI; }
+    if (!this.flip || this.opt('turn') === 'round') return 0; const f = this.flip;
+    if (this.opt('turn') === 'card') { const e = f * f * (3 - 2 * f); return (e < 0.5 ? e : e - 1) * Math.PI; }
     const a = smooth(0.34, 0.9, f); return f < 0.62 ? smooth(0.3, 0.62, f) ** 1.4 * 0.5 * Math.PI : -((1 - smooth(0.62, 0.95, f)) ** 1.4) * 0.5 * Math.PI;
   }
 
@@ -103,7 +104,7 @@ export class Creature {
     // gait
     this.hoverY = this.floaty ? (this.hover + Math.sin(t * 1.9) * 0.026) * (1 - 0.8 * l) * (1 - 0.65 * s) : 0;
     this.gaitTick(dt, tgt, up);
-    if (this.flip > 0 && OPTIONS.turn === 'round') tgt.stretch *= 1 + 0.07 * Math.cos(this.flip * 2 * Math.PI) - 0.1 * Math.sin(this.flip * Math.PI) + 0.06 * (this.flip > 0.6 ? 1 : 0);
+    if (this.flip > 0 && this.opt('turn') === 'round') tgt.stretch *= 1 + 0.07 * Math.cos(this.flip * 2 * Math.PI) - 0.1 * Math.sin(this.flip * Math.PI) + 0.06 * (this.flip > 0.6 ? 1 : 0);
     // moods that shake
     if (B.shake > 0.02) tgt.hipX += Math.sin(t * 71) * 0.0065 * B.shake;
     if (this.dragging) { tgt.stretch = 1.16; tgt.leg = 1.25; tgt.armOut = 1.9; tgt.pear = 0.1; tgt.lean = clamp(-this.vx * 0.12 * this.facing, -0.5, 0.5); }
@@ -176,7 +177,7 @@ export class Creature {
 
   // ---- eyes -----------------------------------------------------------------------------------------------
   gaze(dt) {
-    const P = this.pose, R = this.rig, H = this.headPoint(), nap = this.lie; let yaw = 0.42, pitch = 0, tgt = this.over.look !== undefined ? this.over.look : this.gazeAt; const mode = OPTIONS.follow;
+    const P = this.pose, R = this.rig, H = this.headPoint(), nap = this.lie; let yaw = 0.42, pitch = 0, tgt = this.over.look !== undefined ? this.over.look : this.gazeAt; const mode = this.opt('follow');
     const W = this.wander; W.t -= dt; if (W.t <= 0) { W.t = 0.7 + this.r() * 2.6; const big = this.r() < 0.35 + this.rec.mind.curious * 0.3; W.x = big ? -0.55 + this.r() * 1.5 : 0.25 + this.r() * 0.45; W.y = (this.r() - 0.45) * (big ? 0.55 : 0.2); if (big && this.r() < 0.6) this.blinkT = Math.min(this.blinkT, 0.02); }
     let ty = lerp(W.x, 0.72, this.gait), tp = W.y * (1 - this.gait), strong = false;
     if (tgt && (mode !== 'off' || this.over.look)) { const p = tgt.isVector3 ? tgt : typeof tgt === 'function' ? tgt() : tgt.headPoint(); if (p) { const dx = (p.x - H.x) * this.facing, dy = p.y - H.y, dz = p.z - H.z + 1.15; const d = Math.max(0.35, Math.hypot(dx, dz)); ty = clamp(Math.atan2(dx, Math.max(dz, 0.25)), -0.95, 1.2); tp = clamp(Math.atan2(dy, d), -0.75, 0.75); strong = true; } }
@@ -184,9 +185,9 @@ export class Creature {
     const headShare = strong && mode === 'pupils' && !this.over.look ? 0.0 : 0.72; const hy = lerp(yaw, ty, headShare), hp = tp * headShare * 0.8;
     const e = (r) => 1 - Math.exp(-dt * r); // eyes snap, the head follows after
     this.eye ??= { x: 0.42, y: 0 }; this.eye.x += (ty - this.eye.x) * e(34); this.eye.y += (tp - this.eye.y) * e(34);
-    let lead = 0; if (this.flip > 0 && OPTIONS.turn !== 'card') { const f = this.flip, r = OPTIONS.turn === 'round'; lead = r ? 1 - this.pose.turnC : !this.swapped ? smooth(0, 0.55, f) : 1 - smooth(0.62, 1, f); }
-    const slow = this.flip > 0 ? 40 : lerp(7, 11, this.rec.moves.tempo); this.lookYaw += (lerp(hy, OPTIONS.turn === 'round' ? 0 : -0.25, lead) * (1 - nap * 0.3) - this.lookYaw) * e(slow); this.lookPitch += ((hp - nap * 0.35) - this.lookPitch) * e(slow);
-    P.yaw = this.lookYaw; P.yawB = lerp(P.yawB, lerp(lerp(0.42, this.lookYaw, R.hosted === 'body' ? 1 : 0.3), OPTIONS.turn === 'round' ? 0 : 0.1, lead), e(slow * 0.8));
+    let lead = 0; if (this.flip > 0 && this.opt('turn') !== 'card') { const f = this.flip, r = this.opt('turn') === 'round'; lead = r ? 1 - this.pose.turnC : !this.swapped ? smooth(0, 0.55, f) : 1 - smooth(0.62, 1, f); }
+    const slow = this.flip > 0 ? 40 : lerp(7, 11, this.rec.moves.tempo); this.lookYaw += (lerp(hy, this.opt('turn') === 'round' ? 0 : -0.25, lead) * (1 - nap * 0.3) - this.lookYaw) * e(slow); this.lookPitch += ((hp - nap * 0.35) - this.lookPitch) * e(slow);
+    P.yaw = this.lookYaw; P.yawB = lerp(P.yawB, lerp(lerp(0.42, this.lookYaw, R.hosted === 'body' ? 1 : 0.3), this.opt('turn') === 'round' ? 0 : 0.1, lead), e(slow * 0.8));
     const px = clamp((this.eye.x - this.lookYaw) * 0.62 - lead * 0.5, -1, 1), py = clamp((this.eye.y - this.lookPitch) * 0.7, -1, 1); this.pupil.x = px; this.pupil.y = py;
     // blinking
     this.blinkT -= dt; if (this.blinkT <= 0) { this.blinkT = this.r() < 0.16 ? 0.24 : lerp(4.6, 2, this.rec.moves.tempo) * (0.5 + this.r()); this.blink = 1e-3; }
@@ -209,8 +210,9 @@ export class Creature {
   }
 
   present() {
-    const g = this.group, a = this.flipAngle(); g.position.set(this.x, this.y + this.hoverY, this.z); g.scale.set(this.facing, 1, 1); g.rotation.y = a * (this.flipFrom || 1);
-    const fan = 1 + (OPTIONS.turn === 'card' ? 4 : 7) * Math.abs(Math.sin(a)); this.rig.write(fan, this.pose.turnC, this.rig.body.cx[4]); this.fan = fan;
+    const g = this.group, a = this.flipAngle(); if (this.growTo !== undefined) { this.growV = (this.growV || 0) + ((this.growTo - this.grow) * 120 - (this.growV || 0) * 9) / 60; this.grow += this.growV / 60; if (Math.abs(this.growTo - this.grow) < 0.002 && Math.abs(this.growV) < 0.01) { this.grow = this.growTo; this.growTo = undefined; } }
+    const k = this.grow ?? 1; this.raise = this.raise === undefined ? undefined : this.raise + (this.raiseTo - this.raise) * 0.11; g.position.set(this.x, this.y + 0.012 + (this.raise ?? this.hoverY * k), this.z); // a hair up, so the ground does not cut the outline under the feet g.scale.set(this.facing * k, k, k); g.rotation.y = a * (this.flipFrom || 1);
+    const fan = 1 + (this.opt('turn') === 'card' ? 4 : 7) * Math.abs(Math.sin(a)); this.rig.write(fan, this.pose.turnC, this.rig.body.cx[4]); this.fan = fan;
     if (this.item && this.item.held) this.item.attach(this, fan);
   }
 

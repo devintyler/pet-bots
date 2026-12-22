@@ -67,7 +67,9 @@ precision highp float;
 varying vec3 vN, vW, vCol; varying vec2 vRest; varying float vEdge, vDist; flat varying vec4 vMat; flat varying float vInk;
 ${LIGHTING}
 ${NOISE}
-uniform vec3 uInk, uShade; uniform float uOwnGlow;
+uniform vec3 uInk, uShade; uniform float uOwnGlow; uniform vec4 uLeak; uniform float uClip; // uLeak: light through an egg's cracks. uClip: hide what is below this height (a creature still in its egg)
+float line(float d, float w, float px){ return 1.-smoothstep(w-px, w+px, abs(d)); }
+float fill(float d, float px){ return 1.-smoothstep(-px, px, d); }
 #ifdef CREATURE
 uniform vec4 uP1, uP2;            // pattern: kind, scale, where (bits: 1 body, 2 head, 4 limbs), strength
 uniform vec3 uP1c, uP2c;
@@ -92,8 +94,6 @@ float emblem(vec2 q, float kind){ // signed distance, unit size
   if(kind<6.5) return max(length(q-vec2(.55,0.))-1.15, length(q+vec2(.55,0.))-1.15);
   return min(length(q-vec2(0.,.25))-.55, max(abs(q.x)-.28-.25*(-q.y), max(q.y-.1,-q.y-.95)));
 }
-float line(float d, float w, float px){ return 1.-smoothstep(w-px, w+px, abs(d)); }
-float fill(float d, float px){ return 1.-smoothstep(-px, px, d); }
 
 // ---- patterns: returns how much of the pattern colour to use at this point
 float pattern(vec4 P, vec2 p, vec2 box, float isBody){
@@ -185,7 +185,7 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
   // nose
   int nk=int(uNose.x+.5); if(nk>0){ vec2 q=(f-vec2(0.,uNose.y))/uNose.z; float d; if(nk==1) d=length(q*vec2(1.,1.25))-.8; else if(nk==2){ vec2 g=vec2(abs(q.x),-q.y); d=max(g.x*.8+g.y*.62-.62, -g.y-.45); d-=.12; } else d=sdHeart(vec2(q.x,q.y)*.62)/.62; paint(c,selfLit,uNoseCol,fill(d,px/uNose.z),0.); paint(c,selfLit,vec3(1.),fill(length(q-vec2(-.25,.3))-.18,px/uNose.z)*.7,0.); }
   // mouth.  uMouthA: open, y, half width, curve   uMouthB: kind, tongue, teeth
-  int mk=int(uMouthB.x+.5); float open=uMouthA.x, w=max(uMouthA.z, min(open,1.)*(mk==2?0.:.105)); vec2 q=vec2(f.x,f.y-uMouthA.y); float lw=uEyeD.x*.82;
+  int mk=int(uMouthB.x+.5); float open=uMouthA.x, w=max(uMouthA.z, min(open,1.)*(mk==2?0.:.135)); vec2 q=vec2(f.x,f.y-uMouthA.y); float lw=uEyeD.x*.82;
   if(mk==2){ // beak
     q-=vec2(uLook.x*.07,uLook.y*.05); float sc=w*1.15; float hw=sc*(1.-smoothstep(0.,1.,abs(q.y)/(sc*.95))); 
     float gap=open*.16; float top=max(abs(q.x)-sc*sqrt(max(0.,1.-max(q.y,0.)/(sc*.72))), max(-q.y,q.y-sc*.7)), y2=q.y+gap; float bot=max(abs(q.x)-sc*.8*sqrt(max(0.,1.-max(-y2,0.)/(sc*.6))), max(y2,-y2-sc*.55));
@@ -206,13 +206,14 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
 #endif
 
 void main(){
+  if(vW.y<uClip) discard;
   vec3 N=normalize(vN); vec3 c=vCol; float selfLit=0.; int sk=int(vMat.x+.5); float gloss=vMat.y, glow=vMat.z; int cls=int(vMat.w+.5);
   float dist=vDist;
   vec3 sun=normalize(vec3(uSun.xy, abs(uSun.z)*.55+.42)); // cards face us, so cheat the key light round to the front
-  float sh=shadowAt(vW+vec3(0.,.0,.02), .0022);
+  float sh=shadowAt(vW+uSun*.34, .0022); // start a little towards the sun, so a flat card never shadows itself
   if(vInk>.5){ // line work: takes a little of the light, so outlines warm up near a lamp
     vec3 l=mix(uGnd,uSky,.6)+uSunCol*sh*.5+pointLights(vW,vec3(0.,0.,1.),.6);
-    vec3 o=c*(.35+.65*l); gl_FragColor=vec4(fogged(o,dist),1.); return; }
+    vec3 o=c*(.35+.65*l); if(vInk>1.5) o=mix(o,uLeak.rgb*2.2+.35,clamp(uLeak.a,0.,1.)); gl_FragColor=vec4(fogged(o,dist),1.); return; }
   vec2 r=vRest;
   // skins
   float edge=vEdge; vec3 shadeMul=uShade; float jel=0.;
@@ -238,13 +239,14 @@ void main(){
   float before=selfLit; if(cls>=4){ drawFace(c,selfLit,r); if(selfLit!=before||true){} }
   #endif
   // light: two soft tones, sky and ground bounce, lamps
-  float nl=dot(N,sun); float key=smoothstep(.02,.5,nl)*sh; float shade=smoothstep(-.35,.35,nl);
+  float back=smoothstep(.1,-.45,uSun.z); // sun behind the scene: less light on the front, more round the edge
+  float nl=dot(N,sun); float key=smoothstep(.02,.5,nl)*sh*(1.-.55*back); float shade=smoothstep(-.35,.35,nl);
   vec3 amb=mix(uGnd,uSky,N.y*.5+.5)+uFill*(.6+.4*N.z);
   vec3 lit=amb+uSunCol*key+pointLights(vW,N,.35);
   vec3 o=c*lit*mix(mix(shadeMul,vec3(1.),.35+.65*max(shade*mix(.55,1.,sh),jel*.6)),vec3(1.),selfLit*.6);
   // rim: the sun catching the edge that faces it; plus a faint light line just inside every outline
   vec2 l2=normalize(uSun.xy+1e-4); float side=max(0.,dot(normalize(N.xy+1e-4),l2)); float band=1.-smoothstep(.006,.030,edge);
-  o+=c*uSunCol*uRim*band*side*side*sh*1.1; o+=c*(.10+.2*jel)*(1.-smoothstep(.0,.022,edge))*lit;
+  o+=c*uSunCol*uRim*band*side*side*sh*(1.1+1.3*back); o+=c*(.10+.2*jel)*(1.-smoothstep(.0,.022,edge))*lit;
   // painted highlights: a stroke and a dot that follow the edge nearest the light
   if(gloss>.02){ vec2 hd=normalize(l2+vec2(0.,.35)); vec2 nd=normalize(N.xy+1e-4); float da=atan(hd.x*nd.y-hd.y*nd.x,dot(hd,nd)); float big=cls==0||cls==1||cls>=4?1.:.55;
     float al=da*.30*big, e0=.050*big, rr=.0165*big; float d1=length(vec2(max(abs(al)-.058*big,0.),edge-e0))-rr, d2=length(vec2(al-.112*big,edge-e0))-rr*.85; float d=min(d1,d2), w=.0035; float hl=(1.-smoothstep(-w,w,d))*smoothstep(.15,.3,length(N.xy));
@@ -257,7 +259,7 @@ void main(){
 
 export function inkMaterial(creature, uniforms = {}, sway = false) {
   const defines = {}; if (creature) defines.CREATURE = 1; if (sway) defines.SWAY = 1;
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, side: THREE.DoubleSide, uniforms: { ...LIGHT, uInk: { value: new THREE.Color(0.02, 0.03, 0.07) }, uShade: { value: new THREE.Vector3(0.6, 0.62, 0.8) }, uOwnGlow: { value: 0 }, ...uniforms } });
+  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, side: THREE.DoubleSide, uniforms: { ...LIGHT, uInk: { value: new THREE.Color(0.02, 0.03, 0.07) }, uShade: { value: new THREE.Vector3(0.6, 0.62, 0.8) }, uOwnGlow: { value: 0 }, uLeak: { value: new THREE.Vector4(0, 0, 0, 0) }, uClip: { value: -99 }, ...uniforms } });
 }
 // For the shadow pass: same shapes, depth only.
 export const depthMaterial = (sway) => new THREE.ShaderMaterial({ vertexShader: VERT.replace('varying vec3 vN, vW, vCol;', 'varying vec3 vN, vW, vCol;'), fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', defines: sway ? { SWAY: 1 } : {}, side: THREE.DoubleSide, uniforms: { uTime: LIGHT.uTime, uWind: LIGHT.uWind } });

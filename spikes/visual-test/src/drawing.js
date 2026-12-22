@@ -23,6 +23,9 @@ export class Ribbon {
       const l = Math.hypot(tx, ty) || 1; nx[s] = (ty / l) * flip; ny[s] = (-tx / l) * flip;
     }
   }
+  soften() { const { nx, ny } = this; for (let k = 0; k < 3; k++) for (let s = 1; s < SEG; s++) { const x = nx[s - 1] + 2 * nx[s] + nx[s + 1], y = ny[s - 1] + 2 * ny[s] + ny[s + 1], l = Math.hypot(x, y) || 1; nx[s] = x / l; ny[s] = y / l; } }
+  // a straight or evenly curled axis, for things without springs
+  pose(x, y, deg = 0, curl = 0) { const { px, py, K } = this, seg = this.len / K; let a = (deg * Math.PI) / 180; px[0] = x; py[0] = y; for (let i = 1; i <= K; i++) { px[i] = px[i - 1] + Math.sin(a) * seg; py[i] = py[i - 1] + Math.cos(a) * seg; a += (curl * Math.PI) / 180 / K; } this.sample(); return this; }
   // where does rest point (x, y) end up, and which way is "up the axis" there?
   at(x, y, out) {
     const u = clamp((y / this.len) * SEG, -SEG, 2 * SEG), i = clamp(Math.floor(u), 0, SEG - 1), t = u - i;
@@ -64,8 +67,8 @@ export class Drawing {
       });
       for (const l of p.inks) { // detail lines: veins, toes, spirals
         const n = l.pts.length, v1 = nv, X = [], Y = [], w = [];
-        const c = p.light ? shift(p.fills[0].col, 0.16, 0.7) : mix3(ink, p.fills[0].col || [0.5, 0.5, 0.5], 0.18);
-        l.pts.forEach(([x, y], i) => { X.push(x); Y.push(y); const t = i / (n - 1); w.push(this.inkW * 0.62 * l.w * (0.35 + 0.65 * Math.sin(Math.PI * clamp(t * 0.8 + 0.18, 0, 1)))); push(x, y, 0, 1, c, [0, 0, 0], 3); push(x, y, 0, 1, c, [0, 0, 0], 3); });
+        const c = l.crack ? ink : p.light ? shift(p.fills[0].col, 0.16, 0.7) : mix3(ink, p.fills[0].col || [0.5, 0.5, 0.5], 0.18), k = l.crack ? 2 : 1; // 2 = lets an egg's light through
+        l.pts.forEach(([x, y], i) => { X.push(x); Y.push(y); const t = i / (n - 1); w.push(this.inkW * 0.62 * l.w * (0.35 + 0.65 * Math.sin(Math.PI * clamp(t * 0.8 + 0.18, 0, 1)))); push(x, y, 0, k, c, [0, 0, 0], 3); push(x, y, 0, k, c, [0, 0, 0], 3); });
         for (let i = 0; i < n - 1; i++) { const a = v1 + 2 * i; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
         this.strips.push(frame({ closed: false, p, v0: v1, n, X, Y, w, z: p.z + 0.1, flip: 1, NX: [], NY: [] }, p.rb.len));
       }

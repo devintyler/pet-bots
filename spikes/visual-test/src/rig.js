@@ -146,7 +146,7 @@ export class Rig extends Drawing {
     const [L] = toOklch(P.skin);
     this.faceBase = { size, spread, ey, my, mw };
     this.u = {
-      uShade: v3(P.skin.map((v, i) => clamp(P.shade[i] / Math.max(v, 0.004), 0.3, 1))), uInk: v3(P.ink), uOwnGlow: { value: 0 }, uP1: pat(R.patterns[0]), uP2: pat(R.patterns[1]), uP1c: pc(R.patterns[0]), uP2c: pc(R.patterns[1]),
+      uShade: v3(P.skin.map((v, i) => clamp(P.shade[i] / Math.max(v, 0.004), 0.3, 1))), uInk: v3(P.ink), uOwnGlow: { value: 0 }, uClip: { value: -99 }, uP1: pat(R.patterns[0]), uP2: pat(R.patterns[1]), uP1c: pc(R.patterns[0]), uP2c: pc(R.patterns[1]),
       uBox: v4(this.bw, this.H, this.hw || this.bw, this.headH || this.H), uHeart: v4(0.0, this.H * (this.hosted === 'body' ? 0.3 : 0.45), (this.hosted === 'body' ? 0.085 : 0.07) * R.size * (R.heart?.size || 1) * (R.heart?.kind === 'orb' ? 1.1 : 1), R.heart ? HEARTS.indexOf(R.heart.kind) : 0), uHeartCol: v3(P.heart), uHeartOn: { value: 1 }, uHeartLift: { value: 0 },
       uSeed: { value: (R.seed % 977) / 31 }, uYawB: { value: 0.3 },
       uFace: v4(...this.faceC), uLook: v4(0.42, 0, fu, 0),
@@ -211,10 +211,12 @@ export class Rig extends Drawing {
         if (p.stick) { R.px[i] = R.px[i - 1] + Math.sin(th) * seg; R.py[i] = R.py[i - 1] + Math.cos(th) * seg; pa = th; continue; }
         const kf = f0 * (1 - 0.35 * (i - 1) / R.K), tx = R.px[i - 1] + Math.sin(th) * seg, ty = R.py[i - 1] + Math.cos(th) * seg, ox = R.px[i], oy = R.py[i];
         R.vx[i] += ((tx - ox) * kf * kf - (R.vx[i] - vx0) * 2 * z * kf - ax * 0.9) * dt; R.vy[i] += ((ty - oy) * kf * kf - (R.vy[i] - vy0) * 2 * z * kf - ay * 0.8 - 9 * p.flop) * dt;
-        let nx = ox + R.vx[i] * dt, ny = oy + R.vy[i] * dt; const dx = nx - R.px[i - 1], dy = ny - R.py[i - 1], l = Math.hypot(dx, dy) || 1; nx = R.px[i - 1] + (dx / l) * seg; ny = R.py[i - 1] + (dy / l) * seg; if (ny < floor + 0.015) ny = floor + 0.015;
+        let nx = ox + R.vx[i] * dt, ny = oy + R.vy[i] * dt; const dx = nx - R.px[i - 1], dy = ny - R.py[i - 1], l = Math.hypot(dx, dy) || 1; nx = R.px[i - 1] + (dx / l) * seg; ny = R.py[i - 1] + (dy / l) * seg;
+        let da = Math.atan2(dx, dy) - th; da = ((da + 9.42478) % 6.28319) - 3.14159; const lim = p.blanket ? 0.3 : 0.7; // a joint only bends so far, so wide soft parts fold instead of creasing
+        if (Math.abs(da) > lim) { const e = th + Math.sign(da) * lim; nx = R.px[i - 1] + Math.sin(e) * seg; ny = R.py[i - 1] + Math.cos(e) * seg; } if (ny < floor + 0.015) ny = floor + 0.015;
         R.vx[i] = clamp((nx - ox) / dt, -14, 14); R.vy[i] = clamp((ny - oy) / dt, -14, 14); R.px[i] = nx; R.py[i] = ny; vx0 = R.vx[i]; vy0 = R.vy[i]; pa = Math.atan2(nx - R.px[i - 1], ny - R.py[i - 1]);
       }
-      R.sample(); if (scaleW !== 1 || p.drive === 'wing') R.ws.fill(scaleW);
+      R.sample(); if (p.blanket) R.soften(); if (scaleW !== 1 || p.drive === 'wing') R.ws.fill(scaleW);
       if (p.lamp) this.lamp = { x: R.cx[SEG], y: R.cy[SEG] };
     }
     for (const l of this.legs) {

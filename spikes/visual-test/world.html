@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three'; import * as R from './src/records.js'; import * as C from './src/creature.js'; import { World, setHour } from './src/world.js'; import { LIGHT } from './src/shader.js'; import { Post } from './src/post.js'; import { Fx } from './src/fx.js';
+const Q=new URLSearchParams(location.search), w=innerWidth, h=innerHeight, rn=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false}); rn.setSize(w,h); const post=new Post(rn); post.setSize(w,h);
+const world=new World(), fx=new Fx(); world.scene.add(fx.mesh); setHour(+(Q.get('hour')??2),world,post);
+const all=[R.JELLY,R.HUSH,...R.FIRST], cs=(Q.get('who')||'Jelly,Hush,Miso').split(',').map((n,i)=>{ const c=new C.Creature(all.find(r=>r.name.startsWith(n)),{fx,x:-1.1+i*1.0,z:.45+(i%2)*.25}); c.auto=false; world.scene.add(c.group); return c; });
+const cam=new THREE.PerspectiveCamera(+(Q.get('fov')||24),w/h,.5,80); cam.position.set(+(Q.get('cx')||0),+(Q.get('cy')||1.75),+(Q.get('d')||8.2)); cam.lookAt(+(Q.get('cx')||0)*.7,+(Q.get('ly')||.95),0);
+cam.updateProjectionMatrix(); world.fit(cam); post.look.focus=cam.position.z-.4; if(Q.get('blur')) post.look.blur=+Q.get('blur');
+let t=0; for(let i=0;i<120;i++){ t+=1/60; LIGHT.uTime.value=t; for(const c of cs) c.update(1/60); fx.update(1/60); } world.update(1/60,t,cs);
+world.renderShadow(rn,cs.map(c=>c.rig.mesh)); rn.setRenderTarget(post.main); rn.setClearColor(0x000000); rn.clear(); rn.render(world.scene,cam); post.finish(cam,Q.get('dof')!=='0'); window.world=world; window.cs=cs; window.info=world.counts.join(' ')+' calls '+rn.info.render.calls; window.ready=true;
+</script>
