@@ -17,7 +17,7 @@ export class CornerView {
   constructor(app) {
     this.app = app; this.world = new World(); this.scene = this.world.scene; this.dof = true; this.camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
     this.fx = new Fx(); this.scene.add(this.fx.mesh); this.items = []; this.actors = []; this.r = rng(Date.now() % 99991); this.t = 0; this.hour = 2; this.pan = 0; this.panTo = 0; this.zoom = 1; this.zoomTo = 1; this.sway = { x: 0, y: 0 }; this.focus = 8;
-    [[JELLY, -0.95, 0.35], [HUSH, 0.15, 0.62], [FIRST[3], 1.15, 0.2]].forEach(([rec, x, z]) => this.add(new Creature(rec, { fx: this.fx, x, z })));
+    [[JELLY, -0.95, 0.35], [HUSH, 0.15, 0.62], [FIRST[3], 1.15, 0.2]].forEach(([rec, x, z]) => { this.add(new Creature(rec, { fx: this.fx, x, z })).lives = true; }); // these three live here; the rest visit
     this.putItem(5, -0.35, 0.9); this.putItem(1, 1.75, 0.75); this.next = 0; this.layEgg(); this.selected = null;
   }
   add(c) {
@@ -33,7 +33,7 @@ export class CornerView {
     const c = new Creature(record, { fx: this.fx }), egg = new Egg(c), n = this.world.nestAt; Object.assign(egg, { x: n.x, y: 0.07, z: n.z }); egg.hatchling = c; egg.light = c.rec.pal.heart; this.scene.add(egg.group); this.egg = egg; this.eggLight = { v: 0, x: n.x, y: 0.4, z: n.z, color: c.rec.pal.heart }; egg.stir = 3;
   }
   hatchEgg() {
-    const egg = this.egg; if (!egg || egg.started) return; egg.started = true; const c = egg.hatchling; if (this.actors.length >= MOST) this.goHome(this.actors.find((a) => a !== this.selected && !a.leaving));
+    const egg = this.egg; if (!egg || egg.started) return; egg.started = true; const c = egg.hatchling; if (this.actors.length >= MOST) this.goHome(this.actors.find((a) => !a.lives && !a.leaving));
     this.add(c); c.run(hatch(egg, c, { fx: this.fx, light: this.eggLight })); c.task = c.script; for (const a of this.actors) if (a !== c && !a.leaving && a.stance !== 'nap') this.give(a, this.watch(a, egg));
   }
   *watch(a, egg) { // everyone gathers round
@@ -55,9 +55,12 @@ export class CornerView {
     let k = this.r() * bag.reduce((s, b) => s + b[0], 0); for (const [w, g] of bag) { k -= w; if (k <= 0) return g(); } return bag[0][1]();
   }
   live() {
+    for (const it of this.items) { const w = it.wanted; if (w && (!w.task || w.script !== w.task)) it.wanted = null; } // changed its mind
     for (const c of this.actors) {
       if (c.leaving || c.dragging || c.air) continue; if (c.stance === 'nap') { if (this.t > (c.wakeAt ?? 0) && this.app.idle > 2) { c.wakeAt = Infinity; this.give(c, stand(c)); } continue; }
       if (c.task) { if (c.script === c.task) continue; c.task = null; c.nextAt = this.t + 1.5 + this.r() * 4.5; } // finished, or interrupted
+      const crowded = !c.script && !this.quiet && this.actors.some((o) => o !== c && !o.dragging && Math.abs(o.x - c.x) < 0.5 && Math.abs(o.z - c.z) < 0.45);
+      if (crowded && this.t > c.nextAt - 3) { this.give(c, walkTo(c, ...this.spot(c), 1)); continue; } // dropped on top of someone: make room
       if (this.t > c.nextAt && !(c.script && c.mood !== 'calm') && !this.quiet) this.give(c, this.idea(c));
     }
   }

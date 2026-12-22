@@ -206,11 +206,19 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
 #endif
 
 void main(){
-  if(vW.y<uClip) discard;
+  #ifdef CREATURE
+  if(vW.y<uClip) discard; // only here: a shader that may discard cannot skip hidden pixels early
+  #endif
   vec3 N=normalize(vN); vec3 c=vCol; float selfLit=0.; int sk=int(vMat.x+.5); float gloss=vMat.y, glow=vMat.z; int cls=int(vMat.w+.5);
   float dist=vDist;
   vec3 sun=normalize(vec3(uSun.xy, abs(uSun.z)*.55+.42)); // cards face us, so cheat the key light round to the front
-  float sh=shadowAt(vW+uSun*.34, .0022); // start a little towards the sun, so a flat card never shadows itself
+  #ifdef FAR
+  float sh=1.;
+  #define pointLights(a,b,c) vec3(0.)
+  #else
+  float sh=shadowAt(vW+uSun*.34, .0022);
+  #endif
+  // start a little towards the sun, so a flat card never shadows itself
   if(vInk>.5){ // line work: takes a little of the light, so outlines warm up near a lamp
     vec3 l=mix(uGnd,uSky,.6)+uSunCol*sh*.5+pointLights(vW,vec3(0.,0.,1.),.6);
     vec3 o=c*(.35+.65*l); if(vInk>1.5) o=mix(o,uLeak.rgb*2.2+.35,clamp(uLeak.a,0.,1.)); gl_FragColor=vec4(fogged(o,dist),1.); return; }
@@ -260,8 +268,8 @@ c=mix(c,c*1.17+.05,smoothstep(.52-pw,.52+pw,n)*.8); c=mix(c,c*1.14+.045,smoothst
   gl_FragColor=vec4(fogged(o,dist),1.);
 }`;
 
-export function inkMaterial(creature, uniforms = {}, sway = false) {
-  const defines = {}; if (creature) defines.CREATURE = 1; if (sway) defines.SWAY = 1;
+export function inkMaterial(creature, uniforms = {}, sway = false, far = false) { // far: background, no shadows or lamps
+  const defines = {}; if (far) defines.FAR = 1; if (creature) defines.CREATURE = 1; if (sway) defines.SWAY = 1;
   return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, side: THREE.DoubleSide, uniforms: { ...LIGHT, uInk: { value: new THREE.Color(0.02, 0.03, 0.07) }, uShade: { value: new THREE.Vector3(0.6, 0.62, 0.8) }, uOwnGlow: { value: 0 }, uLeak: { value: new THREE.Vector4(0, 0, 0, 0) }, uClip: { value: -99 }, ...uniforms } });
 }
 // For the shadow pass: same shapes, depth only.

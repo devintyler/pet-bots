@@ -8,8 +8,8 @@ const h = (tag, props = {}, ...kids) => { const el = document.createElement(tag)
 const button = (text, onclick, cls = '') => h('button', { class: 'b ' + cls, type: 'button', onclick }, text);
 const row = (...kids) => h('div', { class: 'row' }, ...kids);
 function choice(options, current, onpick) { // a row of buttons where one is on
-  const r = row(), set = (v) => [...r.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
-  for (const [value, text] of options) { const b = button(text, () => { set(value); onpick(value); }); b.dataset.v = value; r.append(b); } set(current); r.set = set; return r;
+  const r = row(), all = [], set = (v) => all.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+  for (const [value, text] of options) { const b = button(text, () => { set(value); onpick(value); }); b.dataset.v = value; all.push(b); } r.append(...all); set(current); r.set = set; return r;
 }
 function slider(label, { min, max, step = 0.01, value, show = (v) => v.toFixed(2) }, oninput) {
   const out = h('output', {}, show(value)), input = h('input', { type: 'range', min, max, step, 'aria-label': label, oninput: () => { out.textContent = show(+input.value); oninput(+input.value); } }); input.value = value;
@@ -86,7 +86,7 @@ export class Panel {
     const rest = button('Leave them be', () => view.select(null)); rest.hidden = !view.selected; const egg = button('', () => { if (view.egg) { if (view.egg.started) return; view.hatchEgg(); } else view.layEgg(); label(); }, 'main'), label = () => { egg.textContent = view.egg ? 'Hatch the egg' : 'Bring another egg'; }; label(); view.onEgg = label;
     const quiet = choice([['live', 'Do as they please'], ['wait', 'Wait for me']], view.quiet ? 'wait' : 'live', (v) => { view.quiet = v === 'wait'; });
     return [
-      h('h1', {}, 'A corner to live in'), h('p', {}, 'Left alone, they wander, play, share and nap. Pick one up and drop it, throw the plum, tap the ground to send someone there, or tap the egg.'), row(egg, rest), row(...quiet.children),
+      h('h1', {}, 'A corner to live in'), h('p', {}, 'Left alone, they wander, play, share and nap. Pick one up and drop it, throw the plum, tap the ground to send someone there, or tap the egg.'), row(egg, rest), quiet,
       slider('Time of day', { min: 0, max: 4, value: view.hour, show: (v) => HOURS[Math.round(v)] }, (v) => view.setHour(v)),
       slider('Blur away from the focus', { min: 0, max: 2, value: view.blur ?? 1, show: (v) => (v < 0.02 ? 'off' : v.toFixed(1) + '×') }, (v) => { view.blur = v; }),
       slider('Come closer', { min: 0, max: 1, value: (1.12 - view.zoomTo) / 0.62, show: (v) => Math.round(v * 100) + '%' }, (v) => { view.zoomTo = 1.12 - v * 0.62; }),

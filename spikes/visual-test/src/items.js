@@ -72,7 +72,7 @@ export class Egg {
     this.group.add(this.whole.mesh, this.bottom.mesh, this.top.mesh); this.bottom.mesh.visible = this.top.mesh.visible = false; this.topV = { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }; this.light = rec.heart ? p.heart : mix3(p.accent, [1, 0.72, 0.3], 0.75); this.fade = 0;
   }
   nudge(a) { this.vw += a; this.vsq -= Math.abs(a) * 0.5; }
-  burst() { this.open = true; this.whole.mesh.visible = false; this.bottom.mesh.visible = this.top.mesh.visible = true; Object.assign(this.topV, { vx: 0.9, vy: 3.4, vr: -5 }); this.vsq -= 5; }
+  burst() { this.open = true; this.whole.mesh.visible = false; this.bottom.mesh.visible = this.top.mesh.visible = true; Object.assign(this.topV, { vx: 0.9, vy: 3.4, vr: -5 }); this.vsq -= 5; this.present(); } // pose the halves now, or they are missing for one frame
   update(dt) {
     this.t += dt; this.vw += (-this.wob * 190 - this.vw * 5.5) * dt; this.wob += this.vw * dt; this.vsq += ((1 - this.sq) * 420 - this.vsq * 11) * dt; this.sq = clamp(this.sq + this.vsq * dt, 0.75, 1.25); this.uGlow.value = this.glow * (0.7 + 0.3 * Math.sin(this.t * 9)); this.leak.value.set(...this.light, this.open ? 0 : Math.min(1.4, this.glow * 2.2));
     const T = this.topV; if (this.open) { T.vy -= 9.5 * dt; T.x += T.vx * dt; T.y += T.vy * dt; T.r += T.vr * dt; const lo = -this.H * 0.52; if (T.y < lo) { T.y = lo; T.vy *= -0.35; T.vx *= 0.5; T.vr *= 0.35; } }

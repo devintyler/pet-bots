@@ -15,16 +15,17 @@ export function draw(shapes, { ink = INK, w = 1, cell } = {}) {
 }
 // many drawings -> one mesh
 export class Bake {
-  constructor() { this.pos = []; this.nrm = []; this.rest = []; this.col = []; this.mat = []; this.sway = []; this.idx = []; this.n = 0; }
+  constructor() { this.pos = []; this.nrm = []; this.rest = []; this.col = []; this.mat = []; this.sway = []; this.pieces = []; this.n = 0; }
   add(d, x, y, z, s = 1, { flip = false, loose = 0, tint = null, dim = 1, top = false } = {}) {
     const g = d.geo.attributes, f = flip ? -1 : 1, p = g.position.array, m = g.aNrm.array, r = g.aRest.array, c = g.aCol.array, a = g.aMat.array, off = Math.abs(Math.sin(x * 12.9 + z * 78.2)) * 7;
     for (let i = 0; i < d.nv; i++) { const px = p[3 * i] * f * s, py = p[3 * i + 1] * s; this.pos.push(x + px, y + py, z + p[3 * i + 2] * s); this.nrm.push(m[2 * i] * f, m[2 * i + 1]); this.rest.push(r[4 * i] + off, r[4 * i + 1], r[4 * i + 2] * s, r[4 * i + 3]); const t = tint && !r[4 * i + 3] ? tint : [1, 1, 1]; this.col.push(c[3 * i] * dim * t[0], c[3 * i + 1] * dim * t[1], c[3 * i + 2] * dim * t[2]); this.mat.push(a[4 * i], a[4 * i + 1], a[4 * i + 2], a[4 * i + 3]); this.sway.push(x, z, top ? 0.9 - py * 0.2 : Math.max(0, py), loose); }
-    for (const i of d.geo.index.array) this.idx.push(i + this.n); this.n += d.nv; return this;
+    this.pieces.push({ z, first: this.n, index: d.geo.index.array }); this.n += d.nv; return this;
   }
-  mesh(uniforms) {
+  mesh(uniforms, far = false) {
+    const idx = []; for (const p of this.pieces.sort((a, b) => b.z - a.z)) for (const i of p.index) idx.push(i + p.first); // nearest first, so the graphics card can skip what is hidden
     const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n);
-    g.setAttribute('position', F(this.pos, 3)); g.setAttribute('aNrm', F(this.nrm, 2)); g.setAttribute('aRest', F(this.rest, 4)); g.setAttribute('aCol', F(this.col, 3)); g.setAttribute('aMat', F(this.mat, 4)); g.setAttribute('aSway', F(this.sway, 4)); g.setIndex(this.idx);
-    const m = new THREE.Mesh(g, inkMaterial(false, uniforms, true)); m.frustumCulled = false; return m;
+    g.setAttribute('position', F(this.pos, 3)); g.setAttribute('aNrm', F(this.nrm, 2)); g.setAttribute('aRest', F(this.rest, 4)); g.setAttribute('aCol', F(this.col, 3)); g.setAttribute('aMat', F(this.mat, 4)); g.setAttribute('aSway', F(this.sway, 4)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, inkMaterial(false, uniforms, true, far)); m.frustumCulled = false; return m;
   }
 }
 
@@ -61,14 +62,28 @@ export function lantern() {
 function nest() { const c = hex('#a9824f'), sh = []; const r = rng(5); sh.push({ poly: closedSpline([[-0.44, 0.14], [-0.36, 0.0], [0, -0.03], [0.36, 0.0], [0.44, 0.14], [0.36, 0.2], [0, 0.13], [-0.36, 0.2]], 0.03), len: 0.3, col: shift(c, -0.1), tip: c, mat: 'wood' }); for (let i = 0; i < 13; i++) { const x = -0.36 + (i / 12) * 0.72; sh.push({ x, y: 0.03 + r() * 0.1, deg: (r() - 0.5) * 70 + (i % 2 ? 80 : -80), curl: 40 * (r() - 0.5), K: 2, len: 0.22, poly: blade([0.011, 0.013, 0.006], 0.22, {}), col: shift(c, -0.04 + r() * 0.1), tip: shift(c, 0.08) }); } return draw(sh, { ink: INKB, w: 0.7 }); }
 
 // ---- ground ------------------------------------------------------------------------------------------------------------
-function ground() {
-  const g = new THREE.PlaneGeometry(44, 34, 1, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0, -10);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...LIGHT, uBlobs: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) } }, vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mv=viewMatrix*w; vD=-mv.z; gl_Position=projectionMatrix*mv; }', fragmentShader: /* glsl */ `precision highp float; varying vec3 vW; varying float vD;
+// The ground is painted once into a picture (grass, path, stones); each frame only lights that picture.
+const AREA = { x: 6.5, z: 4.5 }, NOISE = /* glsl */ `
     float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
     float fbm(vec2 p){ return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15; }
-    uniform vec4 uBlobs[8]; ${LIGHTING}
-    void main(){ vec2 p=vW.xz; float n=fbm(p*1.1), f=fbm(p*5.);
+`;
+function ground() {
+  const g = new THREE.PlaneGeometry(44, 34, 1, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0, -10);
+  return new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...LIGHT, uPaint: { value: null }, uBlobs: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) } }, vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mv=viewMatrix*w; vD=-mv.z; gl_Position=projectionMatrix*mv; }', fragmentShader: /* glsl */ `precision highp float; varying vec3 vW; varying float vD; uniform sampler2D uPaint; uniform vec4 uBlobs[8];
+    ${NOISE} ${LIGHTING}
+    void main(){ vec2 p=vW.xz; vec3 col=texture2D(uPaint,p/vec2(${AREA.x},${AREA.z})*.5+.5).rgb;
+      // light: sun through moving leaves, sky, lamps, and a soft contact shadow under every creature
+      float dap=smoothstep(.34,.58,fbm(p*.9+vec2(uTime*.03,sin(uTime*.31)*.12)+3.)); float sh=shadowAt(vW,.0028)*mix(.28,1.,dap); vec3 N=vec3(0.,1.,0.);
+      float ao=1.; for(int i=0;i<8;i++){ vec2 v=(p-uBlobs[i].xy-vec2(0.,.05))/max(uBlobs[i].z,.001); v.y*=1.35; ao*=1.-uBlobs[i].w*exp(-dot(v,v)*1.4); ao*=1.-uBlobs[i].w*.6*exp(-dot(v,v)*5.); }
+      vec3 lit=(uSky*.86+uFill*.55)*ao+uSunCol*1.2*sh*max(uSun.y,0.)*mix(1.,ao,.6)+pointLights(vW,N,.25)*ao; gl_FragColor=vec4(fogged(col*lit,vD),1.); }` }));
+}
+function paintGround(renderer) {
+  const rt = new THREE.WebGLRenderTarget(2600, 1800, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.MirroredRepeatWrapping, anisotropy: 8 }), scene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, vertexShader: 'varying vec2 q0; void main(){ q0=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: /* glsl */ `precision highp float; varying vec2 q0;
+    #define AREA_X ${AREA.x}
+    #define AREA_Z ${AREA.z}
+    ${NOISE}
+    void main(){ vec2 p=mix(vec2(-AREA_X,-AREA_Z),vec2(AREA_X,AREA_Z),q0); float n=fbm(p*1.1), f=fbm(p*5.);
       vec3 a=vec3(.105,.205,.052), b=vec3(.235,.345,.085), c=vec3(.40,.44,.13); vec3 g=mix(a,b,smoothstep(.3,.62,n)); g=mix(g,c,smoothstep(.56,.74,n+f*.16)*.7);
       vec2 s=p*vec2(15.,30.); s.x+=vn(p*8.)*2.; float bl=vn(s); g*=.88+.26*smoothstep(.5,.72,bl); g*=1.-.2*smoothstep(.36,.22,bl);
       // the trodden path, with stones painted into it
@@ -76,11 +91,8 @@ function ground() {
       vec2 q=p*vec2(1.45,2.3), qi=floor(q); float sd=9.; vec2 id=vec2(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 o=qi+vec2(i,j); float h=h21(o+2.7); vec2 cc=o+.5+(vec2(h,h21(o+9.))-.5)*.55; vec2 v=(q-cc)*vec2(.8+.3*h,1.); float r=length(v)*(1.+.12*sin(atan(v.y,v.x)*3.+h*20.))-mix(.16,.42,h)*step(.36,h); if(r<sd){ sd=r; id=o; } }
       float w=fwidth(sd)*1.2, inpath=smoothstep(.02,-.14,d); vec3 st=mix(vec3(.46,.43,.42),vec3(.62,.58,.52),h21(id+5.))*(.9+.2*fbm(p*7.)); st=mix(st*1.16,st*.82,smoothstep(-.2,.0,sd)*.6); e=mix(e,e*.55,(1.-smoothstep(0.,.10,sd))*inpath); e=mix(e,st,(1.-smoothstep(-w,w,sd))*inpath); e=mix(e,vec3(.09,.055,.05),(1.-smoothstep(.012,.012+w,abs(sd)))*inpath*.8);
       g=mix(g,g*.62,(1.-smoothstep(0.,.16,d))*smoothstep(-.02,.03,d)); vec3 col=mix(g,e,path);
-      // light: sun through moving leaves, sky, lamps, and a soft contact shadow under every creature
-      float dap=smoothstep(.34,.58,fbm(p*.9+vec2(uTime*.03,sin(uTime*.31)*.12)+3.)); float sh=shadowAt(vW,.0028)*mix(.28,1.,dap); vec3 N=vec3(0.,1.,0.);
-      float ao=1.; for(int i=0;i<8;i++){ vec2 v=(p-uBlobs[i].xy-vec2(0.,.05))/max(uBlobs[i].z,.001); v.y*=1.35; ao*=1.-uBlobs[i].w*exp(-dot(v,v)*1.4); ao*=1.-uBlobs[i].w*.6*exp(-dot(v,v)*5.); }
-      vec3 lit=(uSky*.86+uFill*.55)*ao+uSunCol*1.2*sh*max(uSun.y,0.)*mix(1.,ao,.6)+pointLights(vW,N,.25)*ao; gl_FragColor=vec4(fogged(col*lit,vD),1.); }` }));
-  return m;
+      gl_FragColor=vec4(col,1.); }` }));
+  quad.frustumCulled = false; scene.add(quad); renderer.setRenderTarget(rt); renderer.render(scene, new THREE.Camera()); renderer.setRenderTarget(null); quad.geometry.dispose(); quad.material.dispose(); return rt.texture;
 }
 function sky() {
   return new THREE.Mesh(new THREE.PlaneGeometry(70, 34), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { ...LIGHT, uTop: { value: new THREE.Color() }, uBot: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uStars: { value: 0 } }, vertexShader: 'varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: /* glsl */ `varying vec2 q; uniform vec3 uTop,uBot,uGlow; uniform float uTime,uStars; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -139,7 +151,8 @@ export class World {
     const left = new Bake(), right = new Bake();
     for (const [side, dx, k, y, z, s] of [[0, 0.05, 'fern', -0.32, 3.9, 1.35], [0, 0.42, 'broad', -0.3, 4.3, 0.95], [0, 0.55, 'bell', -0.15, 3.7, 1.35], [0, 0.85, 'tuft', -0.1, 3.8, 1.5], [0, 0.2, 'daisy', -0.05, 3.5, 1.5], [1, 0.0, 'fern', -0.32, 3.9, 1.3], [1, 0.36, 'broad', -0.32, 4.2, 0.95], [1, 0.62, 'poppy', -0.15, 3.8, 1.25], [1, 0.2, 'daisy', -0.05, 3.5, 1.6], [1, 0.9, 'tuft', -0.1, 3.8, 1.4]]) (side ? right : left).add(kit[k][0], side ? -dx : dx, y, z, s, { flip: !!side, loose: 0.05, dim: 0.62 });
     for (const [side, dx, y, z, s] of [[0, 0.1, 2.75, 3.2, 0.9], [0, 0.65, 2.95, 3.0, 0.85], [1, 0.1, 2.8, 3.1, 0.9], [1, 0.75, 2.98, 3.0, 0.8]]) (side ? right : left).add(kit.leaves[1], side ? -dx : dx, y, z, s, { flip: !!side, loose: 0.012, dim: 0.55, top: true });
-    this.back = back.mesh(); this.mid = mid.mesh(); this.left = left.mesh(); this.right = right.mesh(); scene.add(this.back, this.mid, this.left, this.right); this.counts = [back.n, mid.n, left.n + right.n];
+    this.back = back.mesh({}, true); this.back.renderOrder = 3; this.ground.renderOrder = 2; this.sky.renderOrder = 4; // nearest things first
+    this.mid = mid.mesh(); this.mid.renderOrder = 1; this.left = left.mesh(); this.right = right.mesh(); scene.add(this.back, this.mid, this.left, this.right); this.counts = [back.n, mid.n, left.n + right.n];
     // lanterns: one near on the old branch, a string of small lights far behind that the lens turns into discs
     this.lanternD = lantern(); this.lanterns = [[0.05, 1.98, -1.95, 1.05], [3.0, 1.9, -3.2, 0.9]].map(([x, y, z, s], i) => { const m = new THREE.Mesh(this.lanternD.geo, inkMaterial(false, { uInk: { value: new THREE.Vector3(...INKB) }, uOwnGlow: { value: 0.6 } })); m.frustumCulled = false; const piv = new THREE.Group(); piv.position.set(x, y + 0.82 * s, z); m.position.set(0, -0.82 * s, 0); m.scale.setScalar(s); piv.add(m); scene.add(piv); return { piv, m, x, y: y + 0.2 * s, z, i }; });
     const bulbs = []; for (let i = 0; i < 54; i++) { const t = i / 53, x = lerp(-7.5, 7.5, t); bulbs.push([x, 2.55 - Math.abs(Math.sin(t * Math.PI * 4)) * 0.55 + 0.25 * Math.sin(t * 9), -5.2 - 0.6 * Math.sin(t * 7), R(0.05, 0.075)]); }
@@ -157,6 +170,7 @@ export class World {
     const half = Math.tan((cam.fov * Math.PI) / 360) * (cam.position.z - 3.8) * cam.aspect; this.left.position.x = -half - 0.08; this.right.position.x = half + 0.08; const k = Math.min(1, 0.45 + half * 0.4); this.left.scale.setScalar(k); this.right.scale.setScalar(k);
   }
   renderShadow(renderer, casters) {
+    this.ground.material.uniforms.uPaint.value ??= paintGround(renderer);
     const c = this.shadowCam, s = LIGHT.uSun.value; c.position.set(s.x * 11, s.y * 11, s.z * 11 - 0.3); c.lookAt(0, 0.4, -0.3); c.updateMatrixWorld(); c.updateProjectionMatrix(); LIGHT.uShadowMat.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); LIGHT.uShadowMap.value = null; LIGHT.uShadowOn.value = 1;
     this.shadowScene ??= new THREE.Scene(); const S = this.shadowScene, swap = []; renderer.setRenderTarget(this.shadowRT); renderer.setClearColor(0xffffff, 1); renderer.clear();
     const put = (m, mat) => { swap.push([m, m.material]); m.material = mat; m.updateWorldMatrix(true, false); }; put(this.mid, this.depthSway); for (const m of casters) put(m, this.depthMat);
