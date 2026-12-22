@@ -1,8 +1,8 @@
 // MEADOW. Two full-width lanes: the front meadow (portal ring, flower patch and log, the pond, gift stone) and the back
 // meadow on a low rise (egg nest, shop, hollow tree, shelf, moss bed, signpost), with diagonal paths crossing between
 // them all the way along. One short third level: the tree house on the big tree, up a ladder.
-import { rect, ell, dome, poly, prop, flat, rock, tuft, flowers, rng } from "../greybox.js";
-import { buildWalk, buildTerrain, inPatch, laneZ, APRON } from "../terrain.js";
+import { poly, prop, rng } from "../greybox.js";
+import { buildWalk, inPatch, laneZ } from "../terrain.js";
 
 const x0 = -1125, x1 = 1125;
 const lanes = [
@@ -14,7 +14,7 @@ const connectors = [
   { from: [0, -900], to: [1, -730] }, { from: [0, -560], to: [1, -760] }, { from: [0, -250], to: [1, -470] }, { from: [0, -80], to: [1, 130] },
   { from: [0, 200], to: [1, 330] }, { from: [0, 900], to: [1, 760] }, { from: [0, 870], to: [1, 1010] },
   { from: [0, 40], to: [1, 0], type: "hop" }, { from: [0, -760], to: [1, -840], type: "hop" },
-  { from: [1, 340], to: [2, 200], type: "stairs" },                                // the ladder
+  { from: [1, 285], to: [2, 200], type: "stairs" },                                // the ladder
   { from: [2, -80], to: [1, -40], type: "hop", oneway: true },                  // and the quick way down
 ];
 // The first real art piece: the cozy hollow tree (cut by piece_cutout.py into a whole `back` picture and a `front` one, the
@@ -63,95 +63,143 @@ spurs.hollow = { from: [1, -310], pts: [[tx(762), tree.y, -495], [tx(735), ty(66
 const walk = buildWalk({ lanes, connectors, spurs, zones, patches, x0, x1, dips: [{ lane: 0, x0: 350, x1: 770, depth: 30 }] });
 walk.links.push(["jetty@2", "L0@" + walk.paths.L0.findIndex(p => p[0] === 560), "hop"]);
 
-const props = [];
-const add = (...p) => props.push(...p);
+// ---------------------------------------------------------------- the painted pieces (drawn by paint.js)
+// An item: { s: piece name, x, y, z: where it stands, h or w: size in creature units }. `at` is the sheet pixel that
+// stands there (default: bottom middle), rows of the sheet below `ground` lie flat, `sway` is how far the top moves,
+// `blur` 1 is always soft, `shade` is the width of its contact shadow. art/home/meadow/ has the sheets.
+const items = [];
 const r = rng(5);
 const [F, M, T] = lanes;
 const behind = (i, x, d) => laneZ(lanes[i], x) - d;
+const pick = (list) => list[Math.floor(r() * list.length)];
+const add = (s, x, y, z, more) => {
+  items.push({ s, x, y, z, ...more });
+  if (more.shade) items.push({ shadow: { x: x + 4, y: y + 0.8, z: z + 3, w: more.shade * 1.15, d: more.shade * 0.42 }, sort: (more.sort ?? z) - 0.5 });
+};
+const TINTS = ["#ffffff", "#eef6e4", "#fff4da", "#e2f0e6", "#f6ffe8"];
+const plant = (s, x, y, z, h, more) => add(s, x, y, z, { h, flip: r() < 0.5, tint: pick(TINTS), ...more });
+const tuft = (x, y, z, h = 17 + r() * 13, more) => plant(pick(["tuft1", "tuft2", "tuft3"]), x, y, z, h, { sway: h * 0.09, ...more });
+const bloom = (x, y, z, h = 32 + r() * 18, kind = pick(["bells", "buttercups", "poppies"]), more) => plant(kind, x, y, z, h, { sway: h * 0.07, ...more });
 
-// ---- sky and the far layers
-add(prop(0, 0, -2600, [rect(-22000, -200, 44000, 520, "#e2efd8"), rect(-22000, 320, 44000, 200, "#c9e4ee"), rect(-22000, 520, 44000, 300, "#a9d3ee"), rect(-22000, 820, 44000, 90000, "#8fbee8")], { haze: 0, nodof: true }));
-const hill = (z, base, amp, f, ph, col) => { const pts = [[-7000, -300]]; for (let x = -7000; x <= 7000; x += 120) pts.push([x, base + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7 + ph * 2) * amp * 0.35]); pts.push([7000, -300]); return prop(0, 0, z, [poly(pts, col)]); };
-add(hill(-2200, 260, 80, 0.0021, 1, "#7fae8f"), hill(-1600, 180, 60, 0.0033, 4, "#5f9a72"));
-const pine = (x, y, z, s, c) => prop(x, y, z, [rect(-7 * s, -30, 14 * s, 70 * s, "#6b5340"), poly([[-60 * s, 25 * s], [60 * s, 25 * s], [0, 140 * s]], c[0]), poly([[-48 * s, 80 * s], [48 * s, 80 * s], [0, 185 * s]], c[1]), poly([[-34 * s, 135 * s], [34 * s, 135 * s], [0, 225 * s]], c[2])]);
-for (let x = -5100; x <= 5100; x += 170) add(pine(x + r() * 90, 50, -920 - r() * 180, 1 + r() * 0.6, ["#3f7356", "#4a8463", "#55926d"]));
-for (let x = -5080; x <= 5100; x += 330) if (Math.abs(x + 200) > 350) add(pine(x + r() * 120, M.y, -740 - r() * 90, 0.9 + r() * 0.4, ["#47805a", "#539066", "#62a374"]));
+// ---- the far pine rows
+for (let x = -4900; x <= 4900; x += 135) plant(pick(["pine1", "pine2"]), x + r() * 90, 30, -930 - r() * 170, 230 + r() * 130, { tint: pick(["#cfe0e4", "#d9e8e0", "#c4d8e2"]), blur: 0.45 });
+for (let x = -4880; x <= 4900; x += 250) if (x < -720 || x > 260) plant(pick(["pine1", "pine2"]), x + r() * 110, M.y - 4, -745 - r() * 85, 175 + r() * 100);
+// a soft hedge along the far edge of the rise, so the ground never ends in a ruled line
+for (let x = -2300; x <= 2300; x += 46) { const z = M.back - 4 + r() * 34, u = r();
+  if (u < 0.6) tuft(x + r() * 30, M.y, z, 30 + r() * 24); else if (u < 0.85) bloom(x + r() * 30, M.y, z, 40 + r() * 26); else plant(pick(["rocks1", "rocks2", "mushrooms"]), x, M.y, z, 34 + r() * 22); }
 
-// ---- ground and paths
-add(...buildTerrain(lanes, { 0: ["#8fbe57", "#a5cf68"], 1: ["#80b25a", "#98c76b"], cut: ["#8a6444", "#9d7550", "#7fae54"] }, { face: ["#648c46"] }));
-for (let [name, pts] of Object.entries(walk.paths)) {
-  if (name === "hollow") pts = pts.slice(0, 2);                  // the path stops at the foot of the steps
-  if (name === "jetty" || pts.some(p => p[1] > 150)) continue;
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [a, b] = [pts[i], pts[i + 1]], half = name.startsWith("L") ? 26 : 21, len = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / len * half, nz = (b[0] - a[0]) / len * half;
-    const ay = Math.max(a[1], 0) + 0.6, by = Math.max(b[1], 0) + 0.6;
-    add({ x: 0, y: 0, z: 0, sort: -770, terrain: true, shapes: [poly([[a[0] + nx, ay, a[2] + nz], [b[0] + nx, by, b[2] + nz], [b[0] - nx, by, b[2] - nz], [a[0] - nx, ay, a[2] - nz]], "#d2b47f"),
-      poly(Array.from({ length: 10 }, (_, k) => [b[0] + Math.cos(k * 0.628) * half, by, b[2] + Math.sin(k * 0.628) * half]), "#d2b47f")] });
-  }
+// ---- places on the rise
+add("rocks2", -640, M.y, -690, { w: 190, shade: 190 });
+add("rocks1", 640, M.y, -668, { w: 165, shade: 160 });
+add("stall", -772, M.y, behind(1, -772, 74), { h: 158, at: [198, 303], ground: 303, shade: 130, lamps: [[332, 178, 30]] });
+add("nest", -902, M.y, behind(1, -902, 36), { w: 88, at: [540, 290], ground: 290, shade: 90 });
+add("shelf", 432, M.y, behind(1, 432, 70), { h: 112, at: [848, 318], shade: 100 });
+add("sign", 1100, M.y, behind(1, 1100, 30), { h: 128, at: [193, 668], ground: 668 });
+// the moss bed lies on the ground; a creature sleeps in the middle of it
+add("bed", 862, M.y, behind(1, 862, 62), { w: 142, at: [1178, 190], ground: 190, sort: behind(1, 862, 62) });
+for (const [x, z, h] of [[800, behind(1, 800, 92), 40], [935, behind(1, 935, 80), 34]]) plant("mushrooms", x, M.y, z, h, { shade: 40 });
+bloom(380, M.y, behind(1, 380, 80), 46, "bells"); bloom(486, M.y, behind(1, 486, 76), 40, "poppies");
+bloom(-712, M.y, behind(1, -712, 90), 48, "poppies"); bloom(-850, M.y, behind(1, -850, 80), 42, "buttercups");
+plant("mushrooms", -555, M.y, -520, 52, { shade: 60 }); plant("mushrooms", 110, M.y, -600, 38, {});
+for (const [x, z, k] of [[-1000, -440, "bells"], [-945, -485, "buttercups"], [-1055, -470, "bells"], [-985, -520, "poppies"], [40, -540, "buttercups"], [330, -565, "poppies"], [260, -530, "bells"], [1000, -540, "poppies"], [-430, -620, "bells"]]) bloom(x, M.y, z, 40 + r() * 22, k);
+
+// ---- places on the front meadow
+add("portal", -1068, 0, behind(0, -1068, 42), { h: 168, at: [852, 690], ground: 690, shade: 150, swirl: { c: [852, 528], r: 70 } });
+for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, x = -1025 + Math.cos(a) * 112, z = laneZ(F, -1025) + 8 + Math.sin(a) * 62;
+  if (Math.abs(Math.sin(a)) > 0.3) plant(i % 3 ? pick(["tuft1", "tuft2"]) : "mushrooms", x, 0, z, i % 3 ? 14 : 22, { sway: 1 }); }
+add("stone", 1028, 0, behind(0, 1028, 40), { w: 96, at: [520, 628], ground: 628, shade: 100 });
+bloom(960, 0, behind(0, 960, 62), 38, "buttercups"); bloom(1095, 0, behind(0, 1095, 55), 44, "bells");
+add("log", -420, 0, laneZ(F, -420) + 62, { w: 158, at: [1140, 640], ground: 640 });
+for (const [x, dz, k, h] of [[-352, -52, "poppies", 40], [-300, -44, "bells", 36], [-480, -46, "buttercups", 36], [-405, -66, "bells", 46], [-150, -62, "buttercups", 34], [-105, -74, "bells", 38], [-200, 120, "poppies", 30], [-520, 100, "bells", 40]])
+  bloom(x, 0, laneZ(F, x) + dz, h, k);
+
+// ---- the pond: rocks and reeds round it, lily pads on it, the jetty down to it
+const pond = { x: 560, z: 40, rx: 232, rz: 100, rings: [[440, 82], [668, 92], [662, -20]] };
+for (const [x, z, h] of [[336, 108, 82], [742, 120, 96], [800, -14, 74], [318, -34, 66], [772, -36, 58]]) add("reeds", x, 0, z, { h, sway: 5, flip: r() < 0.5 });
+add("rocks1", 312, 0, 132, { w: 118, shade: 110 }); add("rocks2", 812, 0, 8, { w: 94, shade: 95, flip: true });
+add("rocks1", 362, 0, -62, { w: 70 }); add("rocks1", 716, 0, -66, { w: 62, flip: true });
+for (const [x, z, h] of [[296, 60, 24], [830, 70, 28], [690, 142, 20], [430, 146, 18], [300, 10, 20], [820, 40, 18]]) tuft(x, 0, z, h);
+bloom(285, 0, 96, 36, "buttercups"); bloom(850, 0, 96, 34, "bells");
+const lily = (name, x, z, w) => items.push({ s: name, z, sort: -764, nodof: true, quad: null, ...flatPiece(name, x, 1.4, z, w) });
+function flatPiece(name, x, y, z, w) {                   // a piece cut from a top view, lying down
+  const [sw, sh] = { lily1: [115, 110], lily2: [118, 113], lily3: [129, 123], lily4: [131, 127] }[name], d = w / 2 * 0.95, h = w / 2;
+  return { quad: [[x - h, y, z - d], [x + h, y, z - d], [x + h, y, z + d], [x - h, y, z + d]], src: [[0, 0], [sw, 0], [sw, sh], [0, sh]] };
 }
-for (let i = 0; i < 420; i++) { const l = lanes[i % 2], x = -1900 + r() * 3800, z = l.back + r() * (l.front - l.back); if (i % 2 === 0 && x > 330 && x < 790) continue;   // patches that shrink into the distance
-  add(flat(l.y + 0.3, -772, [ell(x, z, 14 + r() * 30, 4 + r() * 6, r() < 0.5 ? "#72a248" : "#aed777", 0.8, 0, Math.PI * 2, 8)])); }
+lily("lily1", 440, 82, 52); lily("lily3", 668, 92, 46); lily("lily4", 662, -20, 48); lily("lily2", 720, 40, 34); lily("lily1", 392, 8, 30);
 
-// ---- pond and jetty
-add(flat(0.8, -765, [ell(560, 40, 250, 112, "#d9c690", 1, 0, Math.PI * 2, 44), ell(560, 40, 228, 96, "#4fa9c4", 1, 0, Math.PI * 2, 44), ell(580, 15, 170, 60, "#3b8fb0"), ell(440, 85, 28, 13, "#5fa04e"), ell(680, 95, 22, 11, "#5fa04e"), ell(670, -25, 24, 12, "#6fb45c")]));
-add(prop(550, 0, -62, [rect(-40, -6, 8, 34, "#7d5a38"), rect(32, -6, 8, 34, "#7d5a38"), rect(-46, 22, 92, 9, "#a9804f")], { sort: -229 }));
-const plank = (z, c) => { const u = (z + 190) / 154, y = 56 - 26 * u + 3; return poly([[505 + 8 * u, y + 0.4, z - 4], [588 + 8 * u, y + 0.4, z - 4], [588 + 8 * u, y + 0.4, z + 3], [505 + 8 * u, y + 0.4, z + 3]], c); };
-add({ x: 0, y: 0, z: 0, sort: -764, terrain: true, shapes: [poly([[500, 70, -345], [580, 70, -345], [586, 58, -190], [506, 58, -190]], "#b98f5c"), poly([[506, 58, -190], [586, 58, -190], [598, 32, -36], [512, 32, -36]], "#b98f5c"), plank(-150, "#8f6b3f"), plank(-100, "#8f6b3f"), plank(-55, "#8f6b3f")] });
-const reeds = (x, z, s) => prop(x, 0, z, [-2, -1, 0, 1, 2].flatMap(i => [rect(i * 9 * s - 1.5, -3, 3, (55 - Math.abs(i) * 9) * s, "#5c8b40"), ell(i * 9 * s, (55 - Math.abs(i) * 9) * s, 4 * s, 11 * s, "#7a5232")]), { occluder: true });
-add(reeds(335, 115, 0.9), reeds(745, 118, 1.05), reeds(792, -20, 0.8), reeds(322, -30, 0.7));
-add(rock(318, 0, 126, 70, 26, ["#7d8187", "#9aa0a4", "#b9bfc0"], { occluder: true, shade: 78 }), rock(808, 0, 0, 90, 40, ["#7d8187", "#9aa0a4", "#b9bfc0"], { shade: 100 }));
+// the jetty: its painted planks laid along the walk spur (turned, so they run across the way), with its posts
+for (const [z0, y0, z1, y1, x0a, x1a, u0, u1] of [[-345, 70, -190, 58, 500, 506, 505, 670], [-190, 58, -36, 32, 506, 512, 670, 835]]) {
+  const quad = [[x0a, y0 - 0.5, z0], [x0a + 82, y0 - 0.5, z0], [x1a + 84, y1 - 0.5, z1], [x1a, y1 - 0.5, z1]];
+  items.push({ s: "jetty", z: z1, sort: -763, nodof: true, quad, src: [[u0, 606], [u0, 668], [u1, 668], [u1, 606]] });
+  // the planks' front edge, along both sides
+  for (const side of [0, 1]) { const [a, b] = side ? [quad[1], quad[2]] : [quad[0], quad[3]];
+    items.push({ s: "jetty", z: z1, sort: -763.5, nodof: true, tint: "#b9a58c", quad: [a, b, [b[0], b[1] - 9, b[2]], [a[0], a[1] - 9, a[2]]], src: [[u0, 676], [u1, 676], [u1, 692], [u0, 692]] }); }
+}
+for (const [x, y, z] of [[505, 34, -190], [590, 34, -190], [511, 6, -40], [599, 6, -40]]) add("jetty", x, y, z, { h: 40, crop: [446, 614, 486, 731] });
 
-// ---- the big tree is art now (`tree` above); the tree house and its ladder stay greybox, to its right
-const platformZ = T.z;
-add(prop(60, 0, platformZ - 50, [poly([[-190, T.y - 90], [-150, T.y - 8], [-128, T.y - 8], [-170, T.y - 96]], "#6b4a30"), rect(-166, T.y - 8, 332, 8, "#8a6240"), rect(-96, T.y, 118, 92, "#a57c52"), poly([[-116, T.y + 90], [42, T.y + 90], [-37, T.y + 146]], "#c96a5a"), rect(-62, T.y, 42, 56, "#5a3f2a"), ell(10, T.y + 50, 13, 13, "#ffe49a")], { sort: platformZ - 60 }));
-add({ x: 0, y: 0, z: 0, sort: platformZ - 55, shapes: [poly([[-112, T.y - 0.5, platformZ - 46], [234, T.y - 0.5, platformZ - 46], [234, T.y - 0.5, platformZ + 40], [-112, T.y - 0.5, platformZ + 40]], "#b98f5c")] });
-add(prop(60, 0, platformZ + 40, [rect(-172, T.y - 15, 346, 15, "#8f6b3f")], { sort: platformZ - 8 }));
-add(prop(60, 0, platformZ + 42, [rect(-168, T.y, 7, 30, "#7d5236"), rect(-30, T.y, 7, 30, "#7d5236"), rect(-170, T.y + 26, 150, 6, "#a5744a")], { occluder: true }));
-{ const a = walk.paths.L1.find(p => p[0] === 340), b = [200, T.y, platformZ], dx = b[0] - a[0], dy = b[1] - a[1], z = (a[2] + b[2]) / 2 - 14;       // the ladder
-  const rails = [-24, 24].map(o => poly([[a[0] + o - 3, a[1]], [a[0] + o + 3, a[1]], [b[0] + o + 3, b[1]], [b[0] + o - 3, b[1]]], "#7d5236"));
-  add(prop(0, 0, z, [...rails, ...Array.from({ length: 9 }, (_, i) => rect(a[0] + dx * (i + 0.5) / 9 - 24, a[1] + dy * (i + 0.5) / 9 - 3, 48, 6, "#c08d5c"))], { sort: platformZ - 5 })); }
+// ---- the tree house: deck and house behind the walk line, the railing in front, the ladder up to it
+const PZ = T.z;
+add("house", -48, T.y, PZ - 30, { h: 190, at: [500, 466], sort: PZ - 61, lamps: [[509, 236, 34], [736, 336, 36, "#ffd98a"]] });
+items.push({ s: "railing", z: PZ, sort: PZ - 55, nodof: true, quad: [[20, T.y - 0.5, PZ - 42], [232, T.y - 0.5, PZ - 42], [232, T.y - 0.5, PZ + 36], [20, T.y - 0.5, PZ + 36]], src: [[915, 450], [1245, 450], [1255, 486], [905, 486]] });
+items.push({ s: "railing", z: PZ, sort: PZ - 7, nodof: true, quad: [[18, T.y, PZ + 36], [234, T.y, PZ + 36], [234, T.y - 14, PZ + 36], [18, T.y - 14, PZ + 36]], src: [[905, 468], [1255, 468], [1255, 488], [905, 488]] });
+add("railing", 164, T.y, PZ + 38, { w: 132, at: [1080, 452], crop: [897, 313, 1264, 452], sort: PZ - 6 });
+{ const a = walk.paths.L1.find(p => p[0] === 285), b = [200, T.y + 8, PZ - 4], w = 56;
+  items.push({ s: "ladder", z: PZ, sort: PZ - 5, nodof: true, quad: [[b[0] - w / 2, b[1], b[2]], [b[0] + w / 2, b[1], b[2]], [a[0] + w / 2, a[1] - 3, a[2]], [a[0] - w / 2, a[1] - 3, a[2]]],
+    src: [[134, 268], [246, 268], [279, 505], [162, 505]] }); }
+// leaves round the deck, where it meets the tree
+for (const [x, y, h] of [[-128, T.y - 22, 30], [44, T.y - 30, 24], [226, T.y - 24, 26]]) add("tuft2", x, y, PZ + 40, { h, sort: PZ - 4, sway: 1.5, tint: "#d5e8c8" });
 
-// ---- beds, shop, nest, shelf, signpost, portal, gift, log
-add(prop(860, M.y, laneZ(M, 860) - 4, [ell(0, 3, 66, 17, "#4f7f3c"), ell(0, 6, 52, 12, "#7fae54"), ell(-30, 9, 16, 8, "#e8f0d8")], { sort: laneZ(M, 860) - 30 }));
-add(prop(-770, M.y, behind(1, -770, 95), [rect(-62, -4, 124, 82, "#b59a6c"), rect(20, -4, 42, 82, "#a1875e"), dome(0, 68, 92, 66, "#5f8f48"), dome(-14, 82, 58, 44, "#77a857"), rect(-20, -4, 40, 50, "#6b4a30"), dome(0, 45, 20, 18, "#6b4a30"), ell(38, 44, 13, 13, "#ffe49a")], { shade: 150 }));
-add(prop(-675, M.y, behind(1, -675, 58), [rect(-30, -4, 60, 26, "#8b6540"), rect(-36, 22, 72, 7, "#a87d50"), ell(-16, 36, 9, 9, "#e2685c"), ell(4, 37, 8, 10, "#f0c04c"), ell(21, 35, 8, 8, "#8a78d0")], { shade: 80 }));
-add(prop(-900, M.y, behind(1, -900, 38), [ell(0, 10, 46, 17, "#8a6a3c"), ell(0, 15, 34, 9, "#5f4628"), ell(-13, 21, 10, 13, "#f4ecd8"), ell(8, 22, 11, 14, "#dbeaf0"), ell(0, 5, 46, 8, "#a3814c", 1, Math.PI, Math.PI * 2)], { shade: 108 }));
-add(prop(430, M.y, behind(1, 430, 72), [rect(-42, -4, 84, 108, "#8a6543"), rect(10, -4, 32, 108, "#775536"), ell(0, 104, 42, 12, "#c7a270"), rect(-34, 26, 68, 30, "#4c3526"), rect(-34, 66, 68, 28, "#4c3526"), ell(-16, 34, 9, 8, "#f0c04c"), ell(14, 35, 7, 10, "#8fd0e0"), ell(-2, 74, 10, 8, "#e88aa0"), rect(14, 68, 12, 14, "#b0b7bd")], { shade: 104 }));
-add(prop(1095, M.y, behind(1, 1095, 30), [rect(-4, -4, 8, 92, "#7d5a38"), poly([[-34, 62], [30, 62], [44, 75], [30, 88], [-34, 88]], "#b98f5c"), ell(0, 92, 9, 9, "#ffe49a")], { shade: 40 }));
-add(prop(1025, 0, behind(0, 1025, 45), [ell(0, 6, 46, 14, "#9aa0a4"), ell(0, 11, 38, 9, "#c3c8ca"), rect(-12, 14, 24, 20, "#e2685c"), rect(-3, 14, 6, 20, "#ffe49a"), ell(-6, 37, 6, 4, "#ffe49a"), ell(6, 37, 6, 4, "#ffe49a")], { shade: 100 }));
-add(prop(-1065, 0, behind(0, -1065, 45), [ell(0, 75, 58, 82, "#cfd8d4"), ell(0, 75, 44, 68, "#8fe3e8"), ell(0, 75, 28, 46, "#d8fbff"), rect(-70, -6, 140, 18, "#8d9398")], { shade: 150 }));
-for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; add(prop(-1000 + Math.cos(a) * 74, 0, laneZ(F, -1000) + Math.sin(a) * 40, [rect(-4, -3, 8, 14, "#e8dcc4"), dome(0, 9, 11, 9, "#e2685c")])); }
-add(prop(-420, 0, laneZ(F, -420) + 60, [rect(-78, -4, 156, 30, "#8a6240"), rect(-78, 15, 156, 11, "#a47a4f"), ell(-78, 11, 13, 16, "#c9a271"), ell(-78, 11, 7, 9, "#a47a4f"), ell(78, 11, 13, 16, "#76532f"), ell(20, 26, 16, 5, "#6f9e45")], { occluder: true, shade: 180 }));
-add(flowers(-350, 0, -30, 90, "#ffb3c1"), flowers(-480, 0, -20, 70, "#ffffff"), flowers(-150, 0, 2, 90, "#ffffff"), flowers(-1000, M.y, -440, 90, "#c9a6ff"), flowers(-920, M.y, -470, 70, "#ffd86b"), flowers(40, M.y, -520, 80, "#ffd86b"), flowers(330, M.y, -560, 90, "#ffb3c1"));
-
-// ---- things on the rise between the lanes (they overlap whatever walks behind them), and scatter
-for (const x of [-1080, -660, -360, 260, 700, 1090]) add(rock(x + r() * 40, (F.y + M.y) / 2 - 6, (M.front + F.back) / 2, 90 + r() * 50, 28 + r() * 18, ["#4f8a48", "#62a052", "#80b862"], { occluder: true }));
-for (let i = 0; i < 120; i++) { const l = lanes[i % 2], x = x0 - 200 + r() * 2650, z = l.back + r() * (l.front - l.back); if (i % 2 === 0 && x > 300 && x < 830 && z > -60) continue; const t = tuft(x, l.y, z, 22, 10 + r() * 9, ["#5f9440", "#72a84c"], { occluder: true }); if (clear(i % 2, x, z)) add(t); }
-add(rock(-760, M.y, -690, 170, 76, ["#6f7479", "#8b9196", "#adb3b5"], { shade: 190 }), rock(640, M.y, -660, 130, 58, ["#6f7479", "#8b9196", "#adb3b5"], { shade: 150 }));
-
-// tufts and blooms on the rise itself, so it reads as a slope going away
-for (let i = 0; i < 70; i++) { const u = r(), x = x0 - 300 + r() * 2850, y = F.y + (M.y - F.y) * u, z = F.back + (M.front - F.back) * u;
-  const onPath = Object.entries(walk.paths).some(([name, pts]) => !/^L/.test(name) && pts.slice(1).some((b, k) => { const a = pts[k], t = (z - a[2]) / (b[2] - a[2]);
-    return t >= 0 && t <= 1 && Math.abs(a[0] + (b[0] - a[0]) * t - x) < 70; }));
-  if (onPath) continue;
-  add(i % 4 ? tuft(x, y, z, 20, 9 + r() * 8, ["#558a3a", "#669c46"], { occluder: true }) : flowers(x, y, z, 40, ["#ffffff", "#ffd86b", "#ffb3c1"][i % 3])); }
-
+// ---- the rise between the two lanes, and scatter
+const onPath = (x, z) => Object.entries(walk.paths).some(([name, pts]) => !/^L/.test(name) && pts.slice(1).some((b, k) => { const a = pts[k], t = (z - a[2]) / (b[2] - a[2]);
+  return t >= 0 && t <= 1 && Math.abs(a[0] + (b[0] - a[0]) * t - x) < 62; }));
+for (const x of [-1080, -660, -350, 265, 700, 1095]) plant(pick(["rocks1", "rocks2"]), x + r() * 40, (F.y + M.y) / 2 - 6, (M.front + F.back) / 2, 46 + r() * 26);
+for (let i = 0; i < 230; i++) { const u = r(), x = x0 - 500 + r() * 3250, y = F.y + (M.y - F.y) * u - 2, z = F.back + (M.front - F.back) * u;
+  if (onPath(x, z)) continue;
+  if (i % 3) tuft(x, y, z, 14 + r() * 14); else if (i % 21) bloom(x, y, z, 24 + r() * 18); else plant("mushrooms", x, y, z, 24 + r() * 10); }
+const nearLane = (i, x, z) => Math.abs(z - laneZ(lanes[i], x)) < 34;
+const nearPlace = (i, x, z) => (i === 0 && x > 290 && x < 840 && z > -80) || onPath(x, z) || !clear(i, x, z) || nearLane(i, x, z) || (i === 1 && x > -560 && x < -90 && z < -440);
+for (let i = 0; i < 330; i++) { const l = i % 2, x = x0 - 80 + r() * 2410, z = lanes[l].back + r() * (lanes[l].front - lanes[l].back);
+  if (nearPlace(l, x, z)) continue;
+  if (i % 9 < 6) tuft(x, lanes[l].y, z, 12 + r() * 14); else if (i % 9 < 8) bloom(x, lanes[l].y, z, 20 + r() * 20); else plant(pick(["rocks1", "mushrooms"]), x, lanes[l].y, z, 16 + r() * 12); }
+// path edges: little tufts leaning over the dirt
+for (let x = x0 - 300; x < x1 + 300; x += 62) for (const l of [0, 1]) for (const side of [-1, 1]) {
+  const px = x + r() * 40, z = laneZ(lanes[l], px) + side * (33 + r() * 9);
+  if (r() < 0.55 && clear(l, px, z) && !(l === 0 && px > 300 && px < 830)) tuft(px, lanes[l].y, z, 9 + r() * 8); }
 // past the walkable area, on every side, so there is never a bare edge when the view follows a creature out there
-for (let i = 0; i < 260; i++) { const front = i % 2, x = front ? -3000 + r() * 6000 : (r() < 0.5 ? -1 : 1) * (x1 + 60 + r() * 2200), l = front ? F : lanes[(i >> 1) % 2], z = front ? F.front - 20 + r() * (APRON + 10) : l.back + r() * (l.front - l.back);
-  add(i % 7 ? tuft(x, l.y, z, 22, 10 + r() * 10, ["#5f9440", "#72a84c"], { occluder: true }) : flowers(x, l.y, z, 44, ["#ffffff", "#ffd86b", "#ffb3c1"][i % 3])); }
+for (let i = 0; i < 300; i++) { const front = i % 2, x = front ? -3000 + r() * 6000 : (r() < 0.5 ? -1 : 1) * (x1 + 60 + r() * 2200), l = front ? F : lanes[(i >> 1) % 2], z = front ? F.front - 20 + r() * 115 : l.back + r() * (l.front - l.back);
+  if (i % 9 < 6) tuft(x, l.y, z, 20 + r() * 20); else if (i % 9 < 8) bloom(x, l.y, z); else plant(pick(["pine1", "pine2", "rocks2"]), x, l.y, front ? F.front + 90 : z, 60 + r() * 60); }
+// the near lip of the ground
+for (let x = -2600; x <= 2600; x += 38) tuft(x + r() * 26, -6, F.front + 92 + r() * 10, 18 + r() * 16);
 
 // ---- big out-of-focus pieces close to the camera
-for (const [x, z, s] of [[-1010, 180, 1.1], [-560, 190, 0.8], [110, 186, 1], [270, 178, 0.75], [860, 188, 1.15], [1220, 176, 1]])
-  add(tuft(x, 22, z, 150 * s, 92 * s, ["#2f5f2c", "#3d7335", "#4d8a40"], { occluder: true, blur: 4, haze: 0 }));
-add(rock(-800, 2, 184, 190, 80, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }), rock(220, -2, 190, 170, 74, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }));
-for (const x of [-980, 480, 1120]) add(prop(x, 0, 110, [ell(0, 345, 120, 58, "#2c5e33"), ell(-46, 313, 62, 34, "#376f3b"), ell(58, 319, 54, 30, "#2c5e33"), ell(-20, 363, 70, 34, "#47854a")], { sort: 950, occluder: true, blur: 3.5, haze: 0 }));
+const near = (s, x, z, h, more) => add(s, x, 6, z, { h, blur: 1, tint: "#c3d4bd", sway: h * 0.04, ...more });
+near("tuft1", -1010, 188, 92); near("bells", -930, 196, 112); near("tuft2", -560, 196, 70); near("rocks2", -800, 190, 90, { sway: 0 });
+near("tuft3", 112, 190, 80); near("poppies", 190, 200, 92); near("rocks1", 236, 194, 76, { sway: 0 }); near("tuft1", 870, 194, 96);
+near("buttercups", 960, 200, 100); near("reeds", 1190, 190, 140); near("tuft2", -250, 205, 56); near("buttercups", -680, 205, 74);
+
+// ---- what stays flat colour: the beams under the tree house
+const beam = (pts) => [poly(pts, "#4a3222"), poly(pts.map(([x, y], i) => [x + (i % 3 ? -2 : 2), y - 1.5]), "#7d5533")];
+const props = [prop(0, 0, PZ - 62, [...beam([[-150, T.y - 96], [-132, T.y - 100], [-92, T.y - 8], [-112, T.y - 8]]), ...beam([[40, T.y - 92], [58, T.y - 90], [20, T.y - 8], [2, T.y - 8]]),
+  ...beam([[200, T.y - 78], [216, T.y - 74], [190, T.y - 8], [172, T.y - 8]]), ...beam([[-140, T.y - 20], [222, T.y - 20], [222, T.y - 8], [-140, T.y - 8]])], { sort: PZ - 63 })];
+
+// the dirt: every walk path, seen from above (the jetty is planks, not dirt; steps up to platforms have their own art)
+const paths = Object.entries(walk.paths).filter(([name, pts]) => name !== "jetty" && !pts.some(p => p[1] > 150)).map(([name, pts]) =>
+  ({ half: name.startsWith("L") ? 29 : 23, pts: (name === "hollow" ? pts.slice(0, 2) : pts).map(p => [p[0], p[2]]) }));
 
 export default {
   id: "meadow", name: "Meadow", x0, x1, lanes, ...walk, props,
-  camH: 265, baseY: 45, tiltFrame: 11, haze: { color: "#bcd9e4", strength: 0.34, creature: "#cfe2f2" },
+  camH: 265, baseY: 45, tiltFrame: 11, haze: { color: "#cfe0d8", strength: 0.3, creature: "#cfe2f2" },
   art: [tree],
-  waters: [{ x0: 330, x1: 790, z0: -60, z1: 150, level: 0 }], water: "#7fc9de",
+  paint: {
+    dir: "textures/meadow/", items, paths, pond,
+    sky: [[-600, "#fbeecd"], [420, "#fbeecd"], [800, "#dfe9dc"], [1300, "#b9dbe8"], [2400, "#9fcbee"], [30000, "#8fbee8"]],
+    // the painted strips: centre depth, bottom and height in world units, and the colour that carries on below them
+    hills: { z: -2200, y: -110, h: 720, base: "#8aab98", x: 300 },
+    forest: { z: -1500, y: -190, h: 460, base: "#66786f" },
+    butterflies: [[-380, 75, 20, "#ffb347"], [300, 150, -450, "#8fd3ff"], [-950, 140, -430, "#ff9ecb"], [880, 80, 30, "#fff176"]],
+  },
+  waters: [{ x0: 330, x1: 790, z0: -60, z1: 150, level: 0 }], water: "#8ccfd4",
   tint: { day: "#ffffff", evening: "#ffc59a", night: "#56669f" },
-  glows: [[-732, 110, -470, 55, "#ffe49a"], [70, 250, -515, 60, "#ffe49a"], [1095, 158, -340, 55, "#ffe49a"], [-1065, 75, 0, 130, "#8fe3e8"]],
+  glows: [],
   motes: { n: 170, color: "#fff0a0", y: [20, 300], z: [-600, 140] },
 };
