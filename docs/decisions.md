@@ -17,6 +17,7 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - Jelly (`c03`) and leaf cat (`c04`) are rigged (`spikes/rig/`), tuned by the owner (`settings.json`, `settings.cat.json`).
 - Favourites waiting: moss-pebble, capling, gem, ember-rock, fuzz-moth, stump-lantern.
 - The game starts with ONE creature; it must be fun to watch alone.
+- Sit: a code-only pose from the existing art (a bit more squash, legs popped forward), being tried 2026-12-22.
 - Sleep: a standing doze, and lying down (own drawn image) at a bed, after long neglect, or anywhere if beds are full.
 - Recipe: parts sheet (no shadows) + expression sheet; overlay features only, regions written per creature
   (`faces.json`); extra poses need a separate pose reference image (`spikes/concepts/pose.py`), or the model draws two heads.
