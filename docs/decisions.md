@@ -66,10 +66,9 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - Headless checks: Firefox only (no Playwright); the owner's eyes are the real check for motion.
 
 ## Handoff (2026-12-22, end of the first design chat)
-- **In flight:** session `session_01SC1RTFbUxzgfX2VAHU9fPV` (branch `spike-camera`, its own worktree): home-page sliders for
-  a longer lens and a slight card turn (the owner wants a blend of both; curved world maybe later; default view unchanged
-  until the owner picks). Queued after it, separate commit: move the meadow log to the centre field, big rock in its place.
-  Then: owner tries it, record the chosen values, merge, push, remove the worktree and branch.
+- **Camera (done, merged 2026-12-22):** lens 2x and card turn 6 degrees are the defaults (sliders kept; "Compare" shows
+  the earlier view, 1x and 0). The meadow log is in the middle field, a big mossy rock where it was. Watch: at 2x the front
+  rock can hide part of a creature on the front path. Nothing is in flight.
 - **Next talks:** depth of field (now that there is real art); cave art (rocks/crystals/mushrooms cover the object bases);
   then the real build. **Fable trial:** have `claude-fable-5-2` write the architecture plan for turning the spikes into the
   real app (home client, world server, interactions), planning only, with an Opus second opinion; decide after reading it.
