@@ -20,6 +20,10 @@ R2 = g.ROOT / "art" / "concepts" / "round2"
 MODEL = "google/nano-banana-2/edit"
 
 PROMPTS = {
+    "sleep": ("Using this exact creature as the reference, draw it lying down fast asleep on the ground in a relaxed curled pose: body "
+              "resting on its side or tummy, head pillowed on one folded arm, eyes closed, a small contented mouth, legs and any tail "
+              "tucked in close. Keep exactly the same design, colours, outline and art style, seen from the same three-quarter angle. "
+              "Whole body visible, plain light-grey background, no shadow, no props, no text."),
     "parts": ("Using this exact creature as the reference, make a character parts sheet on a plain light-grey background for a 2D "
               "layered puppet. Show each body part separately and completely, with no overlaps and nothing cut off: the full body "
               "(including the area normally hidden behind the arms), the left arm, the right arm, the left foot, the right foot, "
