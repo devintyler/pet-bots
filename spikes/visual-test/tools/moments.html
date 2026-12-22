@@ -1,11 +1,11 @@
 <!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","delaunator":"../vendor/delaunator/index.js","robust-predicates":"../vendor/robust-predicates/index.js"}}</script>
 <canvas id="c"></canvas>
 <script type="module">
 // Film strips of the moments. ?do=give&who=Jelly>Miso,Gulp>Hush&n=10&dt=.3   (do = hold, toss, chase, give, hatch)
 import * as THREE from 'three';
-import * as R from './src/records.js'; import * as C from './src/creature.js'; import * as M from './src/moments.js'; import { Item, ITEMS, Egg } from './src/items.js';
-import { LIGHT } from './src/shader.js'; import { Post } from './src/post.js'; import { Fx } from './src/fx.js';
+import * as R from '../src/records.js'; import * as C from '../src/creature.js'; import * as M from '../src/moments.js'; import { Item, ITEMS, Egg } from '../src/items.js';
+import { LIGHT } from '../src/shader.js'; import { Post } from '../src/post.js'; import { Fx } from '../src/fx.js';
 const Q=new URLSearchParams(location.search), all=[R.JELLY,R.HUSH,...R.FIRST,...R.SECOND], find=n=>all.find(r=>r.name.startsWith(n));
 const rows=(Q.get('who')||'Jelly').split(','), n=+Q.get('n')||10, dt=+Q.get('dt')||.25, px=+Q.get('px')||200, act=Q.get('do')||'hold', W=+Q.get('w')||1.6, hh=+Q.get('h')||W, skip=+Q.get('skip')||0, cx=+Q.get('cx')||0;
 const rn=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false}); const ph=Math.round(px*hh/W); rn.setSize(n*px,rows.length*ph); LIGHT.uFog.value.set(900,1000);

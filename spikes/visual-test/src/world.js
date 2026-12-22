@@ -8,13 +8,13 @@ import { inkMaterial, depthMaterial, LIGHT, LIGHTING } from './shader.js';
 
 const INK = [0.018, 0.035, 0.05], INKB = [0.05, 0.028, 0.03];
 // a drawing from a list of shapes: {poly, col, tip, mat, len, x, y, deg, curl, z, inks, K}
-function draw(shapes, { ink = INK, w = 1, cell } = {}) {
+export function draw(shapes, { ink = INK, w = 1, cell } = {}) {
   const d = new Drawing(); d.pal = { ink }; d.inkW = 0.0125 * w; d.scaleRef = 1;
   shapes.forEach((s, i) => { const rb = new Ribbon(s.len || 1, s.K || 1).pose(s.x || 0, s.y || 0, s.deg || 0, s.curl || 0); d.parts.push({ id: i, rb, z: (s.z ?? i) * 1.2, cls: 3, big: !!s.big, body: true, rootOpen: s.open || 0, light: s.light, fills: [{ poly: s.poly, col: s.col, tip: s.tip || s.col, mat: MAT[s.mat] || MAT.smooth }, ...(s.over || []).map((o) => ({ ...o, mat: MAT[o.mat] || MAT.smooth }))], inks: s.inks || [] }); });
   d.compile(); d.write(1); return d;
 }
 // many drawings -> one mesh
-class Bake {
+export class Bake {
   constructor() { this.pos = []; this.nrm = []; this.rest = []; this.col = []; this.mat = []; this.sway = []; this.idx = []; this.n = 0; }
   add(d, x, y, z, s = 1, { flip = false, loose = 0, tint = null, dim = 1, top = false } = {}) {
     const g = d.geo.attributes, f = flip ? -1 : 1, p = g.position.array, m = g.aNrm.array, r = g.aRest.array, c = g.aCol.array, a = g.aMat.array, off = Math.abs(Math.sin(x * 12.9 + z * 78.2)) * 7;
@@ -29,8 +29,8 @@ class Bake {
 }
 
 // ---- things that grow ------------------------------------------------------------------------------------------------
-const G = { deep: hex('#3f6b3c'), mid: hex('#5f9148'), lite: hex('#8fb95a'), moss: hex('#6f9145'), teal: hex('#3d7268'), bark: hex('#7a5a45'), barkL: hex('#9a7557'), stone: hex('#8d8f98'), cream: hex('#f4ead2'), dirt: hex('#b08f66') };
-const plants = {
+export const G = { deep: hex('#3f6b3c'), mid: hex('#5f9148'), lite: hex('#8fb95a'), moss: hex('#6f9145'), teal: hex('#3d7268'), bark: hex('#7a5a45'), barkL: hex('#9a7557'), stone: hex('#8d8f98'), cream: hex('#f4ead2'), dirt: hex('#b08f66') };
+export const plants = {
   tuft: (r, h = 0.24, n = 5) => draw(Array.from({ length: n }, (_, i) => { const a = lerp(-34, 34, n > 1 ? i / (n - 1) : 0.5) + (r() - 0.5) * 14, l = h * (0.65 + r() * 0.55) * (1 - Math.abs(a) / 120), c = mix3(G.mid, G.lite, r()); return { poly: blade([0.018, 0.021, 0.015, 0], l, { tip: 'point', step: 0.035 }), len: l, K: 3, deg: a * 0.55, curl: a * 1.0, x: a * 0.0008, z: i % 2 ? i : -i, col: shift(c, -0.12), tip: shift(c, 0.06) }; }), { w: 0.62 }),
   fern: (r, h = 0.6) => draw(Array.from({ length: 6 }, (_, i) => { const a = lerp(-62, 62, i / 5) + (r() - 0.5) * 10, l = h * (1 - Math.abs(a) / 170) * (0.85 + r() * 0.3), R = [], L = [], n = 8; for (let k = 0; k < n; k++) { const t = 0.12 + (0.84 * k) / n, w = 0.13 * h * Math.sin(Math.PI * (0.22 + 0.74 * t)) * 1.35; R.push([0.012, l * t], [w, l * (t + 0.075), 1]); L.unshift([-w, l * (t + 0.075), 1], [-0.012, l * t]); } return { poly: closedSpline([[0.01, 0], ...R, [0, l, 1], ...L, [-0.01, 0]], 0.03), len: l, K: 5, deg: a * 0.6, curl: a * 0.95, z: 3 - Math.abs(i - 2.5), col: shift(G.deep, -0.02), tip: G.mid, mat: 'leaf', inks: [line([[0, 0], [0, l * 0.92]], 0.5)], light: true }; }), { w: 0.62 }),
   broad: (r, h = 0.45) => draw(Array.from({ length: 5 }, (_, i) => { const a = lerp(-70, 70, i / 4) + (r() - 0.5) * 12, l = h * (1.05 - Math.abs(a) / 200); return { poly: blade([0.02, 0.09 * h / 0.45, 0.12 * h / 0.45, 0.08 * h / 0.45, 0], l, { tip: 'point' }), len: l, K: 4, deg: a * 0.7, curl: a * 0.7, z: 3 - Math.abs(i - 2), col: G.teal, tip: shift(G.teal, 0.12, 1, -20), mat: 'leaf', inks: [line([[0, 0.02], [0, l * 0.86]], 0.7), ...[0.35, 0.55].flatMap((t) => [-1, 1].map((d) => line([[0, l * t], [d * 0.07 * h / 0.45, l * (t + 0.16)]], 0.45)))], light: true }; }), { w: 0.75 }),

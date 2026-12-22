@@ -204,14 +204,16 @@ export class Creature {
     u.uEyeA.value.set(up, low, lerp(F.arc, -0.35, bl), F.slope * (1 - bl)); const lim = { iris: 0.27, glossy: 0.2, button: 0.55, glow: 0.4 }[R.eyes.kind];
     u.uEyeB.value.set(this.pupil.x * lim * 1.5, this.pupil.y * lim * 1.4, ({ iris: 0.72, glossy: 0.8 }[R.eyes.kind] || 0.7) * F.pupil, F.squeeze); u.uEyeC.value.z = F.heartEyes ? 4 : this.pupilShape ?? (this.pupilShape = u.uEyeC.value.z); u.uEyeC.value.w = F.shine; u.uEyeD.value.w = F.tear;
     u.uLook.value.set(this.pose.yaw, this.lookPitch, this.rig.faceU, 0); u.uYawB.value = this.pose.yawB * 0.75;
-    u.uMouthA.value.set(clamp(F.open, 0, 1.2), b.my - F.open * 0.0 + (R.mouth === 'beak' ? 0.05 : 0), b.mw * F.wide, F.mouth); u.uBrow.value.set(F.brow, F.tilt, b.ey, u.uBrow.value.w); u.uBrow.value.x = F.brow * (Math.abs(F.brow) > 0.05 ? 1 : 0); u.uCheek.value.w = clamp(F.blush, 0, 1.6);
+    u.uMouthA.value.set(clamp(F.open, 0, 1.2), b.my - F.open * 0.0 + (R.mouth === 'beak' ? 0.05 : 0), Math.max(b.mw, R.mouth === 'beak' ? 0 : Math.min(F.open, 1) * 0.15) * F.wide, F.mouth); u.uBrow.value.set(F.brow, F.tilt, b.ey, u.uBrow.value.w); u.uBrow.value.x = F.brow * (Math.abs(F.brow) > 0.05 ? 1 : 0); u.uCheek.value.w = clamp(F.blush, 0, 1.6);
     const host = this.rig.hosted === 'head' ? this.rig.head : this.rig.body, wide = host.ws[7]; const tall = this.rig.hosted === 'head' ? this.rig.headS.s : Math.hypot(this.rig.body.px[3] - this.rig.body.px[2], this.rig.body.py[3] - this.rig.body.py[2]) / (this.rig.H / 4); u.uSquish.value = lerp(1, clamp(tall / wide, 0.5, 1.6), 0.45); u.uEyeD.value.x = (this.rig.inkW * 0.82) / this.rig.faceU;
+    if (this.rig.hosted === 'body') { this.heartY ??= u.uHeart.value.y; const low = clamp(this.lie + Math.max(0, this.pose.bend || 0) * 0.9, 0, 1); u.uHeart.value.y += (this.heartY * (1 - 0.36 * low) - u.uHeart.value.y) * k; } // folded over, the heart sinks out of the face's way
     u.uBrow.value.y = F.tilt; this.browUp = F.browUp; u.uHeartOn.value = this.mood === 'sad' ? lerp(u.uHeartOn.value, 0.5, 0.02) : lerp(u.uHeartOn.value, 1 + 0.12 * Math.sin(this.t * 2.4) + (this.mood === 'joy' || this.mood === 'love' ? 0.35 : 0), 0.04); u.uHeartLift.value = F.browUp;
   }
 
   present() {
     const g = this.group, a = this.flipAngle(); if (this.growTo !== undefined) { this.growV = (this.growV || 0) + ((this.growTo - this.grow) * 120 - (this.growV || 0) * 9) / 60; this.grow += this.growV / 60; if (Math.abs(this.growTo - this.grow) < 0.002 && Math.abs(this.growV) < 0.01) { this.grow = this.growTo; this.growTo = undefined; } }
-    const k = this.grow ?? 1; this.raise = this.raise === undefined ? undefined : this.raise + (this.raiseTo - this.raise) * 0.11; g.position.set(this.x, this.y + 0.012 + (this.raise ?? this.hoverY * k), this.z); // a hair up, so the ground does not cut the outline under the feet g.scale.set(this.facing * k, k, k); g.rotation.y = a * (this.flipFrom || 1);
+    const k = this.grow ?? 1; this.raise = this.raise === undefined ? undefined : this.raise + (this.raiseTo - this.raise) * 0.11; g.position.set(this.x, this.y + 0.012 + (this.raise ?? this.hoverY * k), this.z); // the 0.012 keeps the ground from cutting the outline under the feet
+    g.scale.set(this.facing * k, k, k); g.rotation.y = a * (this.flipFrom || 1);
     const fan = 1 + (this.opt('turn') === 'card' ? 4 : 7) * Math.abs(Math.sin(a)); this.rig.write(fan, this.pose.turnC, this.rig.body.cx[4]); this.fan = fan;
     if (this.item && this.item.held) this.item.attach(this, fan);
   }
@@ -274,7 +276,7 @@ function* hum(c) { for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1; over(
 export function* feel(c, name) {
   if (c.stance !== 'stand' && ['joy', 'surprised', 'cross', 'scared'].includes(name)) { c.stance = 'stand'; yield 0.25; }
   c.over = {}; c.faceOver = {};
-  if (name === 'happy') { yield* hop(c, 1, 0.6); yield* bob(c); }
+  if (name === 'happy') { yield* hop(c, 1, 0.6); Object.assign(c.faceOver, { up: 0, low: 0, arc: 1 }); yield* bob(c); yield 0.8; }
   else if (name === 'joy') { over(c, { hands: 'up' }); for (let i = 0; i < 3; i++) { yield* hop(c, 1, 1); over(c, { hands: 'up' }); if (i < 2) c.puffs('star', 2, { spread: 0.9 }); } yield 0.5; clear(c, 'hands'); }
   else if (name === 'love') { yield* bob(c); for (let i = 0; i < 4; i++) { c.puffs('heart', 1, { size: 0.11 }); yield 0.35; } }
   else if (name === 'curious') { c.wander = { x: 0.95, y: 0.15, t: 1.4 }; c.puffs('ask', 1, { size: 0.12, spread: 0.1, vx: 0 }); yield 1; c.wander = { x: -0.2, y: 0.1, t: 1.2 }; over(c, { headA: -0.3 }); yield 0.9; }

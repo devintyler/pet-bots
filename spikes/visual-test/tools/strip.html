@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","delaunator":"../vendor/delaunator/index.js","robust-predicates":"../vendor/robust-predicates/index.js"}}</script>
 <canvas id="c"></canvas>
 <script type="module">
 // Film strips: ?who=Jelly,Miso&do=hop&n=12&dt=0.08&pre=1&px=220   each row is one creature, left to right in time
 import * as THREE from 'three';
-import * as R from './src/records.js'; import * as C from './src/creature.js'; import { LIGHT } from './src/shader.js'; import { Post } from './src/post.js'; import { Fx } from './src/fx.js';
+import * as R from '../src/records.js'; import * as C from '../src/creature.js'; import { LIGHT } from '../src/shader.js'; import { Post } from '../src/post.js'; import { Fx } from '../src/fx.js';
 const Q=new URLSearchParams(location.search), all=[R.JELLY,R.HUSH,...R.FIRST,...R.SECOND]; const who=(Q.get('who')||'Jelly').split(',').map(n=>all.find(r=>r.name.startsWith(n)));
 const n=+Q.get('n')||12, dt=+Q.get('dt')||.08, px=+Q.get('px')||200, act=Q.get('do')||'hop', pre=+(Q.get('pre')??1), W=+Q.get('w')||1.5, hh=+Q.get('h')||W; for(const k of ['turn','follow']) if(Q.get(k)) C.OPTIONS[k]=Q.get(k);
 const rn=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false}); const ph=Math.round(px*hh/W); rn.setSize(n*px,who.length*ph); LIGHT.uFog.value.set(900,1000);

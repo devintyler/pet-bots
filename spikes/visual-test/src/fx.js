@@ -10,7 +10,7 @@ export class Fx {
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
     g.setAttribute('iA', this.a); g.setAttribute('iB', this.b); g.setAttribute('iC', this.c); g.instanceCount = 0;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: /* glsl */ `attribute vec4 iA, iB; attribute vec3 iC; varying vec2 q; varying vec4 vB; varying vec3 vC;
-      void main(){ q=position.xy*1.25; vB=iB; vC=iC; float c=cos(iB.z), s=sin(iB.z); vec2 p=mat2(c,s,-s,c)*(position.xy*1.25)*iA.w; vec4 mv=viewMatrix*vec4(iA.xyz,1.); mv.xy+=p; gl_Position=projectionMatrix*mv; }`,
+      void main(){ q=position.xy*1.25; vB=iB; vC=iC; float c=cos(iB.z), s=sin(iB.z); vec2 p=mat2(c,s,-s,c)*(position.xy*1.25)*iA.w; vec4 mv=modelViewMatrix*vec4(iA.xyz,1.); mv.xy+=p; gl_Position=projectionMatrix*mv; }`,
       fragmentShader: /* glsl */ `varying vec2 q; varying vec4 vB; varying vec3 vC;
       float seg(vec2 p, vec2 a, vec2 b){ p-=a; b-=a; return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.)); }
       float heart(vec2 p){ p.x=abs(p.x); p.y+=.55; if(p.y+p.x>1.) return sqrt(dot(p-vec2(.25,.75),p-vec2(.25,.75)))-.3535; vec2 a=p-vec2(0.,1.), b=p-.5*max(p.x+p.y,0.); return sqrt(min(dot(a,a),dot(b,b)))*sign(p.x-p.y); }
@@ -37,6 +37,6 @@ export class Fx {
       const pop = u < 0.12 ? 1.25 * Math.sin((u / 0.12) * 1.9) : 1, puff = p.kind === 'puff' || p.kind === 'steam', s = p.size * (puff ? 0.5 + 1.1 * Math.sqrt(u) : pop), a = puff ? 0.85 * (1 - u) ** 1.2 : u > 0.75 ? (1 - u) * 4 : 1;
       this.a.setXYZW(n, p.x + (p.kind === 'z' || p.kind === 'heart' || p.kind === 'note' ? Math.sin(p.t * 4) * 0.03 : 0), p.y, p.z, s); this.b.setXYZW(n, p.k, a, p.rot, u); this.c.setXYZ(n, ...p.c); n++; if (n >= MAX) break;
     }
-    this.geo.instanceCount = n; this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
+    this.geo.instanceCount = n; this.mesh.visible = n > 0; this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
   }
 }

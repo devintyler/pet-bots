@@ -48,7 +48,7 @@ export function clean(raw) {
     eyes: { kind: pick(e.kind, EYES, 'glossy', fix, 'eyes'), size: num(e.size, 0.6, 1.5, 1), spread: num(e.spread, 0.6, 1.5, 1), height: num(e.height, -1, 1, 0), tall: num(e.tall, 0.75, 1.4, 1.05), count: [1, 2, 3].includes(e.count) ? e.count : 2, pupil: pick(e.pupil, PUPILS, 'round', fix, 'pupil'), color: e.color, sleepy: num(e.sleepy, 0, 1, 0) },
     mouth: pick(r.mouth, MOUTHS, 'smile', fix, 'mouth'), nose: pick(r.nose, NOSES, 'none', fix, 'nose'), muzzle: !!r.muzzle, cheeks: pick(r.cheeks, CHEEKS, 'blush', fix, 'cheeks'),
     ears: thing(r.ears, EARS, 'ears'), top: thing(r.top, TOPS, 'top'), back: thing(r.back, BACKS, 'back'), tail: thing(r.tail, TAILS, 'tail'), neck: thing(r.neck, NECKS, 'neck'),
-    arms: pick(r.arms, Object.keys(ARMS), 'nub', fix, 'arms'), legs: pick(r.legs, Object.keys(LEGS), 'stub', fix, 'legs'), legLength: num(r.legLength, 0.6, 1.8, 1),
+    arms: pick(r.arms, Object.keys(ARMS), 'nub', fix, 'arms'), legs: pick(r.legs, Object.keys(LEGS), 'stub', fix, 'legs'), legLength: num(r.legLength, 0.6, 1.8, 1), armLength: num(r.armLength, 0.7, 1.7, 1),
     heart: r.heart && r.heart !== 'none' ? { kind: pick(r.heart.kind || r.heart, HEARTS, 'orb', fix, 'heart'), color: r.heart.color, size: num(r.heart.size, 0.5, 1.4, 1) } : null,
     own: (Array.isArray(r.own) ? r.own : []).slice(0, 4).filter((o) => o && typeof o === 'object'),
     moves: { weight: num(m.weight, 0, 1, 0.5), bounce: num(m.bounce, 0, 1, 0.5), tempo: num(m.tempo, 0, 1, 0.5), gait: pick(m.gait, GAITS, plan === 'float' ? 'float' : 'step', fix, 'gait') },
@@ -64,11 +64,11 @@ export function clean(raw) {
   const leaf = green ? inGamut(clamp(green[0], 0.5, 0.78), Math.max(green[1], 0.09), green[2]) : inGamut(0.66, 0.12, 138);
   out.pal = {
     skin: main, light: towardHue(main, 95, 0.12, 0.055, 0.95), deep: c.fade ? house(hex(c.fade), { lo: 0.36 }) : towardHue(main, 275, 0.13, -0.075, 1.12),
-    shade: hue > 330 || hue < 115 ? towardHue(main, 12, 0.32, -0.15, 1.18) : towardHue(main, 285, 0.22, -0.16, 1.12), paws: c.paws ? house(hex(c.paws), { lo: 0.36 }) : null,
+    shade: hue > 330 || hue < 115 ? towardHue(main, 12, 0.32, -0.15, 1.18) : towardHue(main, 285, 0.22, -0.16, 1.12), paws: c.paws ? house(hex(c.paws), { lo: 0.36 }) : null, hands: c.hands ? house(hex(c.hands), { lo: 0.36 }) : null,
     second, accent, cream: inGamut(0.945, 0.03, toOklch(second)[2]), butter: hex('#ffdc80'), horn: hex('#f1dfa6'), leaf, leafTip: shift(leaf, 0.1, 0.95, -14),
     inner: mix3(main, hex('#f7a8a0'), 0.5), tuftc: Math.abs(toOklch(second)[0] - L) < 0.05 ? shift(second, -0.1) : second,
     // the outline: never black, always a deep relative of the skin leaning to navy
-    ink: towardHue(inGamut(clamp(L - 0.42, 0.17, 0.3), 0.06, hue), 262, 0.5),
+    ink: towardHue(inGamut(clamp(L - 0.42, 0.18, 0.335), 0.075, hue), 262, 0.55),
     eye: house(hex(e.color || c.eye || '#7a4a24'), { lo: 0.3, hi: 0.8, c: 0.2 }), glowEye: house(hex(e.color || '#ffe08a'), { lo: 0.75 }),
     cheek: L > 0.6 ? hex('#f2806a') : mix3(main, hex('#ff9d7c'), 0.6), lid: shift(main, -0.075, 1.1),
     heart: out.heart ? house(hex(out.heart.color || c.accent || '#ffd873'), { lo: 0.7, c: 0.19 }) : accent,

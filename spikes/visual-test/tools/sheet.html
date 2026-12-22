@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","delaunator":"../vendor/delaunator/index.js","robust-predicates":"../vendor/robust-predicates/index.js"}}</script>
 <canvas id="c"></canvas>
 <script type="module">
 import * as THREE from 'three';
-import { clean } from './src/record.js'; import { Rig } from './src/rig.js'; import * as R from './src/records.js'; import { LIGHT } from './src/shader.js'; import { Post } from './src/post.js';
+import { clean } from '../src/record.js'; import { Rig } from '../src/rig.js'; import * as R from '../src/records.js'; import { LIGHT } from '../src/shader.js'; import { Post } from '../src/post.js';
 const Q=new URLSearchParams(location.search), set=Q.get('set')||'first';
 const list = set==='two'?[R.JELLY,R.HUSH]: set==='second'?R.SECOND: R.FIRST; const cols=+Q.get('cols')||4, only=Q.get('i'); const L=only?[list[+only]]:list;
 const cv=document.getElementById('c'), rn=new THREE.WebGLRenderer({canvas:cv,antialias:true}); const S=+Q.get('px')||340, rows=Math.ceil(L.length/cols), cc=Math.min(cols,L.length);

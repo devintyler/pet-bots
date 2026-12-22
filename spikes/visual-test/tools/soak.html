@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf8"><title>Soak test</title><style>body{font:14px/1.5 monospace;margin:20px;white-space:pre-wrap}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","delaunator":"../vendor/delaunator/index.js","robust-predicates":"../vendor/robust-predicates/index.js"}}</script>
+<body><script type="module">
+// Every creature does everything, without drawing: looks for exceptions, broken numbers, bodies that fly
+// apart, and scripts that never end. ?dice=60 sets how many random records join the written ones.
+import * as THREE from 'three';
+import { JELLY, HUSH, FIRST, SECOND } from '../src/records.js'; import { roll } from '../src/dice.js';
+import * as C from '../src/creature.js'; import * as M from '../src/moments.js'; import { MOODS } from '../src/moods.js'; import { Item, ITEMS, Egg } from '../src/items.js'; import { Fx } from '../src/fx.js';
+const Q=new URLSearchParams(location.search), dice=+(Q.get('dice')||40), recs=[JELLY,HUSH,...FIRST,...SECOND,...Array.from({length:dice},(_,i)=>roll(1000+i))], scene=new THREE.Scene(), bad=[]; let runs=0, frames=0, worst=0;
+const extent=c=>{ const p=c.rig.pos; let m=0; for(let i=0;i<p.length;i++){ if(!Number.isFinite(p[i])) return NaN; m=Math.max(m,Math.abs(p[i])); } return m; };
+function go(name,c,start,limit,others=[],extra=()=>{}){ runs++; try{ start(); let t=0; const calm=extent(c)||1; while(t<limit){ t+=1/30; frames++; for(const k of [c,...others]) k.update(1/30); extra(1/30); const e=extent(c); if(!Number.isFinite(e)) return bad.push(`${c.rec.name}: ${name}: not a number`); worst=Math.max(worst,e); if(e>3.2) return bad.push(`${c.rec.name}: ${name}: stretched to ${e.toFixed(2)}`); if(!c.script&&t>.3) return; } if(!['nap','sad'].includes(name)) bad.push(`${c.rec.name}: ${name}: still busy after ${limit} s`); }catch(e){ bad.push(`${c.rec.name}: ${name}: ${e.message}`); } }
+for(const mode of ['round','card','lead']){ C.OPTIONS.turn=mode; const list=mode==='round'?recs:recs.slice(0,14);
+ for(let i=0;i<list.length;i++){ const fx=new Fx(), c=new C.Creature(list[i],{fx}), b=new C.Creature(list[(i+5)%list.length],{fx,x:1.2}); c.auto=b.auto=false; scene.add(c.group,b.group); const acts={ hop:()=>c.run(C.hop(c,2)), walk:()=>c.run(C.pace(c,.5)), turn:()=>c.run(C.turnTo(c,-c.facing)), sit:()=>c.run(C.sit(c)), stand:()=>c.run(C.stand(c)), nap:()=>c.run(C.nap(c)), wake:()=>c.run(C.stand(c)), stretch:()=>c.run(C.stretchUp(c)), yawn:()=>c.run(C.yawn(c)), sneeze:()=>c.run(C.sneeze(c)) };
+  for(const k in acts) go(k,c,acts[k],k==='nap'?5:14); if(mode!=='round'){ c.dispose(); b.dispose(); scene.remove(c.group,b.group); continue; }
+  for(const m in MOODS) go(m,c,()=>c.setMood(m),m==='sad'?5:12); c.mood='calm'; const it=new Item(ITEMS[i%ITEMS.length]); Object.assign(it,{x:.7,y:it.r,z:0}); scene.add(it.mesh); const u=d=>{ it.update(d); it.present(); };
+  go('pick up',c,()=>c.run(M.pickUp(c,it)),14,[],u); if(!c.item) bad.push(`${c.rec.name}: did not end up holding it`); go('admire',c,()=>c.run(M.admire(c)),8,[],u); go('toss',c,()=>c.run(M.toss(c,scene,3)),14,[],u); go('chase',c,()=>c.run(M.chase(c,scene,1.3)),25,[],u); if(!c.item) bad.push(`${c.rec.name}: lost it while chasing`); go('give',c,()=>c.run(M.give(c,b,scene)),25,[b],u); if(b.item!==it) bad.push(`${c.rec.name}: gave it, but ${b.rec.name} does not have it`);
+  const h=new C.Creature(list[i],{fx}), egg=new Egg(h); Object.assign(egg,{x:0,y:0,z:0}); scene.add(h.group,egg.group); go('hatch',h,()=>h.run(M.hatch(egg,h,{fx,light:{v:0}})),18,[],d=>{ egg.update(d); egg.present(); }); if(!egg.gone) bad.push(`${c.rec.name}: egg did not go`); if(Math.abs((h.grow??1)-1)>.05) bad.push(`${c.rec.name}: hatched at size ${h.grow}`);
+  for(const k of [c,b,h]){ k.dispose(); scene.remove(k.group); } it.dispose(); egg.dispose(); scene.remove(it.mesh,egg.group); } }
+const out=`${recs.length} creatures, ${runs} runs, ${frames} frames. Largest reach ${worst.toFixed(2)}.\n${bad.length?bad.length+' problems:\n'+bad.join('\n'):'No problems.'}`; document.body.append(out); window.info=out; window.ready=true;
+</script>

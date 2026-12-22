@@ -91,7 +91,8 @@ export class Rig extends Drawing {
     const host = o.to || this.parts.find((p) => p.id === (o.on === 'head' && this.hosted === 'head' ? 'head' : 'body'));
     const onHead = o.on === 'head', poly = onHead ? this.headPoly : this.bodyPoly, H = onHead && this.hosted === 'head' ? this.headH : this.H;
     let at;
-    if (o.to) at = o.at; else if (onHead) { if (o.center) at = [0, H * 0.46]; else { const cy = H * 0.5, p = this.ray(poly, 0, cy, (o.phi || 0) * D), k = 1 - (o.sink || 0); at = [p[0] * k, cy + (p[1] - cy) * (o.sink < 0 ? 1 : k) + (o.sink < 0 ? -o.sink * this.hu : 0)]; } }
+    if (o.to) at = o.at; else if (o.onFace) at = [o.sideways * this.faceU, this.faceC[1] - 0.16 * this.faceU]; // just under the eyes: trunks, beards, whiskers
+    else if (onHead) { if (o.center) at = [0, H * 0.46]; else { const cy = H * 0.5, p = this.ray(poly, 0, cy, (o.phi || 0) * D), k = 1 - (o.sink || 0); at = [p[0] * k, cy + (p[1] - cy) * (o.sink < 0 ? 1 : k) + (o.sink < 0 ? -o.sink * this.hu : 0)]; } }
     else if (o.at[0] === 'edge') { const y = o.at[1] * H, cy = H * 0.5, w = this.ray(poly, 0, y, -Math.PI / 2)[0]; at = [w * 0.9, y]; }
     else if (o.at[0] === 'angle') { const p = this.ray(poly, 0, H * 0.45, o.at[1] * D); at = [p[0] * 0.92, H * 0.45 + (p[1] - H * 0.45) * 0.92]; }
     else at = [o.at[0], o.at[1] * H];
@@ -114,7 +115,7 @@ export class Rig extends Drawing {
     const limb = (kind, table, len, w, o) => {
       const s = table[kind](k, len, w), L = s.len || len * (s.scale || 1), rb = new Ribbon(L, 1), mat = MAT[s.mat] || (s.col ? MAT.smooth : M);
       const poly = s.poly.map(([x, y]) => [x, y]), rough = this.rec.skin === 'fuzz' && !s.col ? poly : poly;
-      const far = o.far ? 0.045 : 0, col = s.col || o.root, tip = s.tip || (s.col ? s.col : pal.paws || o.tip);
+      const far = o.far ? 0.045 : 0, col = s.col || o.root, tip = s.tip || (s.col ? s.col : (o.id.startsWith('arm') && pal.hands) || pal.paws || o.tip);
       const dark = (c) => (far ? shift(c, -far) : c);
       const part = { id: o.id, rb, z: o.z, cls: 2, limb: true, far: o.far, group: o.group, rootOpen: o.rootOpen ?? L * 0.3, flip: -1, mat, fills: [{ poly: rough, col: dark(col), tip: dark(tip), mat, mix: s.tipSharp ? [s.tipSharp - 0.01, s.tipSharp + 0.01] : pal.paws ? [0.35, 0.85] : [0.45, 1] }, ...(s.extra || []).map((e) => ({ ...e, mat: MAT.horn }))], inks: s.inks, L };
       this.parts.push(part); return part;
@@ -126,7 +127,7 @@ export class Rig extends Drawing {
         this.legs.push({ part: p, x: x * this.bw, far, phase, i, hipY: 0.18 * this.H, foot: { x: x * this.bw, y: 0, a: 0 }, front: x > 0 }); });
     }
     if (!quad) {
-      const ys = this.hosted === 'head' ? 0.72 : 0.42, y = ys * this.H, len = (this.hosted === 'head' ? 0.235 : 0.25) * this.rec.size, w = (this.hosted === 'head' ? 0.052 : 0.06) * this.rec.size;
+      const ys = this.hosted === 'head' ? 0.72 : 0.42, y = ys * this.H, len = (this.hosted === 'head' ? 0.235 : 0.25) * this.rec.size * this.rec.armLength, w = (this.hosted === 'head' ? 0.052 : 0.06) * this.rec.size * Math.sqrt(this.rec.armLength);
       for (const side of [-1, 1]) {
         const edge = Math.abs(this.ray(this.bodyPoly, 0, y, side * Math.PI / 2)[0]), root = this.bodyCol(0, y);
         const p = limb(this.rec.arms, ARMS, len, w, { id: side < 0 ? 'armN' : 'armF', far: side > 0, z: side < 0 ? 10 : -4, root, tip: pal.deep, rootOpen: side < 0 ? len * 0.3 : 0 });
@@ -141,7 +142,7 @@ export class Rig extends Drawing {
     const pc = (p) => v3(p ? (p.color ? house(hexOf(p.color), { lo: 0.3, hi: 0.96, c: 0.19 }) : P.second) : P.second);
     const E = R.eyes, fu = this.faceU, big = { button: 0.15, glossy: 0.225, iris: 0.225, glow: 0.17 }[E.kind];
     const size = big * E.size * (E.count === 1 ? 1.45 : 1), spread = clamp(0.44 * E.spread, size * 1.12, 0.78 - size * 0.3), ey = 0.06 + 0.12 * E.height;
-    const my = ey - size * E.tall * 0.72 - 0.15;
+    const my = ey - size * E.tall * 0.72 - (this.hosted === 'body' && R.heart ? 0.045 : 0.15); // a heart in the belly pushes the mouth up between the eyes
     const mw = { smile: 0.105, cat: 0.125, beak: 0.13, tiny: 0.05, wide: 0.24, wavy: 0.13, fang: 0.13, buck: 0.11 }[R.mouth];
     const [L] = toOklch(P.skin);
     this.faceBase = { size, spread, ey, my, mw };
@@ -167,8 +168,9 @@ export class Rig extends Drawing {
   step(dt, ax, ay) {
     const P = this.pose, B = this.body, n = NODES - 1, w = this.soft, L0 = this.H / n, floor = 0.01 - P.rootY;
     // torso: a column of weights. The bottom one rides the legs.
-    const sub = 2, h = dt / sub, om = (2 * Math.PI * w.f) / 0.36, k = om * om, c = 2 * w.z * om * 0.55, kl = (2 * Math.PI * (w.f * 1.7)) ** 2, cl = 2 * 0.38 * Math.sqrt(kl);
-    const side = this.rec.plan === 'quad' ? 2.6 : 1.25; const hip = this.legL * P.leg + P.hipY, gx = -ax * w.gain, gy = -ay * w.gain;
+    const side = this.rec.plan === 'quad' ? 2.6 : 1.25, om = (2 * Math.PI * w.f) / 0.36, sub = clamp(Math.ceil(dt * om * Math.sqrt(side * 4)), 2, 8), h = dt / sub, stiffest = 0.55 / (h * h), k = om * om, // stiff bodies take smaller steps; `stiffest` is what one step can carry
+      c = 2 * w.z * om * 0.55, kl = (2 * Math.PI * (w.f * 1.7)) ** 2, cl = 2 * 0.38 * Math.sqrt(kl);
+    const hip = this.legL * P.leg + P.hipY, gx = -ax * w.gain, gy = -ay * w.gain;
     for (let s = 0; s < sub; s++) {
       for (let i = 0; i <= n; i++) { this.fx[i] = gx; this.fy[i] = gy * (i === 0 ? 0.55 : 1); }
       this.fx[0] += (P.hipX - B.px[0]) * kl - B.vx[0] * cl; this.fy[0] += (hip - B.py[0]) * kl - B.vy[0] * cl;
@@ -177,7 +179,7 @@ export class Rig extends Drawing {
         const tx = B.px[i - 1] + Math.sin(th) * len, ty = B.py[i - 1] + Math.cos(th) * len;
         let ex = tx - B.px[i], ey = ty - B.py[i]; const kk = k * (i === 1 ? 1.25 : 1);
         const seg = Math.hypot(B.px[i] - B.px[i - 1], B.py[i] - B.py[i - 1]); const soft0 = L0 * Math.min(0.78, P.stretch * 0.92), hard = seg < soft0 ? 1 + ((soft0 - seg) / L0) * 9 : seg > L0 * 1.2 ? 1 + (seg / L0 - 1.2) * 6 : 1; // flesh hardens as it is squashed flat or pulled long
-        const Fx = ex * kk * hard * side - (B.vx[i] - B.vx[i - 1]) * c * Math.sqrt(side), Fy = ey * kk * hard - (B.vy[i] - B.vy[i - 1]) * c;
+        const Fx = ex * Math.min(kk * hard * side, stiffest) - (B.vx[i] - B.vx[i - 1]) * Math.min(c * Math.sqrt(side), 0.5 / h), Fy = ey * Math.min(kk * hard, stiffest) - (B.vy[i] - B.vy[i - 1]) * c;
         this.fx[i] += Fx; this.fy[i] += Fy; this.fx[i - 1] -= Fx * 0.5; this.fy[i - 1] -= Fy * 0.5;
       }
       for (let i = 0; i <= n; i++) { B.vx[i] += this.fx[i] * h; B.vy[i] += this.fy[i] * h; B.px[i] += B.vx[i] * h; B.py[i] += B.vy[i] * h; const lo = floor + (i ? 0.02 + i * 0.012 : 0); if (B.py[i] < lo) { B.py[i] = lo; if (B.vy[i] < 0) B.vy[i] *= -0.1; } }

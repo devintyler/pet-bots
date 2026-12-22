@@ -63,7 +63,7 @@ export const EARS = {
     fills: [{ poly: closedSpline([[0.12 * u * s, 0], [0.36 * u * s, 0.36 * u * s], [0.5 * u * s, 0.72 * u * s, 1], [0.2 * u * s, 0.64 * u * s], [0.05 * u * s, 0.86 * u * s, 1], [-0.12 * u * s, 0.6 * u * s], [-0.36 * u * s, 0.62 * u * s, 1], [-0.24 * u * s, 0.28 * u * s], [-0.12 * u * s, 0]], 0.025), col: k.second, tip: k.accent }],
     inks: [line([[0.04 * u, 0.12 * u * s], [0.3 * u * s, 0.52 * u * s]], 0.6), line([[0, 0.12 * u * s], [0.04 * u * s, 0.6 * u * s]], 0.6), line([[-0.04 * u, 0.12 * u * s], [-0.2 * u * s, 0.46 * u * s]], 0.6)] }),
   feather: (k, u, s) => { // a moth's comb antenna: barbs along a curved spine
-    const R = [], L = [], n = 7, len = 1.25 * u * s; for (let i = 0; i < n; i++) { const t = 0.14 + (0.8 * i) / n, w = (0.1 + 0.2 * Math.sin(Math.PI * (0.18 + 0.78 * (i / (n - 1))))) * u * s; R.push([0.06 * u, len * t], [w, len * (t + 0.1), 1]); L.unshift([-w, len * (t + 0.1), 1], [-0.06 * u, len * t]); }
+    const R = [], L = [], n = 6, len = 1.2 * u * s; for (let i = 0; i < n; i++) { const t = 0.14 + (0.8 * i) / n, w = (0.1 + 0.2 * Math.sin(Math.PI * (0.18 + 0.78 * (i / (n - 1))))) * u * s; R.push([0.11 * u * s, len * t], [w, len * (t + 0.05)], [w * 0.92, len * (t + 0.1)]); L.unshift([-w * 0.92, len * (t + 0.1)], [-w, len * (t + 0.05)], [-0.11 * u * s, len * t]); }
     k.pair('ear', { phi: 24, sink: 0.05 }, { len, K: 6, f: 3.2, ang: 20, curl: 62, fills: [{ poly: closedSpline([[0.045 * u, 0], ...R, [0, len, 1], ...L, [-0.045 * u, 0]], 0.02), col: k.accent, tip: k.second }], inks: [line([[0, 0.04 * u], [0, 0.92 * len]], 0.8)] }); },
   // Made for Hush, then given to the catalogue: two great soft ears, plum outside, night sky inside.
   blanket: (k, u, s) => { const len = 2.0 * u * s, out = blade([0.13 * u, 0.3 * u * s, 0.47 * u * s, 0.55 * u * s, 0.5 * u * s, 0.33 * u * s], len, { step: 0.028 }), inn = blade([0.03 * u, 0.17 * u * s, 0.33 * u * s, 0.41 * u * s, 0.36 * u * s, 0.2 * u * s], len * 0.84, { step: 0.028 }).map(([x, y]) => [x, y + 0.085 * len]);
@@ -163,17 +163,23 @@ export const LEGS = {
 // ---- a part the record describes by itself -------------------------------------------------------------
 // { on:'head'|'body', at:degrees, len, widths:[root..tip], curl, color, both, count, spread, tip:'round'|'point', mat, behind, wobble }
 // Lengths and widths are in half-widths of the head or body. This is the escape hatch from the catalogue.
+const TIPS = { // something on the end of a self-described part, drawn around (0, 0)
+  ball: (r) => ellipse(0, 0, r, r, 0.02), star: (r) => star(0, 0, r * 1.35, 5, 0.5), diamond: (r) => [[0, -1.3 * r], [0.85 * r, 0], [0, 1.3 * r], [-0.85 * r, 0]],
+  heart: (r) => closedSpline([[0, -r, 1], [r, 0.1 * r], [0.9 * r, 0.75 * r], [0.45 * r, 0.95 * r], [0, 0.55 * r, 1], [-0.45 * r, 0.95 * r], [-0.9 * r, 0.75 * r], [-r, 0.1 * r]], 0.02),
+};
 export function own(k, o, i, hu, bu) {
-  const u = o.on === 'body' ? bu : hu, w = (Array.isArray(o.widths) && o.widths.length > 1 ? o.widths : [0.2, 0.2, 0.1]).slice(0, 9).map((v) => clamp(+v || 0, 0, 1.2) * u);
-  const len = clamp(+o.len || 0.6, 0.12, 2.4) * u, at = clamp(+o.at || 0, -180, 180), curl = clamp(+o.curl || 0, -600, 600), n = clamp(Math.round(o.count || 1), 1, 7);
+  const onBody = o.on === 'body', onFace = o.on === 'face', u = onBody ? bu : hu, w = (Array.isArray(o.widths) && o.widths.length > 1 ? o.widths : [0.2, 0.2, 0.1]).slice(0, 9).map((v) => clamp(+v || 0, 0, 1.2) * u);
+  const len = clamp(+o.len || 0.6, 0.12, 2.4) * u, at = clamp(+o.at || 0, -180, 180), curl = clamp(+o.curl || 0, -600, 600), n = clamp(Math.round(o.count || 1), 1, 9);
   const col = o.color ? k.house(hex(o.color)) : k.accent, tipc = o.tipColor ? k.house(hex(o.tipColor)) : shift(col, 0.06);
-  const mat = MAT[o.mat] ? o.mat : 'petal', wob = clamp(o.wobble ?? 0.5, 0, 1);
-  const base = { len, K: clamp(Math.round(3 + Math.abs(curl) / 45), 2, 12), f: lerp(12, 2.2, wob), fills: [{ poly: blade(w, len, { tip: o.tip === 'point' ? 'point' : 'round' }), col, tip: tipc, mat }], drive: 'hat', rigid: wob < 0.12 };
+  const mat = MAT[o.mat] ? o.mat : 'petal', wob = clamp(o.wobble ?? 0.5, 0, 1), front = onFace || o.behind === false, step = n > 1 ? clamp(+o.spread || 25 * (n - 1), 4, 340) / (n - 1) : 0; // `spread` is the whole fan, first part to last
+  const fills = [{ poly: blade(w, len, { tip: o.tip === 'point' ? 'point' : 'round' }), col, tip: TIPS[o.tip] ? shift(col, 0.03) : tipc, mat }];
+  if (TIPS[o.tip]) { const r = clamp((+o.tipSize || 0.16) * u, 0.02, 0.3); fills.push({ poly: TIPS[o.tip](r).map(([x, y]) => [x, y + len]), col: tipc, tip: tipc, mat: MAT[o.tipMat] ? o.tipMat : 'smooth', ink: true }); }
+  const base = { len, K: clamp(Math.round(3 + Math.abs(curl) / 45), 2, 12), f: lerp(12, 2.2, wob), fills, drive: 'hat', rigid: wob < 0.12 };
   for (let j = 0; j < n; j++) {
-    const a = at + (n > 1 ? (j - (n - 1) / 2) * clamp(+o.spread || 25, 4, 70) : 0);
+    const a = at + (j - (n - 1) / 2) * step;
     for (const m of o.both ? [1, -1] : [1]) {
-      const spec = { ...base, id: `own${i}_${j}_${m}`, on: o.on === 'body' ? 'body' : 'head', ang: a * m, curl: curl * m, z: (o.behind === false ? 1.5 : -1.8) + j * 0.12, depth: o.behind === false ? 0.2 : -0.1 };
-      if (spec.on === 'head') { spec.phi = a * m; spec.sink = 0.08; } else spec.at = ['angle', a * m];
+      const spec = { ...base, id: `own${i}_${j}_${m}`, on: onBody ? 'body' : 'head', ang: (onFace ? 180 - a : a) * m, curl: (onFace ? -curl : curl) * m, z: (front ? 1.5 : -1.8) + j * 0.12, depth: onFace ? 0.9 : front ? 0.2 : -0.1 };
+      if (onFace) { spec.onFace = true; spec.sideways = (o.both ? 0.14 : 0) * m; } else if (onBody) spec.at = ['angle', a * m]; else { spec.phi = a * m; spec.sink = 0.08; }
       k.add(spec);
     }
   }

@@ -107,7 +107,7 @@ float pattern(vec4 P, vec2 p, vec2 box, float isBody){
   if(k==6){ float y=u.y-.34*s-.04*sin(p.x*22.+uSeed)-.03*sin(p.x*41.); return fill(y,px*.5); }
   if(k==7){ float y=.72-.1*s-u.y+.045*sin(p.x*19.+uSeed)+.1*u.x*u.x; return fill(y,px*.5); }
   if(k==8){ return fill(.56-fbm(q*3.4+uSeed),px*1.4); }
-  if(k==9){ float d=length((p-vec2(uYawB*box.x*.35,box.y*.42))/box.x)*4.2/s; return fill(abs(fract(d)-.5)-.2,px*4.)*step(d,3.4); }
+  if(k==9){ float d=length((p-vec2(uYawB*box.x*.35,box.y*.42))/box.x)*4.2/s; return fill(abs(fract(d)-.5)-.16,px*4.)*step(d,2.5)*.75; }
   if(k==10){ vec2 g=q*8., c=floor(g); float v=0.; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 o=c+vec2(i,j); vec2 r=h22(o+uSeed); vec2 e=abs(g-o-.5-(r-.5)*.8); float tw=.6+.4*sin(uTime*(1.+r.x*2.)+r.y*30.); float a=.05+.2*r.x*r.x; v=max(v, step(.35,r.y)*tw*fill(e.x*e.y*60.*(1.-r.x*.6)+max(e.x,e.y)*1.1-a*2.2,.12)); } return v; }
   if(k==11){ vec2 g=q*7.; g.x+=mod(floor(g.y),2.)*.5; vec2 f=fract(g)-vec2(.5,1.); float d=length(f*vec2(1.,.95))-.62; return line(d,.05,px*3.)*.75; }
   if(k==12){ vec2 g=q*5.; vec2 f=floor(g); return mod(f.x+f.y,2.)*.8; }
@@ -155,7 +155,7 @@ void drawEye(inout vec3 c, inout float selfLit, vec2 f, vec2 at, float r, float 
   float hl=max(fill(length((q-hp-vec2(-.3*side,.42))*vec2(1.,.92))-.3*s,p), fill(length(q-hp-vec2(.34*side,-.36))-.15*s,p));
   if(kind!=3) paint(c,selfLit,vec3(1.),in_*hl,.9);
   if(uEyeD.w>.01){ float ty=lo+.05; paint(c,selfLit,vec3(.75,.93,1.),in_*fill(q.y+1.-.5*uEyeD.w+.1*sin(q.x*7.+uTime*3.),p)*.8,.6); }
-  float th=lw*mix(1.,1.25,smoothstep(-.2,.6,q.y));
+  float th=lw*mix(1.,1.25,smoothstep(-.2,.6,q.y))*(kind==1?.75:1.);
   float closedLine=line((q.y-m)/sqrt(1.+pow(1.7*uEyeA.z*x,2.)),lw*1.1,p)*step(abs(q.x),1.02);
   float rim=line(sd,th,p)*step(abs(q.x),1.15);
   if(kind!=3) paint(c,selfLit,uInk,mix(closedLine,rim,openA),0.); else paint(c,selfLit,uInk,closedLine*(1.-openA),0.);
@@ -185,7 +185,7 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
   // nose
   int nk=int(uNose.x+.5); if(nk>0){ vec2 q=(f-vec2(0.,uNose.y))/uNose.z; float d; if(nk==1) d=length(q*vec2(1.,1.25))-.8; else if(nk==2){ vec2 g=vec2(abs(q.x),-q.y); d=max(g.x*.8+g.y*.62-.62, -g.y-.45); d-=.12; } else d=sdHeart(vec2(q.x,q.y)*.62)/.62; paint(c,selfLit,uNoseCol,fill(d,px/uNose.z),0.); paint(c,selfLit,vec3(1.),fill(length(q-vec2(-.25,.3))-.18,px/uNose.z)*.7,0.); }
   // mouth.  uMouthA: open, y, half width, curve   uMouthB: kind, tongue, teeth
-  int mk=int(uMouthB.x+.5); float open=uMouthA.x, w=max(uMouthA.z, min(open,1.)*(mk==2?0.:.135)); vec2 q=vec2(f.x,f.y-uMouthA.y); float lw=uEyeD.x*.82;
+  int mk=int(uMouthB.x+.5); float open=uMouthA.x, w=uMouthA.z; vec2 q=vec2(f.x,f.y-uMouthA.y); float lw=uEyeD.x*.82;
   if(mk==2){ // beak
     q-=vec2(uLook.x*.07,uLook.y*.05); float sc=w*1.15; float hw=sc*(1.-smoothstep(0.,1.,abs(q.y)/(sc*.95))); 
     float gap=open*.16; float top=max(abs(q.x)-sc*sqrt(max(0.,1.-max(q.y,0.)/(sc*.72))), max(-q.y,q.y-sc*.7)), y2=q.y+gap; float bot=max(abs(q.x)-sc*.8*sqrt(max(0.,1.-max(-y2,0.)/(sc*.6))), max(y2,-y2-sc*.55));
@@ -194,7 +194,7 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
   float xn=clamp(q.x/w,-1.,1.), cv=uMouthA.w, yc;
   if(mk==1){ float a=abs(xn)*2.-1.; yc=cv*w*.5*(a*a-.62)*1.; } else if(mk==5) yc=.016*sin(xn*5.2)+cv*w*.3*(xn*xn-.5); else yc=cv*w*.62*(xn*xn-.5);
   float slope=(mk==1?cv*.5*4.*(abs(xn)*2.-1.)*.5:cv*1.24*xn);
-  float H=open*.42; float half_=sqrt(max(0.,1.-xn*xn));
+  float H=open*min(.36,w*1.75); float half_=sqrt(max(0.,1.-xn*xn));
   float yb=yc-H*half_*(mk==4?.9:1.);
   float dl=length(vec2(max(abs(q.x)-w,0.),(q.y-yc)/sqrt(1.+slope*slope)));
   if(open>.03){ float reg=max(max(q.y-yc-H*.12*half_,yb-q.y),abs(q.x)-w); paint(c,selfLit,uMouthCol,fill(reg,px),0.);
@@ -218,8 +218,11 @@ void main(){
   // skins
   float edge=vEdge; vec3 shadeMul=uShade; float jel=0.;
   if(sk==1){ vec2 g=r*vec2(30.,16.); g.x+=vn(r*9.)*3.; float t=vn(g); c*=1.+(smoothstep(.62,.8,t)-smoothstep(.36,.2,t))*.07; }
-  else if(sk==2){ jel=1.; vec2 w=r*3.1+vec2(fbm(r*2.3+uTime*.05),fbm(r*2.3+9.-uTime*.04))*1.5; float n=fbm(w); c=mix(c,c*1.18+.05,smoothstep(.5,.56,n)*.55); c=mix(c,c*vec3(.82,.93,1.02),smoothstep(.44,.38,n)*.6);
-    vec2 g=r*7.; vec2 id=vec2(floor(g.x),0.); float sp=h21(id+3.); g.y-=uTime*(.12+.2*sp); id.y=floor(g.y); vec2 rr=h22(id); float bd=length(fract(g)-.5-(rr-.5)*.45)-(.08+.14*rr.x); float bon=step(.6,rr.y); float bp=fwidth(g.x); c+=bon*(line(bd,.018,bp)*.35+fill(length(fract(g)-.5-(rr-.5)*.45+vec2(.05,-.05))-.03,bp)*.6)*smoothstep(.03,.09,edge); }
+  else if(sk==2){ // jelly: marbled layers with crisp edges, a paler skin all round, bubbles rising
+    jel=1.; vec2 w=r*2.5+vec2(fbm(r*2.1+uTime*.05),fbm(r*2.1+9.-uTime*.04))*1.9; float n=fbm(w), pw=fwidth(n)*1.2+.004;
+c=mix(c,c*1.17+.05,smoothstep(.52-pw,.52+pw,n)*.8); c=mix(c,c*1.14+.045,smoothstep(.60-pw,.60+pw,n)*.8); c=mix(c,c*vec3(.62,.80,.92),smoothstep(.45+pw,.45-pw,n)*.8); c=mix(c,c*vec3(.70,.85,.95),smoothstep(.38+pw,.38-pw,n)*.8);
+    float skin=1.-smoothstep(.026,.034,edge+(vn(r*7.)-.5)*.02); c=mix(c,c*1.18+.09,skin*.75);
+    vec2 g=r*8.5; vec2 id=vec2(floor(g.x),0.); float sp=h21(id+3.); g.y-=uTime*(.12+.2*sp); id.y=floor(g.y); vec2 rr=h22(id); float bd=length(fract(g)-.5-(rr-.5)*.45)-(.08+.14*rr.x); float bon=step(.5,rr.y); float bp=fwidth(g.x); c+=bon*(line(bd,.018,bp)*.35+fill(length(fract(g)-.5-(rr-.5)*.45+vec2(.05,-.05))-.03,bp)*.6)*smoothstep(.03,.09,edge); }
   else if(sk==3){ float n=fbm(r*9.); c*=.93+.16*n; vec2 g=r*22.; float p=h21(floor(g)); c*=1.-.16*step(.9,p)*fill(length(fract(g)-.5)-.3,.2); }
   else if(sk==4){ c=mix(c,vec3(1.),.12*smoothstep(.4,.7,fbm(r*4.+uTime*.02))); shadeMul=mix(uShade,vec3(.74,.78,.94),.6); }
   else if(sk==5){ vec2 g=r*3.6,ci=floor(g); float a=9.; vec2 id=vec2(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 o=ci+vec2(i,j); vec2 q=h22(o+3.7); float d=length(g-o-q); if(d<a){a=d;id=o;} } float f=h21(id+1.3); c*=.86+.32*f; N=normalize(N+vec3(h22(id+8.)-.5,0.)*.9); float tw=pow(max(0.,sin(uTime*.9+f*40.)),18.); glow+=tw*.35*step(.6,f); }
@@ -235,7 +238,7 @@ void main(){
   vec2 box=cls==1||cls==5?uBox.zw:uBox.xy; float isBody=(cls==0||cls==4)?1.:0.; float bit=isBody>.5?1.:cls==1||cls==5?2.:cls==2?4.:0.;
   if(uP1.w>0.&&bit>0.&&mod(floor(uP1.z/bit),2.)>.5){ float a=pattern(uP1,r,box,isBody)*uP1.w; if(int(uP1.x+.5)==10||int(uP1.x+.5)==13){ glow+=a*.8*step(.45,dot(uP1c,vec3(.4))); } c=mix(c,uP1c,a); }
   if(uP2.w>0.&&bit>0.&&mod(floor(uP2.z/bit),2.)>.5){ float a=pattern(uP2,r,box,isBody)*uP2.w; if(int(uP2.x+.5)==10||int(uP2.x+.5)==13){ glow+=a*.8*step(.45,dot(uP2c,vec3(.4))); } c=mix(c,uP2c,a); }
-  float hg=0.; if(uHeart.w>.5&&isBody>.5){ vec2 hp=uHeart.xy+vec2(uYawB*uBox.x*.3,0.); vec2 q=(r-hp)/uHeart.z; float d=emblem(q,uHeart.w), px=fwidth(q.x)*.8; float pulse=uHeartOn; hg=exp(-max(d,0.)*1.7)*pulse; c=mix(c,uHeartCol,hg*.55); glow+=hg*.42*jel+hg*.16; vec3 hc=mix(uHeartCol*1.02,uHeartCol+vec3(.25,.22,.14),fill(length(q-vec2(0.,.05))-.62,.5)); float in_=fill(d,px); c=mix(c,hc,in_); glow=mix(glow,.55*pulse,in_); c=mix(c,vec3(1.,.99,.94),in_*fill(length((q-vec2(.32,.42))*vec2(1.,1.3))-.2,px)*.8); c=mix(c,uHeartCol*vec3(.72,.46,.3),line(d,uEyeD.x*.7/uHeart.z*uLook.z,px)*.8); }
+  float hg=0.; if(uHeart.w>.5&&isBody>.5){ vec2 hp=uHeart.xy+vec2(uYawB*uBox.x*.3,0.); vec2 q=(r-hp)/uHeart.z; float d=emblem(q,uHeart.w), px=fwidth(q.x)*.8; float pulse=uHeartOn; hg=exp(-max(d,0.)*mix(1.7,2.6,jel))*pulse; c=mix(c,uHeartCol,hg*.55); glow+=hg*.42*jel+hg*.16; vec3 hc=mix(uHeartCol*1.02,uHeartCol+vec3(.25,.22,.14),fill(length(q-vec2(0.,.05))-.62,.5)); float in_=fill(d,px); c=mix(c,hc,in_); glow=mix(glow,.55*pulse,in_); c=mix(c,vec3(1.,.99,.94),in_*fill(length((q-vec2(.32,.42))*vec2(1.,1.3))-.2,px)*.8); c=mix(c,uHeartCol*vec3(.72,.46,.3),line(d,uEyeD.x*.7/uHeart.z*uLook.z,px)*.8); }
   float before=selfLit; if(cls>=4){ drawFace(c,selfLit,r); if(selfLit!=before||true){} }
   #endif
   // light: two soft tones, sky and ground bounce, lamps
@@ -246,12 +249,12 @@ void main(){
   vec3 o=c*lit*mix(mix(shadeMul,vec3(1.),.35+.65*max(shade*mix(.55,1.,sh),jel*.6)),vec3(1.),selfLit*.6);
   // rim: the sun catching the edge that faces it; plus a faint light line just inside every outline
   vec2 l2=normalize(uSun.xy+1e-4); float side=max(0.,dot(normalize(N.xy+1e-4),l2)); float band=1.-smoothstep(.006,.030,edge);
-  o+=c*uSunCol*uRim*band*side*side*sh*(1.1+1.3*back); o+=c*(.10+.2*jel)*(1.-smoothstep(.0,.022,edge))*lit;
+  o+=c*uSunCol*uRim*band*side*side*sh*(1.1+1.3*back); o+=c*(.10+.05*jel)*(1.-smoothstep(.0,.022,edge))*lit;
   // painted highlights: a stroke and a dot that follow the edge nearest the light
   if(gloss>.02){ vec2 hd=normalize(l2+vec2(0.,.35)); vec2 nd=normalize(N.xy+1e-4); float da=atan(hd.x*nd.y-hd.y*nd.x,dot(hd,nd)); float big=cls==0||cls==1||cls>=4?1.:.55;
     float al=da*.30*big, e0=.050*big, rr=.0165*big; float d1=length(vec2(max(abs(al)-.058*big,0.),edge-e0))-rr, d2=length(vec2(al-.112*big,edge-e0))-rr*.85; float d=min(d1,d2), w=.0035; float hl=(1.-smoothstep(-w,w,d))*smoothstep(.15,.3,length(N.xy));
     o=mix(o,vec3(1.,1.,.97)*(.4+.7*(uSunCol*sh*.7+uSky)),hl*gloss*.8*(1.-selfLit)); }
-  if(jel>.5){ o+=c*uSunCol*.18*smoothstep(.25,-.5,nl)*sh; } // light coming through
+  if(jel>.5){ o+=c*uSunCol*.10*smoothstep(.25,-.5,nl)*sh; } // light coming through
   o=mix(o,c*1.25,clamp(selfLit*.35,0.,1.)*step(.5,float(sk==10)));
   o+=c*glow*(1.15+uOwnGlow);
   gl_FragColor=vec4(fogged(o,dist),1.);

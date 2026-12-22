@@ -5,9 +5,9 @@
 
 export const JELLY = {
   name: 'Jelly', note: 'A see-through pudding of a creature with a warm little sun inside.',
-  body: { plan: 'blob', shape: [0.95, 1, 0.99, 0.94, 0.87, 0.82], tall: 1.16, size: 1 }, skin: 'jelly',
-  colors: { main: '#86cfca', second: '#5b9fd0', accent: '#ffd36b', fade: '#5d9fcb', paws: '#eeb79c' }, eyes: { kind: 'glossy', size: 0.98, spread: 1.12, height: 0.5, color: '#6d8f9a' },
-  mouth: 'tiny', cheeks: 'dash', arms: 'paw', legs: 'stub', heart: { kind: 'orb', color: '#ffd873', size: 1.35 }, moves: { weight: 0.45, bounce: 1, tempo: 0.45, gait: 'step' }, mind: { bold: 0.4, cheer: 0.8, curious: 0.7 },
+  body: { plan: 'blob', shape: [0.9, 1.02, 1.03, 0.95, 0.84, 0.77], tall: 1.13, size: 1.04 }, skin: 'jelly',
+  colors: { main: '#aacdc1', second: '#5b9fd0', accent: '#ffd36b', fade: '#8dbac0', paws: '#f4c2a6', hands: '#9cc9c6' }, eyes: { kind: 'glossy', size: 0.94, spread: 1.12, height: 1, color: '#6d8f9a' },
+  mouth: 'tiny', cheeks: 'dash', arms: 'paw', armLength: 1.35, legs: 'stub', heart: { kind: 'orb', color: '#ffd873', size: 1.35 }, moves: { weight: 0.45, bounce: 1, tempo: 0.45, gait: 'step' }, mind: { bold: 0.4, cheer: 0.8, curious: 0.7 },
 };
 
 export const HUSH = {
