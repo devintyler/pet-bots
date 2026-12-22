@@ -24,7 +24,7 @@ def main():
         import cutout  # the rig spike's background removal
         alpha, rgb, _ = cutout.cut(np.asarray(Image.open(src).convert("RGB"), dtype=float), cutout.P["bg_tol"])
         img = Image.fromarray(np.dstack([rgb, alpha * 255]).clip(0, 255).astype("uint8"), "RGBA")
-        img = img.crop(img.getbbox())
+        img = img.crop(img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())   # ignore the faint noise around the edge
         img.save(out / f"{who}.png")
         found[who] = {"file": f"{who}.png", "faces": "left"}   # the concept sheets face left, like the parts art
         print(f"{who}: cut {src} -> {out / (who + '.png')} {img.size}")

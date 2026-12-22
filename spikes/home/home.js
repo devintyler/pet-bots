@@ -153,7 +153,8 @@ async function makeLying(id) {
   let tex, w, h;
   if (art) {
     tex = await new Promise((res, rej) => loader.load("textures/lie/" + art.file, res, undefined, rej)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    w = id === "cat" ? 100 : 92; h = w * tex.image.height / tex.image.width;
+    w = id === "cat" ? 72 : 68;                       // world units: about the same bulk as standing
+    h = w * tex.image.height / tex.image.width;
   } else {
     w = 104; h = 58;
     tex = canvasTex(w, h, g => {
@@ -163,9 +164,10 @@ async function makeLying(id) {
       g.fillStyle = "#222228"; g.textAlign = "center"; g.font = "bold 8px sans-serif"; g.fillText("LYING " + id.toUpperCase(), 12, 6); g.font = "6.5px sans-serif"; g.fillText("placeholder art", 12, 15);
     }, 8);
   }
+  if (!art) { w *= 0.7; h *= 0.7; }                                     // the placeholder is painted larger than it shows
   const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2, 0);                  // pivot on the ground
   const m = new THREE.Mesh(geo, mat({ map: tex })); m.visible = false; m.frustumCulled = false; scene.add(m);
-  return { m, h, flip: art ? (art.faces === "right" ? 1 : -1) : 0 };                 // 0: never mirrored (the placeholder has words on it)
+  return { m, w, h, flip: art ? (art.faces === "right" ? 1 : -1) : 0 };                 // 0: never mirrored (the placeholder has words on it)
 }
 
 async function makeActor(RIG, settingsFile, index, seed) {
@@ -246,7 +248,7 @@ function applyActor(a) {
     a.rings.forEach((ring, i) => { const u = (sim.time * 0.55 + i * 0.5) % 1; ring.scale.set(w * (0.95 + u * 0.8), 16 * (0.95 + u * 0.8), 1); ring.material.opacity = 0.7 * (1 - u); ring.renderOrder = order + 201 + i; });
   }
   const jump = sim.seg && sim.seg.type === "hop" && sim.seg.air;
-  const h = clamp(1 - P.h / 80, 0.3, 1), wide = rig.shadowW * (down ? 1.6 : 1);
+  const h = clamp(1 - P.h / 80, 0.3, 1), wide = down ? a.lie.w * 0.95 : rig.shadowW;
   for (const [m, w, d, o] of [[a.shadow, 1.25, 34, 1], [a.core, 0.8, 15, 0.9]]) {
     m.visible = !wet && shown > 0.5 && !hash.has("noshade");
     m.position.set(P.x + 3, sim.y + 0.9, sim.z + 2); m.scale.set(wide * w * h * (0.9 + 0.1 * P.sx), d * h, 1);
@@ -278,30 +280,36 @@ let mode = hash.get("follow") || (hash.has("both") ? "both" : "free");
 const aspect = () => view.w / view.ht;
 const baseH = () => aspect() < 1 ? 660 : 560;
 const maxH = () => Math.max(baseH(), (data.x1 - data.x0 + 120) * frontSize() / aspect());     // the whole width, front lane included
-// Keep the view on the world. The limit comes from the FRONT lane: near things spread farther from the middle of the screen,
-// so limiting by the middle depth would leave the ends of the front lane out of reach.
+// Keep the view on the world. Sideways the limit comes from the FRONT lane: near things spread farther from the middle of
+// the screen, so limiting by the middle depth would leave the ends of the front lane out of reach. Up and down, the world
+// runs a little below and above the normal view (the front edge, the treetops and high ledges).
 function limit(g) {
   g.h = clamp(g.h, MIN_H, maxH());
   const reach = g.h * aspect() / 2 / frontSize(), lo = data.x0 - 60 + reach, hi = data.x1 + 60 - reach;
   g.cx = lo > hi ? (data.x0 + data.x1) / 2 : clamp(g.cx, lo, hi);
-  const B = baseH();
-  if (g.h >= B) g.cy = data.baseY + (g.h - B) * 0.22; else g.cy = clamp(g.cy, data.baseY - (B - g.h) / 2 - 20, data.baseY + (B - g.h) / 2 + 40);
+  // the bounds cover the normal view and everywhere a creature can stand (near things spread downward as you close in)
+  const B = baseH(); let bottom = data.baseY - B / 2 - 40, top = data.baseY + B / 2 + 80;
+  for (const n of Object.values(world.nodes)) { const k = sizeAt(n.z); bottom = Math.min(bottom, CAM_H + (n.y - CAM_H) * k - 25); top = Math.max(top, CAM_H + (n.y + 130 - CAM_H) * k); }
+  g.cy = g.h < top - bottom ? clamp(g.cy, bottom + g.h / 2, top - g.h / 2) : data.baseY + (g.h - B) * 0.22;   // zoomed far out: more sky than ground
   return g;
 }
+// the height at which a creature's middle appears, and how far off centre it may be while still wholly in view
+const seenY = (c) => CAM_H + (c.y + c.h * 0.5 + 50 - CAM_H) * sizeAt(c.z), slack = (c, h) => Math.max(0, h / 2 - 70 * sizeAt(c.z));
 function follow() {                                                                // where the follow / frame-both modes want to look
   const c = world.creatures.find(c => c.id === mode);
   if (c) {
-    const close = clamp((baseH() - goal.h) / (baseH() - 240), 0, 1), lookY = CAM_H + (c.y + 40 - CAM_H) * sizeAt(c.z);
-    goal.cx = c.x + c.vx * 0.8; goal.cy = data.baseY + (lookY - data.baseY) * close;
+    goal.cx = c.x + c.vx * 0.8;
+    goal.cy = clamp(data.baseY, seenY(c) - slack(c, goal.h), seenY(c) + slack(c, goal.h));     // stay at the normal height unless it would leave the view
   } else if (mode === "both") {
     const seen = world.creatures.filter(c => c.vanish < 0.5).concat(world.creatures), a = seen[0], b = seen[1] || a;
-    goal.cx = (a.x + b.x) / 2; goal.cy = data.baseY; goal.h = Math.max(baseH(), (Math.abs(a.x - b.x) * Math.max(sizeAt(a.z), sizeAt(b.z)) + 260) / aspect());
+    goal.cx = (a.x + b.x) / 2; goal.h = Math.max(baseH(), (Math.abs(a.x - b.x) * Math.max(sizeAt(a.z), sizeAt(b.z)) + 260) / aspect(), Math.abs(seenY(a) - seenY(b)) + 260);
+    goal.cy = (seenY(a) + seenY(b)) / 2;
   }
 }
 function camStep(dt) {
   follow(); limit(goal);
-  const kx = 1 - Math.exp(-dt / (mode === "free" ? 0.09 : 0.35)), kz = 1 - Math.exp(-dt / 0.09);
-  view.cx += (goal.cx - view.cx) * kx; view.cy += (goal.cy - view.cy) * kz; view.h += (goal.h - view.h) * kz;
+  const kx = 1 - Math.exp(-dt / (mode === "free" ? 0.09 : 0.35)), kz = 1 - Math.exp(-dt / 0.09);      // following eases, hands are quick
+  view.cx += (goal.cx - view.cx) * kx; view.cy += (goal.cy - view.cy) * (mode === "free" ? kz : kx); view.h += (goal.h - view.h) * kz;
   depthStep(dt);
 }
 function snap() { follow(); limit(goal); Object.assign(view, { cx: goal.cx, cy: goal.cy, h: goal.h }); depthStep(1e3); }
@@ -310,8 +318,10 @@ function snap() { follow(); limit(goal); Object.assign(view, { cx: goal.cx, cy: 
 function depthStep(dt) {
   const u = clamp((baseH() - view.h) / (baseH() - 230), 0, 1); zoomed = u * u * (3 - 2 * u);
   DIST = FAR_DIST + (NEAR_DIST - FAR_DIST) * zoomed; hazeK.value = data.haze.strength * (1 + 0.25 * zoomed);
-  const followed = world.creatures.find(c => c.id === mode) || world.creatures.reduce((a, b) => Math.abs(a.x - view.cx) < Math.abs(b.x - view.cx) ? a : b);
-  focusZ += (followed.z - focusZ) * (1 - Math.exp(-dt / 0.35));
+  // focus on the followed creature, else one that is on screen, else the lane being looked at (so looking around is not all blur)
+  const onScreen = (c) => Math.abs(c.x - view.cx) < view.h * aspect() / 2 && Math.abs(seenY(c) - view.cy) < view.h / 2;
+  const followed = world.creatures.find(c => c.id === mode) || world.creatures.filter(onScreen).sort((a, b) => Math.abs(a.x - view.cx) - Math.abs(b.x - view.cx))[0];
+  focusZ += ((followed ? followed.z : data.lanes[view.cy < data.baseY - 60 ? 0 : 1].z) - focusZ) * (1 - Math.exp(-dt / 0.35));
 }
 function applyCamera() {
   focusProps(zoomed, focusZ);
@@ -331,7 +341,7 @@ function zoomAt(px, py, factor) {                                               
   if (mode === "free") { goal.cx = ax - u * goal.h * aspect() / 2; goal.cy = ay - v * goal.h / 2; }
   limit(goal); marks();
 }
-function panBy(dxPx) { if (mode !== "free") { mode = "free"; marks(); } goal.cx += dxPx * goal.h / view.ht; limit(goal); }
+function panBy(dxPx, dyPx = 0) { if (mode !== "free") { mode = "free"; marks(); } goal.cx += dxPx * goal.h / view.ht; goal.cy -= dyPx * goal.h / view.ht; limit(goal); }   // screen y runs down
 
 // ---------------------------------------------------------------- debug overlays: walk map and zone labels
 const mapLines = new THREE.Group(); scene.add(mapLines); mapLines.visible = hash.has("map");
@@ -395,10 +405,16 @@ let gesture = 1;                                                                
 addEventListener("gesturestart", e => { e.preventDefault(); gesture = 1; }, { passive: false });
 addEventListener("gesturechange", e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, gesture / e.scale); gesture = e.scale; }, { passive: false });
 
+addEventListener("keydown", e => {                                                 // arrow keys pan (not while a slider or menu has them)
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!d || /^(INPUT|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault(); panBy(d[0] * 70, d[1] * 70);
+});
+
 const pointers = new Map(); let drag = null;
 canvas.addEventListener("pointerdown", e => {
   pointers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch {}
-  drag = pointers.size === 1 ? { x: e.clientX, x0: e.clientX, y0: e.clientY, moved: false } : { pinch: true };
+  drag = pointers.size === 1 ? { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false } : { pinch: true };
 });
 canvas.addEventListener("pointermove", e => {
   if (!pointers.has(e.pointerId)) return;
@@ -409,7 +425,7 @@ canvas.addEventListener("pointermove", e => {
   }
   if (!drag || drag.pinch) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return;
-  drag.moved = true; panBy(drag.x - e.clientX); drag.x = e.clientX;
+  drag.moved = true; panBy(drag.x - e.clientX, drag.y - e.clientY); drag.x = e.clientX; drag.y = e.clientY;
 });
 canvas.addEventListener("pointerup", e => {
   pointers.delete(e.pointerId);
@@ -426,7 +442,7 @@ addEventListener("resize", () => { resize(); renderFrame(); });
 setTime(+(hash.get("tod") || 0)); $("tod").value = hash.get("tod") || 0;
 if (hash.has("clean")) $("bar").style.display = "none";
 resize(); marks();
-goal.h = hash.has("overview") ? maxH() : baseH() / parseFloat(hash.get("zoom") || "1"); goal.cy = data.baseY; snap();
+goal.h = hash.has("overview") ? maxH() : baseH() / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY); snap();
 function runTo(T) { while (world.creatures[0].time < T - 1e-9) advance(STEP); }
 const hud = $("hud");
 const status = () => world.creatures.map(c => `${c.id.padEnd(5)} ${c.doing}`).join("\n");

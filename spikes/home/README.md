@@ -14,9 +14,10 @@ wandering a layout is fun to watch before any background art exists. Open `index
 - Draw order: no depth buffer; every prop has a `sort` (default its z), a creature sorts by its z.
 - Depth: perspective camera over tilted tiers, haze by distance, depth of field that grows with zoom (each prop has a
   sharp and a blurred copy that crossfade), blurred foreground pieces, contact shadows.
-- Controls: wheel zooms around the pointer; wheel tilt, Shift + wheel, swipe or drag pan; Ctrl/Cmd + wheel and pinch
+- Controls: wheel zooms around the pointer; wheel tilt, Shift + wheel or swipe pan sideways; drag and arrow keys pan any
+  way (kept on the world); Ctrl/Cmd + wheel and pinch
   zoom. Click a creature to follow it or wake it. Settings: one or two creatures, pace, togetherness, how long it is
   ignored before it goes to bed, day/night, walk speed, time speed.
 - Stills and checks (hash): `#scene=cave`, `who=jelly|cat|both`, `t=SEC`, `seed=N`, `at=jelly:<zone>`,
-  `go=cat:<zone>`, `still`, `follow=cat`, `both`, `cx=X`, `zoom=Z`, `overview`, `ignore=SEC`, `labels`, `map`,
+  `go=cat:<zone>`, `still`, `follow=cat`, `both`, `cx=X`, `cy=Y`, `zoom=Z`, `overview`, `ignore=SEC`, `labels`, `map`,
   `tod=0..1`, `meet=1`, `nohaze`, `nodof`, `noshade`, `film=T0,SPAN,N&track=jelly&cols=4`, `bench`, `live`, `aa=0|1`.
