@@ -12,7 +12,7 @@ const lin = (hex) => new THREE.Color(hex);
 const SHADOW_UV = 3;                                        // uv.x from here on means "draw a soft shadow", not the atlas
 
 export async function buildPaint(env) {
-  const { data, scene, hash, orderOf, farness, hazeK, air, swayTime, ZREF, FAR_DIST, camH0, groundBack, tiltList, renderer } = env;
+  const { data, scene, hash, orderOf, farness, hazeK, air, swayTime, ZREF, FAR_DIST, camH0, groundBack, tiltList, renderer, CAM_H } = env;
   const P = data.paint, nohaze = hash.has("nohaze"), far = (z) => nohaze ? 0 : farness(z);
   const info = await (await env.get(P.dir + "atlas.json")).json();
   const texture = async (name, wrap) => {
@@ -39,7 +39,8 @@ export async function buildPaint(env) {
     const pos = [], col = [], idx = [];
     P.sky.forEach(([y, c], i) => { const k = lin(c); pos.push(-24000, y, -2600, 24000, y, -2600); col.push(k.r, k.g, k.b, k.r, k.g, k.b);
       if (i) { const a = i * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-    place(new THREE.Mesh(geometry({ position: [pos, 3], color: [col, 3] }, idx), new THREE.MeshBasicMaterial({ ...common, vertexColors: true })), -2600);
+    const m = place(new THREE.Mesh(geometry({ position: [pos, 3], color: [col, 3] }, idx), new THREE.MeshBasicMaterial({ ...common, vertexColors: true })), -2600);
+    tiltList.push({ m, kind: "sky", z: -2600, mz: 0, y: 0 });
   }
   for (const [name, map] of [["hills", hills], ["forest", forest]]) {
     const f = P[name], w = f.h * map.image.width / map.image.height, n = Math.ceil(20000 / w);
@@ -51,7 +52,7 @@ export async function buildPaint(env) {
     // below the strip: its bottom colour carries on, so there is never a gap above the ground
     const base = new THREE.Mesh(new THREE.PlaneGeometry(w * n, 900), new THREE.MeshBasicMaterial({ ...common, color: f.base }));
     base.position.set(0, f.y - 448, f.z - 1); place(base, f.z - 1);
-    for (const mesh of [m, base]) tiltList.push({ m: mesh, kind: "far", z: f.z, y: mesh.position.y, foot: 0 });
+    for (const mesh of [m, base]) tiltList.push({ m: mesh, kind: "backdrop", z: f.z, mz: mesh.position.z, y: mesh.position.y });
   }
 
   // ---------------------------------------------------------------- ground: grass, with dirt wherever the path mask says
@@ -97,7 +98,8 @@ export async function buildPaint(env) {
         gl_FragColor = vec4(mix(c, air, clamp(vF * hazeK, 0.0, 0.92)), 1.0);
         #include <colorspace_fragment>
       }` });
-  {
+  // (built for a near edge at `lip`: a longer lens moves it toward the camera)
+  function groundAttrs(lip) {
     const pos = [], col = [], fars = [], ground = [], idx = [];
     const X = 5200;
     // a strip across the whole width from (z0, y0) to (z1, y1); v is the distance along the ground at each end
@@ -115,12 +117,14 @@ export async function buildPaint(env) {
     strip(back.front, back.y, flat0 + rise, white, back.back, back.y, flat0 + rise + (back.front - back.back), white);
     strip(front.back, front.y, flat0, white, (front.back + back.front) / 2, (front.y + back.y) / 2, flat0 + rise / 2, shade);
     strip((front.back + back.front) / 2, (front.y + back.y) / 2, flat0 + rise / 2, shade, back.front, back.y, flat0 + rise, white);
-    strip(edge, front.y, v, white, front.back, front.y, flat0, white);
+    strip(lip, front.y, v - (lip - edge), white, front.back, front.y, flat0, white);
     // the soil cut below the near edge of the world
-    strip(edge + 0.5, front.y - 1400, -1400, [0.3, 0.24, 0.2], edge + 0.5, front.y, 0, [0.62, 0.52, 0.42], 1);
-    strip(edge + 1, front.y - 14, -14, [0.55, 0.68, 0.45], edge + 1, front.y + 1, 0, [0.95, 1, 0.8]);
-    place(new THREE.Mesh(geometry({ position: [pos, 3], tint: [col, 4], far: [fars, 1], ground: [ground, 3] }, idx), groundMat), -790);
+    strip(lip + 0.5, front.y - 1400, -1400, [0.3, 0.24, 0.2], lip + 0.5, front.y, 0, [0.62, 0.52, 0.42], 1);
+    strip(lip + 1, front.y - 14, -14, [0.55, 0.68, 0.45], lip + 1, front.y + 1, 0, [0.95, 1, 0.8]);
+    return { attrs: { position: [pos, 3], tint: [col, 4], far: [fars, 1], ground: [ground, 3] }, idx };
   }
+  const LIP0 = data.lanes[0].front + 100;
+  const groundMesh = (() => { const g = groundAttrs(LIP0); return place(new THREE.Mesh(geometry(g.attrs, g.idx), groundMat), -790); })();
 
   // ---------------------------------------------------------------- the pond: rippling water with a pale lip
   const waterTime = { value: 0 };
@@ -154,9 +158,15 @@ export async function buildPaint(env) {
   }
 
   // ---------------------------------------------------------------- the loose pieces, one batch
-  const H0 = camH0;                                            // camera height in the usual view, for laying things down
   const quads = [], lamps = [], swirls = [];
   const uvOf = (name, px, py) => { const p = info.pieces[name]; return [(p.x + px - p.sx) / info.w, 1 - (p.y + py - p.sy) / info.h]; };
+  // [x, z] of the middle of an item's base, or null for what must not turn (flat quads, and pieces marked `fixed`)
+  const pivotOf = (it) => {
+    if (it.fixed || it.quad || it.shadow) return null;
+    const p = info.pieces[it.s], [cx0, cy0, cx1, cy1] = it.crop || [p.sx, p.sy, p.sx + p.w, p.sy + p.h], [ax] = it.at || [(cx0 + cx1) / 2];
+    const k = it.h ? it.h / (cy1 - cy0) : it.w / (cx1 - cx0);
+    return [it.x + ((cx0 + cx1) / 2 - ax) * k * (it.flip ? -1 : 1), it.z];
+  };
   for (const it of P.items) {
     if (it.shadow) {                                                             // a soft contact shadow lying on the ground
       const { x, y, z, w, d } = it.shadow;
@@ -165,7 +175,7 @@ export async function buildPaint(env) {
       continue;
     }
     const p = info.pieces[it.s];
-    const q = { sort: it.sort ?? it.z, z: it.z, foot: it.y, blur: it.blur || 0, nodof: !!it.nodof, verts: [], cols: 1 };
+    const q = { sort: it.sort ?? it.z, z: it.z, z0: it.z, foot: it.y, blur: it.blur || 0, nodof: !!it.nodof, verts: [], cols: 1, fg: !!it.fg, lip: !!it.lip, apron: !!it.apron, pivot: null };
     const t = lin(it.tint || "#ffffff"); q.tint = [t.r, t.g, t.b, it.alpha ?? 1];
     if (it.quad) {                                                               // any four corners, in world and on the sheet
       const n = 6, mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
@@ -179,31 +189,26 @@ export async function buildPaint(env) {
       const [ax, ay] = it.at || [(cx0 + cx1) / 2, cy1];                          // this sheet pixel stands at x, y, z
       const k = it.h ? it.h / (cy1 - cy0) : it.w / (cx1 - cx0), flip = it.flip ? -1 : 1;
       const world = (px, py) => [it.x + (px - ax) * k * flip, it.y + (ay - py) * k, it.z];
-      // Rows below the ground row lie on the ground. Each point stays on its line of sight from the usual view, so from
-      // there the painting is unstretched, and as the camera moves it stays put against the ground.
-      const dCard = FAR_DIST + ZREF - it.z;
-      const lay = ([X, Y, z]) => {
-        if (Y >= it.y - 0.01) return [X, Y, z];
-        const d = Math.max(dCard * 0.4, dCard * (H0 - it.y) / (H0 - Y)), u = d / dCard;
-        return [it.x + (X - it.x) * u, H0 + (Y - H0) * u, FAR_DIST + ZREF - d];
-      };
+      q.lay = it;                                            // its rows below the ground row are laid down, see layout()
+      // what it turns about: the middle of its own base, or of the piece it belongs to (tufts and flowers at a base)
+      q.pivot = pivotOf(it.of || it);
       const rows = it.ground ? [cy0, it.ground, ...Array.from({ length: 6 }, (_, i) => it.ground + (cy1 - it.ground) * (i + 1) / 6)] : [cy0, cy1];
       const cols = it.ground ? 4 : 1; q.cols = cols;
       for (const py of rows) for (let i = 0; i <= cols; i++) {
         const px = cx0 + (cx1 - cx0) * i / cols, above = clamp((ay - py) / (ay - cy0 || 1), 0, 1);
-        q.verts.push({ p: lay(world(px, py)), uv: uvOf(it.s, px, py), sway: (it.sway || 0) * above });
+        q.verts.push({ p: world(px, py), uv: uvOf(it.s, px, py), sway: (it.sway || 0) * above });
       }
-      for (const [lx, ly, r, color] of it.lamps || []) lamps.push({ p: world(lx, ly), r, color: color || "#ffc960", ph: lx * 0.37 + it.x });
+      for (const [lx, ly, r, color] of it.lamps || []) lamps.push({ p: world(lx, ly), r, color: color || "#ffc960", ph: lx * 0.37 + it.x, pivot: q.pivot });
       if (it.swirl) swirls.push({ c: world(it.swirl.c[0], it.swirl.c[1]), r: it.swirl.r * k, it, q, k });
       // big pieces near the camera thin out when they would cover the followed creature
-      if (it.z > 100) { const xs = [world(cx0, cy0)[0], world(cx1, cy0)[0]]; q.front = { x0: Math.min(...xs), x1: Math.max(...xs), y0: it.y, y1: world(cx0, cy0)[1] }; q.clear = 1; }
+      if (it.z > 100 && !it.apron) { const xs = [world(cx0, cy0)[0], world(cx1, cy0)[0]]; q.front = { x0: Math.min(...xs), x1: Math.max(...xs), y0: it.y, y1: world(cx0, cy0)[1] }; q.clear = 1; }
     }
     quads.push(q);
   }
   quads.sort((a, b) => a.sort - b.sort);                       // stable: pieces at one depth keep the scene's order
 
   const nv = quads.reduce((n, q) => n + q.verts.length, 0);
-  const pos = new Float32Array(nv * 3), uvs = new Float32Array(nv * 2), tint = new Float32Array(nv * 4), about = new Float32Array(nv * 4), sway = new Float32Array(nv);
+  const pos = new Float32Array(nv * 3), uvs = new Float32Array(nv * 2), tint = new Float32Array(nv * 4), about = new Float32Array(nv * 4), sway = new Float32Array(nv), turns = new Float32Array(nv * 4);
   const index = [], starts = [], orders = [];
   let v = 0;
   for (const q of quads) {
@@ -218,19 +223,55 @@ export async function buildPaint(env) {
   }
   starts.push(index.length);
   const attrs = { position: new THREE.BufferAttribute(pos, 3), uv: new THREE.BufferAttribute(uvs, 2), tint: new THREE.BufferAttribute(tint, 4),
-    about: new THREE.BufferAttribute(about, 4), sway: new THREE.BufferAttribute(sway, 1) };
+    about: new THREE.BufferAttribute(about, 4), sway: new THREE.BufferAttribute(sway, 1), turn: new THREE.BufferAttribute(turns, 4) };
   const indexAttr = new THREE.BufferAttribute(new Uint32Array(index), 1);
-  const cam = { uDist: { value: FAR_DIST }, uZoom: { value: 0 }, uFocus: { value: -220 }, uRise: { value: 0 }, uTilt: { value: 0 } };
+  const cam = { uDist: { value: FAR_DIST }, uDist1: { value: FAR_DIST }, uZoom: { value: 0 }, uFocus: { value: -220 }, uCamH: { value: CAM_H }, uCamH1: { value: CAM_H }, uTilt: { value: 0 },
+    uTurn: { value: 0 }, uCx: { value: 0 }, uHalfW: { value: 500 } };
+
+  // ---- what depends on the lens (and, for the near edge, the tilt): where laid-down rows and the near things stand
+  const seen = (q) => q.apron && q.z > q.lipZ - 12 ? 0 : 1;
+  function layout(lens, lipZ) {
+    const H0 = camH0(), D = lens * FAR_DIST;
+    const g = groundAttrs(lipZ);
+    for (const [name, [array]] of Object.entries(g.attrs)) { const a = groundMesh.geometry.attributes[name]; a.array.set(array); a.needsUpdate = true; }
+    for (const q of quads) {
+      // near-lip tufts go with the near edge; the big blurred foreground keeps its size on screen by coming forward
+      const dz = q.lip ? lipZ - LIP0 : q.fg ? (lens - 1) * (q.z0 - ZREF) : 0;
+      q.z = q.z0 + dz; q.lipZ = lipZ;
+      q.verts.forEach((vert, i) => {
+        let [X, Y, z] = vert.p; z += dz;
+        const it = q.lay;
+        // Rows below the ground row lie on the ground. Each point stays on its line of sight from the usual view, so from
+        // there the painting is unstretched, and as the camera moves it stays put against the ground.
+        if (it && Y < it.y - 0.01) { const dCard = D + ZREF - q.z, d = Math.max(dCard * 0.4, dCard * (H0 - it.y) / (H0 - Y)), u = d / dCard;
+          X = it.x + (X - it.x) * u; Y = H0 + (Y - H0) * u; z = D + ZREF - d; }
+        const n = q.first + i;
+        pos.set([X, Y, z], n * 3); about[n * 4] = q.z;
+        turns.set([q.pivot ? q.pivot[0] : 0, q.pivot ? q.pivot[1] + dz : 0, q.pivot ? 1 : 0, q.fg ? 1 : 0], n * 4);
+        tint[n * 4 + 3] = q.tint[3] * (q.clear ?? 1) * seen(q);
+      });
+    }
+    for (const n of ["position", "about", "turn", "tint"]) attrs[n].needsUpdate = true;
+  }
+  let laidFor = "";
   const batchMat = new THREE.ShaderMaterial({ ...common,
-    uniforms: { map: { value: atlas }, softMap: { value: soft }, air: { value: air }, hazeK, swayTime, ...cam, backZ: { value: groundBack.back } },
-    vertexShader: `attribute vec4 tint, about; attribute float sway; uniform float swayTime, uDist, uZoom, uFocus, uRise, uTilt, hazeK, backZ;
+    uniforms: { map: { value: atlas }, softMap: { value: soft }, air: { value: air }, hazeK, swayTime, ...cam, backZ: { value: groundBack.back }, backY: { value: groundBack.y } },
+    vertexShader: `attribute vec4 tint, about, turn; attribute float sway; uniform float swayTime, uDist, uDist1, uZoom, uFocus, uCamH, uCamH1, uTilt, uTurn, uCx, uHalfW, hazeK, backZ, backY;
       varying vec4 vC; varying float vF, vW; varying vec2 vUv;
       float sizeAt(float z){ return uDist / (uDist - (z - ${ZREF}.0)); }
+      float size1(float z){ return uDist1 / (uDist1 - (z - ${ZREF}.0)); }
       void main(){
         float z = about.x; vec3 p = position;
         p.x += sway * (3.2 * sin(swayTime * 1.4 + position.x * 0.021 + position.z * 0.05) + 1.1 * sin(swayTime * 2.7 + position.x * 0.13));
-        if (z < backZ) p.y -= uRise * (sizeAt(backZ) / sizeAt(z) - 1.0);      // the backdrop stays seated on the ground's far edge
+        if (turn.z > 0.5 && uTurn > 0.0) {                                    // turn about the base toward the camera (same as yawOf)
+          float u = clamp((turn.x - uCx) * sizeAt(turn.y) / uHalfW, -1.0, 1.0), a = -uTurn * u * (1.5 - 0.5 * u * u);
+          vec2 d = p.xz - turn.xy;
+          p.xz = turn.xy + vec2(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a));
+        }
+        if (z < backZ)                                                        // the backdrop stays seated on the ground's far edge
+          p.y += (uCamH - ${CAM_H}.0) + (${CAM_H}.0 - backY) * size1(backZ) / size1(z) - (uCamH - backY) * sizeAt(backZ) / sizeAt(z);
         else if (z > 150.0) p.y -= about.z * uTilt / 12.0;                    // near pieces settle onto the ground
+        if (turn.w > 0.5) p.y += (uCamH - uCamH1) * (1.0 - 1.0 / sizeAt(z));  // the blurred foreground stays where it is on screen
         float off = z > 150.0 ? 1.0 : clamp((abs(z - uFocus) - 110.0) / 420.0, 0.0, 1.0);
         vW = max(about.y, uZoom * off * about.w);
         vC = tint; vUv = uv; vF = ${nohaze ? "0.0" : "pow(clamp((60.0 - z) / 1900.0, 0.0, 1.0), 0.8)"};
@@ -265,7 +306,7 @@ export async function buildPaint(env) {
     for (let i = 0; i < uv.count; i++) { const [u, w] = uvOf(it.s, it.swirl.c[0] + (uv.getX(i) - 0.5) * 2 * it.swirl.r, it.swirl.c[1] - (uv.getY(i) - 0.5) * 2 * it.swirl.r); uv.setXY(i, u, w); }
     const disc = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ ...common, map: atlas }));
     disc.position.set(c[0], c[1], c[2]); place(disc, q.sort + 0.05);
-    return { disc, halo: glow(c[0], c[1], c[2] + 1, r * 2.1, "#8fe3e8"), sparks: Array.from({ length: 9 }, (_, i) => ({ m: glow(c[0], c[1], c[2] + 2, 5, "#dffcff"), i })), c, r };
+    return { pivot: q.pivot, disc, halo: glow(c[0], c[1], c[2] + 1, r * 2.1, "#8fe3e8"), sparks: Array.from({ length: 9 }, (_, i) => ({ m: glow(c[0], c[1], c[2] + 2, 5, "#dffcff"), i })), c, r };
   });
   // petals drifting down, on the wind
   const r = rng(41);
@@ -286,11 +327,23 @@ export async function buildPaint(env) {
   });
   const meshOrder = (m, order) => m.traverse(o => { if (o.isMesh) o.renderOrder = order; });
 
+  // how far a card about [x, z] turns (radians), and where a point of it at [x, y, z] then is
+  const yawOf = (pivot) => {
+    if (!pivot || !cam.uTurn.value) return 0;
+    const D = cam.uDist.value, u = clamp((pivot[0] - cam.uCx.value) * D / (D - (pivot[1] - ZREF)) / cam.uHalfW.value, -1, 1);
+    return -cam.uTurn.value * u * (1.5 - 0.5 * u * u);
+  };
+  const turned = (p, pivot) => { const a = yawOf(pivot); if (!a) return p;
+    const dx = p[0] - pivot[0], dz = p[2] - pivot[1]; return [pivot[0] + dx * Math.cos(a) + dz * Math.sin(a), p[1], pivot[1] + dz * Math.cos(a) - dx * Math.sin(a)]; };
+
   let lastT = null;
   return {
     // cuts: draw orders that others occupy (creatures, the tree); covers: would this near piece hide the followed creature
-    update({ t, dist, zoomed, focusZ, rise, tilt, night, cuts, followed, covers, px }) {
-      cam.uDist.value = dist; cam.uZoom.value = hash.has("nodof") ? 0 : zoomed; cam.uFocus.value = focusZ; cam.uRise.value = rise; cam.uTilt.value = tilt;
+    update({ t, dist, zoomed, focusZ, camH, camH1, tilt, lipZ, turn, cx, halfW, night, cuts, followed, covers }) {
+      const lens = env.lens(), key = lens + " " + lipZ.toFixed(1);
+      if (key !== laidFor) { layout(lens, lipZ); laidFor = key; }
+      cam.uDist.value = dist; cam.uZoom.value = hash.has("nodof") ? 0 : zoomed; cam.uFocus.value = focusZ; cam.uTilt.value = tilt;
+      cam.uDist1.value = dist / lens; cam.uCamH.value = camH; cam.uCamH1.value = camH1; cam.uTurn.value = turn; cam.uCx.value = cx; cam.uHalfW.value = halfW;
       waterTime.value = t;
       // foreground pieces make way
       let changed = false;
@@ -299,7 +352,7 @@ export async function buildPaint(env) {
         const want = followed && q.z > followed.z && covers(q, followed) ? 0.15 : 1, next = lastT === t ? q.clear : q.clear + (want - q.clear) * (lastT === null ? 1 : 0.12);
         if (Math.abs(next - q.clear) < 0.002) continue;
         q.clear = next; changed = true;
-        for (let i = 0; i < q.verts.length; i++) tint[(q.first + i) * 4 + 3] = q.tint[3] * next;
+        for (let i = 0; i < q.verts.length; i++) tint[(q.first + i) * 4 + 3] = q.tint[3] * next * seen(q);
       }
       if (changed) attrs.tint.needsUpdate = true;
       lastT = t;
@@ -318,12 +371,13 @@ export async function buildPaint(env) {
       }
       for (let i = used; i < pool.length; i++) pool[i].visible = false;
       // life
-      for (const l of lampMeshes) { const f = 0.86 + 0.09 * Math.sin(t * 7.3 + l.ph) + 0.05 * Math.sin(t * 17.9 + l.ph * 3); l.m.material.opacity = (0.22 + 0.55 * night) * f; l.m.scale.setScalar(0.93 + 0.08 * f); }
+      for (const l of lampMeshes) { l.m.position.set(...turned(l.p, l.pivot)); const f = 0.86 + 0.09 * Math.sin(t * 7.3 + l.ph) + 0.05 * Math.sin(t * 17.9 + l.ph * 3); l.m.material.opacity = (0.22 + 0.55 * night) * f; l.m.scale.setScalar(0.93 + 0.08 * f); }
       for (const o of portals) {
-        o.disc.rotation.z = -t * 0.55;
+        o.disc.rotation.z = -t * 0.55; o.disc.rotation.y = yawOf(o.pivot);
+        const c = turned(o.c, o.pivot); o.disc.position.set(...c); o.halo.position.set(c[0], c[1], c[2] + 1);
         o.halo.material.opacity = 0.16 + 0.1 * Math.sin(t * 1.7) + 0.3 * night; o.halo.scale.setScalar(1 + 0.04 * Math.sin(t * 2.3));
         for (const s of o.sparks) { const u = (t * 0.22 + s.i / o.sparks.length) % 1, a = s.i * 2.4 + t * 1.2 + u * 5, rad = o.r * 1.05 * (1 - u);
-          s.m.position.set(o.c[0] + Math.cos(a) * rad, o.c[1] + Math.sin(a) * rad, o.c[2] + 2); s.m.material.opacity = Math.sin(u * Math.PI) * 0.9; }
+          s.m.position.set(c[0] + Math.cos(a) * rad, c[1] + Math.sin(a) * rad, c[2] + 2); s.m.material.opacity = Math.sin(u * Math.PI) * 0.9; }
       }
       petals.forEach((p, i) => {
         const fall = ((p.y - t * p.speed) % 270 + 270) % 270, x = p.x + Math.sin(t * 0.5 + p.ph) * 40 + ((t * 7 + p.ph * 50) % 260);
