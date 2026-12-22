@@ -1,7 +1,9 @@
 """THROWAWAY SPIKE: parts sheet -> transparent per-part PNGs, plus face overlays from an expressions sheet.
 
-Usage:  python cutout.py PARTS_SHEET.png EXPRESSIONS_SHEET.png OUT_DIR
-Needs numpy, scipy, Pillow.  Everything tunable is in PARAMS below.
+Usage:  python cutout.py creatures/jelly.json [OUT_DIR]     (OUT_DIR defaults to the config's "out")
+Needs numpy, scipy, Pillow.  Shared knobs are in PARAMS below; everything per creature is in creatures/*.json.
+Two recipes: "skin" (the jelly: a one-piece body with the face on it) and "assembly" (the cat: separate head, mane, tail...,
+see main_assembly; its parts are placed onto the concept image, which is the coordinate system the page uses).
 
 What it does
  1. Background: median of the four corners. Flood from the border through pixels that are "background-like"
@@ -25,36 +27,37 @@ PARAMS = {
     "orb_tol": 75,           # the glowing orb has a halo: cut it tighter (the glow is drawn in the browser instead)
     "corner": 10,            # px square at each corner used for the background colour
     "min_area": 1500,        # blobs smaller than this are specks
+    "min_hole": 3000,        # keep_holes: enclosed background bigger than this stays a hole
     "band": 3,               # px band re-matted at every edge
     # shadow-like pixels: r ~ g, b a bit above r, not bright (the flat lilac ellipse under each figure)
     "shadow": {"rg_max": 16, "br_min": 10, "br_max": 80, "lum_max": 228},
-    # where each part sits in the parts sheet (fractions of the sheet; first match wins; the biggest blob is the body)
-    "layout": [("arm_L", (0, .5), (0, .5)), ("arm_R", (.5, 1), (0, .5)), ("orb", (.6, 1), (.4, .75)),
-               ("foot_L", (0, .5), (.6, 1)), ("foot_R", (.5, 1), (.6, 1))],
     "face_zone": 0.42,       # the face lives in the top this fraction of the body height (keeps the belly/orb out)
     "face_margin": 16,       # px added around the dark/warm face seeds to make the face window
     "ink_lo": 14, "ink_hi": 38, "window_grow": 28,   # window = the features grown by this many px (not a rectangle: no box edges)
     "hyst": 0.5, "region_pad": 1.18,   # colour distance from the skin: alpha ramps from 0 at lo to 1 at hi
     "skin_sigma": 9,         # smoothing of the skin estimate
-    "expr_names": ["happy", "surprised", "sleepy", "asleep", "sad", "laughing"],   # 3x2 grid, row by row
     "face_feather": 0.7,
     "white_min": 232,        # pixels this bright in every channel inside the face window are highlights, not skin     # px blur of overlay alpha (soft edges)
 }
 P = PARAMS
+HERE = Path(__file__).resolve().parent      # spikes/rig
+ROOT = HERE.parent.parent                    # the repo (sheet paths in the configs are relative to it)
 
 
 def lum(a): return a[..., 0] * .3 + a[..., 1] * .59 + a[..., 2] * .11
 
 
-def cut(rgb, tol):
-    """rgb float (h,w,3) -> (alpha (h,w), clean rgb (h,w,3), fg bool mask)"""
+def cut(rgb, tol, shadow_on=True, keep_holes=False):
+    """rgb float (h,w,3) -> (alpha (h,w), clean rgb (h,w,3), fg bool mask).
+    shadow_on: also remove flat lilac drop shadows (turn OFF for sheets without shadows: a navy outline looks "shadow-like" to it).
+    keep_holes: background-coloured areas fully enclosed by a part stay transparent if they are big (the centre of a mane ring)."""
     h, w, _ = rgb.shape; c = P["corner"]
     corners = np.concatenate([rgb[:c, :c].reshape(-1, 3), rgb[:c, -c:].reshape(-1, 3), rgb[-c:, :c].reshape(-1, 3), rgb[-c:, -c:].reshape(-1, 3)])
     bg = np.median(corners, axis=0)
     dist = np.linalg.norm(rgb - bg, axis=2)
     s = P["shadow"]; r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     shadow = (np.abs(r - g) < s["rg_max"]) & (b - r > s["br_min"]) & (b - r < s["br_max"]) & (lum(rgb) < s["lum_max"])
-    cand = (dist < tol) | shadow
+    cand = (dist < tol) | (shadow & shadow_on)
     lab, n = ndi.label(cand)
     border = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])); border = border[border > 0]
     outside = np.isin(lab, border)
@@ -63,6 +66,9 @@ def cut(rgb, tol):
     lab, n = ndi.label(fg); area = ndi.sum(fg, lab, range(1, n + 1))
     fg = np.isin(lab, [i + 1 for i, a in enumerate(area) if a >= P["min_area"]])
     fg = ndi.binary_fill_holes(fg)
+    if keep_holes:
+        lab, n = ndi.label(fg & (dist < tol)); area = ndi.sum(np.ones_like(dist), lab, range(1, n + 1))
+        fg &= ~np.isin(lab, [i + 1 for i, a in enumerate(area) if a >= P["min_hole"]])
     outside = ~fg
     # re-matte the edge band
     k = P["band"]
@@ -170,9 +176,11 @@ def find_face(rgb, body_mask, regions):
     return dict(alpha=a, col=col, skin=skin, win=win, cx=cx, cy=cy, top=top, hw=run[1] - run[0] + 1, hx=(run[0] + run[1]) / 2, row=fr)
 
 
-def main(parts_path, expr_path, out_dir, faces_path=None):
+def main_skin(cfg, parts_path, expr_path, out_dir):
+    """the jelly recipe: face painted on the body; overlays = what differs from a smooth skin estimate"""
     global FACES
-    FACES = json.load(open(faces_path or Path(__file__).with_name('faces.json')))
+    FACES = json.load(open(HERE / cfg["faces"]))
+    P["layout"] = cfg["layout"]; P["expr_names"] = cfg["expr_names"]
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     sheet = np.asarray(Image.open(parts_path).convert("RGB")).astype(float)
     H, W, _ = sheet.shape
@@ -255,5 +263,149 @@ def checker(path, out_path, size=48, scale=1.0):
     bg.alpha_composite(im); bg.convert("RGB").save(out_path)
 
 
+# ---------------------------------------------------------------- recipe "assembly": a separate head, mane, tail... each part is
+# placed onto the concept image (the "design space"), and the face overlays live in the head part's pixels.
+def resize_rgba(rgb, a, w, h):
+    """resize colour premultiplied, so soft edges do not pick up a fringe"""
+    f = lambda c: np.asarray(Image.fromarray(c.astype(np.float32), "F").resize((w, h), Image.LANCZOS))
+    a2 = f(a).clip(0, 1); rgb2 = np.stack([f(rgb[..., i] * a) for i in range(3)], -1) / np.maximum(a2[..., None], 1e-3)
+    return np.clip(rgb2, 0, 255), a2
+
+
+def to_img(rgb, a):
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8), "RGBA")
+
+
+def feature_alpha(rgb, mask, F):
+    """flat-colour faces: a feature pixel is dark (outline, iris, mouth) or cool/white (sclera, glint, tear); the skin is warm and light.
+    So no skin estimate is needed to find features, and no skin texture can end up in an overlay."""
+    r, b = rgb[..., 0], rgb[..., 2]
+    a = np.maximum(np.clip((F["lum_hi"] - lum(rgb)) / F["lum_ramp"], 0, 1), np.clip((b - r + F["cool"]) / 20.0, 0, 1)) * mask
+    g = rgb[..., 1]
+    a = a * ~ndi.binary_dilation((r > 232) & (g > 125) & (g < 195) & (b > 95) & (b < 175))     # blush is part of the head, not a feature
+    solid = ndi.binary_fill_holes(ndi.binary_closing(a > 0.5, iterations=2))          # white of the eye inside its outline
+    return np.where(ndi.binary_erosion(solid, iterations=1), 1.0, a)
+
+
+def flat_fill(rgb, hole, known, patch_g, patches=None):
+    """skin under the features of a flat-colour face: two tones only (the light face patch and the darker skin around it), so give
+    every hole pixel whichever tone dominates around it. A blur-based estimate leaves visible ghost rings in big holes."""
+    light = known & (rgb[..., 1] >= patch_g); dark = known & (rgb[..., 1] < patch_g)
+    cols = [np.median(rgb[m], axis=0) if m.sum() > 20 else np.median(rgb[known], axis=0) for m in (light, dark)]
+    if patches:            # the light patch as drawn (ellipses cx, cy, rx, ry in this image's px): exact where a guess would not be
+        yy, xx = np.mgrid[0:rgb.shape[0], 0:rgb.shape[1]]
+        inside = np.any([((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2 < 1 for x, y, rx, ry in patches], axis=0)
+    else:
+        inside = ndi.gaussian_filter(light.astype(float), 9) >= ndi.gaussian_filter(dark.astype(float), 9)
+    pick = ndi.gaussian_filter(inside.astype(float), 1.0)[..., None]                    # 1 px anti-aliased boundary
+    fill = pick * cols[0] + (1 - pick) * cols[1]
+    soft = np.clip(ndi.gaussian_filter(hole.astype(float), 1.0) * 1.4, 0, 1)[..., None]
+    return rgb * (1 - soft) + fill * soft, fill
+
+
+def main_assembly(cfg, parts_path, expr_path, out_dir):
+    F = cfg["face"]; R = json.load(open(HERE / cfg["faces"]))
+    sheet = np.asarray(Image.open(parts_path).convert("RGB")).astype(float); H, W, _ = sheet.shape
+    alpha, clean, fg = cut(sheet, P["bg_tol"], shadow_on=False, keep_holes=True)
+    bl = blobs(fg); crops = {}
+    for name, (fx0, fx1), (fy0, fy1) in cfg["layout"]:
+        hit = [b for b in bl if fx0 * W <= b["cx"] <= fx1 * W and fy0 * H <= b["cy"] <= fy1 * H]
+        assert hit, f"no blob for {name}"
+        b = hit[0]; bl.remove(b)                                                       # biggest first
+        m = ndi.binary_dilation(b["mask"], iterations=P["band"] + 1); sl = b["slice"]
+        y0, y1, x0, x1 = max(0, sl[0].start - 4), min(H, sl[0].stop + 4), max(0, sl[1].start - 4), min(W, sl[1].stop + 4)
+        crops[name] = dict(a=(alpha * m)[y0:y1, x0:x1], c=clean[y0:y1, x0:x1].copy(), x=x0, y=y0)
+
+    # ---- the glow shape (star): cut out of the body, which is filled in underneath (flat skin); it becomes its own layer
+    g = cfg["glow"]; body = crops["body"]; c = body["c"]
+    yy, xx = np.mgrid[0:c.shape[0], 0:c.shape[1]]
+    near = np.hypot(xx + body["x"] - g["c"][0], yy + body["y"] - g["c"][1]) < g["r"]
+    gb = c[..., 1] - c[..., 2]
+    star_a = np.clip((gb - g["gb_lo"]) / g["gb_ramp"], 0, 1) * near
+    solid = ndi.binary_fill_holes(star_a > 0.5); star_a = np.where(solid, 1.0, star_a * ndi.binary_dilation(solid, iterations=3))
+    ys, xs = np.nonzero(star_a > 0.02); y0, y1, x0, x1 = ys.min() - 3, ys.max() + 4, xs.min() - 3, xs.max() + 4
+    crops["orb"] = dict(a=star_a[y0:y1, x0:x1], c=c[y0:y1, x0:x1].copy(), x=body["x"] + x0, y=body["y"] + y0)
+    kill = ndi.binary_dilation((gb > g["gb_lo"] - 6) & near, iterations=7) & (body["a"] > 0.99)
+    fill = norm_conv(c, (~ndi.binary_dilation(kill, iterations=3) & (body["a"] > 0.99) & (lum(c) > 190)).astype(float), 8)
+    soft = np.clip(ndi.gaussian_filter(kill.astype(float), 1.5) * 1.4, 0, 1)[..., None]
+    body["c"] = c * (1 - soft) + fill * soft
+
+    # ---- faces. Features are placed on the base head group by group (eyeL, eyeR, mouth), relative to the nose.
+    head = crops["head"]; hh, hw = head["a"].shape
+    ex = np.asarray(Image.open(expr_path).convert("RGB")).astype(float)
+    base = sheet; nose0 = R["idle"]["nose"]
+    anchors = {reg["g"]: reg["c"] for reg in R["idle"]["regions"]}
+    def layer(face, group):
+        """one group of one face -> premultiplied-ready (rgb, alpha) on a canvas the size of the head crop"""
+        spec = R[face]; src = base if face == "idle" else ex
+        regs = [r for r in spec["regions"] if r["g"] == group]
+        mask = np.max([m for _, m in region_masks([dict(r, k=r.get("k", "eye")) for r in regs], src.shape[:2])], axis=0)
+        ys, xs = np.nonzero(mask > 0); y0, y1, x0, x1 = ys.min() - 8, ys.max() + 9, xs.min() - 8, xs.max() + 9
+        rgb = src[y0:y1, x0:x1]; a = feature_alpha(rgb, mask[y0:y1, x0:x1], F)
+        known = (lum(rgb) > F["lum_hi"]) & ~ndi.binary_dilation(a > 0.03, iterations=3)
+        skin = flat_fill(rgb, a > 0.03, known, F["patch_g"])[1]
+        col = np.clip(np.where(a[..., None] > 0.02, (rgb - (1 - a[..., None]) * skin) / np.maximum(a[..., None], 0.02), skin), 0, 255)
+        if face == "idle":
+            s, sx, ox, oy = 1.0, 1.0, x0, y0
+        else:
+            s = F["scale"]; sx = s * F["xscale"].get(group, 1.0)
+            ref = next(r for r in regs if r.get("k", "eye") != "brow")                  # the eye (or mouth) of this group
+            ox = anchors[group][0] + sx * (x0 - ref["c"][0])
+            oy = nose0[1] + F["tilt"].get(group, 0) + s * (y0 - spec["nose"][1])
+        col, a = resize_rgba(col, a, round(col.shape[1] * sx), round(col.shape[0] * s))
+        can = Image.new("RGBA", (hw, hh)); can.paste(to_img(col, a), (round(ox - head["x"]), round(oy - head["y"])))
+        return can
+    names = [k for k in R if not k.startswith("_")]
+    mixes = {k: {grp: k for grp in anchors} for k in names}; mixes.update(cfg.get("compose", {}))
+    faces = {}
+    for name, mix in mixes.items():
+        can = Image.new("RGBA", (hw, hh))
+        for grp, src_face in mix.items(): can.alpha_composite(layer(src_face, grp))
+        arr = np.asarray(can).astype(float); faces[name] = (arr[..., :3], arr[..., 3] / 255)
+    # faceless head: fill under the idle eyes and mouth
+    a_idle = faces["idle"][1]
+    c = head["c"]; ink = ndi.binary_fill_holes(a_idle > 0.05)
+    warm = ((c[..., 0] - c[..., 1]) > 45) & ~ink                                         # blush and nose stay on the head (brown irises are ink)
+    kill = ndi.binary_dilation(ink, iterations=7) & ~warm
+    known = (head["a"] > 0.99) & (lum(c) > F["lum_hi"]) & ~warm & ~ndi.binary_dilation(kill, iterations=2) & (c[..., 0] > c[..., 2] + 20)
+    patches = [(x - head["x"], y - head["y"], rx, ry) for x, y, rx, ry in F["patches"]]
+    head["c"] = flat_fill(c, kill, known, F["patch_g"], patches)[0]
+
+    # ---- place in design space and write. place[part] = pivot (parts-sheet px) goes to at (design px), scaled.
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    DW = cfg["design"]["w"]; mir = cfg["mirror"]                                     # mirrored so that +x is always "toward the facing"
+    man = {"creature": cfg["name"], "design": cfg["design"], "parts": {}, "faces": {}}
+    placed = {}
+    def place(name, spec_name, rgb, a, crop):
+        q = cfg["place"][spec_name]; s = q["scale"]
+        x = q["at"][0] + (crop["x"] - q["pivot"][0]) * s; y = q["at"][1] + (crop["y"] - q["pivot"][1]) * s
+        w, h = a.shape[1] * s, a.shape[0] * s; px = q["at"][0]
+        img = to_img(bleed_colour(rgb, a), a)
+        if mir: img = img.transpose(Image.FLIP_LEFT_RIGHT); x = DW - (x + w); px = DW - px
+        img.save(out / f"{name}.png")
+        return {"file": f"{name}.png", "x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1), "pivot": [round(px, 1), q["at"][1]]}
+    for name, v in crops.items():
+        spec = "body" if name == "orb" else name
+        man["parts"][name] = place(name, spec, v["c"], v["a"], v)
+    for name, (rgb, a) in faces.items():
+        man["faces"][name] = place("face_" + name, "head", rgb, a, head)
+    json.dump(man, open(out / "manifest.json", "w"), indent=1)
+
+
+def preview(man_dir, order, path, face="idle"):
+    """flat composite of the assembled creature (design space), to check the placement against the concept"""
+    d = Path(man_dir); man = json.load(open(d / "manifest.json"))
+    can = Image.new("RGBA", (man["design"]["w"], man["design"]["h"]), (222, 222, 222, 255))
+    for n in order:
+        p = man["faces"][face] if n == "face" else man["parts"][n]
+        im = Image.open(d / p["file"]).resize((round(p["w"]), round(p["h"])), Image.LANCZOS)
+        can.alpha_composite(im, (max(0, round(p["x"])), max(0, round(p["y"]))))
+    can.convert("RGB").save(path)
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    if len(sys.argv) < 2: sys.exit("usage: cutout.py creatures/NAME.json [OUT_DIR]")
+    cfg = json.load(open(sys.argv[1]))
+    out = sys.argv[2] if len(sys.argv) > 2 else HERE / cfg["out"]
+    recipe = main_skin if cfg["recipe"] == "skin" else main_assembly
+    recipe(cfg, ROOT / cfg["parts_sheet"], ROOT / cfg["expr_sheet"], out)

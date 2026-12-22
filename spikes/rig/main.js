@@ -1,6 +1,16 @@
 // THROWAWAY SPIKE (rig): the first real creature, a jelly cut from AI concept art, in the world3d prototype: same springs, same behaviour
 // script, same thin card flip, now with textured parts and a jelly-wobbling body mesh. Units: 1 unit = 1 creature unit (the bunny is ~80 tall). y up, z toward the camera.
 import * as THREE from "./vendor/three.module.min.js";
+import jellyCreature from "./creature_jelly.js";
+import catCreature from "./creature_cat.js";
+
+// ---------------------------------------------------------------- which creature: #creature=cat, else what was chosen last.
+const CREATURES = { jelly: jellyCreature, cat: catCreature };
+const hash = new URLSearchParams(location.hash.slice(1));
+const CKEY = "rigCreature";
+// an old "Copy link" (#s=... without creature=) was made when there was only the jelly
+const CRE = CREATURES[hash.get("creature") || (hash.has("s") ? "jelly" : localStorage.getItem(CKEY))] || jellyCreature;
+localStorage.setItem(CKEY, CRE.id);
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -12,14 +22,12 @@ const DEF = {
   turnStyle: "card", flipThick: 3, flipLift: 3, freezeFlip: false,
   camTilt: 13.5, camLag: 1.25, dof: 0.9,
 };
+Object.assign(DEF, CRE.defaults);                  // each creature has its own baseline
 const S = { ...DEF };
 const SLIDERS = [
   ["Springs", null],
-  ["armInset", "arm inset (px: + = arms in, - = arms out)", -20, 40, 1], ["shoulderY", "shoulder height (sheet px, down)", 400, 680, 5], ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
-  ["Jelly", null],
-  ["jelly", "wobble amount", 0, 2.5, 0.05], ["jellyK", "wobble stiffness", 30, 400, 5], ["jellyC", "wobble damping", 0.5, 20, 0.25], ["stepLift", "leg lift (walk)", 0, 6, 0.1],
-  ["Orb", null],
-  ["orbShift", "orb shift toward facing (sheet px)", -20, 40, 1], ["orbY", "orb height (sheet px, + = up)", -30, 30, 1], ["orbGlow", "orb glow", 0, 2, 0.05], ["orbSize", "orb size", 0.5, 2, 0.05],
+  ["armInset", "arm inset (px: + = arms in, - = arms out)", -20, 80, 1], ["shoulderY", "shoulder height (sheet px, down)", ...CRE.shoulder, 5], ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
+  ...CRE.sliders,
   ["Body", null],
   ["squash", "squash amount", 0, 2, 0.05], ["anticip", "anticipation (s)", 0.05, 0.7, 0.01],
   ["hopH", "hop height", 10, 90, 1], ["gravity", "gravity", 150, 900, 10],
@@ -170,24 +178,18 @@ const zTex = canvasTex(12, 12, g => { g.fillStyle = "#bcd4ff"; g.font = "bold 10
 const sparkTex = canvasTex(8, 8, g => { const r = g.createRadialGradient(0, 0, 0, 0, 0, 3.6); r.addColorStop(0, "#fff"); r.addColorStop(.4, "#fff4a8"); r.addColorStop(1, "rgba(255,244,168,0)"); g.fillStyle = r; g.fillRect(-4, -4, 8, 8); }, 16);
 const discTex = canvasTex(10, 10, g => { ell(g, 0, 0, 4.9, 4.9, 0, "#fff"); }, 32);   // plain white disc, tinted per layer
 
-// ---- the creature rig: textured parts cut from the concept art (see cutout.py), no vector drawing
-// Coordinates: 1 unit = 1/10.4 of a body-texture pixel row... in short: the body is BODY_H units tall, origin at the soles, x centred.
-const MAN = await (await fetch("textures/manifest.json")).json();
+// ---- the creature: textured parts cut from the concept art (see cutout.py). The scene graph and helpers are shared;
+// creature_*.js builds its parts into `mir`, and per frame poses them (rig.apply) and steps its own springs (rig.step).
+const MAN = await (await fetch(CRE.textures + "manifest.json")).json();
 const loader = new THREE.TextureLoader();
-const loadTex = (f) => new Promise((res, rej) => loader.load("textures/" + f, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; res(t); }, undefined, rej));
+const loadTex = (f) => new Promise((res, rej) => loader.load(CRE.textures + f, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; res(t); }, undefined, rej));
 const T = {};   // textures by part name / face name
 await Promise.all([...Object.keys(MAN.parts), ...Object.keys(MAN.faces).map(k => "face_" + k)].map(async k => { T[k] = await loadTex(k.startsWith("face_") ? MAN.faces[k.slice(5)].file : MAN.parts[k].file); }));
-const BP = MAN.parts.body, BODY_H = 70, U = BODY_H / BP.h;                 // units per sheet pixel
-const BCX = BP.x + BP.w / 2, BBOT = BP.y + BP.h - 3;                            // sheet px of the body's centre line and its soles (3 px crop pad)
-const sx2u = (sx) => (sx - BCX) * U, sy2u = (sy) => (BBOT - sy) * U;            // sheet px -> body-local units
-
 const creature = new THREE.Group();
 const lean = new THREE.Group(), squash = new THREE.Group(), mir = new THREE.Group();      // mir: mirrors the art when the creature faces left (the back of the card)
 creature.add(lean); lean.add(squash); squash.add(mir);
 const tintables = [];                       // [material, base colour] so a warm light can be applied per frame
 function reg(mesh, hex) { const base = new THREE.Color(hex ?? 0xffffff); tintables.push([mesh.material, base]); return mesh; }
-const rig = {};
-
 // A subdivided plane whose vertices are pushed around by deform() every frame: this is the jelly.
 // rect in body-local units: x0,y0 (bottom-left) w,h. cols x rows quads.
 function gridMesh(map, x0, y0, w, h, cols, rows, order, deformed = true) {
@@ -198,37 +200,7 @@ function gridMesh(map, x0, y0, w, h, cols, rows, order, deformed = true) {
   const m = reg(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide })));
   m.renderOrder = order; m.frustumCulled = false; m.userData.rest = Float32Array.from(pos); m.userData.deformed = deformed; mir.add(m); return m;
 }
-const rectOf = (p) => ({ x0: sx2u(p.x), y0: sy2u(p.y + p.h), w: p.w * U, h: p.h * U });
-const ORDER = { armFar: 99.8, body: 100, orb: 101, face: 102, armNear: 110 };
-
-// body (with the legs: the sheet's separate feet are not used, see the note in README)
-{ const r = rectOf(BP); rig.body = gridMesh(T.body, r.x0, r.y0, r.w, r.h, 26, 34, ORDER.body); }
-// the paper edge, only while flipping: the body's silhouette, stacked a little behind the body (hidden and zero thickness the rest of the time)
-const flipEdges = [];
-{ const img = T.body.image, c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d");
-  g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-  const st = new THREE.CanvasTexture(c); st.colorSpace = THREE.SRGBColorSpace; const r = rectOf(BP);
-  for (let k = 0; k < 6; k++) { const m = gridMesh(st, r.x0, r.y0, r.w, r.h, 26, 34, ORDER.body - 0.5 - k * 0.01); m.material.color.set("#4f93a8"); tintables.pop(); m.visible = false; m.userData.k = k; flipEdges.push(m); } }
-// glowing orb inside the belly: the disc from the sheet plus a soft additive halo
-rig.orbCentre = { x: 0, y: sy2u(555) };
-{ const OP = MAN.parts.orb, w = OP.w * U, h = OP.h * U;
-  rig.orb = gridMesh(T.orb, -w / 2, -h / 2, w, h, 10, 10, ORDER.orb); rig.orb.userData.orbRect = [w, h];
-  const halo = canvasTex(20, 20, g => { const r = g.createRadialGradient(0, 0, 0, 0, 0, 10); r.addColorStop(0, "rgba(255,236,150,.95)"); r.addColorStop(.28, "rgba(255,214,120,.5)"); r.addColorStop(.6, "rgba(255,190,100,.14)"); r.addColorStop(1, "rgba(255,180,90,0)"); g.fillStyle = r; g.fillRect(-10, -10, 20, 20); }, 32);
-  rig.halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthTest: false, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-  rig.halo.renderOrder = ORDER.orb + 0.5; rig.halo.frustumCulled = false; mir.add(rig.halo); }
-// faces: overlays on the faceless body, one per expression, all the same size grid so they ride the same wobble
-rig.faces = {};
-for (const k of Object.keys(MAN.faces)) { const f = MAN.faces[k]; const w = f.w * U, h = f.h * U;
-  const m = gridMesh(T["face_" + k], sx2u(f.x), sy2u(f.y + f.h), w, h, 12, 8, ORDER.face); m.visible = false; rig.faces[k] = m; }
-// arms: pivot at the shoulder (the thick end of the arm), attached on the body's flank. Sheet-pixel positions, found by eye from the sheet.
-const ARM = { L: { pivotArt: [236, 172], at: [296, 462], side: -1 }, R: { pivotArt: [786, 172], at: [716, 462], side: 1 } };
-rig.arms = ["L", "R"].map(k => { const A = ARM[k], P_ = MAN.parts["arm_" + k];
-  const g = new THREE.Group(); g.position.set(sx2u(A.at[0]), sy2u(A.at[1]), 5); mir.add(g);
-  const m = reg(new THREE.Mesh(new THREE.PlaneGeometry(P_.w * U, P_.h * U), new THREE.MeshBasicMaterial({ map: T["arm_" + k], transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide })));
-  m.position.set(((P_.x + P_.w / 2) - A.pivotArt[0]) * U, -((P_.y + P_.h / 2) - A.pivotArt[1]) * U, 0); m.renderOrder = ORDER.armNear; m.frustumCulled = false; g.add(m);
-  return { g, m, side: A.side, rest: new THREE.Vector3(sx2u(A.at[0]), sy2u(A.at[1]), 5) }; });
-// the legs' x positions (centres of the two legs in the body texture), for the stepping lift
-rig.legX = [sx2u(415), sx2u(610)];
+const rig = await CRE.build({ THREE, S, MAN, T, mir, reg, tintables, canvasTex, gridMesh, clamp });
 
 // soft shadow, back glow and particle sprites
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
@@ -413,82 +385,29 @@ vig.renderOrder = 1000; vig.frustumCulled = false; scene.add(vig);
 
 // ---------------------------------------------------------------- applying the pose to the rig
 const sstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
-// The jelly: where does the body point (x,y) (body-local units, y up from the soles) end up?
-// Layers: a top that lags sideways (sway), a stretch/squash (bob) that is strongest at the top, a belly that follows with a delay (bob2),
-// a constant slow ripple, and the legs that lift in turn while walking.
-const J = { headLag: 0, sway: 0, bob: 0, bob2: 0, t: 0, step: 0, moving: false, amt: 1, dir: 1 };
-const LEG_W = 110 * U;
-function deform(x, y, out) {
-  const hn = clamp(y / BODY_H, 0, 1.2), a = J.amt, bell = Math.sin(Math.PI * clamp(hn, 0, 1));
-  let dx = 0, dy = 0;
-  dx += J.sway * J.dir * 9 * Math.pow(hn, 1.6) * a;
-  dx += J.headLag * J.dir * 60 * Math.pow(hn, 2.2);                                  // the head's lean follows the body's: the top bends a little after it                                 // top lags behind (J.dir: the art may be mirrored)
-  dy += y * hn * 0.30 * J.bob * a;                                                  // stretch up when bob > 0 (squash when < 0), most at the top
-  const squeeze = 1 - 0.28 * J.bob * a * bell + 0.22 * (J.bob2 - J.bob) * a * bell;  // thinner when stretched; the belly lags the top
-  const sxn = x * squeeze;
-  dx += sxn - x;
-  dx += Math.sin(J.t * 2.6 + hn * 6) * 0.45 * a * hn + Math.sin(J.t * 4.1 + hn * 9 + 1.3) * 0.2 * a * hn;   // always a little alive
-  dy += Math.sin(J.t * 3.3 + x * 0.25) * 0.3 * a * hn * hn;
-  if (J.moving && hn < 0.24) { const w = Math.pow(1 - hn / 0.24, 1.3);              // legs: lift one at a time
-    for (let i = 0; i < 2; i++) { const g = Math.exp(-Math.pow((x - rig.legX[i]) / LEG_W, 2)), s = i === 0 ? J.step : -J.step; dy += Math.max(0, s) * S.stepLift * w * g; dx += Math.max(0, s) * 0.8 * J.dir * w * g; } }
-  out[0] = x + dx; out[1] = y + dy;
-}
-const _p = [0, 0];
-function deformMesh(m) {
-  const pos = m.geometry.attributes.position, r = m.userData.rest, off = m.userData.off || [0, 0];
-  for (let i = 0; i < pos.count; i++) { deform(r[i * 3] + off[0], r[i * 3 + 1] + off[1], _p); pos.setXYZ(i, _p[0] - off[0] * 0, _p[1], r[i * 3 + 2]); }
-  pos.needsUpdate = true;
-}
-function deformPoint(x, y) { deform(x, y, _p); return [_p[0], _p[1]]; }
 let lastFace = "", hashFace = "";
 function applyPose(sim) {
   const P = sim.pose(), fd = sim.faceDir;
   creature.position.set(P.x, P.h, 0); creature.rotation.y = P.yaw;
-  lean.rotation.z = P.lean + P.headTilt * 0.12;
-  sim.headLean.t = P.lean; sim.headLean.step(Math.min(0.05, sim.dtLast || 0.016));
+  lean.rotation.z = rig.leanZ(P);
   mir.scale.x = sim.forceYaw !== null ? 1 : fd;                                     // facing left = the mirrored art (the back face of the card)
   // while flipping, the layer stack squeezes thin so the edge-on view is a thin card; at rest nothing changes
   const zs = 1 + (S.flipThick / 28 - 1) * Math.min(1, P.f * 3), sz = P.sz * zs;
   squash.scale.set(P.sx, P.sy, sz);
-  for (const m of flipEdges) { m.visible = P.f > 0.02; const L = S.flipThick * Math.min(1, P.f * 4) / sz; m.position.z = -L * m.userData.k / 5; }
-  // jelly state
-  J.sway = sim.jsway.x; J.bob = sim.jbob.x; J.bob2 = sim.jbob2.x; J.t = sim.time; J.step = P.step; J.moving = P.moving; J.amt = S.jelly; J.dir = mir.scale.x; J.headLag = -(sim.headLean.x - P.lean);
-  deformMesh(rig.body); for (const m of flipEdges) { if (m.visible) deformMesh(m); }
-  // orb: sits in the belly, floats a little behind the body's motion (its own lag), pulses
-  const pulse = 1 + 0.06 * Math.sin(sim.time * 2.2) + 0.03 * Math.sin(sim.time * 5.3), glow = S.orbGlow * (sim.mood === "asleep" ? 0.7 : 1) * (1 + 0.15 * P.f * 0) * (0.85 + 0.15 * Math.sin(sim.time * 2.2));
-  const oc = deformPoint(rig.orbCentre.x + S.orbShift * U, rig.orbCentre.y + S.orbY * U - sim.jbob2.x * 2.0 * S.jelly);   // art space is mirrored by mir, so +x is always toward the facing; it flips with the mirror at the edge-on moment of the flip
-  rig.orb.position.set(oc[0], oc[1], 0.5); rig.orb.scale.set(S.orbSize * pulse, S.orbSize * pulse, 1);
-  rig.orb.material.opacity = 0.9; rig.orb.material.color.setScalar(1);
-  const hs = 38 * S.orbSize * (0.9 + 0.1 * pulse) * (0.7 + 0.5 * S.orbGlow); rig.halo.scale.set(hs, hs, 1); rig.halo.position.set(oc[0], oc[1], 1); rig.halo.material.opacity = clamp(0.55 * glow, 0, 1);
-  // face by mood (idle = the plain face from the parts sheet)
-  const fk = hashFace || P.face; if (fk !== lastFace) { lastFace = fk; for (const k in rig.faces) rig.faces[k].visible = k === fk; }
-  const fm = rig.faces[fk]; deformMesh(fm);
-  const faceOn = P.f < 0.01 || Math.abs(Math.cos(P.yaw)) > 0.12; fm.visible = faceOn;
-  fm.position.set((P.headYaw - P.yaw) * 7, 0, 1.5);                              // the face runs a little ahead of the body into a turn
-  // arms: shoulder follows the wobbling flank; swing on springs; the far arm goes behind the body, the near arm in front
-  [[sim.armL, rig.arms[0]], [sim.armR, rig.arms[1]]].forEach(([j, a]) => {
-    const far = a.side > 0;   // (the layering rule is explained below)
-    const sp = deformPoint(a.rest.x, sy2u(S.shoulderY)); a.g.position.x = sp[0] - a.side * S.armInset * U; a.g.position.y = sp[1];   // inset: each arm toward (+) or away from (-) the body's centre line, symmetric
-    // rest: the art's arm is angled out, so it is rotated IN by armRest to hang along the body; swing terms are scaled by armSwing
-    const swing = (j.flare.x * 1.1 + (P.moving ? a.side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(sim.time * 9 + (a.side > 0 ? 0 : 1.7)) : 0)) * S.armSwing;
-    a.g.rotation.z = a.side * (swing - S.armRest) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
-    // LAYERING RULE: always exactly one arm in front and one behind, decided by which way the creature FACES (not by the instantaneous yaw).
-    // In the art's own space the left arm (side -1) is always the near arm and the right arm (side +1) the far one; the mirror group (mir)
-    // puts them on the correct screen sides for each facing. The roles swap on screen only when the facing flips, at the edge-on moment of the card flip.
-    a.dbg = far ? "far/behind" : "front";
-    a.m.renderOrder = far ? ORDER.armFar : ORDER.armNear; a.g.position.z = far ? -5 : 5; });
+  for (const m of rig.flipEdges) { m.visible = P.f > 0.02; const L = S.flipThick * Math.min(1, P.f * 4) / sz; m.position.z = -L * m.userData.k / 5; }
+  rig.apply(sim, P, hashFace || P.face);
   // warm key light from the right-front: faces turned toward it are a touch brighter
   const lit = 0.9 + 0.1 * Math.cos(P.yaw - 0.7);
   for (const [mat, base] of tintables) mat.color.setRGB(base.r * lit * 1.0, base.g * lit * 0.97, base.b * lit * 0.9);
   // shadow responds to height
-  const hh = clamp(1 - P.h / 80, 0.3, 1); shadow.position.x = P.x; shadow.scale.set(46 * hh * (0.9 + 0.1 * P.sx) * (1 - P.f * (1 - Math.max(0.08, Math.abs(Math.cos(P.yaw))))), 22 * hh * (1 + 0.4 * P.f), 1); shadow.material.opacity = 0.35 + 0.65 * hh;
+  const hh = clamp(1 - P.h / 80, 0.3, 1); shadow.position.x = P.x; shadow.scale.set(rig.shadowW * hh * (0.9 + 0.1 * P.sx) * (1 - P.f * (1 - Math.max(0.08, Math.abs(Math.cos(P.yaw))))), 22 * hh * (1 + 0.4 * P.f), 1); shadow.material.opacity = 0.35 + 0.65 * hh;
   backGlow.position.set(P.x, 46 + P.h * 0.5, -40);
   grassUniforms.uCre.value.set(P.x, P.h, 0);
   // particles
   let k = 0;
   for (const p of sim.parts) { if (k >= sprites.length) break; const s = sprites[k++], a = 1 - p.age / p.life; s.visible = true;
     s.material.map = p.type === "heart" ? heartTex : p.type === "z" ? zTex : sparkTex; s.material.opacity = clamp(a * 1.4, 0, 1);
-    const sz = p.type === "heart" ? 7 + (1 - a) * 3 : p.type === "z" ? 6 + p.age * 3 : 4 * a + 1.5; s.scale.set(sz, sz, 1); s.position.set(p.x, p.y, 14); }
+    const sz = p.type === "heart" ? 7 + (1 - a) * 3 : p.type === "z" ? 6 + p.age * 3 : 4 * a + 1.5; s.scale.set(sz, sz, 1); s.position.set(p.x, p.y + rig.lift, 14); }
   for (; k < sprites.length; k++) sprites[k].visible = false;
   return P;
 }
@@ -507,7 +426,7 @@ function applyCamera(t) {
 
 // ---------------------------------------------------------------- the loop
 const sim = new Sim(); const STEP = 1 / 120;
-function advance(dt) { if (S.freezeFlip && sim.turnT >= S.turnDur * 0.5) return; sim.update(dt); camStep(sim, dt); }
+function advance(dt) { if (S.freezeFlip && sim.turnT >= S.turnDur * 0.5) return; sim.update(dt); rig.step(sim, dt); camStep(sim, dt); }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); flyMat.uniforms.uPx.value = renderer.getPixelRatio() * h / 800; }
 function renderFrame() {
   const P = applyPose(sim); grassUniforms.uTime.value = sim.time; applyCamera(sim.time);
@@ -524,6 +443,11 @@ const inputs = {};
 const styleRow = document.createElement("div"); styleRow.className = "row";
 styleRow.innerHTML = `<label>turn style</label><select><option value="card">card flip</option><option value="swing">swing</option></select><span></span>`;
 const styleSel = styleRow.querySelector("select"); styleSel.value = S.turnStyle; styleSel.onchange = () => { S.turnStyle = styleSel.value; };
+const creRow = document.createElement("div"); creRow.className = "row";
+creRow.innerHTML = `<label><b>creature</b></label><select>${Object.values(CREATURES).map(c => `<option value="${c.id}">${c.label}</option>`).join("")}</select><span></span>`;
+const creSel = creRow.querySelector("select"); creSel.value = CRE.id; body.appendChild(creRow);
+creSel.onchange = () => { localStorage.setItem(CKEY, creSel.value); location.hash = "creature=" + creSel.value; location.reload(); };   // a reload builds the other creature cleanly
+addEventListener("hashchange", () => location.reload());
 const hd0 = document.createElement("div"); hd0.className = "hd"; hd0.textContent = "Turn"; body.appendChild(hd0); body.appendChild(styleRow);
 const frzRow = document.createElement("div"); frzRow.className = "row";
 frzRow.innerHTML = `<label>freeze mid-flip</label><input type="checkbox"><span></span>`;
@@ -542,7 +466,7 @@ const box = document.createElement("textarea"); box.readOnly = true;
 const settingsJSON = () => JSON.stringify(S);
 mkBtn("Poke", () => sim.poke());
 mkBtn("Next mood", () => sim.next());
-for (const k of Object.keys(MAN.faces)) { if (["idle", "happy", "surprised", "sleepy", "asleep", "laughing"].includes(k) && k !== "sad") continue; mkBtn("show " + k, () => { hashFace = k; clearTimeout(faceT); faceT = setTimeout(() => hashFace = "", 3000); }); }
+for (const k of CRE.faceButtons) mkBtn("show " + k, () => { hashFace = k; clearTimeout(faceT); faceT = setTimeout(() => hashFace = "", 3000); });
 
 // ---- tweaking tools: copy (changes only / full), named presets (localStorage), link with settings in the hash, reset to baseline
 const applySettings = (o, replaceAll) => { if (replaceAll) Object.assign(S, DEF);
@@ -555,13 +479,13 @@ const b64 = (o) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_
 const unb64 = (t) => JSON.parse(atob(t.replace(/-/g, "+").replace(/_/g, "/")));
 mkBtn("Copy changes", () => copyText(JSON.stringify(diffSettings())));
 mkBtn("Copy all", () => copyText(settingsJSON()));
-mkBtn("Copy link", () => copyText(location.origin + location.pathname + "#s=" + b64(diffSettings())));
+mkBtn("Copy link", () => copyText(location.origin + location.pathname + (CRE.id === "jelly" ? "#" : "#creature=" + CRE.id + "&") + "s=" + b64(diffSettings())));
 mkBtn("Reset to baseline", () => applySettings({}, true));
 const presetRow = document.createElement("div"); presetRow.className = "row"; presetRow.style.gridTemplateColumns = "1fr";
 const presetSel = document.createElement("select"); presetRow.appendChild(presetSel); body.appendChild(presetRow);
-const PKEY = "rigPresets"; const getPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) { return {}; } };
+const PKEY = CRE.presetKey; const getPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) { return {}; } };
 const refreshPresets = (sel) => { const p = getPresets(); presetSel.innerHTML = `<option value="">presets...</option>` + Object.keys(p).map(n => `<option>${n}</option>`).join(""); if (sel) presetSel.value = sel; };
-const LKEY = "rigLastPreset";
+const LKEY = CRE.lastKey;
 presetSel.onchange = () => { const p = getPresets()[presetSel.value]; if (p) applySettings(p, true); localStorage.setItem(LKEY, presetSel.value); };
 const saveTo = (n) => { const p = getPresets(); p[n] = diffSettings(); localStorage.setItem(PKEY, JSON.stringify(p)); localStorage.setItem(LKEY, n); refreshPresets(n); };
 const saveBtn = mkBtn("Save", () => { saveTo(presetSel.value || "Default"); saveBtn.textContent = "saved \u2713"; setTimeout(() => saveBtn.textContent = "Save", 1200); });
@@ -569,7 +493,7 @@ mkBtn("Save as...", () => { const n = prompt("Preset name?"); if (!n) return; sa
 mkBtn("Delete preset", () => { const n = presetSel.value; if (!n) return; const p = getPresets(); delete p[n]; localStorage.setItem(PKEY, JSON.stringify(p)); refreshPresets(); });
 refreshPresets();
 { const last = localStorage.getItem(LKEY), p = getPresets();      // re-apply the last used preset, unless a #s= link says otherwise
-  if (last && p[last] && !new URLSearchParams(location.hash.slice(1)).has("s")) { applySettings(p[last], true); presetSel.value = last; } }
+  if (last && p[last] && !hash.has("s")) { applySettings(p[last], true); presetSel.value = last; } }
 const help = document.createElement("div"); help.className = "hd"; help.style.textTransform = "none"; help.style.letterSpacing = "0";
 help.textContent = "Workflow: tune with the sliders, then Save as... (kept in this browser) or Copy link (the whole tuning in the URL, paste it anywhere). Copy changes gives only what differs from the baseline; Reset to baseline undoes everything.";
 body.appendChild(help);
@@ -581,7 +505,6 @@ canvas.addEventListener("pointerdown", e => {      // click on the creature (a g
   if (Math.abs(e.clientX - r.left - px) < s * 0.55 && Math.abs(e.clientY - r.top - py) < s * 0.75) sim.poke(); });
 
 // ---------------------------------------------------------------- start: #t= fast-forward, #poke= poke time, #film= turn filmstrip
-const hash = new URLSearchParams(location.hash.slice(1));
 if (hash.has("face")) hashFace = hash.get("face");        // #face=sad etc: force an expression (stills)
 if (hash.has("angle")) sim.forceYaw = parseFloat(hash.get("angle")) * Math.PI / 180;
 const ff = parseFloat(hash.get("t") || "0"), pk = parseFloat(hash.get("poke") || "-1");
@@ -600,7 +523,7 @@ if (hash.has("bench")) {     // CPU-side cost of a frame (software GL here, so t
   document.getElementById("panel").style.display = "none"; document.getElementById("hud").style.display = "none";
   runTo(t0);
   for (let i = 0; i < n; i++) { runTo(t0 + span * i / (n - 1)); renderFrame();
-    const v = new THREE.Vector3(sim.x, 42 + sim.h, 0).project(camera), pr = renderer.getPixelRatio(), sx = (v.x * 0.5 + 0.5) * canvas.width, sy = (-v.y * 0.5 + 0.5) * canvas.height, sz = 330 * pr * canvas.height / 1100 * 1.6;
+    const v = new THREE.Vector3(sim.x, 42 + sim.h, 0).project(camera), pr = renderer.getPixelRatio(), sx = (v.x * 0.5 + 0.5) * canvas.width, sy = (-v.y * 0.5 + 0.5) * canvas.height, sz = 330 * pr * canvas.height / 1100 * 1.6 * (rig.filmScale || 1);
     o.drawImage(canvas, sx - sz / 2, sy - sz / 2, sz, sz, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
     o.fillStyle = "#fff"; o.font = "bold 14px monospace"; o.fillText((sim.time - t0).toFixed(2) + "s yaw " + sim.yaw.toFixed(2), (i % cols) * cw + 8, Math.floor(i / cols) * ch + 18); }
 } else {
