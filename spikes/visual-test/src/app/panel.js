@@ -169,6 +169,18 @@ export class Panel {
           O.squash = v;
         },
       ),
+      slider(
+        'Springiness of ears and tails',
+        {
+          min: 0,
+          max: 1,
+          value: O.spring,
+          show: (v) => (v < 0.03 ? 'firm' : v > 0.97 ? 'loose' : Math.round(v * 100) + '%'),
+        },
+        (v) => {
+          O.spring = v;
+        },
+      ),
       slider('Speed', { min: 0.1, max: 1.5, value: O.tempo, show: (v) => v.toFixed(2) + '×' }, (v) => {
         O.tempo = v;
       }),

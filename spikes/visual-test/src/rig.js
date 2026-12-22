@@ -34,6 +34,7 @@ export class Rig extends Drawing {
     this.r = rng(rec.seed);
     this.parts = [];
     this.chains = [];
+    this.spring = 0; // how loosely trailing parts swing; the creature sets it before every step
     const m = rec.moves; // the same three numbers drive every spring, so a stone creature is stiff all over
     const skinStiff =
       { stone: 1.7, gem: 1.7, wood: 1.5, glaze: 1.35, jelly: 0.72, cloud: 0.85, fuzz: 0.95 }[rec.skin] || 1;
@@ -783,7 +784,9 @@ export class Rig extends Drawing {
       } else if (p.drive === 'wisp') a += Math.sin(P.t * 2.1 + p.off * 9) * 0.2;
       const seg = R.len / R.K,
         f0 = 2 * Math.PI * p.f * lerp(1.12, 0.9, this.rec.moves.bounce),
-        z = p.stick ? 0.7 : lerp(0.34, 0.2, this.rec.moves.bounce);
+        // How fast a part stops swinging. Under about 0.5 every joint exaggerates the one before it, so a mere glance
+        // rings through a long ear for seconds. `spring` goes from 0 (follows, no swing) to 1 (loose, as first built).
+        z = lerp(lerp(1, 0.85, this.rec.moves.bounce), lerp(0.34, 0.2, this.rec.moves.bounce), this.spring);
       R.px[0] = q.x + (p.drive === 'float' ? 0 : 0);
       R.py[0] = q.y + (p.drive === 'float' ? Math.sin(P.t * 1.7) * 0.02 : 0);
       let pa = a - p.curl[0] * 0.5,

@@ -36,11 +36,23 @@ temperament. Code turns that into closed outlines, gives them a soft rounded sur
 - **The model has the idea and code keeps it charming.** `src/record.js` repairs mistakes and pulls colours into one
   family. The record card says which words it had to replace.
 
-**Turning.** You like the thin card flip. I kept it, and made what I think is a better one the default ("Face rolls
-round"). The card has one weak moment: edge-on, the creature is a line and then nothing, just when you are looking at
-its face. In the new turn the eyes go first, the face rolls round the head, and the drawing mirrors while it looks
-straight at you. It is never edge-on. The cost is that something on one side only, like a single patch, changes sides
-at that moment. Compare → "Three ways to turn" shows all of them together; slow it down with the Speed slider.
+**Turning.** The thin card flip is the default: you tried both and chose it. My alternative is still there as "Face
+rolls round". The card has one weak moment: edge-on, the creature is a line and then nothing, just when you are looking
+at its face. In the other turn the eyes go first, the face rolls round the head, and the drawing mirrors while it looks
+straight at you. Something on one side only, like a single patch, then changes sides. Compare → "Three ways to turn"
+shows all of them together.
+
+**The page opens with your settings:** card flip, whole face follows, speed 0.7.
+
+## Fixed since the first version (2026-12-22)
+
+- **Black shapes that flashed for an instant** were dust puffs. On its last frame a puff could step past the end of its
+  life, which gave it an impossible opacity, and it was drawn black. Fixed in `src/fx.js`.
+- **Ears, tails and hats that never stopped flapping.** Their joints were so loose that each one exaggerated the one
+  before it. A single glance kept a long ear swinging for seconds, and by then the next glance had started. The joints
+  are firmer now: after a hop they typically settle in 0.7 seconds instead of 5.3 (measured at speed 1). The
+  **Springiness of ears and tails** slider goes from firm to as loose as before; it starts at 35%.
+- `tools/soak.html` now checks for both. Add `?spring=1` to see it catch the loose joints.
 
 ## How honest is the batch?
 
@@ -49,7 +61,7 @@ at that moment. Compare → "Three ways to turn" shows all of them together; slo
   drawing code while looking at them, so they flatter it.
 - **Twelve more, untouched:** the fair test. I froze the drawing code (commit `d34f735`), wrote all twelve in one go,
   and show them as they came out. After that I changed only speed, a one-frame flicker when a shell opens, how the
-  corner behaves, and the layout of the code.
+  corner behaves, the layout of the code, and the two faults under "Fixed since the first version".
 - **I played the model.** I knew the vocabulary, so a real model given `RECORD.md` may do worse. This is the biggest
   open question.
 - **Rolled with dice:** the endless batches are random parts, not ideas. A model should do better than these.
@@ -86,7 +98,7 @@ Bishop Crumb (his cape shows as red lumps), Grandmother Loom (spider legs that l
 I checked stills and film strips. I cannot see motion, so none of this is proven:
 
 1. **Weight:** hop, and dropping one in the corner. Does it land, or just stop?
-2. **The three turns**, at normal speed and slowly.
+2. **Springiness of ears and tails:** 35% is my guess. Do they still feel soft on a hop, and calm when nothing happens?
 3. **Idle:** watch one creature for a minute. Alive, or fidgety?
 4. **Eyes that follow:** charming or unsettling? "Whole face" is the default.
 5. **Walking:** do the feet slip?
@@ -103,8 +115,8 @@ Measured on this machine in a browser without a window, 1440×900:
 | Eggs (twelve creatures) and Compare | 60 at full sharpness |
 | Corner | 36 at full sharpness; about 47 after the page lowered it to 0.8 |
 
-The page lowers its own sharpness when it runs slowly. **It has not been tried on a real phone.** Phone width was only
-checked for layout.
+The page lowers its own sharpness when it runs slowly. You have run the corner on your phone and it ran well; I have
+only checked phone width for layout, and have no phone measurements.
 
 ## What I would do differently
 
