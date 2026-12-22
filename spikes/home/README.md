@@ -29,12 +29,13 @@ wandering a layout is fun to watch before any background art exists. Open `index
   hollow), sharp and blurred. Leaves and vines sway, lanterns flicker, painted specks twinkle. A creature climbs the
   steps to sleep inside. `#lean=mirror` or `#lean=4` tries it turned.
 - Follow zoom: starting to follow zooms in (never out) until a creature is that percent of the screen height
-  (slider, default 18, remembered; `#followzoom=N`).
+  (slider, default 22, remembered; `#followzoom=N`).
 - Sitting (no new art): `sit` is a spring from standing to sitting (`brain.js`). The jelly swaps in a body with the
-  painted legs trimmed off and puts the sheet's separate leg in front, twice; the cat swings its feet forward and out,
-  toes up. They sit by themselves in patches and at look/watch spots, can doze off or lie down from there, and stand
+  painted legs trimmed off and puts two feet (from the sheet's separate leg) out in front, both pointing the way it
+  faces, toes up; the cat does the same with its own feet. They sit by themselves in patches and at look/watch spots, can doze off or lie down from there, and stand
   before walking or turning. **Sit** button; sliders for squash and leg reach (remembered; `#sit=jelly,cat`,
   `#sitSquash=`, `#sitReach=`, `#left=cat`, `#right=cat`).
+- Publish with `publish.py <served dir>`, not a plain copy: it versions every URL so a reload gets the new code.
 - Stills and checks (hash): `#scene=cave`, `who=jelly|cat|both`, `t=SEC`, `seed=N`, `at=jelly:<zone>`,
   `go=cat:<zone>`, `still`, `follow=cat`, `both`, `cx=X`, `cy=Y`, `zoom=Z`, `overview`, `ignore=SEC`, `labels`, `map`,
   `tod=0..1`, `meet=1`, `nohaze`, `nodof`, `noshade`, `film=T0,SPAN,N&track=jelly&cols=4`, `bench`, `live`, `aa=0|1`.

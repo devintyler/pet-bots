@@ -105,6 +105,7 @@ export default {
       return f;
     }
 
+    const CAT_TURN = 140 * Math.PI / 180;                  // sitting: the leg comes forward and the toes end up on top
     return {
       flipEdges, shadowW: 56, lift: 16, filmScale: 1.2,
       leanZ: (P) => P.lean,                       // the whole body leans; the head's own tilt is separate
@@ -162,12 +163,14 @@ export default {
           const up = P.moving ? Math.max(0, s * P.step) : 0, air = clamp(sim.h / 14, 0, 1);
           f.g.scale.set(1 + give * G.wide, 1 - give * G.flat, 1);                      // pivot = the sole, so it stays on the ground
           f.g.position.set(f.rest.x + up * 1.6, f.rest.y + up * S.stepLift * 0.8 + air * 1.2, f.rest.z); f.g.rotation.z = up * 0.18 - air * 0.12 * s;
-          // sitting: the foot swings forward and out, turned up so the toes are on top and the pad faces the viewer
-          const u = clamp((sit - 0.15) / 0.85, 0, 1.15), reach = S.sitReach ?? 1, out = -s;           // near foot goes left, far foot right (art space)
-          f.m.renderOrder = u > 0.25 ? (s > 0 ? 105 : 104.5) : RIG.orderOf[s > 0 ? "foot_near" : "foot_far"];
+          // sitting: both feet come out in front, pointing the way it faces (+x here; `mir` turns the whole creature), the
+          // near one in front and lower, the far one a little behind and higher; the leg turns forward so the toes come up
+          const u = clamp((sit - 0.15) / 0.85, 0, 1.15), reach = S.sitReach ?? 1, near = s > 0;
+          f.m.renderOrder = u > 0.25 ? (near ? 105 : 104.5) : RIG.orderOf[near ? "foot_near" : "foot_far"];
           if (u <= 0) return;
-          const a = out * 2.35 * u, fx = 1 + 0.12 * u, fy = 1 - 0.16 * u, c = Math.cos(a), sn = Math.sin(a);
-          const cx = f.rest.x + f.m.position.x + out * (1 + 5 * reach) * u, cy = f.rest.y + f.m.position.y - 2.5 * u;      // where the foot's middle goes
+          const a = CAT_TURN * u, fx = 1, fy = 1 - 0.22 * u, c = Math.cos(a), sn = Math.sin(a);          // foreshortened: it points partly at us
+          const x0 = f.rest.x + f.m.position.x, y0 = f.rest.y + f.m.position.y;                            // the middle of the foot, standing
+          const cx = x0 + ((near ? 3 : 18) * reach - x0) * u, cy = y0 + ((near ? 5.5 : 8.5) - y0) * u;
           const mx = f.m.position.x * fx, my = f.m.position.y * fy;
           f.g.scale.set(fx, fy, 1); f.g.rotation.z = a; f.g.position.set(cx - (mx * c - my * sn), cy - (mx * sn + my * c), f.rest.z + 4 * u);
         });

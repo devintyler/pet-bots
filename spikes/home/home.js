@@ -16,6 +16,11 @@ const SCENES = { meadow, cave };
 const data = SCENES[hash.get("scene") || localStorage.getItem("homeScene")] || meadow;
 localStorage.setItem("homeScene", data.id);
 
+// publish.py sets a new version each time, so a reload never mixes old files with new ones (the modules have an import map)
+const V = window.__V, bust = (url) => V && !/^(data|blob):/.test(url) ? url + "?v=" + V : url;
+const get = (url) => fetch(bust(url));
+THREE.DefaultLoadingManager.setURLModifier(bust);                 // every texture
+
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById("gl");
 // antialiasing is the costliest thing on a big canvas (the mini pc's graphics drop from 60 to ~42 fps at 1080p), so big ones go without
@@ -157,7 +162,7 @@ const flyUniforms = { uTime: { value: 0 }, uPx: { value: 1 }, uC: { value: new T
 const lanterns = [], specks = [];
 const ramp = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 for (const art of data.art || []) {
-  const info = await (await fetch(art.dir + "piece.json")).json(), P = info.pad, s = art.s;
+  const info = await (await get(art.dir + "piece.json")).json(), P = info.pad, s = art.s;
   const load = async (name) => { const t = await new THREE.TextureLoader().loadAsync(art.dir + name + ".png"); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   // the group turns and mirrors about the hollow's floor, so a creature's spot stays put
   const [ax, ay] = art.anchor, [fx, fy] = art.floor, group = new THREE.Group();
@@ -207,7 +212,7 @@ const loader = new THREE.TextureLoader();
 
 // Lying down is its own drawing (one whole-body image per creature), swapped in with a quick soft squash.
 // Until that art exists, textures/lie/lie.json is empty and a clearly marked grey shape stands in.
-const lieArt = await (await fetch("textures/lie/lie.json")).json();
+const lieArt = await (await get("textures/lie/lie.json")).json();
 async function makeLying(id, S) {
   const art = lieArt[id];
   let tex, w, h;
@@ -231,7 +236,7 @@ async function makeLying(id, S) {
   // the same disc and halo at the same size and glow as when it stands (numbers as in creature_jelly.js)
   let orb = null;
   if (art?.glow && id === "jelly") {
-    const man = await (await fetch("textures/manifest.json")).json(), d = man.parts.orb.w * 70 / man.parts.body.h;
+    const man = await (await get("textures/manifest.json")).json(), d = man.parts.orb.w * 70 / man.parts.body.h;
     const map = await new Promise((res, rej) => loader.load("textures/orb.png", res, undefined, rej)); map.colorSpace = THREE.SRGBColorSpace;
     const haloMap = canvasTex(20, 20, g => { const r = g.createRadialGradient(0, 0, 0, 0, 0, 10); r.addColorStop(0, "rgba(255,236,150,.95)"); r.addColorStop(.28, "rgba(255,214,120,.5)"); r.addColorStop(.6, "rgba(255,190,100,.14)"); r.addColorStop(1, "rgba(255,180,90,0)"); g.fillStyle = r; g.fillRect(-10, -10, 20, 20); }, 32);
     const disc = new THREE.Mesh(new THREE.PlaneGeometry(d, d), mat({ map })), halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat({ map: haloMap, blending: THREE.AdditiveBlending }));
@@ -248,8 +253,8 @@ async function makeLying(id, S) {
 }
 
 async function makeActor(RIG, settingsFile, index, seed) {
-  const S = { ...DEF, ...RIG.defaults, ...await (await fetch(settingsFile)).json() };
-  const MAN = await (await fetch(RIG.textures + "manifest.json")).json();
+  const S = { ...DEF, ...RIG.defaults, ...await (await get(settingsFile)).json() };
+  const MAN = await (await get(RIG.textures + "manifest.json")).json();
   const T = {};
   const load = (f) => new Promise((res, rej) => loader.load(RIG.textures + f, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; res(t); }, undefined, rej));
   await Promise.all([...Object.entries(MAN.parts).map(async ([k, v]) => T[k] = await load(v.file)), ...Object.entries(MAN.faces).map(async ([k, v]) => T["face_" + k] = await load(v.file))]);
@@ -398,7 +403,7 @@ let followK = null;
 // Follow zoom: starting to follow zooms in (never out) until a creature is about this tall, as a percent of the screen's
 // height. A narrow portrait window counts as shorter, so the creature does not fill its width.
 const CREATURE_H = 75;                                         // world units, about a standing creature
-let followPct = clamp(parseFloat(hash.get("followzoom") ?? localStorage.getItem("homeFollowZoom") ?? 18) || 18, 8, 35);
+let followPct = clamp(parseFloat(hash.get("followzoom") ?? localStorage.getItem("homeFollowZoom2") ?? 22) || 22, 8, 35);
 const portrait = () => Math.min(1, aspect() * 1.3);
 const followZoomK = () => followPct / 100 / CREATURE_H * portrait();
 const seenY = (c) => camH() + (c.y + c.h * 0.5 + 50 - camH()) * sizeAt(c.z);   // half of a hop's arc: enough to stay with it, not enough to jiggle
@@ -504,7 +509,7 @@ $("tod").oninput = () => setTime(+$("tod").value);
 $("tilt").value = tilt; $("tiltV").textContent = "+" + tilt + "\u00b0";
 $("tilt").oninput = () => { tilt = +$("tilt").value; localStorage.setItem("homeTilt", tilt); $("tiltV").textContent = "+" + tilt + "\u00b0"; };
 $("fz").value = followPct;
-$("fz").oninput = () => { followPct = +$("fz").value; localStorage.setItem("homeFollowZoom", followPct); if (followed()) followK = followZoomK(); zoomReadout(); };
+$("fz").oninput = () => { followPct = +$("fz").value; localStorage.setItem("homeFollowZoom2", followPct); if (followed()) followK = followZoomK(); zoomReadout(); };
 function zoomReadout() {
   const c = followed() || world.creatures[0], k = followed() && followK ? followK : sizeAt(c.z) / view.h;
   const text = `${followPct}% (now ${Math.round(k * CREATURE_H / portrait() * 100)}%)`;
@@ -512,7 +517,7 @@ function zoomReadout() {
 }
 // Sit: the followed creature, or all of them, sits down for a while; press again to get up
 $("sit").onclick = () => { const some = followed() ? [followed()] : world.creatures, up = some.some(c => c.sitting);
-  for (const c of some) { if (c.meet) continue; c.act = null; c.sitting = false; c.acts = up ? [["idle", 1]] : [["idle", 20, { sit: true }]]; c.doing = up ? "getting up" : "sitting"; } };
+  for (const c of some) { if (c.meet) continue; if (c.inWater) { c.doing = "not sitting down in the water"; continue; } c.ignored = 0; c.act = null; c.sitting = false; c.acts = up ? [["idle", 1]] : [["idle", 20, { sit: true }]]; c.doing = up ? "getting up" : "sitting"; } };
 for (const [id, key, ls] of [["sq", "squash", "sitSquash"], ["rch", "reach", "sitReach"]]) { $(id).value = sitSettings[key]; $(id + "V").textContent = sitSettings[key].toFixed(2);
   $(id).oninput = () => { sitSettings[key] = +$(id).value; localStorage.setItem(ls, sitSettings[key]); $(id + "V").textContent = sitSettings[key].toFixed(2); }; }
 const slider = (id, initial, show, apply) => { const i = $(id); i.value = initial; const f = () => { apply(+i.value); $(id + "V").textContent = show(+i.value); }; i.oninput = f; f(); };

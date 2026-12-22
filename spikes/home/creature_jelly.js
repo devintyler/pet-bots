@@ -60,15 +60,19 @@ export default {
     const seatedMap = cutCanvas(T.body.image, (g, c) => { g.globalCompositeOperation = "destination-out"; belly(g); g.lineTo(c.width, c.height); g.lineTo(0, c.height); g.closePath(); g.fill();
       g.globalCompositeOperation = "source-atop"; belly(g); g.strokeStyle = "#2b4c7a"; g.lineWidth = 18; g.stroke(); });
     const standingMap = rig.body.material.map;
-    const legImg = T.foot_L.image, legMap = cutCanvas(legImg, (g, c) => {          // without the open top of the tube: a rounded hip instead
-      const top = 52, hip = () => { g.beginPath(); g.moveTo(0, c.height); g.lineTo(0, top + 50); g.quadraticCurveTo(10, top, 80, top); g.quadraticCurveTo(140, top, 140, top + 50); g.lineTo(c.width, c.height); g.closePath(); };
-      g.globalCompositeOperation = "destination-in"; hip(); g.fill(); g.globalCompositeOperation = "source-atop"; g.beginPath(); g.moveTo(8, top + 46); g.quadraticCurveTo(16, top + 3, 80, top + 3); g.quadraticCurveTo(132, top + 3, 138, top + 46); g.strokeStyle = "#2b4c7a"; g.lineWidth = 7; g.stroke(); });
-    const LW = MAN.parts.foot_L.w * U, LH = MAN.parts.foot_L.h * U, HIP = 80 / MAN.parts.foot_L.h;
-    // side -1 is the near leg (art-left), +1 the far one; both splay out and toward the viewer
-    const legs = [-1, 1].map(side => { const g = new THREE.Group(); mir.add(g);
-      const geo = new THREE.PlaneGeometry(LW, LH); geo.translate(0, -LH / 2 + LH * HIP, 0);                     // pivot at the hip
+    // Sitting like a toddler: two feet out in front, both pointing the way it faces (art space +x; `mir` turns the whole
+    // creature, so neither foot is ever flipped by itself). Only the foot and a short bit of leg are used, the rest of the
+    // leg is "under" the body.
+    const legImg = T.foot_L.image, legMap = cutCanvas(legImg, (g, c) => {          // trimmed above the ankle, with a rounded end
+      const top = 92, keep = () => { g.beginPath(); g.moveTo(0, c.height); g.lineTo(0, top + 55); g.quadraticCurveTo(10, top, 82, top); g.quadraticCurveTo(142, top, 142, top + 55); g.lineTo(c.width, c.height); g.closePath(); };
+      g.globalCompositeOperation = "destination-in"; keep(); g.fill(); g.globalCompositeOperation = "source-atop"; g.beginPath(); g.moveTo(6, top + 52); g.quadraticCurveTo(16, top + 3, 82, top + 3); g.quadraticCurveTo(134, top + 3, 140, top + 52); g.strokeStyle = "#2b4c7a"; g.lineWidth = 8; g.stroke(); });
+    const LEG_TURN = 80 * Math.PI / 180;                  // the tube lies forward: its end (and the toes) turn up
+    const LW = MAN.parts.foot_L.w * U, LH = MAN.parts.foot_L.h * U;
+    // near (in front, lower) and far (a little behind and higher); where the middle of each visible foot ends up
+    const legs = [{ i: 0, x: 3, y: 4.5, order: 107 }, { i: 1, x: 18, y: 8, order: 106 }].map(l => { const g = new THREE.Group(); mir.add(g);
+      const geo = new THREE.PlaneGeometry(LW, LH); geo.translate(0, LH * 0.22, 0);                            // turns about the middle of what is left
       const m = reg(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: legMap, transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide })));
-      m.frustumCulled = false; m.scale.x = side; m.renderOrder = side < 0 ? 107 : 106; g.add(m); g.visible = false; return { g, side }; });
+      m.frustumCulled = false; m.renderOrder = l.order; g.add(m); g.visible = false; return { g, ...l }; });
 
     // The jelly: where does the body point (x,y) (body-local units, y up from the soles) end up?
     // Layers: a top that lags sideways (sway), a stretch/squash (bob) that is strongest at the top, a belly that follows with a delay (bob2),
@@ -110,10 +114,10 @@ export default {
     const sit = P.sit || 0, down = clamp((sit - 0.3) / 0.7, 0, 1.15), seated = sit > 0.3, reach = S.sitReach ?? 1;
     J.drop = 12.5 * clamp(sit, 0, 1.1);
     if (rig.body.material.map !== (seated ? seatedMap : standingMap)) rig.body.material.map = seated ? seatedMap : standingMap;
-    for (const { g, side } of legs) { g.visible = seated;
-      const x = rig.legX[side < 0 ? 0 : 1];
-      g.position.set(x + side * (-2 + 6 * reach) * down, 17 - 9.5 * down, side < 0 ? 6 : 4);
-      g.rotation.z = side * (0.25 + 0.95 * reach * 0.9) * down; g.scale.set(1 + 0.12 * down, 1 - 0.08 * down, 1); }
+    for (const l of legs) { l.g.visible = seated;
+      const x0 = rig.legX[l.i], y0 = 9;                                       // from where the leg stands, forward
+      l.g.position.set(x0 + (l.x * reach - x0) * down, y0 + (l.y - y0) * down, 5);
+      l.g.rotation.z = LEG_TURN * down; l.g.scale.setScalar(1 + 0.18 * down); }      // a bit bigger: nearer to us                                     // the sole swings forward, the toes come up
     deformMesh(rig.body); for (const m of flipEdges) { if (m.visible) deformMesh(m); }
     // orb: sits in the belly, floats a little behind the body's motion (its own lag), pulses
     const pulse = 1 + 0.06 * Math.sin(sim.time * 2.2) + 0.03 * Math.sin(sim.time * 5.3), glow = S.orbGlow * (sim.mood === "asleep" ? 0.7 : 1) * (1 + 0.15 * P.f * 0) * (0.85 + 0.15 * Math.sin(sim.time * 2.2));

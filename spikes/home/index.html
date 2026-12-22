@@ -38,6 +38,7 @@
   <label>togetherness <input id="together" type="range" min="0" max="1" step="0.05"><span id="togetherV"></span></label>
   <label>lies down when ignored for <input id="ignore" type="range" min="15" max="600" step="15"><span id="ignoreV"></span></label>
 </div>
+<!-- version -->
 <script>addEventListener("error",e=>{const h=document.getElementById("hud");h.textContent="ERROR: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno;h.style.background="#800"});addEventListener("unhandledrejection",e=>{const h=document.getElementById("hud");h.textContent="REJECT: "+(e.reason&&e.reason.stack||e.reason);h.style.background="#800"})</script>
 <script type="module" src="home.js"></script>
 <script async src="hold.js"></script><!-- empty; lets the headless-still checks wait for the module (test server delays it) -->
