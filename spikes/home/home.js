@@ -39,11 +39,11 @@ scene.add(new THREE.AmbientLight(0xfff0e0, 2.3)); const keyL = new THREE.Directi
 const orderOf = (sort) => Math.floor((sort + 3000) * 10) * 1000;      // room for 1000 layers inside one depth step
 const mat = (extra) => new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide, ...extra });
 
-// The two camera experiments (both remembered; 1 and 0 are the approved look). lens: how many times farther back the
+// The two camera settings (both remembered). The owner's choice is lens 2, turn 6; lens 1 and turn 0 is the earlier view. lens: how many times farther back the
 // camera is, with a field of view narrowed to match, so flat things on the ground skew that much less toward the edges.
 // turn: the most (degrees) that a standing card turns toward the camera as it goes off centre (paint.js).
 const setting = (k, ls, lo, hi, d) => { const v = parseFloat(hash.get(k) ?? localStorage.getItem(ls)); return Number.isFinite(v) ? clamp(v, lo, hi) : d; };
-let lens = setting("lens", "homeLens", 1, 4, 1), turn = setting("turn", "homeTurn", 0, 20, 0);
+let lens = setting("lens", "homeLens", 1, 4, 2), turn = setting("turn", "homeTurn", 0, 20, 6);
 const LOOK = Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180;      // how steeply the usual view looks down
 // the usual view's camera height (lens back along the same line of sight): what laid-down paint is measured from
 const usualH = () => data.baseY + lens * FAR_DIST * Math.tan(LOOK);
@@ -599,9 +599,9 @@ $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };
 $("tod").oninput = () => setTime(+$("tod").value);
 $("tilt").value = tilt; $("tiltV").textContent = "+" + tilt + "\u00b0";
 $("tilt").oninput = () => { tilt = +$("tilt").value; localStorage.setItem("homeTilt", tilt); $("tiltV").textContent = "+" + tilt + "\u00b0"; };
-// Lens and card turn. "Compare" (or the C key) flips between today's look (1, 0) and what the sliders say.
+// Lens and card turn. "Compare" (or the C key) flips between the earlier view (1, 0) and what the sliders say.
 let compareOff = false, keptGoal = null;
-const lensText = (v) => `${v.toFixed(1)}\u00d7${v === 1 ? " (today)" : ""} ${Math.round(2 * Math.atan(baseH() / 2 / (v * FAR_DIST)) * 180 / Math.PI)}\u00b0 view`;
+const lensText = (v) => `${v.toFixed(1)}\u00d7${v === 1 ? " (earlier view)" : ""} ${Math.round(2 * Math.atan(baseH() / 2 / (v * FAR_DIST)) * 180 / Math.PI)}\u00b0 view`;
 function useCamera(l, t) {
   const lift = lensLift(), old = lens;
   lens = l; turn = t; DIST *= lens / old;
@@ -615,7 +615,7 @@ function cameraChoice() {                                         // the sliders
 }
 function cameraShow() {
   $("lensV").textContent = lensText(+$("lens").value); $("turnV").textContent = $("turn").value + "\u00b0";
-  $("cmp").classList.toggle("on", compareOff); $("cmp").textContent = compareOff ? "Showing today (C)" : "Compare (C)";
+  $("cmp").classList.toggle("on", compareOff); $("cmp").textContent = compareOff ? "Showing earlier view (C)" : "Compare (C)";
 }
 function compare() {
   compareOff = !compareOff; cameraShow();
@@ -625,7 +625,7 @@ function compare() {
 $("lens").value = lens; $("turn").value = turn; cameraShow();
 $("lens").oninput = $("turn").oninput = cameraChoice;
 $("cmp").onclick = compare;
-$("camReset").onclick = () => { $("lens").value = 1; $("turn").value = 0; $("tilt").value = 6; $("tilt").oninput(); cameraChoice(); };
+$("camReset").onclick = () => { $("lens").value = 2; $("turn").value = 6; $("tilt").value = 6; $("tilt").oninput(); cameraChoice(); };
 addEventListener("keydown", e => { if (e.key.toLowerCase() === "c" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) compare(); });
 $("fz").value = followPct;
 $("fz").oninput = () => { followPct = +$("fz").value; localStorage.setItem("homeFollowZoom2", followPct); if (followed()) followK = followZoomK(); zoomReadout(); };
