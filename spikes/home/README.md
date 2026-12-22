@@ -12,6 +12,9 @@ wandering a layout is fun to watch before any background art exists. Open `index
 - `lie_cutout.py`: cuts the "lying asleep" drawings (`art/concepts/round2/c03-jelly-sleep.png`,
   `c04-leaf-cat-sleep.png`) into `textures/lie/`. A missing one shows a grey placeholder. The jelly's painted orb
   is removed and the live orb drawn in its place, at the standing size.
+- Open patches (`patches` in a scene: ellipses on one tier, joined to the walk map by the lane points inside them):
+  creatures roam them in any direction, rest, sit, lie down, and come to stand beside each other. Facing only changes on a
+  clearly sideways move. Outlines show with the walk map; `#go=jelly:<patch id>` sends one there.
 - Draw order: no depth buffer; every prop has a `sort` (default its z), a creature sorts by its z.
 - Depth: perspective camera over tilted tiers, haze by distance, depth of field that grows with zoom (each prop has a
   sharp and a blurred copy that crossfade), blurred foreground pieces, contact shadows.

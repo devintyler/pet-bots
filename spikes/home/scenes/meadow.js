@@ -2,7 +2,7 @@
 // meadow on a low rise (egg nest, shop, hollow tree, shelf, moss bed, signpost), with diagonal paths crossing between
 // them all the way along. One short third level: the tree house on the big tree, up a ladder.
 import { rect, ell, dome, poly, prop, flat, rock, tuft, flowers, rng } from "../greybox.js";
-import { buildWalk, buildTerrain, laneZ, APRON } from "../terrain.js";
+import { buildWalk, buildTerrain, inPatch, laneZ, APRON } from "../terrain.js";
 
 const x0 = -1125, x1 = 1125;
 const lanes = [
@@ -39,7 +39,14 @@ const zones = [
   { id: "treehouse", type: "watch", label: "watch: from the tree house", lane: 2, x: -60 },
   { id: "treebed", type: "sleep", label: "bed: tree house", lane: 2, x: -150 },
 ];
-const walk = buildWalk({ lanes, connectors, spurs, zones, x0, x1, dips: [{ lane: 0, x0: 350, x1: 770, depth: 30 }] });
+// open roaming ground (ellipses: centre x/z, half-width, half-depth). Art must keep these clear.
+const patches = [
+  { id: "green", label: "the front green", lane: 0, cx: -140, cz: 80, rx: 180, rz: 75 },
+  { id: "hollowfront", label: "in front of the hollow tree", lane: 1, cx: -320, cz: -365, rx: 160, rz: 90 },
+  { id: "pondwater", label: "the pond", lane: 0, cx: 560, cz: 45, rx: 185, rz: 72 },
+];
+const clear = (lane, x, z) => !patches.some(p => p.lane === lane && inPatch(p, x, z, -30));     // no scatter on or right beside a patch
+const walk = buildWalk({ lanes, connectors, spurs, zones, patches, x0, x1, dips: [{ lane: 0, x0: 350, x1: 770, depth: 30 }] });
 walk.links.push(["jetty@2", "L0@" + walk.paths.L0.findIndex(p => p[0] === 560), "hop"]);
 
 const props = [];
@@ -111,7 +118,7 @@ add(flowers(-350, 0, -30, 90, "#ffb3c1"), flowers(-480, 0, -20, 70, "#ffffff"), 
 
 // ---- things on the rise between the lanes (they overlap whatever walks behind them), and scatter
 for (const x of [-1080, -660, -360, 260, 700, 1090]) add(rock(x + r() * 40, (F.y + M.y) / 2 - 6, (M.front + F.back) / 2, 90 + r() * 50, 28 + r() * 18, ["#4f8a48", "#62a052", "#80b862"], { occluder: true }));
-for (let i = 0; i < 120; i++) { const l = lanes[i % 2], x = x0 - 200 + r() * 2650, z = l.back + r() * (l.front - l.back); if (i % 2 === 0 && x > 300 && x < 830 && z > -60) continue; add(tuft(x, l.y, z, 22, 10 + r() * 9, ["#5f9440", "#72a84c"], { occluder: true })); }
+for (let i = 0; i < 120; i++) { const l = lanes[i % 2], x = x0 - 200 + r() * 2650, z = l.back + r() * (l.front - l.back); if (i % 2 === 0 && x > 300 && x < 830 && z > -60) continue; const t = tuft(x, l.y, z, 22, 10 + r() * 9, ["#5f9440", "#72a84c"], { occluder: true }); if (clear(i % 2, x, z)) add(t); }
 add(rock(-760, M.y, -690, 170, 76, ["#6f7479", "#8b9196", "#adb3b5"], { shade: 190 }), rock(640, M.y, -660, 130, 58, ["#6f7479", "#8b9196", "#adb3b5"], { shade: 150 }));
 
 // tufts and blooms on the rise itself, so it reads as a slope going away
@@ -126,9 +133,9 @@ for (let i = 0; i < 260; i++) { const front = i % 2, x = front ? -3000 + r() * 6
   add(i % 7 ? tuft(x, l.y, z, 22, 10 + r() * 10, ["#5f9440", "#72a84c"], { occluder: true }) : flowers(x, l.y, z, 44, ["#ffffff", "#ffd86b", "#ffb3c1"][i % 3])); }
 
 // ---- big out-of-focus pieces close to the camera
-for (const [x, z, s] of [[-1010, 180, 1.1], [-560, 190, 0.8], [-110, 186, 1], [270, 178, 0.75], [860, 188, 1.15], [1220, 176, 1]])
+for (const [x, z, s] of [[-1010, 180, 1.1], [-560, 190, 0.8], [110, 186, 1], [270, 178, 0.75], [860, 188, 1.15], [1220, 176, 1]])
   add(tuft(x, 22, z, 150 * s, 92 * s, ["#2f5f2c", "#3d7335", "#4d8a40"], { occluder: true, blur: 4, haze: 0 }));
-add(rock(-800, 2, 184, 190, 80, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }), rock(520, -2, 190, 170, 74, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }));
+add(rock(-800, 2, 184, 190, 80, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }), rock(220, -2, 190, 170, 74, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }));
 for (const x of [-980, 480, 1120]) add(prop(x, 0, 110, [ell(0, 345, 120, 58, "#2c5e33"), ell(-46, 313, 62, 34, "#376f3b"), ell(58, 319, 54, 30, "#2c5e33"), ell(-20, 363, 70, 34, "#47854a")], { sort: 950, occluder: true, blur: 3.5, haze: 0 }));
 
 export default {

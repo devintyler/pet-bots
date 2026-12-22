@@ -239,7 +239,7 @@ if (hash.has("meet")) { meetings.chance = 1; meetings.cool = 0; }          // fo
   const mid = data.id === "cave" ? ["mush", "shop"] : ["flowers", "shelf"];
   const nodeOf = (id) => data.zones.find(z => z.id === id)?.at || id;
   world.creatures.forEach((c) => { const i = c.id === "cat" ? 1 : 0; c.place(nodeOf(at[c.id] || mid[i])); c.dir = c.faceDir = i ? -1 : 1; c.yaw = c.dir * c.S.walkYaw; });
-  world.creatures.forEach(c => { if (!go[c.id]) return; const z = data.zones.find(z => z.id === go[c.id]); if (z) c.goZone(z); else { c.goTo(go[c.id]); c.doing = "going"; } });
+  world.creatures.forEach(c => { if (!go[c.id]) return; const p = data.patches.find(p => p.id === go[c.id]), z = p ? c.patchZone(p) : data.zones.find(z => z.id === go[c.id]); if (z) c.goZone(z); else { c.goTo(go[c.id]); c.doing = "going"; } });
   if (hash.has("still")) world.creatures.forEach(c => c.acts = [["idle", 1e9]]); }
 
 // ---------------------------------------------------------------- pose -> meshes (rig spike's applyPose, placed in the world)
@@ -387,6 +387,11 @@ const mapLines = new THREE.Group(); scene.add(mapLines); mapLines.visible = hash
   for (const n of Object.values(world.nodes)) for (const e of n.out) { const m = world.nodes[e.to]; pts[e.type === "hop" ? "hop" : "walk"].push(n.x, n.y + 2, n.z, m.x, m.y + 2, m.z); }
   for (const [k, p] of Object.entries(pts)) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: k === "hop" ? "#ff3ea5" : "#1b1040", transparent: true, depthTest: false })); l.renderOrder = ORDER_FX + 1; l.frustumCulled = false; mapLines.add(l); } }
+for (const p of data.patches) {                                                    // open patch outlines
+  const pts = Array.from({ length: 64 }, (_, i) => { const a = i / 64 * Math.PI * 2, x = p.cx + Math.cos(a) * p.rx; return new THREE.Vector3(x, Math.max(0, p.ground(x)) + 2, p.cz + Math.sin(a) * p.rz); });
+  const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, depthTest: false }));
+  l.renderOrder = ORDER_FX + 2; l.frustumCulled = false; mapLines.add(l);
+}
 let showLabels = hash.has("labels");
 const labels = data.zones.map(z => { const d = document.createElement("div"); d.className = "lbl"; d.textContent = z.label; document.getElementById("labels").appendChild(d); return { z, d }; });
 const project = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x * 0.5 + 0.5) * view.w, (-v.y * 0.5 + 0.5) * view.ht]; };

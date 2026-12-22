@@ -2,7 +2,7 @@
 // shelf above it (portal, egg nest, shelf, gift, shop, tunnel), with stairs, ledge drops and mushroom hops between them.
 // A stream crosses both; on the shelf the only way over is a JUMP. One short third level: a high pocket with a moss nook.
 import { rect, ell, dome, poly, prop, flat, rock, tuft, crystal, mushroom, rng } from "../greybox.js";
-import { buildWalk, buildTerrain, laneZ, APRON } from "../terrain.js";
+import { buildWalk, buildTerrain, inPatch, laneZ, APRON } from "../terrain.js";
 
 const x0 = -1125, x1 = 1125, SX = 200;           // SX: the stream's centre line
 const lanes = [
@@ -41,7 +41,14 @@ const zones = [
   { id: "nook2", type: "sleep", label: "bed: low nook", spur: "nook2" },
   { id: "lowcorner", type: "play", label: "play: glow corner", lane: 0, x: 1050 },
 ];
-const walk = buildWalk({ lanes, connectors, spurs, zones, x0, x1 });
+// open roaming ground (ellipses: centre x/z, half-width, half-depth). Art must keep these clear.
+const patches = [
+  { id: "garden", label: "the mushroom garden", lane: 0, cx: -330, cz: 62, rx: 145, rz: 68 },
+  { id: "crystals", label: "under the big crystal", lane: 1, cx: 25, cz: -285, rx: 118, rz: 85 },
+  { id: "market", label: "by the shop", lane: 1, cx: 590, cz: -345, rx: 150, rz: 85 },
+];
+const clear = (lane, x, z) => !patches.some(p => p.lane === lane && inPatch(p, x, z, -30));     // no scatter on or right beside a patch
+const walk = buildWalk({ lanes, connectors, spurs, zones, patches, x0, x1 });
 // Nothing walks through the stream: both tiers are cut where it crosses, and only the floor gets a bridge.
 walk.cuts = [];
 for (const lane of [0, 1]) {
@@ -126,20 +133,20 @@ nook(-520, P.y + 4, -600); nook(960, 3, -70);
 const behind = (i, x, d) => laneZ(lanes[i], x) - d;
 add(prop(-1065, M.y, behind(1, -1065, 70), [dome(0, 80, 66, 66, "#7fd8f0"), rect(-66, -4, 132, 85, "#7fd8f0"), dome(0, 76, 46, 48, "#d8fbff"), rect(-46, -4, 92, 81, "#d8fbff")], { shade: 150 }));
 add(crystal(-1150, M.y, -520, 120, BLUE), crystal(-975, M.y, -560, 90, BLUE));
-add(prop(-100, M.y, behind(1, -100, 80), [rect(-60, 30, 120, 9, "#a593a8"), rect(-60, 72, 120, 9, "#a593a8"), rect(-52, -4, 9, 84, "#77667f"), rect(43, -4, 9, 84, "#77667f"), ell(-26, 47, 9, 9, "#f0ac5c"), ell(6, 48, 8, 11, "#8fe0d0"), ell(30, 46, 8, 8, "#e88aa0"), ell(-10, 89, 10, 9, "#ddc0ff")], { shade: 130 }));
+add(prop(-100, M.y, behind(1, -100, 140), [rect(-60, 30, 120, 9, "#a593a8"), rect(-60, 72, 120, 9, "#a593a8"), rect(-52, -4, 9, 84, "#77667f"), rect(43, -4, 9, 84, "#77667f"), ell(-26, 47, 9, 9, "#f0ac5c"), ell(6, 48, 8, 11, "#8fe0d0"), ell(30, 46, 8, 8, "#e88aa0"), ell(-10, 89, 10, 9, "#ddc0ff")], { shade: 130 }));
 add(prop(470, M.y, behind(1, 470, 60), [rect(-24, -4, 48, 34, "#77667f"), rect(-34, 28, 68, 9, "#c3b0c0"), rect(-13, 37, 26, 22, "#b98af0"), rect(-3, 37, 6, 22, "#ffe49a"), ell(0, 62, 9, 5, "#ffe49a")], { shade: 80 }));
 add(prop(1095, M.y, behind(1, 1095, 60), [dome(0, 70, 74, 80, "#8e7ca6"), rect(-74, -4, 148, 75, "#8e7ca6"), dome(0, 66, 52, 58, "#ffe9b8"), rect(-52, -4, 104, 71, "#ffe9b8")], { shade: 160 }));
 add(prop(660, M.y, behind(1, 660, 85), [rect(-70, -4, 12, 112, "#7d5236"), rect(58, -4, 12, 112, "#7d5236"), poly([[-86, 92], [86, 92], [64, 134], [-64, 134]], "#c96a78"), poly([[-30, 92], [30, 92], [22, 134], [-22, 134]], "#f0d0a0"), rect(-60, -4, 120, 34, "#a5744a"), rect(-64, 30, 128, 8, "#c08d5c"), ell(-30, 46, 9, 9, "#6fc4f0"), ell(0, 47, 8, 10, "#f0ac5c"), ell(28, 45, 8, 8, "#8fd080")], { shade: 180 }));
 add(prop(-930, M.y, -480, [ell(0, 11, 48, 18, "#8a6a3c"), ell(0, 16, 36, 10, "#5f4628"), ell(-12, 22, 10, 13, "#f4ecd8"), ell(10, 23, 11, 14, "#e6d8ff"), ell(0, 6, 48, 8, "#a3814c", 1, Math.PI, Math.PI * 2)], { shade: 110 }));
 
 // ---- garden, crystals, stalagmites, rocks on the ledges
-add(mushroom(-390, 0, -55, 80, "#5cc8e8", { shade: 70 }), mushroom(-318, 0, -78, 52, "#f09a5c", { shade: 46 }), mushroom(-270, 0, -48, 38, "#e8e4f4"), mushroom(-430, 0, 108, 34, "#5cc8e8", { occluder: true }));
+add(mushroom(-390, 0, -55, 80, "#5cc8e8", { shade: 70 }), mushroom(-318, 0, -78, 52, "#f09a5c", { shade: 46 }), mushroom(-270, 0, -48, 38, "#e8e4f4"), mushroom(-505, 0, 118, 34, "#5cc8e8", { occluder: true }));
 for (const [x, i, d, s, c] of [[-820, 0, 120, 90, AMBER], [620, 0, 120, 110, PINK], [1100, 0, 80, 130, BLUE], [-1070, 1, 150, 100, PINK], [-640, 1, 110, 110, BLUE], [40, 1, 190, 140, PINK], [320, 1, 110, 80, AMBER], [1000, 1, 130, 95, PINK], [-260, 1, 200, 90, AMBER], [820, 1, 180, 100, BLUE]])
   add(crystal(x, lanes[i].y, behind(i, x, d), s, c, { shade: s }));
 for (let x = -1500; x <= 1500; x += 170) add(rock(x + r() * 60, M.y, -700 - r() * 40, 110 + r() * 80, 50 + r() * 50, STONE));
-for (const x of [-960, -600, -380, -140, 420, 620, 1060])                                  // overlapping rocks on the cliff top
+for (const x of [-960, -600, -380, -200, 300, 1060])                                  // overlapping rocks on the cliff top
   add(rock(x + r() * 30, M.y - 8, M.front - 16, 66 + r() * 46, 26 + r() * 20, ["#45385e", "#57487a", "#6c5a90"], { occluder: true }));
-for (let i = 0; i < 60; i++) { const l = lanes[i % 2], x = x0 + r() * 2250; if (Math.abs(x - SX) < 130) continue; add(tuft(x, l.y, l.back + r() * (l.front - l.back), 20, 9 + r() * 8, ["#5e8a5c", "#74a46c"], { occluder: true })); }
+for (let i = 0; i < 60; i++) { const l = lanes[i % 2], x = x0 + r() * 2250; if (Math.abs(x - SX) < 130) continue; const z = l.back + r() * (l.front - l.back), t = tuft(x, l.y, z, 20, 9 + r() * 8, ["#5e8a5c", "#74a46c"], { occluder: true }); if (clear(i % 2, x, z)) add(t); }
 for (const x of [-750, 600]) add(prop(x, 0, 120, [poly([[-28, -6], [28, -6], [10, 50], [3, 84], [-7, 54]], "#5d5076"), poly([[2, -6], [28, -6], [10, 50], [3, 84]], "#4b3f66")], { occluder: true, shade: 70 }));
 
 // past the walkable area, on every side, so there is never a bare edge when the view follows a creature out there
