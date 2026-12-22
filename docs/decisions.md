@@ -17,12 +17,15 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - Jelly (`c03`) and leaf cat (`c04`) are rigged (`spikes/rig/`), tuned by the owner (`settings.json`, `settings.cat.json`).
 - Favourites waiting: moss-pebble, capling, gem, ember-rock, fuzz-moth, stump-lantern.
 - The game starts with ONE creature; it must be fun to watch alone.
-- Sit: a code-only pose from the existing art (a bit more squash, legs popped forward), being tried 2026-12-22.
+- Sit: code-only pose. Owner's intent: feet out in front, side by side, toes up, pointing the way the creature faces, legs still
+  under the body (first attempt splayed them; redo in progress).
 - Sleep: a standing doze, and lying down (own drawn image) at a bed, after long neglect, or anywhere if beds are full.
 - Recipe: parts sheet (no shadows) + expression sheet; overlay features only, regions written per creature
   (`faces.json`); extra poses need a separate pose reference image (`spikes/concepts/pose.py`), or the model draws two heads.
 
 ## Home
+- Scenery rule (proposed, under discussion): standing pieces have a flat base; ground-hugging parts (roots, rugs, pond) are
+  separate pieces laid flat, so they do not appear to slide over paths. Follow zoom default 18% is approved.
 - Meadow and crystal cave (cottage yard is a later idea). About three screens wide; two full depth lanes plus short raised
   areas (tree house, cave pocket); diagonals and crossovers are sufficient; open roaming patches where creatures move freely.
 - Zones: portal, egg roost, shop, sleep spots, gift spot, display shelf, play, farewell, water.
