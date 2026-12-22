@@ -34,6 +34,10 @@ inside a lit, layered 3D world, and wants to combine them.
    unpredictable. Swap which pet you carry over the internet without booting a PC.
 3. **Later:** talking with a pet, it seeing you, it calling you (when allowed), a physical pet button.
 
+## Starting alone (owner, 2026-12-22)
+The game starts with **one** creature. A single creature must be fun to watch on its own (using the world: splashing,
+looking at things, napping, making things); creature-to-creature life builds as more arrive.
+
 ## Goals
 - A world that runs itself, benefits from the owner's attention, and is never harmed by absence.
 - Spontaneity: model-chosen actions, words and made things, with some chaos, inside a reliable animation system.
