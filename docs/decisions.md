@@ -24,7 +24,9 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
   (`faces.json`); extra poses need a separate pose reference image (`spikes/concepts/pose.py`), or the model draws two heads.
 
 ## Home
-- Scenery rule (proposed, under discussion): standing pieces have a flat base; ground-hugging parts (roots, rugs, pond) are
+- Tree roots: a curved ground piece; root angle 42 degrees (owner likes 40-45). Sit feet: jelly good at -10; both feet level
+  and side by side in front, soles forward.
+- Scenery rule (owner liked the flat/curved roots): standing pieces have a flat base; ground-hugging parts (roots, rugs, pond) are
   separate pieces laid flat, so they do not appear to slide over paths. Follow zoom default 18% is approved.
 - Meadow and crystal cave (cottage yard is a later idea). About three screens wide; two full depth lanes plus short raised
   areas (tree house, cave pocket); diagonals and crossovers are sufficient; open roaming patches where creatures move freely.
