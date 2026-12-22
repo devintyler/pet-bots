@@ -130,3 +130,15 @@ strictly than the owner means it (the brief had left this out).
 - No second owner to design for: someone may occasionally look on their phone, nothing more.
 - Opus creates new creatures on the owner's monthly API credits (about $100). Interactions use DeepSeek for now.
 - Architecture plan: by the visual test session, from `docs/reviews/architecture-brief.md`.
+
+## Answers on the architecture plan (owner, 2026-12-22)
+The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with these:
+- Eggs are random: no "examples of your taste". The owner dismisses creatures they do not like.
+- The handheld approach (pre-made films) is an idea to test first, not a decision.
+- Monthly budget for the pets: $30, may go higher. Adjustable in an admin panel (or by asking Claude).
+- Away days before everyone sleeps: 3 (adjustable).
+- Creatures at home: 3 to start; they arrive one per day.
+- Everything else as proposed: TypeScript, Haiku in the story test, limited stock and no sparks yet, old code leaves
+  `main` (the tag keeps it). The two paid tests still need their own go, with prompts shown.
+- Glitches: very brief black hexagons at random (PC and phone). Ears and other appendages (not arms or legs) flap
+  rapidly all the time, with little or no movement of the body.
