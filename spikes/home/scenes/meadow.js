@@ -2,7 +2,7 @@
 // meadow on a low rise (egg nest, shop, hollow tree, shelf, moss bed, signpost), with diagonal paths crossing between
 // them all the way along. One short third level: the tree house on the big tree, up a ladder.
 import { rect, ell, dome, poly, prop, flat, rock, tuft, flowers, rng } from "../greybox.js";
-import { buildWalk, buildTerrain, laneZ } from "../terrain.js";
+import { buildWalk, buildTerrain, laneZ, APRON } from "../terrain.js";
 
 const x0 = -1125, x1 = 1125;
 const lanes = [
@@ -53,8 +53,8 @@ add(prop(0, 0, -2600, [rect(-22000, -200, 44000, 520, "#e2efd8"), rect(-22000, 3
 const hill = (z, base, amp, f, ph, col) => { const pts = [[-7000, -300]]; for (let x = -7000; x <= 7000; x += 120) pts.push([x, base + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7 + ph * 2) * amp * 0.35]); pts.push([7000, -300]); return prop(0, 0, z, [poly(pts, col)]); };
 add(hill(-2200, 260, 80, 0.0021, 1, "#7fae8f"), hill(-1600, 180, 60, 0.0033, 4, "#5f9a72"));
 const pine = (x, y, z, s, c) => prop(x, y, z, [rect(-7 * s, -30, 14 * s, 70 * s, "#6b5340"), poly([[-60 * s, 25 * s], [60 * s, 25 * s], [0, 140 * s]], c[0]), poly([[-48 * s, 80 * s], [48 * s, 80 * s], [0, 185 * s]], c[1]), poly([[-34 * s, 135 * s], [34 * s, 135 * s], [0, 225 * s]], c[2])]);
-for (let x = -2400; x <= 2400; x += 170) add(pine(x + r() * 90, 50, -920 - r() * 180, 1 + r() * 0.6, ["#3f7356", "#4a8463", "#55926d"]));
-for (let x = -1900; x <= 1900; x += 330) if (Math.abs(x + 200) > 350) add(pine(x + r() * 120, M.y, -740 - r() * 90, 0.9 + r() * 0.4, ["#47805a", "#539066", "#62a374"]));
+for (let x = -5100; x <= 5100; x += 170) add(pine(x + r() * 90, 50, -920 - r() * 180, 1 + r() * 0.6, ["#3f7356", "#4a8463", "#55926d"]));
+for (let x = -5080; x <= 5100; x += 330) if (Math.abs(x + 200) > 350) add(pine(x + r() * 120, M.y, -740 - r() * 90, 0.9 + r() * 0.4, ["#47805a", "#539066", "#62a374"]));
 
 // ---- ground and paths
 add(...buildTerrain(lanes, { 0: ["#8fbe57", "#a5cf68"], 1: ["#80b25a", "#98c76b"], cut: ["#8a6444", "#9d7550", "#7fae54"] }, { face: ["#648c46"] }));
@@ -120,6 +120,10 @@ for (let i = 0; i < 70; i++) { const u = r(), x = x0 - 300 + r() * 2850, y = F.y
     return t >= 0 && t <= 1 && Math.abs(a[0] + (b[0] - a[0]) * t - x) < 70; }));
   if (onPath) continue;
   add(i % 4 ? tuft(x, y, z, 20, 9 + r() * 8, ["#558a3a", "#669c46"], { occluder: true }) : flowers(x, y, z, 40, ["#ffffff", "#ffd86b", "#ffb3c1"][i % 3])); }
+
+// past the walkable area, on every side, so there is never a bare edge when the view follows a creature out there
+for (let i = 0; i < 260; i++) { const front = i % 2, x = front ? -3000 + r() * 6000 : (r() < 0.5 ? -1 : 1) * (x1 + 60 + r() * 2200), l = front ? F : lanes[(i >> 1) % 2], z = front ? F.front - 20 + r() * (APRON + 10) : l.back + r() * (l.front - l.back);
+  add(i % 7 ? tuft(x, l.y, z, 22, 10 + r() * 10, ["#5f9440", "#72a84c"], { occluder: true }) : flowers(x, l.y, z, 44, ["#ffffff", "#ffd86b", "#ffb3c1"][i % 3])); }
 
 // ---- big out-of-focus pieces close to the camera
 for (const [x, z, s] of [[-1010, 180, 1.1], [-560, 190, 0.8], [-110, 186, 1], [270, 178, 0.75], [860, 188, 1.15], [1220, 176, 1]])

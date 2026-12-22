@@ -41,6 +41,7 @@ export function buildWalk({ lanes, connectors, spurs = {}, zones, dips = [], x0,
 // flat ground per lane and the slope (or cliff, when the two edges share a depth) up to the next one
 const mix = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
 
+export const APRON = 100;
 export function buildTerrain(all, colors, { face, x = 5200, sort = -790 }) {
   const lanes = all.filter(l => l.from === undefined);
   const quad = (z0, y0, z1, y1, c) => poly([[-x, y0, z0], [x, y0, z0], [x, y1, z1], [-x, y1, z1]], c);
@@ -48,15 +49,16 @@ export function buildTerrain(all, colors, { face, x = 5200, sort = -790 }) {
   const add = (shapes, s) => out.push({ x: 0, y: 0, z: 0, sort: s, shapes, terrain: true });
   for (let i = lanes.length - 1, k = 0; i >= 0; i--) {
     const l = lanes[i], c = colors[i];
-    add([quad(l.front, l.y, l.back, l.y, c[0]), quad(l.front, l.y, l.front - 14, l.y, c[1])], sort + k++);
+    add([quad(l.front, l.y, l.back, l.y, c[0]), quad(l.front + (i ? 0 : APRON), l.y, l.front + (i ? -14 : APRON - 14), l.y, c[1])], sort + k++);
     if (i > 0) { // the rise between two tiers, in bands from the lower ground's colour to the face colour, so it reads as a slope
       const below = lanes[i - 1], N = 6;
       add(Array.from({ length: N }, (_, j) => { const u = j / N, v = (j + 1) / N, at = t => [below.back + (l.front - below.back) * t, below.y + (l.y - below.y) * t];
         return quad(...at(u), ...at(v), mix(colors[i - 1][0], face[i - 1], v)); }), sort + k++);
     }
   }
-  // the soil cut along the very front
-  const f = lanes[0];
-  add([quad(f.front, f.y - 1400, f.front, f.y, colors.cut[0]), quad(f.front + 0.5, f.y - 30, f.front + 0.5, f.y, colors.cut[1]), quad(f.front + 1, f.y - 7, f.front + 1, f.y + 1, colors.cut[2])], sort + 9);
+  // Past the front lane the ground runs on toward the camera (follow mode can look that far down), then the soil cut.
+  const f = lanes[0], edge = f.front + APRON;
+  add([quad(edge, f.y, f.front - 1, f.y, colors[0][0])], sort + 8);
+  add([quad(edge, f.y - 1400, edge, f.y, colors.cut[0]), quad(edge + 0.5, f.y - 30, edge + 0.5, f.y, colors.cut[1]), quad(edge + 1, f.y - 7, edge + 1, f.y + 1, colors.cut[2])], sort + 9);
   return out;
 }

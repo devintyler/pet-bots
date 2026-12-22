@@ -10,13 +10,15 @@ wandering a layout is fun to watch before any background art exists. Open `index
   `home.js`: drawing, depth effects, camera, controls. `greybox.js`: shape helpers.
 - `creature_*.js`, `textures/`, `settings*.json`, `vendor/`: copied unchanged from `spikes/rig`.
 - `lie_cutout.py`: cuts the "lying asleep" drawings (`art/concepts/round2/c03-jelly-sleep.png`,
-  `c04-leaf-cat-sleep.png`) into `textures/lie/`. Until they exist a grey placeholder shape is shown.
+  `c04-leaf-cat-sleep.png`) into `textures/lie/`. A missing one shows a grey placeholder. The jelly's painted orb
+  is removed and the live orb drawn in its place, at the standing size.
 - Draw order: no depth buffer; every prop has a `sort` (default its z), a creature sorts by its z.
 - Depth: perspective camera over tilted tiers, haze by distance, depth of field that grows with zoom (each prop has a
   sharp and a blurred copy that crossfade), blurred foreground pieces, contact shadows.
 - Controls: wheel zooms around the pointer; wheel tilt, Shift + wheel or swipe pan sideways; drag and arrow keys pan any
   way (kept on the world); Ctrl/Cmd + wheel and pinch
-  zoom. Click a creature to follow it or wake it. Settings: one or two creatures, pace, togetherness, how long it is
+  zoom. Click a creature to follow it or wake it. While following, the creature stays centred at the same size on
+  screen (the wheel changes that size), and foreground pieces thin out when they would cover it. Settings: one or two creatures, pace, togetherness, how long it is
   ignored before it goes to bed, day/night, walk speed, time speed.
 - Stills and checks (hash): `#scene=cave`, `who=jelly|cat|both`, `t=SEC`, `seed=N`, `at=jelly:<zone>`,
   `go=cat:<zone>`, `still`, `follow=cat`, `both`, `cx=X`, `cy=Y`, `zoom=Z`, `overview`, `ignore=SEC`, `labels`, `map`,

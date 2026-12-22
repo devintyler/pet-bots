@@ -79,13 +79,22 @@ for (const p of data.props) {
   const flatThing = p.terrain || p.flat || p.shapes[0].pts[0].length === 3, dof = !flatThing && !p.nodof && !hash.has("nodof");
   const base = dof ? p.blur ?? (p.z < -850 && p.z > -1400 ? Math.min(5, 1.5 + (-p.z - 850) / 150) : 0) : 0;       // very far, or right at the lens: soft at any zoom
   const near = base ? buildBlurred(p, base) : buildSharp(p); scene.add(near);
-  if (dof) { const soft = buildBlurred(p, base ? base * 2.2 : 6); soft.visible = false; scene.add(soft); focusList.push({ z: p.z, near, soft, always: p.z > 150 }); }
+  if (dof) { const soft = buildBlurred(p, base ? base * 2.2 : 6); soft.visible = false; scene.add(soft);
+    const pts = p.shapes.flatMap(s => s.pts), xs = pts.map(q => p.x + q[0]), ys = pts.map(q => p.y + q[1]);
+    focusList.push({ z: p.z, near, soft, always: p.z > 150, front: p.z > 100 && { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, clear: null }); }
+}
+// would this foreground piece cover the followed creature? (both boxes as they appear on the middle lane's depth)
+function covers(f, c) {
+  const k = sizeAt(f.z), kc = sizeAt(c.z), x = view.cx + (c.x - view.cx) * kc, y = CAM_H + (c.y + 50 - CAM_H) * kc, b = f.front;
+  return view.cx + (b.x0 - view.cx) * k < x + 50 * kc && view.cx + (b.x1 - view.cx) * k > x - 50 * kc && CAM_H + (b.y0 - CAM_H) * k < y + 55 * kc && CAM_H + (b.y1 - CAM_H) * k > y - 55 * kc;
 }
 function focusProps(zoom, focusZ) {
+  const c = followed();
   for (const f of focusList) {
     const off = f.always ? 1 : clamp((Math.abs(f.z - focusZ) - 110) / 420, 0, 1), w = zoom * off;          // farther from the creature, blurrier
+    if (f.front) { const want = c && f.z > c.z && covers(f, c) ? 0.15 : 1; f.clear = f.clear === null ? want : f.clear + (want - f.clear) * 0.12; }    // thins out of the followed creature's way
     f.soft.visible = w > 0.02; f.near.visible = w < 0.98;
-    f.soft.material.uniforms.alpha.value = Math.min(1, w * 2); f.near.material.uniforms.alpha.value = Math.min(1, (1 - w) * 2);
+    f.soft.material.uniforms.alpha.value = Math.min(1, w * 2) * (f.clear ?? 1); f.near.material.uniforms.alpha.value = Math.min(1, (1 - w) * 2) * (f.clear ?? 1);
   }
 }
 
@@ -148,12 +157,12 @@ const loader = new THREE.TextureLoader();
 // Lying down is its own drawing (one whole-body image per creature), swapped in with a quick soft squash.
 // Until that art exists, textures/lie/lie.json is empty and a clearly marked grey shape stands in.
 const lieArt = await (await fetch("textures/lie/lie.json")).json();
-async function makeLying(id) {
+async function makeLying(id, S) {
   const art = lieArt[id];
   let tex, w, h;
   if (art) {
     tex = await new Promise((res, rej) => loader.load("textures/lie/" + art.file, res, undefined, rej)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    w = id === "cat" ? 72 : 68;                       // world units: about the same bulk as standing
+    w = id === "cat" ? 96 : 68;                       // world units: about the same bulk as standing
     h = w * tex.image.height / tex.image.width;
   } else {
     w = 104; h = 58;
@@ -167,7 +176,24 @@ async function makeLying(id) {
   if (!art) { w *= 0.7; h *= 0.7; }                                     // the placeholder is painted larger than it shows
   const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2, 0);                  // pivot on the ground
   const m = new THREE.Mesh(geo, mat({ map: tex })); m.visible = false; m.frustumCulled = false; scene.add(m);
-  return { m, w, h, flip: art ? (art.faces === "right" ? 1 : -1) : 0 };                 // 0: never mirrored (the placeholder has words on it)
+  // the jelly's glowing orb is not part of the drawing (lie_cutout.py paints it out): the live one goes in its place,
+  // the same disc and halo at the same size and glow as when it stands (numbers as in creature_jelly.js)
+  let orb = null;
+  if (art?.glow && id === "jelly") {
+    const man = await (await fetch("textures/manifest.json")).json(), d = man.parts.orb.w * 70 / man.parts.body.h;
+    const map = await new Promise((res, rej) => loader.load("textures/orb.png", res, undefined, rej)); map.colorSpace = THREE.SRGBColorSpace;
+    const haloMap = canvasTex(20, 20, g => { const r = g.createRadialGradient(0, 0, 0, 0, 0, 10); r.addColorStop(0, "rgba(255,236,150,.95)"); r.addColorStop(.28, "rgba(255,214,120,.5)"); r.addColorStop(.6, "rgba(255,190,100,.14)"); r.addColorStop(1, "rgba(255,180,90,0)"); g.fillStyle = r; g.fillRect(-10, -10, 20, 20); }, 32);
+    const disc = new THREE.Mesh(new THREE.PlaneGeometry(d, d), mat({ map })), halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat({ map: haloMap, blending: THREE.AdditiveBlending }));
+    for (const o of [disc, halo]) { o.position.set((art.glow[0] - 0.5) * w, (1 - art.glow[1]) * h, 0); o.frustumCulled = false; m.add(o); }
+    disc.material.opacity = 0.9;
+    orb = (t, order) => {
+      const pulse = 1 + 0.06 * Math.sin(t * 2.2) + 0.03 * Math.sin(t * 5.3), glow = S.orbGlow * 0.7 * (0.85 + 0.15 * Math.sin(t * 2.2));
+      const hs = 38 * S.orbSize * (0.9 + 0.1 * pulse) * (0.7 + 0.5 * S.orbGlow);
+      disc.scale.set(S.orbSize * pulse, S.orbSize * pulse, 1); halo.scale.set(hs, hs, 1); halo.material.opacity = clamp(0.55 * glow, 0, 1);
+      disc.renderOrder = order + 1; halo.renderOrder = order + 2;
+    };
+  }
+  return { orb, m, w, h, flip: art ? (art.faces === "right" ? 1 : -1) : 0 };                 // 0: never mirrored (the placeholder has words on it)
 }
 
 async function makeActor(RIG, settingsFile, index, seed) {
@@ -196,7 +222,7 @@ async function makeActor(RIG, settingsFile, index, seed) {
   const wm = (geo, color, opacity) => { const m = new THREE.Mesh(geo, mat({ color, opacity })); m.rotation.x = -Math.PI / 2; water.add(m); return m; };
   const lip = wm(new THREE.CircleGeometry(1, 32, Math.PI, Math.PI), data.water, 0.75), rings = [0, 1].map(() => wm(new THREE.RingGeometry(0.93, 1, 40), "#ffffff", 0.6));
   const sim = new Creature(RIG.id, index, S, world, seed);
-  const lie = await makeLying(RIG.id);
+  const lie = await makeLying(RIG.id, S);
   return { sim, S, rig, root, lean, squash, mir, tintables, clip, shadow, core, water, lip, rings, lie };
 }
 const seed = parseInt(hash.get("seed") || (hash.has("t") || hash.has("film") ? "7" : String(Date.now() % 100000)), 10);
@@ -236,6 +262,7 @@ function applyActor(a) {
   bed.visible = down && shown > 0.01; bed.material.color.setRGB(r, g, b);
   bed.position.set(P.x, sim.y - 3, sim.z); bed.scale.set((sim.faceDir * a.lie.flip || 1) * (2 - pop) * (1 - 0.008 * breathe), pop * (1 + 0.035 * breathe), 1);
   bed.renderOrder = orderOf(sim.z) + sim.index * 300 + 150;
+  a.lie.orb?.(sim.time, bed.renderOrder);
   // draw order: move this creature's own layering up to its depth (the rig may reset a part's renderOrder each frame)
   const order = orderOf(sim.z) + sim.index * 300;
   root.traverse(o => { if (!o.isMesh) return; if (o.renderOrder < 1000) o.userData.base = o.renderOrder; o.renderOrder = order + o.userData.base; });
@@ -280,48 +307,58 @@ let mode = hash.get("follow") || (hash.has("both") ? "both" : "free");
 const aspect = () => view.w / view.ht;
 const baseH = () => aspect() < 1 ? 660 : 560;
 const maxH = () => Math.max(baseH(), (data.x1 - data.x0 + 120) * frontSize() / aspect());     // the whole width, front lane included
-// Keep the view on the world. Sideways the limit comes from the FRONT lane: near things spread farther from the middle of
-// the screen, so limiting by the middle depth would leave the ends of the front lane out of reach. Up and down, the world
-// runs a little below and above the normal view (the front edge, the treetops and high ledges).
+// Free looking is kept on the world. Sideways the limit comes from the FRONT lane: near things spread farther from the
+// middle of the screen, so limiting by the middle depth would leave the ends of the front lane out of reach. The bounds
+// also take in every spot a creature can be centred on, so letting go of follow mode never makes the view jump.
 function limit(g) {
   g.h = clamp(g.h, MIN_H, maxH());
-  const reach = g.h * aspect() / 2 / frontSize(), lo = data.x0 - 60 + reach, hi = data.x1 + 60 - reach;
-  g.cx = lo > hi ? (data.x0 + data.x1) / 2 : clamp(g.cx, lo, hi);
-  // the bounds cover the normal view and everywhere a creature can stand (near things spread downward as you close in)
-  const B = baseH(); let bottom = data.baseY - B / 2 - 40, top = data.baseY + B / 2 + 80;
-  for (const n of Object.values(world.nodes)) { const k = sizeAt(n.z); bottom = Math.min(bottom, CAM_H + (n.y - CAM_H) * k - 25); top = Math.max(top, CAM_H + (n.y + 130 - CAM_H) * k); }
-  g.cy = g.h < top - bottom ? clamp(g.cy, bottom + g.h / 2, top - g.h / 2) : data.baseY + (g.h - B) * 0.22;   // zoomed far out: more sky than ground
+  const reach = g.h * aspect() / 2 / frontSize(), lo = Math.min(data.x0 - 60 + reach, data.x0), hi = Math.max(data.x1 + 60 - reach, data.x1);
+  g.cx = clamp(g.cx, lo, hi);
+  const B = baseH(); let bottom = data.baseY - B / 2 - 40, top = data.baseY + B / 2 + 80, low = 0, high = 0;
+  for (const n of Object.values(world.nodes)) { const k = sizeAt(n.z), mid = CAM_H + (n.y + 50 - CAM_H) * k; low = Math.min(low, mid); high = Math.max(high, mid);
+    bottom = Math.min(bottom, CAM_H + (n.y - CAM_H) * k - 25); top = Math.max(top, CAM_H + (n.y + 130 - CAM_H) * k); }
+  g.cy = g.h < top - bottom ? clamp(g.cy, Math.min(bottom + g.h / 2, low), Math.max(top - g.h / 2, high)) : data.baseY + (g.h - B) * 0.22;   // zoomed far out: more sky than ground
   return g;
 }
-// the height at which a creature's middle appears, and how far off centre it may be while still wholly in view
-const seenY = (c) => CAM_H + (c.y + c.h * 0.5 + 50 - CAM_H) * sizeAt(c.z), slack = (c, h) => Math.max(0, h / 2 - 70 * sizeAt(c.z));
-function follow() {                                                                // where the follow / frame-both modes want to look
-  const c = world.creatures.find(c => c.id === mode);
-  if (c) {
-    goal.cx = c.x + c.vx * 0.8;
-    goal.cy = clamp(data.baseY, seenY(c) - slack(c, goal.h), seenY(c) + slack(c, goal.h));     // stay at the normal height unless it would leave the view
-  } else if (mode === "both") {
-    const seen = world.creatures.filter(c => c.vanish < 0.5).concat(world.creatures), a = seen[0], b = seen[1] || a;
-    goal.cx = (a.x + b.x) / 2; goal.h = Math.max(baseH(), (Math.abs(a.x - b.x) * Math.max(sizeAt(a.z), sizeAt(b.z)) + 260) / aspect(), Math.abs(seenY(a) - seenY(b)) + 260);
-    goal.cy = (seenY(a) + seenY(b)) / 2;
-  }
+// Follow mode: the creature stays in the middle and stays the SAME SIZE on screen. followK is that size (how big it is per
+// unit of view height); walking away from the camera makes the view window shrink to make up for it, coming closer widens
+// it. The wheel changes followK. Centring wins over the world bounds, so the scenery runs on well past the walkable area.
+let followK = null;
+const seenY = (c) => CAM_H + (c.y + c.h * 0.5 + 50 - CAM_H) * sizeAt(c.z);   // half of a hop's arc: enough to stay with it, not enough to jiggle
+function follow(c) {
+  if (followK === null) followK = sizeAt(c.z) / view.h;                    // keep the size it has right now
+  goal.h = sizeAt(c.z) / followK;
+  goal.cx = c.x + c.vx * 0.25; goal.cy = seenY(c);                         // (the small lead cancels the easing's lag)
+}
+function frameBoth() {
+  const seen = world.creatures.filter(c => c.vanish < 0.5).concat(world.creatures), a = seen[0], b = seen[1] || a;
+  goal.cx = (a.x + b.x) / 2; goal.h = Math.max(baseH(), (Math.abs(a.x - b.x) * Math.max(sizeAt(a.z), sizeAt(b.z)) + 260) / aspect(), Math.abs(seenY(a) - seenY(b)) + 260);
+  goal.cy = (seenY(a) + seenY(b)) / 2;
+}
+const followed = () => world.creatures.find(c => c.id === mode);
+function aim() {
+  const c = followed();
+  if (c) return follow(c);
+  followK = null; if (mode === "both") frameBoth(); limit(goal);
 }
 function camStep(dt) {
-  follow(); limit(goal);
-  const kx = 1 - Math.exp(-dt / (mode === "free" ? 0.09 : 0.35)), kz = 1 - Math.exp(-dt / 0.09);      // following eases, hands are quick
-  view.cx += (goal.cx - view.cx) * kx; view.cy += (goal.cy - view.cy) * (mode === "free" ? kz : kx); view.h += (goal.h - view.h) * kz;
+  aim();
+  const jumping = followed()?.seg?.type === "hop" && followed().seg.air;
+  const k = 1 - Math.exp(-dt / (mode === "free" ? 0.09 : jumping ? 0.11 : 0.25));   // following eases (keeping up better in a jump), hands are quick
+  view.cx += (goal.cx - view.cx) * k; view.cy += (goal.cy - view.cy) * k; view.h += (goal.h - view.h) * k;
   depthStep(dt);
 }
-function snap() { follow(); limit(goal); Object.assign(view, { cx: goal.cx, cy: goal.cy, h: goal.h }); depthStep(1e3); }
+function snap() { for (const f of focusList) f.clear = null; depthStep(1e3); for (let i = 0; i < 3; i++) { aim(); view.h = goal.h; depthStep(1e3); } aim(); Object.assign(view, { cx: goal.cx, cy: goal.cy, h: goal.h }); depthStep(1e3); }
 // Zooming in deepens the picture: the camera also moves closer (more perspective and parallax), the haze thickens and
 // whatever is not at the creature's depth goes out of focus. All of it eases with the zoom itself.
 function depthStep(dt) {
-  const u = clamp((baseH() - view.h) / (baseH() - 230), 0, 1); zoomed = u * u * (3 - 2 * u);
+  const chosen = followed() && followK ? 1 / followK : view.h;       // following: the zoom that was chosen, not the window it keeps resizing
+  const u = clamp((baseH() - chosen) / (baseH() - 230), 0, 1); zoomed += (u * u * (3 - 2 * u) - zoomed) * (1 - Math.exp(-dt / 0.12));
   DIST = FAR_DIST + (NEAR_DIST - FAR_DIST) * zoomed; hazeK.value = data.haze.strength * (1 + 0.25 * zoomed);
   // focus on the followed creature, else one that is on screen, else the lane being looked at (so looking around is not all blur)
   const onScreen = (c) => Math.abs(c.x - view.cx) < view.h * aspect() / 2 && Math.abs(seenY(c) - view.cy) < view.h / 2;
-  const followed = world.creatures.find(c => c.id === mode) || world.creatures.filter(onScreen).sort((a, b) => Math.abs(a.x - view.cx) - Math.abs(b.x - view.cx))[0];
-  focusZ += ((followed ? followed.z : data.lanes[view.cy < data.baseY - 60 ? 0 : 1].z) - focusZ) * (1 - Math.exp(-dt / 0.35));
+  const inFocus = followed() || world.creatures.filter(onScreen).sort((a, b) => Math.abs(a.x - view.cx) - Math.abs(b.x - view.cx))[0];
+  focusZ += ((inFocus ? inFocus.z : data.lanes[view.cy < data.baseY - 60 ? 0 : 1].z) - focusZ) * (1 - Math.exp(-dt / 0.35));
 }
 function applyCamera() {
   focusProps(zoomed, focusZ);
@@ -335,10 +372,11 @@ function resize() {
   view.w = w; view.ht = h; renderer.setSize(w, h, false); canvas.style.height = h + "px";
 }
 function zoomAt(px, py, factor) {                                                  // zoom keeping what is under the pointer in place
+  const c = followed();
+  if (c) { followK ??= sizeAt(c.z) / view.h; followK = 1 / clamp(factor / followK, MIN_H, maxH()); return; }   // following: it only changes the creature's size
   const u = px / view.w * 2 - 1, v = 1 - py / view.ht * 2, ax = goal.cx + u * goal.h * aspect() / 2, ay = goal.cy + v * goal.h / 2;
-  goal.h = clamp(goal.h * factor, MIN_H, maxH());
-  if (mode === "both") mode = "free";
-  if (mode === "free") { goal.cx = ax - u * goal.h * aspect() / 2; goal.cy = ay - v * goal.h / 2; }
+  goal.h = clamp(goal.h * factor, MIN_H, maxH()); mode = "free";
+  goal.cx = ax - u * goal.h * aspect() / 2; goal.cy = ay - v * goal.h / 2;
   limit(goal); marks();
 }
 function panBy(dxPx, dyPx = 0) { if (mode !== "free") { mode = "free"; marks(); } goal.cx += dxPx * goal.h / view.ht; goal.cy -= dyPx * goal.h / view.ht; limit(goal); }   // screen y runs down
@@ -370,7 +408,7 @@ function advance(dt) {
 // ---------------------------------------------------------------- controls
 const $ = (id) => document.getElementById(id);
 function marks() { for (const b of document.querySelectorAll("[data-follow]")) b.classList.toggle("on", mode === b.dataset.follow); $("both").classList.toggle("on", mode === "both"); $("bLabels").classList.toggle("on", showLabels); $("bMap").classList.toggle("on", mapLines.visible); }
-const setMode = (m) => { mode = m; if (m === "free") goal.h = Math.min(goal.h, maxH()); marks(); };
+const setMode = (m) => { if (m !== mode) followK = null; mode = m; if (m === "free") goal.h = Math.min(goal.h, maxH()); marks(); };
 for (const b of document.querySelectorAll("[data-scene]")) { b.classList.toggle("on", b.dataset.scene === data.id); b.onclick = () => { localStorage.setItem("homeScene", b.dataset.scene); if (location.hash) location.hash = "scene=" + b.dataset.scene; else location.reload(); }; }
 for (const b of document.querySelectorAll("[data-follow]")) b.onclick = () => { const c = world.creatures.find(c => c.id === b.dataset.follow); c.ignored = 0; setMode(mode === c.id ? "free" : c.id); };
 $("both").onclick = () => { setMode(mode === "both" ? "free" : "both"); if (mode === "free") goal.h = baseH(); };
@@ -442,7 +480,9 @@ addEventListener("resize", () => { resize(); renderFrame(); });
 setTime(+(hash.get("tod") || 0)); $("tod").value = hash.get("tod") || 0;
 if (hash.has("clean")) $("bar").style.display = "none";
 resize(); marks();
-goal.h = hash.has("overview") ? maxH() : baseH() / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY); snap();
+goal.h = hash.has("overview") ? maxH() : baseH() / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY);
+if (followed()) followK = 1 / goal.h;                                              // a follow link: the zoom is for a creature on the middle lane
+snap();
 function runTo(T) { while (world.creatures[0].time < T - 1e-9) advance(STEP); }
 const hud = $("hud");
 const status = () => world.creatures.map(c => `${c.id.padEnd(5)} ${c.doing}`).join("\n");

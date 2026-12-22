@@ -2,7 +2,7 @@
 // shelf above it (portal, egg nest, shelf, gift, shop, tunnel), with stairs, ledge drops and mushroom hops between them.
 // A stream crosses both; on the shelf the only way over is a JUMP. One short third level: a high pocket with a moss nook.
 import { rect, ell, dome, poly, prop, flat, rock, tuft, crystal, mushroom, rng } from "../greybox.js";
-import { buildWalk, buildTerrain, laneZ } from "../terrain.js";
+import { buildWalk, buildTerrain, laneZ, APRON } from "../terrain.js";
 
 const x0 = -1125, x1 = 1125, SX = 200;           // SX: the stream's centre line
 const lanes = [
@@ -64,12 +64,12 @@ const STONE = ["#5d5076", "#736490", "#8e7ca6"], BLUE = ["#6fc4f0", "#a8e4ff"], 
 // ---- far wall, arches, the big crystal
 add(prop(0, 0, -2600, [rect(-22000, -30000, 44000, 120000, "#2a2342")], { haze: 0, nodof: true }));
 const arch = (x, y, z, w, h, c) => prop(x, y, z, [dome(0, h, w, w * 0.7, c), rect(-w, -300, w * 2, h + 300, c)]);
-for (let x = -3200; x <= 3200; x += 520) add(arch(x + r() * 140, 100, -1800, 150 + r() * 70, 330 + r() * 150, "#3d3360"));
-for (let x = -2200; x <= 2200; x += 400) add(arch(x + r() * 140, 100, -1150, 100 + r() * 50, 200 + r() * 110, "#4a3d6c"));
+for (let x = -5280; x <= 5200; x += 520) add(arch(x + r() * 140, 100, -1800, 150 + r() * 70, 330 + r() * 150, "#3d3360"));
+for (let x = -5000; x <= 5000; x += 400) add(arch(x + r() * 140, 100, -1150, 100 + r() * 50, 200 + r() * 110, "#4a3d6c"));
 add(crystal(40, 110, -900, 340, ["#cfd8ff", "#f4f0ff"]), crystal(-140, 100, -880, 180, PINK), crystal(230, 100, -870, 160, BLUE));
-for (let x = -1900; x <= 1900; x += 560) add(prop(x + r() * 90, 0, -830, [poly([[-90, -100], [-45, 200], [-60, 340], [-120, 2600], [100, 2600], [40, 330], [55, 200], [110, -100]], "#4f4370")]));
+for (let x = -5260; x <= 5200; x += 560) add(prop(x + r() * 90, 0, -830, [poly([[-90, -100], [-45, 200], [-60, 340], [-120, 2600], [100, 2600], [40, 330], [55, 200], [110, -100]], "#4f4370")]));
 const hang = (x, z, w, h, c, extra) => prop(x, 0, z, [poly([[-w * 3, 2600], [w * 3, 2600], [w * 0.5, h + 70], [0, h], [-w * 0.4, h + 95]], c)], extra);
-for (let x = -2000; x <= 2000; x += 430) add(hang(x + r() * 200, -780 - r() * 60, 40 + r() * 50, 430 + r() * 260, "#564877"));
+for (let x = -5010; x <= 5000; x += 430) add(hang(x + r() * 200, -780 - r() * 60, 40 + r() * 50, 430 + r() * 260, "#564877"));
 
 // ---- tiers, the front cut, paths
 add(...buildTerrain(lanes, { 0: ["#9a8598", "#b29db0"], 1: ["#8b7896", "#a48fae"], cut: ["#41345a", "#554770", "#6f8c70"] }, { face: ["#584870"] }));
@@ -86,9 +86,9 @@ for (let i = 0; i < 360; i++) { const l = lanes[i % 2], x = -1900 + r() * 3800, 
 
 // ---- the stream: out of the back wall, across the shelf, over the cliff, across the floor
 const strip = (y, za, zb, wa, wb) => ({ x: 0, y: 0, z: 0, sort: -765, terrain: true, shapes: [poly([[SX - wa, y, za], [SX + wa, y, za], [SX + wb, y, zb], [SX - wb, y, zb]], "#5aa7d4"), poly([[SX - wa * 0.4, y + 0.1, za], [SX + wa * 0.4, y + 0.1, za], [SX + wb * 0.5, y + 0.1, zb], [SX - wb * 0.5, y + 0.1, zb]], "#4a8fc0")] });
-add(strip(M.y + 1, M.back, M.front, 40, 54), strip(F.y + 1, F.back, F.front, 64, 112));
+add(strip(M.y + 1, M.back, M.front, 40, 54), strip(F.y + 1, F.back, F.front + APRON, 64, 140));
 const fall = (yTop, yBot, z, w) => ({ x: 0, y: 0, z: 0, sort: -762, terrain: true, shapes: [poly([[SX - w, yBot, z + 2], [SX + w, yBot, z + 2], [SX + w, yTop + 1, z + 2], [SX - w, yTop + 1, z + 2]], "#7fc6e8"), poly([[SX - w * 0.6, yBot, z + 3], [SX - w * 0.35, yBot, z + 3], [SX - w * 0.35, yTop, z + 3], [SX - w * 0.6, yTop, z + 3]], "#c4ecfb"), poly([[SX + w * 0.2, yBot, z + 3], [SX + w * 0.4, yBot, z + 3], [SX + w * 0.4, yTop, z + 3], [SX + w * 0.2, yTop, z + 3]], "#c4ecfb")] });
-add(fall(M.y + 340, M.y, M.back, 40), fall(M.y, F.y, F.back, 54), fall(F.y, -1400, F.front, 112));
+add(fall(M.y + 340, M.y, M.back, 40), fall(M.y, F.y, F.back, 54), fall(F.y, -1400, F.front + APRON, 140));
 add(flat(M.y + 1.5, -760, [ell(SX, M.back + 14, 56, 15, "#d6f3ff")]), flat(1.5, -760, [ell(SX, F.back + 14, 68, 17, "#d6f3ff")]));
 
 // ---- bridges: wooden at the bottom (front rail passes in front), stone at the top
@@ -141,6 +141,11 @@ for (const x of [-960, -600, -380, -140, 420, 620, 1060])                       
   add(rock(x + r() * 30, M.y - 8, M.front - 16, 66 + r() * 46, 26 + r() * 20, ["#45385e", "#57487a", "#6c5a90"], { occluder: true }));
 for (let i = 0; i < 60; i++) { const l = lanes[i % 2], x = x0 + r() * 2250; if (Math.abs(x - SX) < 130) continue; add(tuft(x, l.y, l.back + r() * (l.front - l.back), 20, 9 + r() * 8, ["#5e8a5c", "#74a46c"], { occluder: true })); }
 for (const x of [-750, 600]) add(prop(x, 0, 120, [poly([[-28, -6], [28, -6], [10, 50], [3, 84], [-7, 54]], "#5d5076"), poly([[2, -6], [28, -6], [10, 50], [3, 84]], "#4b3f66")], { occluder: true, shade: 70 }));
+
+// past the walkable area, on every side, so there is never a bare edge when the view follows a creature out there
+for (let i = 0; i < 260; i++) { const front = i % 2, x = front ? -3000 + r() * 6000 : (r() < 0.5 ? -1 : 1) * (x1 + 60 + r() * 2200), l = front ? F : lanes[(i >> 1) % 2], z = front ? F.front - 20 + r() * (APRON + 10) : l.back + r() * (l.front - l.back);
+  if (Math.abs(x - SX) < 170) continue;
+  add(i % 9 ? tuft(x, l.y, z, 20, 9 + r() * 9, ["#5e8a5c", "#74a46c"], { occluder: true }) : crystal(x, l.y - 4, z, 40 + r() * 50, i % 2 ? BLUE : PINK, { occluder: true })); }
 
 // ---- big out-of-focus pieces close to the camera
 for (const [x, s] of [[-1040, 1.1], [-560, 0.85], [-60, 0.7], [700, 0.8], [1180, 1.15]]) add(rock(x, 12, 182, 210 * s, 100 * s, ["#1f1934", "#2b2344", "#3a3056"], { occluder: true, blur: 4, haze: 0 }));
