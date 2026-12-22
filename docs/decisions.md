@@ -46,6 +46,9 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
   paths, pond, roots) lies flat. Slight glide of small cards is fine. Trails must not wipe out flowers. Tree house is one
   single card (`treehouse-whole.png`).
 
+- Hide where objects meet the ground with something in front of the base (grass tufts in the meadow; rocks, crystals or
+  mushrooms in the cave). The owner called this the best idea so far. No floating shadows under props.
+
 ## Later / open
 - Depth of field: owner wants to discuss once more real art is in.
 - Interactions (tag, tussle, argue, give, hug, leap-over), pacing and spending more time together.
