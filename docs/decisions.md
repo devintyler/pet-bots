@@ -151,3 +151,8 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
 - Liked: visual test's own 9 of 12; Opus through the API with looking 7 of 12; Opus blind 1 of 12. $3.00 spent.
 - Reading: looking is essential and works well enough to build on (the gap of 2 is within luck, and the owner had seen
   the visual test's twelve before). Records written blind are not good enough: never ship a creature unlooked-at.
+- Owner on the blind ones: they felt too random and their appendages made little sense. The liked ones had a clear theme,
+  an actual object or animal they were based on, with new or changed parts. Put this in the creature guide as a craft
+  rule; egg ideas stay random (dice), with no other owner taste passed in.
+- Favourites are saved in `spikes/creature-test/favourites.json` (may move into the home later); all 36 with results
+  in `results.json`.

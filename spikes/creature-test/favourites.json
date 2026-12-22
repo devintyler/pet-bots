@@ -1,0 +1,1401 @@
+[
+ {
+  "group": "own",
+  "record": {
+   "name": "Thunderpuff",
+   "note": "All bark, no lightning. It is working on the lightning.",
+   "body": {
+    "plan": "float",
+    "shape": "wide",
+    "tall": 0.8,
+    "size": 1.05
+   },
+   "skin": "cloud",
+   "colors": {
+    "main": "#8d93ad",
+    "second": "#c9cfe2",
+    "accent": "#ffd84a"
+   },
+   "eyes": {
+    "kind": "glossy",
+    "size": 1.05,
+    "spread": 1.15,
+    "color": "#c08a1e"
+   },
+   "mouth": "fang",
+   "cheeks": "none",
+   "top": {
+    "kind": "cloudlet",
+    "size": 1,
+    "color": "#c9cfe2"
+   },
+   "own": [
+    {
+     "on": "body",
+     "at": 180,
+     "len": 0.6,
+     "widths": [
+      0.05,
+      0.08,
+      0.04,
+      0
+     ],
+     "curl": 20,
+     "count": 3,
+     "spread": 60,
+     "color": "#ffd84a",
+     "tip": "point",
+     "mat": "glow",
+     "wobble": 0.3
+    }
+   ],
+   "arms": "nub",
+   "moves": {
+    "weight": 0.25,
+    "bounce": 0.7,
+    "tempo": 0.85
+   },
+   "mind": {
+    "bold": 0.95,
+    "cheer": 0.3,
+    "curious": 0.4
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "Fathom",
+   "note": "From the bottom. Finds the top very loud.",
+   "body": {
+    "plan": "blob",
+    "shape": "topheavy",
+    "tall": 0.95,
+    "size": 1.02
+   },
+   "skin": "smooth",
+   "colors": {
+    "main": "#34506e",
+    "second": "#6fb3b8",
+    "accent": "#9df0d8"
+   },
+   "pattern": [
+    {
+     "kind": "stars",
+     "color": "#9df0d8",
+     "scale": 0.9,
+     "where": "body"
+    },
+    {
+     "kind": "belly",
+     "color": "#56839c"
+    }
+   ],
+   "eyes": {
+    "kind": "iris",
+    "size": 1.35,
+    "spread": 1.15,
+    "color": "#7fe0c4"
+   },
+   "mouth": "fang",
+   "cheeks": "none",
+   "top": {
+    "kind": "lure",
+    "color": "#c9ffe9",
+    "size": 1.2
+   },
+   "ears": {
+    "kind": "fin",
+    "size": 1.1
+   },
+   "tail": {
+    "kind": "fish",
+    "size": 1.05
+   },
+   "arms": "fin",
+   "legs": "stub",
+   "legLength": 0.75,
+   "moves": {
+    "weight": 0.55,
+    "bounce": 0.6,
+    "tempo": 0.25
+   },
+   "mind": {
+    "bold": 0.15,
+    "cheer": 0.4,
+    "curious": 0.8
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "The Lamplighter",
+   "note": "Walks ahead of you in the dark and pretends it was going that way.",
+   "body": {
+    "plan": "biped",
+    "shape": "drop",
+    "tall": 1.2,
+    "size": 1
+   },
+   "head": {
+    "shape": "gumdrop",
+    "size": 0.9
+   },
+   "skin": "wood",
+   "colors": {
+    "main": "#6f5a4e",
+    "second": "#a98a62",
+    "accent": "#ffc24d"
+   },
+   "eyes": {
+    "kind": "glow",
+    "size": 1.05,
+    "spread": 0.95,
+    "color": "#ffd98a"
+   },
+   "mouth": "tiny",
+   "cheeks": "none",
+   "top": {
+    "kind": "lure",
+    "size": 1.1,
+    "color": "#ffc24d"
+   },
+   "neck": {
+    "kind": "leaves",
+    "color": "#8a9a58"
+   },
+   "heart": {
+    "kind": "keyhole",
+    "color": "#ffc24d",
+    "size": 1.2
+   },
+   "arms": "leaf",
+   "legs": "root",
+   "legLength": 1.4,
+   "moves": {
+    "weight": 0.35,
+    "bounce": 0.3,
+    "tempo": 0.45
+   },
+   "mind": {
+    "bold": 0.5,
+    "cheer": 0.4,
+    "curious": 0.6
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "Steepwell",
+   "note": "A teapot that pours only for people it has forgiven.",
+   "body": {
+    "plan": "blob",
+    "shape": "round",
+    "tall": 0.88,
+    "size": 1.02
+   },
+   "skin": "glaze",
+   "colors": {
+    "main": "#8fb8d6",
+    "second": "#f4ead6",
+    "accent": "#d98a4e"
+   },
+   "pattern": [
+    {
+     "kind": "belly",
+     "color": "#f4ead6"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "size": 0.95,
+    "spread": 1.05,
+    "color": "#54402f",
+    "sleepy": 0.2
+   },
+   "mouth": "tiny",
+   "cheeks": "blush",
+   "own": [
+    {
+     "on": "body",
+     "at": 78,
+     "len": 0.75,
+     "widths": [
+      0.26,
+      0.18,
+      0.13,
+      0.17
+     ],
+     "curl": -58,
+     "color": "#8fb8d6",
+     "mat": "glaze",
+     "wobble": 0.1
+    },
+    {
+     "on": "body",
+     "at": -82,
+     "len": 1.35,
+     "widths": [
+      0.09,
+      0.1,
+      0.1,
+      0.09
+     ],
+     "curl": 235,
+     "color": "#d98a4e",
+     "mat": "glaze",
+     "wobble": 0.1
+    },
+    {
+     "on": "head",
+     "at": 0,
+     "len": 0.16,
+     "widths": [
+      0.34,
+      0.3
+     ],
+     "color": "#d98a4e",
+     "tip": "ball",
+     "tipSize": 0.11,
+     "tipColor": "#f4ead6",
+     "wobble": 0
+    }
+   ],
+   "arms": "nub",
+   "legs": "stub",
+   "legLength": 0.7,
+   "moves": {
+    "weight": 0.7,
+    "bounce": 0.25,
+    "tempo": 0.35
+   },
+   "mind": {
+    "bold": 0.5,
+    "cheer": 0.5,
+    "curious": 0.3
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "Pocket Gale",
+   "note": "A small wind that got caught in a coat and stayed.",
+   "body": {
+    "plan": "float",
+    "shape": "drop",
+    "tall": 1.1,
+    "size": 0.92
+   },
+   "skin": "cloud",
+   "colors": {
+    "main": "#d5ecec",
+    "second": "#8cc6cf",
+    "accent": "#f29f8a"
+   },
+   "pattern": [
+    {
+     "kind": "swirls",
+     "color": "#a9d9dd",
+     "scale": 1.1
+    }
+   ],
+   "eyes": {
+    "kind": "button",
+    "size": 1.2,
+    "spread": 1,
+    "color": "#35586b"
+   },
+   "mouth": "wide",
+   "cheeks": "swirl",
+   "ears": {
+    "kind": "feather",
+    "size": 0.8
+   },
+   "tail": {
+    "kind": "ribbon",
+    "size": 1.3
+   },
+   "neck": {
+    "kind": "scarf",
+    "color": "#f29f8a"
+   },
+   "arms": "wing",
+   "moves": {
+    "weight": 0,
+    "bounce": 0.8,
+    "tempo": 1
+   },
+   "mind": {
+    "bold": 0.8,
+    "cheer": 0.95,
+    "curious": 1
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "Grandmother Loom",
+   "note": "Knits with whatever is nearest. Keep hold of your hat.",
+   "body": {
+    "plan": "biped",
+    "shape": "pumpkin",
+    "tall": 0.85,
+    "size": 1.02
+   },
+   "head": {
+    "shape": "round",
+    "size": 0.95
+   },
+   "skin": "fuzz",
+   "colors": {
+    "main": "#7f6a8f",
+    "second": "#d8b4c8",
+    "accent": "#e8a13f"
+   },
+   "pattern": [
+    {
+     "kind": "patches",
+     "color": "#a78fb8",
+     "scale": 1.1,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "size": 0.75,
+    "spread": 0.85,
+    "count": 3,
+    "color": "#2c2030"
+   },
+   "mouth": "smile",
+   "cheeks": "blush",
+   "own": [
+    {
+     "on": "body",
+     "at": 82,
+     "both": true,
+     "len": 1,
+     "widths": [
+      0.09,
+      0.08,
+      0.06,
+      0.05
+     ],
+     "curl": 95,
+     "count": 3,
+     "spread": 62,
+     "color": "#6a5679",
+     "mat": "fuzz",
+     "wobble": 0.35
+    }
+   ],
+   "neck": {
+    "kind": "scarf",
+    "color": "#e8a13f"
+   },
+   "arms": "nub",
+   "legs": "stub",
+   "moves": {
+    "weight": 0.4,
+    "bounce": 0.3,
+    "tempo": 0.6
+   },
+   "mind": {
+    "bold": 0.6,
+    "cheer": 0.8,
+    "curious": 0.5
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "Sergeant Prickle",
+   "note": "Guards the windowsill. Nobody asked.",
+   "body": {
+    "plan": "blob",
+    "shape": "egg",
+    "tall": 1.3,
+    "size": 0.95
+   },
+   "skin": "leaf",
+   "colors": {
+    "main": "#5f9b6b",
+    "second": "#e8d9a8",
+    "accent": "#ee7fa0",
+    "paws": "#b9694a"
+   },
+   "pattern": [
+    {
+     "kind": "stripes",
+     "color": "#4a7f58",
+     "scale": 1.2,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "size": 0.85,
+    "spread": 0.9,
+    "color": "#3a2f28"
+   },
+   "mouth": "wavy",
+   "cheeks": "none",
+   "top": {
+    "kind": "flower",
+    "color": "#ee7fa0",
+    "size": 1.05
+   },
+   "own": [
+    {
+     "on": "body",
+     "at": -90,
+     "both": true,
+     "len": 0.26,
+     "widths": [
+      0.045,
+      0.03,
+      0
+     ],
+     "count": 5,
+     "spread": 95,
+     "color": "#f1e6bf",
+     "tip": "point",
+     "wobble": 0.05
+    }
+   ],
+   "arms": "mitten",
+   "armLength": 1.15,
+   "legs": "boot",
+   "moves": {
+    "weight": 0.65,
+    "bounce": 0.15,
+    "tempo": 0.8
+   },
+   "mind": {
+    "bold": 1,
+    "cheer": 0.2,
+    "curious": 0.3
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "Marzipan",
+   "note": "Definitely a cat. The cats have doubts.",
+   "body": {
+    "plan": "quad",
+    "shape": "loaf",
+    "tall": 0.95,
+    "size": 0.98
+   },
+   "head": {
+    "shape": "square",
+    "size": 1.1
+   },
+   "skin": "smooth",
+   "colors": {
+    "main": "#f0c9c0",
+    "second": "#b5d6a7",
+    "accent": "#e36f7f",
+    "fade": "#e9a9a4"
+   },
+   "pattern": [
+    {
+     "kind": "checks",
+     "color": "#f8ead2",
+     "scale": 0.9,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "iris",
+    "size": 1.05,
+    "color": "#5b9c6b",
+    "pupil": "slit"
+   },
+   "mouth": "cat",
+   "nose": "heart",
+   "cheeks": "swirl",
+   "ears": {
+    "kind": "cat",
+    "size": 0.95
+   },
+   "top": {
+    "kind": "swirl",
+    "color": "#fff4e2",
+    "size": 0.8
+   },
+   "tail": {
+    "kind": "curl",
+    "size": 1.05
+   },
+   "legs": "paw",
+   "moves": {
+    "weight": 0.45,
+    "bounce": 0.5,
+    "tempo": 0.55
+   },
+   "mind": {
+    "bold": 0.7,
+    "cheer": 0.8,
+    "curious": 0.7
+   }
+  }
+ },
+ {
+  "group": "own",
+  "record": {
+   "name": "Low Tide",
+   "note": "It arrives twice a day and never says goodbye.",
+   "body": {
+    "plan": "float",
+    "shape": "bell",
+    "tall": 0.95,
+    "size": 0.98
+   },
+   "skin": "jelly",
+   "colors": {
+    "main": "#e7a6b4",
+    "second": "#8f7fc4",
+    "accent": "#7fd6d0"
+   },
+   "pattern": [
+    {
+     "kind": "freckles",
+     "color": "#fff0e6",
+     "scale": 1.3
+    }
+   ],
+   "eyes": {
+    "kind": "button",
+    "size": 1.1,
+    "spread": 1.2,
+    "color": "#4a3560"
+   },
+   "mouth": "tiny",
+   "cheeks": "dash",
+   "arms": "fin",
+   "heart": {
+    "kind": "star",
+    "color": "#fff0b0"
+   },
+   "own": [
+    {
+     "on": "body",
+     "at": 180,
+     "len": 1.15,
+     "widths": [
+      0.07,
+      0.09,
+      0.05,
+      0.02
+     ],
+     "curl": 45,
+     "count": 5,
+     "spread": 64,
+     "color": "#c98fc0",
+     "tipColor": "#7fd6d0",
+     "wobble": 1
+    },
+    {
+     "on": "head",
+     "at": 0,
+     "len": 0.2,
+     "widths": [
+      0.5,
+      0.62,
+      0.3
+     ],
+     "color": "#f3c3cc",
+     "wobble": 0.8
+    }
+   ],
+   "moves": {
+    "weight": 0.05,
+    "bounce": 0.9,
+    "tempo": 0.2
+   },
+   "mind": {
+    "bold": 0.3,
+    "cheer": 0.5,
+    "curious": 0.6
+   }
+  }
+ },
+ {
+  "group": "blind",
+  "record": {
+   "name": "Selvedge",
+   "note": "It nibbled one small hole in the coat lining, and the moon came in. It has carried that bit of light about ever since, in case anybody else's pocket is dark.",
+   "body": {
+    "plan": "float",
+    "shape": "drop",
+    "tall": 0.95,
+    "size": 0.92
+   },
+   "head": {
+    "shape": "round",
+    "size": 1.08
+   },
+   "skin": "fuzz",
+   "colors": {
+    "main": "#EFE4D2",
+    "second": "#B08A7C",
+    "accent": "#FFD877",
+    "fade": "#D9C0AC",
+    "hands": "#B08A7C",
+    "paws": "#B08A7C"
+   },
+   "eyes": {
+    "kind": "glossy",
+    "size": 1.3,
+    "spread": 1.15,
+    "height": -0.1,
+    "color": "#4A3540",
+    "sleepy": 0.2
+   },
+   "mouth": "tiny",
+   "cheeks": "blush",
+   "ears": {
+    "kind": "feather",
+    "size": 1.1,
+    "color": "#B08A7C"
+   },
+   "heart": {
+    "kind": "moon",
+    "color": "#FFD877",
+    "size": 1.15
+   },
+   "own": [
+    {
+     "on": "body",
+     "at": 64,
+     "len": 1.9,
+     "widths": [
+      0.18,
+      0.42,
+      0.66,
+      0.78,
+      0.7,
+      0.4
+     ],
+     "curl": 28,
+     "both": true,
+     "behind": true,
+     "color": "#B08A7C",
+     "mat": "petal",
+     "tip": "round",
+     "wobble": 0.35
+    },
+    {
+     "on": "body",
+     "at": 114,
+     "len": 1.25,
+     "widths": [
+      0.16,
+      0.36,
+      0.52,
+      0.5,
+      0.28
+     ],
+     "curl": 20,
+     "both": true,
+     "behind": true,
+     "color": "#E3BFA6",
+     "mat": "petal",
+     "tip": "round",
+     "wobble": 0.5
+    }
+   ],
+   "arms": "nub",
+   "armLength": 0.9,
+   "legs": "stub",
+   "legLength": 0.7,
+   "moves": {
+    "weight": 0.1,
+    "bounce": 0.45,
+    "tempo": 0.3
+   },
+   "mind": {
+    "bold": 0.25,
+    "cheer": 0.6,
+    "curious": 0.9
+   }
+  }
+ },
+ {
+  "group": "looking",
+  "record": {
+   "name": "Gustav",
+   "note": "A dandelion clock that held on all through the strong wind, and came out of it a very small lion. It still holds its breath whenever anybody sighs.",
+   "body": {
+    "plan": "quad",
+    "shape": "egg",
+    "tall": 0.95,
+    "size": 0.95
+   },
+   "head": {
+    "shape": "cheeky",
+    "size": 1.05
+   },
+   "skin": "fuzz",
+   "colors": {
+    "main": "#F4CD55",
+    "second": "#FFF1CC",
+    "accent": "#E2683C",
+    "paws": "#FFF1CC"
+   },
+   "pattern": [
+    {
+     "kind": "belly",
+     "color": "#FFF1CC",
+     "scale": 1,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "size": 1,
+    "spread": 0.85,
+    "height": -0.1,
+    "color": "#5A3826"
+   },
+   "mouth": "tiny",
+   "nose": "heart",
+   "muzzle": true,
+   "cheeks": "blush",
+   "tail": {
+    "kind": "long",
+    "size": 0.75,
+    "color": "#F4CD55"
+   },
+   "own": [
+    {
+     "on": "head",
+     "at": 0,
+     "len": 1.05,
+     "widths": [
+      0.045,
+      0.03,
+      0.025
+     ],
+     "curl": 0,
+     "count": 8,
+     "spread": 210,
+     "behind": true,
+     "color": "#C99A45",
+     "mat": "smooth",
+     "tip": "ball",
+     "tipSize": 0.27,
+     "tipColor": "#FFF8E6",
+     "tipMat": "fuzz",
+     "wobble": 0.75
+    },
+    {
+     "on": "head",
+     "at": 0,
+     "len": 0.7,
+     "widths": [
+      0.2,
+      0.24,
+      0.2,
+      0.08
+     ],
+     "curl": 0,
+     "count": 9,
+     "spread": 240,
+     "behind": true,
+     "color": "#EB9440",
+     "mat": "petal",
+     "tip": "round",
+     "wobble": 0.35
+    }
+   ],
+   "arms": "paw",
+   "legs": "paw",
+   "legLength": 1,
+   "moves": {
+    "weight": 0.15,
+    "bounce": 0.55,
+    "tempo": 0.4,
+    "gait": "step"
+   },
+   "mind": {
+    "bold": 0.35,
+    "cheer": 0.7,
+    "curious": 0.6
+   }
+  }
+ },
+ {
+  "group": "looking",
+  "record": {
+   "name": "Plink",
+   "note": "It saved the very last drop of the rain, in case anybody came back for it. It has walked on careful tiptoe ever since.",
+   "body": {
+    "plan": "biped",
+    "shape": "pear",
+    "tall": 1.1,
+    "size": 0.94
+   },
+   "head": {
+    "shape": "round",
+    "size": 1.1
+   },
+   "skin": "smooth",
+   "colors": {
+    "main": "#F2AC6B",
+    "second": "#FCE6C2",
+    "accent": "#5CB9EE",
+    "fade": "#E58F80",
+    "paws": "#C9696F"
+   },
+   "pattern": [
+    {
+     "kind": "belly",
+     "color": "#FCE6C2",
+     "scale": 1,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "size": 1.1,
+    "spread": 0.92,
+    "height": -0.05,
+    "tall": 1.15,
+    "color": "#4B2E3C"
+   },
+   "mouth": "smile",
+   "cheeks": "blush",
+   "ears": {
+    "kind": "leaf",
+    "size": 0.65,
+    "color": "#E58F80"
+   },
+   "own": [
+    {
+     "on": "head",
+     "at": -14,
+     "len": 2.1,
+     "widths": [
+      0.17,
+      0.11,
+      0.08,
+      0.06,
+      0.04
+     ],
+     "curl": 162,
+     "color": "#E58F80",
+     "mat": "smooth",
+     "tip": "ball",
+     "tipSize": 0.36,
+     "tipColor": "#5CB9EE",
+     "tipMat": "glaze",
+     "wobble": 0.4
+    }
+   ],
+   "arms": "mitten",
+   "armLength": 1.1,
+   "legs": "bird",
+   "legLength": 1.8,
+   "moves": {
+    "weight": 0.25,
+    "bounce": 0.2,
+    "tempo": 0.3,
+    "gait": "step"
+   },
+   "mind": {
+    "bold": 0.3,
+    "cheer": 0.65,
+    "curious": 0.7
+   }
+  }
+ },
+ {
+  "group": "looking",
+  "record": {
+   "name": "Dapple",
+   "note": "It hatched in full sun and grew some shade at once, rather more than it needed. There is always room for one more underneath.",
+   "body": {
+    "plan": "biped",
+    "shape": "pear",
+    "tall": 0.95,
+    "size": 0.88
+   },
+   "head": {
+    "shape": "round",
+    "size": 1.02
+   },
+   "skin": "glaze",
+   "colors": {
+    "main": "#F2A3B5",
+    "second": "#FFE6DC",
+    "accent": "#7CC25E",
+    "paws": "#E48BA3"
+   },
+   "pattern": [
+    {
+     "kind": "belly",
+     "color": "#FFE6DC",
+     "scale": 1,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "size": 1.1,
+    "spread": 0.9,
+    "height": -0.1,
+    "color": "#3B3A6B",
+    "sleepy": 0.1
+   },
+   "mouth": "smile",
+   "cheeks": "blush",
+   "own": [
+    {
+     "on": "head",
+     "at": 35,
+     "len": 1.55,
+     "widths": [
+      0.17,
+      0.27,
+      0.3,
+      0.22,
+      0.05
+     ],
+     "curl": 108,
+     "count": 3,
+     "spread": 54,
+     "both": true,
+     "behind": true,
+     "color": "#7CC25E",
+     "mat": "leaf",
+     "tip": "point",
+     "wobble": 0.4
+    },
+    {
+     "on": "head",
+     "at": 0,
+     "len": 0.3,
+     "widths": [
+      0.13,
+      0.1,
+      0.08
+     ],
+     "curl": 0,
+     "color": "#A9D98C",
+     "mat": "leaf",
+     "tip": "ball",
+     "tipSize": 0.17,
+     "tipColor": "#FFE6DC",
+     "wobble": 0.2
+    }
+   ],
+   "arms": "mitten",
+   "armLength": 1,
+   "legs": "stub",
+   "legLength": 0.9,
+   "moves": {
+    "weight": 0.4,
+    "bounce": 0.45,
+    "tempo": 0.35,
+    "gait": "step"
+   },
+   "mind": {
+    "bold": 0.45,
+    "cheer": 0.8,
+    "curious": 0.5
+   }
+  }
+ },
+ {
+  "group": "looking",
+  "record": {
+   "name": "Upsadaisy",
+   "note": "The mist was lifting, so it thought it had better lift too, and grew three balloons to help. So far it has managed a very good hop.",
+   "body": {
+    "plan": "blob",
+    "shape": "pear",
+    "tall": 0.88,
+    "size": 0.86
+   },
+   "skin": "smooth",
+   "colors": {
+    "main": "#FFB595",
+    "second": "#FFF0DA",
+    "accent": "#3FA9D8",
+    "paws": "#3FA9D8",
+    "hands": "#FFE3CB"
+   },
+   "pattern": [
+    {
+     "kind": "belly",
+     "color": "#FFE9D2",
+     "scale": 1,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "size": 1,
+    "spread": 1,
+    "height": 0.1,
+    "tall": 1.1,
+    "color": "#4A3B63"
+   },
+   "mouth": "smile",
+   "cheeks": "blush",
+   "own": [
+    {
+     "on": "body",
+     "at": 0,
+     "len": 1.28,
+     "widths": [
+      0.028,
+      0.025,
+      0.025
+     ],
+     "curl": 8,
+     "color": "#FFF0DA",
+     "mat": "smooth",
+     "tip": "heart",
+     "tipSize": 0.43,
+     "tipColor": "#3FA9D8",
+     "tipMat": "smooth",
+     "wobble": 0.35
+    },
+    {
+     "on": "body",
+     "at": -36,
+     "len": 0.95,
+     "widths": [
+      0.028,
+      0.025,
+      0.025
+     ],
+     "curl": 12,
+     "color": "#FFF0DA",
+     "mat": "smooth",
+     "tip": "ball",
+     "tipSize": 0.36,
+     "tipColor": "#FFE7A8",
+     "tipMat": "smooth",
+     "wobble": 0.25
+    },
+    {
+     "on": "body",
+     "at": 36,
+     "len": 0.82,
+     "widths": [
+      0.028,
+      0.025,
+      0.025
+     ],
+     "curl": -12,
+     "color": "#FFF0DA",
+     "mat": "smooth",
+     "tip": "ball",
+     "tipSize": 0.34,
+     "tipColor": "#A9DDF3",
+     "tipMat": "smooth",
+     "wobble": 0.25
+    }
+   ],
+   "arms": "mitten",
+   "armLength": 0.9,
+   "legs": "boot",
+   "legLength": 0.8,
+   "moves": {
+    "weight": 0.05,
+    "bounce": 0.85,
+    "tempo": 0.45,
+    "gait": "hop"
+   },
+   "mind": {
+    "bold": 0.55,
+    "cheer": 0.85,
+    "curious": 0.6
+   }
+  }
+ },
+ {
+  "group": "looking",
+  "record": {
+   "name": "Beware",
+   "note": "It hatched with two truly fearsome horns, but the attic was so hot that evening that one of them went soft. It still charges at everybody, and it tickles.",
+   "body": {
+    "plan": "quad",
+    "shape": "loaf",
+    "tall": 0.95,
+    "size": 1.12
+   },
+   "head": {
+    "shape": "cheeky",
+    "size": 1.1
+   },
+   "skin": "smooth",
+   "colors": {
+    "main": "#3F86A0",
+    "second": "#A8D5D8",
+    "accent": "#FFB27A",
+    "fade": "#62A6B8",
+    "paws": "#A8D5D8"
+   },
+   "eyes": {
+    "kind": "glossy",
+    "size": 1,
+    "spread": 1.1,
+    "height": -0.1,
+    "tall": 0.95,
+    "color": "#23344F"
+   },
+   "mouth": "fang",
+   "nose": "none",
+   "muzzle": true,
+   "cheeks": "blush",
+   "tail": {
+    "kind": "long",
+    "size": 0.9,
+    "color": "#3F86A0"
+   },
+   "own": [
+    {
+     "on": "head",
+     "at": -34,
+     "len": 1,
+     "widths": [
+      0.23,
+      0.21,
+      0.17,
+      0.12,
+      0.05
+     ],
+     "curl": 40,
+     "behind": false,
+     "color": "#FFF0D2",
+     "mat": "horn",
+     "tip": "point",
+     "tipColor": "#FFB27A",
+     "wobble": 0
+    },
+    {
+     "on": "head",
+     "at": 38,
+     "len": 1.6,
+     "widths": [
+      0.23,
+      0.22,
+      0.2,
+      0.17,
+      0.13,
+      0.1,
+      0.06
+     ],
+     "curl": 155,
+     "behind": false,
+     "color": "#FFF0D2",
+     "mat": "horn",
+     "tip": "round",
+     "tipSize": 0.6,
+     "tipColor": "#FFB27A",
+     "wobble": 0.6
+    }
+   ],
+   "arms": "paw",
+   "legs": "stub",
+   "legLength": 0.85,
+   "moves": {
+    "weight": 0.8,
+    "bounce": 0.35,
+    "tempo": 0.65,
+    "gait": "step"
+   },
+   "mind": {
+    "bold": 0.95,
+    "cheer": 0.7,
+    "curious": 0.5
+   }
+  }
+ },
+ {
+  "group": "looking",
+  "record": {
+   "name": "Yoohoo",
+   "note": "It called hello from its ledge, and something far away called hello back. It has kept both ears wide open ever since, so as not to miss the rest.",
+   "body": {
+    "plan": "quad",
+    "shape": "egg",
+    "tall": 0.85,
+    "size": 0.8
+   },
+   "head": {
+    "shape": "round",
+    "size": 1.1
+   },
+   "skin": "cloud",
+   "colors": {
+    "main": "#C6E3F5",
+    "second": "#8D9FD6",
+    "accent": "#E4506F",
+    "fade": "#93A6DE",
+    "paws": "#7C8CCB"
+   },
+   "eyes": {
+    "kind": "glossy",
+    "size": 1.1,
+    "spread": 1.05,
+    "height": -0.1,
+    "tall": 1.15,
+    "color": "#3A3F6B"
+   },
+   "mouth": "smile",
+   "cheeks": "blush",
+   "tail": {
+    "kind": "puff",
+    "size": 1.1,
+    "color": "#F3F8FC"
+   },
+   "own": [
+    {
+     "on": "head",
+     "at": 50,
+     "len": 1.85,
+     "widths": [
+      0.13,
+      0.14,
+      0.18,
+      0.27,
+      0.43,
+      0.62,
+      0.58
+     ],
+     "curl": 18,
+     "both": true,
+     "color": "#C6E3F5",
+     "mat": "smooth",
+     "tip": "round",
+     "wobble": 0.15
+    },
+    {
+     "on": "head",
+     "at": 50,
+     "len": 1.76,
+     "widths": [
+      0.02,
+      0.03,
+      0.07,
+      0.15,
+      0.29,
+      0.46,
+      0.43
+     ],
+     "curl": 18,
+     "both": true,
+     "color": "#E4506F",
+     "mat": "petal",
+     "tip": "round",
+     "wobble": 0.15
+    }
+   ],
+   "legs": "paw",
+   "legLength": 1.3,
+   "moves": {
+    "weight": 0.2,
+    "bounce": 0.7,
+    "tempo": 0.55,
+    "gait": "hop"
+   },
+   "mind": {
+    "bold": 0.4,
+    "cheer": 0.75,
+    "curious": 1
+   }
+  }
+ },
+ {
+  "group": "looking",
+  "record": {
+   "name": "Stirling",
+   "note": "Nobody would own up to laying it, so it laid the table instead. It keeps seven spoons fanned out behind it, and counts them whenever it feels shy.",
+   "body": {
+    "plan": "blob",
+    "shape": "pear",
+    "tall": 1,
+    "size": 0.86
+   },
+   "skin": "smooth",
+   "colors": {
+    "main": "#2FBDB0",
+    "second": "#FFF1D6",
+    "accent": "#FFB52E",
+    "paws": "#FFB52E"
+   },
+   "pattern": [
+    {
+     "kind": "belly",
+     "color": "#FFF1D6",
+     "scale": 0.9,
+     "where": "body"
+    }
+   ],
+   "eyes": {
+    "kind": "glossy",
+    "count": 2,
+    "size": 1.1,
+    "spread": 1,
+    "height": 0.15,
+    "color": "#2B3F63"
+   },
+   "mouth": "beak",
+   "cheeks": "blush",
+   "own": [
+    {
+     "on": "body",
+     "at": 0,
+     "len": 1.78,
+     "widths": [
+      0.06,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.08,
+      0.25,
+      0.29,
+      0.19
+     ],
+     "curl": 0,
+     "count": 7,
+     "spread": 144,
+     "behind": true,
+     "color": "#BCC8DF",
+     "mat": "metal",
+     "tip": "round",
+     "wobble": 0.2
+    }
+   ],
+   "arms": "wing",
+   "armLength": 0.85,
+   "legs": "bird",
+   "legLength": 0.95,
+   "moves": {
+    "weight": 0.35,
+    "bounce": 0.4,
+    "tempo": 0.65,
+    "gait": "step"
+   },
+   "mind": {
+    "bold": 0.4,
+    "cheer": 0.75,
+    "curious": 0.6
+   }
+  }
+ }
+]
