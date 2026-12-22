@@ -156,3 +156,6 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
   rule; egg ideas stay random (dice), with no other owner taste passed in.
 - Favourites are saved in `spikes/creature-test/favourites.json` (may move into the home later); all 36 with results
   in `results.json`.
+- Creature style (owner, 2026-12-22): should not resemble a real animal too closely, and should lean further into
+  **fantasy** than any in this test did. A clear, readable theme is still wanted: recognizable ideas turned into things
+  that do not exist. This is house style for the creature guide, not per-egg taste.
