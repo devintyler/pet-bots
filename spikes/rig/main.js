@@ -7,15 +7,15 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- settings (live, from the panel)
 const DEF = {
-  armK: 120, armC: 7, jelly: 1.0, jellyK: 110, jellyC: 4.5, stepLift: 2.6, orbGlow: 1.0, orbSize: 0.92,
-  squash: 1.0, anticip: 0.30, hopH: 36, gravity: 430, turnDur: 0.30, walkSpeed: 30, walkYaw: 0.55,
+  armK: 120, armC: 7, armRest: 0.36, armSwing: 0.55, jelly: 1.0, jellyK: 110, jellyC: 4.5, stepLift: 2.6, orbGlow: 1.0, orbSize: 0.92,
+  squash: 1.0, anticip: 0.30, hopH: 36, gravity: 430, turnDur: 0.30, walkSpeed: 30, walkYaw: 0.35,
   turnStyle: "card", flipThick: 4, flipLift: 3, freezeFlip: false,
   camTilt: 9, camLag: 0.6, dof: 1.0,
 };
 const S = { ...DEF };
 const SLIDERS = [
   ["Springs", null],
-  ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
+  ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
   ["Jelly", null],
   ["jelly", "wobble amount", 0, 2.5, 0.05], ["jellyK", "wobble stiffness", 30, 400, 5], ["jellyC", "wobble damping", 0.5, 20, 0.25], ["stepLift", "leg lift (walk)", 0, 6, 0.1],
   ["Orb", null],
@@ -464,9 +464,13 @@ function applyPose(sim) {
   // arms: shoulder follows the wobbling flank; swing on springs; the far arm goes behind the body, the near arm in front
   [[sim.armL, rig.arms[0]], [sim.armR, rig.arms[1]]].forEach(([j, a]) => {
     const sp = deformPoint(a.rest.x, a.rest.y); a.g.position.set(sp[0], sp[1], 5);
-    const raise = 0.10 + j.flare.x * 1.1 + (P.moving ? a.side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(sim.time * 9 + (a.side > 0 ? 0 : 1.7)) : 0);
-    a.g.rotation.z = a.side * raise + j.lag.x * 0.9 * (mir.scale.x);
-    const worldSide = a.side * mir.scale.x, far = worldSide * Math.sin(P.yaw) > 0.04;
+    // rest: the art's arm is angled out, so it is rotated IN by armRest to hang along the body; swing terms are scaled by armSwing
+    const swing = (j.flare.x * 1.1 + (P.moving ? a.side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(sim.time * 9 + (a.side > 0 ? 0 : 1.7)) : 0)) * S.armSwing;
+    a.g.rotation.z = a.side * (swing - S.armRest) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
+    // LAYERING RULE: both arms are in front of the body, always, except the FAR arm while the creature is flipping (turning).
+    // (Before: the far arm also went behind at every idle sway / three-quarter walk, which made arms pop behind the body.)
+    const worldSide = a.side * mir.scale.x, turning = P.f > 0.02, far = turning && worldSide * Math.sin(P.yaw) > 0.04;
+    a.dbg = far ? "far/behind" : "front";
     a.m.renderOrder = far ? ORDER.armFar : ORDER.armNear; a.g.position.z = far ? -5 : 5; });
   // warm key light from the right-front: faces turned toward it are a touch brighter
   const lit = 0.9 + 0.1 * Math.cos(P.yaw - 0.7);
@@ -534,9 +538,31 @@ const settingsJSON = () => JSON.stringify(S);
 mkBtn("Poke", () => sim.poke());
 mkBtn("Next mood", () => sim.next());
 for (const k of Object.keys(MAN.faces)) { if (["idle", "happy", "surprised", "sleepy", "asleep", "laughing"].includes(k) && k !== "sad") continue; mkBtn("show " + k, () => { hashFace = k; clearTimeout(faceT); faceT = setTimeout(() => hashFace = "", 3000); }); }
-mkBtn("Copy settings", () => { box.value = settingsJSON(); box.select();
-  const done = () => { }; try { navigator.clipboard.writeText(box.value).then(done, () => document.execCommand("copy")); } catch (e) { document.execCommand("copy"); } });
-mkBtn("Reset", () => { Object.assign(S, DEF); styleSel.value = S.turnStyle; frz.checked = S.freezeFlip; for (const k in inputs) { inputs[k][0].value = S[k]; inputs[k][1].textContent = S[k]; } buildHills(); buildTrees(); });
+
+// ---- tweaking tools: copy (changes only / full), named presets (localStorage), link with settings in the hash, reset to baseline
+const applySettings = (o, replaceAll) => { if (replaceAll) Object.assign(S, DEF);
+  for (const k in o) if (k in DEF) S[k] = o[k];
+  styleSel.value = S.turnStyle; frz.checked = !!S.freezeFlip;
+  for (const k in inputs) { inputs[k][0].value = S[k]; inputs[k][1].textContent = S[k]; } buildHills(); buildTrees(); };
+const diffSettings = () => { const o = {}; for (const k in DEF) if (S[k] !== DEF[k]) o[k] = S[k]; return o; };
+const copyText = (t) => { box.value = t; box.select(); try { navigator.clipboard.writeText(t).catch(() => document.execCommand("copy")); } catch (e) { document.execCommand("copy"); } };
+const b64 = (o) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = (t) => JSON.parse(atob(t.replace(/-/g, "+").replace(/_/g, "/")));
+mkBtn("Copy changes", () => copyText(JSON.stringify(diffSettings())));
+mkBtn("Copy all", () => copyText(settingsJSON()));
+mkBtn("Copy link", () => copyText(location.origin + location.pathname + "#s=" + b64(diffSettings())));
+mkBtn("Reset to baseline", () => applySettings({}, true));
+const presetRow = document.createElement("div"); presetRow.className = "row"; presetRow.style.gridTemplateColumns = "1fr";
+const presetSel = document.createElement("select"); presetRow.appendChild(presetSel); body.appendChild(presetRow);
+const PKEY = "rigPresets"; const getPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) { return {}; } };
+const refreshPresets = (sel) => { const p = getPresets(); presetSel.innerHTML = `<option value="">presets...</option>` + Object.keys(p).map(n => `<option>${n}</option>`).join(""); if (sel) presetSel.value = sel; };
+presetSel.onchange = () => { const p = getPresets()[presetSel.value]; if (p) applySettings(p, true); };
+mkBtn("Save as...", () => { const n = prompt("Preset name?"); if (!n) return; const p = getPresets(); p[n] = diffSettings(); localStorage.setItem(PKEY, JSON.stringify(p)); refreshPresets(n); });
+mkBtn("Delete preset", () => { const n = presetSel.value; if (!n) return; const p = getPresets(); delete p[n]; localStorage.setItem(PKEY, JSON.stringify(p)); refreshPresets(); });
+refreshPresets();
+const help = document.createElement("div"); help.className = "hd"; help.style.textTransform = "none"; help.style.letterSpacing = "0";
+help.textContent = "Workflow: tune with the sliders, then Save as... (kept in this browser) or Copy link (the whole tuning in the URL, paste it anywhere). Copy changes gives only what differs from the baseline; Reset to baseline undoes everything.";
+body.appendChild(help);
 body.appendChild(box); box.value = settingsJSON();
 document.getElementById("ph").onclick = () => document.getElementById("panel").classList.toggle("min");
 canvas.addEventListener("pointerdown", e => {      // click on the creature (a generous box around it)
@@ -550,6 +576,7 @@ if (hash.has("face")) hashFace = hash.get("face");        // #face=sad etc: forc
 if (hash.has("angle")) sim.forceYaw = parseFloat(hash.get("angle")) * Math.PI / 180;
 const ff = parseFloat(hash.get("t") || "0"), pk = parseFloat(hash.get("poke") || "-1");
 if (hash.has("hidepanel")) document.getElementById("panel").style.display = "none";
+if (hash.has("s")) { try { applySettings(unb64(hash.get("s")), true); } catch (e) { console.warn("bad #s=", e); } }
 if (hash.has("set")) { try { Object.assign(S, JSON.parse(decodeURIComponent(hash.get("set")))); styleSel.value = S.turnStyle; frz.checked = !!S.freezeFlip; for (const k in inputs) if (k in S) { inputs[k][0].value = S[k]; inputs[k][1].textContent = S[k]; } buildHills(); buildTrees(); } catch (e) { console.warn(e); } }
 function runTo(T) { while (sim.time < T - 1e-9) { if (pk >= 0 && sim.time <= pk && sim.time + STEP > pk) sim.poke(); const b = sim.time; advance(STEP); if (sim.time === b) break; } }
 if (hash.has("bench")) {     // CPU-side cost of a frame (software GL here, so the GPU part is not representative)

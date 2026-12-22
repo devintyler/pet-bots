@@ -31,9 +31,10 @@ PARAMS = {
     # where each part sits in the parts sheet (fractions of the sheet; first match wins; the biggest blob is the body)
     "layout": [("arm_L", (0, .5), (0, .5)), ("arm_R", (.5, 1), (0, .5)), ("orb", (.6, 1), (.4, .75)),
                ("foot_L", (0, .5), (.6, 1)), ("foot_R", (.5, 1), (.6, 1))],
-    "face_zone": 0.36,       # the face lives in the top this fraction of the body height (keeps the belly/orb out)
+    "face_zone": 0.42,       # the face lives in the top this fraction of the body height (keeps the belly/orb out)
     "face_margin": 16,       # px added around the dark/warm face seeds to make the face window
-    "ink_lo": 10, "ink_hi": 34,   # colour distance from the skin: alpha ramps from 0 at lo to 1 at hi
+    "ink_lo": 14, "ink_hi": 38, "window_grow": 28,   # window = the features grown by this many px (not a rectangle: no box edges)
+    "hyst": 0.8,   # colour distance from the skin: alpha ramps from 0 at lo to 1 at hi
     "skin_sigma": 9,         # smoothing of the skin estimate
     "expr_names": ["happy", "surprised", "sleepy", "asleep", "sad", "laughing"],   # 3x2 grid, row by row
     "face_feather": 0.7,
@@ -131,11 +132,11 @@ def find_face(rgb, body_mask):
     zone = np.zeros_like(body_mask); zone[top: int(top + P["face_zone"] * (bot - top))] = True
     interior = ndi.binary_erosion(body_mask, iterations=10) & zone
     # seeds: dark outline ink, or warm (blush / tongue): the teal skin always has r well below g
-    seeds = interior & ((lum(rgb) < 150) | (rgb[..., 0] > rgb[..., 1] - 6))
+    yellow = (rgb[..., 1] - rgb[..., 2]) > 45                        # the glowing orb is warm too: not a face feature
+    seeds = interior & ((lum(rgb) < 150) | (rgb[..., 0] > rgb[..., 1] - 6)) & ~ndi.binary_dilation(yellow, iterations=3)
     seeds = ndi.binary_opening(seeds, iterations=1)
     ys_, xs_ = np.nonzero(seeds); m = P["face_margin"]
-    win = np.zeros_like(body_mask); win[max(0, ys_.min() - m): ys_.max() + m, max(0, xs_.min() - m): xs_.max() + m] = True
-    win &= interior
+    win = ndi.binary_dilation(seeds, iterations=P["window_grow"]) & interior
     whites = rgb.min(axis=2) > P["white_min"]       # eye highlights: not skin, and not dark enough to be a seed
     skin_w = (interior & ~ndi.binary_dilation(seeds | (whites & win), iterations=6)).astype(float)
     skin = norm_conv(rgb, skin_w, P["skin_sigma"])
@@ -146,6 +147,8 @@ def find_face(rgb, body_mask):
         skin = norm_conv(rgb, skin_w, P["skin_sigma"])
     dist = np.linalg.norm(rgb - skin, axis=2)
     a = np.clip((dist - P["ink_lo"]) / (P["ink_hi"] - P["ink_lo"]), 0, 1) * win
+    # hysteresis: keep only faint pixels that touch real ink (drops stray patches where the two skins differ a little)
+    lab, n = ndi.label(a > 0.05); strong = np.unique(lab[a > P["hyst"]]); a = a * np.isin(lab, strong[strong > 0])
     a = ndi.gaussian_filter(a, P["face_feather"])
     # un-premultiply so that overlay over skin gives back the original pixel
     col = np.where(a[..., None] > 0.02, (rgb - (1 - a[..., None]) * skin) / np.maximum(a[..., None], 0.02), skin)
@@ -185,7 +188,7 @@ def main(parts_path, expr_path, out_dir):
     body_mask = named["body"]["mask"]
     ref = find_face(clean, body_mask)
     faceless = clean.copy()
-    kill = np.clip(ndi.grey_dilation(ref["alpha"], size=5) * 1.6, 0, 1)[..., None]
+    kill = np.clip(ndi.gaussian_filter(ndi.binary_dilation(ref["alpha"] > 0.03, iterations=4).astype(float), 2.5) * 1.3, 0, 1)[..., None]
     faceless = faceless * (1 - kill) + ref["skin"] * kill
     a, c, box = named["body"]["a"], faceless, named["body"]["box"]
     save_rgba(out / "body.png", bleed_colour(c, a), a, box)
