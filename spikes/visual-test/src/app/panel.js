@@ -1,6 +1,6 @@
 // All page text and controls. Plain DOM: a few helpers, then one function per view.
 import { DO, FEEL, TOGETHER, giveTo } from './actions.js';
-import { FIRST, SECOND } from '../records.js';
+import { FIRST, SECOND, BREAKS } from '../records.js';
 import { roll } from '../dice.js';
 import { MODES, LOOKS, CAST } from './view-compare.js';
 
@@ -23,6 +23,7 @@ export class Panel {
     for (const [id, text] of [['eggs', 'Eggs'], ['compare', 'Compare'], ['corner', 'Corner']]) { const b = h('button', { type: 'button', onclick: () => app.show(id) }, text); b.dataset.id = id; this.tabs.append(b); }
     this.batch = 0; this.batches = [{ title: 'Twelve written blind', about: 'Each creature is a short record: a name, a few words for the parts, some colours, a temperament. These were written before anything had been drawn, and no record was touched afterwards. The drawing code was tuned while looking at them, though, so the next batch is the fairer test.', records: FIRST }];
     if (SECOND.length) this.batches.push({ title: 'Twelve more, untouched', about: 'Written after the drawing code was finished, with odder ideas and some parts the records describe themselves. Shown exactly as they came out.', records: SECOND });
+    this.batches.push({ title: 'Four that do not work', about: 'Asked for on purpose, because the record has no words for them. They stay alive and do everything the others do, but they are not what was asked for.', records: BREAKS });
   }
   show(name) {
     for (const b of this.tabs.children) b.dataset.id === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -51,7 +52,7 @@ export class Panel {
   // ---- eggs -----------------------------------------------------------------------------------------------------
   eggs(view) {
     view.onSelect = (cell) => { if (this.who) this.who.textContent = cell ? `Ask ${cell.record.name} to` : 'Ask them to'; this.showCard(view, cell); };
-    const title = h('h1'), about = h('p'), back = button('Earlier batch', () => go(this.batch - 1)), more = button('Hatch twelve more', () => go(this.batch + 1), 'main');
+    const title = h('h1'), about = h('p'), back = button('Earlier batch', () => go(this.batch - 1)), more = button('Hatch more eggs', () => go(this.batch + 1), 'main');
     const go = (i) => {
       if (i < 0) return; if (i >= this.batches.length) { const n = this.batches.length, seed = Math.floor(Math.random() * 1e6); this.batches.push({ title: 'Twelve rolled with dice', about: 'No idea behind these: every part was picked at random, to show how far the drawing reaches and where it gets silly. A language model would do better than dice.', records: Array.from({ length: 12 }, (_, k) => roll(seed + k)) }); i = n; }
       this.batch = i; const b = this.batches[i]; title.textContent = b.title; about.textContent = b.about; back.disabled = i === 0; view.hatch(b.records, { eggs: !this.app.calm });
