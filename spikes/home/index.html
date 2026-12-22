@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Home greybox (THROWAWAY)</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #1d1b26; overflow: hidden; font: 13px/1.35 system-ui, sans-serif; color: #eee; }
-  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  html, body { overscroll-behavior: none; margin: 0; height: 100%; background: #1d1b26; overflow: hidden; font: 13px/1.35 system-ui, sans-serif; color: #eee; }
+  canvas#gl { position: fixed; left: 0; top: 0; width: 100%; display: block; cursor: grab; touch-action: none; }
   #bar { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; background: rgba(30,26,44,.82); }
   button { background: #4b4466; color: #eee; border: 0; border-radius: 7px; padding: 7px 10px; font: inherit; cursor: pointer; }
   button.on { background: #8a72c8; }
@@ -12,18 +12,26 @@
   input[type=range] { width: 100px; }
   #hud { position: fixed; z-index: 11; left: 10px; top: 8px; text-shadow: 0 1px 3px #000; font: 12px/1.5 monospace; pointer-events: none; white-space: pre; }
   @media (max-width: 600px) { #bar { font-size: 11px; gap: 4px; padding: 4px; } button { padding: 5px 7px; } input[type=range] { width: 64px; } }
+  select { background: #4b4466; color: #eee; border: 0; border-radius: 7px; padding: 5px 6px; font: inherit; }
+  #help { position: fixed; z-index: 11; right: 10px; top: 8px; max-width: 45%; text-align: right; font-size: 12px; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #bar, #bar button { font-size: 12px; } #bar { gap: 5px; padding: 4px 6px; } #bar button { padding: 4px 8px; }
   .lbl { position: fixed; z-index: 4; transform: translate(-50%, -100%); background: rgba(20,16,30,.7); border-radius: 5px; padding: 1px 6px; font-size: 11px; white-space: nowrap; pointer-events: none; }
 </style>
 <canvas id="gl"></canvas>
 <div id="labels"></div>
 <div id="hud"></div>
+<div id="help">wheel: zoom · tilt / Shift + wheel / swipe / drag: pan · pinch: zoom · click a creature: follow or wake</div>
 <div id="bar">
+  <label>creatures <select id="who"><option value="jelly">1: jelly</option><option value="cat">1: leaf cat</option><option value="both">2: both</option></select></label>
   <button data-scene="meadow">Meadow</button><button data-scene="cave">Crystal cave</button>
   <button data-follow="jelly">Follow jelly</button><button data-follow="cat">Follow cat</button><button id="both">Frame both</button>
   <button id="bLabels">Zones</button><button id="bMap">Walk map</button>
   <label>day <input id="tod" type="range" min="0" max="1" step="0.01" value="0"> night</label>
-  <label>walk speed <input id="pace" type="range" min="0.6" max="2.5" step="0.1" value="1"><span id="paceV">1x</span></label>
-  <label>time <input id="fast" type="range" min="1" max="4" step="1" value="1"><span id="fastV">1x</span></label>
+  <label>walk speed <input id="pace" type="range" min="0.6" max="2.5" step="0.1"><span id="paceV"></span></label>
+  <label>time <input id="fast" type="range" min="1" max="4" step="1"><span id="fastV"></span></label>
+  <label>pace <input id="tempo" type="range" min="0.3" max="2" step="0.1"><span id="tempoV"></span></label>
+  <label>togetherness <input id="together" type="range" min="0" max="1" step="0.05"><span id="togetherV"></span></label>
+  <label>lies down when ignored for <input id="ignore" type="range" min="15" max="600" step="15"><span id="ignoreV"></span></label>
 </div>
 <script>addEventListener("error",e=>{const h=document.getElementById("hud");h.textContent="ERROR: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno;h.style.background="#800"});addEventListener("unhandledrejection",e=>{const h=document.getElementById("hud");h.textContent="REJECT: "+(e.reason&&e.reason.stack||e.reason);h.style.background="#800"})</script>
 <script type="module" src="home.js"></script>

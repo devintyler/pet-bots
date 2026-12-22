@@ -3,11 +3,20 @@
 The two rigged creatures from `spikes/rig` living together in a flat-shaded meadow or crystal cave, to find out whether
 wandering a layout is fun to watch before any background art exists. Open `index.html` through a web server.
 
-- `scenes/*.js`: a setting as data (walk paths and links, zones, props as coloured polygons, lighting, glows, motes).
-- `greybox.js`: shape helpers. `walkmap.js`: the graph and pathfinding. `brain.js`: behaviour and the one meeting
-  interaction (springs, hop and card flip are the rig's code). `home.js`: drawing, camera, controls.
+- `scenes/*.js`: a setting as data: lanes (depth tiers; a lane with `from`/`to` is a short raised area), connectors
+  (ramp, stairs, hop), spurs, zones, props as coloured polygons, lighting, water, glows, motes.
+- `terrain.js`: lanes and connectors into walk paths and ground. `walkmap.js`: the graph and pathfinding.
+  `brain.js`: behaviour and the one meeting interaction (springs, hop and card flip are the rig's code).
+  `home.js`: drawing, depth effects, camera, controls. `greybox.js`: shape helpers.
 - `creature_*.js`, `textures/`, `settings*.json`, `vendor/`: copied unchanged from `spikes/rig`.
+- `lie_cutout.py`: cuts the "lying asleep" drawings (`art/concepts/round2/c03-jelly-sleep.png`,
+  `c04-leaf-cat-sleep.png`) into `textures/lie/`. Until they exist a grey placeholder shape is shown.
 - Draw order: no depth buffer; every prop has a `sort` (default its z), a creature sorts by its z.
-- Controls: drag to pan, click a creature to follow, Frame both, Zones, Walk map, day/night, walk speed, time speed.
-- Stills and checks (hash): `#scene=cave`, `t=SEC`, `seed=N`, `at=jelly:main@3`, `go=cat:pond`, `follow=cat`, `cx=X`,
-  `overview=1`, `labels=1`, `map=1`, `tod=0..1`, `meet=1`, `film=T0,SPAN,N&track=jelly`, `bench=1`, `aa=0|1`.
+- Depth: perspective camera over tilted tiers, haze by distance, depth of field that grows with zoom (each prop has a
+  sharp and a blurred copy that crossfade), blurred foreground pieces, contact shadows.
+- Controls: wheel zooms around the pointer; wheel tilt, Shift + wheel, swipe or drag pan; Ctrl/Cmd + wheel and pinch
+  zoom. Click a creature to follow it or wake it. Settings: one or two creatures, pace, togetherness, how long it is
+  ignored before it goes to bed, day/night, walk speed, time speed.
+- Stills and checks (hash): `#scene=cave`, `who=jelly|cat|both`, `t=SEC`, `seed=N`, `at=jelly:<zone>`,
+  `go=cat:<zone>`, `still`, `follow=cat`, `both`, `cx=X`, `zoom=Z`, `overview`, `ignore=SEC`, `labels`, `map`,
+  `tod=0..1`, `meet=1`, `nohaze`, `nodof`, `noshade`, `film=T0,SPAN,N&track=jelly&cols=4`, `bench`, `live`, `aa=0|1`.

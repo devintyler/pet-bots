@@ -1,97 +1,137 @@
-// MEADOW. Left to right: portal ring, shop hut, the hollow tree (sleep) with the egg nest, a flower play patch behind a
-// fallen log, the pond (waded through, or walked around on the bank behind), gift stone, farewell signpost.
-// Two lines of walking: "main" in front (y 0) and "back" on a low bank (y 28), joined by ramps, steps and two hop points.
-import { poly, rect, ell, dome, prop, flat, rock, tuft, flowers, ribbon, rng } from "../greybox.js";
+// MEADOW. Two full-width lanes: the front meadow (portal ring, flower patch and log, the pond, gift stone) and the back
+// meadow on a low rise (egg nest, shop, hollow tree, shelf, moss bed, signpost), with diagonal paths crossing between
+// them all the way along. One short third level: the tree house on the big tree, up a ladder.
+import { rect, ell, dome, poly, prop, flat, rock, tuft, flowers, rng } from "../greybox.js";
+import { buildWalk, buildTerrain, laneZ } from "../terrain.js";
 
-const BANK = 62;
-const paths = {
-  main:  [[-1070, 0, 40], [-900, 0, 55], [-690, 0, 35], [-520, 0, 60], [-330, 0, 40], [-120, 0, 55], [60, 0, 35], [200, 0, 40], [300, 0, 20]],
-  pond:  [[300, 0, 20], [370, -18, 10], [470, -30, 20], [580, -30, -10], [680, -18, 0], [760, 0, 25]],
-  east:  [[760, 0, 25], [880, 0, 50], [980, 0, 30], [1070, 0, 40]],
-  back:  [[-860, BANK, -160], [-660, BANK, -150], [-480, BANK, -140], [-330, BANK, -135], [-160, BANK, -150], [0, BANK, -140], [190, BANK, -165], [330, BANK, -175], [520, BANK, -185], [700, BANK, -170], [870, BANK, -140]],
-  hollow: [[-330, BANK, -135], [-335, BANK + 4, -215]],
-  jetty: [[520, BANK, -185], [525, BANK - 8, -105]],
+const x0 = -1125, x1 = 1125;
+const lanes = [
+  { y: 0, z: 50, front: 200, back: -90, wiggle: 32 },
+  { y: 66, z: -350, front: -230, back: -720, wiggle: 70, phase: 2 },
+  { y: 200, z: -470, from: -190, to: 90 },                                      // the tree house
+];
+const connectors = [
+  { from: [0, -900], to: [1, -730] }, { from: [0, -560], to: [1, -760] }, { from: [0, -250], to: [1, -470] }, { from: [0, -80], to: [1, 130] },
+  { from: [0, 200], to: [1, 330] }, { from: [0, 900], to: [1, 760] }, { from: [0, 870], to: [1, 1010] },
+  { from: [0, 40], to: [1, 0], type: "hop" }, { from: [0, -760], to: [1, -840], type: "hop" },
+  { from: [1, 230], to: [2, 90], type: "stairs" },                                // the ladder
+  { from: [2, -190], to: [1, -150], type: "hop", oneway: true },                  // and the quick way down
+];
+const spurs = {
+  hollow: { from: [1, -310], pts: [[-325, 68, -545]] },
+  jetty: { from: [1, 540], pts: [[546, 56, -190], [552, 30, -36]] },
 };
-const links = [
-  ["main@0", "back@0", "ramp"], ["main@4", "back@3", "steps"], ["main@6", "back@5", "hop"], ["main@8", "back@7", "ramp"], ["back@10", "east@1", "ramp"],
-  ["jetty@1", "pond@3", "hop"],            // splash down off the jetty (and back up)
-];
 const zones = [
-  { id: "portal", type: "portal", label: "portal (to the pocket)", at: "main@0", w: 120 },
-  { id: "shop", type: "shop", label: "shop", at: "back@1", w: 130 },
-  { id: "hollow", type: "sleep", label: "sleep: hollow tree", at: "hollow@1", w: 100 },
-  { id: "nest", type: "roost", label: "roost: egg nest", at: "back@4", w: 90 },
-  { id: "flowers", type: "play", label: "play: flower patch", at: "main@5", w: 150 },
-  { id: "shelf", type: "shelf", label: "display shelf", at: "back@6", w: 100 },
-  { id: "pond", type: "water", label: "water: pond", at: "pond@2", w: 300 },
-  { id: "jettyspot", type: "play", label: "play: jetty", at: "jetty@1", w: 80 },
-  { id: "gift", type: "gift", label: "gift stone", at: "east@2", w: 90 },
-  { id: "bank", type: "sleep", label: "sleep: sunny bank", at: "back@10", w: 100 },
-  { id: "farewell", type: "farewell", label: "farewell spot", at: "east@3", w: 90 },
+  { id: "portal", type: "portal", label: "portal (to the pocket)", lane: 0, x: -1000 },
+  { id: "flowers", type: "play", label: "play: flower patch", lane: 0, x: -420 },
+  { id: "daisies", type: "look", label: "look: daisies", lane: 0, x: -150 },
+  { id: "pond", type: "water", label: "water: pond", lane: 0, x: 560 },
+  { id: "gift", type: "gift", label: "gift stone", lane: 0, x: 1020 },
+  { id: "hilltop", type: "look", label: "look: flower hill", lane: 1, x: -960 },
+  { id: "nest", type: "roost", label: "roost: egg nest", lane: 1, x: -810 },
+  { id: "shop", type: "shop", label: "shop", lane: 1, x: -610 },
+  { id: "hollow", type: "sleep", label: "bed: hollow tree", spur: "hollow" },
+  { id: "shelf", type: "shelf", label: "display shelf", lane: 1, x: 430 },
+  { id: "meadowwatch", type: "watch", label: "watch: the motes", lane: 1, x: 600 },
+  { id: "bank", type: "sleep", label: "bed: moss bed", lane: 1, x: 860 },
+  { id: "farewell", type: "farewell", label: "farewell spot", lane: 1, x: 1060 },
+  { id: "jettyspot", type: "play", label: "play: jetty", spur: "jetty" },
+  { id: "treehouse", type: "watch", label: "watch: from the tree house", lane: 2, x: -60 },
+  { id: "treebed", type: "sleep", label: "bed: tree house", lane: 2, x: -150 },
 ];
+const walk = buildWalk({ lanes, connectors, spurs, zones, x0, x1, dips: [{ lane: 0, x0: 350, x1: 770, depth: 30 }] });
+walk.links.push(["jetty@2", "L0@" + walk.paths.L0.findIndex(p => p[0] === 560), "hop"]);
 
 const props = [];
 const add = (...p) => props.push(...p);
 const r = rng(5);
+const [F, M, T] = lanes;
+const behind = (i, x, d) => laneZ(lanes[i], x) - d;
 
-// ---- sky, far hills, mid forest (real depth, so they parallax by themselves)
-const hill = (z, base, amp, f, ph, col) => { const pts = [[-3200, -200]]; for (let x = -3200; x <= 3200; x += 80) pts.push([x, base + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7 + ph * 2) * amp * 0.35]); pts.push([3200, -200]); return prop(0, 0, z, [poly(pts, col)]); };
-add(prop(0, 0, -1500, [rect(-6000, -600, 12000, 700, "#d9ecd2"), rect(-6000, 100, 12000, 180, "#c4e3ee"), rect(-6000, 280, 12000, 220, "#a9d3ee"), rect(-6000, 500, 12000, 6000, "#93c2e8")]));
-add(hill(-1100, 190, 60, 0.0031, 1, "#a8c9b8"), hill(-800, 120, 45, 0.0047, 4, "#86b597"), hill(-520, 70, 26, 0.008, 2, "#669a72"));
-const pine = (x, z, s, c) => prop(x, 20, z, [rect(-7 * s, -20, 14 * s, 60 * s, "#6b5340"), poly([[-60 * s, 25 * s], [60 * s, 25 * s], [0, 140 * s]], c[0]), poly([[-48 * s, 80 * s], [48 * s, 80 * s], [0, 185 * s]], c[1]), poly([[-34 * s, 135 * s], [34 * s, 135 * s], [0, 225 * s]], c[2])]);
-for (let x = -1500; x <= 1500; x += 190) if (x < 250 || x > 800) add(pine(x + r() * 90, -430 - r() * 80, 0.9 + r() * 0.5, ["#4c8062", "#569070", "#62a07c"]));
+// ---- sky and the far layers
+add(prop(0, 0, -2600, [rect(-22000, -200, 44000, 520, "#e2efd8"), rect(-22000, 320, 44000, 200, "#c9e4ee"), rect(-22000, 520, 44000, 300, "#a9d3ee"), rect(-22000, 820, 44000, 90000, "#8fbee8")], { haze: 0, nodof: true }));
+const hill = (z, base, amp, f, ph, col) => { const pts = [[-7000, -300]]; for (let x = -7000; x <= 7000; x += 120) pts.push([x, base + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7 + ph * 2) * amp * 0.35]); pts.push([7000, -300]); return prop(0, 0, z, [poly(pts, col)]); };
+add(hill(-2200, 260, 80, 0.0021, 1, "#7fae8f"), hill(-1600, 180, 60, 0.0033, 4, "#5f9a72"));
+const pine = (x, y, z, s, c) => prop(x, y, z, [rect(-7 * s, -30, 14 * s, 70 * s, "#6b5340"), poly([[-60 * s, 25 * s], [60 * s, 25 * s], [0, 140 * s]], c[0]), poly([[-48 * s, 80 * s], [48 * s, 80 * s], [0, 185 * s]], c[1]), poly([[-34 * s, 135 * s], [34 * s, 135 * s], [0, 225 * s]], c[2])]);
+for (let x = -2400; x <= 2400; x += 170) add(pine(x + r() * 90, 50, -920 - r() * 180, 1 + r() * 0.6, ["#3f7356", "#4a8463", "#55926d"]));
+for (let x = -1900; x <= 1900; x += 330) if (Math.abs(x + 200) > 350) add(pine(x + r() * 120, M.y, -740 - r() * 90, 0.9 + r() * 0.4, ["#47805a", "#539066", "#62a374"]));
 
-// ---- the ground: low meadow, the raised bank behind, the soil cut along the front edge
-add(flat(0, -420, [rect(-1800, -110, 3600, 300, "#8cbb5c")]));
-add(prop(0, 0, -110, [rect(-1800, -4, 3600, BANK + 4, "#7a9c4c"), rect(-1800, -4, 3600, 9, "#66854a")], { sort: -419 }));
-add(flat(BANK, -418, [rect(-1800, -420, 3600, 310, "#9cc766")]));
-add(prop(0, 0, 190, [rect(-1800, -1500, 3600, 1500, "#8a6444"), rect(-1800, -26, 3600, 26, "#9d7550"), rect(-1800, -6, 3600, 8, "#7fae54")], { sort: 900 }));
-for (const k of ["main", "east", "back"]) add(ribbon(paths[k], 24, "#d6bd8a", k === "back" ? BANK + 0.3 : 0.3, -415));
-add(ribbon(paths.hollow, 18, "#c9ad7c", BANK + 0.4, -414));
+// ---- ground and paths
+add(...buildTerrain(lanes, { 0: ["#8fbe57", "#a5cf68"], 1: ["#80b25a", "#98c76b"], cut: ["#8a6444", "#9d7550", "#7fae54"] }, { face: ["#648c46"] }));
+for (const [name, pts] of Object.entries(walk.paths)) {
+  if (name === "jetty" || pts.some(p => p[1] > 150)) continue;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a, b] = [pts[i], pts[i + 1]], half = name.startsWith("L") ? 26 : 21, len = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / len * half, nz = (b[0] - a[0]) / len * half;
+    const ay = Math.max(a[1], 0) + 0.6, by = Math.max(b[1], 0) + 0.6;
+    add({ x: 0, y: 0, z: 0, sort: -770, terrain: true, shapes: [poly([[a[0] + nx, ay, a[2] + nz], [b[0] + nx, by, b[2] + nz], [b[0] - nx, by, b[2] - nz], [a[0] - nx, ay, a[2] - nz]], "#d2b47f"),
+      poly(Array.from({ length: 10 }, (_, k) => [b[0] + Math.cos(k * 0.628) * half, by, b[2] + Math.sin(k * 0.628) * half]), "#d2b47f")] });
+  }
+}
+for (let i = 0; i < 420; i++) { const l = lanes[i % 2], x = -1900 + r() * 3800, z = l.back + r() * (l.front - l.back); if (i % 2 === 0 && x > 330 && x < 790) continue;   // patches that shrink into the distance
+  add(flat(l.y + 0.3, -772, [ell(x, z, 14 + r() * 30, 4 + r() * 6, r() < 0.5 ? "#72a248" : "#aed777", 0.8, 0, Math.PI * 2, 8)])); }
 
-// ---- pond: basin, water, lily pads, jetty
-add(flat(0.6, -410, [ell(530, -5, 245, 95, "#d9c690", 1, 0, Math.PI * 2, 40), ell(530, -5, 225, 82, "#4fa9c4", 1, 0, Math.PI * 2, 40), ell(550, -20, 160, 52, "#3b8fb0"), ell(430, 35, 26, 11, "#5fa04e"), ell(640, 45, 20, 9, "#5fa04e"), ell(630, -55, 24, 10, "#6fb45c")]));
-add(prop(522, 0, -135, [rect(-44, BANK - 14, 88, 9, "#a9804f"), rect(-40, -6, 8, BANK - 4, "#7d5a38"), rect(32, -6, 8, BANK - 4, "#7d5a38")], { sort: -200 }));
-add(flat(BANK - 7.5, -199, [rect(484, -190, 80, 100, "#b98f5c"), rect(484, -168, 80, 4, "#96703f"), rect(484, -143, 80, 4, "#96703f"), rect(484, -118, 80, 4, "#96703f")]));
+// ---- pond and jetty
+add(flat(0.8, -765, [ell(560, 40, 250, 112, "#d9c690", 1, 0, Math.PI * 2, 44), ell(560, 40, 228, 96, "#4fa9c4", 1, 0, Math.PI * 2, 44), ell(580, 15, 170, 60, "#3b8fb0"), ell(440, 85, 28, 13, "#5fa04e"), ell(680, 95, 22, 11, "#5fa04e"), ell(670, -25, 24, 12, "#6fb45c")]));
+add(prop(550, 0, -62, [rect(-40, -6, 8, 34, "#7d5a38"), rect(32, -6, 8, 34, "#7d5a38"), rect(-46, 22, 92, 9, "#a9804f")], { sort: -229 }));
+const plank = (z, c) => { const u = (z + 190) / 154, y = 56 - 26 * u + 3; return poly([[505 + 8 * u, y + 0.4, z - 4], [588 + 8 * u, y + 0.4, z - 4], [588 + 8 * u, y + 0.4, z + 3], [505 + 8 * u, y + 0.4, z + 3]], c); };
+add({ x: 0, y: 0, z: 0, sort: -764, terrain: true, shapes: [poly([[500, 70, -345], [580, 70, -345], [586, 58, -190], [506, 58, -190]], "#b98f5c"), poly([[506, 58, -190], [586, 58, -190], [598, 32, -36], [512, 32, -36]], "#b98f5c"), plank(-150, "#8f6b3f"), plank(-100, "#8f6b3f"), plank(-55, "#8f6b3f")] });
 const reeds = (x, z, s) => prop(x, 0, z, [-2, -1, 0, 1, 2].flatMap(i => [rect(i * 9 * s - 1.5, -3, 3, (55 - Math.abs(i) * 9) * s, "#5c8b40"), ell(i * 9 * s, (55 - Math.abs(i) * 9) * s, 4 * s, 11 * s, "#7a5232")]), { occluder: true });
-add(reeds(350, 62, 0.9), reeds(718, 66, 1.05), reeds(748, -75, 0.8), reeds(300, -70, 0.7));
-add(rock(322, 0, 70, 70, 24, ["#7d8187", "#9aa0a4", "#b9bfc0"], { occluder: true }), rock(775, 0, -45, 90, 40, ["#7d8187", "#9aa0a4", "#b9bfc0"]));
+add(reeds(335, 115, 0.9), reeds(745, 118, 1.05), reeds(792, -20, 0.8), reeds(322, -30, 0.7));
+add(rock(318, 0, 126, 70, 26, ["#7d8187", "#9aa0a4", "#b9bfc0"], { occluder: true, shade: 78 }), rock(808, 0, 0, 90, 40, ["#7d8187", "#9aa0a4", "#b9bfc0"], { shade: 100 }));
 
-// ---- the hollow tree: trunk and dark hollow behind the sleeper, root lip in front of it
-add(prop(-335, BANK, -250, [
-  poly([[-150, -4], [-100, 60], [-92, 170], [-190, 255], [-130, 265], [-40, 205], [-30, 340], [40, 340], [50, 210], [150, 270], [200, 255], [95, 170], [100, 60], [155, -4]], "#7b5639"),
-  poly([[20, -4], [100, -4], [155, -4], [100, 60], [95, 170], [150, 240], [50, 190], [40, 340], [20, 340]], "#6a4930"),
-  dome(0, 62, 66, 62, "#3a2a25"), rect(-66, -4, 132, 67, "#3a2a25"), dome(0, 40, 44, 44, "#4a342c"), ell(-30, 92, 7, 9, "#ffd97a"), ell(32, 84, 7, 9, "#ffd97a"),
-  ell(0, 8, 52, 12, "#7e9c48")], { sort: -240 }));
-add(prop(-335, BANK, -196, [poly([[-135, -6], [-78, 26], [-58, 12], [-46, -6]], "#8a6342"), poly([[46, -6], [60, 14], [84, 30], [140, -6]], "#8a6342"), dome(0, -6, 58, 30, "#6f8c40"), dome(-22, -6, 26, 26, "#7e9c48")], { sort: -196, occluder: true }));
-const leaves = (cx, cy, z, rx, ry, col) => prop(cx, 0, z, [ell(0, cy, rx, ry, col[0]), ell(-rx * 0.18, cy + ry * 0.2, rx * 0.7, ry * 0.68, col[1]), ell(-rx * 0.28, cy + ry * 0.38, rx * 0.34, ry * 0.34, col[2])], { sort: -238 });
-add(leaves(-500, 318, -250, 160, 92, ["#4d8a46", "#63a552", "#86c062"]), leaves(-170, 326, -250, 175, 96, ["#4d8a46", "#63a552", "#86c062"]), leaves(-335, 372, -250, 180, 90, ["#57954a", "#6fb056", "#93c968"]));
+// ---- the big tree: hollow bed below, tree house to its right
+add(prop(-325, M.y, -585, [
+  poly([[-150, -4], [-100, 60], [-92, 200], [-190, 290], [-130, 300], [-40, 236], [-30, 400], [40, 400], [50, 240], [150, 300], [200, 285], [95, 195], [100, 60], [155, -4]], "#7b5639"),
+  poly([[20, -4], [155, -4], [100, 60], [95, 195], [150, 268], [50, 220], [40, 400], [20, 400]], "#634430"),
+  dome(0, 62, 66, 62, "#3a2a25"), rect(-66, -4, 132, 67, "#3a2a25"), dome(0, 40, 44, 44, "#4a342c"), ell(-30, 92, 7, 9, "#ffd97a"), ell(32, 84, 7, 9, "#ffd97a"), ell(0, 8, 54, 13, "#7e9c48")], { shade: 330 }));
+add(prop(-325, 68, -515, [poly([[-132, -10], [-76, 26], [-56, 10], [-44, -10]], "#8a6342"), poly([[44, -10], [58, 12], [82, 30], [138, -10]], "#8a6342"), dome(0, -12, 56, 28, "#6f8c40"), dome(-22, -12, 26, 24, "#7e9c48")], { occluder: true }));
+const leaves = (cx, cy, z, rx, ry) => prop(cx, M.y, z, [ell(0, cy, rx, ry, "#3f7a3c"), ell(-rx * 0.18, cy + ry * 0.2, rx * 0.7, ry * 0.68, "#569848"), ell(-rx * 0.28, cy + ry * 0.38, rx * 0.34, ry * 0.34, "#7cb85a")]);
+add(leaves(-500, 320, -600, 160, 92), leaves(-160, 345, -610, 180, 96), leaves(-330, 385, -620, 190, 92), leaves(20, 330, -630, 130, 76));
+const platformZ = T.z;
+add(prop(-50, 0, platformZ - 50, [poly([[-190, T.y - 90], [-150, T.y - 8], [-128, T.y - 8], [-170, T.y - 96]], "#6b4a30"), rect(-166, T.y - 8, 332, 8, "#8a6240"), rect(-96, T.y, 118, 92, "#a57c52"), poly([[-116, T.y + 90], [42, T.y + 90], [-37, T.y + 146]], "#c96a5a"), rect(-62, T.y, 42, 56, "#5a3f2a"), ell(10, T.y + 50, 13, 13, "#ffe49a")], { sort: platformZ - 60 }));
+add({ x: 0, y: 0, z: 0, sort: platformZ - 55, shapes: [poly([[-222, T.y - 0.5, platformZ - 46], [124, T.y - 0.5, platformZ - 46], [124, T.y - 0.5, platformZ + 40], [-222, T.y - 0.5, platformZ + 40]], "#b98f5c")] });
+add(prop(-50, 0, platformZ + 40, [rect(-172, T.y - 15, 346, 15, "#8f6b3f")], { sort: platformZ - 8 }));
+add(prop(-50, 0, platformZ + 42, [rect(-168, T.y, 7, 30, "#7d5236"), rect(-30, T.y, 7, 30, "#7d5236"), rect(-170, T.y + 26, 150, 6, "#a5744a")], { occluder: true }));
+{ const a = walk.paths.L1.find(p => p[0] === 230), b = [90, T.y, platformZ], dx = b[0] - a[0], dy = b[1] - a[1], z = (a[2] + b[2]) / 2 - 14;       // the ladder
+  const rails = [-24, 24].map(o => poly([[a[0] + o - 3, a[1]], [a[0] + o + 3, a[1]], [b[0] + o + 3, b[1]], [b[0] + o - 3, b[1]]], "#7d5236"));
+  add(prop(0, 0, z, [...rails, ...Array.from({ length: 9 }, (_, i) => rect(a[0] + dx * (i + 0.5) / 9 - 24, a[1] + dy * (i + 0.5) / 9 - 3, 48, 6, "#c08d5c"))], { sort: platformZ - 5 })); }
 
-// ---- shop hut, nest, shelf stump
-add(prop(-690, BANK, -215, [rect(-62, -4, 124, 82, "#b59a6c"), rect(20, -4, 42, 82, "#a1875e"), dome(0, 68, 92, 66, "#5f8f48"), dome(-14, 82, 58, 44, "#77a857"), rect(-20, -4, 40, 50, "#6b4a30"), dome(0, 45, 20, 18, "#6b4a30"), ell(38, 44, 13, 13, "#ffe49a")]));
-add(prop(-610, BANK, -190, [rect(-30, -4, 60, 26, "#8b6540"), rect(-36, 22, 72, 7, "#a87d50"), ell(-16, 36, 9, 9, "#e2685c"), ell(4, 37, 8, 10, "#f0c04c"), ell(21, 35, 8, 8, "#8a78d0")]));
-add(prop(-160, BANK, -185, [ell(0, 10, 46, 17, "#8a6a3c"), ell(0, 15, 34, 9, "#5f4628"), ell(-13, 21, 10, 13, "#f4ecd8"), ell(8, 22, 11, 14, "#dbeaf0"), ell(0, 5, 46, 8, "#a3814c", 1, Math.PI, Math.PI * 2)]));
-add(prop(195, BANK, -210, [rect(-42, -4, 84, 108, "#8a6543"), rect(10, -4, 32, 108, "#775536"), ell(0, 104, 42, 12, "#c7a270"), rect(-34, 26, 68, 30, "#4c3526"), rect(-34, 66, 68, 28, "#4c3526"), ell(-16, 34, 9, 8, "#f0c04c"), ell(14, 35, 7, 10, "#8fd0e0"), ell(-2, 74, 10, 8, "#e88aa0"), rect(14, 68, 12, 14, "#b0b7bd")]));
+// ---- beds, shop, nest, shelf, signpost, portal, gift, log
+add(prop(860, M.y, laneZ(M, 860) - 4, [ell(0, 3, 66, 17, "#4f7f3c"), ell(0, 6, 52, 12, "#7fae54"), ell(-30, 9, 16, 8, "#e8f0d8")], { sort: laneZ(M, 860) - 30 }));
+add(prop(-640, M.y, behind(1, -640, 95), [rect(-62, -4, 124, 82, "#b59a6c"), rect(20, -4, 42, 82, "#a1875e"), dome(0, 68, 92, 66, "#5f8f48"), dome(-14, 82, 58, 44, "#77a857"), rect(-20, -4, 40, 50, "#6b4a30"), dome(0, 45, 20, 18, "#6b4a30"), ell(38, 44, 13, 13, "#ffe49a")], { shade: 150 }));
+add(prop(-545, M.y, behind(1, -545, 58), [rect(-30, -4, 60, 26, "#8b6540"), rect(-36, 22, 72, 7, "#a87d50"), ell(-16, 36, 9, 9, "#e2685c"), ell(4, 37, 8, 10, "#f0c04c"), ell(21, 35, 8, 8, "#8a78d0")], { shade: 80 }));
+add(prop(-810, M.y, behind(1, -810, 38), [ell(0, 10, 46, 17, "#8a6a3c"), ell(0, 15, 34, 9, "#5f4628"), ell(-13, 21, 10, 13, "#f4ecd8"), ell(8, 22, 11, 14, "#dbeaf0"), ell(0, 5, 46, 8, "#a3814c", 1, Math.PI, Math.PI * 2)], { shade: 108 }));
+add(prop(430, M.y, behind(1, 430, 72), [rect(-42, -4, 84, 108, "#8a6543"), rect(10, -4, 32, 108, "#775536"), ell(0, 104, 42, 12, "#c7a270"), rect(-34, 26, 68, 30, "#4c3526"), rect(-34, 66, 68, 28, "#4c3526"), ell(-16, 34, 9, 8, "#f0c04c"), ell(14, 35, 7, 10, "#8fd0e0"), ell(-2, 74, 10, 8, "#e88aa0"), rect(14, 68, 12, 14, "#b0b7bd")], { shade: 104 }));
+add(prop(1095, M.y, behind(1, 1095, 30), [rect(-4, -4, 8, 92, "#7d5a38"), poly([[-34, 62], [30, 62], [44, 75], [30, 88], [-34, 88]], "#b98f5c"), ell(0, 92, 9, 9, "#ffe49a")], { shade: 40 }));
+add(prop(1025, 0, behind(0, 1025, 45), [ell(0, 6, 46, 14, "#9aa0a4"), ell(0, 11, 38, 9, "#c3c8ca"), rect(-12, 14, 24, 20, "#e2685c"), rect(-3, 14, 6, 20, "#ffe49a"), ell(-6, 37, 6, 4, "#ffe49a"), ell(6, 37, 6, 4, "#ffe49a")], { shade: 100 }));
+add(prop(-1065, 0, behind(0, -1065, 45), [ell(0, 75, 58, 82, "#cfd8d4"), ell(0, 75, 44, 68, "#8fe3e8"), ell(0, 75, 28, 46, "#d8fbff"), rect(-70, -6, 140, 18, "#8d9398")], { shade: 150 }));
+for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; add(prop(-1000 + Math.cos(a) * 74, 0, laneZ(F, -1000) + Math.sin(a) * 40, [rect(-4, -3, 8, 14, "#e8dcc4"), dome(0, 9, 11, 9, "#e2685c")])); }
+add(prop(-420, 0, laneZ(F, -420) + 60, [rect(-78, -4, 156, 30, "#8a6240"), rect(-78, 15, 156, 11, "#a47a4f"), ell(-78, 11, 13, 16, "#c9a271"), ell(-78, 11, 7, 9, "#a47a4f"), ell(78, 11, 13, 16, "#76532f"), ell(20, 26, 16, 5, "#6f9e45")], { occluder: true, shade: 180 }));
+add(flowers(-350, 0, -30, 90, "#ffb3c1"), flowers(-480, 0, -20, 70, "#ffffff"), flowers(-150, 0, 2, 90, "#ffffff"), flowers(-1000, M.y, -440, 90, "#c9a6ff"), flowers(-920, M.y, -470, 70, "#ffd86b"), flowers(40, M.y, -520, 80, "#ffd86b"), flowers(330, M.y, -560, 90, "#ffb3c1"));
 
-// ---- play patch with the fallen log in front of it, gift stone, farewell post, portal ring
-add(flowers(-60, 0, -20, 90, "#ffb3c1"), flowers(-200, 0, 5, 70, "#ffffff"), flowers(-100, BANK, -215, 80, "#c9a6ff"), flowers(30, 0, 105, 70, "#ffd86b", { occluder: true }));
-add(prop(-150, 0, 92, [rect(-78, -4, 156, 34, "#8a6240"), rect(-78, 18, 156, 12, "#a47a4f"), ell(-78, 13, 13, 17, "#c9a271"), ell(-78, 13, 7, 9, "#a47a4f"), ell(78, 13, 13, 17, "#76532f"), ell(20, 30, 16, 5, "#6f9e45")], { occluder: true }));
-add(prop(980, 0, 5, [ell(0, 6, 46, 14, "#9aa0a4"), ell(0, 11, 38, 9, "#c3c8ca"), rect(-12, 14, 24, 20, "#e2685c"), rect(-3, 14, 6, 20, "#ffe49a"), ell(-6, 37, 6, 4, "#ffe49a"), ell(6, 37, 6, 4, "#ffe49a")]));
-add(prop(1095, 0, -10, [rect(-4, -4, 8, 92, "#7d5a38"), poly([[-34, 62], [30, 62], [44, 75], [30, 88], [-34, 88]], "#b98f5c"), ell(0, 92, 9, 9, "#ffe49a")]));
-add(prop(-1075, 0, -5, [ell(0, 75, 58, 82, "#cfd8d4"), ell(0, 75, 44, 68, "#8fe3e8"), ell(0, 75, 28, 46, "#d8fbff"), rect(-70, -6, 140, 18, "#8d9398")]));
-for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; add(prop(-1070 + Math.cos(a) * 70, 0, 40 + Math.sin(a) * 34, [rect(-4, -3, 8, 14, "#e8dcc4"), dome(0, 9, 11, 9, "#e2685c")])); }
+// ---- things on the rise between the lanes (they overlap whatever walks behind them), and scatter
+for (const x of [-1080, -660, -360, 260, 700, 1090]) add(rock(x + r() * 40, (F.y + M.y) / 2 - 6, (M.front + F.back) / 2, 90 + r() * 50, 28 + r() * 18, ["#4f8a48", "#62a052", "#80b862"], { occluder: true }));
+for (let i = 0; i < 120; i++) { const l = lanes[i % 2], x = x0 - 200 + r() * 2650, z = l.back + r() * (l.front - l.back); if (i % 2 === 0 && x > 300 && x < 830 && z > -60) continue; add(tuft(x, l.y, z, 22, 10 + r() * 9, ["#5f9440", "#72a84c"], { occluder: true })); }
+add(rock(-760, M.y, -690, 170, 76, ["#6f7479", "#8b9196", "#adb3b5"], { shade: 190 }), rock(640, M.y, -660, 130, 58, ["#6f7479", "#8b9196", "#adb3b5"], { shade: 150 }));
 
-// ---- scatter: bushes behind, tufts and rocks, and the big foreground plants that pass in front
-for (let x = -1150; x <= 1150; x += 165) if (Math.abs(x + 335) > 190 && Math.abs(x - 530) > 270 && Math.abs(x + 690) > 100) add(rock(x + r() * 60, BANK, -270 - r() * 40, 120 + r() * 60, 55 + r() * 25, ["#4f8a48", "#62a052", "#80b862"]));
-for (let i = 0; i < 70; i++) { const x = -1150 + r() * 2300, z = -100 + r() * 250; if (x > 280 && x < 790 && z < 100 && z > -100) continue; add(tuft(x, 0, z, 22, 10 + r() * 9, ["#5f9440", "#72a84c"], { occluder: true })); }
-for (const x of [-960, -610, -255, 130, 250, 850, 1020]) add(tuft(x, 0, 125 + r() * 20, 90, 48 + r() * 22, ["#4a7f3a", "#3d6d33", "#5a9246"], { occluder: true }));
-for (const x of [-790, -420, 190, 915]) add(rock(x, 0, 120, 100 + r() * 40, 30 + r() * 14, ["#6f7479", "#8b9196", "#adb3b5"], { occluder: true }), flowers(x + 55, 0, 135, 50, "#8fa8ff", { occluder: true }));
-for (const x of [-1118, 1128]) add(prop(x, 0, 215, [rect(-11, -700, 22, 1100, "#5a4030"), ell(0, 400, 120, 80, "#356e3a"), ell(-30, 425, 76, 48, "#478446")], { sort: 950, occluder: true }));
+// tufts and blooms on the rise itself, so it reads as a slope going away
+for (let i = 0; i < 70; i++) { const u = r(), x = x0 - 300 + r() * 2850, y = F.y + (M.y - F.y) * u, z = F.back + (M.front - F.back) * u;
+  const onPath = Object.entries(walk.paths).some(([name, pts]) => !/^L/.test(name) && pts.slice(1).some((b, k) => { const a = pts[k], t = (z - a[2]) / (b[2] - a[2]);
+    return t >= 0 && t <= 1 && Math.abs(a[0] + (b[0] - a[0]) * t - x) < 70; }));
+  if (onPath) continue;
+  add(i % 4 ? tuft(x, y, z, 20, 9 + r() * 8, ["#558a3a", "#669c46"], { occluder: true }) : flowers(x, y, z, 40, ["#ffffff", "#ffd86b", "#ffb3c1"][i % 3])); }
+
+// ---- big out-of-focus pieces close to the camera
+for (const [x, z, s] of [[-1010, 180, 1.1], [-560, 190, 0.8], [-110, 186, 1], [270, 178, 0.75], [860, 188, 1.15], [1220, 176, 1]])
+  add(tuft(x, 22, z, 150 * s, 92 * s, ["#2f5f2c", "#3d7335", "#4d8a40"], { occluder: true, blur: 4, haze: 0 }));
+add(rock(-800, 2, 184, 190, 80, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }), rock(520, -2, 190, 170, 74, ["#4b5054", "#62676b", "#7c8286"], { occluder: true, blur: 4 }));
+for (const x of [-980, 480, 1120]) add(prop(x, 0, 110, [ell(0, 345, 120, 58, "#2c5e33"), ell(-46, 313, 62, 34, "#376f3b"), ell(58, 319, 54, 30, "#2c5e33"), ell(-20, 363, 70, 34, "#47854a")], { sort: 950, occluder: true, blur: 3.5, haze: 0 }));
 
 export default {
-  id: "meadow", name: "Meadow", x0: -1125, x1: 1125, paths, links, zones, props,
-  water: "#7fc9de",
+  id: "meadow", name: "Meadow", x0, x1, lanes, ...walk, props,
+  camH: 265, baseY: 45, haze: { color: "#bcd9e4", strength: 0.34, creature: "#cfe2f2" },
+  waters: [{ x0: 330, x1: 790, z0: -60, z1: 150, level: 0 }], water: "#7fc9de",
   tint: { day: "#ffffff", evening: "#ffc59a", night: "#56669f" },
-  glows: [[-365, 120, -235, 60, "#ffd97a"], [-303, 112, -235, 60, "#ffd97a"], [-652, 72, -210, 55, "#ffe49a"], [1095, 92, -10, 55, "#ffe49a"], [-1075, 75, -5, 130, "#8fe3e8"]],
-  motes: { n: 140, color: "#fff0a0", y: [8, 190], z: [-220, 120] },
+  glows: [[-355, 158, -580, 60, "#ffd97a"], [-293, 150, -580, 60, "#ffd97a"], [-602, 110, -400, 55, "#ffe49a"], [-40, 250, -515, 60, "#ffe49a"], [1095, 158, -340, 55, "#ffe49a"], [-1065, 75, 0, 130, "#8fe3e8"]],
+  motes: { n: 170, color: "#fff0a0", y: [20, 300], z: [-600, 140] },
 };

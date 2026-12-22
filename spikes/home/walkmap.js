@@ -9,6 +9,7 @@ export function buildGraph(scene) {
   for (const [a, b, type, way] of scene.links) way === "oneway" ? edge(a, b, type) : both(a, b, type);
   // points that sit on exactly the same spot in two paths are the same place
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (dist(nodes[ids[i]], nodes[ids[j]]) < 1) both(ids[i], ids[j], "walk");
+  for (const [a, b] of (scene.cuts || []).flatMap(c => [c, [c[1], c[0]]])) nodes[a].out = nodes[a].out.filter(e => !(e.to === b && e.type === "walk"));   // e.g. a bridge replaces this stretch
   return nodes;
 }
 // Dijkstra; the map has a few dozen points, so no priority queue needed. Returns the steps after `from`: [{to, type}].
