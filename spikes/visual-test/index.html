@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fresh from the egg: a visual test</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+</head>
+<body data-view="eggs">
+<main id="stage">
+  <canvas id="canvas" aria-label="The creatures"></canvas>
+  <img id="painted" alt="The painted jelly" hidden>
+  <div id="names"></div>
+  <p id="note" role="status"></p>
+</main>
+<aside id="panel" aria-label="Controls">
+  <nav id="tabs" aria-label="Views"></nav>
+  <div id="controls"></div>
+</aside>
+<aside id="card" aria-label="Record" hidden></aside>
+<script type="module" src="./src/app/main.js"></script>
+</body>
+</html>

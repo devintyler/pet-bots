@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","delaunator":"../vendor/delaunator/index.js","robust-predicates":"../vendor/robust-predicates/index.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// Film strips of the moments. ?do=give&who=Jelly>Miso,Gulp>Hush&n=10&dt=.3   (do = hold, toss, chase, give, hatch)
+import * as THREE from 'three';
+import * as R from '../src/records.js'; import * as C from '../src/creature.js'; import * as M from '../src/moments.js'; import { Item, ITEMS, Egg } from '../src/items.js';
+import { LIGHT } from '../src/shader.js'; import { Post } from '../src/post.js'; import { Fx } from '../src/fx.js';
+const Q=new URLSearchParams(location.search), all=[R.JELLY,R.HUSH,...R.FIRST,...R.SECOND], find=n=>all.find(r=>r.name.startsWith(n));
+const rows=(Q.get('who')||'Jelly').split(','), n=+Q.get('n')||10, dt=+Q.get('dt')||.25, px=+Q.get('px')||200, act=Q.get('do')||'hold', W=+Q.get('w')||1.6, hh=+Q.get('h')||W, skip=+Q.get('skip')||0, cx=+Q.get('cx')||0;
+const rn=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false}); const ph=Math.round(px*hh/W); rn.setSize(n*px,rows.length*ph); LIGHT.uFog.value.set(900,1000);
+const post=new Post(rn); post.setSize(n*px,rows.length*ph); Object.assign(post.look,{vignette:0,grain:0,bloom:.35});
+rn.setRenderTarget(post.main); rn.setClearColor(new THREE.Color(0xdbe6dc)); rn.clear(); rn.autoClear=false; window.log=[];
+const cam=new THREE.OrthographicCamera(cx-W/2,cx+W/2,hh-.12,-.12,-10,10);
+rows.forEach((row,ri)=>{ const [an,bn]=row.split('>'), fx=new Fx(), sc=new THREE.Scene(), cs=[], items=[], eggs=[];
+  const add=(name,x)=>{ const c=new C.Creature(find(name),{fx,x}); c.auto=false; sc.add(c.group); cs.push(c); return c; };
+  const st=d=>{ for(let i=0;i<Math.round(d*120);i++){ for(const c of cs) c.update(1/120); for(const it of items) it.update(1/120); for(const e of eggs) e.update(1/120); fx.update(1/120); LIGHT.uTime.value+=1/120; } };
+  const it=new Item(ITEMS[(+Q.get('item')||ri)%ITEMS.length]); const a=add(an,act==='give'?-1:0);
+  if(act==='hatch'){ const e=new Egg(a); e.x=0; e.z=0; eggs.push(e); sc.add(e.group); a.run(M.hatch(e,a,{fx,light:{v:0}})); }
+  else { items.push(it); sc.add(it.mesh); it.x=.6; it.y=it.r; it.z=0; st(.6);
+    if(act==='pick') a.run(M.pickUp(a,it));
+    else { it.x=a.x; it.y=.3; it.hold(a); st(.8);
+      if(act==='toss') a.run(M.toss(a,sc,2)); if(act==='chase') a.run(M.chase(a,sc,1.1)); if(act==='admire') a.run(M.admire(a));
+      if(act==='give'){ const b=add(bn,.75); st(.3); a.run(M.give(a,b,sc)); } } }
+  sc.add(fx.mesh); st(skip);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(W*.96,.012),new THREE.MeshBasicMaterial({color:0x6f8f7a})); ground.position.set(cx,-.008,-1); sc.add(ground);
+  for(let i=0;i<n;i++){ st(i?dt:0); for(const c of cs) c.present?.(); for(const t of items) t.present(); for(const e of eggs) e.present(); rn.setRenderTarget(post.main); post.main.viewport.set(i*px,(rows.length-1-ri)*ph,px,ph); post.main.scissor.copy(post.main.viewport); post.main.scissorTest=true; rn.setRenderTarget(post.main); rn.render(sc,cam); } });
+post.main.scissorTest=false; post.main.viewport.set(0,0,post.w,post.h); rn.setRenderTarget(post.main); post.finish(cam,false); window.ready=true;
+</script>
