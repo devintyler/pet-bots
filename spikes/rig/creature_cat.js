@@ -9,6 +9,7 @@ const RIG = {
   neck: [584, 478],              // the head tilts around here
   maneCentre: [527, 372],
   bodyBase: [569, 815],          // the body breathes from its bottom
+  footGive: { wide: 1.4, flat: 1.6, dip: 250, air: 0.06 },   // per unit of (squash x slider): widen, flatten, body sinks (design px); extra stretch in the air
   orderOf: { tail: 99.1, arm_far: 99.3, foot_far: 99.4, body: 100, orb: 101, foot_near: 104, arm_near: 106, mane: 108, head: 110, face: 111 },
   depth: { tail: -6, arm_far: -4, foot_far: -3, body: 0, orb: 0.6, foot_near: 3, arm_near: 5, mane: 2, head: 4 },   // small z offsets: parallax while turning
   edge: { body: "#b0705a", head: "#b0705a", mane: "#2f5a66", tail: "#1f4a3c" },                               // the card's edge during the flip
@@ -23,11 +24,12 @@ export default {
     walkLean: 0.5, leanSpeed: 1, armK: 120, armC: 7, squash: 0.55, anticip: 0.3, hopH: 36, gravity: 430, turnDur: 0.3, walkSpeed: 45, walkYaw: 0.08,
     orbGlow: 1, orbSize: 1, orbShift: 0, orbY: 0,    // "orb" = the belly star, at its place in the concept art
     stepLift: 4, breath: 1, headSway: 1, maneSway: 1, tailSway: 1, tailK: 45, tailC: 5,
+    headSide: 0.7, footSquash: 0.6,
   },
   shoulder: [480, 700],
   sliders: [
     ["Body and head", null],
-    ["breath", "breathing", 0, 3, 0.05], ["headSway", "head lag and bob", 0, 3, 0.05], ["maneSway", "mane lag", 0, 3, 0.05], ["stepLift", "foot lift (walk)", 0, 10, 0.25],
+    ["headSide", "head sway (side to side)", 0, 1.5, 0.05], ["footSquash", "foot squash (hop)", 0, 1.5, 0.05], ["breath", "breathing", 0, 3, 0.05], ["headSway", "head lag and bob", 0, 3, 0.05], ["maneSway", "mane lag", 0, 3, 0.05], ["stepLift", "foot lift (walk)", 0, 10, 0.25],
     ["Leaf tail", null],
     ["tailSway", "tail motion", 0, 3, 0.05], ["tailK", "tail stiffness", 10, 200, 5], ["tailC", "tail damping", 0.5, 15, 0.25],
     ["Star", null],
@@ -39,6 +41,7 @@ export default {
     const D = MAN.design, U = RIG.heightUnits / (D.floor_y - D.top_y);
     const sx = (x) => (x - D.centre_x) * U, sy = (y) => (D.floor_y - y) * U;           // design px -> body-local units
     const flipEdges = [];
+    const upper = new THREE.Group(); mir.add(upper);      // everything that rests on the legs: it sinks onto the feet when they squash
     const Spring = class {                    // same integrator as the sim's springs
       constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 0; this.t = 0; }
       step(dt) { const n = Math.ceil(dt / 0.006), h = dt / n; for (let i = 0; i < n; i++) { this.v += ((this.t - this.x) * this.k - this.v * this.c) * h; this.x += this.v * h; } }
@@ -54,7 +57,7 @@ export default {
       for (let k = 0; k < 6; k++) { const e = mesh(m.geometry, tex, 98.5 - k * 0.01); e.material.color.set(RIG.edge[name]); e.position.copy(m.position); e.visible = false; e.userData = { k, base: m.position.z }; group.add(e); flipEdges.push(e); }
     }
     // a part: a group at its pivot (the thing that gets rotated and moved) holding the textured quad
-    function part(name, pivot, parent = mir, order = RIG.orderOf[name]) {
+    function part(name, pivot, parent = upper, order = RIG.orderOf[name]) {
       const p = MAN.parts[name], g = new THREE.Group(), pv = pivot || p.pivot;
       g.position.set(sx(pv[0]), sy(pv[1]), RIG.depth[name]); parent.add(g);
       const m = reg(mesh(new THREE.PlaneGeometry(p.w * U, p.h * U), T[name], order));
@@ -66,11 +69,11 @@ export default {
     const TP = MAN.parts.tail, tailBase = [sx(TP.pivot[0]), sy(TP.pivot[1])];
     const BEND = 0.4;                                                                  // never bend the leaf further than this (rad): it starts to look broken
     const tail = gridMesh(T.tail, sx(TP.x), sy(TP.y + TP.h), TP.w * U, TP.h * U, 16, 20, RIG.orderOf.tail);
-    tail.position.z = RIG.depth.tail;
+    tail.position.z = RIG.depth.tail; upper.add(tail);
     const rest = tail.userData.rest, far = { x: sx(TP.x) - tailBase[0], y: sy(TP.y) - tailBase[1] }, len = Math.hypot(far.x, far.y);
-    addEdges(mir, tail, "tail");
+    addEdges(upper, tail, "tail");
 
-    const armFar = part("arm_far"), footFar = part("foot_far");
+    const armFar = part("arm_far"), footFar = part("foot_far", null, mir);
     const body = part("body", RIG.bodyBase); addEdges(body.g, body.m, "body");
     // the belly star and its halo ride in the body group, so they breathe with it
     const O = MAN.parts.orb, oc = [O.x + O.w / 2, O.y + O.h / 2];
@@ -80,7 +83,7 @@ export default {
       r.addColorStop(0, "rgba(255,236,150,.8)"); r.addColorStop(.3, "rgba(255,214,120,.45)"); r.addColorStop(.62, "rgba(255,190,100,.14)"); r.addColorStop(1, "rgba(255,180,90,0)"); g.fillStyle = r; g.fillRect(-10, -10, 20, 20); }, 32), RIG.orderOf.orb - 0.5);                    // under the star, so the star itself stays crisp
     halo.material.blending = THREE.AdditiveBlending; body.g.add(halo);
 
-    const footNear = part("foot_near"), armNear = part("arm_near");
+    const footNear = part("foot_near", null, mir), armNear = part("arm_near");
     const mane = part("mane", RIG.maneCentre); addEdges(mane.g, mane.m, "mane");
     const head = part("head", RIG.neck); addEdges(head.g, head.m, "head");
     const faces = {};
@@ -135,12 +138,15 @@ export default {
         // body: firm, just breathing
         body.g.scale.set(1 + breath * 0.008, 1 + breath * 0.014, 1);
         // head, face, mane
-        const hx = headX.x * S.headSway, hy = headY.x * S.headSway + breath * 0.35;
-        const turnAhead = (P.headYaw - P.yaw) * 9, nod = sim.mood === "sleepy" ? -1.2 : sim.mood === "asleep" ? -2.4 : 0;
+        // "head sway" scales every sideways part of the head: its lag (hx), running ahead into a turn, and its tilt. Not the up-down bob.
+        const side = S.headSide;
+        const hx = headX.x * S.headSway * side, hy = headY.x * S.headSway + breath * 0.35;
+        const turnAhead = (P.headYaw - P.yaw) * 9 * side, nod = sim.mood === "sleepy" ? -1.2 : sim.mood === "asleep" ? -2.4 : 0;
         head.g.position.set(head.rest.x + hx + turnAhead, head.rest.y + hy + nod, head.rest.z);
-        head.g.rotation.z = -P.headTilt * 0.35 - (headLean.x - P.lean) * 1.6 * S.headSway;
-        mane.g.position.set(mane.rest.x + maneX.x * S.maneSway + turnAhead * 0.5, mane.rest.y + maneY.x * S.maneSway + breath * 0.3 + nod * 0.6, mane.rest.z);
-        mane.g.rotation.z = -maneR.x * S.maneSway;
+        const wobble = sim.jsway.x * 0.3, droop = P.headTilt - wobble;                        // droop = the sleepy head tilt: a pose, not sway
+        head.g.rotation.z = -(droop + wobble * side) * 0.35 - (headLean.x - P.lean) * 1.6 * S.headSway * side;
+        mane.g.position.set(mane.rest.x + maneX.x * S.maneSway * side + turnAhead * 0.5, mane.rest.y + maneY.x * S.maneSway + breath * 0.3 + nod * 0.6, mane.rest.z);
+        mane.g.rotation.z = -maneR.x * S.maneSway * side;           // the collar goes with the head, or they would slide apart
         // belly star: place, size, pulse, glow
         const pulse = 1 + 0.06 * Math.sin(t * 2.2) + 0.03 * Math.sin(t * 5.3), glow = S.orbGlow * (sim.mood === "asleep" ? 0.6 : 1) * (0.85 + 0.15 * Math.sin(t * 2.2));
         orb.position.x = orbRest.x + S.orbShift * U; orb.position.y = orbRest.y + S.orbY * U; orb.scale.set(S.orbSize * pulse, S.orbSize * pulse, 1);
@@ -148,9 +154,12 @@ export default {
         // face
         const want = faces[fk] ? fk : "idle", k = fk === P.face ? faceFor(sim, want) : want;      // fk differs from the pose's face when forced from the panel
         if (k !== shown) { shown = k; for (const n in faces) faces[n].visible = n === k; }
-        // feet: step in turn
+        // feet: step in turn, and squash with the same spring as the body (+ = crouch or landing), a little stretched in the air
+        const G = RIG.footGive, give = (sim.sq.x - G.air * clamp(sim.h / 12, 0, 1)) * S.footSquash;
+        upper.position.y = -give * G.dip * U;                                          // the legs shorten or lengthen under the body
         [[footNear, 1], [footFar, -1]].forEach(([f, s]) => {
           const up = P.moving ? Math.max(0, s * P.step) : 0, air = clamp(sim.h / 14, 0, 1);
+          f.g.scale.set(1 + give * G.wide, 1 - give * G.flat, 1);                      // pivot = the sole, so it stays on the ground
           f.g.position.set(f.rest.x + up * 1.6, f.rest.y + up * S.stepLift * 0.8 + air * 1.2, f.rest.z); f.g.rotation.z = up * 0.18 - air * 0.12 * s;
         });
         // arms: same rules as the jelly. Always the near arm (side -1) in front and the far arm behind, in the art's own space;
