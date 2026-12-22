@@ -90,3 +90,8 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 ## Under consideration: a second owner (owner, 2026-12-22)
 Someone the owner knows, on the home network, in the same world: both act as owners with separate inventories, and
 creatures recognize each individually. Not decided or thought through further; the outside reviewers are asked about it.
+
+## Negative emotions are wanted (owner, 2026-12-22)
+Creatures have negative emotions, including being sad when the owner is gone: it feels more real. The limit is on lasting
+harm only: no death and no permanent side effects. Temporary effects are good. Both outside reviews read "no guilt" more
+strictly than the owner means it (the brief had left this out).
