@@ -105,3 +105,14 @@ strictly than the owner means it (the brief had left this out).
   model; home-only private access (Tailscale) suits the browser only if the handheld has its own way in. Open.
 - The real app is built fresh, not ported from spikes. Server language: whatever the builders work best in.
 - Proposed: a clean-slate visual test by Opus (creatures, motion, HD-2D and cozy feel). Open: model calls while away.
+
+## Living drawings adopted (owner, 2026-12-22)
+- The clean-slate visual test (`spikes/visual-test/`: creatures drawn live by code from a short record) replaces the
+  painted-parts pipeline. The owner: it did everything and more than the original.
+- The original is kept as a record: git tag `original-painted-pipeline`. Nothing is deleted.
+- Turn-around: **card flip** (not the face-rolls-round default the test shipped with).
+- Eyes that follow: **whole face**; pupils-only also liked in some cases (undecided).
+- Speed: **0.7** feels right; 1.0 was a little fast. Keep a few such settings in the app early on.
+- To clean up: performance, shadows, some creatures' body parts flail wildly.
+- Still open: what else of the original is set aside (C++ core, painted meadow); whether a real model writes records as
+  well as Opus did.
