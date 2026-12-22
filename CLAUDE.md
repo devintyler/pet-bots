@@ -1,40 +1,49 @@
 # pet-bots
 
-Working name for a digital-creature project: creatures that live in a home (seen in a browser, from anywhere), play,
-fight, talk and make things with each other, develop, and surprise the owner; one can be taken out on a small ESP32
-pocket device. An LLM "world server" on the owner's mini pc decides what they do. Carefree, squishy, polished.
-Started 2026-12-19 from a design discussion in the xfriend-bot repo (Luna, the Telegram companion).
+Working name for a digital-creature project: creatures that live in a home (seen in a browser on PC or phone), play,
+fight, talk and make things with each other, develop, and surprise the owner; one can later be taken out on a small ESP32
+pocket device. Code runs the world and language models write what happens. Carefree, squishy, polished.
 
 ## Read first
-- `docs/design.md` — **v2 (2026-12-21)**: the vision, goals/non-goals/anti-goals, architecture, decisions and open
-  questions, and the current plan order. Read this before anything else.
-- `docs/decisions.md` — running log of owner decisions, current state and working notes. Keep it updated.
-- `docs/superpowers/plans/` — Plan 1 (core and contract) and Plan 2 (simulator) are done; later plans follow the order in the design.
-- `docs/parts.md` — first purchase list (specs unverified: check listings before ordering).
+- `docs/decisions.md` — running log of owner decisions and current state. Read it to the end: newest facts win. Keep it
+  updated.
+- `docs/architecture.md` — the agreed plan for the real app (2026-12-22): parts, folders, order of work, sessions.
+- `docs/design.md` — the vision, goals, anti-goals and "Core mechanics and what each is for". Its technology, art and
+  plan-order sections are out of date: where they differ from the two files above, those win. Not yet rewritten.
+- `spikes/visual-test/` — the living drawings the owner adopted (README and RECORD). A throwaway: rebuild it, do not
+  copy it.
 - `docs/borrowing-from-xfriend-bot.md` — patterns worth copying from `/home/devin/Friend/xfriend-bot` (read-only
   reference: do not edit that repo from here).
 
 ## Decisions that are settled
-- C++ for the core and firmware; ESP-IDF + LVGL; one hardware-free core compiled into both a PC simulator (LVGL SDL)
-  and the firmware; golden-trace tests shared by both builds. Brain in Python on the mini pc.
-- Code decides, the model writes. Event log from the device is untrusted: numbers and enumerations only.
-- Home-first: the browser home (three.js) is the main experience; the pocket device carries one creature. World server
-  (Python) decides; the C++ core runs the pocket (and the simulator). LLM budget with per-role models.
-- Carefree: no death, no punishment for absence (preservation sleep), play and emotion lead, care is optional.
-- Animation direction: layered parts on springs in a lit 3D world (turn-around with real depth); NOT generated video
-  (no ghosting), NOT "phone game ad" stills. Pixel vs high-res and the pocket renderer are still open.
-- No breeding. Eggs: found while away + a small spark store. Items: composed from a shape catalog, rare generated art.
+- TypeScript for the server, the browser page and the formats they share. C++ only on the handheld, later. The old C++
+  core, simulator, contract and painted art are to leave `main`; the tag `original-painted-pipeline` keeps them.
+- Creatures are living drawings: code draws them from a short record. No painted parts and no generated creature art.
+  Card flip to turn around, eyes follow with the whole face, speed 0.7 (adjustable).
+- The model proposes, code decides what happens. Event logs from a device are numbers and enumerations only.
+- Unattended model runs produce checked data, never code.
+- Claude (Opus) creates each new creature; DeepSeek handles everyday scenes for now. Model per role is configuration.
+- Every game idea stays (eggs, store, items and gifting, requests, development, transformation): do not cut or shrink them.
+- Carefree: no death and no lasting harm. Negative emotions are wanted, including sadness when the owner is away.
+  Watching counts as attention.
 - Voice: invented babble synthesized from the text; English text deliberately imperfect, improving with development.
-- Roster cap open (about 3-4 first); an "island" is a future option.
+- No breeding. One owner; others may only look.
+- The browser page stays on the home network and Tailscale. Only the handheld will get its own narrow way in.
 
 ## Rules
 - The owner reviews code to learn: keep code readable, explain non-obvious choices briefly.
-- Spend (image/video generation, hardware orders) needs the owner's explicit go each time; show every paid prompt first.
+- Spend (model API calls, image or video generation, hardware orders) needs the owner's explicit go each time; show every
+  paid prompt first. The pets' monthly model budget does not replace this while building and testing.
+- Claude API calls for the pets use `PETS_CLAUDE_KEY` from `.env`, never `ANTHROPIC_API_KEY` or another sign-in.
 - Never read Luna's conversation data (`xfriend_data/` in xfriend-bot): it is private and not needed.
-- Never commit `.env` or anything with keys. No chat quotes or real names in files or commit messages.
+- Never commit `.env` or anything with keys, and never print key values. No chat quotes or real names in files or commit
+  messages.
+- Large work is split by area across several sessions, each owning its folders and committing as it goes. Formats in
+  `shared/` change only in a small commit of their own, with examples.
 - Private GitHub repo `devintyler/pet-bots`; `git push` after committing finished work.
 - Worktrees (`.claude/worktrees/`; Remote Control sessions start in one, spawn mode `worktree`): when the work is done
   and merged into `main` (and pushed), remove your own worktree and its branch as the last step (`git worktree remove
   <path>` + `git branch -d <branch>`, never `-D`). Leave it if the work is unmerged or waiting for the owner's review.
   Never touch another session's worktree.
-- Python for tests: `/home/devin/pet-env` (pytest, jsonschema). C++ tests: `tools/test.sh` once Task 1 of Plan 1 exists.
+- Tests: the old code still uses `tools/test.sh` (Python from `/home/devin/pet-env`). The session that sets up the new
+  formats records the new test command here.
