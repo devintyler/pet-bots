@@ -64,3 +64,18 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - Preview server: static files in `build-web/web/` on 192.168.50.92:8799 (`tools/web_serve.sh`); pages under `rig/`,
   `home/`, `concepts/`. Stop it when the owner says.
 - Headless checks: Firefox only (no Playwright); the owner's eyes are the real check for motion.
+
+## Handoff (2026-12-22, end of the first design chat)
+- **In flight:** session `session_01SC1RTFbUxzgfX2VAHU9fPV` (branch `spike-camera`, its own worktree): home-page sliders for
+  a longer lens and a slight card turn (the owner wants a blend of both; curved world maybe later; default view unchanged
+  until the owner picks). Queued after it, separate commit: move the meadow log to the centre field, big rock in its place.
+  Then: owner tries it, record the chosen values, merge, push, remove the worktree and branch.
+- **Next talks:** depth of field (now that there is real art); cave art (rocks/crystals/mushrooms cover the object bases);
+  then the real build. **Fable trial:** have `claude-fable-5-2` write the architecture plan for turning the spikes into the
+  real app (home client, world server, interactions), planning only, with an Opus second opinion; decide after reading it.
+- **Server:** `tools/web_serve.sh 8799 192.168.50.92` in the repo serves `build-web/web/` (pages `home/`, `rig/`,
+  `concepts/`). It was started by the first design chat and may stop when that ends; restart it on the owner's go.
+  Stop it when the owner says.
+- **Money:** WaveSpeed about $1.46.
+- **Working style that worked:** short messages with a question at the end; prompts shown before any paid image; the design
+  session looks at the stills before the owner does; verify a session's claims (tests, images) before reporting.
