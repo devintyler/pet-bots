@@ -15,7 +15,7 @@ const DEF = {
 const S = { ...DEF };
 const SLIDERS = [
   ["Springs", null],
-  ["armInset", "arm inset (px: + = front arm tucks in, back arm moves out)", -20, 40, 1], ["shoulderY", "shoulder height (sheet px, down)", 400, 680, 5], ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
+  ["armInset", "arm inset (px: + = arms in, - = arms out)", -20, 40, 1], ["shoulderY", "shoulder height (sheet px, down)", 400, 680, 5], ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
   ["Jelly", null],
   ["jelly", "wobble amount", 0, 2.5, 0.05], ["jellyK", "wobble stiffness", 30, 400, 5], ["jellyC", "wobble damping", 0.5, 20, 0.25], ["stepLift", "leg lift (walk)", 0, 6, 0.1],
   ["Orb", null],
@@ -468,7 +468,7 @@ function applyPose(sim) {
   // arms: shoulder follows the wobbling flank; swing on springs; the far arm goes behind the body, the near arm in front
   [[sim.armL, rig.arms[0]], [sim.armR, rig.arms[1]]].forEach(([j, a]) => {
     const far = a.side > 0;   // (the layering rule is explained below)
-    const sp = deformPoint(a.rest.x, sy2u(S.shoulderY)); a.g.position.x = sp[0] + (far ? 1 : -1) * a.side * S.armInset * U; a.g.position.y = sp[1];   // inset: front arm toward the body centre, back arm away from it
+    const sp = deformPoint(a.rest.x, sy2u(S.shoulderY)); a.g.position.x = sp[0] - a.side * S.armInset * U; a.g.position.y = sp[1];   // inset: each arm toward (+) or away from (-) the body's centre line, symmetric
     // rest: the art's arm is angled out, so it is rotated IN by armRest to hang along the body; swing terms are scaled by armSwing
     const swing = (j.flare.x * 1.1 + (P.moving ? a.side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(sim.time * 9 + (a.side > 0 ? 0 : 1.7)) : 0)) * S.armSwing;
     a.g.rotation.z = a.side * (swing - S.armRest) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
