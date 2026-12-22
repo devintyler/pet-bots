@@ -21,6 +21,8 @@ const V = window.__V, bust = (url) => V && !/^(data|blob):/.test(url) ? url + "?
 const get = (url) => fetch(bust(url));
 THREE.DefaultLoadingManager.setURLModifier(bust);                 // every texture
 
+const ZREF = -220, FAR_DIST = 700, NEAR_DIST = 560, CAM_H = data.camH, MIN_H = 170;      // the camera, see below
+
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById("gl");
 // antialiasing is the costliest thing on a big canvas (the mini pc's graphics drop from 60 to ~42 fps at 1080p), so big ones go without
@@ -159,7 +161,9 @@ const flyUniforms = { uTime: { value: 0 }, uPx: { value: 1 }, uC: { value: new T
   m.renderOrder = ORDER_GLOW; m.frustumCulled = false; scene.add(m); }
 
 // ---------------------------------------------------------------- art pieces (painted, cut into layers by piece_cutout.py)
-const lanterns = [], specks = [];
+const lanterns = [], specks = [], flats = [];
+let flatRoots = (hash.get("flat") ?? localStorage.getItem("homeFlatRoots") ?? "1") !== "0";
+const setFlat = () => flats.forEach(f => f(flatRoots));
 const ramp = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 for (const art of data.art || []) {
   const info = await (await get(art.dir + "piece.json")).json(), P = info.pad, s = art.s;
@@ -170,23 +174,47 @@ for (const art of data.art || []) {
   const local = (px, py) => [(px - fx) * s, (fy - py) * s];
   const swayWeight = (px, py) => Math.max(ramp(art.canopy[0], art.canopy[1], py), py < art.tip[2] ? ramp(art.tip[0], art.tip[1], px) : 0,
     ...art.vines.map(([x, y, r]) => 0.6 * Math.exp(-((px - x) ** 2 + (py - y) ** 2) / (r * r))));
-  const layer = (map, sort) => {
-    const g = new THREE.PlaneGeometry(info.w * s, info.h * s, 72, 44); g.translate(...local(info.w / 2 - P, info.h / 2 - P), 0);
+  // the rows of a layer between two source-image rows, as a grid that carries its own part of the texture
+  const layer = (map, sort, from, to, parent, down = 44) => {
+    const top = from + P, h = to - from, g = new THREE.PlaneGeometry(info.w * s, h * s, 72, down); g.translate(...local(info.w / 2 - P, from + h / 2), 0);
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (top + (1 - uv.getY(i)) * h) / info.h);
     const n = g.attributes.position.count, sway = new Float32Array(n);
-    for (let i = 0; i < n; i++) sway[i] = swayWeight(g.attributes.uv.getX(i) * info.w - P, (1 - g.attributes.uv.getY(i)) * info.h - P);
+    for (let i = 0; i < n; i++) sway[i] = swayWeight(uv.getX(i) * info.w - P, (1 - uv.getY(i)) * info.h - P);
     g.setAttribute("sway", new THREE.BufferAttribute(sway, 1)); g.setAttribute("far", new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute("tint", new THREE.BufferAttribute(new Float32Array(n * 4), 4));
-    const m = new THREE.Mesh(g, propMat(map, hash.has("nohaze") ? 0 : 0.5 * farness(art.z), true)); m.renderOrder = orderOf(sort); m.frustumCulled = false; group.add(m); return m;
+    const m = new THREE.Mesh(g, propMat(map, hash.has("nohaze") ? 0 : 0.5 * farness(art.z), true)); m.renderOrder = orderOf(sort); m.frustumCulled = false; parent.add(m); return m;
   };
+  // Below the ground line (the anchor row) the painting is roots, steps and pebbles lying on the ground. Upright, they
+  // stand at the tree's depth and slide across the road as the camera moves. So that strip exists twice: upright, and
+  // laid on the ground (the "Flat roots" button swaps them).
+  const G = art.anchor[1], bottom = info.h - P, upright = new THREE.Group(), laid = new THREE.Group(); group.add(upright, laid);
   for (const [name, sort] of [["back", art.backSort], ["front", art.frontSort]]) {
-    const near = layer(await load(name), sort), soft = layer(await load(name + "_soft"), sort); soft.visible = false;
-    if (!hash.has("nodof")) focusList.push({ z: art.z, near, soft, always: false, front: false, clear: null });
+    const map = await load(name), blurred = await load(name + "_soft");
+    for (const [from, to, parent] of [[-P, G, group], [G, bottom, upright]]) {
+      const near = layer(map, sort, from, to, parent), soft = layer(blurred, sort, from, to, parent); soft.visible = false;
+      if (!hash.has("nodof")) focusList.push({ z: art.z, near, soft, always: false, front: false, clear: null });
+    }
+    // Laid flat: each point goes where the line of sight through it, from the usual view (camera over the hollow, tilt +6,
+    // zoomed out), meets the ground, so from there the picture is unchanged. Never blurred, like the ground it lies on.
+    if (name === "back") {
+      const m = layer(map, art.backSort + 0.2, G, bottom, laid, 24), pos = m.geometry.attributes.position;       // under any creature
+      const H0 = data.baseY + FAR_DIST * Math.tan(Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180);
+      const kOf = (z) => FAR_DIST / (FAR_DIST - (z - ZREF)), kCard = kOf(art.z);
+      for (let i = 0; i < pos.count; i++) {
+        const X = group.position.x + pos.getX(i) * art.flip, Y = group.position.y + pos.getY(i), k = kCard * (H0 - Y) / (H0 - art.y), z = ZREF + FAR_DIST - FAR_DIST / k;
+        // the first rows curve over from upright to flat (any point on the line of sight looks the same from the usual view)
+        const w = ramp(G, G + 45, G + (art.y - Y) / s), x = (art.x + (X - art.x) * kCard / k - group.position.x) * art.flip;
+        pos.setXYZ(i, pos.getX(i) + (x - pos.getX(i)) * w, pos.getY(i) + (art.y + 0.7 - group.position.y - pos.getY(i)) * w, (z - art.z) * w);
+      }
+    }
   }
+  flats.push((on) => { laid.visible = on; upright.visible = !on; });
   if (!hash.has("noshade")) { const m = flatShadow(contactTex); m.position.set(art.x, art.y + 0.8, art.z + 40); m.scale.set(620 * s, 170 * s, 1); m.renderOrder = orderOf(art.backSort - 0.5); m.material.opacity = 0.75; }
   const lamp = (parent, px, py, r, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), mat({ map: glowTex, color, blending: THREE.AdditiveBlending }));
     m.position.set(...local(px, py), 0); m.renderOrder = ORDER_GLOW; parent.add(m); return m; };
   for (const [px, py, r] of art.lanterns) lanterns.push({ m: lamp(group, px, py, r * s, "#ffc960"), ph: px * 0.37 });
   for (const [x, y] of info.specks) { const px = x - P, py = y - P, m = lamp(group, px, py, 9, "#e8ff8a"); specks.push({ m, at: local(px, py), w: swayWeight(px, py), ph: px * 0.17 + py * 0.29 }); }
 }
+setFlat();
 function animateArt(t) {
   swayTime.value = t; const night = +($("tod").value || 0);
   for (const l of lanterns) { const f = 0.86 + 0.09 * Math.sin(t * 7.3 + l.ph) + 0.05 * Math.sin(t * 17.9 + l.ph * 3); l.m.material.opacity = (0.3 + 0.55 * night) * f; l.m.scale.setScalar(0.93 + 0.08 * f); }
@@ -358,7 +386,6 @@ function applyParticles() {
 // The camera looks level (cards stay upright) from above the ground. What it shows is a window on the middle lane's depth:
 // centre (cx, cy) and height h. Panning moves the camera sideways, which gives true parallax; zooming and vertical framing
 // only change the projection, so the perspective never changes and the point under the pointer can stay put.
-const ZREF = -220, FAR_DIST = 700, NEAR_DIST = 560, CAM_H = data.camH, MIN_H = 170;
 let DIST = FAR_DIST, zoomed = 0, focusZ = ZREF;               // zoomed: 0 at the normal view, 1 close up
 const sizeAt = (z) => DIST / (DIST - (z - ZREF));                                  // how big something at depth z looks (1 = middle lane)
 const frontSize = () => sizeAt(data.lanes[0].z + (data.lanes[0].wiggle || 0));
@@ -494,7 +521,7 @@ function advance(dt) {
 
 // ---------------------------------------------------------------- controls
 const $ = (id) => document.getElementById(id);
-function marks() { for (const b of document.querySelectorAll("[data-follow]")) b.classList.toggle("on", mode === b.dataset.follow); $("both").classList.toggle("on", mode === "both"); $("bLabels").classList.toggle("on", showLabels); $("bMap").classList.toggle("on", mapLines.visible); }
+function marks() { for (const b of document.querySelectorAll("[data-follow]")) b.classList.toggle("on", mode === b.dataset.follow); $("both").classList.toggle("on", mode === "both"); $("bLabels").classList.toggle("on", showLabels); $("bMap").classList.toggle("on", mapLines.visible); $("flat").classList.toggle("on", flatRoots); }
 const setMode = (m) => {
   const changed = m !== mode; mode = m;
   if (changed) { const c = followed(); followK = c ? Math.max(followK ?? sizeAt(c.z) / view.h, followZoomK()) : null; }   // closer already? keep it
@@ -503,6 +530,8 @@ const setMode = (m) => {
 for (const b of document.querySelectorAll("[data-scene]")) { b.classList.toggle("on", b.dataset.scene === data.id); b.onclick = () => { localStorage.setItem("homeScene", b.dataset.scene); if (location.hash) location.hash = "scene=" + b.dataset.scene; else location.reload(); }; }
 for (const b of document.querySelectorAll("[data-follow]")) b.onclick = () => { const c = world.creatures.find(c => c.id === b.dataset.follow); c.ignored = 0; setMode(mode === c.id ? "free" : c.id); };
 $("both").onclick = () => { setMode(mode === "both" ? "free" : "both"); if (mode === "free") goal.h = baseH(); };
+$("flat").onclick = () => { flatRoots = !flatRoots; localStorage.setItem("homeFlatRoots", flatRoots ? "1" : "0"); setFlat(); marks(); };
+if (!data.art) $("flat").style.display = "none";
 $("bLabels").onclick = () => { showLabels = !showLabels; marks(); };
 $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };
 $("tod").oninput = () => setTime(+$("tod").value);
