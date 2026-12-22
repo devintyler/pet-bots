@@ -152,6 +152,12 @@ Open: pixel art vs high-res (the owner is open to either), and how the pocket re
 frames). AI parts-sheet and layer-splitting tools exist (Scenario rigging sheets, Layer.ai Spine components, AI layer
 splitters) but are vendor claims: trial one at a time with the owner's go. Luna's video-clip pipeline is not used.
 
+## Home backdrops (owner, 2026-12-22)
+The backdrops should feel **cozy and full of life**, rich in detail like the meadow and cave concept paintings
+(`art/concepts/homes/`), not pared down to make the creatures stand out: it is fine if creatures are a little harder to
+find. Liveliness also comes from motion in code (swaying leaves and grass, flickering lanterns, water ripples, drifting
+petals, motes, small passing critters). A plain first tree was judged to be missing the coziness.
+
 ## Display
 Home: any browser screen. Pocket: a 2" or smaller **square** screen for now (the owner prefers square; round is
 revisited when the hardware is known; it affects UI layout only, not the core). Text and controls in the simulator are
