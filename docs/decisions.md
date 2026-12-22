@@ -42,6 +42,10 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - Meadow art (2026-12-22): all pieces generated (`art/home/meadow/`), being placed on the branch `spike-meadow-paint`.
   About $1.58 left in WaveSpeed. Cave art not yet drawn.
 
+- Scenery rule (owner, 2026-12-22): standing objects are upright unstretched cards; only the ground itself (textures,
+  paths, pond, roots) lies flat. Slight glide of small cards is fine. Trails must not wipe out flowers. Tree house is one
+  single card (`treehouse-whole.png`).
+
 ## Later / open
 - Depth of field: owner wants to discuss once more real art is in.
 - Interactions (tag, tussle, argue, give, hug, leap-over), pacing and spending more time together.
