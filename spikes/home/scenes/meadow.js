@@ -140,7 +140,7 @@ for (const x of [-980, 480, 1120]) add(prop(x, 0, 110, [ell(0, 345, 120, 58, "#2
 
 export default {
   id: "meadow", name: "Meadow", x0, x1, lanes, ...walk, props,
-  camH: 265, baseY: 45, haze: { color: "#bcd9e4", strength: 0.34, creature: "#cfe2f2" },
+  camH: 265, baseY: 45, tiltFrame: 11, haze: { color: "#bcd9e4", strength: 0.34, creature: "#cfe2f2" },
   waters: [{ x0: 330, x1: 790, z0: -60, z1: 150, level: 0 }], water: "#7fc9de",
   tint: { day: "#ffffff", evening: "#ffc59a", night: "#56669f" },
   glows: [[-355, 158, -580, 60, "#ffd97a"], [-293, 150, -580, 60, "#ffd97a"], [-602, 110, -400, 55, "#ffe49a"], [-40, 250, -515, 60, "#ffe49a"], [1095, 158, -340, 55, "#ffe49a"], [-1065, 75, 0, 130, "#8fe3e8"]],

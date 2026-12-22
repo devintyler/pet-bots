@@ -309,7 +309,7 @@ const sizeAt = (z) => DIST / (DIST - (z - ZREF));                               
 const frontSize = () => sizeAt(data.lanes[0].z + (data.lanes[0].wiggle || 0));
 // Camera tilt, in extra degrees of looking down. The camera is raised but keeps looking level, and the picture is slid to
 // frame the same spot (like a shift lens). So cut-outs stay flat-on and on their feet, and only the ground opens up.
-let tilt = clamp(parseFloat(hash.get("tilt") ?? localStorage.getItem("homeTilt") ?? 0) || 0, 0, 12);
+let tilt = clamp(parseFloat(hash.get("tilt") ?? localStorage.getItem("homeTilt") ?? 6) || 0, 0, 12);
 const camH = () => tilt ? data.baseY + DIST * Math.tan(Math.atan((CAM_H - data.baseY) / DIST) + tilt * Math.PI / 180) : CAM_H;
 function tiltProps() {
   const rise = camH() - CAM_H;
@@ -508,7 +508,9 @@ addEventListener("resize", () => { resize(); renderFrame(); });
 setTime(+(hash.get("tod") || 0)); $("tod").value = hash.get("tod") || 0;
 if (hash.has("clean")) $("bar").style.display = "none";
 resize(); marks();
-goal.h = hash.has("overview") ? maxH() : baseH() / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY);
+// Tilting pushes near things down and tall far things up; a scene with tiltFrame opens its starting view to keep both in.
+const open = tilt * (data.tiltFrame || 0);
+goal.h = hash.has("overview") ? maxH() : (baseH() + open) / parseFloat(hash.get("zoom") || "1"); goal.cy = parseFloat(hash.get("cy") || data.baseY - (open ? tilt : 0));
 if (followed()) followK = 1 / goal.h;                                              // a follow link: the zoom is for a creature on the middle lane
 snap();
 function runTo(T) { while (world.creatures[0].time < T - 1e-9) advance(STEP); }

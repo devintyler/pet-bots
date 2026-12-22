@@ -12,7 +12,7 @@ wandering a layout is fun to watch before any background art exists. Open `index
 - `lie_cutout.py`: cuts the "lying asleep" drawings (`art/concepts/round2/c03-jelly-sleep.png`,
   `c04-leaf-cat-sleep.png`) into `textures/lie/`. A missing one shows a grey placeholder. The jelly's painted orb
   is removed and the live orb drawn in its place, at the standing size.
-- Camera tilt slider: 0 to 12 extra degrees of looking down (`#tilt=N`, remembered). See the note in `home.js`.
+- Camera tilt slider: 0 to 12 extra degrees of looking down, default 6 (`#tilt=N`, remembered). See the note in `home.js`.
 - Open patches (`patches` in a scene: ellipses on one tier, joined to the walk map by the lane points inside them):
   creatures roam them in any direction, rest, sit, lie down, and come to stand beside each other. Facing only changes on a
   clearly sideways move. Outlines show with the walk map; `#go=jelly:<patch id>` sends one there.
