@@ -34,7 +34,7 @@ PARAMS = {
     "face_zone": 0.42,       # the face lives in the top this fraction of the body height (keeps the belly/orb out)
     "face_margin": 16,       # px added around the dark/warm face seeds to make the face window
     "ink_lo": 14, "ink_hi": 38, "window_grow": 28,   # window = the features grown by this many px (not a rectangle: no box edges)
-    "hyst": 0.8,   # colour distance from the skin: alpha ramps from 0 at lo to 1 at hi
+    "hyst": 0.5, "region_pad": 1.18,   # colour distance from the skin: alpha ramps from 0 at lo to 1 at hi
     "skin_sigma": 9,         # smoothing of the skin estimate
     "expr_names": ["happy", "surprised", "sleepy", "asleep", "sad", "laughing"],   # 3x2 grid, row by row
     "face_feather": 0.7,
@@ -125,28 +125,38 @@ def row_run(mask, y):
     return xs[0], xs[-1]
 
 
-def find_face(rgb, body_mask):
+def region_masks(regions, shape):
+    """soft ellipse mask per region (1 inside, ~2 px falloff) -> list of (kind, mask)"""
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]]; out = []
+    for r in regions:
+        pad = 1.0 if r['k'] == 'blush' else P['region_pad']          # hand-drawn ellipses are a little snug on dark strokes
+        rx, ry = r['r'][0] * pad, r['r'][1] * pad
+        d = np.sqrt(((xx - r['c'][0]) / rx) ** 2 + ((yy - r['c'][1]) / ry) ** 2)
+        out.append((r['k'], np.clip((1 - d) * min(rx, ry) / 2.0, 0, 1)))
+    return out
+
+
+def find_face(rgb, body_mask, regions):
     """returns dict: alpha (h,w) of the face ink, colour, skin estimate, window box, centre of the ink, body measures"""
     h, w, _ = rgb.shape
     ys = np.flatnonzero(body_mask.any(axis=1)); top, bot = ys[0], ys[-1]
     zone = np.zeros_like(body_mask); zone[top: int(top + P["face_zone"] * (bot - top))] = True
     interior = ndi.binary_erosion(body_mask, iterations=10) & zone
     # seeds: dark outline ink, or warm (blush / tongue): the teal skin always has r well below g
-    yellow = (rgb[..., 1] - rgb[..., 2]) > 45                        # the glowing orb is warm too: not a face feature
-    seeds = interior & ((lum(rgb) < 150) | (rgb[..., 0] > rgb[..., 1] - 6)) & ~ndi.binary_dilation(yellow, iterations=3)
-    seeds = ndi.binary_opening(seeds, iterations=1)
-    ys_, xs_ = np.nonzero(seeds); m = P["face_margin"]
-    win = ndi.binary_dilation(seeds, iterations=P["window_grow"]) & interior
-    whites = rgb.min(axis=2) > P["white_min"]       # eye highlights: not skin, and not dark enough to be a seed
-    skin_w = (interior & ~ndi.binary_dilation(seeds | (whites & win), iterations=6)).astype(float)
+    rm = region_masks(regions, rgb.shape[:2]); union = np.max([m for _, m in rm], axis=0)
+    # glow = soft, large, yellow (the orb): never part of a face, and never used as skin colour either
+    glow = ndi.binary_dilation(((rgb[..., 1] - rgb[..., 2]) > 45) & (rgb[..., 0] > 190), iterations=3)
+    win = (union > 0) & interior
+    skin_w = (interior & ~ndi.binary_dilation(union > 0.01, iterations=3) & ~glow).astype(float)
     skin = norm_conv(rgb, skin_w, P["skin_sigma"])
-    for _ in range(2):                      # second pass: re-estimate the skin excluding all ink
-        dist = np.linalg.norm(rgb - skin, axis=2)
-        ink = win & (dist > P["ink_hi"] * .8)
-        skin_w = (interior & ~ndi.binary_dilation(ink, iterations=4)).astype(float)
-        skin = norm_conv(rgb, skin_w, P["skin_sigma"])
     dist = np.linalg.norm(rgb - skin, axis=2)
-    a = np.clip((dist - P["ink_lo"]) / (P["ink_hi"] - P["ink_lo"]), 0, 1) * win
+    a0 = np.clip((dist - P["ink_lo"]) / (P["ink_hi"] - P["ink_lo"]), 0, 1)
+    warm = np.clip(((rgb[..., 0] - rgb[..., 1]) + 25) / 20, 0, 1)             # pink/salmon: r close to or above g (teal skin has r far below g)
+    a = np.zeros_like(a0)
+    # strokes/eyes/mouth: drop the faint 0..15% haze (small skin differences) and re-ramp, so no pale ghost is left near them
+    a_hard = np.clip((a0 - 0.15) / 0.45, 0, 1)
+    for k, m in rm: a = np.maximum(a, (a0 * warm if k == "blush" else a_hard) * m)
+    a = a * ~glow * interior
     # hysteresis: keep only faint pixels that touch real ink (drops stray patches where the two skins differ a little)
     lab, n = ndi.label(a > 0.05); strong = np.unique(lab[a > P["hyst"]]); a = a * np.isin(lab, strong[strong > 0])
     a = ndi.gaussian_filter(a, P["face_feather"])
@@ -160,7 +170,9 @@ def find_face(rgb, body_mask):
     return dict(alpha=a, col=col, skin=skin, win=win, cx=cx, cy=cy, top=top, hw=run[1] - run[0] + 1, hx=(run[0] + run[1]) / 2, row=fr)
 
 
-def main(parts_path, expr_path, out_dir):
+def main(parts_path, expr_path, out_dir, faces_path=None):
+    global FACES
+    FACES = json.load(open(faces_path or Path(__file__).with_name('faces.json')))
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     sheet = np.asarray(Image.open(parts_path).convert("RGB")).astype(float)
     H, W, _ = sheet.shape
@@ -186,7 +198,7 @@ def main(parts_path, expr_path, out_dir):
         named[name] = dict(b, a=a, c=c, box=(y0, y1, x0, x1))
     # ---- faces
     body_mask = named["body"]["mask"]
-    ref = find_face(clean, body_mask)
+    ref = find_face(clean, body_mask, FACES["idle"])
     faceless = clean.copy()
     kill = np.clip(ndi.gaussian_filter(ndi.binary_dilation(ref["alpha"] > 0.03, iterations=4).astype(float), 2.5) * 1.3, 0, 1)[..., None]
     faceless = faceless * (1 - kill) + ref["skin"] * kill
@@ -221,7 +233,7 @@ def main(parts_path, expr_path, out_dir):
     # sort row by row
     rows = sorted(eb, key=lambda b: b["cy"]); top3, bot3 = sorted(rows[:3], key=lambda b: b["cx"]), sorted(rows[3:], key=lambda b: b["cx"])
     for name, b in zip(P["expr_names"], top3 + bot3):
-        f = find_face(ec, b["mask"])
+        f = find_face(ec, b["mask"], FACES[name])
         s = ref["hw"] / f["hw"]
         # place by head top and head centre line: the face centre keeps its offset from them (scaled)
         ox = ref["hx"] - s * f["hx"]; oy = ref["top"] - s * f["top"]
@@ -244,4 +256,4 @@ def checker(path, out_path, size=48, scale=1.0):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])

@@ -7,15 +7,15 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- settings (live, from the panel)
 const DEF = {
-  armK: 120, armC: 7, armRest: 0.36, armSwing: 0.55, jelly: 1.0, jellyK: 110, jellyC: 4.5, stepLift: 2.6, orbGlow: 1.0, orbSize: 0.92,
-  squash: 1.0, anticip: 0.30, hopH: 36, gravity: 430, turnDur: 0.30, walkSpeed: 30, walkYaw: 0.35,
+  armK: 120, armC: 7, armRest: 0.37, armSwing: 1.5, shoulderY: 540, walkLean: 4, leanSpeed: 1.0, jelly: 0.4, jellyK: 115, jellyC: 4.5, stepLift: 2.8, orbGlow: 1.0, orbSize: 0.7,
+  squash: 0.55, anticip: 0.30, hopH: 36, gravity: 430, turnDur: 0.30, walkSpeed: 45, walkYaw: 0.2,
   turnStyle: "card", flipThick: 4, flipLift: 3, freezeFlip: false,
-  camTilt: 9, camLag: 0.6, dof: 1.0,
+  camTilt: 13.5, camLag: 1.25, dof: 0.9,
 };
 const S = { ...DEF };
 const SLIDERS = [
   ["Springs", null],
-  ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
+  ["shoulderY", "shoulder height (sheet px, down)", 400, 680, 5], ["armRest", "arm rest angle (rad, in)", 0, 0.8, 0.01], ["armSwing", "arm swing amount", 0, 1.5, 0.05], ["armK", "arms stiffness", 20, 400, 5], ["armC", "arms damping", 1, 30, 0.5],
   ["Jelly", null],
   ["jelly", "wobble amount", 0, 2.5, 0.05], ["jellyK", "wobble stiffness", 30, 400, 5], ["jellyC", "wobble damping", 0.5, 20, 0.25], ["stepLift", "leg lift (walk)", 0, 6, 0.1],
   ["Orb", null],
@@ -24,7 +24,7 @@ const SLIDERS = [
   ["squash", "squash amount", 0, 2, 0.05], ["anticip", "anticipation (s)", 0.05, 0.7, 0.01],
   ["hopH", "hop height", 10, 90, 1], ["gravity", "gravity", 150, 900, 10],
   ["Walk and turn", null],
-  ["walkSpeed", "walk speed", 10, 60, 1], ["turnDur", "flip / turn duration (s)", 0.12, 0.8, 0.01], ["walkYaw", "walk angle (rad)", 0, 1, 0.01],
+  ["walkSpeed", "walk speed", 10, 60, 1], ["turnDur", "flip / turn duration (s)", 0.12, 0.8, 0.01], ["walkYaw", "walk angle (rad)", 0, 1, 0.01], ["walkLean", "walk lean (deg toward direction)", 0, 15, 0.5], ["leanSpeed", "lean follows speed (accel)", 0, 4, 0.1],
   ["flipThick", "flip edge thickness", 1, 12, 0.5], ["flipLift", "flip lift", 0, 10, 0.5],
   ["Camera", null],
   ["camTilt", "tilt (deg)", 0, 25, 0.5], ["camLag", "follow lag (s)", 0.05, 1.8, 0.05], ["dof", "depth of field", 0, 2.5, 0.05],
@@ -52,6 +52,7 @@ class Sim {
     this.time = 0; this.pi = 0; this.pt = 0; this.x = 0; this.vx = 0; this.dir = 1; this.h = 0; this.vh = 0;
     this.sq = new Spring(230, 15);
     this.armL = new Jig(); this.armR = new Jig();
+    this.ax = 0; this.headLean = new Spring(55, 8);       // ax: smoothed acceleration; headLean: the head's lean, which follows the body's a little late
     this.jsway = new Spring(110, 4.5); this.jbob = new Spring(110, 4.5); this.jbob2 = new Spring(70, 4);     // the jelly: lagging top, stretch/squash, a belly that follows late
     this.hop = 0; this.hopT = 0; this.cool = 0; this.blinkIn = 2; this.blink = 0; this.surprise = 0;
     this.parts = []; this.emit = 0; this.rng = 1234567;
@@ -81,7 +82,7 @@ class Sim {
   // the head runs a little ahead of the body into a turn
   headExtra() { if (this.turnT < 0) return 0; const T = S.turnDur; return clamp(this.turnCurve(Math.min(this.turnT + this.headLead, T)) - this.turnCurve(Math.min(this.turnT, T)), -0.6, 0.6); }
   update(dt) {
-    this.time += dt; this.pt += dt; if (this.pt >= PHASES[this.pi][1]) this.next();
+    this.time += dt; this.dtLast = dt; this.pt += dt; if (this.pt >= PHASES[this.pi][1]) this.next();
     const m = this.mood, pvx = this.vx, pvh = this.vh, pyaw = this.yaw;
     for (const j of [this.armL, this.armR]) j.tune(S.armK, S.armC);
     this.jsway.k = S.jellyK; this.jsway.c = S.jellyC; this.jbob.k = S.jellyK; this.jbob.c = S.jellyC; this.jbob2.k = S.jellyK * 0.6; this.jbob2.c = S.jellyC * 0.9;
@@ -117,6 +118,7 @@ class Sim {
     const dvx = this.vx - pvx, dvh = this.vh - pvh;
     const kick = (j, g, gy) => { j.lag.v += -dvx * 0.05 * g - dyaw * gy; j.flare.v += dvh * 0.032 * g; };
     kick(this.armL, 1.0, 2.2); kick(this.armR, 0.9, 2.6);
+    this.ax += ((this.vx - pvx) / dt - this.ax) * Math.min(1, dt * 12);
     this.jsway.v += -dvx * 0.11 - dyaw * 1.5; this.jbob2.v += (this.jbob.x - this.jbob2.x) * 0.0;       // speed changes slosh the top; turning twists it
     if (m === "walk" && this.turnT < 0) this.jbob.v += Math.sin(this.time * 22) * 0.35 * dt * 60;          // each footfall jiggles the body a little
     this.jbob2.t = this.jbob.x * 0.8;                                                                       // the belly follows the top with its own (softer) spring
@@ -142,7 +144,7 @@ class Sim {
     const sqv = this.sq.x - breath, sy = 1 - sqv + (walking ? Math.sin(t * 22) * 0.02 : 0), sx = 1 + sqv * 0.8;
     const f = this.forceYaw !== null ? Math.abs(Math.sin(this.yaw)) : this.flipF;           // how far into a card flip (0 at rest and while walking)
     return { x: this.x, h: this.h + (walking ? Math.abs(step) * 0.5 : 0) + S.flipLift * f, sx, sy, sz: (1 + sx) / 2, step, face, moving: walking, f,
-      yaw: this.yaw, headYaw: S.turnStyle === "card" ? this.yaw + this.headExtra() : this.headYaw(), lean: -this.vx * 0.0028 + (walking ? step * 0.03 : 0),
+      yaw: this.yaw, headYaw: S.turnStyle === "card" ? this.yaw + this.headExtra() : this.headYaw(), lean: -(this.vx / Math.max(1, S.walkSpeed)) * S.walkLean * Math.PI / 180 - this.ax * S.leanSpeed * 0.0006 + (walking ? step * 0.02 : 0),
       headTilt: this.jsway.x * 0.3 + (m === "sleepy" ? 0.18 : m === "asleep" ? 0.3 : 0),
       mood: m };
   }
@@ -414,12 +416,13 @@ const sstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); retu
 // The jelly: where does the body point (x,y) (body-local units, y up from the soles) end up?
 // Layers: a top that lags sideways (sway), a stretch/squash (bob) that is strongest at the top, a belly that follows with a delay (bob2),
 // a constant slow ripple, and the legs that lift in turn while walking.
-const J = { sway: 0, bob: 0, bob2: 0, t: 0, step: 0, moving: false, amt: 1, dir: 1 };
+const J = { headLag: 0, sway: 0, bob: 0, bob2: 0, t: 0, step: 0, moving: false, amt: 1, dir: 1 };
 const LEG_W = 110 * U;
 function deform(x, y, out) {
   const hn = clamp(y / BODY_H, 0, 1.2), a = J.amt, bell = Math.sin(Math.PI * clamp(hn, 0, 1));
   let dx = 0, dy = 0;
-  dx += J.sway * J.dir * 9 * Math.pow(hn, 1.6) * a;                                 // top lags behind (J.dir: the art may be mirrored)
+  dx += J.sway * J.dir * 9 * Math.pow(hn, 1.6) * a;
+  dx += J.headLag * J.dir * 60 * Math.pow(hn, 2.2);                                  // the head's lean follows the body's: the top bends a little after it                                 // top lags behind (J.dir: the art may be mirrored)
   dy += y * hn * 0.30 * J.bob * a;                                                  // stretch up when bob > 0 (squash when < 0), most at the top
   const squeeze = 1 - 0.28 * J.bob * a * bell + 0.22 * (J.bob2 - J.bob) * a * bell;  // thinner when stretched; the belly lags the top
   const sxn = x * squeeze;
@@ -442,13 +445,14 @@ function applyPose(sim) {
   const P = sim.pose(), fd = sim.faceDir;
   creature.position.set(P.x, P.h, 0); creature.rotation.y = P.yaw;
   lean.rotation.z = P.lean + P.headTilt * 0.12;
+  sim.headLean.t = P.lean; sim.headLean.step(Math.min(0.05, sim.dtLast || 0.016));
   mir.scale.x = sim.forceYaw !== null ? 1 : fd;                                     // facing left = the mirrored art (the back face of the card)
   // while flipping, the layer stack squeezes thin so the edge-on view is a thin card; at rest nothing changes
   const zs = 1 + (S.flipThick / 28 - 1) * Math.min(1, P.f * 3), sz = P.sz * zs;
   squash.scale.set(P.sx, P.sy, sz);
   for (const m of flipEdges) { m.visible = P.f > 0.02; const L = S.flipThick * Math.min(1, P.f * 4) / sz; m.position.z = -L * m.userData.k / 5; }
   // jelly state
-  J.sway = sim.jsway.x; J.bob = sim.jbob.x; J.bob2 = sim.jbob2.x; J.t = sim.time; J.step = P.step; J.moving = P.moving; J.amt = S.jelly; J.dir = 1;
+  J.sway = sim.jsway.x; J.bob = sim.jbob.x; J.bob2 = sim.jbob2.x; J.t = sim.time; J.step = P.step; J.moving = P.moving; J.amt = S.jelly; J.dir = mir.scale.x; J.headLag = -(sim.headLean.x - P.lean);
   deformMesh(rig.body); for (const m of flipEdges) { if (m.visible) deformMesh(m); }
   // orb: sits in the belly, floats a little behind the body's motion (its own lag), pulses
   const pulse = 1 + 0.06 * Math.sin(sim.time * 2.2) + 0.03 * Math.sin(sim.time * 5.3), glow = S.orbGlow * (sim.mood === "asleep" ? 0.7 : 1) * (1 + 0.15 * P.f * 0) * (0.85 + 0.15 * Math.sin(sim.time * 2.2));
@@ -463,15 +467,18 @@ function applyPose(sim) {
   fm.position.set((P.headYaw - P.yaw) * 7, 0, 1.5);                              // the face runs a little ahead of the body into a turn
   // arms: shoulder follows the wobbling flank; swing on springs; the far arm goes behind the body, the near arm in front
   [[sim.armL, rig.arms[0]], [sim.armR, rig.arms[1]]].forEach(([j, a]) => {
-    const sp = deformPoint(a.rest.x, a.rest.y); a.g.position.set(sp[0], sp[1], 5);
+    const sp = deformPoint(a.rest.x, sy2u(S.shoulderY)); a.g.position.x = sp[0]; a.g.position.y = sp[1];
     // rest: the art's arm is angled out, so it is rotated IN by armRest to hang along the body; swing terms are scaled by armSwing
     const swing = (j.flare.x * 1.1 + (P.moving ? a.side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(sim.time * 9 + (a.side > 0 ? 0 : 1.7)) : 0)) * S.armSwing;
     a.g.rotation.z = a.side * (swing - S.armRest) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
-    // LAYERING RULE: both arms are in front of the body, always, except the FAR arm while the creature is flipping (turning).
-    // (Before: the far arm also went behind at every idle sway / three-quarter walk, which made arms pop behind the body.)
-    const worldSide = a.side * mir.scale.x, turning = P.f > 0.02, far = turning && worldSide * Math.sin(P.yaw) > 0.04;
+    // LAYERING RULE: the near arm is always in front. The far arm (the side turned away from the camera, from the sign of yaw) tucks behind
+    // the body whenever the creature is turned: behind when it is turned past 0.08 rad, back in front below 0.04 (hysteresis: no flicker from idle sway).
+    // The draw order changes in the same frame; the arm's z follows smoothly so the parallax does not jump.
+    const worldSide = a.side * mir.scale.x, turn = worldSide * P.yaw;
+    if (!a.far && turn > 0.08) a.far = true; else if (a.far && turn < 0.04) a.far = false;
+    const far = !!a.far;
     a.dbg = far ? "far/behind" : "front";
-    a.m.renderOrder = far ? ORDER.armFar : ORDER.armNear; a.g.position.z = far ? -5 : 5; });
+    a.m.renderOrder = far ? ORDER.armFar : ORDER.armNear; a.zs = (a.zs ?? 5) + ((far ? -5 : 5) - (a.zs ?? 5)) * 0.25; a.g.position.z = a.zs; });
   // warm key light from the right-front: faces turned toward it are a touch brighter
   const lit = 0.9 + 0.1 * Math.cos(P.yaw - 0.7);
   for (const [mat, base] of tintables) mat.color.setRGB(base.r * lit * 1.0, base.g * lit * 0.97, base.b * lit * 0.9);
