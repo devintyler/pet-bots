@@ -4,9 +4,9 @@
 // Every creature does everything, without drawing: looks for exceptions, broken numbers, bodies that fly
 // apart, and scripts that never end. ?dice=60 sets how many random records join the written ones.
 import * as THREE from 'three';
-import { JELLY, HUSH, FIRST, SECOND } from '../src/records.js'; import { roll } from '../src/dice.js';
+import { JELLY, HUSH, FIRST, SECOND, BREAKS } from '../src/records.js'; import { roll } from '../src/dice.js';
 import * as C from '../src/creature.js'; import * as M from '../src/moments.js'; import { MOODS } from '../src/moods.js'; import { Item, ITEMS, Egg } from '../src/items.js'; import { Fx } from '../src/fx.js';
-const Q=new URLSearchParams(location.search), dice=+(Q.get('dice')||40), recs=[JELLY,HUSH,...FIRST,...SECOND,...Array.from({length:dice},(_,i)=>roll(1000+i))], scene=new THREE.Scene(), bad=[]; let runs=0, frames=0, worst=0;
+const Q=new URLSearchParams(location.search), dice=+(Q.get('dice')||40), recs=[JELLY,HUSH,...FIRST,...SECOND,...BREAKS,...Array.from({length:dice},(_,i)=>roll(1000+i))], scene=new THREE.Scene(), bad=[]; let runs=0, frames=0, worst=0;
 const extent=c=>{ const p=c.rig.pos; let m=0; for(let i=0;i<p.length;i++){ if(!Number.isFinite(p[i])) return NaN; m=Math.max(m,Math.abs(p[i])); } return m; };
 function go(name,c,start,limit,others=[],extra=()=>{}){ runs++; try{ start(); let t=0; const calm=extent(c)||1; while(t<limit){ t+=1/30; frames++; for(const k of [c,...others]) k.update(1/30); extra(1/30); const e=extent(c); if(!Number.isFinite(e)) return bad.push(`${c.rec.name}: ${name}: not a number`); worst=Math.max(worst,e); if(e>3.2) return bad.push(`${c.rec.name}: ${name}: stretched to ${e.toFixed(2)}`); if(!c.script&&t>.3) return; } if(!['nap','sad'].includes(name)) bad.push(`${c.rec.name}: ${name}: still busy after ${limit} s`); }catch(e){ bad.push(`${c.rec.name}: ${name}: ${e.message}`); } }
 for(const mode of ['round','card','lead']){ C.OPTIONS.turn=mode; const list=mode==='round'?recs:recs.slice(0,14);
