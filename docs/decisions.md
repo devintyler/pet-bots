@@ -49,6 +49,9 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
 - Hide where objects meet the ground with something in front of the base (grass tufts in the meadow; rocks, crystals or
   mushrooms in the cave). The owner called this the best idea so far. No floating shadows under props.
 
+- The painted meadow is approved and merged (2026-12-22). Open: how the camera/scenery behaves when panning (slide vs
+  rotate), depth of field, cave art.
+
 ## Later / open
 - Depth of field: owner wants to discuss once more real art is in.
 - Interactions (tag, tussle, argue, give, hug, leap-over), pacing and spending more time together.
