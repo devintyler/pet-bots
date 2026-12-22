@@ -8,6 +8,8 @@ presets (localStorage `rigPresets`, `rigPresets_cat`) and sliders; the sim, the 
 - `check_faces.py creatures/NAME.json OUT_PREFIX`: verification images for the face recipe.
 - Jelly = one subdivided body mesh deformed by springs; separate feet from its sheet are not used.
 - Cat = tail, arms, feet, body, star, mane, head as separate layers; firm body; head, mane and a 3-spring leaf tail lag behind.
+- `settings.cat.json` is the owner's final tuned leaf cat (pasted from the page's Copy all, 2026-12-22; the page's own cat
+  default in `creature_cat.js` is still the session's earlier guess: load this file's values as a preset or copy them in).
 - `settings.json` is the owner's tuned jelly; the cat starts from it (the jelly page's own baseline is still `DEF` in `main.js`).
 - Serve over http (textures + manifest are fetched). `hold.js` is empty; it only lets headless-Firefox stills wait for the module.
 - Stills: `#t=SEC`, `#face=sad`, `#angle=DEG&t=0.3`, `#film=START,SPAN,N` (use a 1800 px wide window for 12 frames), `#hidepanel=1`.
