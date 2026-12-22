@@ -291,9 +291,13 @@ if (hash.has("meet")) { meetings.chance = 1; meetings.cool = 0; }          // fo
   const nodeOf = (id) => data.zones.find(z => z.id === id)?.at || id;
   world.creatures.forEach((c) => { const i = c.id === "cat" ? 1 : 0; c.place(nodeOf(at[c.id] || mid[i])); c.dir = c.faceDir = i ? -1 : 1; c.yaw = c.dir * c.S.walkYaw; });
   world.creatures.forEach(c => { if (!go[c.id]) return; const p = data.patches.find(p => p.id === go[c.id]), z = p ? c.patchZone(p) : data.zones.find(z => z.id === go[c.id]); if (z) c.goZone(z); else { c.goTo(go[c.id]); c.doing = "going"; } });
-  if (hash.has("still")) world.creatures.forEach(c => c.acts = [["idle", 1e9]]); }
+  if (hash.has("still")) world.creatures.forEach(c => c.acts = [["idle", 1e9]]);
+  for (const id of (hash.get("sit") || "").split(",")) { const c = world.creatures.find(c => c.id === id); if (c) c.acts = [["idle", 1e9, { sit: true }]]; }        // #sit=jelly,cat
+  for (const [k, d] of [["left", -1], ["right", 1]]) for (const id of (hash.get(k) || "").split(",")) { const c = world.creatures.find(c => c.id === id); if (c) { c.dir = c.faceDir = d; c.yaw = d * c.S.walkYaw; } } }
 
 // ---------------------------------------------------------------- pose -> meshes (rig spike's applyPose, placed in the world)
+const stored = (k) => { const v = parseFloat(hash.get(k) ?? localStorage.getItem(k)); return Number.isFinite(v) ? v : 1; };
+const sitSettings = { squash: stored("sitSquash"), reach: stored("sitReach") };
 const depthTint = new THREE.Color(data.haze.creature);
 function applyActor(a) {
   const { sim, rig, root, S } = a, P = sim.pose(), shown = 1 - sim.vanish;
@@ -302,6 +306,7 @@ function applyActor(a) {
   root.position.set(P.x, sim.y + P.h + P.bob, sim.z); root.rotation.y = P.yaw; root.scale.setScalar(Math.max(0.001, shown)); root.visible = shown > 0.01 && !down;
   a.lean.rotation.z = rig.leanZ(P);
   a.mir.scale.x = sim.faceDir;
+  S.sitSquash = sitSettings.squash; S.sitReach = sitSettings.reach;
   const zs = 1 + (S.flipThick / 28 - 1) * Math.min(1, P.f * 3), sz = P.sz * zs;
   a.squash.scale.set(P.sx * (1 + 0.35 * sink), P.sy * (1 - 0.45 * sink), sz);
   for (const m of rig.flipEdges) { m.visible = P.f > 0.02; const T = S.flipThick * Math.min(1, P.f * 4) / sz; m.position.z = -T * m.userData.k / 5; }
@@ -505,6 +510,11 @@ function zoomReadout() {
   const text = `${followPct}% (now ${Math.round(k * CREATURE_H / portrait() * 100)}%)`;
   if ($("fzV").textContent !== text) $("fzV").textContent = text;
 }
+// Sit: the followed creature, or all of them, sits down for a while; press again to get up
+$("sit").onclick = () => { const some = followed() ? [followed()] : world.creatures, up = some.some(c => c.sitting);
+  for (const c of some) { if (c.meet) continue; c.act = null; c.sitting = false; c.acts = up ? [["idle", 1]] : [["idle", 20, { sit: true }]]; c.doing = up ? "getting up" : "sitting"; } };
+for (const [id, key, ls] of [["sq", "squash", "sitSquash"], ["rch", "reach", "sitReach"]]) { $(id).value = sitSettings[key]; $(id + "V").textContent = sitSettings[key].toFixed(2);
+  $(id).oninput = () => { sitSettings[key] = +$(id).value; localStorage.setItem(ls, sitSettings[key]); $(id + "V").textContent = sitSettings[key].toFixed(2); }; }
 const slider = (id, initial, show, apply) => { const i = $(id); i.value = initial; const f = () => { apply(+i.value); $(id + "V").textContent = show(+i.value); }; i.oninput = f; f(); };
 let fast = 1;
 slider("pace", 1, v => v + "x", v => world.pace = v);

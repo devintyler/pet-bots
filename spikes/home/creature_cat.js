@@ -119,7 +119,8 @@ export default {
         maneX.step(dt); maneY.step(dt); maneR.step(dt);
         // tail: the root gets the drive, each next link follows the one before
         const droop = m === "asleep" ? 0.28 : m === "sleepy" ? 0.16 : 0;               // + = the leaf sinks
-        const drive = droop + Math.sin(t * 2.1) * (m === "asleep" ? 0.025 : 0.09) + (P.moving ? Math.sin(t * 11) * 0.07 : 0) + (m === "happy" ? Math.sin(t * 9) * 0.22 : 0);
+        const sit = P.sit || 0;                                                   // sitting: the leaf comes to rest on the ground
+        const drive = droop + 0.42 * sit + Math.sin(t * 2.1) * (m === "asleep" ? 0.025 : 0.09 - 0.06 * Math.min(1, sit)) + (P.moving ? Math.sin(t * 11) * 0.07 : 0) + (m === "happy" ? Math.sin(t * 9) * 0.22 : 0);
         tailS.forEach((s, i) => { s.k = S.tailK; s.c = S.tailC; s.t = i === 0 ? drive * S.tailSway : tailS[i - 1].x; });
         tailS[0].v += (dvh * 0.008 + dvx * 0.008) * S.tailSway;
         for (const s of tailS) s.step(dt);
@@ -141,7 +142,7 @@ export default {
         // "head sway" scales every sideways part of the head: its lag (hx), running ahead into a turn, and its tilt. Not the up-down bob.
         const side = S.headSide;
         const hx = headX.x * S.headSway * side, hy = headY.x * S.headSway + breath * 0.35;
-        const turnAhead = (P.headYaw - P.yaw) * 9 * side, nod = sim.mood === "sleepy" ? -1.2 : sim.mood === "asleep" ? -2.4 : 0;
+        const sit = P.sit || 0, turnAhead = (P.headYaw - P.yaw) * 9 * side, nod = (sim.mood === "sleepy" ? -1.2 : sim.mood === "asleep" ? -2.4 : 0) - 1.2 * sit;
         head.g.position.set(head.rest.x + hx + turnAhead, head.rest.y + hy + nod, head.rest.z);
         const wobble = sim.jsway.x * 0.3, droop = P.headTilt - wobble;                        // droop = the sleepy head tilt: a pose, not sway
         head.g.rotation.z = -(droop + wobble * side) * 0.35 - (headLean.x - P.lean) * 1.6 * S.headSway * side;
@@ -156,11 +157,19 @@ export default {
         if (k !== shown) { shown = k; for (const n in faces) faces[n].visible = n === k; }
         // feet: step in turn, and squash with the same spring as the body (+ = crouch or landing), a little stretched in the air
         const G = RIG.footGive, give = (sim.sq.x - G.air * clamp(sim.h / 12, 0, 1)) * S.footSquash;
-        upper.position.y = -give * G.dip * U;                                          // the legs shorten or lengthen under the body
+        upper.position.y = -give * G.dip * U - 9.5 * clamp(sit, 0, 1.1);            // sitting: down onto the ground                                          // the legs shorten or lengthen under the body
         [[footNear, 1], [footFar, -1]].forEach(([f, s]) => {
           const up = P.moving ? Math.max(0, s * P.step) : 0, air = clamp(sim.h / 14, 0, 1);
           f.g.scale.set(1 + give * G.wide, 1 - give * G.flat, 1);                      // pivot = the sole, so it stays on the ground
           f.g.position.set(f.rest.x + up * 1.6, f.rest.y + up * S.stepLift * 0.8 + air * 1.2, f.rest.z); f.g.rotation.z = up * 0.18 - air * 0.12 * s;
+          // sitting: the foot swings forward and out, turned up so the toes are on top and the pad faces the viewer
+          const u = clamp((sit - 0.15) / 0.85, 0, 1.15), reach = S.sitReach ?? 1, out = -s;           // near foot goes left, far foot right (art space)
+          f.m.renderOrder = u > 0.25 ? (s > 0 ? 105 : 104.5) : RIG.orderOf[s > 0 ? "foot_near" : "foot_far"];
+          if (u <= 0) return;
+          const a = out * 2.35 * u, fx = 1 + 0.12 * u, fy = 1 - 0.16 * u, c = Math.cos(a), sn = Math.sin(a);
+          const cx = f.rest.x + f.m.position.x + out * (1 + 5 * reach) * u, cy = f.rest.y + f.m.position.y - 2.5 * u;      // where the foot's middle goes
+          const mx = f.m.position.x * fx, my = f.m.position.y * fy;
+          f.g.scale.set(fx, fy, 1); f.g.rotation.z = a; f.g.position.set(cx - (mx * c - my * sn), cy - (mx * sn + my * c), f.rest.z + 4 * u);
         });
         // arms: same rules as the jelly. Always the near arm (side -1) in front and the far arm behind, in the art's own space;
         // the mirror group swaps their screen sides only when the facing flips, at the edge-on moment of the card flip.
@@ -168,7 +177,7 @@ export default {
           a.g.position.x = a.rest.x - side * S.armInset * U;                                      // inset: toward (+) or away from (-) the centre line
           a.g.position.y = sy(S.shoulderY) + breath * 0.3;
           const swing = (j.flare.x * 1.1 + (P.moving ? side * P.step * 0.18 : 0) + (sim.mood === "happy" ? 0.12 + 0.1 * Math.sin(t * 9 + (side > 0 ? 0 : 1.7)) : 0)) * S.armSwing;
-          a.g.rotation.z = side * (swing - S.armRest) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
+          a.g.rotation.z = side * (swing - S.armRest - 0.3 * sit) + j.lag.x * 0.9 * S.armSwing * mir.scale.x;
         });
       },
     };
