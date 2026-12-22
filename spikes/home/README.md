@@ -1,0 +1,25 @@
+# spikes/home (throwaway): greybox of the creatures' home
+
+The two rigged creatures from `spikes/rig` living together in a flat-shaded meadow or crystal cave, to find out whether
+wandering a layout is fun to watch before any background art exists. Open `index.html` through a web server.
+
+- `scenes/*.js`: a setting as data: lanes (depth tiers; a lane with `from`/`to` is a short raised area), connectors
+  (ramp, stairs, hop), spurs, zones, props as coloured polygons, lighting, water, glows, motes.
+- `terrain.js`: lanes and connectors into walk paths and ground. `walkmap.js`: the graph and pathfinding.
+  `brain.js`: behaviour and the one meeting interaction (springs, hop and card flip are the rig's code).
+  `home.js`: drawing, depth effects, camera, controls. `greybox.js`: shape helpers.
+- `creature_*.js`, `textures/`, `settings*.json`, `vendor/`: copied unchanged from `spikes/rig`.
+- `lie_cutout.py`: cuts the "lying asleep" drawings (`art/concepts/round2/c03-jelly-sleep.png`,
+  `c04-leaf-cat-sleep.png`) into `textures/lie/`. A missing one shows a grey placeholder. The jelly's painted orb
+  is removed and the live orb drawn in its place, at the standing size.
+- Draw order: no depth buffer; every prop has a `sort` (default its z), a creature sorts by its z.
+- Depth: perspective camera over tilted tiers, haze by distance, depth of field that grows with zoom (each prop has a
+  sharp and a blurred copy that crossfade), blurred foreground pieces, contact shadows.
+- Controls: wheel zooms around the pointer; wheel tilt, Shift + wheel or swipe pan sideways; drag and arrow keys pan any
+  way (kept on the world); Ctrl/Cmd + wheel and pinch
+  zoom. Click a creature to follow it or wake it. While following, the creature stays centred at the same size on
+  screen (the wheel changes that size), and foreground pieces thin out when they would cover it. Settings: one or two creatures, pace, togetherness, how long it is
+  ignored before it goes to bed, day/night, walk speed, time speed.
+- Stills and checks (hash): `#scene=cave`, `who=jelly|cat|both`, `t=SEC`, `seed=N`, `at=jelly:<zone>`,
+  `go=cat:<zone>`, `still`, `follow=cat`, `both`, `cx=X`, `cy=Y`, `zoom=Z`, `overview`, `ignore=SEC`, `labels`, `map`,
+  `tod=0..1`, `meet=1`, `nohaze`, `nodof`, `noshade`, `film=T0,SPAN,N&track=jelly&cols=4`, `bench`, `live`, `aa=0|1`.
