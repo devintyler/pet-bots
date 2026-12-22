@@ -116,3 +116,12 @@ strictly than the owner means it (the brief had left this out).
 - To clean up: performance, shadows, some creatures' body parts flail wildly.
 - Still open: what else of the original is set aside (C++ core, painted meadow); whether a real model writes records as
   well as Opus did.
+
+## Next steps (owner, 2026-12-22)
+- The real app is planned around living drawings, and its architecture is designed from scratch, by Opus.
+- The previous way of generating and running the world, and the old art, are set aside. The game's ideas all stay.
+- The ESP32 handheld stays a goal (later). What runs on it must be efficient and just as nice; keeping C++ there is fine
+  if the architecture calls for it.
+- Idea, not decided: Opus itself creates each new creature, triggered by the app, using the subscription rather than
+  paid API calls, while the egg "incubates" (deliberately not too quick).
+- The corner runs well on the owner's phone. Glitch artifacts appear on phone and PC: add to the cleanup list.
