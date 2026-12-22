@@ -35,7 +35,11 @@ PROMPTS = {
 }
 EXTRA = {3: "and the glowing orb"}
 # Per-creature wording where the generic parts list does not fit (a creature with a separate head, mane and tail).
-CUSTOM = {(4, "parts"): ("Using this exact creature as the reference, make a character parts sheet on a plain light-grey background for a 2D "
+CUSTOM = {(4, "sleep"): ("Using this exact creature as the reference, draw one single creature with exactly one head lying down fast asleep "
+    "on its tummy, its one head resting on its folded front paws, eyes closed, a small contented mouth, the mane around its neck, the "
+    "leaf tail curled beside its body. Keep exactly the same design, colours, outline and art style, seen from the same three-quarter "
+    "angle. Whole body visible, plain light-grey background, no shadow, no props, no text."),
+    (4, "parts"): ("Using this exact creature as the reference, make a character parts sheet on a plain light-grey background for a 2D "
     "layered puppet. Show each body part separately and completely, with no overlaps and nothing cut off: the full body (including "
     "the area normally hidden behind the head and arms), the head (complete, with its face and horns, including the area normally "
     "hidden behind the mane), the mane, the left arm, the right arm, the left foot, the right foot, and the leaf-shaped tail. Same art "
