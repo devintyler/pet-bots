@@ -105,7 +105,6 @@ export default {
       return f;
     }
 
-    const CAT_TURN = 140 * Math.PI / 180;                  // sitting: the leg comes forward and the toes end up on top
     return {
       flipEdges, shadowW: 56, lift: 16, filmScale: 1.2,
       leanZ: (P) => P.lean,                       // the whole body leans; the head's own tilt is separate
@@ -168,7 +167,7 @@ export default {
           const u = clamp((sit - 0.15) / 0.85, 0, 1.15), reach = S.sitReach ?? 1, near = s > 0;
           f.m.renderOrder = u > 0.25 ? (near ? 105 : 104.5) : RIG.orderOf[near ? "foot_near" : "foot_far"];
           if (u <= 0) return;
-          const a = CAT_TURN * u, fx = 1, fy = 1 - 0.22 * u, c = Math.cos(a), sn = Math.sin(a);          // foreshortened: it points partly at us
+          const a = (90 + (S.sitAngle ?? 15)) * Math.PI / 180 * u, fx = 1, fy = 1 - 0.22 * u, c = Math.cos(a), sn = Math.sin(a);          // foreshortened: it points partly at us
           const x0 = f.rest.x + f.m.position.x, y0 = f.rest.y + f.m.position.y;                            // the middle of the foot, standing
           const cx = x0 + ((near ? 3 : 18) * reach - x0) * u, cy = y0 + ((near ? 5.5 : 8.5) - y0) * u;
           const mx = f.m.position.x * fx, my = f.m.position.y * fy;

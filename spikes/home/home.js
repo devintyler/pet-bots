@@ -160,10 +160,39 @@ const flyUniforms = { uTime: { value: 0 }, uPx: { value: 1 }, uC: { value: new T
     fragmentShader: `uniform vec3 uC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5)*2.0; float a = pow(max(0.0, 1.0 - d), 2.0) * vA; gl_FragColor = vec4(uC*a, a); }` }));
   m.renderOrder = ORDER_GLOW; m.frustumCulled = false; scene.add(m); }
 
+// The painting's roots, steps and pebbles lie on the ground. Upright with the trunk they slide across the road as the
+// camera moves, so they are bent toward the camera. Every point stays on the line of sight it had from the usual view
+// (camera over the piece, tilt +6, zoomed out), so from there nothing stretches; only how far along that line it sits
+// changes, which is what decides how it moves against the ground when the camera moves. From the row `art.flatFrom(px)`
+// down, where the painting touches the road, it lies on the ground.
+// angle 0: flat from the ground line down, a sharp fold. 60: the big root (art.ridge) leaves the trunk higher up and
+// comes down to the ground in one long curve. Above 60 the ends lift too; 90 is the plain upright card.
+function rootBender(art, info, group) {
+  const H0 = data.baseY + FAR_DIST * Math.tan(Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180);
+  const s = art.s, G = art.anchor[1], dCard = FAR_DIST + ZREF - art.z, meshes = [];
+  const onGround = (py) => py > G ? dCard * (H0 - art.y) / (H0 - art.y - (G - py) * s) : dCard;      // distance from the camera
+  const bend = ({ mesh, rest }, angle) => {
+    const pos = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
+    const curve = ramp(0, 60, angle), lift = ramp(60, 90, angle);
+    for (let i = 0; i < pos.count; i++) {
+      const px = uv.getX(i) * info.w - info.pad, py = (1 - uv.getY(i)) * info.h - info.pad, F = art.flatFrom(px);
+      const [a, b, c, d0] = art.ridge, join = G - 90 * curve * ramp(a, b, px) * (1 - ramp(c, d0, px));
+      let d = onGround(py);
+      if (py < F) d += (dCard + (onGround(F) - dCard) * ramp(join, F, py) - d) * curve;
+      d += (dCard - d) * lift;
+      const X = group.position.x + rest[i * 3] * art.flip, Y = group.position.y + rest[i * 3 + 1], u = d / dCard;
+      pos.setXYZ(i, (art.x + (X - art.x) * u - group.position.x) * art.flip, H0 + (Y - H0) * u - group.position.y, FAR_DIST + ZREF - d - art.z);
+    }
+    pos.needsUpdate = true;
+  };
+  return { add: (...m) => meshes.push(...m.map(mesh => ({ mesh, rest: Float32Array.from(mesh.geometry.attributes.position.array) }))), apply: (angle) => meshes.forEach(m => bend(m, angle)) };
+}
+
 // ---------------------------------------------------------------- art pieces (painted, cut into layers by piece_cutout.py)
-const lanterns = [], specks = [], flats = [];
-let flatRoots = (hash.get("flat") ?? localStorage.getItem("homeFlatRoots") ?? "1") !== "0";
-const setFlat = () => flats.forEach(f => f(flatRoots));
+const lanterns = [], specks = [], roots = [];
+const storedAngle = parseFloat(hash.get("rootangle") ?? localStorage.getItem("homeRootAngle"));
+let rootAngle = Number.isFinite(storedAngle) ? clamp(storedAngle, 0, 90) : 60;
+const bendRoots = () => roots.forEach(f => f(rootAngle));
 const ramp = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 for (const art of data.art || []) {
   const info = await (await get(art.dir + "piece.json")).json(), P = info.pad, s = art.s;
@@ -183,38 +212,22 @@ for (const art of data.art || []) {
     g.setAttribute("sway", new THREE.BufferAttribute(sway, 1)); g.setAttribute("far", new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute("tint", new THREE.BufferAttribute(new Float32Array(n * 4), 4));
     const m = new THREE.Mesh(g, propMat(map, hash.has("nohaze") ? 0 : 0.5 * farness(art.z), true)); m.renderOrder = orderOf(sort); m.frustumCulled = false; parent.add(m); return m;
   };
-  // Below the ground line (the anchor row) the painting is roots, steps and pebbles lying on the ground. Upright, they
-  // stand at the tree's depth and slide across the road as the camera moves. So that strip exists twice: upright, and
-  // laid on the ground (the "Flat roots" button swaps them).
-  const G = art.anchor[1], bottom = info.h - P, upright = new THREE.Group(), laid = new THREE.Group(); group.add(upright, laid);
+  // the part below the ground line is its own strip: it lies under any creature and is never blurred, like the ground
+  const G = art.anchor[1], bottom = info.h - P, bender = rootBender(art, info, group);
   for (const [name, sort] of [["back", art.backSort], ["front", art.frontSort]]) {
-    const map = await load(name), blurred = await load(name + "_soft");
-    for (const [from, to, parent] of [[-P, G, group], [G, bottom, upright]]) {
-      const near = layer(map, sort, from, to, parent), soft = layer(blurred, sort, from, to, parent); soft.visible = false;
-      if (!hash.has("nodof")) focusList.push({ z: art.z, near, soft, always: false, front: false, clear: null });
-    }
-    // Laid flat: each point goes where the line of sight through it, from the usual view (camera over the hollow, tilt +6,
-    // zoomed out), meets the ground, so from there the picture is unchanged. Never blurred, like the ground it lies on.
-    if (name === "back") {
-      const m = layer(map, art.backSort + 0.2, G, bottom, laid, 24), pos = m.geometry.attributes.position;       // under any creature
-      const H0 = data.baseY + FAR_DIST * Math.tan(Math.atan((CAM_H - data.baseY) / FAR_DIST) + 6 * Math.PI / 180);
-      const kOf = (z) => FAR_DIST / (FAR_DIST - (z - ZREF)), kCard = kOf(art.z);
-      for (let i = 0; i < pos.count; i++) {
-        const X = group.position.x + pos.getX(i) * art.flip, Y = group.position.y + pos.getY(i), k = kCard * (H0 - Y) / (H0 - art.y), z = ZREF + FAR_DIST - FAR_DIST / k;
-        // the first rows curve over from upright to flat (any point on the line of sight looks the same from the usual view)
-        const w = ramp(G, G + 45, G + (art.y - Y) / s), x = (art.x + (X - art.x) * kCard / k - group.position.x) * art.flip;
-        pos.setXYZ(i, pos.getX(i) + (x - pos.getX(i)) * w, pos.getY(i) + (art.y + 0.7 - group.position.y - pos.getY(i)) * w, (z - art.z) * w);
-      }
-    }
+    const map = await load(name), near = layer(map, sort, -P, G, group, 96), soft = layer(await load(name + "_soft"), sort, -P, G, group, 96); soft.visible = false;
+    if (!hash.has("nodof")) focusList.push({ z: art.z, near, soft, always: false, front: false, clear: null });
+    bender.add(near, soft);
+    if (name === "back") bender.add(layer(map, art.backSort + 0.2, G, bottom, group, 32));
   }
-  flats.push((on) => { laid.visible = on; upright.visible = !on; });
+  roots.push(bender.apply);
   if (!hash.has("noshade")) { const m = flatShadow(contactTex); m.position.set(art.x, art.y + 0.8, art.z + 40); m.scale.set(620 * s, 170 * s, 1); m.renderOrder = orderOf(art.backSort - 0.5); m.material.opacity = 0.75; }
   const lamp = (parent, px, py, r, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), mat({ map: glowTex, color, blending: THREE.AdditiveBlending }));
     m.position.set(...local(px, py), 0); m.renderOrder = ORDER_GLOW; parent.add(m); return m; };
   for (const [px, py, r] of art.lanterns) lanterns.push({ m: lamp(group, px, py, r * s, "#ffc960"), ph: px * 0.37 });
   for (const [x, y] of info.specks) { const px = x - P, py = y - P, m = lamp(group, px, py, 9, "#e8ff8a"); specks.push({ m, at: local(px, py), w: swayWeight(px, py), ph: px * 0.17 + py * 0.29 }); }
 }
-setFlat();
+bendRoots();
 function animateArt(t) {
   swayTime.value = t; const night = +($("tod").value || 0);
   for (const l of lanterns) { const f = 0.86 + 0.09 * Math.sin(t * 7.3 + l.ph) + 0.05 * Math.sin(t * 17.9 + l.ph * 3); l.m.material.opacity = (0.3 + 0.55 * night) * f; l.m.scale.setScalar(0.93 + 0.08 * f); }
@@ -331,6 +344,9 @@ if (hash.has("meet")) { meetings.chance = 1; meetings.cool = 0; }          // fo
 // ---------------------------------------------------------------- pose -> meshes (rig spike's applyPose, placed in the world)
 const stored = (k) => { const v = parseFloat(hash.get(k) ?? localStorage.getItem(k)); return Number.isFinite(v) ? v : 1; };
 const sitSettings = { squash: stored("sitSquash"), reach: stored("sitReach") };
+const FOOT = { jelly: -10, cat: 15 };                       // sitting: degrees the leg tilts up from straight forward
+const footKey = (id) => "sitAngle" + id[0].toUpperCase() + id.slice(1);
+const footAngle = Object.fromEntries(Object.entries(FOOT).map(([id, d]) => { const v = parseFloat(hash.get(footKey(id)) ?? localStorage.getItem(footKey(id))); return [id, Number.isFinite(v) ? v : d]; }));
 const depthTint = new THREE.Color(data.haze.creature);
 function applyActor(a) {
   const { sim, rig, root, S } = a, P = sim.pose(), shown = 1 - sim.vanish;
@@ -339,7 +355,7 @@ function applyActor(a) {
   root.position.set(P.x, sim.y + P.h + P.bob, sim.z); root.rotation.y = P.yaw; root.scale.setScalar(Math.max(0.001, shown)); root.visible = shown > 0.01 && !down;
   a.lean.rotation.z = rig.leanZ(P);
   a.mir.scale.x = sim.faceDir;
-  S.sitSquash = sitSettings.squash; S.sitReach = sitSettings.reach;
+  S.sitSquash = sitSettings.squash; S.sitReach = sitSettings.reach; S.sitAngle = footAngle[sim.id];
   const zs = 1 + (S.flipThick / 28 - 1) * Math.min(1, P.f * 3), sz = P.sz * zs;
   a.squash.scale.set(P.sx * (1 + 0.35 * sink), P.sy * (1 - 0.45 * sink), sz);
   for (const m of rig.flipEdges) { m.visible = P.f > 0.02; const T = S.flipThick * Math.min(1, P.f * 4) / sz; m.position.z = -T * m.userData.k / 5; }
@@ -521,7 +537,7 @@ function advance(dt) {
 
 // ---------------------------------------------------------------- controls
 const $ = (id) => document.getElementById(id);
-function marks() { for (const b of document.querySelectorAll("[data-follow]")) b.classList.toggle("on", mode === b.dataset.follow); $("both").classList.toggle("on", mode === "both"); $("bLabels").classList.toggle("on", showLabels); $("bMap").classList.toggle("on", mapLines.visible); $("flat").classList.toggle("on", flatRoots); }
+function marks() { for (const b of document.querySelectorAll("[data-follow]")) b.classList.toggle("on", mode === b.dataset.follow); $("both").classList.toggle("on", mode === "both"); $("bLabels").classList.toggle("on", showLabels); $("bMap").classList.toggle("on", mapLines.visible); }
 const setMode = (m) => {
   const changed = m !== mode; mode = m;
   if (changed) { const c = followed(); followK = c ? Math.max(followK ?? sizeAt(c.z) / view.h, followZoomK()) : null; }   // closer already? keep it
@@ -530,8 +546,9 @@ const setMode = (m) => {
 for (const b of document.querySelectorAll("[data-scene]")) { b.classList.toggle("on", b.dataset.scene === data.id); b.onclick = () => { localStorage.setItem("homeScene", b.dataset.scene); if (location.hash) location.hash = "scene=" + b.dataset.scene; else location.reload(); }; }
 for (const b of document.querySelectorAll("[data-follow]")) b.onclick = () => { const c = world.creatures.find(c => c.id === b.dataset.follow); c.ignored = 0; setMode(mode === c.id ? "free" : c.id); };
 $("both").onclick = () => { setMode(mode === "both" ? "free" : "both"); if (mode === "free") goal.h = baseH(); };
-$("flat").onclick = () => { flatRoots = !flatRoots; localStorage.setItem("homeFlatRoots", flatRoots ? "1" : "0"); setFlat(); marks(); };
-if (!data.art) $("flat").style.display = "none";
+$("root").value = rootAngle; $("rootV").textContent = rootAngle + "\u00b0";
+$("root").oninput = () => { rootAngle = +$("root").value; localStorage.setItem("homeRootAngle", rootAngle); $("rootV").textContent = rootAngle + "\u00b0"; bendRoots(); };
+if (!data.art) $("root").closest("label").style.display = "none";
 $("bLabels").onclick = () => { showLabels = !showLabels; marks(); };
 $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };
 $("tod").oninput = () => setTime(+$("tod").value);
@@ -549,6 +566,9 @@ $("sit").onclick = () => { const some = followed() ? [followed()] : world.creatu
   for (const c of some) { if (c.meet) continue; if (c.inWater) { c.doing = "not sitting down in the water"; continue; } c.ignored = 0; c.act = null; c.sitting = false; c.acts = up ? [["idle", 1]] : [["idle", 20, { sit: true }]]; c.doing = up ? "getting up" : "sitting"; } };
 for (const [id, key, ls] of [["sq", "squash", "sitSquash"], ["rch", "reach", "sitReach"]]) { $(id).value = sitSettings[key]; $(id + "V").textContent = sitSettings[key].toFixed(2);
   $(id).oninput = () => { sitSettings[key] = +$(id).value; localStorage.setItem(ls, sitSettings[key]); $(id + "V").textContent = sitSettings[key].toFixed(2); }; }
+for (const id of Object.keys(FOOT)) { const i = $("ang-" + id), show = () => $(i.id + "V").textContent = (footAngle[id] > 0 ? "+" : "") + footAngle[id] + "\u00b0";
+  if (!actors.some(a => a.sim.id === id)) i.closest("label").style.display = "none";
+  i.value = footAngle[id]; show(); i.oninput = () => { footAngle[id] = +i.value; localStorage.setItem(footKey(id), i.value); show(); }; }
 const slider = (id, initial, show, apply) => { const i = $(id); i.value = initial; const f = () => { apply(+i.value); $(id + "V").textContent = show(+i.value); }; i.oninput = f; f(); };
 let fast = 1;
 slider("pace", 1, v => v + "x", v => world.pace = v);

@@ -25,6 +25,8 @@ const tree = { dir: "textures/meadow/tree/", x: -325, y: lanes[1].y, z: -545, s:
   anchor: [695, 695],            // this pixel (below the middle of the hollow, on the ground line of the roots) stands at x, y
   floor: [695, 636],             // where a creature's feet are inside the hollow
   backSort: -560, frontSort: -532,
+  flatFrom: (px) => 750 - 28 * Math.min(1, Math.max(0, (px - 640) / 60)),    // the big front root (left), then the steps
+  ridge: [430, 500, 640, 700],                    // the columns of that root: in from, full from, full to, out by
   lanterns: [[708, 515, 46], [747, 546, 40], [590, 606, 52]],                       // x, y, glow radius
   canopy: [340, 160], tip: [960, 1100, 440], vines: [[470, 355, 45], [850, 385, 55]] };   // what sways
 const tx = (px) => tree.x + (px - tree.anchor[0]) * tree.s * tree.flip, ty = (py) => tree.y + (tree.anchor[1] - py) * tree.s;
