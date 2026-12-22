@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// Contact sheet: every creature (rows) in every mood (columns), after ?at seconds.
+import * as THREE from 'three'; import * as R from './src/records.js'; import * as C from './src/creature.js'; import { MOODS } from './src/moods.js'; import { LIGHT } from './src/shader.js'; import { Post } from './src/post.js'; import { Fx } from './src/fx.js';
+const Q=new URLSearchParams(location.search), all=[R.JELLY,R.HUSH,...R.FIRST,...R.SECOND], who=Q.get('who')?Q.get('who').split(',').map(n=>all.find(r=>r.name.startsWith(n))):all, px=+Q.get('px')||150, W=1.35, hh=1.45, ph=Math.round(px*hh/W);
+const cols=(Q.get('moods')||Object.keys(MOODS).join(',')).split(','), at=+Q.get('at')||2.6, n=cols.length; const rn=new THREE.WebGLRenderer({canvas:document.getElementById('c')}); rn.setSize(n*px,who.length*ph); LIGHT.uFog.value.set(900,1000); const post=new Post(rn); post.setSize(n*px,who.length*ph); Object.assign(post.look,{vignette:0,grain:0,bloom:.35});
+rn.setRenderTarget(post.main); rn.setClearColor(new THREE.Color(0xdbe6dc)); rn.clear(); rn.autoClear=false; const cam=new THREE.OrthographicCamera(-W/2,W/2,hh-.1,-.1,-10,10);
+who.forEach((rec,row)=>cols.forEach((m,i)=>{ const fx=new Fx(), sc=new THREE.Scene(), c=new C.Creature(rec,{fx}); c.auto=false; sc.add(c.group,fx.mesh); const st=d=>{for(let k=0;k<d*120;k++){c.update(1/120);fx.update(1/120);}}; st(.5); c.setMood(m); st(at); post.main.viewport.set(i*px,(who.length-1-row)*ph,px,ph); post.main.scissor.copy(post.main.viewport); post.main.scissorTest=true; rn.setRenderTarget(post.main); rn.render(sc,cam); c.dispose(); }));
+post.main.scissorTest=false; post.main.viewport.set(0,0,post.w,post.h); post.finish(cam,false); window.ready=true;
+</script>

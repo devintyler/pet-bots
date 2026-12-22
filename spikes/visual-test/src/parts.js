@@ -9,7 +9,7 @@ import { closedSpline, openSpline, roughen, resample, TAU, lerp, clamp, shift, m
 export const MAT = {
   smooth: [0, 0.55, 0], fuzz: [1, 0.05, 0], jelly: [2, 1, 0], stone: [3, 0.12, 0], cloud: [4, 0.1, 0], gem: [5, 0.95, 0.06],
   wood: [6, 0.12, 0], knit: [7, 0.03, 0], glaze: [8, 1, 0], leaf: [9, 0.4, 0], petal: [0, 0.25, 0], horn: [0, 0.5, 0],
-  glow: [10, 0.35, 0.9], metal: [8, 0.9, 0],
+  glow: [10, 0.35, 0.9], metal: [8, 0.9, 0], night: [11, 0.15, 0],
 };
 
 // Half-widths from root to tip -> closed outline.
@@ -65,6 +65,9 @@ export const EARS = {
   feather: (k, u, s) => { // a moth's comb antenna: barbs along a curved spine
     const R = [], L = [], n = 7, len = 1.25 * u * s; for (let i = 0; i < n; i++) { const t = 0.14 + (0.8 * i) / n, w = (0.1 + 0.2 * Math.sin(Math.PI * (0.18 + 0.78 * (i / (n - 1))))) * u * s; R.push([0.06 * u, len * t], [w, len * (t + 0.1), 1]); L.unshift([-w, len * (t + 0.1), 1], [-0.06 * u, len * t]); }
     k.pair('ear', { phi: 24, sink: 0.05 }, { len, K: 6, f: 3.2, ang: 20, curl: 62, fills: [{ poly: closedSpline([[0.045 * u, 0], ...R, [0, len, 1], ...L, [-0.045 * u, 0]], 0.02), col: k.accent, tip: k.second }], inks: [line([[0, 0.04 * u], [0, 0.92 * len]], 0.8)] }); },
+  // Made for Hush, then given to the catalogue: two great soft ears, plum outside, night sky inside.
+  blanket: (k, u, s) => { const len = 2.0 * u * s, out = blade([0.13 * u, 0.3 * u * s, 0.47 * u * s, 0.55 * u * s, 0.5 * u * s, 0.33 * u * s], len, { step: 0.028 }), inn = blade([0.03 * u, 0.17 * u * s, 0.33 * u * s, 0.41 * u * s, 0.36 * u * s, 0.2 * u * s], len * 0.84, { step: 0.028 }).map(([x, y]) => [x, y + 0.085 * len]);
+    for (const d of [-1, 1]) k.add({ id: d < 0 ? 'earL' : 'earR', on: 'head', phi: d * 38, sink: 0.16, side: d, mirror: d < 0, ang: d * 54, curl: d * 112, len, K: 8, f: 2.5, z: d < 0 ? 1.5 : -1.5, drive: 'ear', blanket: true, fills: [{ poly: roughen(out, 'tuft', 0.022 * s, 5), col: k.second, tip: shift(k.second, 0.04), mat: 'fuzz' }, { poly: inn, col: shift(k.second, -0.13, 1.25, -12), tip: shift(k.second, -0.2, 1.3, -22), mat: 'night' }] }); },
   petal: (k, u, s) => { // a ruff of petals around the head
     for (const [i, phi] of [-108, -72, -36, 0, 36, 72, 108].entries()) k.add({ id: 'petal' + i, on: 'head', phi, sink: 0.22, ang: phi, len: 0.62 * u * s, K: 3, f: 5, z: -1.4 - (i % 2) * 0.35, drive: 'hat',
       fills: [{ poly: blade([0.16 * u * s, 0.28 * u * s, 0.3 * u * s, 0.2 * u * s], 0.62 * u * s), col: k.accent, tip: shift(k.accent, 0.08), mat: 'petal' }], inks: [line([[0, 0.1 * u * s], [0, 0.42 * u * s]], 0.5)] });
@@ -99,15 +102,15 @@ export const TOPS = {
   acorn: (k, u, s) => { const c = k.add({ id: 'cap', on: 'head', phi: 0, sink: 0.42, len: 0.6 * u * s, K: 1, f: 7, z: 1.4, body: true, drive: 'hat', fills: [{ poly: closedSpline([[-1.02, 0.04], [-0.9, 0.36], [-0.48, 0.62], [0, 0.7], [0.48, 0.62], [0.9, 0.36], [1.02, 0.04], [0.55, -0.05], [0, 0.0], [-0.55, -0.05]].map(([x, y]) => [x * u * s, y * u * s]), 0.03), col: k.second, tip: shift(k.second, -0.04), mat: 'wood' }], inks: [line([[-0.92, 0.2], [0, 0.17], [0.92, 0.2]].map(([x, y]) => [x * u * s, y * u * s]), 0.6), line([[-0.74, 0.4], [0, 0.38], [0.74, 0.4]].map(([x, y]) => [x * u * s, y * u * s]), 0.6)] });
     k.add({ id: 'capstem', to: c, at: [0, 0.68 * u * s], ang: 8, curl: 24, len: 0.2 * u * s, K: 2, f: 8, z: -0.3, fills: [{ poly: blade([0.06 * u, 0.05 * u, 0.06 * u], 0.2 * u * s), col: k.second }] }); },
   tuft: (k, u, s) => { for (const [i, [phi, l, c]] of [[-16, 0.42, -30], [14, 0.4, 40], [0, 0.56, 16]].entries()) k.add({ id: 'tuft' + i, on: 'head', phi, sink: 0.12, ang: phi, curl: c, len: l * u * s, K: 3, f: 4.5, z: 1 + i * 0.2, drive: 'hat', merge: false, rootOpen: 0.16 * u, fills: [{ poly: blade([0.13 * u * s, 0.13 * u * s, 0.07 * u * s, 0], l * u * s, { tip: 'point' }), col: k.tuftc, tip: shift(k.tuftc, 0.05) }] }); },
-  halo: (k, u, s) => k.add({ id: 'halo', on: 'head', phi: 0, sink: -0.34, len: 0.2 * u, K: 1, f: 3, z: 1.2, drive: 'float', fills: [{ poly: ellipse(0, 0, 0.5 * u * s, 0.15 * u * s, 0.025), col: k.butter, mat: 'glow' }, { poly: ellipse(0, 0.01, 0.33 * u * s, 0.075 * u * s, 0.025), col: k.skin, hole: true }] }),
-  cloudlet: (k, u, s) => k.add({ id: 'cloudlet', on: 'head', phi: 0, sink: -0.3, len: 0.4 * u * s, K: 1, f: 3, z: 1.2, drive: 'float', fills: [{ poly: roughen(ellipse(0, 0.16 * u * s, 0.5 * u * s, 0.2 * u * s), 'scallop', 0.09 * u * s, 3), col: k.cream, mat: 'cloud' }] }),
+  halo: (k, u, s) => k.add({ id: 'halo', on: 'head', phi: 0, sink: -0.34, len: 0.2 * u, K: 1, f: 9, z: 1.2, drive: 'float', fills: [{ poly: ellipse(0, 0, 0.5 * u * s, 0.15 * u * s, 0.025), col: k.butter, mat: 'glow' }, { poly: ellipse(0, 0.01, 0.33 * u * s, 0.075 * u * s, 0.025), col: k.skin, hole: true }] }),
+  cloudlet: (k, u, s) => k.add({ id: 'cloudlet', on: 'head', phi: 0, sink: -0.3, len: 0.4 * u * s, K: 1, f: 9, z: 1.2, drive: 'float', fills: [{ poly: roughen(ellipse(0, 0.16 * u * s, 0.5 * u * s, 0.2 * u * s), 'scallop', 0.09 * u * s, 3), col: k.cream, mat: 'cloud' }] }),
   crown: (k, u, s) => k.add({ id: 'crown', on: 'head', phi: 0, sink: 0.13, len: 0.4 * u * s, K: 1, f: 9, z: 1.3, drive: 'hat', body: true, fills: [{ poly: closedSpline([[-0.42, 0, 1], [-0.5, 0.36, 1], [-0.24, 0.18, 1], [0, 0.46, 1], [0.24, 0.18, 1], [0.5, 0.36, 1], [0.42, 0, 1], [0, -0.05]].map(([x, y]) => [x * u * s, y * u * s]), 0.025), col: k.butter, mat: 'metal' }, { poly: ellipse(0, 0.1 * u * s, 0.06 * u * s, 0.07 * u * s, 0.02), col: k.accent, mat: 'gem' }] }),
 };
 
 // ---- things on the body ------------------------------------------------------------------------------
 // `b` is the body's half-width.
 export const BACKS = {
-  shell: (k, b, s) => k.add({ id: 'shell', on: 'body', at: [-0.55 * b, 0.5], depth: -0.7, ang: -14, len: 1.0 * b * s, K: 1, f: 8, z: -6, body: true, fills: [{ poly: ellipse(0, 0.35 * b * s, 0.78 * b * s, 0.74 * b * s), col: k.second, tip: k.accent, mat: 'glaze' }], inks: [spiral(0, 0.35 * b * s, 0.62 * b * s, 2.1, 2.6, -1, 0.9)] }),
+  shell: (k, b, s) => k.add({ id: 'shell', on: 'body', at: [-0.55 * b, 0.5], depth: -0.7, ang: -14, len: 1.0 * b * s, K: 1, f: 8, z: -6, body: true, planar: true, fills: [{ poly: ellipse(0, 0.35 * b * s, 0.78 * b * s, 0.74 * b * s), col: k.second, tip: k.accent, mat: 'glaze' }], inks: [spiral(0, 0.35 * b * s, 0.62 * b * s, 2.1, 2.6, -1, 0.9)] }),
   wings: (k, b, s) => k.wings(b, s, closedSpline([[0, -0.1], [0.42, 0.1], [0.78, 0.62], [0.64, 1.12], [0.2, 1.16], [-0.14, 0.72], [-0.2, 0.2]].map(([x, y]) => [x * b * s, y * b * s]), 0.03), k.accent, k.second),
   batwings: (k, b, s) => k.wings(b, s, closedSpline([[0.06, 0], [0.3, 0.08], [0.42, 0.34, 1], [0.62, 0.4], [0.72, 0.72, 1], [0.8, 0.86], [0.7, 1.2, 1], [0.3, 1.12], [0, 0.7], [-0.1, 0.1]].map(([x, y]) => [x * b * s, y * b * s]), 0.025), k.second, k.accent),
   leafwings: (k, b, s) => k.wings(b, s, blade([0.05 * b, 0.3 * b * s, 0.36 * b * s, 0.24 * b * s, 0], 1.25 * b * s, { tip: 'point' }), k.leaf, k.leafTip, 'leaf'),

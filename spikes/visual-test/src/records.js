@@ -14,7 +14,7 @@ export const HUSH = {
   name: 'Hush', note: 'It carries the night around in its ears, and wraps itself up in them to sleep.',
   body: { plan: 'biped', shape: 'pear', tall: 0.95, size: 0.98 }, head: { shape: 'cheeky', size: 1.08 }, skin: 'fuzz',
   colors: { main: '#efc9a4', second: '#6a5796', accent: '#8f7fc4', fade: '#d99c86' }, eyes: { kind: 'iris', size: 1.12, spread: 1.05, height: 0.1, color: '#3d6f9e' },
-  mouth: 'cat', nose: 'button', cheeks: 'blush', arms: 'mitten', legs: 'paw', tail: { kind: 'star', size: 1.1 }, heart: { kind: 'moon', color: '#ffe7a3', size: 0.95 }, special: 'nightears',
+  mouth: 'cat', nose: 'button', cheeks: 'blush', arms: 'mitten', legs: 'paw', tail: { kind: 'star', size: 1.1 }, heart: { kind: 'moon', color: '#ffe7a3', size: 0.95 }, ears: { kind: 'blanket' },
   moves: { weight: 0.35, bounce: 0.75, tempo: 0.4, gait: 'step' }, mind: { bold: 0.25, cheer: 0.6, curious: 0.7 },
 };
 

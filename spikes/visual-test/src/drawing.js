@@ -79,8 +79,11 @@ export class Drawing {
   }
   finish(material) { this.mat = material; this.mesh = new THREE.Mesh(this.geo, material); this.mesh.frustumCulled = false; }
   // ---- re-ink ----------------------------------------------------------------------------------------------------
-  write(fan = 1) { // fan > 1 spreads the layers apart in depth (only used mid-flip)
+  // fan > 1 spreads the layers apart in depth (only used mid-flip).
+  // narrow < 1 foreshortens the parts marked `planar` toward the vertical axis `axisX` (the "round" turn).
+  write(fan = 1, narrow = 1, axisX = 0) {
     const pos = this.pos, nrm = this.nrm, zk = ZS * fan;
+    if (narrow < 0.999) for (const p of this.parts) if (p.planar) { const R = p.rb; for (let s = 0; s <= SEG; s++) { R.cx[s] = axisX + (R.cx[s] - axisX) * narrow; R.nx[s] *= narrow; } }
     for (const f of this.fillsList) {
       const { cx, cy, nx, ny, ws } = f.p.rb, { X, NX, NY, I, T, n } = f, fl = f.p.flip || 1, z = f.z * zk; let o = f.v0 * 3, q = f.v0 * 2;
       for (let j = 0; j < n; j++) {

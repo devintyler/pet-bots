@@ -73,7 +73,7 @@ uniform vec4 uP1, uP2;            // pattern: kind, scale, where (bits: 1 body, 
 uniform vec3 uP1c, uP2c;
 uniform vec4 uBox;                // body half-width, height; head half-width, height
 uniform vec4 uHeart; uniform vec3 uHeartCol; // x, y, size, kind
-uniform float uHeartOn, uSeed, uYawB;
+uniform float uHeartOn, uSeed, uYawB, uHeartLift;
 uniform vec4 uFace;               // centre x, y, radius x, y in the host's rest coordinates
 uniform vec4 uLook;               // yaw, pitch, face unit, roll
 uniform vec4 uEyeA, uEyeB, uEyeC, uEyeD; // see rig.js: setFace()
@@ -121,14 +121,14 @@ void paint(inout vec3 c, inout float glow, vec3 col, float a, float g){ c=mix(c,
 void drawEye(inout vec3 c, inout float selfLit, vec2 f, vec2 at, float r, float side, float px, vec3 skin){
   // uEyeA: open upper, open lower, arc, lid slope   uEyeB: pupil x, y, pupil size, squeeze
   // uEyeC: kind, tall, pupil shape, shine   uEyeD: ink width, -, -, tear
-  vec2 q=(f-at)/r; q.x*=side; q.y/=uEyeC.y; float p=px/r;
+  if(uEyeC.x<.5||uEyeC.x>2.5) at+=uEyeB.xy*r*.32; vec2 q=(f-at)/r; q.x*=side; q.y/=uEyeC.y; float p=px/r;
   if(abs(q.x)>1.9||abs(q.y)>1.9) return;
   float lw=uEyeD.x/r, x=clamp(q.x,-1.,1.), E=sqrt(max(0.,1.-x*x));
   if(uEyeB.w>.5){ // squeezed shut: > <
     vec2 g=vec2(-q.x,abs(q.y)); vec2 a=vec2(-.62,.58), b=vec2(.55,.02); float t=clamp(dot(g-a,b-a)/dot(b-a,b-a),0.,1.); float d=length(g-a-(b-a)*t); paint(c,selfLit,uInk,fill(d-lw*1.15,p),0.); return; }
   float m=uEyeA.z*(.42-.85*x*x);
   float su=smoothstep(0.,1.,uEyeA.x), sl=smoothstep(0.,1.,uEyeA.y);
-  float up=mix(m, 1.25, su)+uEyeA.w*x*su*(1.6-su), lo=mix(m,-1.25,sl);
+  float up=mix(m, 1.25, su)+su*(1.-su)*(.55-1.5*x*x)+uEyeA.w*x*su*(1.6-su), lo=mix(m,-1.25,sl);
   float ell=length(q)-1., lid=max(q.y-up, lo-q.y), sd=max(ell,lid);
   float gapMax = min(up,1.)-max(lo,-1.);
   int kind=int(uEyeC.x+.5);
@@ -181,11 +181,11 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
   if(cnt==1) drawEye(c,selfLit,f,vec2(0.,uBrow.z),es,1.,px,skin);
   else { float sd=f.x<0.?-1.:1.; drawEye(c,selfLit,f,vec2(sd*sp2,uBrow.z),es,sd,px,skin); if(cnt==3) drawEye(c,selfLit,f,vec2(0.,uBrow.z+es*2.15),es*.72,1.,px,skin); }
   // brows: only show up with feelings
-  if(abs(uBrow.x)>.02){ float sd=f.x<0.?-1.:1.; vec2 q=vec2(abs(f.x)-(cnt==1?es*.5:sp2)-es*.05, f.y-uBrow.z-es*ey*1.32); q.y-=uBrow.y*q.x; float d=length(vec2(max(abs(q.x)-es*.42,0.),q.y+q.x*q.x*1.2)); paint(c,selfLit,uInk,fill(d-uEyeD.x*1.05,px)*abs(uBrow.x),0.); }
+  if(abs(uBrow.x)>.02){ float sd=f.x<0.?-1.:1.; vec2 q=vec2(abs(f.x)-(cnt==1?es*.5:sp2)-es*.05, f.y-uBrow.z-es*(ey*1.32+uHeartLift*1.4)); q.y-=uBrow.y*q.x; float d=length(vec2(max(abs(q.x)-es*.42,0.),q.y+q.x*q.x*1.2)); paint(c,selfLit,uInk,fill(d-uEyeD.x*1.05,px)*abs(uBrow.x),0.); }
   // nose
   int nk=int(uNose.x+.5); if(nk>0){ vec2 q=(f-vec2(0.,uNose.y))/uNose.z; float d; if(nk==1) d=length(q*vec2(1.,1.25))-.8; else if(nk==2){ vec2 g=vec2(abs(q.x),-q.y); d=max(g.x*.8+g.y*.62-.62, -g.y-.45); d-=.12; } else d=sdHeart(vec2(q.x,q.y)*.62)/.62; paint(c,selfLit,uNoseCol,fill(d,px/uNose.z),0.); paint(c,selfLit,vec3(1.),fill(length(q-vec2(-.25,.3))-.18,px/uNose.z)*.7,0.); }
   // mouth.  uMouthA: open, y, half width, curve   uMouthB: kind, tongue, teeth
-  int mk=int(uMouthB.x+.5); float w=uMouthA.z, open=uMouthA.x; vec2 q=vec2(f.x,f.y-uMouthA.y); float lw=uEyeD.x*.82;
+  int mk=int(uMouthB.x+.5); float open=uMouthA.x, w=max(uMouthA.z, min(open,1.)*(mk==2?0.:.105)); vec2 q=vec2(f.x,f.y-uMouthA.y); float lw=uEyeD.x*.82;
   if(mk==2){ // beak
     q-=vec2(uLook.x*.07,uLook.y*.05); float sc=w*1.15; float hw=sc*(1.-smoothstep(0.,1.,abs(q.y)/(sc*.95))); 
     float gap=open*.16; float top=max(abs(q.x)-sc*sqrt(max(0.,1.-max(q.y,0.)/(sc*.72))), max(-q.y,q.y-sc*.7)), y2=q.y+gap; float bot=max(abs(q.x)-sc*.8*sqrt(max(0.,1.-max(-y2,0.)/(sc*.6))), max(y2,-y2-sc*.55));
@@ -199,7 +199,7 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
   float dl=length(vec2(max(abs(q.x)-w,0.),(q.y-yc)/sqrt(1.+slope*slope)));
   if(open>.03){ float reg=max(max(q.y-yc-H*.12*half_,yb-q.y),abs(q.x)-w); paint(c,selfLit,uMouthCol,fill(reg,px),0.);
     float ton=length((q-vec2(0.,yc-H*.98))/vec2(w*.66,H*.52))-1.; paint(c,selfLit,vec3(.86,.36,.38),fill(max(reg,ton*.1),px)*step(ton,0.),0.);
-    float rl=min(abs(q.y-yc-H*.12*half_),abs(q.y-yb)/sqrt(1.+pow(H*xn/max(half_,.35)/w,2.))); paint(c,selfLit,uInk,fill(max(rl-lw,abs(q.x)-w-lw*.5),px),0.); }
+    float rl=min(abs(q.y-yc-H*.12*half_),abs(q.y-yb)/sqrt(1.+pow(H*xn/max(half_,.35)/w,2.))); paint(c,selfLit,uInk,fill(max(max(rl-lw,abs(q.x)-w-lw*.5),max(q.y-yc-H*.12*half_-lw,yb-lw-q.y)),px),0.); }
   else paint(c,selfLit,uInk,fill(dl-lw,px),0.);
   if(uMouthB.z>.5){ float t=uMouthB.z<1.5? max(abs(abs(q.x)-w*.52)*2.1+(yc-q.y)-.1, q.y-yc) : max(max(abs(abs(q.x)-.033)-.03,q.y-yc),yc-.085-q.y); paint(c,selfLit,vec3(1.,.985,.94),fill(t,px),0.); paint(c,selfLit,uInk,line(t,lw*.55,px)*step(q.y,yc+lw),0.); }
 }
@@ -227,6 +227,9 @@ void main(){
   else if(sk==8){ c*=1.+.05*(fbm(r*3.)-.5); }
   else if(sk==9){ c*=.95+.1*fbm(r*7.); }
   else if(sk==10){ selfLit=1.; }
+  else if(sk==11){ // night: a sky that lives inside the drawing, brightening with the creature's mood
+    vec2 g=r*13.; float v=0.; for(int k=0;k<2;k++){ vec2 q=g*(k==0?1.:2.1)+float(k)*5.; vec2 c0=floor(q); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 o=c0+vec2(i,j); vec2 rr=h22(o+3.1); vec2 e=abs(q-o-.5-(rr-.5)*.8); float tw=.55+.45*sin(uTime*(.8+rr.x*2.4)+rr.y*40.); float a=(k==0?.05+.16*rr.x*rr.x:.05); v=max(v,step(k==0?.45:.5,rr.y)*tw*(1.-smoothstep(-.1,.1,e.x*e.y*60.+max(e.x,e.y)*1.1-a*2.2))*(k==0?1.:.55)); } }
+    float band=smoothstep(.45,.75,fbm(r*4.+vec2(uTime*.02,0.))); c=mix(c,c*1.5+vec3(.05,.03,.10),band*.5); c=mix(c,vec3(1.,.93,.72),v); glow+=v*1.5; shadeMul=vec3(.72,.7,.9); }
   #ifdef CREATURE
   vec2 box=cls==1||cls==5?uBox.zw:uBox.xy; float isBody=(cls==0||cls==4)?1.:0.; float bit=isBody>.5?1.:cls==1||cls==5?2.:cls==2?4.:0.;
   if(uP1.w>0.&&bit>0.&&mod(floor(uP1.z/bit),2.)>.5){ float a=pattern(uP1,r,box,isBody)*uP1.w; if(int(uP1.x+.5)==10||int(uP1.x+.5)==13){ glow+=a*.8*step(.45,dot(uP1c,vec3(.4))); } c=mix(c,uP1c,a); }

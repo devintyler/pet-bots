@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#dbe6dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","delaunator":"./vendor/delaunator/index.js","robust-predicates":"./vendor/robust-predicates/index.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// Film strips: ?who=Jelly,Miso&do=hop&n=12&dt=0.08&pre=1&px=220   each row is one creature, left to right in time
+import * as THREE from 'three';
+import * as R from './src/records.js'; import * as C from './src/creature.js'; import { LIGHT } from './src/shader.js'; import { Post } from './src/post.js'; import { Fx } from './src/fx.js';
+const Q=new URLSearchParams(location.search), all=[R.JELLY,R.HUSH,...R.FIRST,...R.SECOND]; const who=(Q.get('who')||'Jelly').split(',').map(n=>all.find(r=>r.name.startsWith(n)));
+const n=+Q.get('n')||12, dt=+Q.get('dt')||.08, px=+Q.get('px')||200, act=Q.get('do')||'hop', pre=+(Q.get('pre')??1), W=+Q.get('w')||1.5, hh=+Q.get('h')||W; for(const k of ['turn','follow']) if(Q.get(k)) C.OPTIONS[k]=Q.get(k);
+const rn=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false}); const ph=Math.round(px*hh/W); rn.setSize(n*px,who.length*ph); LIGHT.uFog.value.set(900,1000);
+const post=new Post(rn); post.setSize(n*px,who.length*ph); Object.assign(post.look,{vignette:0,grain:0,bloom:.35});
+rn.setRenderTarget(post.main); rn.setClearColor(new THREE.Color(0xdbe6dc)); rn.clear(); rn.autoClear=false;
+const cam=new THREE.OrthographicCamera(-W/2,W/2,hh-.12,-.12,-10,10); cam.position.y=0;
+const acts={ hop:c=>c.run(C.hop(c,2)), walk:c=>c.run(C.pace(c,.35)), turn:c=>c.run(C.turnTo(c,-1)), sit:c=>c.run(C.sit(c)), nap:c=>c.run(C.nap(c)), yawn:c=>c.run(C.yawn(c)), sneeze:c=>c.run(C.sneeze(c)), idle:c=>{}, stretch:c=>c.run(C.stretchUp(c)) };
+who.forEach((rec,row)=>{ const fx=new Fx(), sc=new THREE.Scene(), c=new C.Creature(rec,{fx}); sc.add(c.group,fx.mesh); const go=acts[act]; let T=0; const st=(d)=>{ for(let i=0;i<Math.round(d*120);i++){ c.update(1/120); fx.update(1/120); LIGHT.uTime.value+=1/120; } };
+  if(act!=='idle') c.auto=false; st(pre); if(go) go(c); else c.setMood(act); if(Q.get('skip')) st(+Q.get('skip'));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(W*.96,.012),new THREE.MeshBasicMaterial({color:0x6f8f7a})); ground.position.y=-.008; ground.position.z=-1; sc.add(ground);
+  for(let i=0;i<n;i++){ st(i?dt:0); rn.setRenderTarget(post.main); post.main.viewport.set(i*px,(who.length-1-row)*ph,px,ph); post.main.scissor.copy(post.main.viewport); post.main.scissorTest=true; rn.setRenderTarget(post.main); rn.render(sc,cam); } });
+post.main.scissorTest=false; post.main.viewport.set(0,0,post.w,post.h); rn.setRenderTarget(post.main); post.finish(cam,false); window.ready=true;
+</script>
