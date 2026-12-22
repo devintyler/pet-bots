@@ -159,3 +159,6 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
 - Creature style (owner, 2026-12-22): should not resemble a real animal too closely, and should lean further into
   **fantasy** than any in this test did. A clear, readable theme is still wanted: recognizable ideas turned into things
   that do not exist. This is house style for the creature guide, not per-egg taste.
+
+## Ongoing feedback on the look (fix in the rebuild)
+- 2026-12-22: the card flip always spins the same way; the spin direction should follow the way the creature is facing.
