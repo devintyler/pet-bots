@@ -24,6 +24,11 @@ wandering a layout is fun to watch before any background art exists. Open `index
   zoom. Click a creature to follow it or wake it. While following, the creature stays centred at the same size on
   screen (the wheel changes that size), and foreground pieces thin out when they would cover it. Settings: one or two creatures, pace, togetherness, how long it is
   ignored before it goes to bed, day/night, walk speed, time speed.
+- Painted meadow (`paint` in the scene, drawn by `paint.js`): sky and two far strips, textured ground with dirt paths
+  from the walk map, the pond, and every loose piece as an item in `scenes/meadow.js` (where it stands, size, ground row,
+  sway). All pieces share one atlas and one vertex buffer that is split at the creatures' and tree's depths, so it is a
+  handful of draw calls. Textures come from `meadow_art.py` (cut from `art/home/meadow/`; rerun it after changing art).
+  Drawn without antialiasing. The cave is still flat polygons.
 - Art pieces (`art` in a scene): the meadow's cozy hollow tree, painted on plain grey and cut by
   `piece_cutout.py pieces/tree.json` into `back` (the whole tree) and `front` (what covers a creature inside the
   hollow), sharp and blurred. Leaves and vines sway, lanterns flicker, painted specks twinkle. A creature climbs the

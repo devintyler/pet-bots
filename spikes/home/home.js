@@ -28,7 +28,8 @@ const ZREF = -220, FAR_DIST = 700, NEAR_DIST = 560, CAM_H = data.camH, MIN_H = 1
 const canvas = document.getElementById("gl");
 // antialiasing is the costliest thing on a big canvas (the mini pc's graphics drop from 60 to ~42 fps at 1080p), so big ones go without
 const bigCanvas = innerWidth * innerHeight * Math.min(window.devicePixelRatio || 1, 2) ** 2 > 1.6e6;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: hash.has("aa") ? hash.get("aa") === "1" : !bigCanvas, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+// (the painted meadow has its own soft edges, so it goes without too)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: hash.has("aa") ? hash.get("aa") === "1" : !bigCanvas && !data.paint, preserveDrawingBuffer: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.localClippingEnabled = true;                    // for wading: the creature is cut off at the water line
 const scene = new THREE.Scene();

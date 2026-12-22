@@ -87,6 +87,10 @@ def pieces_of(sheet, boxes):
         ys, xs = np.nonzero(mask)
         sx, sy, ex, ey = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
         a = np.where(mask, alpha, 0)[sy:ey, sx:ex]
+        if name.startswith(("tuft", "bells", "buttercups", "poppies", "reeds")):    # painted with a ruled foot line:
+            xx = np.arange(a.shape[1])                                             # let it end raggedly in the grass
+            depth = 20 + 9 * np.sin(xx * 0.21) + 6 * np.sin(xx * 0.57 + 1)
+            a = a * np.clip((a.shape[0] - np.arange(a.shape[0])[:, None] - 1) / np.maximum(depth, 4), 0, 1)
         yield name, colour[sy:ey, sx:ex], a, int(sx), int(sy)
 
 

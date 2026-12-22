@@ -61,18 +61,19 @@ export async function buildPaint(env) {
     const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
     g.setTransform(k, 0, 0, k, -x0 * k, -z0 * k); g.lineCap = g.lineJoin = "round";
     if ("filter" in g) g.filter = "blur(4px)";
-    g.strokeStyle = "#f00";
-    for (const { pts, half } of P.paths) { g.lineWidth = half * 2; g.beginPath(); pts.forEach(([x, z], i) => g[i ? "lineTo" : "moveTo"](x, z)); g.stroke(); }
+    g.globalCompositeOperation = "lighten";                  // where paths meet, the stronger one wins
+    for (const { pts, half, wear } of P.paths) { g.strokeStyle = `rgb(${Math.round(255 * wear)},0,0)`; g.lineWidth = half * 2; g.beginPath(); pts.forEach(([x, z], i) => g[i ? "lineTo" : "moveTo"](x, z)); g.stroke(); }
     g.globalCompositeOperation = "lighter";
     for (const e of [P.pond]) { g.fillStyle = "#0f0"; g.beginPath(); g.ellipse(e.x, e.z, e.rx + 24, e.rz + 17, 0, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
     return { t, box: new THREE.Vector4(x0, z0, x1 - x0, z1 - z0) };
   })();
-  const NOISE = `float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y); }`;
+  // smooth value noise read from a small random texture (hashing in the shader cost several ms a frame on small graphics)
+  const noiseTex = (() => { const n = 128, d = new Uint8Array(n * n * 4), r = rng(97); for (let i = 0; i < d.length; i++) d[i] = r() * 256;
+    const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
+  const NOISE = `uniform sampler2D noiseMap; float noise(vec2 p){ return texture2D(noiseMap, p / 128.0).r; }`;
   const groundMat = new THREE.ShaderMaterial({ ...common, transparent: true,
-    uniforms: { grass: { value: grass }, dirt: { value: dirt }, mask: { value: mask.t }, box: { value: mask.box }, air: { value: air }, hazeK },
+    uniforms: { grass: { value: grass }, dirt: { value: dirt }, noiseMap: { value: noiseTex }, mask: { value: mask.t }, box: { value: mask.box }, air: { value: air }, hazeK },
     vertexShader: `attribute vec4 tint; attribute float far; attribute vec3 ground; varying vec4 vC; varying float vF; varying vec3 vG; varying vec2 vW;
       void main(){ vC = tint; vF = far; vG = ground; vW = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform sampler2D grass, dirt, mask; uniform vec4 box; uniform vec3 air; uniform float hazeK; varying vec4 vC; varying float vF; varying vec3 vG; varying vec2 vW;
@@ -105,13 +106,13 @@ export async function buildPaint(env) {
         for (const [z, y, v, t] of [[z0, y0, v0, t0], [z1, y1, v1, t1]]) { pos.push(x, y, z); col.push(t[0], t[1], t[2], 1); fars.push(far(z)); ground.push(x, v, allDirt); } }
       for (let i = 0; i < N; i++) { const k = a + i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     };
-    const lanes = data.lanes.filter(l => l.from === undefined), white = [1, 1, 1], shade = [0.5, 0.6, 0.5], low = [0.82, 0.88, 0.8];
+    const lanes = data.lanes.filter(l => l.from === undefined), white = [1, 1, 1], shade = [0.66, 0.74, 0.64];
     let v = 0;
     const [front, back] = lanes, edge = front.front + 100;
     // back to front, so each strip covers what is behind it
     const rise = Math.hypot(front.back - back.front, back.y - front.y), flat0 = edge - front.back;
     strip(back.front, back.y, flat0 + rise, white, back.back, back.y, flat0 + rise + (back.front - back.back), white);
-    strip(front.back, front.y, flat0, low, (front.back + back.front) / 2, (front.y + back.y) / 2, flat0 + rise / 2, shade);
+    strip(front.back, front.y, flat0, white, (front.back + back.front) / 2, (front.y + back.y) / 2, flat0 + rise / 2, shade);
     strip((front.back + back.front) / 2, (front.y + back.y) / 2, flat0 + rise / 2, shade, back.front, back.y, flat0 + rise, white);
     strip(edge, front.y, v, white, front.back, front.y, flat0, white);
     // the soil cut below the near edge of the world
@@ -125,7 +126,7 @@ export async function buildPaint(env) {
   {
     const e = P.pond, g = new THREE.CircleGeometry(1, 72);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...common,
-      uniforms: { map: { value: water }, time: waterTime, size: { value: new THREE.Vector2(e.rx, e.rz) }, air: { value: air }, hazeK, farAll: { value: far(e.z) },
+      uniforms: { map: { value: water }, noiseMap: { value: noiseTex }, time: waterTime, size: { value: new THREE.Vector2(e.rx, e.rz) }, air: { value: air }, hazeK, farAll: { value: far(e.z) },
         rings: { value: e.rings.map(([x, z]) => new THREE.Vector2(x - e.x, z - e.z)) } },
       vertexShader: "varying vec2 vP; uniform vec2 size; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform sampler2D map; uniform float time, hazeK, farAll; uniform vec2 size; uniform vec3 air; uniform vec2 rings[${e.rings.length}]; varying vec2 vP;
@@ -234,7 +235,7 @@ export async function buildPaint(env) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform sampler2D map, softMap; uniform vec3 air; uniform float hazeK; varying vec4 vC; varying float vF, vW; varying vec2 vUv;
       void main(){
-        vec4 a = texture2D(map, vUv), b = texture2D(softMap, vUv);
+        vec4 a = vW < 0.99 ? texture2D(map, vUv) : vec4(0.0), b = vW > 0.01 ? texture2D(softMap, vUv) : vec4(0.0);      // vW is one per piece
         if (vUv.x > 2.0) { float d = length(vUv - vec2(${SHADOW_UV}.5, 0.5)) * 2.0; gl_FragColor = vec4(0.004, 0.008, 0.015, vC.a * smoothstep(1.0, 0.15, d)); }
         else {
           float alpha = mix(a.a, b.a, vW);
@@ -266,12 +267,12 @@ export async function buildPaint(env) {
   });
   // petals drifting down, on the wind
   const r = rng(41);
-  const petalShape = new THREE.CircleGeometry(1, 10); petalShape.scale(4.2, 2.4, 1);
-  const petals = Array.from({ length: 46 }, (_, i) => {
-    const m = new THREE.Mesh(petalShape, new THREE.MeshBasicMaterial({ ...common, color: ["#ffc4d2", "#ffffff", "#ffe08a", "#cdb4ff"][i % 4], opacity: 0.85 }));
-    const p = { m, x: data.x0 + r() * (data.x1 - data.x0), z: -620 + r() * 760, y: r() * 260, speed: 9 + r() * 11, ph: r() * 6.3, spin: 0.6 + r() * 1.6 };
-    scene.add(m); m.frustumCulled = false; return p;
-  });
+  const petalShape = new THREE.CircleGeometry(1, 10); petalShape.scale(3.2, 1.9, 1);
+  const petals = Array.from({ length: 46 }, () => ({ x: data.x0 + r() * (data.x1 - data.x0), z: -620 + r() * 760, y: r() * 260, speed: 9 + r() * 11, ph: r() * 6.3, spin: 0.6 + r() * 1.6 }));
+  const petalMesh = new THREE.InstancedMesh(petalShape, new THREE.MeshBasicMaterial({ ...common, opacity: 0.85 }), petals.length);
+  petals.forEach((_, i) => petalMesh.setColorAt(i, lin(["#ffc4d2", "#ffffff", "#ffe08a", "#cdb4ff"][i % 4])));
+  petalMesh.renderOrder = 8e7; petalMesh.frustumCulled = false; scene.add(petalMesh);
+  const dummy = new THREE.Object3D();
   // butterflies: two wings each, flapping, wandering about a home spot
   const wing = new THREE.Shape(); wing.moveTo(0, 0); wing.bezierCurveTo(3, 9, 13, 10, 11, 2); wing.bezierCurveTo(12, -5, 4, -8, 0, 0);
   const wingGeo = new THREE.ShapeGeometry(wing, 10);
@@ -319,11 +320,12 @@ export async function buildPaint(env) {
         for (const s of o.sparks) { const u = (t * 0.22 + s.i / o.sparks.length) % 1, a = s.i * 2.4 + t * 1.2 + u * 5, rad = o.r * 1.05 * (1 - u);
           s.m.position.set(o.c[0] + Math.cos(a) * rad, o.c[1] + Math.sin(a) * rad, o.c[2] + 2); s.m.material.opacity = Math.sin(u * Math.PI) * 0.9; }
       }
-      for (const p of petals) {
+      petals.forEach((p, i) => {
         const fall = ((p.y - t * p.speed) % 270 + 270) % 270, x = p.x + Math.sin(t * 0.5 + p.ph) * 40 + ((t * 7 + p.ph * 50) % 260);
-        p.m.position.set(x, fall + 4, p.z); p.m.rotation.set(0.7 * Math.sin(t * p.spin + p.ph), t * p.spin * 0.7, t * p.spin * 0.5 + p.ph);
-        p.m.renderOrder = orderOf(p.z);
-      }
+        dummy.position.set(x, fall + 4, p.z); dummy.rotation.set(0.7 * Math.sin(t * p.spin + p.ph), t * p.spin * 0.7, t * p.spin * 0.5 + p.ph);
+        dummy.updateMatrix(); petalMesh.setMatrixAt(i, dummy.matrix);
+      });
+      petalMesh.instanceMatrix.needsUpdate = true;
       for (const b of butterflies) {
         const a = t * 0.23 + b.ph, x = b.x + Math.sin(a) * 110 + Math.sin(a * 2.7) * 35, y = b.y + Math.sin(a * 3.1) * 18 + Math.sin(t * 9 + b.ph) * 2, z = b.z + Math.cos(a * 1.3) * 40;
         b.g.position.set(x, y, z); b.g.rotation.z = 0.25 * Math.cos(a);
