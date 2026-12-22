@@ -95,3 +95,13 @@ creatures recognize each individually. Not decided or thought through further; t
 Creatures have negative emotions, including being sad when the owner is gone: it feels more real. The limit is on lasting
 harm only: no death and no permanent side effects. Temporary effects are good. Both outside reviews read "no guilt" more
 strictly than the owner means it (the brief had left this out).
+
+## Owner's answers to the outside reviews (2026-12-22)
+- Store, eggs, items and transformations are all core mechanics: none is cut.
+- Watching counts as attention; a creature may still choose to nap.
+- Eyes that follow: unsure, worth a try; more expressions may matter more. Sound can come early but ranks below visuals
+  and engine/model work. New scenery paused except inside the visual test.
+- The handheld is a core part of the experience: do not oversimplify it. The owner assumed it has internet access and a
+  model; home-only private access (Tailscale) suits the browser only if the handheld has its own way in. Open.
+- The real app is built fresh, not ported from spikes. Server language: whatever the builders work best in.
+- Proposed: a clean-slate visual test by Opus (creatures, motion, HD-2D and cozy feel). Open: model calls while away.
