@@ -146,3 +146,8 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
 ## Full home, and the visual test fixes (owner, 2026-12-22)
 - When the home is full, a new egg rests in the nest until there is room. It never spoils.
 - The black-shape and flapping fixes go into the visual test now, with a springiness slider (`spike/visual-test-fixes`).
+
+## Creature test result (owner's blind vote, 2026-12-22)
+- Liked: visual test's own 9 of 12; Opus through the API with looking 7 of 12; Opus blind 1 of 12. $3.00 spent.
+- Reading: looking is essential and works well enough to build on (the gap of 2 is within luck, and the owner had seen
+  the visual test's twelve before). Records written blind are not good enough: never ship a creature unlooked-at.
