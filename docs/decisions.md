@@ -53,6 +53,9 @@ Read after `docs/design.md`. Newest facts win. Updated 2026-12-22 by the design 
   rotate), depth of field, cave art.
 
 ## Later / open
+- **Pick up and move creatures (owner's idea, 2026-12-22):** drag a creature somewhere and drop it. On drop it either
+  snaps or squishes onto the nearest walking path, or lands and wanders there itself right away (open which; squishy
+  landing fits the style).
 - Depth of field: owner wants to discuss once more real art is in.
 - Interactions (tag, tussle, argue, give, hug, leap-over), pacing and spending more time together.
 - World server, voice babble, items, store, eggs, development/transformation, pocket sync (see design.md plan order).
