@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 const { SITUATIONS, TRY_OUT } = await import('../situations.js');
 const { RECORDS } = await import('../cast.js');
@@ -30,25 +31,34 @@ export async function film(films, { every = 0.8, cols = 6 } = {}) {
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
   let finish, fail;
   const done = new Promise((ok, no) => ((finish = ok), (fail = no)));
+  const pass = randomUUID(); // only the page opened here knows it
   const server = http.createServer(async (req, res) => {
-    if (req.url === '/job') {
+    const url = new URL(req.url, 'http://localhost');
+    if (['/job', '/done'].includes(url.pathname) && url.searchParams.get('pass') !== pass) return res.writeHead(403).end();
+    if (url.pathname === '/job') {
       const things = ['biscuit', 'star', 'jar', 'rock', 'boat', 'plum'];
       return res.end(JSON.stringify({ records: RECORDS, things, films, every, cols }));
     }
-    if (req.url === '/done') {
-      const parts = [];
-      for await (const p of req) parts.push(p);
-      const o = JSON.parse(Buffer.concat(parts));
-      res.end();
+    if (url.pathname === '/done') {
+      let o;
+      try {
+        const parts = [];
+        for await (const p of req) parts.push(p);
+        o = JSON.parse(Buffer.concat(parts));
+      } catch {
+        return res.writeHead(400).end();
+      }
+      const film = films.find((f) => f.name === o.name); // no other name is ever written
+      if (film) {
+        fs.writeFileSync(path.join(OUT, film.name + '.jpg'), Buffer.from(o.data.split(',')[1], 'base64'));
+        console.log(`${film.name}.jpg  ${o.seconds.toFixed(0)} s`);
+      }
+      res.writeHead(film || o.end || o.error ? 200 : 400).end();
       if (o.error) fail(new Error(o.error));
       if (o.end) finish();
-      if (o.name) {
-        fs.writeFileSync(path.join(OUT, o.name + '.jpg'), Buffer.from(o.data.split(',')[1], 'base64'));
-        console.log(`${o.name}.jpg  ${o.seconds.toFixed(0)} s`);
-      }
       return;
     }
-    const file = path.join(ROOT, path.normalize(req.url.split('?')[0]));
+    const file = path.join(ROOT, path.normalize(url.pathname));
     if (!TYPES[path.extname(file)] || !fs.existsSync(file)) return res.writeHead(404).end();
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] });
     fs.createReadStream(file).pipe(res);
@@ -56,7 +66,7 @@ export async function film(films, { every = 0.8, cols = 6 } = {}) {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'story-film-'));
   fs.writeFileSync(path.join(profile, 'user.js'), 'user_pref("webgl.force-enabled", true);\nuser_pref("browser.shell.checkDefaultBrowser", false);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n');
-  const browser = spawn('firefox', ['--headless', '--no-remote', '--profile', profile, `http://127.0.0.1:${server.address().port}/story-test/tools/film.html`], { stdio: 'ignore', detached: true }),
+  const browser = spawn('firefox', ['--headless', '--no-remote', '--profile', profile, `http://127.0.0.1:${server.address().port}/story-test/tools/film.html?pass=${pass}`], { stdio: 'ignore', detached: true }),
     timer = setTimeout(() => fail(new Error('the browser took too long')), 540000);
   try {
     await done;

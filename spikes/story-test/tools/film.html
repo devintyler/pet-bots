@@ -6,9 +6,9 @@
 <script type="module">
 // Plays jobs from tools/film.js and sends back strips of pictures, for looking at motion without a screen.
 import { Theatre } from '../page/theatre.js';
-const post = (o) => fetch('/done', { method: 'POST', body: JSON.stringify(o) });
+const post = (o) => fetch('/done' + location.search, { method: 'POST', body: JSON.stringify(o) });
 try {
-  const { records, things, films, every, cols } = await (await fetch('/job')).json(),
+  const { records, things, films, every, cols } = await (await fetch('/job' + location.search)).json(),
     th = new Theatre(document.getElementById('canvas'), document.getElementById('bubbles'), records, things),
     W = 640, H = 400;
   th.sharp = 1; th.resize();

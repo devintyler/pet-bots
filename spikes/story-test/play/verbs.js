@@ -25,7 +25,7 @@ export const VERBS = {
   chase: { to: 'creature', sec: 4, text: 'run after somebody, who runs away' },
   flee: { to: 'creature', sec: 4, text: 'run away from somebody' },
   hide: { how: ['sneaky', 'hurried'], sec: 3, text: 'crouch behind the bush and peek out, until its next beat' },
-  scare: { to: 'creature', sec: 4, text: 'creep up and jump: boo!' },
+  scare: { to: 'creature', sec: 4, text: 'creep up and jump out, to startle somebody' },
   bump: { to: 'creature', how: ['playful', 'rough'], sec: 3, text: 'shove somebody' },
   hug: { to: 'creature', sec: 3, text: 'go and hold somebody tight' },
   comfort: { to: 'creature', sec: 4, text: 'go and pat somebody' },

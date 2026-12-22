@@ -21,7 +21,7 @@ export class State {
     return Object.hasOwn(PLACES, id) ? 'place' : null;
   }
   holder(thing) {
-    return this.cast.find((c) => this.holds[c] === thing);
+    return thing && this.cast.find((c) => this.holds[c] === thing);
   }
   bold(id) {
     return TRAIT(this.records[id], 'bold');

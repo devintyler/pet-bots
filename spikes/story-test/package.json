@@ -1,0 +1,12 @@
+{
+  "name": "story-test",
+  "private": true,
+  "type": "module",
+  "description": "Blind test: do scenes written by a model beat scenes rolled with dice?",
+  "scripts": {
+    "test": "node --test --test-timeout=300000 test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}

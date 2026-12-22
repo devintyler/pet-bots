@@ -16,6 +16,9 @@ const load = async (file) => {
   if (!r.ok) throw new Error(`${file} is missing`);
   return r.json();
 };
+// what the checks had to do to the model's scene
+const slips = (p) =>
+  [p.tries > 1 && `It took ${p.tries} answers to get a scene that could be played.`, p.left_out && `Impossible beats left out: ${p.left_out}.`, p.cut && `Too long, so the last ${p.cut} beats were cut.`].filter(Boolean).join(' ');
 const NTH = ['first', 'second'];
 
 class Page {
@@ -145,7 +148,7 @@ class Page {
       el('table', {}, el('tbody', {},
         el('tr', {}, el('th', { textContent: 'You picked' }), el('th', { textContent: 'over the dice' }), el('th', { textContent: 'Luck alone does this' })),
         row('Both models together', s.all), ...s.groups.map((g) => row(g.name, g)))),
-      el('p', { textContent: 'Six pairs per model are too few to say which of the two models is better.' }),
+      el('p', { textContent: this.test.practice ? '' : 'Six pairs per model are too few to say which of the two models is better.' }),
       copy, box,
       el('h2', { textContent: 'The pairs' }),
       ...key.pairs.map((p, i) => {
@@ -154,6 +157,7 @@ class Page {
           el('p', {}, el('b', { textContent: `${i + 1}. You picked ${name(picks[i])}` })),
           el('p', { textContent: p.text }),
           el('p', { textContent: p.why ? `What ${key.models[p.model]} had in mind: ${p.why}` : '' }),
+          el('p', { textContent: slips(p) }),
           el('div', { className: 'row' }, ...[0, 1].map((side) =>
             button(`Watch ${NTH[side]} (${name(side)})`, () => this.again(i, side), 'quiet'))));
       }),
