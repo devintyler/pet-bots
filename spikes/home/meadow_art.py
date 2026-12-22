@@ -33,7 +33,8 @@ SHEETS = {
         "stall": (30, 20, 380, 385), "nest": (385, 120, 680, 340), "shelf": (725, 70, 985, 340), "bed": (1005, 115, 1350, 330),
         "sign": (75, 385, 320, 720), "stone": (380, 505, 670, 690), "portal": (715, 430, 1000, 720), "log": (1020, 465, 1340, 705),
     },
-    "treehouse": {"house": (310, 35, 870, 520), "ladder": (125, 255, 290, 515), "railing": (890, 305, 1270, 495), "jetty": (420, 555, 890, 740)},
+    "treehouse": {"jetty": (420, 555, 890, 740)},
+    "treehouse-whole": {"tree": (0, 0, 1376, 768)},
 }
 
 
@@ -52,30 +53,28 @@ def poly_mask(shape, pts):
     return np.asarray(big.resize((shape[1], shape[0]), Image.LANCZOS), dtype=float) / 255
 
 
-def trim_discs(colour, alpha):
-    """The stall and the signpost stand on little round grass bases with a soil rim. Take the rim off and feather the
-    grass, so that laid on the meadow it reads as a trodden patch and not a plinth."""
-    yy, xx = np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]]
-    # (centre x, centre y, half width, half height of the grass top)
-    for cx, cy, rx, ry in ((201, 307, 158, 47), (193, 668, 86, 33)):
-        d = np.hypot((xx - cx) / rx, (yy - cy) / ry)
-        r, g, b = colour[..., 0], colour[..., 1], colour[..., 2]
-        grass = (g > r * 0.98) & (g > b * 1.15)
-        brown = (r > g * 1.02) & (r > b * 1.2)
-        below = (yy > cy) & (np.abs(xx - cx) < rx + 14) & (yy < cy + ry + 30)
-        rim = below & (d > 0.86) & ((brown & (d > 0.93)) | (d > 0.99))         # soil, outline and whatever pokes past
-        alpha[rim] = 0
-        fade = np.clip((1.0 - d) / 0.2, 0, 1)
-        soft = below & (grass | (d > 0.86)) & (d > 0.8)
-        alpha[soft] *= fade[soft]
-    return alpha
+# The stall and the signpost were painted on round grass bases. A standing card cannot lay a base flat, so it is cut
+# off: each polygon is what stays (sheet pixels), everything of the piece outside it goes.
+KEEP = {
+    "stall": [(30, 20), (380, 20), (380, 285), (345, 285), (343, 300), (336, 318), (320, 321), (296, 320), (282, 312), (276, 302),
+              (250, 308), (215, 316), (182, 326), (178, 332), (192, 345), (183, 346), (165, 336), (150, 329), (130, 327), (106, 329),
+              (90, 327), (90, 316), (100, 298), (62, 297), (50, 290), (48, 265), (30, 255)],
+    "sign": [(75, 385), (320, 385), (320, 648), (226, 648), (224, 662), (213, 670), (200, 671), (193, 678), (184, 672), (173, 666),
+             (167, 655), (164, 648), (75, 648)],
+}
+# The tree house is one painting at one depth; what must cover a creature on the deck (the railing, and nothing seen
+# through it) is cut into a second piece with exactly the same frame.
+RAILING = [[(161, 320), (1077, 319), (1076, 349), (161, 350)], [(171, 406), (1069, 406), (1068, 435), (171, 436)]] + [
+    [(a, 340), (b, 340), (b, 470), (a, 470)] for a, b in ((177, 207), (299, 329), (413, 444), (487, 515), (752, 778), (911, 941), (1035, 1062))]
 
 
 def pieces_of(sheet, boxes):
     src = rgb_of(sheet)
     colour, alpha = cut(src)
     if sheet == "structures":
-        alpha = trim_discs(colour, alpha)
+        for name, keep in KEEP.items():
+            x0, y0, x1, y1 = boxes[name]
+            alpha[y0:y1, x0:x1] *= poly_mask(alpha.shape, keep)[y0:y1, x0:x1]
         yy, xx = np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]]
         swirl = np.hypot(xx - 852, yy - 528) < 74      # the portal's pale middle is paint, not background
         alpha[swirl], colour[swirl] = 1, src[swirl]
@@ -92,6 +91,9 @@ def pieces_of(sheet, boxes):
             depth = 20 + 9 * np.sin(xx * 0.21) + 6 * np.sin(xx * 0.57 + 1)
             a = a * np.clip((a.shape[0] - np.arange(a.shape[0])[:, None] - 1) / np.maximum(depth, 4), 0, 1)
         yield name, colour[sy:ey, sx:ex], a, int(sx), int(sy)
+        if name == "tree":
+            rails = np.max([poly_mask(alpha.shape, r) for r in RAILING], axis=0)[sy:ey, sx:ex]
+            yield "treefront", colour[sy:ey, sx:ex], a * rails, int(sx), int(sy)
 
 
 def lily_pads():
@@ -153,6 +155,33 @@ def tile(img, name, size):
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize(size, Image.LANCZOS).save(OUT / f"{name}.png", optimize=True)
 
 
+def plain_grass(panel, size=(696, 416), win=60, seed=4):
+    """Grass with no flowers, stones or mossy lumps in it (they would be wiped by the trails, so flowers are separate
+    pieces instead): quilted from the clean spots of the painted panel, wrapping round, so it also tiles."""
+    r, g, b = panel[..., 0], panel[..., 1], panel[..., 2]
+    thing = (b > 135) | (b > g - 22) | ((r > 205) & (g > 150) & (r > g * 1.02)) | (panel.sum(2) < 190)
+    thing = ndi.binary_dilation(ndi.binary_opening(thing, iterations=1), iterations=5)
+    # the mossy lumps and the flower clumps with their long leaves (panel pixels)
+    for x0, y0, x1, y1 in ((0, 0, 110, 130), (270, 140, 420, 320), (0, 340, 160, 560), (270, 510, 420, 696), (300, 240, 420, 320)):
+        thing[y0:y1, x0:x1] = True
+    busy = ndi.uniform_filter(thing.astype(float), win)
+    half = win // 2
+    ok = np.argwhere(busy[half:-half, half:-half] < 0.004)
+    assert len(ok) > 200, f"too little clean grass ({len(ok)})"
+    out, weight = np.zeros((*size, 3)), np.zeros(size)
+    w = np.outer(np.hanning(win + 2)[1:-1], np.hanning(win + 2)[1:-1]) ** 2
+    rnd, step = np.random.default_rng(seed), win * 4 // 9
+    for y in range(0, size[0], step):
+        for x in range(0, size[1], step):
+            sy, sx = ok[rnd.integers(len(ok))]
+            patch = panel[sy:sy + win, sx:sx + win]
+            yy = (np.arange(win) + y + rnd.integers(-6, 7)) % size[0]
+            xx = (np.arange(win) + x + rnd.integers(-6, 7)) % size[1]
+            out[np.ix_(yy, xx)] += patch * w[..., None]
+            weight[np.ix_(yy, xx)] += w
+    return out / weight[..., None]
+
+
 def far_strips():
     src = rgb_of("far")
     # the hills come with their own pale sky: it fades out upward into the sky drawn in code
@@ -201,7 +230,8 @@ def main():
     (OUT / "atlas.json").write_text(json.dumps({"w": ATLAS_W, "h": alpha.shape[0], "pieces": info}))
 
     ground = rgb_of("ground")
-    tile(even_light(ground[36:732, 36:452]), "grass", (384, 640))
+    grass = even_light(plain_grass(ground[36:732, 36:452]), 60)
+    Image.fromarray(np.clip(grass, 0, 255).astype(np.uint8)).resize((384, 640), Image.LANCZOS).save(OUT / "grass.png", optimize=True)
     tile(even_light(ground[36:732, 480:895]), "dirt", (384, 640))
     tile(even_light(water, 60), "water", (256, 512))
     far_strips()

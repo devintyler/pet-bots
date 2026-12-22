@@ -561,6 +561,8 @@ $("both").onclick = () => { setMode(mode === "both" ? "free" : "both"); if (mode
 $("root").value = rootAngle; $("rootV").textContent = rootAngle + "\u00b0";
 $("root").oninput = () => { rootAngle = +$("root").value; localStorage.setItem("homeRootAngle2", rootAngle); $("rootV").textContent = rootAngle + "\u00b0"; bendRoots(); };
 if (!data.art) $("root").closest("label").style.display = "none";
+$("bBed").style.display = data.bed ? "" : "none"; $("bBed").textContent = "bed: " + data.bed;
+$("bBed").onclick = () => { localStorage.setItem("homeBed", data.bed === "flat" ? "standing" : "flat"); location.reload(); };
 $("bLabels").onclick = () => { showLabels = !showLabels; marks(); };
 $("bMap").onclick = () => { mapLines.visible = !mapLines.visible; marks(); };
 $("tod").oninput = () => setTime(+$("tod").value);

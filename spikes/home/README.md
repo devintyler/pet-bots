@@ -29,6 +29,10 @@ wandering a layout is fun to watch before any background art exists. Open `index
   sway). All pieces share one atlas and one vertex buffer that is split at the creatures' and tree's depths, so it is a
   handful of draw calls. Textures come from `meadow_art.py` (cut from `art/home/meadow/`; rerun it after changing art).
   Drawn without antialiasing. The cave is still flat polygons.
+- Scenery rule: a standing object is an upright, unstretched card at one depth; only ground things (textures, trails,
+  pond, tree roots, rugs) lie flat. The moss bed can be either (**bed** button, `#bed=flat`). The tree house is one
+  painting; its railing is a second piece drawn over it at the same place, so a creature on the deck stands between.
+  Only the main routes show as trails; the other walk-map routes cross the grass.
 - Art pieces (`art` in a scene): the meadow's cozy hollow tree, painted on plain grey and cut by
   `piece_cutout.py pieces/tree.json` into `back` (the whole tree) and `front` (what covers a creature inside the
   hollow), sharp and blurred. Leaves and vines sway, lanterns flicker, painted specks twinkle. A creature climbs the

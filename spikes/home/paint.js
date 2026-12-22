@@ -86,10 +86,11 @@ export async function buildPaint(env) {
         g *= 0.86 + 0.28 * noise(q / 310.0 + 7.0);
         vec3 d = texture2D(dirt, q / vec2(230.0, 380.0)).rgb;
         vec2 m = texture2D(mask, (vW - box.xy) / box.zw).rg;
-        float ragged = (noise(q / 17.0) - 0.5) * 0.55 + (noise(q / 6.0) - 0.5) * 0.25;
-        float on = smoothstep(0.40, 0.56, m.r + ragged * step(0.02, m.r));
-        float edge = smoothstep(0.16, 0.42, m.r + ragged) * (1.0 - on) * step(0.02, m.r);
-        vec3 c = mix(g * (1.0 - 0.3 * edge), d, max(on, vG.z));
+        float ragged = (noise(q / 19.0) - 0.5) * 0.3 + (noise(q / 7.0) - 0.5) * 0.14, lumps = ragged * step(0.02, m.r);
+        float on = smoothstep(0.49, 0.54, m.r + lumps);
+        float line = smoothstep(0.36, 0.42, m.r + lumps) * (1.0 - on);      // the inked rim of a drawn path
+        vec3 c = mix(g, d, max(on, vG.z));
+        c = mix(c, vec3(0.085, 0.075, 0.025), line * 0.65 * (1.0 - vG.z));
         float shore = smoothstep(0.35, 0.6, m.g + ragged * step(0.02, m.g));
         c = mix(c, d * vec3(1.12, 1.08, 0.92), shore);
         c *= vC.rgb;
@@ -163,7 +164,7 @@ export async function buildPaint(env) {
       continue;
     }
     const p = info.pieces[it.s];
-    const q = { sort: it.sort ?? it.z, z: it.z, blur: it.blur || 0, nodof: !!it.nodof, verts: [], cols: 1 };
+    const q = { sort: it.sort ?? it.z, z: it.z, foot: it.y, blur: it.blur || 0, nodof: !!it.nodof, verts: [], cols: 1 };
     const t = lin(it.tint || "#ffffff"); q.tint = [t.r, t.g, t.b, it.alpha ?? 1];
     if (it.quad) {                                                               // any four corners, in world and on the sheet
       const n = 6, mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
@@ -209,7 +210,7 @@ export async function buildPaint(env) {
     for (const vert of q.verts) {
       pos.set(vert.p, v * 3); uvs.set(vert.uv, v * 2); tint.set(q.tint, v * 4); sway[v] = vert.sway;
       // about: the piece's depth, how soft it always is, its foot (near pieces settle as the camera tilts), depth of field
-      about.set([q.z, q.blur, q.z > 150 ? vert.p[1] : 0, q.nodof ? 0 : 1], v * 4); v++;
+      about.set([q.z, q.blur, q.foot || 0, q.nodof ? 0 : 1], v * 4); v++;
     }
     const w = q.cols + 1;
     for (let j = 0; j + 1 < q.verts.length / w; j++) for (let i = 0; i < q.cols; i++) { const a = q.first + j * w + i; index.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
@@ -303,13 +304,16 @@ export async function buildPaint(env) {
       lastT = t;
       // cut the batch wherever something else has to be drawn
       const splits = [...cuts, ...fixed].sort((a, b) => a - b);
-      let from = 0, used = 0;
+      let from = 0, used = 0, after = -Infinity;
       for (const cut of [...splits, Infinity]) {
         const to = cut === Infinity ? quads.length : firstAtOrAfter(cut);
-        if (to <= from) continue;
-        const m = rangeMesh(used++);
-        m.visible = true; m.renderOrder = orders[from]; m.geometry.setDrawRange(starts[from], starts[to] - starts[from]);
-        from = to;
+        if (to > from) {
+          const m = rangeMesh(used++);
+          // a range must also be drawn after everything at the cut before it (a creature is several layers thick)
+          m.visible = true; m.renderOrder = Math.max(orders[from], after + 600); m.geometry.setDrawRange(starts[from], starts[to] - starts[from]);
+          from = to;
+        }
+        after = cut;
       }
       for (let i = used; i < pool.length; i++) pool[i].visible = false;
       // life
