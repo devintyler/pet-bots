@@ -8,7 +8,7 @@ import { MOODS, FACE0, BODY0 } from './moods.js';
 import { ZS } from './drawing.js';
 
 const DT = 1 / 120;
-export const OPTIONS = { follow: 'full', turn: 'round', squash: 1, tempo: 1 }; // the owner's switches, shared by everyone
+export const OPTIONS = { follow: 'full', turn: 'card', squash: 1, spring: 0.35, tempo: 0.7 }; // the owner's switches, shared by everyone
 
 export class Creature {
   constructor(record, { fx = null, x = 0, z = 0 } = {}) {
@@ -204,6 +204,7 @@ export class Creature {
     // 5. soft body
     P.rootY = this.y + this.hoverY;
     const q = this.opt('squash');
+    this.rig.spring = this.opt('spring');
     this.rig.step(dt, clamp(ax, -60, 60) * q, clamp(ay, -900, 900) * q + (this.squashKick ? this.squashKick / dt : 0));
     this.squashKick = 0;
     this.faceTick(dt);

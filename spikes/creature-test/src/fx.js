@@ -114,7 +114,7 @@ export class Fx {
     for (const p of this.list) {
       p.t += dt;
       if (p.t < 0) continue;
-      const u = p.t / p.life;
+      const u = Math.min(1, p.t / p.life); // the last step can overshoot; past 1 the opacity is not a number, drawn as black
       p.vy -= p.g * dt;
       if (!p.g) {
         p.vx *= 1 - 2.2 * dt;
