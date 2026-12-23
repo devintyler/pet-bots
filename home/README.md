@@ -25,7 +25,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
-  /home/voices/                            every voice with every feeling, for listening
+  /home/voices/                            every voice with every feeling, and three creatures for each kind
 node world/main.ts 8802 192.168.50.92 --place home/places/glade.json     the real thing
   /home/   /home/admin/   /home/status/
 ```
@@ -46,7 +46,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `eye.ts` | The camera, as plain sums |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
-| `babble.ts` | Words to syllables, melody and feeling: only sums |
+| `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `air.ts` everything that flies |

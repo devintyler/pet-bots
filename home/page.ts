@@ -80,7 +80,7 @@ function useFeel(): void {
 }
 function speak(act: Act, words: string): void {
   const who = room.creatures.get(act.who);
-  if (who) sounds.say(words, who.record.voice, act.feel ?? who.feel, from(act.who));
+  if (who) sounds.say(words, who.record.voice, act.feel ?? who.feel, from(act.who), act.who);
 }
 stage.onSound = (heard) => sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
 /** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */

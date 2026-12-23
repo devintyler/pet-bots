@@ -6,7 +6,9 @@ import { Act, Recording } from '../../shared/messages.ts';
 import { Place, canStand } from '../../shared/place.ts';
 import { MODELS, Settings, changeSetting, startingSettings } from '../../shared/settings.ts';
 import { FEELS } from '../../shared/verbs.ts';
-import { babble, heardWith, syllables } from '../babble.ts';
+import { babble, heardWith, mannerOf, syllables } from '../babble.ts';
+import { blurFor } from '../lens.ts';
+import { VOICES } from '../../shared/creature.ts';
 import { Clock } from '../clock.ts';
 import { Eye } from '../eye.ts';
 import { spotBelow } from '../ground.ts';
@@ -93,9 +95,39 @@ test('babble is the same every time, and safe for any words and feeling', () => 
       }
 });
 test('a question goes up at the end, and trailing off goes down', () => {
-  const end = (words: string) => babble(words, voice).at(-1)!;
-  assert.ok(end('you go?').high > end('you go.').high && end('you go?').bend > 0);
-  assert.ok(end('you go...').high < end('you go.').high && end('you go...').bend < 0);
+  for (const who of ['steepwell', 'selvedge', 'beware', 'thunderpuff', 'pim', 'oda', 'rufus']) {
+    const heard = (words: string) => babble(words, voice, 'calm', who);
+    const [first, asked, trailed] = [heard('you go?')[0], heard('you go?').at(-1)!, heard('you go...').at(-1)!];
+    assert.ok(asked.bend > 0 && trailed.bend < 0 && asked.high / trailed.high > 1.5 && first.high < asked.high * 1.6, who);
+  }
+});
+/** The middle pitch and the length of what is said, for comparing. */
+const inShort = (words: string, v: Parameters<typeof babble>[1], feel: (typeof FEELS)[number], who: string) => {
+  const sounds = babble(words, v, feel, who), highs = sounds.map((s) => s.high).sort((a, b) => a - b);
+  return { high: highs[highs.length >> 1], long: sounds.at(-1)!.at + sounds.at(-1)!.long };
+};
+test('a mood changes the whole voice: high and quick for joy, low and slow for sadness', () => {
+  for (const kind of VOICES)
+    for (const who of ['steepwell', 'pim', 'oda']) {
+      const say = (feel: (typeof FEELS)[number]) => inShort('it sits on me and I am a flower', { kind, pitch: 0.5, speed: 0.5, wobble: 0.3 }, feel, who);
+      const [joy, calm, sad, cross] = [say('joy'), say('calm'), say('sad'), say('cross')];
+      assert.ok(joy.high > calm.high * 1.25 && sad.high < calm.high * 0.85 && joy.high > sad.high * 1.6, `${kind} ${who}`);
+      assert.ok(sad.long > calm.long * 1.6 && joy.long < calm.long * 0.85, `${kind} ${who}`);
+      assert.ok(cross.long < sad.long * 0.7);
+    }
+});
+test('two creatures with the same kind of voice can still be told apart, and each is always itself', () => {
+  const names = Array.from({ length: 40 }, (_, i) => `creature-${i}`);
+  const manners = new Set(names.map((n) => JSON.stringify([mannerOf(n).tune, mannerOf(n).rhythm, mannerOf(n).tail, mannerOf(n).scale])));
+  assert.ok(manners.size > 34, `${manners.size} of 40`);
+  assert.deepEqual(mannerOf('beware'), mannerOf('beware'));
+  assert.notDeepEqual(babble('good rock', voice, 'calm', 'pim'), babble('good rock', voice, 'calm', 'oda'));
+});
+test('the blur grows as the camera comes nearer, and can be switched off', () => {
+  assert.equal(blurFor(0.5, 8.2), 1);
+  const steps = [11.5, 8.2, 6, 4.5, 3.2].map((far) => blurFor(0.15, far));
+  assert.ok(steps.every((b, i) => !i || b > steps[i - 1]) && steps.at(-1)! < steps[1] * 2);
+  assert.equal(blurFor(0, 3.2), 0);
 });
 test('somebody who talks in pictures is heard too, and walking is silent', () => {
   const act = (more: object) => must(Act, { act: 1, who: 'steepwell', starts: 1, arrives: 1, ends: 2, ...more }, 'act');
