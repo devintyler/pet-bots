@@ -1,0 +1,196 @@
+// What a creature does when nobody tells it to. Called whenever a creature is free: it goes on with its plan, or it
+// takes a breath and then thinks of something new.
+import { asleep, seconds, whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import { perform, wake } from './acts.ts';
+import { IDEAS, REPLIES, View, somethingMoved, welcomeBack } from './ideas.ts';
+import { between, chance, one, weighted } from './luck.ts';
+import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
+import type { Creature, Plan, Project, Step } from './state.ts';
+import { apart } from './walk.ts';
+
+export function takeTurn(life: Life, c: Creature): void {
+  const w = life.world, { now, luck } = w;
+  timePasses(life, c);
+
+  if (longSleep(life)) return sleepOn(life, c, Infinity);
+  if (c.stance === 'sleep') return nightTurn(life, c);
+  if (c.stance === 'nap' && c.plan?.steps.length) {
+    c.mood.energy = Math.min(1, c.mood.energy + 0.5);
+    return wake(life, c);
+  }
+
+  if (c.stance === 'nap' && !c.plan && life.night) return sleepOn(life, c, untilItStirs(life, c)); // it has lain down for the night
+
+  // What was just done to it comes before what it had in mind.
+  const urgent = answerTo(life, c) ?? greeting(life, c);
+  if (urgent) c.plan = urgent;
+  else if (!c.plan?.steps.length) {
+    if (life.night && !c.plan?.idea.startsWith('night')) return toBed(life, c);
+    if (c.plan) {
+      // An idea is over. A breath first: calm is part of it, and slow creatures take longer.
+      c.plan = null;
+      if (metSomebody(life, c)) return;
+      const slow = 1.5 - c.record.moves.tempo;
+      c.freeAt = now + seconds(between(luck, 1.5, 5) * slow + (chance(luck, 0.18) ? between(luck, 5, 12) : 0));
+      return;
+    }
+    c.plan = newIdea(life, c);
+  }
+  nextStep(life, c);
+}
+
+function nextStep(life: Life, c: Creature): void {
+  const plan = c.plan!, step = plan.steps[0];
+  const went = perform(life, c, step, 'habit', plan.because);
+  if (went === 'done') plan.steps.shift();
+  if (went !== 'cannot') return;
+  // It cannot be done any more: the plum is gone, the way is blocked. It looks after it for a moment, and lets go.
+  c.plan = { idea: plan.idea, steps: [] };
+  const seen = step.to && life.spotOf(step.to) && step.to !== c.id;
+  perform(life, c, seen ? { do: 'look', to: step.to } : { do: 'wait' }, 'habit');
+}
+
+function newIdea(life: Life, c: Creature): Plan {
+  const v = new View(life, c), { now, luck } = life.world;
+  startProject(life, c);
+  const moved = life.thing(c.noticed ?? undefined);
+  c.noticed = null;
+  if (moved?.at) return { idea: 'something moved', steps: somethingMoved(v, moved) };
+
+  const ideas = Object.entries(IDEAS).map(([name, idea]) => {
+    const since = (now - (c.lastTime[name] ?? -Infinity)) / MINUTE;
+    if (since < idea.rest) return [name, 0] as const;
+    c.bent[name] ??= between(luck, 0.3, 1.8); // each creature has its own taste, and keeps it
+    const fresh = Math.min(1, since / (idea.rest * 4)); // long not done is better than done just now
+    return [name, idea.wants(v) * c.bent[name] * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
+  });
+  for (let tries = 0; tries < 4; tries++) {
+    const name = weighted(luck, ideas);
+    if (!name) break;
+    c.lastTime[name] = now;
+    const steps = IDEAS[name].steps(v);
+    if (!steps?.length) continue;
+    if (IDEAS[name].calm) c.stirred *= 0.45;
+    return { idea: name, steps };
+  }
+  return { idea: 'stroll', steps: IDEAS.stroll.steps(v)! };
+}
+
+/** One running story at a time; the next begins some hours after the last one is finished. */
+function startProject(life: Life, c: Creature): void {
+  const { now, luck, things, place } = life.world, old = c.project;
+  if (old && !old.finished && now - old.since < 1.5 * DAY) return;
+  if (old?.finished && now - old.finished < c.record.moves.tempo * HOUR + 20 * MINUTE) return;
+  const loose = things.filter((t) => t.at), t = loose.length ? one(luck, loose).id : undefined;
+  const hide = place.points.find((p) => p.kind === 'hide')?.id;
+  const { bold, curious, cheer } = c.record.mind;
+  const kind = weighted<Project['kind']>(luck, ([
+    ['gather', loose.length > 1 ? 0.6 + curious : 0], ['friend', t ? 0.5 + cheer : 0], ['practise', t && c.skill < 0.85 ? 0.5 + bold : 0], ['seat', 1.2 - c.record.moves.tempo], ['stash', t && hide ? 1.2 - bold : 0],
+  ] as [Project['kind'], number][]).filter(([k]) => k !== old?.kind))!;
+  if (!kind) return;
+  const point = kind === 'stash' ? hide! : kind === 'gather' ? one(luck, place.points.filter((p) => p.kind !== 'hide' && p.kind !== 'nest').concat(place.points[0])).id : c.dear.point;
+  c.project = { kind, thing: kind === 'friend' ? (life.thing(c.dear.thing)?.at ? c.dear.thing : t) : t, point, done: 0, since: now };
+}
+
+/** Somebody it has not seen for a while stands near: both look up. That is what "they met" means in the log. */
+function metSomebody(life: Life, c: Creature): boolean {
+  const { now, creatures } = life.world, at = whereNow(c, now).at;
+  const o = creatures.find((x) => x !== c && !x.carried && !asleep(x) && apart(whereNow(x, now).at, at) < 1 && now - (c.metAt[x.id] ?? -Infinity) > 25 * MINUTE);
+  if (!o) return false;
+  c.metAt[o.id] = o.metAt[c.id] = now;
+  life.note({ kind: 'met', from: 'habit', who: c.id, whom: o.id, at });
+  return perform(life, c, { do: 'look', to: o.id }, 'habit') === 'done';
+}
+
+// ---- answers ---------------------------------------------------------------------------------------------------------
+
+function answerTo(life: Life, c: Creature): Plan | null {
+  const owed = c.owed;
+  c.owed = null;
+  if (!owed || owed.until < life.world.now || !REPLIES[owed.to]) return null;
+  const o = life.creature(owed.by);
+  if (owed.by && (!o || o.carried || asleep(o))) return null;
+  // Not everything needs an answer, or two creatures would never get away from each other.
+  if (owed.by && !chance(life.world.luck, ['robbed', 'kept', 'scare', 'give'].includes(owed.to) ? 0.95 : 0.6)) return null;
+  const steps = weighted(life.world.luck, REPLIES[owed.to](new View(life, c), o).map(([weight, does]) => [does, does.length ? weight : 0] as const));
+  return steps?.length ? { idea: `answers: ${owed.to}`, steps, because: owed.because } : null;
+}
+function greeting(life: Life, c: Creature): Plan | null {
+  if (!c.missed || life.night) return null;
+  const { hours, because } = c.missed;
+  c.missed = null;
+  return { idea: 'you are back', steps: welcomeBack(new View(life, c), hours), because };
+}
+
+// ---- nights and long absences ----------------------------------------------------------------------------------------
+
+/** After some days without you everyone goes to sleep, and time does them no harm. */
+export function longSleep(life: Life): boolean {
+  const { owner, settings, now } = life.world;
+  return !owner.watching && now - owner.since > settings.world.awayDays * DAY;
+}
+function sleepOn(life: Life, c: Creature, until: number): void {
+  c.plan = null;
+  if (c.stance !== 'sleep') {
+    if (life.held(c) && c.stance !== 'nap') return void perform(life, c, { do: 'put' }, 'habit');
+    if (c.stance !== 'nap') return void perform(life, c, { do: 'nap' }, 'habit');
+    c.stance = 'sleep';
+    life.tellCreature(c);
+  }
+  // `freeAt` has to be a number that can be saved; a hundred years will do for "until somebody comes".
+  c.freeAt = until === Infinity ? life.world.now + 36500 * DAY : until;
+}
+function morning(life: Life): number {
+  return life.nextTime(life.world.settings.world.nightTo) + between(life.world.luck, 0, 40) * MINUTE;
+}
+/** The morning, or now and then a moment in the middle of the night. */
+function untilItStirs(life: Life, c: Creature): number {
+  const { luck, now } = life.world;
+  return Math.min(morning(life), c.strolls < 2 && chance(luck, 0.6) ? now + between(luck, 40, 200) * MINUTE : Infinity);
+}
+/** The way to bed: put things away, one last look, lie down. */
+function toBed(life: Life, c: Creature): void {
+  const { luck, place } = life.world;
+  if (c.plan?.idea === 'bed') return sleepOn(life, c, 0); // lies down first; the next turn is the one above
+  const beds = place.points.filter((p) => p.kind === 'sleep');
+  const bed = beds.length ? one(luck, beds).id : c.dear.point, v = new View(life, c);
+  const steps: Step[] = [...(life.held(c) ? [{ do: 'put' } as Step] : []), ...v.say('evening', c.dear.thing, 0.8), { do: 'go', to: bed, how: 'heavy', feel: 'sleepy' }, { do: 'look', stay: 1 }, { do: 'sit', stay: 4 }];
+  c.plan = { idea: 'bed', steps };
+  nextStep(life, c);
+}
+/** Its alarm went off: morning, or one of those moments in the night when one gets up for a look at the dark. */
+function nightTurn(life: Life, c: Creature): void {
+  const w = life.world, v = new View(life, c);
+  wake(life, c);
+  if (!life.night) {
+    c.strolls = 0;
+    c.mood.energy = 1;
+    c.mood.curiosity = Math.max(c.mood.curiosity, 0.7);
+    c.plan = { idea: 'morning', steps: [{ do: 'wait', stay: 1.5 }, { do: 'look', to: v.point() }, ...(w.owner.watching ? [{ do: 'look' } as Step, { do: 'wave', feel: 'happy' } as Step] : []), v.go(v.point()!, 'heavy')] };
+    return;
+  }
+  c.strolls++;
+  const lamp = v.loose.find((t) => t.record.light);
+  c.plan = { idea: 'night walk', steps: [{ do: 'wait' }, v.go(v.point('view', 'open', 'water')!, 'heavy'), { do: 'sit', stay: 8 }, { do: 'look', to: lamp?.id ?? v.point(), stay: v.between(4, 10), feel: 'calm', main: true }, { do: 'sit', stay: 10 }] };
+}
+
+// ---- moods -----------------------------------------------------------------------------------------------------------
+
+/** Moods drift back to what is normal for this creature. How long it takes depends only on time, not on who asks. */
+export function timePasses(life: Life, c: Creature): void {
+  const { now, owner } = life.world, hours = (now - c.moodAt) / HOUR;
+  if (hours <= 0) return;
+  c.moodAt = now;
+  const toward = (is: number, goal: number, halfLife: number) => goal + (is - goal) * 0.5 ** (hours / halfLife);
+  const { cheer, curious } = c.record.mind, m = c.mood;
+  const lonely = !owner.watching && now - owner.since > 12 * HOUR ? 0.25 : 0;
+  m.joy = toward(m.joy, 0.35 + 0.45 * cheer - lonely, 0.7);
+  m.curiosity = toward(m.curiosity, 0.4 + 0.5 * curious, 1);
+  m.affection = toward(m.affection, owner.watching ? 0.75 : 0.35, owner.watching ? 0.8 : 20);
+  if (asleep(c)) m.energy = Math.min(1, m.energy + hours * 0.25);
+  else m.energy = Math.max(0, m.energy - hours * 0.07);
+  c.stirred *= 0.5 ** (hours * 40); // calms down within a few minutes
+  if (c.sore && c.sore.until < now) c.sore = null;
+  c.pokes = c.pokes.filter((t) => now - t < 20 * SECOND);
+}
