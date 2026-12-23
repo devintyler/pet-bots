@@ -35,7 +35,7 @@ const phone = matchMedia('(pointer: coarse)').matches;
 // ---- the picture ----
 const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step to the screen's colours itself
-const lens = new Lens(gl, phone ? { samples: 4, points: 38 } : {});
+const lens = new Lens(gl, phone ? { points: 38 } : {});
 const pace = new Pace(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
 const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
 const scene = new THREE.Scene();

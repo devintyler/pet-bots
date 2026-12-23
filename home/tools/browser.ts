@@ -28,6 +28,7 @@ export async function openBrowser({ width = 1280, height = 720 } = {}) {
     } catch {}
   };
   process.once('exit', stop);
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => process.exit(1)); // so that `exit` happens then too
   const address = await new Promise<string>((ok, fail) => {
     let said = '';
     firefox.stderr.on('data', (d) => {

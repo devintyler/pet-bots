@@ -76,7 +76,7 @@ export class Eye {
   #furthest(): number {
     // As far as the place is wide, but never so far that creatures become dots.
     const all = (this.#edge.right - this.#edge.left) / this.#wide / (2 * Math.tan((this.fov * Math.PI) / 360));
-    return clamp(all, START, 12.5);
+    return clamp(all, START, 11.5);
   }
   #keepInside(): void {
     const v = this.wants;

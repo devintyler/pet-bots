@@ -21,12 +21,12 @@ vec4 nine(sampler2D t, vec2 at, vec2 px){
 
 /** Alpha says how blurred: 0 is sharp, below 0 is in front of the sharp part, above 0 behind it. */
 const HALF = /* glsl */ `
-uniform sampler2D tColour, tDepth; uniform vec2 px; uniform float near, far, focus, range, blur;
+uniform sampler2D tColour, tDepth; uniform vec2 px; uniform float near, far, focus, range, blur, wide;
 float depth(vec2 p){ float z=texture2D(tDepth,p).x*2.-1.; return 2.*near*far/(far+near-z*(far-near)); }
 void main(){
   vec3 c=vec3(0.); float w=0., s=0.;
   for(int i=0;i<4;i++){
-    vec2 p=v+px*(vec2(float(i&1),float(i>>1))-.5);
+    vec2 p=v+px*(vec2(float(i&1),float(i>>1))-.5)*wide;
     vec3 t=min(texture2D(tColour,p).rgb,vec3(14.));
     float k=1./(1.+max(t.r,max(t.g,t.b))); // one very bright dot must not flicker
     c+=t*k; w+=k;
@@ -68,8 +68,28 @@ const UP = /* glsl */ `
 uniform sampler2D t, tBase; uniform vec2 px; ${NINE}
 void main(){ gl_FragColor=vec4(nine(t,v,px).rgb+texture2D(tBase,v).rgb,1.); }`;
 
+/**
+ * Smooths jagged edges in the finished picture (FXAA, after T. Lottes). Drawing every edge four times over, as graphics cards
+ * offer it, looks a little better, but took half of the time of a frame on the mini PC.
+ */
+const EDGES = /* glsl */ `
+float bright(vec3 c){ return dot(c/(1.+c),vec3(.299,.587,.114)); }
+vec3 edges(sampler2D t, vec2 at, vec2 px){
+  vec3 m=texture2D(t,at).rgb;
+  float a=bright(texture2D(t,at+vec2(-1.,-1.)*px).rgb), b=bright(texture2D(t,at+vec2(1.,-1.)*px).rgb),
+        c=bright(texture2D(t,at+vec2(-1.,1.)*px).rgb), d=bright(texture2D(t,at+vec2(1.,1.)*px).rgb), e=bright(m);
+  float least=min(e,min(min(a,b),min(c,d))), most=max(e,max(max(a,b),max(c,d)));
+  if(most-least<max(.02,most*.10)) return m;
+  vec2 along=vec2(-((a+b)-(c+d)),(a+c)-(b+d));
+  along=clamp(along/(min(abs(along.x),abs(along.y))+max((a+b+c+d)*.03,.004)),-8.,8.)*px;
+  vec3 near=.5*(texture2D(t,at+along*(1./3.-.5)).rgb+texture2D(t,at+along*(2./3.-.5)).rgb);
+  vec3 wide=near*.5+.25*(texture2D(t,at-along*.5).rgb+texture2D(t,at+along*.5).rgb);
+  float w=bright(wide);
+  return w<least||w>most? near : wide;
+}`;
+
 const OUT = /* glsl */ `
-uniform sampler2D tColour, tSoft, tGlow; uniform vec2 px; uniform float blurred, glow, exposure, warmth, saturation, vignette, seed; ${NINE}
+uniform sampler2D tColour, tSoft, tGlow; uniform vec2 px, one; uniform float blurred, glow, exposure, warmth, saturation, vignette, seed; ${NINE} ${EDGES}
 // Bright colours are pressed together instead of cut off, and keep their hue (after the Khronos neutral tone mapper).
 vec3 press(vec3 c){
   float x=min(c.r,min(c.g,c.b)), o=x<.08 ? x-6.25*x*x : .04;
@@ -81,7 +101,7 @@ vec3 press(vec3 c){
   return mix(c,vec3(n),1.-1./(.15*(p-n)+1.));
 }
 void main(){
-  vec3 c=texture2D(tColour,v).rgb;
+  vec3 c=edges(tColour,v,one);
   if(blurred>.5){ vec4 b=nine(tSoft,v,px); c=mix(c,b.rgb,b.a); }
   c+=texture2D(tGlow,v).rgb*glow*.22;
   c*=exposure*vec3(1.+warmth*.10,1.+warmth*.01,1.-warmth*.12);
@@ -96,6 +116,8 @@ void main(){
 
 export type Look = { focus: number; range: number; blur: number; glow: number; exposure: number; warmth: number; saturation: number; vignette: number };
 
+const SOFT_HEIGHT = 420;
+
 export class Lens {
   look: Look = { focus: 8, range: 1.6, blur: 1, glow: 0.5, exposure: 1, warmth: 0, saturation: 1.06, vignette: 0.25 };
   readonly main: THREE.WebGLRenderTarget; // the scene is drawn into this one
@@ -109,10 +131,10 @@ export class Lens {
   #sheet: THREE.Mesh;
   #passes;
 
-  constructor(gl: THREE.WebGLRenderer, { samples = 4, points = 70 } = {}) {
+  constructor(gl: THREE.WebGLRenderer, { points = 56 } = {}) {
     this.#gl = gl;
     const target = (more: THREE.RenderTargetOptions = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...more });
-    this.main = target({ depthBuffer: true, samples });
+    this.main = target({ depthBuffer: true });
     this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.#half = target();
     this.#soft = target();
@@ -120,11 +142,11 @@ export class Lens {
     this.#up = [0, 1, 2].map(() => target());
     const px = () => u(new THREE.Vector2());
     this.#passes = {
-      half: pass(HALF, { tColour: u(null), tDepth: u(null), px: px(), near: u(0.1), far: u(100), focus: u(8), range: u(1), blur: u(1) }),
+      half: pass(HALF, { tColour: u(null), tDepth: u(null), px: px(), near: u(0.1), far: u(100), focus: u(8), range: u(1), blur: u(1), wide: u(1) }),
       soft: pass(SOFT, { tHalf: u(null), px: px(), most: u(15) }, { POINTS: points }),
       down: pass(DOWN, { t: u(null), px: px(), first: u(0) }),
       up: pass(UP, { t: u(null), tBase: u(null), px: px() }),
-      out: pass(OUT, { tColour: u(null), tSoft: u(null), tGlow: u(null), px: px(), blurred: u(1), glow: u(0), exposure: u(1), warmth: u(0), saturation: u(1), vignette: u(0), seed: u(0) }),
+      out: pass(OUT, { tColour: u(null), tSoft: u(null), tGlow: u(null), px: px(), one: px(), blurred: u(1), glow: u(0), exposure: u(1), warmth: u(0), saturation: u(1), vignette: u(0), seed: u(0) }),
     };
     // One big triangle covers the whole screen.
     const g = new THREE.BufferGeometry();
@@ -137,10 +159,12 @@ export class Lens {
     if (this.main.width === width && this.main.height === height) return;
     const fit = (t: THREE.WebGLRenderTarget, part: number) => t.setSize(Math.max(2, Math.ceil(width / part)), Math.max(2, Math.ceil(height / part)));
     fit(this.main, 1);
-    fit(this.#half, 2);
-    fit(this.#soft, 2);
-    this.#down.forEach((t, i) => fit(t, 4 << i));
-    this.#up.forEach((t, i) => fit(t, 4 << i));
+    // What is soft needs no fine detail: on a large screen these stay small, and the blur costs the same everywhere.
+    const part = Math.max(2, height / SOFT_HEIGHT);
+    fit(this.#half, part);
+    fit(this.#soft, part);
+    this.#down.forEach((t, i) => fit(t, part * (2 << i)));
+    this.#up.forEach((t, i) => fit(t, part * (2 << i)));
   }
   /** Draws the scene and brings it to the screen. */
   draw(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
@@ -154,10 +178,11 @@ export class Lens {
     [h.tColour.value, h.tDepth.value] = [this.main.texture, this.main.depthTexture];
     [h.near.value, h.far.value, h.focus.value, h.range.value] = [camera.near, camera.far, look.focus, look.range];
     h.blur.value = look.blur;
+    h.wide.value = this.main.height / this.#half.height / 2;
     this.#run(half, this.main, this.#half);
     if (blurred) {
       soft.uniforms.tHalf.value = this.#half.texture;
-      soft.uniforms.most.value = Math.min(20, (15 * this.main.height) / 1080);
+      soft.uniforms.most.value = Math.min(20, (30 * this.#half.height) / 1080);
       this.#run(soft, this.#half, this.#soft);
     }
     let from = this.#half;
@@ -175,6 +200,7 @@ export class Lens {
     }
     const o = out.uniforms;
     [o.tColour.value, o.tSoft.value, o.tGlow.value] = [this.main.texture, this.#soft.texture, from.texture];
+    o.one.value.set(1 / this.main.width, 1 / this.main.height);
     o.blurred.value = blurred ? 1 : 0;
     o.seed.value = Math.floor((performance.now() / 50) % 61);
     for (const k of ['glow', 'exposure', 'warmth', 'saturation', 'vignette'] as const) o[k].value = look[k];

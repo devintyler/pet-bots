@@ -93,9 +93,9 @@ export function water({ x, z, wide, deep }: { x: number; z: number; wide: number
           float t=uTime;
           float waves=vn(p*vec2(2.2,9.)+vec2(t*.35,t*.5))+.6*vn(p*vec2(5.,19.)-vec2(t*.45,-t*.3));
           float bank=smoothstep(.78,1.,edge), rings=smoothstep(.55,.95,sin((edge*24.+waves*1.6)-t*1.4))*smoothstep(.7,1.,edge);
-          vec3 deepC=vec3(.03,.12,.13), shallow=vec3(.12,.26,.20);
+          vec3 deepC=vec3(.02,.17,.20), shallow=vec3(.10,.34,.27);
           vec3 c=mix(deepC,shallow,bank+.25*waves*.5)*(uSky*1.5+uFill);
-          c=mix(c,(uMistColor*.55+uSky*.45),.32+.22*smoothstep(.7,1.15,waves)); // the sky in it
+          c=mix(c,uMistColor*.5+uSky*.5,.10+.42*smoothstep(.85,1.25,waves)); // the sky in it
           c+=uSunColor*pow(smoothstep(.95,1.5,waves),2.)*.55*shadowAt(at,.0012);
           c+=lampLight(at+vec3(0.,.02,0.),vec3(0.,1.,0.),.5)*(.10+.5*smoothstep(.85,1.4,waves));
           c+=rings*.10*(uSky+uSunColor*.5);
@@ -116,9 +116,9 @@ export function fall({ x, z, wide, high }: { x: number; z: number; wide: number;
       vertexShader: 'varying vec2 q; varying vec3 at; void main(){ q=uv; vec4 w=modelMatrix*vec4(position,1.); at=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: /* glsl */ `precision highp float; varying vec2 q; varying vec3 at; ${LIGHT_CODE} ${NOISE}
         void main(){
-          float side=abs(q.x-.5)*2., n=vn(vec2(q.x*13.,q.y*4.+uTime*2.6))*.6+vn(vec2(q.x*30.,q.y*9.+uTime*4.))*.4;
-          float foam=smoothstep(.18,0.,q.y);
-          float a=(1.-smoothstep(.55,1.,side+.4*(n-.5)))*(.62+.38*n);
+          float side=abs(q.x-.5+.05*sin(q.y*7.))*2./mix(1.,.62,smoothstep(.1,.9,q.y)), n=vn(vec2(q.x*13.,q.y*4.+uTime*2.6))*.6+vn(vec2(q.x*30.,q.y*9.+uTime*4.))*.4;
+          float foam=smoothstep(.22,0.,q.y+.10*vn(vec2(q.x*9.,uTime*2.)));
+          float a=(1.-smoothstep(.6,1.,side+.5*(n-.5)))*(.7+.3*n)*smoothstep(1.,.93,q.y);
           vec3 c=mix(vec3(.30,.55,.60),vec3(.92,.98,1.),smoothstep(.45,.75,n)+foam*.6)*(uSky*1.2+uFill+uSunColor*.35)+lampLight(at,vec3(0.,0.,1.),.5)*.4;
           gl_FragColor=vec4(c,a);
         }`,
@@ -127,13 +127,12 @@ export function fall({ x, z, wide, high }: { x: number; z: number; wide: number;
   mesh.position.set(x, 0, z);
   return mesh;
 }
-/** The top of something one can stand on, seen from a little above: planks, moss or a mushroom's cap. */
-export function floorOf(corners: { x: number; z: number }[], height: number, kind: 'planks' | 'moss' | 'cap'): THREE.Mesh {
+/** The top of something one can stand on, seen from a little above: planks, or moss. */
+export function floorOf(corners: { x: number; z: number }[], height: number, kind: 'planks' | 'moss'): THREE.Mesh {
   const shape = new THREE.Shape(corners.map((c) => new THREE.Vector2(c.x, -c.z)));
   const colour = {
     planks: 'vec3 c=vec3(.42,.26,.14)*(.8+.35*vn(p*vec2(3.,40.))); float gap=abs(fract(p.x*2.5)-.5); c*=1.-.65*smoothstep(.47,.49,gap);',
-    moss: 'vec3 c=mix(vec3(.12,.21,.06),vec3(.30,.38,.11),fbm(p*4.))*(.85+.3*vn(p*40.));',
-    cap: 'vec3 c=vec3(.60,.13,.10)*(.9+.2*fbm(p*3.));',
+    moss: 'vec3 c=mix(vec3(.15,.25,.06),vec3(.27,.36,.10),fbm(p*vec2(2.,5.)));',
   }[kind];
   const mesh = new THREE.Mesh(
     new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2),

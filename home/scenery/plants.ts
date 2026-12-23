@@ -184,8 +184,9 @@ export function bush(luck: Random, s = 0.7, green = GREEN.mid, berries?: string)
 }
 /** A bunch of leaves around the end of a branch. With a `color` for blossom it becomes a cloud of petals. */
 export function leaves(luck: Random, s = 0.6, green: Colour = GREEN.mid): Drawing {
+  const middle: Shape = { outline: roughen(oval(0, 0, s * 0.36, s * 0.27), 'billows', 0.05 * s, 3), length: s, layer: -1, color: shade(green, -0.13), tip: shade(green, -0.07), surface: 'leaf' };
   return sketch(
-    times(13, (i): Shape => {
+    [middle, ...times(13, (i): Shape => {
       const lean = (i / 13) * 360 + luck() * 20;
       const length = s * (0.34 + luck() * 0.22);
       return {
@@ -194,7 +195,7 @@ export function leaves(luck: Random, s = 0.6, green: Colour = GREEN.mid): Drawin
         outline: strip([0.02 * s, 0.1 * s, 0.12 * s, 0.07 * s, 0], length, { tip: 'point' }),
         color: shade(green, -0.1 + luck() * 0.05), tip: shade(green, 0.02 + luck() * 0.08), surface: 'leaf', lines: [stroke(0.5, [0, 0.02], [0, length * 0.8])], paleLines: true,
       };
-    }),
+    })],
     { line: 0.8 },
   );
 }

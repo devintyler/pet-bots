@@ -51,6 +51,8 @@ export function buildGlade(place: Place): Built {
   for (const [x, y, z, size, k] of [[-4.55, 3.1, -2.3, 1.5, 0], [-3.65, 3.55, -1.9, 1.5, 1], [-2.75, 3.8, -2.3, 1.6, 0], [-1.85, 3.6, -1.8, 1.4, 2], [-0.85, 3.4, -2, 1.3, 0], [-0.1, 3.05, -2.1, 1.1, 1], [-4.15, 2.75, -1.5, 1.1, 2], [0.25, 3.5, -2.4, 1.3, 2], [-3.25, 3.25, -1.3, 1.15, 0]])
     g.put(kit.leaves[k], x, z, { y, size, loose: 0.02, hangs: true, flip: luck() < 0.5 });
   g.put(big.plankEdge(1.36), -0.9, -0.48, { y: 1.15 });
+  g.put(big.loftHut(1.3, 0.98), -0.9, -1.13, { y: 1.13 });
+  for (const [x, long, seed] of [[-1.5, 0.5, 1], [-1.34, 0.28, 2], [-0.42, 0.34, 3], [-0.26, 0.6, 4], [-0.6, 0.2, 5]]) g.put(big.vine(long, seed), x, -0.455, { y: 1.12, loose: 0.25, hangs: true });
   for (const x of [-1.5, -0.3]) g.put(kit.post, x, -0.5).put(kit.post, x + 0.04, -1.08, { tint: big.tinted(0.7) });
   g.put(big.ladder(1.15), -0.9, -0.44);
 
@@ -71,6 +73,8 @@ export function buildGlade(place: Place): Built {
   // ---- the ledge ----
   g.put(big.ledge(1.5, 0.55), 7.35, -0.43);
   g.put(big.crystals(), 8.25, -0.75, { size: 1.25 }).put(big.crystals('#c9a6ee'), 6.38, -0.95, { size: 0.9, flip: true }).put(big.crystals('#9fe0c8'), 8.02, -1.35, { y: 0.55, size: 0.95 });
+  for (let x = 6.55; x < 8; x += 0.16) g.put(pick(kit.tuft), x, -1.32, { y: 0.54, size: between(0.6, 0.95), loose: 0.4 });
+  for (const [x, z] of [[6.72, -0.42], [6.5, -0.38], [8.12, -0.36], [7.9, -0.4]]) g.put(pick(kit.tuft), x, z, { size: 0.8, loose: 0.4 });
   g.put(big.lanternPost(), 8.0, -0.32);
   g.put(big.gate(), 8.8, -0.36);
 
@@ -99,10 +103,9 @@ export function buildGlade(place: Place): Built {
     still: g.meshes(),
     loose: [
       water(POND),
-      fall({ x: -7.88, z: -4.85, wide: 0.42, high: 1.35 }),
+      fall({ x: -7.92, z: -4.85, wide: 0.75, high: 1.5 }),
       floorOf(patch('jetty').corners, 0.14, 'planks'),
       floorOf(patch('loft').corners, 1.15, 'planks'),
-      floorOf(patch('toadstool').corners, 0.5, 'cap'),
       floorOf(patch('ledge').corners, 0.55, 'moss'),
     ],
     cards: farAway(kit),
