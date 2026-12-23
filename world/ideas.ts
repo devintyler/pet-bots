@@ -394,6 +394,13 @@ const TOGETHER: Record<string, Idea> = {
       return [v.one<Step>({ do: 'bump', to: o.id, how: 'playful' }, { do: 'say', to: o.id, words: v.one('catch me!', 'run!', 'you are it') }), { do: 'chase', to: o.id, main: true, ...v.feel('happy') }, { do: 'laugh' }];
     },
   },
+  'dance together': {
+    rest: 15, wants: (v) => (v.friend && !v.me.sore ? 1.1 * v.mood.joy * v.mind.cheer : 0),
+    steps: (v) => {
+      const o = v.friend!;
+      return [{ do: 'wave', to: o.id }, { do: 'dance', to: o.id, main: true, ...v.feel('joy') }, { do: 'laugh' }];
+    },
+  },
   boo: {
     rest: 30, wants: (v) => (v.friend ? 0.8 * v.mind.bold * v.mind.cheer : 0),
     steps: (v) => [{ do: 'look', to: v.friend!.id, how: 'secretly' }, { do: 'scare', to: v.friend!.id, main: true }, { do: 'laugh', ...v.feel('happy') }],

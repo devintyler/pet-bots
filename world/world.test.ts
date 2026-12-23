@@ -157,11 +157,11 @@ test('two creatures meet, look, follow and play side by side', () => {
   const life = make({ creatures: both });
   ownerWatches(life, true);
   const seen = new Set<string>();
-  for (let i = 0; i < 3 * 1200; i++) {
+  for (let i = 0; i < 4 * 1200; i++) { // four hours
     run(life, 3 * SECOND);
     for (const c of life.world.creatures) if (c.plan) seen.add(c.plan.idea);
   }
-  for (const idea of ['meet', 'watch them', 'follow', 'play beside', 'sit together', 'tag', 'gift']) assert.ok(seen.has(idea), idea);
+  for (const idea of ['meet', 'watch them', 'follow', 'play beside', 'sit together', 'tag', 'gift', 'dance together']) assert.ok(seen.has(idea), idea);
   assert.ok(life.events.some((e) => e.kind === 'met'));
   for (const answer of ['attend', 'receive', 'run-away', 'dance-along', 'hugged']) assert.ok(acts(life).some((a) => a.do === answer), answer);
 });
