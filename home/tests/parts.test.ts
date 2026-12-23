@@ -100,6 +100,10 @@ test('slow frames lower the sharpness, and it is not raised again and again in v
     for (let t = 0; t < seconds; t += each) if (pace.frame(each)) changes++;
     return changes;
   };
+  let extras = 1;
+  pace.giveUpFirst = () => extras-- > 0;
+  run(1.6, 1 / 30);
+  assert.equal(pace.sharpness, 2); // first the extras
   run(3, 1 / 30);
   assert.ok(pace.sharpness < 2);
   const low = pace.sharpness;

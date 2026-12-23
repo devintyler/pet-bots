@@ -173,7 +173,7 @@ export class Hand {
       return;
     }
     if (performance.now() - h.moved > 90 || cancelled) h.speed.set(0, 0, 0); // it was held still
-    h.speed.clampLength(0, 5).setZ(0);
+    h.speed.clampLength(0, 3.4).setZ(0);
     // Work out where it will come down, and send it exactly there: the server only needs to know the end.
     const guess = h.at.x + h.speed.x * fall(h.at.y, h.speed.y);
     const spot = spotBelow(room.place, { x: guess, y: h.at.y + Math.max(0, h.speed.y) ** 2 / (2 * GRAVITY), z: h.at.z - 0.25 });

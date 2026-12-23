@@ -6,6 +6,8 @@ export class Pace {
   #least: number;
   #times: number[] = [];
   #calm = 0; // seconds without trouble
+  /** Something else to give up first, before any sharpness. True if there was something. */
+  giveUpFirst: () => boolean = () => false;
   #raised = false; // the last change was a try with more sharpness
   #patience = 20; // seconds of calm before it tries more; longer after every failed try
 
@@ -23,6 +25,7 @@ export class Pace {
     const usual = this.#times.sort((a, b) => a - b)[22];
     const time = this.#times.reduce((a, b) => a + b, 0);
     this.#times = [];
+    if (usual > 1 / 42 && this.giveUpFirst()) return false;
     if (usual > 1 / 42 && this.sharpness > this.#least) {
       if (this.#raised) this.#patience = Math.min(600, this.#patience * 2);
       this.#raised = false;

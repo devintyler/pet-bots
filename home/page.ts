@@ -37,6 +37,8 @@ const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 
 gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step to the screen's colours itself
 const lens = new Lens(gl, phone ? { points: 38 } : {});
 const pace = new Pace(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
+lens.fine = !phone; // the pixels of a phone are too small to see the difference
+pace.giveUpFirst = () => lens.fine && !(lens.fine = false);
 const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
 const scene = new THREE.Scene();
 const eye = new Eye();

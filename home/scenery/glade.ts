@@ -57,7 +57,7 @@ export function buildGlade(place: Place): Built {
   g.put(big.ladder(1.15), -0.9, -0.44);
 
   // ---- the middle ----
-  g.put(kit.bush[1], 0.95, -0.5, { size: 0.78, loose: 0.03 });
+  g.put(kit.bush[1], 0.95, -0.5, { size: 0.64, loose: 0.03 });
   g.put(big.flatStone(), 1.75, -1.3);
   g.put(big.toadstool(0.5, 1.12), 2.5, -0.28);
 
@@ -113,7 +113,7 @@ export function buildGlade(place: Place): Built {
     air: new Air({ left: -9, right: 9 }, { blossomAt: 4.6 }),
     lanterns: [
       { x: -0.25, y: 2.72, z: -1.9, size: 1 }, // on the branch of the old tree
-      { x: 8.42, y: 1.6, z: -0.3, size: 0.72 }, // on the post
+      { x: 8.38, y: 1.66, z: -0.3, size: 0.72 }, // on the post
       { x: -6.36, y: 1.42, z: -1.8, size: 0.6 }, // at the end of the jetty
       { x: 3.85, y: 2.4, z: -1.65, size: 0.78, paper: '#ffb0a0' }, // in the blossom
       { x: 1.15, y: 2.95, z: -3.1, size: 0.9 }, // farther back

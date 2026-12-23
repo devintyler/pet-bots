@@ -186,14 +186,17 @@ export function bush(luck: Random, s = 0.7, green = GREEN.mid, berries?: string)
 export function leaves(luck: Random, s = 0.6, green: Colour = GREEN.mid): Drawing {
   const middle: Shape = { outline: roughen(oval(0, 0, s * 0.36, s * 0.27), 'billows', 0.05 * s, 3), length: s, layer: -1, color: shade(green, -0.13), tip: shade(green, -0.07), surface: 'leaf' };
   return sketch(
-    [middle, ...times(13, (i): Shape => {
-      const lean = (i / 13) * 360 + luck() * 20;
-      const length = s * (0.34 + luck() * 0.22);
+    // An outer ring of large leaves, and a loose heap of smaller ones over the middle: one ring alone looks like a flower.
+    [middle, ...times(24, (i): Shape => {
+      const inner = i >= 13;
+      const lean = inner ? (i - 13) * 137 + luck() * 30 : (i / 13) * 360 + luck() * 20;
+      const length = s * (inner ? 0.22 + luck() * 0.1 : 0.32 + luck() * 0.24);
+      const out = inner ? 0.02 + 0.2 * ((i - 13) / 11) : 0.26;
       return {
-        x: Math.sin((lean * Math.PI) / 180) * s * 0.26, y: Math.cos((lean * Math.PI) / 180) * s * 0.17,
-        lean, curl: (luck() - 0.5) * 40 + 20, joints: 3, length, layer: luck() * 9,
-        outline: strip([0.02 * s, 0.1 * s, 0.12 * s, 0.07 * s, 0], length, { tip: 'point' }),
-        color: shade(green, -0.1 + luck() * 0.05), tip: shade(green, 0.02 + luck() * 0.08), surface: 'leaf', lines: [stroke(0.5, [0, 0.02], [0, length * 0.8])], paleLines: true,
+        x: Math.sin((lean * Math.PI) / 180) * s * out, y: Math.cos((lean * Math.PI) / 180) * s * out * 0.65,
+        lean, curl: (luck() - 0.5) * 40 + 20, joints: 3, length, layer: inner ? 21 - i * 0.4 : luck() * 9,
+        outline: strip([0.02 * s, 0.1 * s, 0.12 * s, 0.07 * s, 0].map((w) => (inner ? w * 0.75 : w)), length, { tip: 'point' }),
+        color: shade(green, (inner ? -0.05 : -0.1) + luck() * 0.05), tip: shade(green, 0.02 + luck() * 0.08), surface: 'leaf', lines: [stroke(0.5, [0, 0.02], [0, length * 0.8])], paleLines: true,
       };
     })],
     { line: 0.8 },

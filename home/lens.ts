@@ -70,7 +70,7 @@ void main(){ gl_FragColor=vec4(nine(t,v,px).rgb+texture2D(tBase,v).rgb,1.); }`;
 
 /**
  * Smooths jagged edges in the finished picture (FXAA, after T. Lottes). Drawing every edge four times over, as graphics cards
- * offer it, looks a little better, but took half of the time of a frame on the mini PC.
+ * offer it, looks better, but took up to half of the time of a frame on the mini PC. See `fine` below.
  */
 const EDGES = /* glsl */ `
 float bright(vec3 c){ return dot(c/(1.+c),vec3(.299,.587,.114)); }
@@ -89,7 +89,7 @@ vec3 edges(sampler2D t, vec2 at, vec2 px){
 }`;
 
 const OUT = /* glsl */ `
-uniform sampler2D tColour, tSoft, tGlow; uniform vec2 px, one; uniform float blurred, glow, exposure, warmth, saturation, vignette, seed; ${NINE} ${EDGES}
+uniform sampler2D tColour, tSoft, tGlow; uniform vec2 px, one; uniform float fine, blurred, glow, exposure, warmth, saturation, vignette, seed; ${NINE} ${EDGES}
 // Bright colours are pressed together instead of cut off, and keep their hue (after the Khronos neutral tone mapper).
 vec3 press(vec3 c){
   float x=min(c.r,min(c.g,c.b)), o=x<.08 ? x-6.25*x*x : .04;
@@ -101,7 +101,7 @@ vec3 press(vec3 c){
   return mix(c,vec3(n),1.-1./(.15*(p-n)+1.));
 }
 void main(){
-  vec3 c=edges(tColour,v,one);
+  vec3 c=fine>.5 ? texture2D(tColour,v).rgb : edges(tColour,v,one);
   if(blurred>.5){ vec4 b=nine(tSoft,v,px); c=mix(c,b.rgb,b.a); }
   c+=texture2D(tGlow,v).rgb*glow*.22;
   c*=exposure*vec3(1.+warmth*.10,1.+warmth*.01,1.-warmth*.12);
@@ -146,7 +146,7 @@ export class Lens {
       soft: pass(SOFT, { tHalf: u(null), px: px(), most: u(15) }, { POINTS: points }),
       down: pass(DOWN, { t: u(null), px: px(), first: u(0) }),
       up: pass(UP, { t: u(null), tBase: u(null), px: px() }),
-      out: pass(OUT, { tColour: u(null), tSoft: u(null), tGlow: u(null), px: px(), one: px(), blurred: u(1), glow: u(0), exposure: u(1), warmth: u(0), saturation: u(1), vignette: u(0), seed: u(0) }),
+      out: pass(OUT, { tColour: u(null), tSoft: u(null), tGlow: u(null), px: px(), one: px(), fine: u(0), blurred: u(1), glow: u(0), exposure: u(1), warmth: u(0), saturation: u(1), vignette: u(0), seed: u(0) }),
     };
     // One big triangle covers the whole screen.
     const g = new THREE.BufferGeometry();
@@ -154,6 +154,15 @@ export class Lens {
     this.#sheet = new THREE.Mesh(g);
     this.#sheet.frustumCulled = false;
     this.#scene.add(this.#sheet);
+  }
+  /** The better and slower way of smoothing edges. */
+  get fine(): boolean {
+    return this.main.samples > 0;
+  }
+  set fine(fine: boolean) {
+    if (fine === this.fine) return;
+    this.main.samples = fine ? 4 : 0;
+    this.main.dispose(); // it is made anew at the next picture
   }
   size(width: number, height: number): void {
     if (this.main.width === width && this.main.height === height) return;
@@ -201,6 +210,7 @@ export class Lens {
     const o = out.uniforms;
     [o.tColour.value, o.tSoft.value, o.tGlow.value] = [this.main.texture, this.#soft.texture, from.texture];
     o.one.value.set(1 / this.main.width, 1 / this.main.height);
+    o.fine.value = this.fine ? 1 : 0;
     o.blurred.value = blurred ? 1 : 0;
     o.seed.value = Math.floor((performance.now() / 50) % 61);
     for (const k of ['glow', 'exposure', 'warmth', 'saturation', 'vignette'] as const) o[k].value = look[k];
