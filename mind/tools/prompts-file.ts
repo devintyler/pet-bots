@@ -11,7 +11,7 @@ import type { Line } from '../day.ts';
 import { Mind } from '../mind.ts';
 import { MODELS, costOf, worstCase } from '../models.ts';
 import { SPARKS } from '../prompts/sparks.ts';
-import { CAP } from './week.ts';
+import { CAP } from './cap.ts';
 
 const FILE = path.resolve(import.meta.dirname, '../PROMPTS.md');
 /** Measured in the story test: Haiku's prompts there had this many characters per token. */

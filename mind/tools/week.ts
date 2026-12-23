@@ -27,9 +27,10 @@ import type { Kept } from '../night.ts';
 import { catchUp } from '../ready.ts';
 import { pretend } from '../pretend/model.ts';
 import { tellActs } from './telling.ts';
+import { CAP } from './cap.ts';
 
 /** Dollars, for every paid run there will ever be of this file. No switch raises it. */
-export const CAP = 1;
+export { CAP };
 const HERE = path.resolve(import.meta.dirname, '..');
 const ARRIVE = ['steepwell', 'selvedge', 'beware']; // one a day
 /** When the owner looks in: hour and minutes. Nobody comes on the fifth day. */
