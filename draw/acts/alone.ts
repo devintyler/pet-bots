@@ -96,13 +96,49 @@ export const dance = (beat: 0 | 1): Performance =>
     layer.plain();
     yield* hop(m, layer, 1, 0.6);
   };
-/** Up and down, for as long as there is time. */
-export const hops: Performance = function* ({ m, layer, to, left }) {
+/** Up and down for as long as there is time: at a butterfly, or for fun. On something springy each jump goes higher. */
+export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
+  const gives = cast.gives(m),
+    { signs } = m.around,
+    r = m.random;
+  const above = () => (to()?.y ?? 0) > m.root.y + m.tall * 0.5; // something in the air, and not the place it stands on
+  for (let i = 0; ; i++) {
+    const power = gives === 'spring' ? Math.min(3, 1.1 + i * 0.95) : gives ? 1.15 : 0.9;
+    if (i && left() < 2 * Math.sqrt((2 * m.hopHeight * power) / m.gravity) + 0.45) break;
+    layer.wants({ stretch: 0.74, leg: 0.5, armOut: -0.2, earUp: -0.15 });
+    layer.looks({ open: 0.2, browUp: 0.15, brow: 1 });
+    if (act.to && above()) layer.wants({ look: to });
+    yield 0.2;
+    layer.plain();
+    if (act.to && above()) layer.wants({ look: to });
+    layer.wants({ hands: 'up', armOut: 1.2, earUp: 0.4 });
+    layer.looks({ ...HAPPY, open: 0.8, wide: 1.4 });
+    m.dusty = !gives; // no dust comes out of a puddle
+    m.jump(power);
+    while (m.inAir) yield;
+    m.dusty = true;
+    layer.drop('hands');
+    layer.wants({ stretch: gives === 'spring' ? 0.7 : 0.84, leg: 0.7 });
+    if (gives === 'splash') {
+      m.around.sound('splash', 0.9);
+      for (let k = 0; k < 13; k++) {
+        const side = k / 6 - 1;
+        signs.add('drop', m.toWorld(side * 0.28, 0.05), { vx: side * (0.7 + r() * 0.7), vy: 1.3 + r() * 1.3, fall: 6.5, size: 0.034 + r() * 0.03, life: 1.2, floor: m.spot.ground });
+      }
+    }
+    if (gives === 'leaves') {
+      m.around.sound('leaves', 0.9);
+      for (let k = 0; k < 12; k++) signs.add('leaf', m.toWorld((r() - 0.5) * 0.9, 0.1 + r() * 0.2), { vx: (r() - 0.5) * 1.9, vy: 1 + r() * 1.5, fall: 1.9, size: 0.05 + r() * 0.03, life: 1.3 + r() * 0.7, color: LEAVES[k % LEAVES.length] });
+    }
+    yield 0.13;
+    layer.drop('stretch', 'leg');
+    yield 0.08;
+  }
+  layer.plain();
   layer.looks({ ...HAPPY, open: 0.4 });
-  if (to()) layer.wants({ look: to, hands: 'up' });
-  while (left() > 1) yield* hop(m, layer, 1, 0.9);
   yield left();
 };
+const LEAVES: [number, number, number][] = [[0.86, 0.42, 0.12], [0.93, 0.66, 0.2], [0.72, 0.24, 0.14], [0.62, 0.55, 0.2]];
 export const sit: Performance = function* ({ m, layer }) {
   yield* sitDown(m, layer);
 };
@@ -134,15 +170,25 @@ export const sulk: Performance = function* ({ m, layer, cast, act }) {
 export const wait: Performance = function* ({ m, layer, left }) {
   if (left() > 2 && m.record.mind.cheer > 0.6) yield* bob(m, layer, 2);
 };
-/** Crouches where one can hide and peeks out now and then, until its next act. */
-export const hide: Performance = function* ({ m, layer, cast }) {
-  for (;;) {
+/** Crouches where one can hide, and soon peeks out: over the top, or round the side. Until its next act. */
+export const hide: Performance = function* ({ m, layer, cast, left }) {
+  for (let i = 0; ; i++) {
+    layer.plain();
+    m.lungeTo = 0;
     layer.wants({ stretch: 0.62, leg: 0.3, wide: 1.06, earUp: -0.9 });
-    layer.drop('look');
-    yield 0.9 + m.random() * 0.7;
-    layer.wants({ stretch: 1.02, leg: 0.9, earUp: 0.2 }); // a peek
+    yield 0.35 + m.random() * 0.35; // short: it is much too curious
     const other = cast.nearest(m);
-    if (other) layer.wants({ look: () => other.headPoint() });
-    yield 0.9;
+    layer.wants({ look: () => other?.headPoint() ?? cast.watcher(m) });
+    layer.looks({ pupil: 1.12, brow: 1, browUp: 0.2 });
+    if (i % 2 && !left()) {
+      // only after its time is over: until then it has to be where the server thinks it is
+      layer.wants({ stretch: 0.9, leg: 0.8, lean: 0.2, headA: 0.2, earUp: 0.1 });
+      yield 0.12;
+      m.lungeTo = 0.55;
+    } else {
+      layer.wants({ stretch: 1.26, leg: 1.15, earUp: 0.4 });
+      if (!m.floats) m.jump(0.35);
+    }
+    yield 1.1 + m.random() * 0.7;
   }
 };

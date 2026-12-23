@@ -8,6 +8,7 @@ import { endScene } from './scenes.ts';
 import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import { timePasses } from './habits.ts';
 import { freeSpot } from './walk.ts';
+import { shooOff, visitorsSoon } from './visitors.ts';
 
 const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
@@ -42,6 +43,7 @@ export function ownerWatches(life: Life, watching: boolean): void {
 /** A page is open, the owner's or a guest's. A guest is no attention, but should not find a sleepy world either. */
 export function somebodyLooks(life: Life, seen: boolean): void {
   const w = life.world;
+  if (seen && !w.seen) visitorsSoon(life);
   if (seen && !w.seen) for (const c of w.creatures) if (!asleep(c) && !c.plan) c.freeAt = Math.min(c.freeAt, w.now + 2 * SECOND);
   w.seen = seen;
 }
@@ -55,6 +57,7 @@ export function pickUp(life: Life, who: string): Answer {
   if (w.playing?.cast.includes(who)) endScene(life, false, because);
   timePasses(life, c);
   Object.assign(c, whereNow(c, w.now), { act: null, plan: null, owed: null, carried: true, stance: 'stand' });
+  shooOff(life, c);
   life.feels(c, c.mood.affection > 0.5 ? 'happy' : 'surprised', 'owner', because);
   // Whoever came to do something with it is left standing there, and looks after it.
   for (const o of w.creatures)

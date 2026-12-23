@@ -1,15 +1,18 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
+import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
 import { takeTurn } from './habits.ts';
 import type { Life } from './life.ts';
 import { drop } from './owner.ts';
 import { askForScene, playBeat } from './scenes.ts';
 import type { Creature, Later } from './state.ts';
+import { maybeSomebodyComes, startle, visitorThinks } from './visitors.ts';
 
 export function advance(life: Life, until: number): void {
   const w = life.world;
   if (!w.later.some((l) => l.kind === 'ask-scene')) life.later({ when: w.now + w.settings.pace.sceneMinutes * 30_000, kind: 'ask-scene' });
+  if (!w.later.some((l) => l.kind === 'visitors')) life.later({ when: w.now + 10_000, kind: 'visitors' });
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
     for (const l of w.later) if (l.when < when) [next, when] = [l, l.when];
@@ -54,10 +57,10 @@ function happen(life: Life, l: Later): void {
     }
     case 'did': {
       const { to, do: verb, how } = l.step, c = life.creature(l.who)!;
-      const target = life.creature(to) ? { whom: to } : life.thing(to) || w.eggs.some((e) => e.id === to) ? { thing: to } : { point: to };
+      const target = life.creature(to) ? { whom: to } : life.thing(to) || w.eggs.some((e) => e.id === to) || visitorKind(to) ? { thing: to } : { point: to };
       life.note({ kind: 'did', from: l.from, who: l.who, ...target, verb, how, works: l.works, scene: l.from === 'scene' ? w.playing?.number : undefined, because: l.because });
       if (verb === 'toss') c.skill = Math.min(0.95, c.skill + (l.works ? 0.005 : 0.01)); // practice helps, failing most of all
-      const joy = { toss: l.works ? 0.03 : -0.02, dance: 0.05, laugh: 0.04, kick: 0.04, hug: 0.06, stomp: -0.01 }[verb as string] ?? 0.01;
+      const joy = { toss: l.works ? 0.03 : -0.02, dance: 0.05, hop: 0.05, laugh: 0.04, kick: 0.04, hug: 0.06, stomp: -0.01 }[verb as string] ?? 0.01;
       c.mood.joy = Math.min(1, Math.max(0, c.mood.joy + joy));
       if (verb === 'inspect') c.mood.curiosity = Math.max(0, c.mood.curiosity - 0.08);
       return;
@@ -70,5 +73,8 @@ function happen(life: Life, l: Later): void {
     }
     case 'beat': return playBeat(life);
     case 'ask-scene': return askForScene(life);
+    case 'visitors': return maybeSomebodyComes(life);
+    case 'visitor': return visitorThinks(life, l.who);
+    case 'startle': return startle(life, l.who);
   }
 }

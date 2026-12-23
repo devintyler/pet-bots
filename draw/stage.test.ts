@@ -201,6 +201,35 @@ test('the owner drops it, and it waits on the ground until the server says where
   run(1600);
   near(stage.where('beware')!.middle.x, 1, 0.02);
 });
+test('a butterfly follows its line, sits on a head wherever that is, and goes when it is told', () => {
+  const stage = createStage();
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: spot(1) }, 'beware'));
+  stage.update(T);
+  const path = [{ x: -1, y: 1, z: 0 }, { x: 1, y: 0.8, z: 0 }];
+  stage.visitor({ id: 'butterfly-3', kind: 'butterfly', path, starts: T, arrives: T + 2000, on: 'beware' });
+  const run = (from: number, to: number) => {
+    for (let now = from; now <= to; now += 20) stage.update(now);
+  };
+  run(T, T + 1000);
+  near(stage.where('butterfly-3')!.middle.x, 0, 0.25);
+  run(T + 1000, T + 3500);
+  const head = stage.parts().actors[0].mover.topPoint();
+  near(stage.where('butterfly-3')!.middle.distanceTo(new Vector3(head.x, head.y, head.z)), 0, 0.12);
+  stage.gone('butterfly-3');
+  assert.equal(stage.where('butterfly-3'), null);
+});
+test('hopping on something springy goes higher than on the ground', () => {
+  const highest = (gives?: 'spring') => {
+    const stage = createStage();
+    stage.place({ id: 'p', name: 'p', patches: [{ id: 'path', height: 0, corners: [{ x: -2, z: -1 }, { x: 2, z: -1 }, { x: 2, z: 1 }] }], joins: [], blocks: [], points: [{ id: 'here', kind: 'play', at: spot(0), text: 'here', gives }] });
+    stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: spot(0) }, 'beware'));
+    stage.act(must(Act, { act: 1, who: 'beware', do: 'hop', to: 'here', starts: T + 100, arrives: T + 100, ends: T + 6400 }, 'hop'));
+    let high = 0;
+    for (let now = T; now < T + 6500; now += 20) (stage.update(now), (high = Math.max(high, stage.where('beware')!.middle.y)));
+    return high;
+  };
+  assert.ok(highest('spring') > highest() + 0.15);
+});
 test('the picture file that is put together by hand is a real one', async () => {
   const { inflateSync } = await import('node:zlib');
   const size = 40,

@@ -30,17 +30,30 @@ void main(){
     if(e.x<.0&&e.y<.0) r=.5;
     d=min(r,min(seg(p,vec2(.0,.0),vec2(0.,-.2))-.14,length(p+vec2(0.,.68))-.19));
   }
+  else if(IS(LEAF)){ float n=p.y*.5+.5; d=(abs(p.x)-.55*sqrt(max(0.,n*(1.-n)*4.))*(1.15-.5*n))*.8; if(abs(p.y)>1.) d=.3; }
   else d=length(p)-.5;
   float w=fwidth(p.x)*1.1, all=1.-smoothstep(-w,w,d-.13), within=1.-smoothstep(-w,w,d);
   vec3 c=mix(vColor*.22+vec3(.0,.01,.05),vColor*(1.05+.2*smoothstep(-.4,.8,p.y)),within);
   if(IS(PUFF)||IS(STEAM)||IS(CRUMB)) c=mix(vColor*.72,vColor,within); // soft: no ink
   if(IS(TEAR)||IS(DROP)) c=mix(c,vec3(1.),1.-smoothstep(.1,.16,length(p-vec2(-.15,-.3))));
-  float a=all*vLook.y; if(a<.01) discard;
+  float a=all*vLook.y;
+  #ifdef SHARP
+  if(a<.4||IS(PUFF)||IS(STEAM)) discard;
+  gl_FragColor=vec4(0.);
+  #else
+  if(a<.01) discard;
   gl_FragColor=vec4(c,a);
+  #endif
 }`;
 
 export class SignsDrawing {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
+  /**
+   * The same signs once more, writing only how far away they are. The lens of the page blurs by distance, and what is see-
+   * through usually leaves none behind: a heart was blurred as if it were painted on the trees behind it. Dust and steam
+   * have no edge to keep sharp, so they are left out.
+   */
+  readonly sharp: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   /** The numbers that go to the shader. The soak test checks that all of them can be drawn. */
   readonly numbers: { at: InstancedBufferAttribute; look: InstancedBufferAttribute; color: InstancedBufferAttribute };
 
@@ -68,6 +81,10 @@ export class SignsDrawing {
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 10;
+    const { vertexShader, fragmentShader, defines } = this.mesh.material;
+    this.sharp = new Mesh(g, new ShaderMaterial({ vertexShader, fragmentShader, defines: { ...defines, SHARP: 1 }, colorWrite: false, transparent: true })); // see-through, only so that it comes after the others
+    this.sharp.frustumCulled = false;
+    this.sharp.renderOrder = 11;
   }
   show(signs: Signs): void {
     const { at, look, color } = this.numbers;
@@ -80,12 +97,14 @@ export class SignsDrawing {
       color.setXYZ(n++, ...s.color);
     }
     this.mesh.geometry.instanceCount = n;
-    this.mesh.visible = n > 0;
+    this.mesh.visible = this.sharp.visible = n > 0;
     at.needsUpdate = look.needsUpdate = color.needsUpdate = true;
   }
   dispose(): void {
     this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
-    this.mesh.removeFromParent();
+    for (const m of [this.mesh, this.sharp]) {
+      m.material.dispose();
+      m.removeFromParent();
+    }
   }
 }

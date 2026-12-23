@@ -5,10 +5,15 @@ import path from 'node:path';
 import { must } from '../shared/check.ts';
 import { CreatureFile } from '../shared/creature.ts';
 import { ItemRecord } from '../shared/item.ts';
-import { Place } from '../shared/place.ts';
-import { startingSettings } from '../shared/settings.ts';
+import { Place, canStand } from '../shared/place.ts';
+import type { Spot } from '../shared/place.ts';
+import { changeSetting, startingSettings } from '../shared/settings.ts';
+import type { Settings } from '../shared/settings.ts';
 import { Life } from './life.ts';
-import { newWorld } from './state.ts';
+import { behindCover, nearThings, newWorld } from './state.ts';
+import type { World } from './state.ts';
+import { whereNow } from './life.ts';
+import { freeSpot } from './walk.ts';
 
 const EXAMPLES = path.resolve(import.meta.dirname, '../shared/examples');
 const read = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -25,4 +30,53 @@ export const THINGS = ['plum', 'rock', 'boat', 'jar'];
 export type Choice = { now: number; offset?: number; seed?: number; place?: string; creatures?: string[]; things?: string[] };
 export function makeLife({ now, offset = 0, seed = 1, place = 'corner', creatures = ['steepwell'], things = THINGS }: Choice): Life {
   return new Life(newWorld({ now, offset, seed, place: loadPlace(place), settings: startingSettings(), creatures: creatures.map(loadCreature), things: things.map(loadThing) }));
+}
+
+// ---- a saved world and newer code ------------------------------------------------------------------------------------
+
+/** What an older world does not know yet, so that a saved one always loads. */
+export function fillIn(world: World): World {
+  world.visitors ??= [];
+  world.count.visitor ??= 0;
+  return world;
+}
+/** Our own places live in home/places/. If this one has been rebuilt since the world was saved, here is the new one. */
+export function newestPlace(place: Place): Place {
+  const file = path.resolve(import.meta.dirname, '../home/places', `${place.id}.json`);
+  return fs.existsSync(file) ? loadPlace(file) : place;
+}
+/**
+ * Everybody and everything moves into this place. If it is the old place, rebuilt, they stay where they are as far as they
+ * can, and keep their favourite spots and their running story.
+ */
+export function moveInto(world: World, place: Place): void {
+  if (JSON.stringify(place) === JSON.stringify(world.place)) return;
+  const has = (id: string) => place.points.some((p) => p.id === id);
+  const stay = (spot: Spot, others: Parameters<typeof freeSpot>[2]) => (canStand(place, spot) ? spot : freeSpot(place, spot, others));
+  world.place = place;
+  for (const c of world.creatures) {
+    const { at, facing } = whereNow(c, world.now);
+    Object.assign(c, { at: stay(at, []), facing, act: null, plan: null, freeAt: c.stance === 'sleep' ? c.freeAt : world.now + 1500 });
+    if (c.project && !has(c.project.point)) c.project = null;
+    const dear = place.points.find((p) => p.id === c.dear.point);
+    if (!dear || behindCover(place, dear.at)) c.dear.point = place.points.find((p) => p.kind === 'view' || p.kind === 'open')?.id ?? place.points[0].id;
+  }
+  for (const t of world.things) if (t.at) t.at = stay(t.at, nearThings(world, t.id));
+  Object.assign(world, { playing: null, later: [], visitors: [] });
+}
+/** Settings that the owner has never touched follow the starting values, also when those change later. */
+export function followDefaults(settings: Settings, touched: ReadonlySet<string>): Settings {
+  let now = settings;
+  const walk = (start: object, was: any, at: string): void => {
+    for (const [key, value] of Object.entries(start)) {
+      const path = at ? `${at}.${key}` : key;
+      if (typeof value === 'object') walk(value, was?.[key], path);
+      else if (!touched.has(path) && was?.[key] !== value) {
+        const next = changeSetting(now, path, value);
+        if (next.ok) now = next.value; // if it does not go with what the owner chose, theirs stays
+      }
+    }
+  };
+  walk(startingSettings(), settings, '');
+  return now;
 }

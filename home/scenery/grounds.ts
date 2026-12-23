@@ -5,7 +5,7 @@ import { LIGHT, LIGHT_CODE, NOISE } from '../../draw/ink/index.ts';
 
 const VERTEX = 'varying vec3 at; varying float far; void main(){ vec4 w=modelMatrix*vec4(position,1.); at=w.xyz; vec4 m=viewMatrix*w; far=-m.z; gl_Position=projectionMatrix*m; }';
 /** What the picture covers: x from -SIZE.x to SIZE.x, and this much of z. Beyond it everything is blurred and repeats. */
-const SIZE = { x: 13, near: 4.5, far: -8.5 };
+const SIZE = { x: 18, near: 4.5, far: -8.5 };
 /** The same curve in both languages: where the middle of the path is. */
 export const pathAt = (x: number): number => 0.42 + 0.24 * Math.sin(x * 0.75 + 0.6) + 0.07 * Math.sin(x * 2.7);
 const PATH = 'float pathAt(float x){ return .42+.24*sin(x*.75+.6)+.07*sin(x*2.7); }';

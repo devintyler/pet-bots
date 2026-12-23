@@ -6,13 +6,15 @@ import type { Act } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
-import { asleep, half, walking, whereNow, whereTo } from './life.ts';
+import { asleep, below, half, walking, whereNow, whereTo } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance } from './luck.ts';
 import { MINUTE, SECOND, nearThings } from './state.ts';
 import type { Creature, Later, Step } from './state.ts';
 import { along, apart, findPath, freeSpot, pathLength } from './walk.ts';
 import type { Round } from './walk.ts';
+import { shooOff } from './visitors.ts';
+import { visitorKind } from '../shared/visitor.ts';
 
 type Answer = (typeof ANSWERS)[number];
 
@@ -23,7 +25,7 @@ const TAKES: Record<Verb, number> = {
   stomp: 2, sulk: 3, sit: 2, nap: 3.6, wait: 1.6,
 };
 /** Verbs that happen right beside somebody: how much air is left between the two. The other one stands still for it. */
-const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1, take: 0.1, scare: 0.12, bump: 0.12, bow: 0.25, dance: 0.25, show: 0.35, inspect: 0.15, put: 0.1, go: 0.35 };
+const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1, take: 0.1, scare: 0.12, bump: 0.12, bow: 0.25, dance: 0.25, show: 0.35, inspect: 0.15, put: 0.1, go: 0.35, hop: 0.35 };
 /** Verbs that somebody awake answers by turning towards the one who does them. */
 const NOTICED: readonly Verb[] = ['say', 'wave', 'give', 'show', 'hug', 'comfort', 'bow', 'inspect', 'dance'];
 const LIVELY: Partial<Record<Verb, number>> = { kick: 0.35, chase: 0.6, flee: 0.4, dance: 0.4, toss: 0.15, hop: 0.3, scare: 0.3, stomp: 0.1, bump: 0.2 };
@@ -62,6 +64,7 @@ export function begin(life: Life, c: Creature, act: Omit<Act, 'act' | 'who' | 's
   c.stance = whole.do === 'nap' ? 'nap' : ['sit', 'sulk'].includes(whole.do) || (c.stance === 'sit' && !way.length && SEATED.includes(whole.do)) ? 'sit' : 'stand';
   c.freeAt = whole.ends;
   life.tell({ kind: 'act', act: whole });
+  shooOff(life, c, whole.do, way.length > 0);
   return whole;
 }
 
@@ -108,8 +111,10 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   }
   // Somebody on the way somewhere is not stopped for a chat: that could leave them standing in a third one's way.
   if (partner && walking(partner, now) && (mustStay || NOTICED.includes(step.do))) return letPass(life, c, partner);
-  const speed = w.settings.feel.speed;
-  const walk = walkSeconds(pathLength(path), c.record, speed, step.how);
+  const speed = w.settings.feel.speed, long = pathLength(path);
+  // Nobody creeps or trudges all the way through the glade: it would take half a minute.
+  if (long > 3 && from === 'habit' && (step.how === 'sneaky' || step.how === 'heavy')) step = { ...step, how: undefined };
+  const walk = walkSeconds(long, c.record, speed, step.how);
   if (path.length && inTheWay(life, c, path, walk, mustStay ? partner : undefined)) return letPass(life, c);
   c.waited = 0;
 
@@ -119,7 +124,9 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const stand = path.at(-1) ?? here;
   let faces = facingTo(stand, aim.look, whereNow(c, now).facing);
   if (step.do === 'sulk') faces = partner ? (faces === 'left' ? 'right' : 'left') : faces;
-  const { do: verb, to, about, mark, words, how } = step;
+  const { do: verb, to, mark, words, how } = step;
+  const about = visitorKind(step.about) && !life.visitor(step.about) ? undefined : step.about; // it has flown away meanwhile
+  if (verb === 'think' && !about) return 'cannot';
   const act = begin(life, c, { do: verb, to, about, mark, words, how, works, path, walk, takes: scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
   c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));
@@ -131,6 +138,8 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (verb === 'give' && o) life.later({ when: middle(0.5), by, kind: 'hold', thing: holding!.id, who: o.id, from: c.id, gift: true });
   if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop! });
   if (verb === 'toss' && !works) life.later({ when: middle(0.75), by, kind: 'put', thing: holding!.id, who: c.id, at: besideFeet(life, c, stand, faces, holding!.record.size) });
+  // Jumping at a butterfly has never caught one. A frog does not always like to be sniffed at either.
+  if (life.visitor(to) && (verb === 'hop' || (verb === 'inspect' && chance(w.luck, 0.4)))) life.later({ when: middle(verb === 'hop' ? 0.22 : 0.8), by, kind: 'startle', who: to! });
   if (verb === 'nap') life.note({ kind: 'slept', from, who: c.id, because });
   if (partner && verb !== 'look' && verb !== 'go' && verb !== 'sulk') partnerAnswers(life, c, partner, step, act, works, from);
   return 'done';
@@ -220,6 +229,13 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
     const stand = standBeside(life, c, here, there, half(c) + half(partner) + CLOSE[verb]!, partner);
     return stand && { stand, look: there };
   }
+  const visitor = life.visitor(to);
+  if (visitor) {
+    // Not underneath, or it would have to look straight up: a little to one side of where it is going to be.
+    const there = visitor.sits ? spot : below(w, visitor.path.at(-1)!), side = here.x < there.x ? -1 : 1;
+    const gap = half(c) + (verb === 'inspect' ? 0.12 : 0.02);
+    return { stand: freeSpot(w.place, { ...there, x: there.x + side * gap }, [...crowd, ...lyingAbout(life)]), look: there };
+  }
   const thing = life.thing(to);
   const size = thing?.record.size ?? 0.2;
   if (thing || w.eggs.some((e) => e.id === to)) {
@@ -233,11 +249,13 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
 function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: number, partner?: Creature): Spot | null {
   const { place } = life.world, crowd = others(life, c, partner);
   const side = here.x < there.x ? -1 : 1;
-  for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
-    for (const s of [side, -side]) {
-      const spot = { patch: there.patch, x: Math.round((there.x + s * gap) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
-      if (canStand(place, spot) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
-    }
+  // On a small patch, such as the end of the jetty, there is no room for the whole gap: then closer, or half over it.
+  for (const share of [1, 0.6, 0.25])
+    for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
+      for (const s of [side, -side]) {
+        const spot = { patch: there.patch, x: Math.round((there.x + s * gap * share) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
+        if (canStand(place, spot) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
+      }
   return null;
 }
 function besideFeet(life: Life, c: Creature, at: Spot, facing: Creature['facing'], size: number): Spot {

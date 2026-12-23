@@ -28,6 +28,12 @@ export function oldTree(): Drawing {
     { outline: closedCurve([[-0.25, 0.98, 1], [0.25, 0.98, 1], [0.25, 1.01, 1], [-0.25, 1.01, 1]]), color: BARK },
     { outline: closedCurve([[-0.17, 1.01], [-0.18, 1.1], [-0.08, 1.1], [-0.09, 1.01]], 0.02), color: colourOf('#8fa7d8'), surface: 'glaze' },
     { outline: closedCurve([[0.04, 1.01], [0.02, 1.08], [0.07, 1.14], [0.12, 1.08], [0.1, 1.01]], 0.02), color: colourOf('#c85f5a'), surface: 'glaze' },
+    // small things to find on it: a round window, a knot, a shelf of mushrooms, and a heart that somebody once cut
+    { outline: oval(-0.02, 2.36, 0.17, 0.18, 0.03), color: shade(PALE_BARK, 0.02), surface: 'wood' },
+    { outline: oval(-0.02, 2.36, 0.12, 0.13, 0.025), color: colourOf('#ffd07a'), tip: colourOf('#ffb65a'), surface: 'glow', lines: [stroke(0.9, [-0.02, 2.23], [-0.02, 2.49]), stroke(0.9, [-0.14, 2.36], [0.1, 2.36])] },
+    { outline: oval(-0.66, 1.92, 0.075, 0.11, 0.02), color: shade(BARK, -0.17), surface: 'wood', lines: [stroke(0.6, [-0.68, 1.86], [-0.64, 1.92], [-0.67, 1.98])] },
+    ...[[0.74, 1.62, 0.15], [0.7, 1.8, 0.11], [0.78, 1.45, 0.1]].map(([x, y, r]): Shape => ({ outline: closedCurve([[x - r, y, 1], [x - r * 0.6, y + r * 0.5], [x + r * 0.5, y + r * 0.5], [x + r, y, 1], [x, y - r * 0.18]], 0.02), length: 0.2, color: colourOf('#c9764a'), tip: colourOf('#e2a467') })),
+    { outline: closedCurve([[0.6, 0.98, 1], [0.54, 1.05], [0.57, 1.1], [0.6, 1.075, 1], [0.63, 1.1], [0.66, 1.05]], 0.01), color: shade(PALE_BARK, 0.08) },
     moss([[-0.66, 1.24], [-0.36, 1.56], [0, 1.68], [0.38, 1.56], [0.7, 1.22], [0.54, 1.16], [0.32, 1.38], [0.08, 1.46], [-0.1, 1.44], [-0.32, 1.36], [-0.52, 1.12]], 3.6, 5),
     moss([[-1.62, 0], [-1.2, 0.2], [-0.98, 0.48], [-0.78, 0.42], [-0.84, 0.18], [-1.1, 0.02]], 3.6, 8),
     moss([[0.98, 2.78], [1.7, 2.95], [2.3, 2.92], [2.2, 2.82], [1.7, 2.8], [1.2, 2.66]], 3.6, 11),
@@ -43,6 +49,47 @@ export function blossomTree(): Drawing {
       lines: [stroke(1.2, [-0.03, 0.2], [0, 0.9], [-0.08, 1.6]), stroke(1, [0.08, 0.5], [0.07, 1.2], [0.12, 1.7])],
     },
   ], 1.4);
+}
+/** A willow with a crooked trunk; its hanging branches are added by the place. */
+export function willow(): Drawing {
+  return warm([
+    {
+      big: true, length: 3, surface: 'wood', color: shade(BARK, -0.07), tip: shade(BARK, 0.06),
+      outline: closedCurve([[-0.62, -0.02], [-0.3, 0.16], [-0.24, 0.7], [-0.34, 1.35], [-0.5, 1.95], [-1, 2.55], [-0.94, 2.68], [-0.4, 2.3], [-0.12, 2.1], [-0.1, 2.9], [0.08, 2.9], [0.14, 2.05], [0.5, 2.4], [0.95, 2.6], [1, 2.46], [0.56, 2.05], [0.24, 1.5], [0.2, 0.8], [0.34, 0.18], [0.7, -0.02], [0, -0.05]], 0.045),
+      lines: [stroke(1.2, [-0.12, 0.2], [-0.06, 0.9], [-0.16, 1.7]), stroke(1, [0.08, 0.4], [0.03, 1.1], [0.1, 1.8]), stroke(0.8, [-0.02, 0.62], [0.04, 0.7], [-0.02, 0.78], [-0.07, 0.7], [-0.02, 0.62])],
+    },
+    moss([[-0.62, 0], [-0.36, 0.14], [-0.2, 0.24], [0, 0.12], [0.2, 0.2], [0.42, 0.12], [0.7, 0], [0.2, -0.04]], 3, 31),
+  ], 1.4);
+}
+/** A heap of fallen leaves to jump into, `wide` from side to side and `high` in the middle. */
+export function leafPile(wide: number, high: number, seed: number): Drawing {
+  const luck = randomFrom(seed), w = wide / 2;
+  const colours = ['#dd8a35', '#c9553a', '#e3b04a', '#a8632f'].map((c) => colourOf(c));
+  const heap: Corner[] = [[-w, 0], [-w * 0.72, high * 0.45], [-w * 0.25, high * 0.92], [w * 0.2, high], [w * 0.68, high * 0.5], [w, 0]];
+  return warm([
+    { big: true, outline: roughen(closedCurve(heap, 0.04), 'tufts', 0.04, seed), length: high * 1.2, color: shade(colours[3], -0.08), tip: colours[0], surface: 'leaf' },
+    ...Array.from({ length: Math.round(wide * high * 150) + 26 }, (_, i): Shape => {
+      const x = (luck() * 2 - 1) * w * 0.98, top = high * (1 - (Math.abs(x) / w) ** 1.7), c = colours[i % 4];
+      return {
+        x, y: top * luck() - 0.01, lean: luck() * 360, length: 0.11, layer: 1 + i * 0.12, color: shade(c, -0.05), tip: shade(c, 0.05), surface: 'leaf',
+        outline: closedCurve([[0, 0, 1], [0.032, 0.03], [0.026, 0.075], [0, 0.11, 1], [-0.026, 0.075], [-0.032, 0.03]], 0.012), lines: [stroke(0.4, [0, 0.01], [0, 0.085])],
+      };
+    }),
+  ], 0.6);
+}
+/** A fallen trunk to climb on, with its cut end to the right. Its top is at `high`. */
+export function log(long: number, high: number): Drawing {
+  const w = long / 2, r = high / 2;
+  return warm([
+    {
+      big: true, length: high * 1.6, color: shade(BARK, -0.12), tip: shade(BARK, 0.03), surface: 'wood',
+      outline: closedCurve([[-w, 0.02], [-w - 0.03, r], [-w + 0.02, high, 1], [-w * 0.4, high + 0.01], [w * 0.4, high - 0.005], [w - 0.04, high, 1], [w - 0.04, -0.01, 1], [0, -0.02]], 0.04),
+      lines: [stroke(0.8, [-w * 0.8, high * 0.7], [-w * 0.2, high * 0.64], [w * 0.3, high * 0.72]), stroke(0.7, [-w * 0.5, high * 0.34], [w * 0.1, high * 0.4], [w * 0.62, high * 0.3])],
+    },
+    { outline: oval(w - 0.03, r - 0.005, 0.085, r, 0.02), color: shade(PALE_BARK, 0.06), surface: 'wood', lines: [stroke(0.6, [w - 0.03, r * 0.5], [w + 0.01, r], [w - 0.03, r * 1.5], [w - 0.07, r], [w - 0.03, r * 0.5])] },
+    moss([[-w * 0.95, high * 0.92], [-w * 0.6, high + 0.03], [0, high + 0.025], [w * 0.35, high + 0.015], [w * 0.1, high * 0.72], [-w * 0.3, high * 0.8], [-w * 0.62, high * 0.55]], 1.2, 41),
+    { outline: strip([0.03, 0.025, 0.02], 0.2), x: -w * 0.45, y: high * 0.85, lean: -28, length: 0.2, color: shade(BARK, -0.05), tip: PALE_BARK, surface: 'wood' },
+  ], 1.1);
 }
 export function farTrunk(): Drawing {
   return warm([{ big: true, outline: strip([0.24, 0.15, 0.13, 0.15], 5, { step: 0.08 }), length: 5, color: shade(BARK, -0.05), tip: BARK, surface: 'wood', lines: [stroke(1.2, [-0.05, 0.3], [-0.02, 2], [-0.06, 4]), stroke(1.2, [0.07, 1], [0.05, 3])] }], 1.4);

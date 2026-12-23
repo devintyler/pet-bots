@@ -202,6 +202,8 @@ export function leaves(luck: Random, s = 0.6, green: Colour = GREEN.mid): Drawin
     { line: 0.8 },
   );
 }
+/** One leaf that lies on the ground. */
+export const fallenLeaf = (c: Colour): Drawing => sketch([{ outline: closedCurve([[-0.05, 0.012], [-0.01, 0.036], [0.05, 0.022, 1], [0.012, 0]], 0.012), length: 0.05, color: shade(c, -0.05), tip: c, surface: 'leaf' }], { line: 0.45 });
 export function reeds(luck: Random, high = 0.8): Drawing {
   const shapes = times(6, (i): Shape => {
     const lean = lerp(-16, 16, i / 5) + (luck() - 0.5) * 6;

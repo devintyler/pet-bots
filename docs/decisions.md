@@ -238,6 +238,26 @@ Verdict: entertaining, "really impressed".
   (maybe growing as the camera comes closer).
 - **Optional:** more detail on the tree.
 
+## Polish session (2026-12-23, branch `build/polish`)
+The owner's notes from the first play, worked in. What the builder chose; the owner may overrule all of it:
+- **Symbols** (hearts, notes, stars, question marks) are as sharp as the creature they belong to. Dust and steam stay soft.
+- **Volume 1.0, blur 0.15,** also in the saved world: a setting the owner never touched follows the starting values. Close
+  up the blur is up to about double.
+- **Hiding:** a few seconds, with peeks over the top and round the side. Hiding places are no longer strolled to, rested at
+  or anybody's favourite seat.
+- **Visitors, which are not items:** butterflies, a dragonfly, a ladybird and a frog by day; fireflies from half past seven.
+  At most four at a time, and only while somebody looks. Creatures watch and comment, run and jump after them (and never
+  catch one), or sit still in the hope that a butterfly lands on their head.
+- **Places to play:** the toadstool (each jump goes higher), a puddle, a heap of leaves. New verb `hop`; format 2.
+- **The glade is half again as wide,** and deeper at the front: a willow and the puddle on the left, stepping stones to an
+  island in the pond, a maple, leaves and a log on the right. Everything else stands where it stood, except the gate.
+  Nobody creeps or trudges long ways any more.
+- **Voices:** each creature has a manner of its own, worked out from its name (melody, rhythm, endings, mouth), on top of
+  its kind of voice. Moods change pitch, speed, breath and roughness much more than before. Steepwell sounds different too.
+- **The old tree** has a round window, mushrooms, a knot and a small heart.
+- For `mind/`: visitors are in the situation as fixed things, so a scene may look at one but not take it.
+- **Not judged by anybody yet:** how the voices sound, how the motion looks, and the speed on the phone.
+
 ## Mind session (2026-12-23, branch `build/mind`, not merged)
 What now exists, and choices the builder made that the owner may overrule. No model has been asked; nothing was spent.
 - `mind/` is there, with a pretend model. To read: `mind/samples/week.md` (a week as text) and `mind/PROMPTS.md`

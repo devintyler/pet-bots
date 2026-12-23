@@ -12,7 +12,7 @@ export type From = { side: number; near: number };
 export class Sounds {
   #audio: AudioContext | null = null;
   #out: GainNode | null = null;
-  #volume = 0.6;
+  #volume = 1;
   #lately = new Map<string, number>();
 
   /** Phones allow sound only after a first touch, so this has to be called from one. */
@@ -37,9 +37,9 @@ export class Sounds {
     // Ears hear steps of loudness, not of strength: squared, the slider feels even.
     this.#out?.gain.setTargetAtTime(volume ** 2, this.#audio!.currentTime, 0.05);
   }
-  say(words: string, voice: Voice, feel: Feel, from: From): void {
+  say(words: string, voice: Voice, feel: Feel, from: From, who = ''): void {
     if (!this.awake) return;
-    speak(this.#audio!, this.#place(from, 0.5), voice, babble(words, voice, feel), this.#audio!.currentTime + 0.02);
+    speak(this.#audio!, this.#place(from, 0.5), voice, babble(words, voice, feel, who), this.#audio!.currentTime + 0.02);
   }
   noise({ what, id, strength }: Heard, from: From, item?: ItemRecord): void {
     if (!this.awake) return;
@@ -66,6 +66,15 @@ export class Sounds {
       case 'thing-hits':
         soft(700, 0.05, 0.35);
         return this.#thing(item, note, soft);
+      case 'splash':
+        for (let i = 0; i < 5; i++) note(500 + Math.random() * 900, 900 + Math.random() * 900, 0.05, 0.12, 0.03 + i * 0.045); // drops
+        return soft(1100, 0.22, 0.75);
+      case 'leaves':
+        for (let i = 0; i < 6; i++) puff(audio, out, now + i * 0.035 + Math.random() * 0.02, { long: 0.05, hz: 2600 + Math.random() * 2600, loud: 0.3 });
+        return;
+      case 'croak':
+        for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) note(170 + 20 * i, 130, 0.035, 0.3, i * 0.24 + k * 0.036);
+        return;
       case 'egg-moves':
         return (soft(900, 0.04, 0.3), note(300, 260, 0.05, 0.15));
       case 'egg-cracks':

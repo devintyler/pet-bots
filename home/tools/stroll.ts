@@ -10,7 +10,8 @@ import { Place } from '../../shared/place.ts';
 import type { Spot } from '../../shared/place.ts';
 import { startingSettings } from '../../shared/settings.ts';
 import { walkSeconds } from '../../shared/verbs.ts';
-import { pathAt } from '../scenery/grounds.ts';
+import { VISITOR_KINDS } from '../../shared/visitor.ts';
+import { findPath } from '../../world/walk.ts';
 
 const read = (file: string) => JSON.parse(fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
 const place = must(Place, read('home/places/glade.json'), 'glade');
@@ -25,6 +26,8 @@ news.push({
   kind: 'welcome', number: ++number, when: start, format: FORMAT, page: 'page-1', may: 'act', hour: 17, place, feel: startingSettings().feel,
   creatures: [{ id: who, record, at: here }],
   things: [{ id: 'plum', record: must(ItemRecord, read('shared/examples/items/bouncing-plum.json'), 'plum'), at: { patch: 'glade', x: 1.7, z: 0.6 } }],
+  // one of each, side by side over the middle of the path
+  visitors: VISITOR_KINDS.map((kind, i) => ({ id: `${kind}-${i + 1}`, kind, path: [{ x: -1 + i * 0.6, y: { frog: 0, ladybird: 0.02 }[kind as string] ?? 0.75, z: 0.9 }], starts: start, arrives: start })),
   eggs: [{ id: 'egg', at: place.points.find((p) => p.kind === 'nest')!.at, main: '#c9b6e4', accent: '#f6d98b' }],
 });
 const act = (what: { do: string } & Record<string, unknown>, seconds: number, path: Spot[] = []) => {
@@ -34,24 +37,18 @@ const act = (what: { do: string } & Record<string, unknown>, seconds: number, pa
   news.push({ kind: 'act', number: ++number, when: when - 50, act: { act: number, who, path, starts: when, arrives, ends, ...what } });
   when = ends + 400;
 };
-/** Along the middle of the path, and over the join if the point lies on another patch. */
 const way = (to: Spot): Spot[] => {
-  const out: Spot[] = [here];
-  const leave = place.joins.find((j) => j.to.patch === here.patch);
-  if (here.patch !== 'glade' && leave) out.push(leave.to, leave.from);
-  const enter = to.patch === 'glade' ? null : place.joins.find((j) => j.to.patch === to.patch)!;
-  const x = [out[out.length - 1].x, (enter?.from ?? to).x];
-  for (const at of x) out.push({ patch: 'glade', x: at, z: pathAt(at) });
-  if (enter) out.push(enter.from, enter.to);
-  return [...out, (here = to)];
+  const path = findPath(place, here, to)!; // as the world does it
+  here = to;
+  return path;
 };
-const order = ['toadstool', 'moss-bed', 'nest', 'stone-ring', 'lookout', 'gate', 'lamp-post', 'flowers', 'gift-stone', 'bush', 'loft', 'hollow', 'mossy-stone', 'shelf', 'jetty-end', 'shore', 'middle'];
+const order = ['puddle', 'willow', 'leaf-pile', 'log', 'island', 'toadstool', 'moss-bed', 'nest', 'stone-ring', 'lookout', 'gate', 'lamp-post', 'flowers', 'gift-stone', 'bush', 'loft', 'hollow', 'mossy-stone', 'shelf', 'jetty-end', 'shore', 'middle'];
 const does: Record<string, [{ do: string } & Record<string, unknown>, number]> = {
-  toadstool: [{ do: 'dance', feel: 'joy' }, 4], nest: [{ do: 'think', about: 'egg', mark: 'ask', feel: 'curious' }, 3], bush: [{ do: 'hide', feel: 'shy' }, 4], 'mossy-stone': [{ do: 'hide', feel: 'shy' }, 4],
+  log: [{ do: 'look', to: 'butterfly-1', feel: 'curious' }, 4], nest: [{ do: 'think', about: 'egg', mark: 'ask', feel: 'curious' }, 3], bush: [{ do: 'hide', feel: 'shy' }, 4], 'mossy-stone': [{ do: 'hide', feel: 'shy' }, 4],
   hollow: [{ do: 'nap', feel: 'sleepy' }, 6], 'jetty-end': [{ do: 'say', words: 'wata go plip plip?', feel: 'curious' }, 4], gate: [{ do: 'wave' }, 2], loft: [{ do: 'say', words: 'me so BIG!', feel: 'proud' }, 3],
 };
 for (const id of order) {
-  const [what, seconds] = does[id] ?? [{ do: 'look' }, 2];
+  const [what, seconds] = place.points.find((p) => p.id === id)!.gives ? [{ do: 'hop', to: id, feel: 'joy' }, 6] as const : does[id] ?? [{ do: 'look' }, 2];
   act(what, seconds, way(place.points.find((p) => p.id === id)!.at));
 }
 const recording = { about: 'Steepwell walks through the whole glade, for looking at the place.', news };

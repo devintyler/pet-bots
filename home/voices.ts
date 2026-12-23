@@ -50,8 +50,9 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
   for (const [i, hz] of MOUTH[s.vowel].entries()) {
     const filter = audio.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(hz * b.size * (s.start === 'pop' ? 0.7 : 1), when); // the lips open
-    filter.frequency.exponentialRampToValueAtTime(hz * b.size, when + 0.05);
+    const at = hz * b.size * s.mouth;
+    filter.frequency.setValueAtTime(at * (s.start === 'pop' ? 0.7 : 1), when); // the lips open
+    filter.frequency.exponentialRampToValueAtTime(at, when + 0.05);
     filter.Q.value = 5;
     const loud = audio.createGain();
     loud.gain.value = b.mouth * (i ? 1.1 : 2.2);
@@ -69,22 +70,24 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
     // The wobble of the voice: a slow, small wave in the pitch.
     const wave2 = audio.createOscillator();
     const deep = audio.createGain();
-    wave2.frequency.value = 6;
-    deep.gain.value = s.high * times * 0.035 * voice.wobble;
+    wave2.frequency.value = 6 + 2.5 * s.shake; // whoever is scared trembles faster, too
+    deep.gain.value = s.high * times * 0.035 * (voice.wobble + s.shake);
     wave2.connect(deep).connect(o.frequency);
     const level = audio.createGain();
     level.gain.value = loudness;
     o.connect(level).connect(throat);
     for (const x of [o, wave2]) (x.start(when), x.stop(ends + rings + 0.02));
   };
-  tone(1, 0.5, b.wave);
+  tone(1, 0.5 * (1 - 0.65 * s.breath), b.wave);
+  if (s.second[1]) tone(s.second[0], s.second[1] * (1 - 0.5 * s.breath), b.wave === 'square' ? 'triangle' : b.wave);
+  if (s.breath) breathe(audio, throat, when, ends, 0.5 * s.breath);
   if (b.over) tone(b.over[0], b.over[1], 'sine');
 
-  if (b.rough) {
+  if (b.rough || s.rough) {
     const tremble = audio.createOscillator();
     const deep = audio.createGain();
-    tremble.frequency.value = b.rough;
-    deep.gain.value = 0.35;
+    tremble.frequency.value = (b.rough ?? 34) * (1 + 0.5 * s.rough);
+    deep.gain.value = Math.min(0.75, (b.rough ? 0.35 : 0) + 0.55 * s.rough);
     tremble.connect(deep).connect(throat.gain);
     (tremble.start(when), tremble.stop(ends + rings));
   }
@@ -92,8 +95,7 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
 }
 
 const airs = new WeakMap<BaseAudioContext, AudioBuffer>();
-/** A short puff of air: a consonant here, a footstep in sounds.ts. */
-export function puff(audio: BaseAudioContext, out: AudioNode, when: number, { long, hz, loud, sharp = 1 }: { long: number; hz: number; loud: number; sharp?: number }): void {
+function airOf(audio: BaseAudioContext): AudioBuffer {
   let air = airs.get(audio);
   if (!air) {
     air = audio.createBuffer(1, audio.sampleRate / 2, audio.sampleRate);
@@ -101,8 +103,22 @@ export function puff(audio: BaseAudioContext, out: AudioNode, when: number, { lo
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     airs.set(audio, air);
   }
+  return air;
+}
+/** Air that goes along with the voice, through the same mouth: this is what makes a whisper. */
+function breathe(audio: BaseAudioContext, throat: AudioNode, when: number, ends: number, loud: number): void {
+  const source = audio.createBufferSource(), level = audio.createGain();
+  source.buffer = airOf(audio);
+  source.loop = true;
+  level.gain.value = loud;
+  source.connect(level).connect(throat);
+  source.start(when, Math.random() * 0.3);
+  source.stop(ends + 0.05);
+}
+/** A short puff of air: a consonant here, a footstep in sounds.ts. */
+export function puff(audio: BaseAudioContext, out: AudioNode, when: number, { long, hz, loud, sharp = 1 }: { long: number; hz: number; loud: number; sharp?: number }): void {
   const source = audio.createBufferSource();
-  source.buffer = air;
+  source.buffer = airOf(audio);
   const filter = audio.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.value = hz;

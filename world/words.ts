@@ -31,6 +31,19 @@ export const LINES = {
   evening: ['it gets dark', 'the light is going home', 'good night, {it}'],
   song: ['la la laa', 'dum di dum', 'hmm hm hmm'],
   hello: ['oh, hello', 'you again', 'hey hey'],
+  // ---- small visitors, and places to play ----
+  butterfly: ['a flying flower', 'hello flappy', 'it has a very thin body', 'wait for me', 'is it a leaf', 'where do you live'],
+  dragonfly: ['so fast', 'it is a flying stick', 'zzip', 'stand still please'],
+  firefly: ['a tiny lamp', 'little star, come', 'who turned you on', 'one. two. lots', 'it is on. it is off', 'do you know the moon'],
+  ladybird: ['so many dots', 'tiny tiny legs', 'are you a berry', 'where is your mother'],
+  frog: ['say it again', 'why are you wet', 'croak? croak', 'you have a big mouth', 'good jump'],
+  missed: ['too fast', 'come back', 'nearly', 'I can fly too', 'my arms are too short'],
+  hush: ['shh', 'I am a flower', 'nobody move', 'very still now'],
+  onMe: ['it sits on me', 'do not move', 'I am a flower now', 'it is so light', 'it chose me'],
+  spring: ['boing', 'higher', 'I can see everything', 'I am a bird'],
+  splash: ['splish', 'wet feet', 'the water jumped', 'again again'],
+  leaves: ['leaf party', 'where are my feet', 'crunchy', 'they all fly'],
+  peek: ['did you see me', 'I was not there', 'here I am', 'I was a bush'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;

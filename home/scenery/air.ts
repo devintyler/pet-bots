@@ -33,9 +33,8 @@ export class Air {
   #shafts: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
   #fire = { value: 0 };
   #bulbsOn = { value: 1 };
-  #day = { value: 1 };
 
-  constructor({ left, right }: Area, { blossomAt }: { blossomAt?: number } = {}) {
+  constructor({ left, right }: Area, { blossomAt, autumnAt }: { blossomAt?: number; autumnAt?: number } = {}) {
     const luck = randomFrom(31);
     const wide = right - left;
     this.#sky = sky();
@@ -53,12 +52,13 @@ export class Air {
       'if(dot(q,q)>1.) discard; vec3 c=k>.8? vec3(1.,.45,.4) : mix(vec3(1.,.62,.22),vec3(1.,.82,.45),k); gl_FragColor=vec4(c*(.7+4.*uOn*(.85+.15*sin(uTime*3.+k*40.))),1.);',
       { uOn: this.#bulbsOn }, false,
     ));
-    // dust in the light by day, fireflies by night
+    // Dust in the light by day, sparks by night: far and small ones, only to be seen. The fireflies and butterflies that
+    // creatures play with come from the world (draw/things/visitor.ts).
     this.group.add(many(
       Math.round(wide * 9), () => [spread(left - 1, right + 1, luck()), 0.15 + luck() * 2.6, -3 + luck() * 5, luck()],
       `float t=uTime*(.12+.2*k)+k*40.; vec3 p=aOne.xyz+vec3(sin(t*1.3)*.5, sin(t)*.3+.15*sin(t*2.7), cos(t*.9)*.4);
        seen=mix(.5+.5*sin(t*3.), pow(max(0.,sin(uTime*(.7+k)+k*50.)),3.)*step(aOne.w,.55), uFire);
-       vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*mix(.016,.05,uFire)*(1.+k*.6); gl_Position=projectionMatrix*m;`,
+       vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*mix(.016,.034,uFire)*(1.+k*.6); gl_Position=projectionMatrix*m;`,
       'gl_FragColor=vec4(mix(uSunColor*.55,vec3(1.9,2.1,.55),uFire)*exp(-dot(q,q)*4.)*seen,1.);',
       { uFire: this.#fire },
     ));
@@ -77,19 +77,8 @@ export class Air {
       );
     };
     this.group.add(drifting(Math.round(wide * 0.9), left, right, 3.2, 0.055, ['#8fb95a', '#d9a441'], 0.07));
+    if (autumnAt !== undefined) this.group.add(drifting(12, autumnAt - 1.8, autumnAt + 1.5, 2.9, 0.05, ['#dd8a35', '#c9553a'], 0.085));
     if (blossomAt !== undefined) this.group.add(drifting(16, blossomAt - 1.7, blossomAt + 1.4, 2.7, 0.034, ['#f7c6d6', '#fdeef2'], 0.1));
-    // butterflies, by day only: two wings that beat
-    this.group.add(many(
-      Math.max(2, Math.round(wide / 5)) * 2,
-      (i) => [spread(left + 1, right - 1, (Math.floor(i / 2) * 2 + 1) / (Math.max(2, Math.round(wide / 5)) * 2)), 0.75, -0.9, (i % 2) * 0.5 + 0.1 + (Math.floor(i / 2) * 0.13) % 0.4],
-      `float one=mod(aOne.w,.5), side=aOne.w<.5?-1.:1., t=uTime*.35+one*60.; k=one*2.;
-       vec3 p=aOne.xyz+vec3(sin(t)*1.5+sin(t*2.3)*.4, .35*sin(t*1.9)+.12*sin(uTime*5.+one*30.), .7*sin(t*1.3));
-       float beat=abs(sin(uTime*11.+one*40.)); vec2 w=vec2((position.x*.5+.5)*side*(.25+.75*beat), position.y*.8+(position.x*.5+.5)*.35);
-       q=vec2(position.x,position.y); vec4 m=viewMatrix*vec4(p,1.); m.xy+=w*.062; gl_Position=projectionMatrix*m;`,
-      `if(uDay<.05) discard; vec2 v=vec2(q.x*.5+.5,q.y); float d=min(length((v-vec2(.55,.35))*vec2(1.1,1.25)),length((v-vec2(.42,-.45))*vec2(1.35,1.6))); if(d>.6) discard;
-       vec3 c=k<.35?vec3(.95,.72,.25):k<.6?vec3(.45,.62,.92):vec3(.95,.92,.84); c=mix(c,vec3(.08,.05,.08),smoothstep(.45,.56,d)); gl_FragColor=vec4(c*(uSky*.9+uSunColor*.6),uDay);`,
-      { uDay: this.#day }, false,
-    ));
     // sun, falling in slanting shafts
     for (let i = 0; i < Math.round(wide / 1.5); i++) {
       const shaft = new THREE.Mesh(
@@ -119,7 +108,6 @@ export class Air {
     this.#sky.position.x = eyeX * 0.92; // so far away that it hardly moves
     this.#fire.value = smooth(0.9, 1.4, look.lamps);
     this.#bulbsOn.value = Math.min(1.3, look.lamps);
-    this.#day.value = 1 - smooth(0.7, 1.2, look.lamps);
     const much = Math.max(0, Math.min(1, 1.25 - look.lamps * 0.72));
     for (const s of this.#shafts) (s.material.uniforms.uMuch.value = much), (s.visible = much > 0.02);
   }

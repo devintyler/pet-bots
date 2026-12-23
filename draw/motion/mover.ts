@@ -28,7 +28,7 @@ export type Stance = 'stand' | 'sit' | 'nap';
 export type Around = {
   signs: Signs;
   settings: FeelSettings;
-  sound(what: 'step' | 'hop' | 'land' | 'turn', strength: number): void;
+  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves', strength: number): void;
 };
 type Ground = { x: number; z: number; ground: number };
 
@@ -165,6 +165,8 @@ export class Mover {
   }
   /** Leans out of its spot for a moment, forward or back. It comes back by itself when this is 0 again. */
   lungeTo = 0;
+  /** Does dust rise where it lands? Not out of water. */
+  dusty = true;
   sign(name: SignName, count = 1, { spread = 0.5, ...how }: How & { spread?: number } = {}): void {
     for (let i = 0; i < count; i++) {
       const p = this.topPoint(),
@@ -177,7 +179,7 @@ export class Mover {
   /** The server has moved it: it slides there from where it is seen now. `jump` puts it there at once. */
   standAt(spot: Ground, jump = false): void {
     if (jump) this.#slip = { x: 0, y: 0, z: 0 };
-    else this.#slip = { x: this.root.x - spot.x, y: 0, z: this.root.z - spot.z };
+    else this.#slip = this.#awayFrom(spot);
     this.spot = { ...spot };
     this.course = null;
     this.#slides = true;
@@ -186,7 +188,7 @@ export class Mover {
   /** Follows a course. It may begin a little beside where the creature is seen: the difference melts away on the way. */
   follow(course: Course): void {
     const from = course.corners[0];
-    this.#slip = { x: this.root.x - from.x, y: 0, z: this.root.z - from.z };
+    this.#slip = this.#awayFrom(from);
     this.course = course;
     this.#melts = 5;
     this.trip = null;
@@ -207,10 +209,14 @@ export class Mover {
   /** Now it is known where it lands, and in how many seconds it should be there. */
   landAt(spot: Ground, seconds = 0.6): void {
     this.#melts = Math.max(5, 5 / Math.max(0.05, seconds));
-    this.#slip = { x: this.root.x - spot.x, y: 0, z: this.root.z - spot.z };
+    this.#slip = this.#awayFrom(spot);
     this.spot = { ...spot };
     this.course = null;
     this.#slides = true;
+  }
+  /** How far it is seen from there. Leaning out is not counted: that goes back by itself. */
+  #awayFrom(spot: { x: number; z: number }): Vec {
+    return { x: this.root.x - this.#lunge * this.facing - spot.x, y: 0, z: this.root.z - spot.z };
   }
   /** Is it lying where it was dropped, before the server has said where that is? */
   get waitsForGround(): boolean {
@@ -332,7 +338,7 @@ export class Mover {
   #landed(v: number): void {
     this.#push += v; // the ground stops it at once, and the soft body goes on
     this.around.sound('land', clamp(v / 4, 0.05, 1));
-    if (v < 0.8) return;
+    if (v < 0.8 || !this.dusty) return;
     const w = this.record.moves.weight,
       n = Math.round(lerp(2, 7, w) * clamp(v / 2.2, 0.4, 1.5));
     for (let i = 0; i < n; i++) {

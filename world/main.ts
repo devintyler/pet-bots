@@ -10,13 +10,12 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { mayListenOn } from '../tools/serve.ts';
-import { loadCreature, loadPlace, makeLife } from './begin.ts';
+import { fillIn, followDefaults, loadCreature, loadPlace, makeLife, moveInto, newestPlace } from './begin.ts';
 import { rollScene } from './dice/roll.ts';
 import { startScene } from './scenes.ts';
 import { WorldServer } from './server.ts';
-import { addCreature, nearThings } from './state.ts';
+import { addCreature } from './state.ts';
 import { Store } from './store.ts';
-import { freeSpot } from './walk.ts';
 
 const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
   allowPositionals: true,
@@ -28,19 +27,9 @@ if (!/^\d+$/.test(port ?? '') || !mayListenOn(address)) {
 }
 const store = new Store(ask.data!);
 const now = Date.now(), offset = -new Date(now).getTimezoneOffset();
-const world = store.load() ?? makeLife({ now, offset, seed: crypto.getRandomValues(new Uint32Array(1))[0], place: ask.place }).world;
-
-if (ask.place) {
-  // Moving house: everybody and everything finds a spot in the new place.
-  const place = loadPlace(ask.place);
-  if (JSON.stringify(place) !== JSON.stringify(world.place)) {
-    world.place = place;
-    for (const c of world.creatures) Object.assign(c, { at: freeSpot(place, c.at, []), act: null, plan: null, project: null, dear: { ...c.dear, point: place.points[0].id } });
-    for (const t of world.things) if (t.at) t.at = freeSpot(place, t.at, nearThings(world, t.id));
-    world.playing = null;
-    world.later = [];
-  }
-}
+const world = fillIn(store.load() ?? makeLife({ now, offset, seed: crypto.getRandomValues(new Uint32Array(1))[0], place: ask.place }).world);
+world.settings = followDefaults(world.settings, store.touched());
+moveInto(world, ask.place ? loadPlace(ask.place) : newestPlace(world.place));
 for (const name of ask.with!) {
   const file = loadCreature(name);
   if (!world.creatures.some((c) => c.id === file.id)) addCreature(world, file);

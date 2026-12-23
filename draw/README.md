@@ -53,7 +53,7 @@ stage.update(serverNow);
 | `body/` | A record becomes ribbons (`bones.ts`) and shapes that hang on them. `parts/` is the catalogue, as data |
 | `motion/` | Works out everything that moves, as numbers. No three.js and nothing that draws, so the handheld could use it |
 | `acts/` | How each verb and answer looks, as little scripts |
-| `things/` | Items and eggs |
+| `things/` | Items, eggs, and small visitors such as butterflies |
 | `paint/` | The numbers become uniforms, signs, shadows, portraits |
 | `ink/` | Outline, ink, light: for the creatures and for `home/` |
 | `stage.ts` | Follows the news and keeps the time |

@@ -12,7 +12,7 @@ import type { Creature, Step } from './state.ts';
 export function situationNow(life: Life): Situation {
   const w = life.world, at = (c: Creature) => whereNow(c, w.now).at;
   const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep').slice(0, 6);
-  const name = (id?: string) => life.creature(id)?.record.name ?? life.thing(id)?.record.name ?? id;
+  const name = (id?: string) => life.nameOf(id);
   const facts = here.flatMap((c) => {
     const p = c.project, thing = life.held(c);
     return [
@@ -37,8 +37,10 @@ export function situationNow(life: Life): Situation {
       };
     }),
     things: [
-      ...w.things.filter((t) => t.at || here.some((c) => c.id === t.heldBy)).slice(0, 11).map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
+      ...w.things.filter((t) => t.at || here.some((c) => c.id === t.heldBy)).slice(0, 9).map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
       ...w.eggs.slice(0, 1).map((e) => ({ id: e.id, name: 'The egg', at: e.at, fixed: true })),
+      // Whoever writes the scene may let them look at a butterfly, but nobody can put one in their pocket.
+      ...w.visitors.filter((v) => !v.going).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
     ],
     points: w.place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
     lately: linesFor(w.recent, name).slice(-12).map((l) => l.slice(0, 160)),

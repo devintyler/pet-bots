@@ -1,5 +1,6 @@
 // What a script for an act gets to work with.
 import type { Act } from '../../shared/messages.ts';
+import type { Place } from '../../shared/place.ts';
 import type { Mover } from '../motion/mover.ts';
 import type { Vec } from '../motion/pose.ts';
 import type { Layer, Script } from '../motion/script.ts';
@@ -15,6 +16,8 @@ export type Cast = {
   heldBy(m: Mover): Thing | null;
   /** Can one stand here, on the ground this creature is on? */
   free(m: Mover, x: number, z: number): boolean;
+  /** What happens to whoever hops where it stands: a springy toadstool, a puddle, a heap of leaves. */
+  gives(m: Mover): Place['points'][number]['gives'] | null;
   /** Where the watcher is, seen from this creature. */
   watcher(m: Mover): Vec;
   now(): number;

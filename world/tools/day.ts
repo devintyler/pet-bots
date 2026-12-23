@@ -13,7 +13,7 @@ import { advance } from '../run.ts';
 import { DAY, HOUR, MINUTE } from '../state.ts';
 import { sentence } from '../tell.ts';
 
-const { values: ask } = parseArgs({ options: { minutes: { type: 'string', default: '10' }, days: { type: 'string' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'corner' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, alone: { type: 'boolean', default: false } } });
+const { values: ask } = parseArgs({ options: { minutes: { type: 'string', default: '10' }, days: { type: 'string' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, alone: { type: 'boolean', default: false } } });
 const start = Date.UTC(2027, 0, 1, Number(ask.hour));
 const life = makeLife({ now: start, seed: Number(ask.seed), place: ask.place, creatures: ['steepwell', ...ask.with!] });
 const w = life.world;
@@ -21,7 +21,7 @@ if (ask.dice) life.onScene = (situation) => void startScene(life, rollScene(situ
 if (!ask.alone) ownerWatches(life, true);
 advance(life, start + (ask.days ? Number(ask.days) * DAY : Number(ask.minutes) * MINUTE));
 
-const name = (id?: string) => life.creature(id)?.record.name ?? life.thing(id)?.record.name ?? id;
+const name = (id?: string) => life.nameOf(id);
 const clock = (when: number) => new Date(when).toISOString().slice(11, 19);
 if (ask.days) printTold(life);
 else printActs(life);
@@ -38,6 +38,8 @@ function printActs({ news }: Life): void {
   let quiet = start;
   for (const n of news) {
     if (n.kind === 'thing') console.log(`${clock(n.when)}      (the ${n.thing.record.name} ${n.thing.heldBy ? `is now held by ${name(n.thing.heldBy)}` : `lies at ${n.thing.at!.x}, ${n.thing.at!.z}`})`);
+    if (n.kind === 'visitor') console.log(`${clock(n.when)}          ~ ${n.visitor.id} ${n.visitor.on ? `lands on ${name(n.visitor.on)}` : 'flies on'}`);
+    if (n.kind === 'gone') console.log(`${clock(n.when)}          ~ ${n.id} has gone`);
     if (n.kind !== 'act') continue;
     const a = n.act, end = a.path.at(-1);
     if (a.starts - quiet > 2500 && w.creatures.length === 1) console.log(`              ... ${((a.starts - quiet) / 1000).toFixed(0)} seconds of nothing special`);

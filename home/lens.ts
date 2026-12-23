@@ -118,6 +118,15 @@ export type Look = { focus: number; range: number; blur: number; glow: number; e
 
 const SOFT_HEIGHT = 420;
 
+/**
+ * How strong the blur is for this setting and distance. At 0.5 on the slider, seen from the usual distance, it is as strong as
+ * in the visual test. Nearer by it grows, up to about double, as in a real lens; from far away there is a little less.
+ */
+export function blurFor(setting: number, far: number): number {
+  const near = Math.min(1, Math.max(0, (8.2 - far) / 5)); // 0 at the usual distance, 1 as near as one can get
+  return setting * 2 * (1 + 0.9 * near) * (far > 8.2 ? 8.2 / far : 1);
+}
+
 export class Lens {
   look: Look = { focus: 8, range: 1.6, blur: 1, glow: 0.5, exposure: 1, warmth: 0, saturation: 1.06, vignette: 0.25 };
   readonly main: THREE.WebGLRenderTarget; // the scene is drawn into this one

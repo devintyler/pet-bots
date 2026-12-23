@@ -33,6 +33,7 @@ start and the same touches always give the same week.
 | `run.ts` | Lets time pass: whatever is due next happens next |
 | `habits.ts` | A creature's turn: go on with the plan, answer, greet, sleep, or think of something new |
 | `ideas.ts` | **What they may take into their heads.** The place to read first, and to add to |
+| `visitors.ts` | Butterflies, fireflies, a frog: who comes by, where it flies, when it lands on somebody |
 | `words.ts` | What they mutter without a model, and how it is made imperfect |
 | `acts.ts` | One step becomes an act: the way there, the times, what changes hands, what the other one does |
 | `walk.ts` | Finding the way, around blocks and people |
@@ -57,6 +58,9 @@ node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
 node world/tools/record.ts FILE --about "..."   saves a piece of life for the page
 ```
+
+A saved world always loads: `begin.ts` fills in what it does not know yet, moves it into the newest version of its place
+(home/places/), and lets settings that the owner never touched follow the starting values.
 
 Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, start with another `--data` folder.
 
