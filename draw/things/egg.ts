@@ -1,0 +1,171 @@
+// The egg: it wears the two colours it was given, and gives nothing else away. It wobbles, cracks, glows from inside and
+// falls into two shells.
+import { Group, Vector3, Vector4 } from 'three';
+import type { EggNow } from '../../shared/messages.ts';
+import { Drawing, INK_WIDTH, KIND, Ribbon, SURFACE_LOOK, clamp, colourOf, house, inkMaterial, lch, mix, shade, smooth, toLch, towards, withPointsEvery } from '../ink/index.ts';
+import type { Colour, Line, Outline, Point } from '../ink/index.ts';
+import type { HungLine } from '../ink/drawing.ts';
+
+export const EGG = { half: 0.31, tall: 0.31 * 2.45 };
+const { half: S, tall: H } = EGG,
+  CUT = H * 0.56;
+/** The crack that goes round: across from -1 to 1, up from the cut. */
+const ZIGZAG: Point[] = [[-1, 0.05], [-0.72, 0.17], [-0.5, -0.02], [-0.22, 0.2], [0.04, 0], [0.28, 0.19], [0.52, 0], [0.76, 0.16], [1, 0.04]];
+
+/** How far the shell is from the middle at a height. */
+const widthAt = (y: number) => {
+  const t = y / H,
+    low = t < 0.42;
+  return S * Math.sqrt(Math.max(0, 1 - ((t - 0.42) / (low ? 0.42 : 0.58)) ** 2)) * (low ? 1 : 1 - 0.1 * (t - 0.42));
+};
+const side = (from: number, to: number, n: number): Point[] =>
+  Array.from({ length: n }, (_, i) => {
+    const y = from + (to - from) * (0.5 - 0.5 * Math.cos((Math.PI * i) / (n - 1)));
+    return [widthAt(y), y];
+  });
+const mirrored = (p: Point[]): Point[] => p.map(([x, y]): Point => [-x, y]).reverse();
+/** The same line with many points, so that it can be drawn bit by bit. */
+function fine(points: Point[]): Point[] {
+  return points.flatMap((b, i): Point[] => {
+    if (!i) return [b];
+    const a = points[i - 1],
+      n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02));
+    return Array.from({ length: n }, (_, k): Point => [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]);
+  });
+}
+
+export class Egg {
+  readonly group = new Group();
+  readonly light: Colour;
+  readonly shellColor: Colour;
+  now: EggNow;
+  /** 0 whole, 1 cracked all round. */
+  crack = 0;
+  glow = 0;
+  open = false;
+  /** 1: the shells are gone. */
+  faded = 0;
+  spot = { x: 0, z: 0, ground: 0 };
+  #lean = 0;
+  #leanSpeed = 0;
+  #stretch = 1;
+  #squash = 0;
+  #time = 0;
+  readonly #lid = { x: 0, y: 0, turn: 0, vx: 0, vy: 0, vturn: 0 };
+  readonly #ribbon = new Ribbon(H, 2);
+  readonly #whole: Drawing;
+  readonly #low: Drawing;
+  readonly #high: Drawing;
+  readonly #cracks: { line: HungLine; full: Float32Array }[];
+  readonly #glow = { value: 0 };
+  readonly #leak = { value: new Vector4() };
+
+  constructor(now: EggNow) {
+    this.now = now;
+    const main = house(colourOf(now.main), { darkest: 0.36 }),
+      accent = house(colourOf(now.accent), { strongest: 0.19 });
+    const [L, , hue] = toLch(main);
+    const ink = towards(lch(clamp(L - 0.42, 0.18, 0.335), 0.075, hue), 262, 0.55),
+      top = (this.shellColor = shade(main, 0.06, 0.85)),
+      foot = shade(main, -0.03);
+    this.light = mix(accent, [1, 0.72, 0.3], 0.75);
+    const zigzag = ZIGZAG.map(([x, y]): Point => [x * widthAt(CUT + y * S), CUT + y * S]),
+      rim = zigzag[8][1],
+      inner = zigzag.slice(1, -1);
+    const lower = side(0.0001 * H, rim, 14),
+      upper = side(rim, 0.9999 * H, 14),
+      all = side(0.0001 * H, 0.9999 * H, 22);
+    const [a, b, c] = [zigzag[2], zigzag[3], zigzag[5]];
+    const cracks = [
+      zigzag,
+      [b, [b[0] + 0.05, b[1] + S * 0.3], [b[0] - 0.02, b[1] + S * 0.5]],
+      [c, [c[0] + 0.04, c[1] - S * 0.42], [c[0] - 0.05, c[1] - S * 0.62]],
+      [a, [a[0] - 0.06, a[1] - S * 0.36]],
+    ] as Point[][];
+    const uniforms = {
+      uInk: { value: new Vector3(...ink) }, uShade: { value: new Vector3(0.66, 0.66, 0.8) }, uOwnGlow: this.#glow, uLeak: this.#leak,
+      uPattern1: { value: new Vector4(1, 0.85, 7, 1) }, uPattern1Color: { value: new Vector3(...accent) },
+      uPattern2: { value: new Vector4(0, 1, 0, 0) }, uPattern2Color: { value: new Vector3() },
+      uBox: { value: new Vector4(S, H, S, H) }, uHeart: { value: new Vector4(0, 0, 1, 0) }, uHeartColor: { value: new Vector3() },
+      uHeartOn: { value: 0 }, uHeartLine: { value: 0 }, uSeed: { value: hue / 9 }, uYawBody: { value: 0 },
+    };
+    const shell = (outline: Outline, lines: Line[] = []) =>
+      new Drawing(
+        [{ ribbon: this.#ribbon, layer: 0, kind: KIND.body, big: true, lines, fills: [{ outline: withPointsEvery(outline, 0.026), color: main, colorAt: (_, y) => mix(foot, top, clamp(y / H, 0, 1)), surface: SURFACE_LOOK.glaze }] }],
+        inkMaterial({ creature: true, uniforms }),
+        { ink, inkWidth: INK_WIDTH },
+      );
+    this.#whole = shell([...all, ...mirrored(all)], cracks.map((p) => ({ points: fine(p), width: 2.2, crack: true })));
+    this.#low = shell([...lower, ...inner.toReversed(), ...mirrored(lower)]);
+    this.#high = shell([...upper, ...mirrored(upper), ...inner]);
+    this.#cracks = this.#whole.lines.filter((l) => !l.closed).map((line) => ({ line, full: line.width.slice() }));
+    this.group.add(this.#whole.mesh, this.#low.mesh, this.#high.mesh);
+    this.#low.mesh.position.z = 0.06; // in front of whoever comes out
+    this.#low.mesh.visible = this.#high.mesh.visible = false;
+  }
+
+  nudge(strength: number): void {
+    this.#leanSpeed += strength;
+    this.#squash -= Math.abs(strength) * 0.5;
+  }
+  burst(): void {
+    this.open = true;
+    this.crack = 1;
+    this.#whole.mesh.visible = false;
+    this.#low.mesh.visible = this.#high.mesh.visible = true;
+    Object.assign(this.#lid, { vx: 0.9, vy: 3.4, vturn: -5 });
+    this.#squash -= 5;
+    this.show(); // place the halves now, or they are missing for one picture
+  }
+  tick(dt: number): void {
+    this.#time += dt;
+    this.#leanSpeed += (-this.#lean * 190 - this.#leanSpeed * 5.5) * dt;
+    this.#lean += this.#leanSpeed * dt;
+    this.#squash += ((1 - this.#stretch) * 420 - this.#squash * 11) * dt;
+    this.#stretch = clamp(this.#stretch + this.#squash * dt, 0.75, 1.25);
+    if (!this.open) return;
+    const l = this.#lid;
+    l.vy -= 9.5 * dt;
+    l.x += l.vx * dt;
+    l.y += l.vy * dt;
+    l.turn += l.vturn * dt;
+    if (l.y < -H * 0.52) {
+      l.y = -H * 0.52;
+      l.vy *= -0.35;
+      l.vx *= 0.5;
+      l.vturn *= 0.35;
+    }
+  }
+  show(): void {
+    this.group.position.set(this.spot.x, this.spot.ground, this.spot.z);
+    this.#glow.value = this.glow * (0.7 + 0.3 * Math.sin(this.#time * 9));
+    this.#leak.value.set(...this.light, this.open ? 0 : Math.min(1.4, this.glow * 2.2));
+    const R = this.#ribbon,
+      s = this.#stretch,
+      a = this.#lean;
+    R.px[1] = Math.sin(a * 0.7) * H * 0.5 * s;
+    R.py[1] = H * 0.5 * s;
+    R.px[2] = Math.sin(a) * H * s;
+    R.py[2] = H * Math.cos(a) * s;
+    R.smooth().wide.fill(s ** -0.7);
+    if (this.open) {
+      const size = Math.max(0.001, 1 - this.faded);
+      for (const d of [this.#low, this.#high]) {
+        d.mesh.scale.setScalar(size);
+        d.redraw();
+      }
+      this.#high.mesh.position.set(this.#lid.x, this.#lid.y, 0.05);
+      this.#high.mesh.rotation.z = this.#lid.turn;
+      return;
+    }
+    // the cracks grow, one after the other, each from its beginning to its end
+    this.#cracks.forEach(({ line, full }, n) => {
+      for (let i = 0; i < full.length; i++) line.width[i] = full[i] * smooth(0, 0.12, this.crack * 1.15 - n * 0.17 - (i / full.length) * 0.45);
+    });
+    this.#whole.redraw();
+  }
+  dispose(): void {
+    for (const d of [this.#whole, this.#low, this.#high]) d.dispose();
+    this.group.removeFromParent();
+  }
+}
