@@ -65,6 +65,11 @@ test('following keeps somebody in the middle and comes nearer; panning lets go',
   assert.ok(Math.abs(eye.is.x - 4) < 0.05 && eye.is.far < 6);
   eye.pan(0.1, 0);
   assert.equal(eye.following, null);
+  // on a phone also at the very end of the place
+  eye.shape(390, 844);
+  eye.follow('steepwell');
+  for (let i = 0; i < 300; i++) eye.update(1 / 60, { x: 8.8, y: 0.5, z: 0, height: 1 });
+  assert.ok(Math.abs(eye.is.x - 8.8) < 0.05);
 });
 
 test('words become syllables with one vowel each', () => {

@@ -16,3 +16,49 @@ What the owner opens on PC and phone. Built by the **home page and sound** sessi
 - `draw/`, `world/`, `mind/`, `studio/`.
 - It never decides what happens. It may react to a touch at once, but what it means comes from the server.
 - It shows only creatures that the server or a recording sends, and never makes one up.
+
+## Trying it
+
+```
+node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
+  /home/?recording=stroll                  Steepwell visits every spot of the glade
+  /home/?recording=steepwell-alone         ten real minutes; also two-together, star
+      &look                                as somebody who may only look
+      &hour=21                             at another time of day
+  /home/voices/                            every voice with every feeling, for listening
+node world/main.ts 8802 192.168.50.92 --place home/places/glade.json     the real thing
+  /home/   /home/admin/   /home/status/
+```
+
+## How it works
+
+```
+server or recording -> link.ts / replay.ts -> room.ts -> stage (draw/)   -> lens.ts -> screen
+                                                  \-> bubbles.ts -> sounds.ts
+hand.ts, card.ts, settings-form.ts -> words back to the server
+```
+
+| File | What it does |
+| --- | --- |
+| `page.ts` | Ties the parts together; every frame |
+| `link.ts`, `replay.ts` | The connection, and a recording that looks the same from the inside |
+| `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
+| `eye.ts` | The camera, as plain sums |
+| `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
+| `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
+| `babble.ts` | Words to syllables, melody and feeling: only sums |
+| `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
+| `lens.ts`, `pace.ts` | Blur, glow and colours; fewer pixels when it is slow |
+| `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `air.ts` everything that flies |
+| `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts` |
+| `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
+| `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
+
+**A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
+builder it becomes a plain meadow. If a point moves in `glade.json`, what belongs to it moves in `glade.ts`.
+
+**Touch:** a tap pokes; holding still strokes; dragging picks up. A thing let go of in motion flies, and on a creature it is
+given. Dragging the ground moves the view.
+
+**Speed:** the pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
+only changed just before drawing, so no frame is blank.

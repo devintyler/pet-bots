@@ -181,3 +181,17 @@ What now exists, and choices the builder made that the owner may overrule:
   reached, nobody is asked, the backup included.
 - **Looked at first:** a creature file without a note of who looked at it is refused by the checker.
 - Every creature has a voice in its record; where it is missing, code works one out from its size and weight.
+
+## Home page and sound session (2026-12-23, branch `build/home`)
+What now exists, and choices the builder made while the owner slept, which the owner may overrule:
+- **The place is "The lantern glade"** (`home/places/glade.json`), about three screens wide: pond with a waterfall and a
+  jetty, the old tree with a lit hollow, a small tree house with a ladder, a berry bush, a springy toadstool, a blossom tree
+  with the nest, a ring of stones, a ledge with crystals, a gate. Room is kept for later: shelf, gift stone, portal (the
+  ring), farewell (the gate), shop (the open spot by the lamp post).
+- **Touch:** a tap pokes, holding still strokes, dragging picks up. Tapping also opens a small card with the name, the note,
+  "Follow" and "What happened?". Small portraits at the bottom left go to a creature and follow it.
+- **Blur:** the middle of the slider is the strength of the visual test. The sliders for look and sound are also in the home
+  itself ("Look"), so that one sees the difference; everything else is on `/home/admin/`. Status: `/home/status/`.
+- **Sound** is on by default and starts with the first touch, as browsers demand. `/home/voices/` plays every voice.
+- **Small sounds without words** (a laugh, a yawn, "hmph") are babbled too.
+- **Not judged by anybody yet:** how it moves, how it sounds, and how fast it is on the owner's phone.

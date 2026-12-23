@@ -83,7 +83,7 @@ export class Eye {
     v.far = clamp(v.far, NEAR, this.#furthest());
     const half = (this.tall(v.far) * this.#wide) / 2;
     const { left, right, top } = this.#edge;
-    const spare = 0.4; // a little of what lies beyond may be seen
+    const spare = this.following ? Math.min(half, 1.4) : 0.4; // how much of what lies beyond may be seen: more, to keep somebody in the middle
     if (right - left + 2 * spare <= 2 * half) v.x = (left + right) / 2;
     else v.x = clamp(v.x, left - spare + half, right + spare - half);
     const lowest = this.tall(v.far) * 0.5 - 1.05; // not under the ground
