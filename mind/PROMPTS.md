@@ -24,8 +24,8 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 | | Usually | The most that is set aside |
 | --- | --- | --- |
 | Three scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0027) | $0.0115 |
-| The same from DeepSeek, only as the backup, busy hours | $0.0090 | $0.1043 |
-| One creature's look back at night, Claude Haiku | $0.0015 | $0.0068 |
+| The same from DeepSeek, only as the backup, busy hours | $0.0090 | $0.1044 |
+| One creature's look back at night, Claude Haiku | $0.0015 | $0.0069 |
 
 - An hour of watching, 20 scenes: about 5 cents. An hour and a half a day and three nights' looks: about $2.2 a month.
 - **How long they think is most of the cost.** The guess is what the story test measured (3,000 tokens for one scene with
@@ -156,6 +156,11 @@ Answer with one JSON object and nothing else:
 - `lookout`: the top of the rocky ledge, beside the glowing crystals
 - `lamp-post`: the open spot in front of the ledge, by the lamp post
 - `gate`: the little gate, far right, where the path leads away
+- `island`: the tiny island in the pond, over two stepping stones
+- `puddle`: the big shallow puddle on the far left; it splashes
+- `willow`: under the hanging branches of the willow, all the way left
+- `leaf-pile`: the heap of fallen leaves in the right meadow; they fly up when somebody jumps in
+- `log`: on top of the fallen log in the right meadow
 ~~~
 
 ### 3. The moment: new every time
@@ -281,6 +286,11 @@ Answer with one JSON object and nothing else. Leave out what there is nothing fo
 - `lookout`: the top of the rocky ledge, beside the glowing crystals
 - `lamp-post`: the open spot in front of the ledge, by the lamp post
 - `gate`: the little gate, far right, where the path leads away
+- `island`: the tiny island in the pond, over two stepping stones
+- `puddle`: the big shallow puddle on the far left; it splashes
+- `willow`: under the hanging branches of the willow, all the way left
+- `leaf-pile`: the heap of fallen leaves in the right meadow; they fly up when somebody jumps in
+- `log`: on top of the fallen log in the right meadow
 
 **Things**
 - `boat`: Paper boat
