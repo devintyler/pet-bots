@@ -10,35 +10,53 @@ const IRON = colourOf('#6b4a3a');
 const stroke = (width: number, ...points: Point[]) => ({ points: openCurve(points), width });
 const warm = (shapes: Shape[], line = 1): Drawing => sketch(shapes, { ink: WARM_INK, line });
 
-/** The old tree with a lit hollow, wide enough for somebody to stand in the door. */
+/** The door of the hollow, from the left foot over the top to the right foot. `by`: how much narrower and lower. */
+const arch = (by = 0): Corner[] => [[-0.6 + by, -0.03, 1], [-0.64 + by, 0.55], [-0.47 + by * 0.8, 1.2 - by * 0.6], [0, 1.52 - by], [0.47 - by * 0.8, 1.2 - by * 0.6], [0.64 - by, 0.55], [0.6 - by, -0.03, 1]];
+/** Everything between two arches: a wall with a door in it. */
+const wall = (outer: Corner[], inner: Corner[]): Point[] => closedCurve([...outer, ...inner.toReversed()], 0.04);
+
+/** The old tree. Its door is a real hole: what is seen in it (`hollow`) stands behind, and so does whoever goes in. */
 export function oldTree(): Drawing {
   const trunk: Corner[] = [
-    [-1.75, -0.02], [-1.25, 0.16], [-0.98, 0.52], [-0.82, 1.15], [-0.86, 1.9], [-1.12, 2.7], [-1.5, 3.5], [-1, 3.5], [-0.62, 3], [-0.3, 3.4], [0, 3.6], [0.4, 3.5], [0.52, 2.9], [0.95, 2.75],
-    [1.7, 2.92], [2.6, 2.86], [2.62, 2.66], [1.8, 2.6], [1.15, 2.34], [0.82, 1.9], [0.72, 1.2], [0.86, 0.6], [1.12, 0.24], [1.62, 0.05], [1.7, -0.03], [0.9, -0.05], [0, -0.06], [-0.9, -0.05],
+    [-1.85, -0.02], [-1.38, 0.16], [-1.13, 0.52], [-0.98, 1.15], [-0.92, 1.9], [-1.12, 2.7], [-1.5, 3.5], [-1, 3.5], [-0.62, 3], [-0.3, 3.4], [0, 3.6], [0.4, 3.5], [0.52, 2.9], [0.95, 2.75],
+    [1.7, 2.92], [2.6, 2.9], [3.5, 3.04], [3.52, 2.9], [2.62, 2.7], [1.8, 2.6], [1.18, 2.34], [0.92, 1.9], [0.9, 1.2], [1.04, 0.6], [1.28, 0.24], [1.75, 0.05], [1.82, -0.03], [1.1, -0.05],
   ];
   const grain: Point[][] = [
-    [[-0.62, 0.4], [-0.52, 1.1], [-0.6, 2], [-0.95, 2.9]], [[-0.36, 1.75], [-0.3, 2.3], [-0.42, 2.8]], [[0.5, 0.62], [0.42, 1.3], [0.5, 2], [0.78, 2.45], [1.5, 2.72]],
-    [[0.12, 1.85], [0.18, 2.4], [0.08, 3.1]], [[-1.2, 0.12], [-0.9, 0.3], [-0.76, 0.66]], [[1.25, 0.12], [0.95, 0.3], [0.68, 0.56]], [[0.28, 2.05], [0.36, 2.5], [0.3, 2.8]],
+    [[-0.82, 0.5], [-0.74, 1.1], [-0.68, 2], [-0.95, 2.9]], [[-0.36, 1.75], [-0.3, 2.3], [-0.42, 2.8]], [[0.72, 0.9], [0.62, 1.5], [0.6, 2], [0.82, 2.45], [1.5, 2.72]],
+    [[0.12, 1.85], [0.18, 2.4], [0.08, 3.1]], [[-1.3, 0.12], [-1.02, 0.3], [-0.9, 0.66]], [[1.4, 0.12], [1.1, 0.3], [0.86, 0.56]], [[0.28, 2.05], [0.36, 2.5], [0.3, 2.8]],
   ];
+  const frame: Corner[] = [[-0.77, -0.03, 1], [-0.8, 0.55], [-0.6, 1.3], [0, 1.69], [0.6, 1.3], [0.8, 0.55], [0.77, -0.03, 1]];
   return warm([
-    { big: true, outline: closedCurve(trunk, 0.05), length: 3.6, color: shade(BARK, -0.09), tip: shade(BARK, 0.03), surface: 'wood', lines: grain.map((g) => stroke(1.5, ...g)) },
-    { big: true, outline: closedCurve([[-0.56, 0, 1], [-0.62, 0.55], [-0.46, 1.18], [0, 1.54], [0.46, 1.2], [0.62, 0.57], [0.58, 0, 1]], 0.04), length: 1.5, color: PALE_BARK, tip: shade(PALE_BARK, 0.04), surface: 'wood' },
-    { big: true, outline: closedCurve([[-0.42, 0.03, 1], [-0.48, 0.55], [-0.34, 1.08], [0, 1.38], [0.34, 1.1], [0.48, 0.57], [0.44, 0.03, 1]], 0.035), length: 1.4, color: colourOf('#ffb964'), tip: colourOf('#7a4530') },
-    // inside: a shelf with two pots, high enough to be seen over whoever stands there
-    { outline: closedCurve([[-0.25, 0.98, 1], [0.25, 0.98, 1], [0.25, 1.01, 1], [-0.25, 1.01, 1]]), color: BARK },
-    { outline: closedCurve([[-0.17, 1.01], [-0.18, 1.1], [-0.08, 1.1], [-0.09, 1.01]], 0.02), color: colourOf('#8fa7d8'), surface: 'glaze' },
-    { outline: closedCurve([[0.04, 1.01], [0.02, 1.08], [0.07, 1.14], [0.12, 1.08], [0.1, 1.01]], 0.02), color: colourOf('#c85f5a'), surface: 'glaze' },
+    { big: true, outline: closedCurve([...trunk, ...arch().toReversed(), [-1.1, -0.05]], 0.05), length: 3.6, color: shade(BARK, -0.09), tip: shade(BARK, 0.03), surface: 'wood', lines: grain.map((g) => stroke(1.5, ...g)) },
+    { big: true, outline: wall(frame, arch()), length: 1.5, color: PALE_BARK, tip: shade(PALE_BARK, 0.04), surface: 'wood' },
     // small things to find on it: a round window, a knot, a shelf of mushrooms, and a heart that somebody once cut
     { outline: oval(-0.02, 2.36, 0.17, 0.18, 0.03), color: shade(PALE_BARK, 0.02), surface: 'wood' },
     { outline: oval(-0.02, 2.36, 0.12, 0.13, 0.025), color: colourOf('#ffd07a'), tip: colourOf('#ffb65a'), surface: 'glow', lines: [stroke(0.9, [-0.02, 2.23], [-0.02, 2.49]), stroke(0.9, [-0.14, 2.36], [0.1, 2.36])] },
-    { outline: oval(-0.66, 1.92, 0.075, 0.11, 0.02), color: shade(BARK, -0.17), surface: 'wood', lines: [stroke(0.6, [-0.68, 1.86], [-0.64, 1.92], [-0.67, 1.98])] },
-    ...[[0.74, 1.62, 0.15], [0.7, 1.8, 0.11], [0.78, 1.45, 0.1]].map(([x, y, r]): Shape => ({ outline: closedCurve([[x - r, y, 1], [x - r * 0.6, y + r * 0.5], [x + r * 0.5, y + r * 0.5], [x + r, y, 1], [x, y - r * 0.18]], 0.02), length: 0.2, color: colourOf('#c9764a'), tip: colourOf('#e2a467') })),
-    { outline: closedCurve([[0.6, 0.98, 1], [0.54, 1.05], [0.57, 1.1], [0.6, 1.075, 1], [0.63, 1.1], [0.66, 1.05]], 0.01), color: shade(PALE_BARK, 0.08) },
-    moss([[-0.66, 1.24], [-0.36, 1.56], [0, 1.68], [0.38, 1.56], [0.7, 1.22], [0.54, 1.16], [0.32, 1.38], [0.08, 1.46], [-0.1, 1.44], [-0.32, 1.36], [-0.52, 1.12]], 3.6, 5),
-    moss([[-1.62, 0], [-1.2, 0.2], [-0.98, 0.48], [-0.78, 0.42], [-0.84, 0.18], [-1.1, 0.02]], 3.6, 8),
-    moss([[0.98, 2.78], [1.7, 2.95], [2.3, 2.92], [2.2, 2.82], [1.7, 2.8], [1.2, 2.66]], 3.6, 11),
-    moss([[0.86, 0.5], [1.1, 0.28], [1.56, 0.08], [1.3, 0], [0.94, 0.12], [0.78, 0.34]], 3.6, 12),
+    { outline: oval(-0.7, 2.02, 0.075, 0.11, 0.02), color: shade(BARK, -0.17), surface: 'wood', lines: [stroke(0.6, [-0.72, 1.96], [-0.68, 2.02], [-0.71, 2.08])] },
+    ...[[-0.93, 1.5, 0.15], [-0.89, 1.68, 0.11], [-0.97, 1.34, 0.1]].map(([x, y, r]): Shape => ({ outline: closedCurve([[x - r, y, 1], [x - r * 0.6, y + r * 0.5], [x + r * 0.5, y + r * 0.5], [x + r, y, 1], [x, y - r * 0.18]], 0.02), length: 0.2, color: colourOf('#c9764a'), tip: colourOf('#e2a467') })),
+    { outline: closedCurve([[0.5, 2, 1], [0.44, 2.07], [0.47, 2.12], [0.5, 2.095, 1], [0.53, 2.12], [0.56, 2.07]], 0.01), color: shade(PALE_BARK, 0.08) },
+    moss([[-0.84, 1.2], [-0.5, 1.6], [0, 1.82], [0.5, 1.62], [0.86, 1.2], [0.7, 1.14], [0.42, 1.44], [0.08, 1.6], [-0.1, 1.58], [-0.42, 1.42], [-0.68, 1.08]], 3.6, 5),
+    moss([[-1.72, 0], [-1.32, 0.2], [-1.12, 0.48], [-0.92, 0.42], [-0.96, 0.18], [-1.2, 0.02]], 3.6, 8),
+    moss([[0.98, 2.78], [1.7, 2.95], [2.3, 2.95], [2.2, 2.84], [1.7, 2.8], [1.2, 2.66]], 3.6, 11),
+    moss([[1.02, 0.5], [1.26, 0.28], [1.68, 0.08], [1.42, 0], [1.08, 0.12], [0.94, 0.34]], 3.6, 12),
   ], 1.7);
+}
+/**
+ * The room inside the old tree, as pieces to put one behind the other: two bends of the wall, then the far wall with a
+ * shelf. Each is a little narrower than the one before it, so the room gets deep as soon as the camera moves.
+ */
+export function hollow(): Drawing[] {
+  const bend = (by: number, light: number) => warm([{ big: true, outline: wall([[-0.86, -0.03, 1], [-0.88, 0.6], [-0.7, 1.4], [0, 1.72], [0.7, 1.4], [0.88, 0.6], [0.86, -0.03, 1]], arch(by)), length: 1.6, color: shade(colourOf('#b06a3c'), light), tip: shade(colourOf('#7a4530'), light), surface: 'wood' }], 0.9);
+  const back = warm([
+    { big: true, outline: closedCurve([[-0.8, -0.03, 1], [-0.82, 0.6], [-0.6, 1.35], [0, 1.6], [0.6, 1.35], [0.82, 0.6], [0.8, -0.03, 1]], 0.05), length: 1.5, color: colourOf('#ffb964'), tip: colourOf('#8a4f34') },
+    // a shelf with two pots, high enough to be seen over whoever stands there, and a picture of somebody
+    { outline: closedCurve([[-0.32, 1.02, 1], [0.32, 1.02, 1], [0.32, 1.06, 1], [-0.32, 1.06, 1]]), color: BARK, surface: 'wood' },
+    { outline: closedCurve([[-0.23, 1.06], [-0.24, 1.16], [-0.12, 1.16], [-0.13, 1.06]], 0.02), color: colourOf('#8fa7d8'), surface: 'glaze' },
+    { outline: closedCurve([[0.06, 1.06], [0.04, 1.14], [0.1, 1.21], [0.16, 1.14], [0.14, 1.06]], 0.02), color: colourOf('#c85f5a'), surface: 'glaze' },
+    { outline: closedCurve([[0.27, 0.56, 1], [0.49, 0.58, 1], [0.48, 0.82, 1], [0.26, 0.8, 1]]), color: PALE_BARK, surface: 'wood' },
+    { outline: oval(0.375, 0.69, 0.07, 0.08, 0.02), color: colourOf('#9fc4d8') },
+  ]);
+  return [bend(0.05, -0.05), bend(0.1, 0.03), back];
 }
 /** A slender leaning tree; its blossom is added by the place. */
 export function blossomTree(): Drawing {
@@ -103,25 +121,41 @@ export function plankEdge(wide: number, thick = 0.09): Drawing {
     { big: true, outline: closedCurve([[-h, 0.012, 1], [h, 0.012, 1], [h + 0.02, -thick, 1], [-h - 0.02, -thick, 1]], 0.05), color: shade(PLANK, -0.05), tip: PLANK, length: 0.2, surface: 'wood', lines: joints.map((x) => stroke(0.8, [x, 0], [x + 0.005, -thick])) },
   ]);
 }
+/** One frame that carries the jetty: two legs that stand in the water, a beam, and a brace. Its deck is at `high`. */
+export function trestle(wide: number, high: number, above = 0.42): Drawing {
+  const h = wide / 2, low = -0.16;
+  const leg = (x: number): Shape => ({ x, y: low, outline: strip([0.07, 0.058, 0.055], high + above - low), length: high + above - low, color: shade(BARK, -0.1), tip: PALE_BARK, surface: 'wood', lines: [stroke(0.7, [0.01, 0.12], [-0.01, 0.5])], layer: 3 });
+  const brace = (side: number): Shape => ({ outline: closedCurve([[-h * side, 0.03, 1], [-h * side, 0.09, 1], [h * side, high - 0.1, 1], [h * side, high - 0.16, 1]], 0.05), color: shade(BARK, -0.14), tip: shade(BARK, -0.06), surface: 'wood', layer: side > 0 ? 0 : 1 });
+  const cap = (x: number): Shape => ({ outline: oval(x, high + above, 0.075, 0.035, 0.02), color: shade(GREEN.moss, 0), surface: 'fuzz', layer: 5 });
+  return warm([brace(1), brace(-1), leg(-h), leg(h), cap(-h), cap(h)], 0.9);
+}
+/** A thick step of wood, `high` at its top. */
+export function step(wide: number, high: number): Drawing {
+  const h = wide / 2;
+  return warm([
+    { outline: closedCurve([[-h, -0.02, 1], [-h, high, 1], [h, high, 1], [h, -0.02, 1]], 0.04), length: high, color: shade(PLANK, -0.14), tip: shade(PLANK, -0.06), surface: 'wood', lines: [stroke(0.7, [-h * 0.6, high * 0.45], [h * 0.2, high * 0.5])] },
+    { outline: closedCurve([[-h - 0.03, high - 0.03, 1], [-h - 0.02, high + 0.03, 1], [h + 0.02, high + 0.03, 1], [h + 0.03, high - 0.03, 1]], 0.04), color: PLANK, tip: shade(PLANK, 0.05), surface: 'wood' },
+  ]);
+}
 /** The back of the loft: a wall of boards with a round window, a leafy roof and a string of small flags. */
 export function loftHut(wide: number, high: number): Drawing {
-  const h = wide / 2;
+  const h = wide / 2, boards = Math.round(wide / 0.19);
   const board = (i: number): Shape => {
-    const w = wide / 7;
+    const w = wide / boards;
     const x = -h + w * (i + 0.5);
     const color = shade(PLANK, -0.1 + 0.035 * ((i * 5) % 3));
     return { big: true, x, length: high, outline: strip([w * 0.52, w * 0.5, w * 0.5], high * (0.93 + 0.03 * ((i * 3) % 3)), { step: 0.06 }), color: shade(color, -0.05), tip: color, surface: 'wood', layer: i * 0.1 };
   };
   const window = high * 0.6;
   const roof: Corner[] = [[-h - 0.2, high * 0.86, 1], [-h * 0.5, high * 1.12], [0, high * 1.34, 1], [h * 0.5, high * 1.12], [h + 0.2, high * 0.86, 1], [h * 0.4, high * 0.99], [0, high * 1.08], [-h * 0.4, high * 0.99]];
-  const flags = Array.from({ length: 7 }, (_, i): Shape => {
-    const t = (i + 0.5) / 7;
+  const flags = Array.from({ length: boards }, (_, i): Shape => {
+    const t = (i + 0.5) / boards;
     const sag = Math.sin(t * Math.PI) * 0.1;
     return { x: -h + wide * t, y: high * 0.88 - sag, length: 0.12, outline: closedCurve([[-0.05, 0, 1], [0, -0.1, 1], [0.05, 0, 1]], 0.03), color: colourOf(['#e8764f', '#f6c14c', '#7fb7c9', '#e98fae'][i % 4]), surface: 'petal', layer: 12 };
   });
   return warm([
     { big: true, outline: closedCurve([[-h * 0.98, high * 0.8, 1], [-h * 0.98, high * 0.93, 1], [0, high * 1.22, 1], [h * 0.98, high * 0.93, 1], [h * 0.98, high * 0.8, 1]], 0.05), length: high, color: shade(PLANK, -0.16), surface: 'wood', layer: -1 },
-    ...Array.from({ length: 7 }, (_, i) => board(i)),
+    ...Array.from({ length: boards }, (_, i) => board(i)),
     { outline: oval(0, window, 0.21, 0.21, 0.03), color: shade(PLANK, 0.06), surface: 'wood', layer: 8 },
     { outline: oval(0, window, 0.16, 0.16, 0.03), color: colourOf('#ffd07a'), tip: colourOf('#ffb65a'), surface: 'glow', layer: 9, lines: [stroke(0.9, [0, window - 0.16], [0, window + 0.16]), stroke(0.9, [-0.16, window], [0.16, window])] },
     { big: true, outline: roughen(closedCurve(roof, 0.04), 'tufts', 0.035, 17), length: high * 1.3, color: shade(colourOf('#b5564f'), -0.02), tip: colourOf('#cf7a66'), surface: 'wood', layer: 10, lines: [-0.6, -0.3, 0.02, 0.33, 0.62].map((x) => stroke(0.7, [x * h * 1.3, high * (1.05 - Math.abs(x) * 0.1)], [x * h * 0.95, high * (1.24 - Math.abs(x) * 0.22)])) },

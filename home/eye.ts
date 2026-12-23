@@ -7,6 +7,7 @@ export type Watched = { x: number; y: number; z: number; height: number };
 type View = { x: number; y: number; far: number }; // looks at x, y from this far away
 
 const NEAR = 3.2;
+const FAR = 22; // a creature is then still about a twelfth of the picture: small, but not a dot
 const START = 8.2; // the distance the owner liked in the visual test
 const FOLLOW = 5.6; // following somebody comes at least this near
 const EASE = 5; // how quickly it gets where it wants to be; higher is quicker
@@ -74,9 +75,9 @@ export class Eye {
     for (const k of ['x', 'y', 'far'] as const) this.is[k] += (this.wants[k] - this.is[k]) * part;
   }
   #furthest(): number {
-    // As far as the place is wide, but never so far that creatures become dots.
+    // As far as the place is wide, but never farther than FAR.
     const all = (this.#edge.right - this.#edge.left) / this.#wide / (2 * Math.tan((this.fov * Math.PI) / 360));
-    return clamp(all, START, 11.5);
+    return clamp(all, START, FAR);
   }
   #keepInside(): void {
     const v = this.wants;

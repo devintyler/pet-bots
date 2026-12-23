@@ -268,17 +268,22 @@ export class LivingStage implements Stage {
     }
     this.#signs.step(dt);
   }
-  /** An egg stirs now and then; one that is ready stirs more, and glows a little. */
+  /**
+   * An egg shines softly and stirs now and then. One that is ready does both more, and one that was tapped cannot keep still
+   * any longer: it waits only for the others.
+   */
   #keepEgg(egg: Egg, dt: number): void {
     if (!egg.open && !egg.crack) {
-      const beat = this.#time / (egg.now.ready ? 1700 : 5200) + egg.spot.x * 3.7,
-        before = beat - (dt * 1000) / this.#settings.speed / (egg.now.ready ? 1700 : 5200);
+      const { ready, called, id } = egg.now,
+        [every, push, shine] = called ? [620, 1.5, 1] : ready ? [1700, 1.9, 0.75] : [5200, 0.8, 0.4];
+      const beat = this.#time / every + egg.spot.x * 3.7,
+        before = beat - (dt * 1000) / this.#settings.speed / every;
       if (Math.floor(beat) !== Math.floor(before)) {
-        egg.nudge((Math.sin(Math.floor(beat) * 12.9) > 0 ? 1 : -1) * (egg.now.ready ? 1.9 : 0.8));
-        if (egg.now.ready) this.#sound({ what: 'egg-moves', id: egg.now.id, strength: 0.2 });
+        egg.nudge((Math.sin(Math.floor(beat) * 12.9) > 0 ? 1 : -1) * push);
+        if (ready || called) this.#sound({ what: 'egg-moves', id, strength: called ? 0.12 : 0.2 });
       }
-      egg.glow = lerp(egg.glow, egg.now.ready ? 0.1 : 0, 0.02);
-    }
+      egg.shine = lerp(egg.shine, shine, 0.02);
+    } else egg.shine = lerp(egg.shine, 0, 0.05); // now the cracks shine
     egg.tick(dt);
   }
 
@@ -581,8 +586,10 @@ export class LivingStage implements Stage {
   #shine(): void {
     const own: Lamp[] = [],
       k = clamp(this.#lampsWanted, 0.15, 1.6);
-    for (const { spot, glow, light, faded } of this.#eggs.values())
-      if (glow > 0.12 && !faded) own.push({ x: spot.x, y: spot.ground + EGG.tall * 0.6, z: spot.z + 0.3, reach: 2.4, color: light.map((c) => c * glow * 2) });
+    for (const { spot, glow, breath, light, faded } of this.#eggs.values()) {
+      const much = Math.max(glow * 2, breath * 0.5 * k);
+      if (much > 0.02 && !faded) own.push({ x: spot.x, y: spot.ground + EGG.tall * 0.6, z: spot.z + 0.3, reach: 2.4, color: light.map((c) => c * much) });
+    }
     for (const { thing, now } of this.#props.values())
       if (now.record.light) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
     for (const { mover, view, now } of this.#actors.values()) {

@@ -28,7 +28,7 @@ news.push({
   things: [{ id: 'plum', record: must(ItemRecord, read('shared/examples/items/bouncing-plum.json'), 'plum'), at: { patch: 'glade', x: 1.7, z: 0.6 } }],
   // one of each, side by side over the middle of the path
   visitors: VISITOR_KINDS.map((kind, i) => ({ id: `${kind}-${i + 1}`, kind, path: [{ x: -1 + i * 0.6, y: { frog: 0, ladybird: 0.02 }[kind as string] ?? 0.75, z: 0.9 }], starts: start, arrives: start })),
-  eggs: [{ id: 'egg', at: place.points.find((p) => p.kind === 'nest')!.at, main: '#c9b6e4', accent: '#f6d98b' }],
+  eggs: [{ id: 'egg', at: place.points.find((p) => p.kind === 'nest')!.at, main: '#c9b6e4', accent: '#f6d98b', ready: true }],
 });
 const act = (what: { do: string } & Record<string, unknown>, seconds: number, path: Spot[] = []) => {
   const long = path.slice(1).reduce((sum, b, i) => sum + Math.hypot(b.x - path[i].x, b.z - path[i].z), 0);
