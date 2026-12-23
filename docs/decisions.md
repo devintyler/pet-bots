@@ -169,3 +169,15 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
 - Cost: $0.032 for 12 scenes, about $0.0018 a scene with Haiku and $0.0037 with DeepSeek (busy-hour price), with thinking.
 - Everyday scenes use **Claude Haiku**; DeepSeek stays as the backup, for when Haiku does not perform well or is down.
 - Build started: the formats session first, alone (`docs/architecture.md`, section 7).
+
+## Formats session (2026-12-22, branch `build/formats`)
+What now exists, and choices the builder made that the owner may overrule:
+- `shared/` holds the formats, each with a checker and examples; every folder has a README that says what it owns. Briefs
+  for the next three sessions are in `docs/briefs/`. Test command: `npm test`.
+- The old code has left the tree. Notes above that name `spikes/rig`, `spikes/home`, `spikes/concepts`, `art/home` or the
+  simulator speak of files in the tag. `tools/web_serve.sh` stayed: it serves the owner's test pages.
+- **Backup model:** two bad answers from Haiku and DeepSeek does that job; if 3 of the last 10 jobs went that way, Haiku
+  rests for an hour. "Bad" means no answer, or a scene that cannot be played: code cannot tell a dull one. If the budget is
+  reached, nobody is asked, the backup included.
+- **Looked at first:** a creature file without a note of who looked at it is refused by the checker.
+- Every creature has a voice in its record; where it is missing, code works one out from its size and weight.

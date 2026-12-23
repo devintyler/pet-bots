@@ -17,12 +17,13 @@ pocket device. Code runs the world and language models write what happens. Caref
 
 ## Decisions that are settled
 - TypeScript for the server, the browser page and the formats they share. C++ only on the handheld, later. The old C++
-  core, simulator, contract and painted art are to leave `main`; the tag `original-painted-pipeline` keeps them.
+  core, simulator, contract and painted art have left `main`; the tag `original-painted-pipeline` keeps them.
 - Creatures are living drawings: code draws them from a short record. No painted parts and no generated creature art.
   Card flip to turn around, eyes follow with the whole face, speed 0.7 (adjustable).
 - The model proposes, code decides what happens. Event logs from a device are numbers and enumerations only.
 - Unattended model runs produce checked data, never code.
-- Claude (Opus) creates each new creature; DeepSeek handles everyday scenes for now. Model per role is configuration.
+- Claude (Opus) creates each new creature; Claude Haiku writes everyday scenes, with DeepSeek as the backup.
+  Model per role is configuration.
 - Every game idea stays (eggs, store, items and gifting, requests, development, transformation): do not cut or shrink them.
 - Carefree: no death and no lasting harm. Negative emotions are wanted, including sadness when the owner is away.
   Watching counts as attention.
@@ -45,5 +46,5 @@ pocket device. Code runs the world and language models write what happens. Caref
   and merged into `main` (and pushed), remove your own worktree and its branch as the last step (`git worktree remove
   <path>` + `git branch -d <branch>`, never `-D`). Leave it if the work is unmerged or waiting for the owner's review.
   Never touch another session's worktree.
-- Tests: the old code still uses `tools/test.sh` (Python from `/home/devin/pet-env`). The session that sets up the new
-  formats records the new test command here.
+- Tests: `npm ci` once per worktree, then `npm test` (checks the types, then runs every `*.test.ts`; free, a few seconds).
+  The spikes have their own: `npm ci` and `npm test` inside their folder.
