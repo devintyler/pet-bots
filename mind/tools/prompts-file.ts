@@ -1,0 +1,150 @@
+// Writes mind/PROMPTS.md: every word that is sent, made by the same code that sends it, and what it costs.
+//   node mind/tools/prompts-file.ts
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import type { Situation } from '../../shared/scene.ts';
+import { startingSettings } from '../../shared/settings.ts';
+import { wholeText } from '../ask/question.ts';
+import type { Question } from '../ask/question.ts';
+import type { Line } from '../day.ts';
+import { Mind } from '../mind.ts';
+import { MODELS, costOf, worstCase } from '../models.ts';
+import { SPARKS } from '../prompts/sparks.ts';
+import { CAP } from './week.ts';
+
+const FILE = path.resolve(import.meta.dirname, '../PROMPTS.md');
+/** Measured in the story test: Haiku's prompts there had this many characters per token. */
+const PER_TOKEN = 2.7;
+/** Tokens that came out in the story test for one scene, on average, mostly thinking; and what two more scenes add. */
+const OUT = { haiku: 2996, deepseek: 5898, more: 1500 };
+
+/** A made-up evening on the third day, to show the prompts with something in the creatures' heads. */
+export function example(): { mind: Mind; situation: Situation; night: Pick<Situation, 'cast' | 'things' | 'points'>; day: Line[] } {
+  const glade = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../home/places/glade.json'), 'utf8'));
+  const creature = (who: string, x: number, more: object) => {
+    const { record: r } = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, `../../shared/examples/creatures/${who}.json`), 'utf8'));
+    return { who, name: r.name, note: r.note, mind: r.mind, at: { patch: 'glade', x, z: 0.3 }, feel: 'calm' as const, asleep: false, opinions: [], ...more };
+  };
+  const situation: Situation = {
+    text: 'Beware is holding the Paper boat. Steepwell is cross with Beware.', hour: 19.2,
+    cast: [creature('steepwell', -1.2, { feel: 'cross', wants: 'plum', sore: 'beware', project: 'looking for the best place to sit' }), creature('beware', 0.4, { feel: 'proud', wants: 'boat', likes: 'steepwell' })],
+    things: [{ id: 'plum', name: 'Bouncing plum', at: { patch: 'glade', x: 2, z: 0.4 }, fixed: false }, { id: 'boat', name: 'Paper boat', heldBy: 'beware', fixed: false }, { id: 'rock', name: 'Very good rock', at: { patch: 'glade', x: -3, z: 0.5 }, fixed: false }],
+    points: glade.points.map((p: { id: string; text: string; kind: string }) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
+    lately: ['Beware took the Paper boat from Steepwell.', 'Steepwell sulked.', 'You stroked Beware.'],
+  };
+  const mind = new Mind({ db: new DatabaseSync(':memory:'), settings: startingSettings, clock: () => 0, offset: () => 0, models: {} });
+  mind.state.heads = [
+    { who: 'steepwell', name: 'Steepwell', project: { text: 'It is finding out whether the plum likes the rock.', next: 'It puts the two side by side and does not look.', since: 0, because: [40] }, words: [{ says: 'rollfruit', means: 'plum', since: 0 }], diary: [{ day: '2027-01-05', line: 'The rollfruit sat still when I told it to.' }],
+      opinions: [{ number: 3, about: 'beware', text: 'Beware says hello by pulling.', because: [31], since: 0, strength: 1 }, { number: 5, about: 'you', text: 'The one who watches knocks on me to see if I am home.', because: [12, 13], since: 0, strength: 0.51 }] },
+    { who: 'beware', name: 'Beware', words: [], diary: [], opinions: [{ number: 7, about: 'steepwell', text: 'Steepwell gets warm when it is cross.', because: [44], since: 0, strength: 1 }] },
+  ];
+  const old = (number: number, why: string) => ({ number, event: number * 100, when: 0, works: true, scene: { why, beats: [{ who: 'beware', do: 'wait' as const, with: false }], leaves: [] } });
+  mind.state.played = [old(1, 'Steepwell asks the plum whether it is a friend of the rock.'), old(2, 'Beware charges at Steepwell and apologises to the wrong end.')];
+  const day: Line[] = [
+    { text: 'The one who watches came twice and stayed 45 minutes in all.', events: [600, 900] }, { text: 'Steepwell studied the Bouncing plum from both sides (14 times).', events: [611, 640, 660] }, { text: 'Beware took the Paper boat from Steepwell.', events: [702] },
+    { text: 'The one who watches stroked Steepwell (3 times).', events: [720, 721, 722] }, { text: 'Steepwell carries the plum to the rock, and Beware sits down between them. Steepwell pulled and pulled, and did not get it.', events: [731] }, { text: 'Steepwell sat down for a while (9 times).', events: [740, 760, 780] },
+  ];
+  return { mind, situation, night: situation, day };
+}
+
+export function everyPrompt(): string {
+  const { mind, situation, night, day } = example();
+  const scene = mind.sceneQuestion(situation, 'two wants'), look = mind.nightQuestion(night, mind.head('steepwell')!, day, true);
+  const tokens = (s: string) => Math.round(s.length / PER_TOKEN), cents = (n: number) => `$${n.toFixed(4)}`;
+  const price = (who: 'haiku' | 'deepseek', q: Question, out: number, cached: boolean) => {
+    const start = tokens(q.rules + q.home), rest = tokens(q.moment);
+    return costOf(who, { input: rest + (cached || who === 'haiku' ? 0 : start), cacheRead: cached ? start : 0, cacheWrite: !cached && who === 'haiku' ? start : 0, output: out }, true);
+  };
+  const one = price('haiku', scene, OUT.haiku + OUT.more, true), first = price('haiku', scene, OUT.haiku + OUT.more, false), back = price('deepseek', scene, OUT.deepseek + OUT.more, true), night1 = price('haiku', look, OUT.haiku, true);
+  const run = (scenes: number, nights: number) => `$${(scenes * one + nights * night1).toFixed(2)}`;
+  const box = (s: string) => `~~~text\n${s}\n~~~`;
+  return `# Every prompt of the mind, and what it costs
+
+Nothing here has been sent. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
+and a paid run refuses to start if the two differ.
+
+## The first real trial (waits for the owner's go)
+
+\`\`\`
+node mind/tools/week.ts --paid --days 3 --keys /home/devin/Friend/pet-bots/.env     first: about ${run(42, 6)}
+node mind/tools/week.ts --paid --days 7 --keys /home/devin/Friend/pet-bots/.env     then, if it reads well: about ${run(88, 18)}
+\`\`\`
+
+It lives through the days in a copy of the world that exists only in memory. The running game and its data are not
+touched. What comes out is a text to read, like \`samples/week.md\`, in \`mind/trial/\` (not in git), with every answer beside it.
+
+- **Never more than $${CAP.toFixed(2)}, all paid runs together.** The cap is \`CAP\` in \`mind/tools/week.ts\`; no switch raises it. Before each
+  call the most it could cost is written down and must fit, or nobody is asked. What was spent is kept in a file, so the cap
+  also holds when a run is started again.
+- **What is sent:** the texts below, with the names and notes of the creatures, places and things, and what happened to
+  them. The one who watches is "the one who watches": nothing about you, your name or the project.
+
+## What it costs
+
+| | Usually | The most that is set aside |
+| --- | --- | --- |
+| Three scenes to choose from, Claude Haiku | ${cents(one)} (the first of an evening ${cents(first)}) | ${cents(worstCase('haiku', wholeText(scene), scene.longest))} |
+| The same from DeepSeek, only as the backup, busy hours | ${cents(back)} | ${cents(worstCase('deepseek', wholeText(scene), scene.longest))} |
+| One creature's look back at night, Claude Haiku | ${cents(night1)} | ${cents(worstCase('haiku', wholeText(look), look.longest))} |
+
+- An hour of watching, 20 scenes: about ${(one * 2000).toFixed(0)} cents. An hour and a half a day and three nights' looks: about $${((one * 30 + night1 * 3) * 30).toFixed(1)} a month.
+- **How long they think is most of the cost.** The guess is what the story test measured (3,000 tokens for one scene with
+  Haiku, 5,900 with DeepSeek) and ${OUT.more.toLocaleString('en')} for the two extra scenes.
+- Prices per million tokens, read 2026-12-23: Haiku $${MODELS.haiku.price.input.toFixed(2)} in, $${MODELS.haiku.price.output.toFixed(2)} out, $${MODELS.haiku.price.cacheRead} reread from the cache. DeepSeek
+  $${MODELS.deepseek.price.input} in, $${MODELS.deepseek.price.output.toFixed(2)} out, and twice that in its busy hours.
+
+| | Model | Thinking | Longest answer |
+| --- | --- | --- | --- |
+| Asked first | \`${MODELS.haiku.model}\` | \`${MODELS.haiku.effort}\`, as in the story test | scenes ${scene.longest.toLocaleString('en')}, nights ${look.longest.toLocaleString('en')} tokens |
+| Backup | \`${MODELS.deepseek.model}\` | \`${MODELS.deepseek.effort}\`, as in the story test | the same |
+
+An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
+\`(An earlier answer could not be used: ... Take care of that.)\`
+
+## Scenes
+
+Sent in three parts. The first two stay the same from scene to scene, so rereading them costs a tenth.
+
+### 1. The rules: always the same
+
+${box(scene.rules)}
+
+### 2. Who is there, and the places
+
+${box(scene.home)}
+
+### 3. The moment: new every time
+
+An example, made up. What stands under "The spark" is picked by dice.
+
+${box(scene.moment)}
+
+### The sparks
+
+${Object.entries(SPARKS).map(([name, s]) => `- **${name}**${s.for ? ` (${s.for === 'alone' ? 'for one alone' : 'for two or more'})` : ''}: ${s.text}`).join('\n')}
+
+## The look back at night
+
+One question for each creature, after five in the morning. The same three parts.
+
+### 1. The rules
+
+${box(look.rules)}
+
+### 2. Who and what is there
+
+${box(look.home)}
+
+### 3. One creature's day
+
+An example, made up. The numbered lines are made by code from the log (\`day.ts\`).
+
+${box(look.moment)}
+`;
+}
+
+if (import.meta.main) {
+  fs.writeFileSync(FILE, everyPrompt());
+  console.log(`Written: ${FILE}`);
+}

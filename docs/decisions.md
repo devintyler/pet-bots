@@ -237,3 +237,18 @@ Verdict: entertaining, "really impressed".
   blurred background (the blur works from depth and they likely write none); default volume 1.0; default blur 0.15
   (maybe growing as the camera comes closer).
 - **Optional:** more detail on the tree.
+
+## Mind session (2026-12-23, branch `build/mind`, not merged)
+What now exists, and choices the builder made that the owner may overrule. No model has been asked; nothing was spent.
+- `mind/` is there, with a pretend model. To read: `mind/samples/week.md` (a week as text) and `mind/PROMPTS.md`
+  (every prompt, costs, and the first real trial, which waits for the owner's go; at most $1 in all).
+- **Speech:** a model writes plain thoughts, and code makes them short and a little wrong, with the same rules as the habits.
+- **Three scenes per question,** and code takes the one least like the last ones. A dice-picked "spark" says which kind of story.
+- **Nights:** one question per creature after 5 in the morning. Opinions need events behind them and fade in about six
+  nights without use. A creature can have a project, up to five words of its own, and a diary of one line a night.
+- **Games:** a scene that worked can get a name and comes back without a model, so it costs nothing.
+- **Expected cost:** about 5 cents an hour of watching, and under a cent a night for three creatures.
+- **Not wired into the world yet:** `mind/wiring.patch`, tried in a copy; `mind/README.md` explains each point.
+- **Fault found in `world/`, there today:** things that lie in the hollow or at the end of the jetty can never be picked up
+  again. The fix is in the patch.
+- `shared/`: a scene may set a thing down right there (`put` without `to`). Merged.
