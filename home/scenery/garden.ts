@@ -52,9 +52,12 @@ export class Garden {
     // A little room before every point where somebody will stand: things behind and beside them are welcome.
     const near = (at: { x: number; z: number }) => Math.abs(at.x - x) < 0.3 && z - at.z > -0.05 && z - at.z < 0.4;
     if (p.points.some((q) => q.kind !== 'hide' && near(q.at)) || p.joins.some((j) => near(j.from) || near(j.to))) return false;
+    // Nothing grows on a floor: not in the room inside the old tree, nor in its door.
+    if (p.patches.some((q) => q.id === 'hollow' && Math.abs(x - mean(q.corners.map((c) => c.x))) < 0.75 && z < Math.max(...q.corners.map((c) => c.z)) + 0.2)) return false;
     return p.blocks.every((b) => Math.hypot(b.x - x, b.z - z) > b.r * 0.8);
   }
   meshes(): Mesh[] {
     return [...this.#strips.values()].map((s) => s.mesh());
   }
 }
+const mean = (all: number[]) => all.reduce((sum, n) => sum + n, 0) / all.length;

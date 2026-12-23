@@ -8,7 +8,8 @@ import { LeftHome, Recording } from '../shared/messages.ts';
 import type { News } from '../shared/messages.ts';
 import { startingSettings } from '../shared/settings.ts';
 import { happeningDue, isTrace, storiesToTell, storyLine } from './away.ts';
-import { fillIn, followDefaults, makeLife } from './begin.ts';
+import { fillIn, followDefaults, loadCreature, makeLife } from './begin.ts';
+import { openEgg, tendNest } from './eggs.ts';
 import { farewellGoesOn, sayGoodbye, whoLeft } from './farewell.ts';
 import { missing } from './habits.ts';
 import { Life, asleep, whereNow } from './life.ts';
@@ -33,6 +34,14 @@ const until = (life: Life, done: () => boolean, most = 12 * MINUTE) => {
 const beats = (...lines: string[]) => lines.map((l) => { const [who, verb, to] = l.split(' '); return { who, do: verb, ...(to && { to }) }; });
 const carried = { why: 'Selvedge took the rock to the flowers and stood there for an hour.', beats: beats('selvedge look rock', 'selvedge take rock', 'selvedge go flowers', 'selvedge put flowers', 'selvedge nod', 'selvedge sit'), leaves: [] };
 
+/** The morning goes by. Then all hands are empty, the rock lies in the middle, and nobody stands in a doorway. */
+function atNoon(life: Life): void {
+  run(life, 4 * HOUR);
+  for (const t of life.world.things) if (t.heldBy) Object.assign(t, { heldBy: undefined, at: { ...whereNow(life.creature(t.heldBy)!, life.world.now).at } });
+  life.thing('rock')!.at = { patch: 'glade', x: 0, z: 0.5 };
+  life.world.creatures.forEach((c, i) => Object.assign(c, { at: { patch: 'glade', x: 1.5 + 2 * i, z: 0.2 }, act: null, plan: null, stance: 'stand', freeAt: life.world.now + 500 }));
+}
+
 // ---- away ------------------------------------------------------------------------------------------------------------
 
 test('something may happen after three hours, by day, until everybody sleeps, and never while you watch', () => {
@@ -53,7 +62,7 @@ test('something may happen after three hours, by day, until everybody sleeps, an
 });
 test('a story leaves a trace that habits leave alone, somebody leads you to it, and it can be read for a day', () => {
   const life = make(), w = life.world;
-  run(life, 4 * HOUR);
+  atNoon(life);
   assert.ok(startScene(life, carried, { away: true }).ok);
   until(life, () => !w.playing);
   const [story] = w.stories, lies = life.thing('rock')!.at!;
@@ -75,7 +84,7 @@ test('a story leaves a trace that habits leave alone, somebody leads you to it, 
 });
 test('if you move the thing, the trace is over; and a story that broke off is none', () => {
   const life = make(), w = life.world;
-  run(life, 4 * HOUR);
+  atNoon(life);
   startScene(life, carried, { away: true });
   until(life, () => !w.playing);
   moveThing(life, 'rock', { patch: 'glade', x: -3, z: 0.5 });
@@ -86,9 +95,20 @@ test('if you move the thing, the trace is over; and a story that broke off is no
   pickUp(life, 'selvedge');
   assert.equal(w.stories.length, 1);
 });
+test('a story in which the main thing did not work out is not told, and what others carry about is no trace', () => {
+  const life = make(), w = life.world;
+  atNoon(life);
+  const { rock, plum } = Object.fromEntries(w.things.map((t) => [t.id, t]));
+  Object.assign(rock, { at: undefined, heldBy: 'beware' });
+  life.creature('beware')!.record.mind.bold = 1;
+  assert.ok(startScene(life, { ...carried, beats: [...carried.beats, ...beats('selvedge wait', 'selvedge look plum')] }, { away: true }).ok);
+  plum.at = { patch: 'glade', x: 3, z: 0.9 }; // somebody else has put it there
+  until(life, () => !w.playing);
+  assert.equal(w.stories.length, 0);
+});
 test('whoever was robbed is still cross when you come, and it passes', () => {
   const life = make(), w = life.world;
-  run(life, 4 * HOUR);
+  atNoon(life);
   life.creature('selvedge')!.record.mind.bold = 0.1;
   startScene(life, { why: 'Beware took the rock away from Selvedge.', beats: beats('selvedge take rock', 'beware take rock', 'beware put flowers', 'selvedge sulk'), leaves: [] }, { away: true });
   until(life, () => !w.playing);
@@ -96,7 +116,7 @@ test('whoever was robbed is still cross when you come, and it passes', () => {
   assert.ok(sore && sore.who === 'beware' && sore.until > w.now + 9 * HOUR);
   assert.match(storyLine(life, w.stories[0]), /Selvedge is still cross with Beware\.$/);
   run(life, DAY);
-  assert.equal(life.creature('selvedge')!.sore, null);
+  assert.notEqual(life.creature('selvedge')!.sore, sore, 'this one is over; a new quarrel may have come since');
 });
 
 // ---- goodbye ---------------------------------------------------------------------------------------------------------
@@ -123,7 +143,7 @@ test('a goodbye: everybody comes, a party, it leaves by the gate, and is kept', 
       const [kept] = w.left;
       assert.deepEqual([kept.creature.id, kept.creature.record.name, kept.when], ['beware', 'Beware', left.when]);
       assert.equal(must(LeftHome, whoLeft(life, () => MORNING), 'who left').who[0].words, kept.words);
-      assert.ok(life.events.some((e) => e.kind === 'felt' && e.feel === 'sad' && e.when >= left.when));
+      assert.ok(life.events.some((e) => e.kind === 'felt' && e.feel === 'sad' && e.when >= began.when));
       assert.ok(w.creatures.every((c) => !c.act || c.act.to !== 'beware' || c.act.starts < left.when));
       must(Recording, { about: 'a test', news: [...news, ...life.news] }, `${place} ${seed}`);
       for (const e of life.events) assert.ok(check(WorldEvent, e).ok);
@@ -198,6 +218,28 @@ test('it takes nothing along, and is not where it was any more', () => {
   assert.ok(w.left[0].creature.at.x > 12.5 && w.left[0].creature.at.x >= from.x - 0.05);
   farewellGoesOn(life); // a late reminder does no harm
   assert.equal(asleep(w.creatures[0]), false);
+});
+
+test('an egg and a goodbye wait for each other, and while an egg opens nothing else is asked for', () => {
+  const life = make(), w = life.world;
+  w.settings.world.creatures = 8;
+  w.nest = { egg: { id: 'egg-1', creature: loadCreature('thunderpuff') }, given: ['thunderpuff'], foundAt: w.now, hatchedAt: null, stretch: 1 };
+  ownerWatches(life, true);
+  run(life, MINUTE);
+  tendNest(life, () => []);
+  assert.ok(sayGoodbye(life, 'beware').ok);
+  assert.match(openEgg(life, 'egg-1').why!, /first the goodbye/);
+  until(life, () => !w.farewell);
+  assert.ok(openEgg(life, 'egg-1').ok);
+  assert.match(sayGoodbye(life, 'selvedge').why!, /first the egg/);
+  Object.assign(w.owner, { watching: false, since: w.now - 5 * HOUR });
+  assert.equal(happeningDue(life), false);
+  until(life, () => !w.opening);
+  assert.equal(happeningDue(life), true);
+  assert.deepEqual(w.creatures.map((c) => c.id), ['steepwell', 'selvedge', 'thunderpuff']);
+  assert.equal(life.creature('thunderpuff')!.misses.length, 0, 'it never knew the one who left');
+  assert.ok(sayGoodbye(life, 'thunderpuff').ok);
+  until(life, () => !w.farewell);
 });
 
 // ---- a world from before ---------------------------------------------------------------------------------------------

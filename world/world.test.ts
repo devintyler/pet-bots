@@ -20,7 +20,7 @@ import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import { linesFor } from './tell.ts';
 import { startingSettings } from '../shared/settings.ts';
 import { visitorKind } from '../shared/visitor.ts';
-import { apart, findPath, pathLength } from './walk.ts';
+import { apart, findPath, freeSpot, pathLength } from './walk.ts';
 import { welcome } from './welcome.ts';
 
 const MORNING = Date.UTC(2027, 0, 1, 9);
@@ -528,4 +528,28 @@ test('a path goes around blocks and people, and over joins', () => {
   const wall = { patch: 'path', x: -3, z: 0.5, r: 5, flat: 1 };
   assert.equal(findPath(place, { patch: 'path', x: 5, z: 1 }, { patch: 'tree-house', x: -3, z: 0 }, [wall]), null, 'somebody stands on the only way up');
   assert.equal(findPath(place, from, { patch: 'path', x: 1, z: 0 }), null, 'nobody can go into the pond');
+});
+
+test('two fit into the tree house, however large they are, and the second one can get up there', () => {
+  const life = make({ place: GLADE, creatures: ['steepwell', 'beware'] }), [a, b] = life.world.creatures;
+  a.record.body.size = b.record.body.size = 1.3;
+  const loft = life.world.place.points.find((p) => p.id === 'loft')!.at;
+  a.at = loft;
+  a.act = null;
+  const round = { ...loft, r: 0.6 * 1.3, flat: 2 };
+  const beside = freeSpot(life.world.place, { ...loft, x: loft.x + 0.9 }, [round]);
+  assert.equal(beside.patch, 'loft');
+  assert.ok(apart(beside, loft, 2) >= round.r);
+  assert.ok(findPath(life.world.place, { patch: 'glade', x: 3, z: 0.4 }, beside, [round]));
+});
+test('in the deep glade, the experiment, they use all of the room and nobody gets stuck', () => {
+  const life = make({ place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'], seed: 5 });
+  withDice(life);
+  ownerWatches(life, true);
+  const first = { ...welcome(life.world, 'page-1', 'act'), number: ++life.world.count.news };
+  life.news = [];
+  run(life, HOUR);
+  must(Recording, { about: 'a test', news: [first, ...life.news] }, 'the deep glade');
+  const ends = acts(life).flatMap((a) => (a.path.length ? [a.path.at(-1)!] : []));
+  assert.ok(ends.filter((s) => s.patch === 'bank').length > 15 && ends.filter((s) => s.patch === 'glade' && s.z < -1.4).length > 5);
 });

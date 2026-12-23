@@ -49,6 +49,9 @@ export const LINES = {
   party: ['party!', 'everybody dance', 'big party for you'],
   goodbye: ['keep my place warm', 'I go look what is behind', 'bye bye. do not be sad', 'I take the smell with me', 'it was a good place', 'I will wave from there'],
   absent: ['where is {it}', '{it} would like this', 'it is so quiet', '{it} is far now', 'come back {it}'],
+  // ---- an egg, and who comes out of it ----
+  egg: ['who is in there', 'knock knock', 'it moved!', 'hello egg', 'come out, come out', 'I can hear it'],
+  welcome: ['welcome!', 'you are new', 'hello small one', 'this is home', 'be my friend', 'we waited for you'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;

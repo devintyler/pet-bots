@@ -216,8 +216,8 @@ Answer with one JSON object and nothing else:
 - `jetty-end`: the end of the small jetty, with water all around
 - `shelf`: the little shelf with a red roof, still empty
 - `mossy-stone`: behind the big mossy stone; a place to hide
-- `hollow`: the warm lit hollow in the old tree; good for sleeping
-- `loft`: the wooden platform up in the old tree, reached by a ladder
+- `hollow`: the warm lit room inside the old tree; good for sleeping
+- `loft`: the little tree house beside the old tree, up a ladder; there is room for two
 - `middle`: the open middle of the path
 - `bush`: behind the round berry bush; a place to hide
 - `gift-stone`: the flat stone, where something may be laid out
@@ -346,8 +346,8 @@ Answer with one JSON object and nothing else. Leave out what there is nothing fo
 - `jetty-end`: the end of the small jetty, with water all around
 - `shelf`: the little shelf with a red roof, still empty
 - `mossy-stone`: behind the big mossy stone; a place to hide
-- `hollow`: the warm lit hollow in the old tree; good for sleeping
-- `loft`: the wooden platform up in the old tree, reached by a ladder
+- `hollow`: the warm lit room inside the old tree; good for sleeping
+- `loft`: the little tree house beside the old tree, up a ladder; there is room for two
 - `middle`: the open middle of the path
 - `bush`: behind the round berry bush; a place to hide
 - `gift-stone`: the flat stone, where something may be laid out

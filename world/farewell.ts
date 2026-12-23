@@ -34,6 +34,7 @@ export function sayGoodbye(life: Life, who: string): Answer {
   const w = life.world, c = life.creature(who);
   if (!c) return no('nobody here is called that');
   if (w.farewell) return w.farewell.who === who ? yes : no('one goodbye at a time');
+  if (w.opening) return no('first the egg, then the goodbye'); // everybody is wanted at both
   if (hatching(c, w.now)) return no('it is only just coming out of its egg');
   if (w.playing) endScene(life, false);
   if (c.carried) drop(life, who, c.at);

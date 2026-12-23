@@ -22,6 +22,8 @@ What the owner opens on PC and phone. Built by the **home page and sound** sessi
 ```
 node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=stroll                  Steepwell visits every spot of the glade
+  /home/?recording=hatching                an egg is tapped, everybody comes, and they welcome the newcomer
+  /home/?recording=deep                    AN EXPERIMENT: the glade with more room behind; compare it with recording=glade
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
@@ -29,6 +31,10 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
 node world/main.ts 8802 192.168.50.92 --place home/places/glade.json     the real thing
   /home/   /home/admin/   /home/status/   /home/left/
 ```
+
+**The deep glade** (`places/glade-deep.json`) is an experiment for the owner to compare; no world lives there. It is made from
+`glade.json` by `tools/deepen.ts`, and its bank is drawn by `scenery/bank.ts`. If a recording should show a changed place, make it
+again with `world/tools/record.ts`: a recording carries its own copy of the place.
 
 ## How it works
 

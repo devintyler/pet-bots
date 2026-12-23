@@ -61,6 +61,7 @@ const room = new Room(stage, clock, {
     bubbles.clear();
     scenery.place(news.place);
     eye.place(news.place);
+    deep = 0.35 - Math.min(...news.place.patches.flatMap((p) => p.corners.map((c) => c.z)));
     if (first) eye.jump(news.creatures[0]?.at.x ?? 0);
     at('look').hidden = news.may !== 'act';
     if (news.may !== 'act') at('sheet').hidden = true;
@@ -169,6 +170,7 @@ function fit(): void {
   camera.fov = eye.fov;
   camera.updateProjectionMatrix();
 }
+let deep = 0; // how far behind the sharp part somebody can still stand
 let resized = true;
 new ResizeObserver(() => (resized = true)).observe(canvas);
 
@@ -204,7 +206,7 @@ function frame(time: number): void {
   focus += (sharp - focus) * (1 - Math.exp(-short * 5));
   lens.look.focus = focus;
   lens.look.blur = blurFor(blur, far);
-  lens.look.range = 1.1 + far * 0.06;
+  lens.look.range = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too
   lens.draw(scene, camera);
 
   bubbles.update(now, (who) => {

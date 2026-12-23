@@ -4,6 +4,7 @@ import { asleep, hatching, seconds, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
+import { atTheNest } from './eggs.ts';
 import { IDEAS, REPLIES, View, outOfHiding, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
@@ -24,7 +25,7 @@ export function takeTurn(life: Life, c: Creature): void {
   if (c.stance === 'nap' && !c.plan && life.night) return sleepOn(life, c, untilItStirs(life, c)); // it has lain down for the night
 
   // What was just done to it comes before what it had in mind.
-  const urgent = answerTo(life, c) ?? greeting(life, c);
+  const urgent = answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : atTheNest(life, c));
   if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length) {
     if (life.night && !c.plan?.idea.startsWith('night')) return toBed(life, c);
@@ -127,7 +128,7 @@ function answerTo(life: Life, c: Creature): Plan | null {
   return steps?.length ? { idea: `answers: ${owed.to}`, steps, because: owed.because } : null;
 }
 function greeting(life: Life, c: Creature): Plan | null {
-  if (!c.missed || life.night) return null;
+  if (!c.missed || life.night || life.world.opening || life.world.farewell) return null; // an egg or a goodbye comes first: it greets you afterwards
   const { hours, because } = c.missed;
   c.missed = null;
   const v = new View(life, c);

@@ -319,14 +319,30 @@ every prompt, the costs and the cap ($3 for the first three eggs), and waits for
 - Gap found: the planned model-written happenings while the owner is away are not built. While away: habits, a nightly
   look back, and sleep after 3 days.
 
-## Away and goodbye session (2026-12-23, branch `build/away`, not merged)
+## Look and feel session (2026-12-23, branch `build/look`, not merged)
+The owner's notes on the look, hatching and layers. No paid call was made. What the builder chose; the owner may overrule it:
+- **Zoom:** about twice as far out as before. The mist now begins behind the creatures wherever the camera is.
+- **The old tree** has a real door: whoever sleeps in the hollow lies inside the tree, behind its front. **The jetty** stands on
+  legs, 0.4 high, with a step and a lamp post. **The tree house** is 2.3 wide, with the ladder at the right, out of the way.
+- **Eggs** shine softly, in slow breaths; one that has to rest shines less.
+- **Hatching:** the tap calls everybody. They drop what they do (also a scene, and sleep) and run to seats left and right of the
+  nest. The egg waits at most 28 seconds at speed 1, so 40 at 0.7: then it hatches, also if somebody dangles from a hand. All of
+  them wave and say something, then come close one after the other for a hug, a bow or a dance. No scene is asked for meanwhile.
+- **Format 3:** an egg can be `called`. An open page loads itself again after the restart.
+- **Layers, an experiment:** "The deep glade" (`home/places/glade-deep.json`) is a place of its own where nobody lives. The low
+  ground goes on behind the trees, and behind it lies a grassy bank with eight places to hop up. In 30 tries of eight minutes with
+  three creatures they spent 22% of their time in the back. To decide: use it, change it, or leave it.
+- Open: nobody has watched the motion, and it was not measured on a phone (on the mini PC the deep glade costs about 14% of the
+  frames). A creature cannot be carried from the front to the bank by hand: the hand keeps its depth.
+
+## Away and goodbye session (2026-12-23, branch `build/away`)
 What now exists, and choices the builder made that the owner may overrule. No model was asked; nothing was spent.
 - **While the owner is away** (three hours or more, by day) a model writes a bigger story every 3.5 to 6 hours, until the away days
   are over and everyone sleeps. At most three calls in any 24 hours, second tries and the backup included. It uses the models,
   budget and pause switch of everyday scenes. The nightly look back is not among the three and goes on as before.
 - **It has a word of its own at the start:** `--paid scenes --paid away`, so merging and restarting spends nothing new. About 3 cents
   a day away. The prompt is in `mind/PROMPTS.md`, "While nobody watches".
-- **A trace is left:** at least one thing has to lie somewhere else at the end, or the answer counts as bad. Habits leave it there until the
+- **A trace is left:** at least one thing has to lie somewhere else at the end, or the answer counts as bad; and if it does not work out in the world, the story is not told. Habits leave it there until the
   owner has been back for a quarter of an hour. Whoever was cross then still is. The one who began the story leads the owner to it.
 - **"What happened?"** tells these stories first, and for a day after the owner is back; also who hatched or left.
 - **Saying goodbye:** a button on the card, which asks once more. Everybody comes to the gate (sleepers are woken), a small party written

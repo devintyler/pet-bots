@@ -2,7 +2,7 @@
 
 **Written by the pretend model:** a few dozen little stories made up by hand, put together by dice. It shows that memory, nights, games, speech and money work. How well a real model writes, only a trial can show.
 
-106 scenes in 11 visits; 24496 events in the log. Every line below was really acted out: where a plan failed, it failed in the world.
+100 scenes in 11 visits; 24789 events in the log. Every line below was really acted out: where a plan failed, it failed in the world.
 
 ## Day 1 (Steepwell arrives)
 
@@ -18,835 +18,878 @@ Steepwell: **“take your time”**
 Steepwell nods. *(happy)*  
 Steepwell: **“that is what I thiink”**
 
-**09:34 · Steepwell looks for the one right place for the paper boat, and finds out that it was right before.**  
+**09:34 · Steepwell looks for the one right place for the very good rock, and finds out that it was right before.**  
 Steepwell: “it does not like it here” · Steepwell: “you live hewe now”
 
-**09:37 · Steepwell tells the light that it may not go yet.**  
-Steepwell: “I not done yet..” · Steepwell: “thee d-day is too short..” · Steepwell: “then bring a new one”
+**09:40 · Steepwell tells the light that it may not go yet.**  
+Steepwell: “no. stay” · Steepwell: “de day tooo s-short” · Steepwell: “then briing a new one”
 
-**09:40 · Steepwell looks for the jar of evening everywhere except where it is.**  
-Steepwell: “not here.” · Steepwell: “who has it” · Steepwell: “you! were you behind me..”
+**09:43 · Steepwell is sure that the jar of evening is an egg, and tries to keep it warm.**  
+Steepwell: “come out now” · Steepwell: “it kicked.”
 
-**09:43 · Steepwell is sure that the bouncing plum is an egg, and tries to keep it warm.**
+**09:46 · Steepwell looks for the one right place for the bouncing plum, and finds out that it was right before.**
 
-Steepwell looks at the bouncing plum for a long time. *(surprised)*  
-Steepwell thinks of the bouncing plum, with an exclamation mark.  
-Steepwell takes the bouncing plum. *(proud)*  
-Steepwell goes to the shelf on tiptoe.  
-Steepwell: **“it is warm. c-come out”** [the bouncing plum]  
-Steepwell sets it down by the shelf.  
-Steepwell sits down.  
-Steepwell looks at the bouncing plum.  
-Steepwell: **“it says not yeet”** *(love)*
-
-**09:46 · Steepwell practises throwing the very good rock for a show, and bows to nobody in particular.**  
-Steepwell: “now look” · Steepwell: “dat waas not it..”
-
-**09:49 · Steepwell is sure that the paper boat is an egg, and tries to keep it warm.**  
-Steepwell: “it warm. come out.” · Steepwell: “it says not yeet”
-
-**09:52 · Steepwell hears something at the jetty-end and goes to tell it off, in very small steps.**  
-Steepwell: “I know you thewee..” · Steepwell: “only wind. small one”
-
-**12:56 · nobody watches · Steepwell picked out the very good rock for you, carried it to the gate, and sat beside it for a long time in case you came.**
-
-Steepwell looks at the gift-stone for a long time. *(sad)*  
-Steepwell: **“de window is empty.”**  
-Steepwell goes to the very good rock.  
-Steepwell studies the very good rock from both sides. *(curious)*  
-Steepwell nods.  
-Steepwell sets it down.  
-Steepwell takes the very good rock. *(happy)*  
-Steepwell goes to the gift-stone.  
+Steepwell takes the bouncing plum.  
+Steepwell goes to the lookout with its chest out.  
+Steepwell sets it down by the lookout.  
+Steepwell studies the bouncing plum from both sides.  
 Steepwell shakes its head.  
-Steepwell: **“nobody sees it here..”**  
-Steepwell sets it down by the gate.  
-Steepwell looks at the very good rock for a long time.  
-Steepwell sits down.  
-Steepwell waits.  
-Steepwell: **“maybe later”** *(sad)*  
-Steepwell goes to the gift-stone with heavy steps.
+Steepwell: **“too high for it”**  
+Steepwell takes the bouncing plum in a hurry.  
+Steepwell goes to the shelf with heavy steps.  
+Steepwell sets it down by the shelf.  
+Steepwell looks at the bouncing plum for a long time.  
+Steepwell nods. *(proud)*  
+Steepwell: **“yes. dere..”**
 
-**17:27 · nobody watches · Steepwell took the very good rock all the way to the toadstool to see whether it is braver there. It was not sure in the end.**
+**09:49 · Steepwell tries to find out whether the one who watches can do what it does.**  
+Steepwell: “do you have feet.” · Steepwell: “noow you” · Steepwell: “you want dis.” · Steepwell: “I leave it here. for you”
 
-Steepwell looks at the toadstool for a long time. *(curious)*  
-Steepwell takes the very good rock. *(proud)*  
+**09:52 · Steepwell hears something at the moss-bed and goes to tell it off, in very small steps.**  
+Steepwell: “I very big” · Steepwell: “only wind. small one”
+
+**12:56 · nobody watches · Steepwell decided that the paper boat needed a home of its own. It moved in at the log, and was told to stay.**
+
+Steepwell goes to the paper boat on tiptoe. *(joy)*  
+Steepwell thinks of the paper boat, with a question mark.  
+Steepwell: **“where do you live”**  
+Steepwell takes the paper boat. *(proud)*  
+Steepwell goes to the loft in a hurry.  
+Steepwell stamps its feet.  
+Steepwell shakes its head.  
+Steepwell sets it down by the log.  
+Steepwell studies the paper boat from both sides.  
+Steepwell: **“now youu live here”**  
+Steepwell stamps its feet.  
+Steepwell: **“stay”**  
+Steepwell goes to the loft with its chest out.  
+Steepwell looks at the paper boat out of the corner of its eye.
+
+**17:27 · nobody watches · Steepwell took the paper boat all the way to the puddle to see whether it is braver there. It was not sure in the end.**
+
+Steepwell looks at the puddle for a long time. *(curious)*  
+Steepwell takes the paper boat. *(proud)*  
 Steepwell: **“hold on”**  
-Steepwell goes to the middle with its chest out.  
-Steepwell looks at the toadstool.  
-Steepwell goes to the toadstool on tiptoe. *(scared)*  
-Steepwell sets it down by the toadstool.  
+Steepwell goes to the leaf-pile with its chest out.  
+Steepwell looks at the puddle.  
+Steepwell goes to the puddle on tiptoe. *(scared)*  
+Steepwell sets it down by the puddle.  
 Steepwell waits.  
-Steepwell looks at the very good rock for a long time.  
-Steepwell: **“well? are you brave.”**  
-Steepwell thinks of the very good rock, with a question mark.  
+Steepwell looks at the paper boat for a long time.  
+Steepwell: **“do you feel it..”**  
+Steepwell thinks of the paper boat, with a question mark.  
 Steepwell nods. *(happy)*  
-Steepwell goes to the middle in a hurry.
+Steepwell goes to the leaf-pile in a hurry.
 
-**19:01 · Steepwell tries to find out whether the one who watches can do what it does.**  
-Steepwell: “are you inside” · Steepwell: “your turn” · Steepwell: “you want this..” · Steepwell: “I leave it here. foor you”
+**19:01 · Steepwell asks the very good rock a question and waits a long time for the answer.**  
+Steepwell: “is it you..” · Steepwell: “I can wait” · Steepwell: “thank y-you”
 
-**19:04 · Steepwell looks for the one right place for the jar of evening, and finds out that it was right before.**  
-Steepwell: “too high foor it” · Steepwell: “yes. thewe”
+**19:04 · Steepwell practises throwing the paper boat for a show, and bows to nobody in particular.**  
+Steepwell: “now look..” · Steepwell: “that was not it”
 
-**19:07 · Steepwell tells the light that it may not go yet.**
+**19:07 · Steepwell is sure that the paper boat is an egg, and tries to keep it warm.**  
+Steepwell: “come out now” · Steepwell: “it kicked”
 
-Steepwell goes to the gate. *(sleepy)*  
-Steepwell: **“n-no. stay”**  
-Steepwell stamps its feet. *(cross)*  
-Steepwell looks at the nest for a long time.  
-Steepwell: **“the day is too short”**  
-Steepwell waits.  
-Steepwell sits down. *(sad)*  
-Steepwell: **“then bring a new one”**  
-Steepwell waves at you.
-
-**19:10 · Steepwell hears something at the gift-stone and goes to tell it off, in very small steps.**  
-Steepwell: “I know you are dere” · Steepwell: “it raan awaay..”
-
-**19:13 · Steepwell hears something at the moss-bed and goes to tell it off, in very small steps.**  
-Steepwell: “I know you dere.” · Steepwell: “it wan away.”
-
-**19:16 · Steepwell looks for the very good rock everywhere except where it is.**  
-Steepwell: “noot here” · Steepwell: “whoo has it” · Steepwell: “you! were you behind me”
-
-**19:19 · Steepwell is sure that the very good rock is an egg, and tries to keep it warm.**
+**19:10 · Steepwell is sure that the very good rock is an egg, and tries to keep it warm.**
 
 Steepwell looks at the very good rock for a long time. *(surprised)*  
 Steepwell thinks of the very good rock, with an exclamation mark.  
 Steepwell takes the very good rock. *(proud)*  
-Steepwell goes to the puddle on tiptoe.  
-Steepwell: **“come out now.”** [the very good rock]  
-Steepwell sets it down by the puddle.  
+Steepwell goes to the flowers on tiptoe.  
+Steepwell: **“it is warm. come ouut..”** [the very good rock]  
+Steepwell sets it down by the flowers.  
 Steepwell sits down.  
 Steepwell looks at the very good rock.  
 Steepwell: **“it kicked”** *(love)*
 
-**22:21 · nobody watches · Steepwell took the paper boat all the way to the shelf to see whether it is braver there. It was not sure in the end.**
+**19:13 · Steepwell looks for the bouncing plum everywhere except where it is.**  
+Steepwell: “not hewe” · Steepwell: “w-who has it” · Steepwell: “it was heree all day”
 
-Steepwell looks at the shelf for a long time. *(curious)*  
-Steepwell takes the paper boat. *(proud)*  
-Steepwell: **“hold on.”**  
-Steepwell goes to the lamp-post with its chest out.  
-Steepwell looks at the shelf.  
-Steepwell goes to the shelf on tiptoe. *(scared)*  
-Steepwell sets it down by the shelf.  
+**19:16 · Steepwell hears something at the gift-stone and goes to tell it off, in very small steps.**  
+Steepwell: “I very big..” · Steepwell: “oonly wiind. small one.”
+
+**19:19 · Steepwell tells the light that it may not go yet.**  
+Steepwell: “no. stay” · Steepwell: “the day too short” · Steepwell: “den briing a new one..”
+
+**22:41 · nobody watches · Steepwell picked out the bouncing plum for you, carried it to the loft, and sat beside it for a long time in case you came.**
+
+Steepwell looks at the nest for a long time. *(sad)*  
+Steepwell: **“de window empty..”**  
+Steepwell goes to the bouncing plum.  
+Steepwell studies the bouncing plum from both sides. *(curious)*  
+Steepwell nods.  
+Steepwell takes the bouncing plum. *(happy)*  
+Steepwell goes to the nest.  
+Steepwell shakes its head.  
+Steepwell: **“not here”**  
+Steepwell sets it down by the loft.  
+Steepwell looks at the bouncing plum for a long time.  
+Steepwell sits down.  
 Steepwell waits.  
-Steepwell looks at the paper boat for a long time.  
-Steepwell: **“well? are you brave”**  
-Steepwell thinks of the paper boat, with a question mark.  
-Steepwell nods. *(happy)*  
-Steepwell goes to the lamp-post in a hurry.
+Steepwell: **“maybe later..”** *(sad)*  
+Steepwell goes to the nest with heavy steps.
 
 ### The night after day 1
 
-**Steepwell**: “It was a day with too much wind in it.”
-- in its head: It is teaching the bouncing plum to answer. Next: It says good morning to the bouncing plum.
-- a new game: Who Is The Stone
+**Steepwell**: “I was very busy. I do not know with what.”
+- thinks now: The one who watches knocks on me to see if I am home.
+- thinks now: The hand is warm and comes from above. It is on my side.
+- in its head: It is looking for the exact middle of everything. Next: It tries the nest.
+- a new game: Say It To The Rock
 
 ## Day 2 (Selvedge arrives)
 
-**08:01 · Steepwell hides the very good rock from Selvedge, and then cannot help telling where.**
-
-Selvedge sets it down.  
-Steepwell takes the very good rock on tiptoe. *(proud)*  
-Selvedge looks at Steepwell for a long time. *(curious)*  
-Steepwell sets it down by the bush on tiptoe.  
-Steepwell goes to Selvedge bouncing.  
-Steepwell, to Selvedge: **“dere is nofing there”**  
-Selvedge, to Steepwell: **“whaat is not dere..”** [the very good rock, with a question mark]  
-Steepwell shakes its head.  
-Selvedge goes to the bush.  
-Steepwell: **“not the bush!”** *(surprised)*  
-Selvedge studies the very good rock from both sides. *(happy)*  
-Selvedge: **“I found nofing”**  
-Steepwell laughs. *(joy)*
-
-**08:04 · Steepwell makes a rule that nobody may pass, and then stands on the wrong side of it.**  
-Steepwell: “here end now” · Steepwell: “whaat do you do dere” · Selvedge: “here the good side” · Steepwell: “the rule was asleep..”
-
-**08:07 · They play "Who Is The Stone".**
+**08:01 · They play "Say It To The Rock".**
 
 Steepwell goes to the bouncing plum on tiptoe. *(curious)*  
 Steepwell studies the bouncing plum from both sides.  
-Steepwell: **“awe you awake”** [the bouncing plum]  
+Steepwell: **“are you awake”** [the bouncing plum]  
 Steepwell sits down.  
 Steepwell looks at the bouncing plum for a long time.  
 Steepwell waits.  
-Steepwell: **“takee your time..”**  
+Steepwell: **“take your timee.”**  
 Steepwell nods. *(happy)*  
-Steepwell: **“that what I think.”**
+Steepwell: **“that what I dink”**
 
-**08:10 · Steepwell wants to say sorry to Selvedge and says it to the jar of evening first, for practice.**  
-Steepwell: “I practise with you” · Steepwell: “it was my foot. not me” · Selvedge: “again. I liked it”
+**08:04 · Selvedge teaches Steepwell to throw the bouncing plum, and Steepwell is better at it at once.**  
+Selvedge: “first you hold it. like this” · Selvedge: “it was wind” · Selvedge: “too high” · Selvedge: “me”
 
-**08:13 · Selvedge and Steepwell carry the very good rock to the loft as if it were a king. It rolls off its throne in their heads only.**
+**08:07 · Selvedge and Steepwell carry the very good rock to the lamp-post as if it were a king. It rolls off its throne in their heads only.**  
+Selvedge: “it is coming..” · Steepwell: “what does it want” · Selvedge: “it wants quiet” · Selvedge: “it is happy now.”
 
-Selvedge takes the very good rock on tiptoe. *(proud)*  
-Selvedge, to Steepwell: **“make r-room”**  
-Selvedge goes to the loft with its chest out.  
-Selvedge sets it down by the loft.  
-Steepwell: **“it says more”** [the very good rock]  
-Selvedge, to Steepwell: **“it waants a dance”**  
-Selvedge looks at the very good rock for a long time.  
-Selvedge: **“it happy now.”** *(happy)*
+**08:13 · Selvedge makes a rule that nobody may pass, and then stands on the wrong side of it.**  
+Selvedge: “here is de end now” · Selvedge: “is it nice there.” · Steepwell: “a lot..” · Selvedge: “now it another r-rule.”
 
-**13:16 · nobody watches · Steepwell and Selvedge carried the bouncing plum to the island together. Each of them says that the other one was scared.**
+**13:16 · nobody watches · Selvedge missed you and wanted to lay out the bouncing plum for you at the leaf-pile. Steepwell helped by saying where, and it was moved twice.**
 
-Steepwell sets it down.  
-Steepwell looks at the island for a long time. *(curious)*  
-Steepwell, to Selvedge: **“you first”**  
-Selvedge shakes its head. *(scared)*  
-Steepwell takes the bouncing plum. *(proud)*  
-Steepwell goes to the island on tiptoe.  
-Steepwell sets it down by the island.  
-Steepwell stamps its feet. *(cross)*  
-Selvedge laughs. *(joy)*  
-Steepwell, to Selvedge: **“dat was you”**  
-Steepwell goes to the nest with its chest out.  
-Selvedge goes to the nest in a hurry.
-
-**17:47 · nobody watches · Steepwell and Selvedge both wanted the very good rock. Steepwell got it and put it at the moss-bed, and Selvedge would not speak to anybody afterwards.**
-
-Selvedge takes the very good rock. *(happy)*  
-Selvedge, to Steepwell: **“I had it fiirst”** [the very good rock]  
-Steepwell thinks of the very good rock, with a heart. *(joy)*  
-Steepwell takes the very good rock in a hurry. *(cross)*  
-Selvedge stamps its feet. *(cross)*  
-Steepwell sets it down by the moss-bed.  
-Steepwell, to Selvedge: **“now nobody has it..”**  
-Steepwell looks at the very good rock for a long time.  
-Selvedge turns its back on Steepwell.  
-Steepwell studies Selvedge from both sides.  
-Selvedge shakes its head.  
-Steepwell goes to the hollow with heavy steps. *(sad)*
-
-**18:31 · Selvedge and Steepwell sit next to each other and look at the same thing, and do not agree on what it is.**  
-Selvedge: “dat one oldest” · Steepwell: “it looks back.” · Selvedge: “youu not in my w-way.”
-
-**18:34 · Selvedge brings Steepwell a present. Steepwell thinks it is meant to look after it, and does so very strictly.**
-
-Selvedge takes the jar of evening. *(happy)*  
-Selvedge goes to Steepwell bouncing.  
-Selvedge gives what it has to Steepwell.  
-Selvedge, to Steepwell: **“I carried it the way”**  
-Steepwell nods. *(happy)*  
-Steepwell sets it down by the toadstool.  
-Steepwell plants itself in front of the jar of evening. *(proud)*  
+Selvedge looks at the gift-stone for a long time. *(sad)*  
+Steepwell goes to Selvedge.  
+Steepwell pats Selvedge.  
+Selvedge, to Steepwell: **“the window empty.”**  
+Steepwell thinks of the bouncing plum, with an exclamation mark.  
+Steepwell, to Selvedge: **“oveer d-dere.”**  
 Steepwell shakes its head.  
-Steepwell, to Selvedge: **“nobody touchees it.”**  
-Selvedge: **“buut it is froom me..”** *(sad)*  
+Steepwell goes to the leaf-pile in a hurry.  
+Steepwell nods. *(proud)*  
 Selvedge sits down.  
+Steepwell sits down.
+
+**17:47 · nobody watches · Steepwell hid the bouncing plum at the hollow. Selvedge looked for it everywhere else, until both forgot what they were playing.**
+
 Steepwell looks at Selvedge out of the corner of its eye.  
-Steepwell, to Selvedge: **“goood. look then”**  
-Selvedge looks at the jar of evening. *(happy)*
-
-**18:37 · Selvedge dares Steepwell to go to where it is dark. Steepwell does it, and comes back with a report.**  
-Selvedge: “you go. I look.” · Selvedge: “I hold your place” · Selvedge: “I knew it was you” · Steepwell: “it was empty. I filled it”
-
-**18:40 · Steepwell and Selvedge carry the jar of evening to the gate as if it were a king. It rolls off its throne in their heads only.** (broken off)  
-Steepwell: “it coming”
-
-**18:43 · Selvedge hides the very good rock from Steepwell, and then cannot help telling where.**  
-Selvedge: “there is nofing there” · Steepwell: “what is not dere” · Selvedge: “not the buush!” · Steepwell: “here is your nothing”
-
-**18:46 · Steepwell pulls the bouncing plum away from Selvedge, and then it is no fun, because Selvedge just goes and looks at the ground.**
-
-Steepwell sets it down. *(happy)*  
-Selvedge takes the bouncing plum. *(happy)*  
-Selvedge: **“m-mine since yesterday.”** [the bouncing plum]  
-Steepwell thinks of the bouncing plum, with a heart.  
 Steepwell takes the bouncing plum on tiptoe. *(proud)*  
-Selvedge turns its back on Steepwell. *(sad)*  
-Steepwell throws it up and catches it.  
-Steepwell looks at Selvedge out of the corner of its eye.  
-Steepwell, to Selvedge: **“look! no?”**  
-Steepwell studies Selvedge from both sides. *(shy)*  
-Steepwell sets it down by Selvedge.  
-Steepwell goes to the gate with heavy steps.  
-Selvedge takes the bouncing plum. *(surprised)*  
-Selvedge: **“it knows me.”** *(proud)*
+Steepwell sets it down by the hollow on tiptoe.  
+Steepwell laughs.  
+Selvedge looks at Steepwell. *(curious)*  
+Selvedge, to Steepwell: **“what is funny”**  
+Steepwell, to Selvedge: **“what”**  
+Selvedge goes to the middle in a hurry.  
+Selvedge looks at the hollow for a long time.  
+Selvedge: **“here only air”**  
+Selvedge stamps its feet.  
+Steepwell dances. *(joy)*  
+Selvedge dances with Steepwell. *(joy)*  
+Steepwell sits down. *(happy)*
 
-**18:52 · Selvedge copies everything Steepwell does, until Steepwell does something on purpose.**  
-Steepwell: “which one am I” · Selvedge: “stop beiing me” · Steepwell: “dat you cannot”
+**18:31 · Steepwell hides the paper boat from Selvedge, and then cannot help telling where.**  
+Steepwell: “there is nothing there..” · Selvedge: “wheree nothing.” · Steepwell: “not b-bush!” · Selvedge: “here is your nothing”
 
-**18:55 · Selvedge tries to pull the very good rock out of the hands of Steepwell, loses, and pretends it was a greeting.**  
-Selvedge: “that was hello” · Steepwell: “twoong hello” · Selvedge: “it is stuck to youu..”
+**18:34 · Steepwell dares Selvedge to go to where it is dark. Selvedge does it, and comes back with a report.**  
+Steepwell: “who is in theree. you ask it” · Steepwell: “I hoold your place” · Steepwell: “it had your face..” · Selvedge: “theree more dark behind”
 
-**18:58 · Selvedge makes a rule that nobody may pass, and then stands on the wrong side of it.**  
-Selvedge: “you stay thewe. it is a rule..” · Selvedge: “what do you do there” · Steepwell: “here is t-the good s-side.” · Selvedge: “now it another rule.”
+**18:37 · Steepwell and Selvedge carry the paper boat to the flowers as if it were a king. It rolls off its throne in their heads only.**
 
-**22:21 · nobody watches · Steepwell missed you and wanted to lay out the paper boat for you at the flowers. Selvedge helped by saying where, and it was moved twice.**
-
-Steepwell looks at the island for a long time. *(sad)*  
-Selvedge goes to Steepwell. *(sad)*  
-Selvedge pats Steepwell.  
-Steepwell, to Selvedge: **“nobody looks”**  
-Selvedge thinks of the paper boat, with an exclamation mark.  
-Steepwell takes the paper boat. *(happy)*  
-Selvedge, to Steepwell: **“over dere”**  
-Steepwell sets it down by the island.  
-Selvedge shakes its head.  
-Steepwell takes the paper boat.  
-Selvedge goes to the flowers in a hurry.  
+Steepwell takes the paper boat on tiptoe. *(proud)*  
+Steepwell, to Selvedge: **“it coming.”**  
+Selvedge bows to Steepwell. *(curious)*  
+Steepwell goes to the flowers with its chest out.  
+Selvedge goes to the flowers with its chest out.  
 Steepwell sets it down by the flowers.  
-Selvedge nods. *(proud)*  
-Steepwell sits down.  
-Selvedge sits down.
+Selvedge studies the paper boat from both sides. *(curious)*  
+Selvedge: **“what does it want..”** [the paper boat]  
+Steepwell, to Selvedge: **“it wants quiet.”**  
+Selvedge dances with Steepwell. *(joy)*  
+Steepwell looks at the paper boat for a long time. *(happy)*  
+Steepwell: **“it is happy now..”**
+
+**18:40 · Selvedge tries to pull the paper boat out of the hands of Steepwell, loses, and pretends it was a greeting.** (broken off)  
+Selvedge: “I o-only wanted to shake it.” · Steepwell: “strong hello”
+
+**18:43 · Steepwell pulls the bouncing plum away from Selvedge, and then it is no fun, because Selvedge just goes and looks at the ground.**  
+Selvedge: “mine since yesterday” · Steepwell: “look! no?” · Selvedge: “it came back by itself”
+
+**18:46 · Steepwell thinks that Selvedge looks at the very good rock more than at Steepwell, and sulks until Selvedge notices. It takes a while.**  
+Selvedge: “thewe is anofer me in it” · Steepwell: “you have only looked at it” · Selvedge: “you a-are better talk to..”
+
+**18:49 · Selvedge wants to say sorry to Steepwell and says it to the bouncing plum first, for practice.**
+
+Selvedge looks at Steepwell out of the corner of its eye. *(shy)*  
+Selvedge studies the bouncing plum from both sides.  
+Selvedge: **“I pwactise with you”** [the bouncing plum]  
+Steepwell looks at Selvedge. *(curious)*  
+Selvedge bows to Steepwell.  
+Selvedge, to Steepwell: **“it was my foot. not me..”**  
+Steepwell turns its back on Selvedge. *(cross)*  
+Selvedge sits down.  
+Selvedge waits.  
+Steepwell looks at Selvedge out of the corner of its eye.  
+Steepwell, to Selvedge: **“say it to me. not to that”**  
+Selvedge bows to Steepwell.  
+Steepwell nods. *(happy)*
+
+**18:52 · Steepwell brings Selvedge a present. Selvedge thinks it is meant to look after it, and does so very strictly.**  
+Steepwell: “I carried it all the way” · Selvedge: “nobody touches it” · Steepwell: “I only want look” · Selvedge: “good. look then”
+
+**18:55 · Steepwell and Selvedge sit next to each other and look at the same thing, and do not agree on what it is.**  
+Steepwell: “it breathes” · Selvedge: “it looks back” · Steepwell: “you are not in my way”
+
+**18:58 · Selvedge thinks that Steepwell looks at the bouncing plum more than at Selvedge, and sulks until Steepwell notices. It takes a while.**  
+Steepwell: “there is anofeer me in it” · Selvedge: “I am also round..” · Steepwell: “youu move more.”
 
 ### The night after day 2
 
-**Selvedge**: “I have seen a thing twice today.”
+**Selvedge**: “I was very busy. I do not know with what.”
 - thinks now: The one who watches knocks on me to see if I am home.
-- thinks now: The one who watches is there when I do not look.
-- in its head: It is finding out where the jar of evening goes at night. Next: It puts the jar of evening somewhere it will know again.
-- a word of its own: the sitter (rock)
-- a new game: King Of Everything
+- thinks now: The hand is warm and comes from above. It is on my side.
+- in its head: It is learning to be seen from far away. Next: It waves from the middle.
+- a word of its own: pour-one (steepwell)
+- a new game: Who Is The Stone
 
-**Steepwell**: “Today was long in the middle.”
-- in its head: It is teaching the bouncing plum to answer. Next: It waits longer for the answer.
+**Steepwell**: “I have seen a thing twice today.”
+- thinks now: The one who watches is there when I do not look.
+- in its head: It is looking for the exact middle of everything. Next: It puts the bouncing plum there to mark the middle.
+- a new game: King Of Everything
 
 ## Day 3 (Beware arrives)
 
-**12:31 · They play "Who Is The Stone".**
+**07:11 · nobody watches · Selvedge and Beware carried the paper boat to the hollow together. Each of them says that the other one was scared.**
 
-Steepwell goes to the bouncing plum on tiptoe. *(curious)*  
-Steepwell studies the bouncing plum from both sides.  
-Steepwell: **“are you awake.”** [the bouncing plum]  
-Steepwell sits down.  
-Steepwell looks at the bouncing plum for a long time.  
-Steepwell waits.  
-Steepwell: **“takee your time”**  
-Steepwell nods. *(happy)*  
-Steepwell: **“dat is what I think”**
-
-**12:34 · Beware hides the jar of evening from Selvedge, and then cannot help telling where.**  
-Beware: “thewee is nofing deree” · Selvedge: “what is not there..” · Beware: “not bush!” · Selvedge: “here your nofing”
-
-**12:37 · Beware copies everything Selvedge does, until Selvedge does something on purpose.**  
-Selvedge: “whiich one am I..” · Beware: “stop being me” · Selvedge: “ha. only onee me”
-
-**12:40 · Steepwell dares Beware to go to where it is dark. Beware does it, and comes back with a report.** (broken off)  
-Steepwell: “you go. I look”
-
-**12:43 · Steepwell brings Selvedge a present. Selvedge thinks it is meant to look after it, and does so very strictly.**
-
-Steepwell sets it down. *(proud)*  
-Steepwell takes the jar of evening. *(happy)*  
-Steepwell goes to Selvedge bouncing.  
-Steepwell gives what it has to Selvedge.  
-Steepwell, to Selvedge: **“for you”**  
-Selvedge nods. *(happy)*  
+Selvedge looks at the hollow for a long time. *(curious)*  
+Selvedge, to Beware: **“you first”**  
+Beware shakes its head. *(scared)*  
+Selvedge takes the paper boat. *(proud)*  
+Selvedge goes to the hollow on tiptoe.  
 Selvedge sets it down by the hollow.  
-Selvedge plants itself in front of the jar of evening. *(proud)*  
-Selvedge shakes its head.  
-Selvedge, to Steepwell: **“nobody touches it”**  
-Steepwell: **“I o-only want to loook.”** *(sad)*  
-Steepwell sits down.  
-Selvedge looks at Steepwell out of the corner of its eye.  
-Selvedge, to Steepwell: **“g-good. look den”**  
-Steepwell looks at the jar of evening. *(happy)*
+Beware studies the paper boat from both sides.  
+Beware jumps out at Selvedge.  
+Selvedge stamps its feet. *(cross)*  
+Beware laughs. *(joy)*  
+Selvedge, to Beware: **“I was not scared”**  
+Beware goes to the moss-bed in a hurry.
 
-**12:46 · Beware makes a rule that nobody may pass, and then stands on the wrong side of it.**  
-Beware: “you stay there. it is a rule” · Beware: “is it nice there” · Steepwell: “a lot” · Beware: “now it is anofer rule”
+**12:31 · Beware hides the very good rock from Steepwell, and then cannot help telling where.**  
+Beware: “do not look there.” · Steepwell: “where nofing” · Beware: “not buush!” · Steepwell: “I found nothing”
 
-**12:49 · Beware wants to say sorry to Steepwell and says it to the bouncing plum first, for practice.**  
-Beware: “I practisee wif you..” · Beware: “sorry is long word” · Steepwell: “saay it me. not to”
+**12:34 · Steepwell copies everything Selvedge does, until Selvedge does something on purpose.**  
+Selvedge: “which one am I” · Steepwell: “stop being me.” · Selvedge: “dat y-you cannoot..”
 
-**15:51 · nobody watches · Selvedge hid the jar of evening at the willow. Beware looked for it everywhere else, until both forgot what they were playing.**
+**12:40 · Steepwell hides the paper boat from Beware, and then cannot help telling where.** (broken off)
 
-Selvedge takes the paper boat in a hurry.  
-Selvedge sets it down.  
+**12:46 · Beware dares Selvedge to go to where it is dark. Selvedge does it, and comes back with a report.**
+
+Beware sets it down. *(happy)*  
+Selvedge takes the very good rock in a hurry.  
+Beware looks at the mossy-stone for a long time. *(scared)*  
+Beware, to Selvedge: **“you go. I look”**  
+Selvedge shakes its head. *(happy)*  
+Beware, to Selvedge: **“I hold your place”**  
+Selvedge goes to the mossy-stone on tiptoe. *(scared)*  
+Beware hides in a hurry.  
+Selvedge jumps out at Beware. *(happy)*  
+Beware: **“it had your face”** *(surprised)*  
+Selvedge laughs. *(joy)*  
+Selvedge, to Beware: **“dere is more dark behind.”** *(proud)*  
+Beware nods.
+
+**12:49 · Steepwell makes a rule that nobody may pass, and then stands on the wrong side of it.**  
+Steepwell: “you s-stay dewe. it rule.” · Steepwell: “is it nice thewe” · Beware: “here is de g-good side” · Steepwell: “now it a-anofer rule.”
+
+**15:51 · nobody watches · Selvedge hid the jar of evening at the gift-stone. Beware looked for it everywhere else, until both forgot what they were playing.**
+
 Selvedge looks at Beware out of the corner of its eye.  
 Selvedge takes the jar of evening on tiptoe. *(proud)*  
-Selvedge sets it down by the willow on tiptoe.  
+Selvedge sets it down by the gift-stone on tiptoe.  
 Selvedge laughs.  
 Beware looks at Selvedge. *(curious)*  
-Beware, to Selvedge: **“where it”**  
-Selvedge, to Beware: **“I know nothing”**  
+Beware, to Selvedge: **“what is funny.”**  
+Selvedge, to Beware: **“what”**  
 Beware goes to the lamp-post in a hurry.  
-Beware looks at the willow for a long time.  
-Beware: **“not here.”**  
+Beware looks at the gift-stone for a long time.  
+Beware: **“not here”**  
 Beware stamps its feet.  
 Selvedge dances. *(joy)*  
 Beware dances with Selvedge. *(joy)*  
 Selvedge sits down. *(happy)*
 
-**20:01 · Steepwell dares Selvedge to go to where it is dark. Selvedge does it, and comes back with a report.**
+**20:01 · Steepwell brings Beware a present. Beware thinks it is meant to look after it, and does so very strictly.**  
+Steepwell: “for youu” · Beware: “nobody touches it.” · Steepwell: “I only want to look” · Beware: “you m-may look. with one eye”
 
-Steepwell looks at the mossy-stone for a long time. *(scared)*  
-Steepwell, to Selvedge: **“who in thewe. you ask it”**  
-Selvedge shakes its head. *(happy)*  
-Steepwell, to Selvedge: **“I hold your place..”**  
-Selvedge goes to the mossy-stone on tiptoe. *(scared)*  
-Steepwell hides in a hurry.  
-Selvedge jumps out at Steepwell. *(happy)*  
-Steepwell: **“I knew it was you.”** *(surprised)*  
-Selvedge laughs. *(joy)*  
-Selvedge, to Steepwell: **“dere more daark behind.”** *(proud)*  
-Steepwell nods.
+**20:04 · Selvedge thinks that Beware looks at the paper boat more than at Selvedge, and sulks until Beware notices. It takes a while.**
 
-**20:04 · Selvedge makes a rule that nobody may pass, and then stands on the wrong side of it.**  
-Selvedge: “you t-tay there. it a rule..” · Selvedge: “is it nice there..” · Beware: “heree de good side.” · Selvedge: “the wulee waas asleep”
+Beware studies the paper boat from both sides. *(curious)*  
+Beware: **“it has a front and back..”** [the paper boat]  
+Selvedge waves at Beware.  
+Selvedge turns its back on Beware. *(sad)*  
+Beware looks at the paper boat for a long time.  
+Selvedge stamps its feet. *(cross)*  
+Selvedge turns its back on Beware.  
+Beware looks at Selvedge. *(surprised)*  
+Beware thinks of Selvedge, with a question mark.  
+Beware pats Selvedge.  
+Selvedge, to Beware: **“I also round”** *(shy)*  
+Beware, to Selvedge: **“you are better to talk to”** *(happy)*  
+Selvedge nods. *(happy)*
 
-**20:07 · Beware teaches Selvedge to throw the paper boat, and Selvedge is better at it at once.**  
-Beware: “first you hold it. like..” · Beware: “it was wind..” · Beware: “too high” · Beware: “me”
+**20:07 · Steepwell dares Beware to go to where it is dark. Beware does it, and comes back with a report.**  
+Steepwell: “who is in theree. you ask it” · Steepwell: “it is only a small dark.” · Steepwell: “it had youur face..” · Beware: “thewe more dark behind”
 
-**20:10 · Beware wants to say sorry to Selvedge and says it to the very good rock first, for practice.**  
-Beware: “sorry. noo. sorry” · Beware: “it was my foot. not me” · Selvedge: “say it me. not to thaat”
+**20:10 · They play "Say It To The Rock".**
 
-**20:13 · Steepwell hides the paper boat from Beware, and then cannot help telling where.**
+Steepwell goes to the bouncing plum on tiptoe. *(curious)*  
+Steepwell studies the bouncing plum from both sides.  
+Steepwell: **“are you awake”** [the bouncing plum]  
+Steepwell sits down.  
+Steepwell looks at the bouncing plum for a long time.  
+Steepwell waits.  
+Steepwell: **“take your time..”**  
+Steepwell nods. *(happy)*  
+Steepwell: **“daat is what I thiink”**
 
-Steepwell sets it down.  
-Steepwell takes the paper boat on tiptoe. *(proud)*  
-Beware looks at Steepwell for a long time. *(curious)*  
-Steepwell sets it down by the bush on tiptoe.  
-Steepwell goes to Beware bouncing.  
-Steepwell, to Beware: **“dere is nothin dere”**  
-Beware, to Steepwell: **“whewe nothing”** [the paper boat, with a question mark]  
-Steepwell shakes its head.  
-Beware goes to the bush.  
-Steepwell: **“not bush!”** *(surprised)*  
-Beware studies the paper boat from both sides. *(happy)*  
-Beware: **“I found nofing”**  
-Steepwell laughs. *(joy)*
+**20:13 · Beware and Steepwell carry the paper boat to the willow as if it were a king. It rolls off its throne in their heads only.**  
+Beware: “make room.” · Steepwell: “what does it want..” · Beware: “it wants a dancee.” · Beware: “it happy now”
 
-**20:16 · Steepwell and Beware sit next to each other and look at the same thing, and do not agree on what it is.**  
-Steepwell: “daat one is oldest” · Beware: “it looks back” · Steepwell: “stay until it is dark.”
+**20:19 · Beware pulls the very good rock away from Steepwell, and then it is no fun, because Steepwell just goes and looks at the ground.**
 
-**20:19 · Steepwell thinks that Beware looks at the jar of evening more than at Steepwell, and sulks until Beware notices. It takes a while.**  
-Beware: “thewe is anofer me in it” · Steepwell: “I am also wound.” · Beware: “you move more.”
+Steepwell takes the very good rock. *(happy)*  
+Steepwell: **“we busy.”** [the very good rock]  
+Beware thinks of the very good rock, with a heart. *(happy)*  
+Beware sets it down.  
+Steepwell turns its back on Beware. *(sad)*  
+Beware looks at Steepwell out of the corner of its eye.  
+Beware, to Steepwell: **“look! no?”**  
+Beware goes to the gift-stone with heavy steps.  
+Steepwell: **“it came back by itself”** *(proud)*
 
-**20:22 · Steepwell copies everything Beware does, until Beware does something on purpose.**  
-Beware: “which one am I” · Steepwell: “which one I..” · Beware: “ha. only one of me”
+**20:22 · Steepwell thinks that Beware looks at the jar of evening more than at Steepwell, and sulks until Beware notices. It takes a while.**  
+Beware: “there is anofer me in it” · Steepwell: “I also round” · Beware: “youu move more..”
 
 ### The night after day 3
 
-**Beware**: “Today was long in the middle.”
+**Beware**: “We looked at each other for a while. I won.”
+- thinks now: The bouncing plum belongs to whoever says so first.
 - thinks now: The very good rock belongs to whoever says so first.
-- thinks now: The bouncing plum belongs to whoever says so first.
-- in its head: It is looking for the exact middle of everything. Next: It tries the gift-stone.
+- in its head: It is building a row of things, from the bravest to the shyest. Next: It asks the paper boat how brave it is.
+- *not kept, a game that was none: Who Is The Stone*
 
-**Selvedge**: “It was a day with too much wind in it.”
-- in its head: It is finding out where the jar of evening goes at night. Next: It looks whether the bouncing plum has moved.
-- a new game: Give It Back Again
-
-**Steepwell**: “I have seen a thing twice today.”
+**Selvedge**: “I fell over, but slowly.”
+- thinks now: Beware says more with its feet than with words.
 - thinks now: The bouncing plum belongs to whoever says so first.
-- thinks now: The one who watches is there when I do not look.
-- in its head: It is teaching the bouncing plum to answer. Next: It lets somebody else ask the jar of evening.
+- in its head: It is learning to be seen from far away. Next: It waves with the bouncing plum.
+- a word of its own: boing (toadstool)
+
+**Steepwell**: “I said something and it was right.”
+- thinks now: The very good rock belongs to whoever says so first.
+- in its head: It is looking for the exact middle of everything. Next: It looks whether the paper boat has moved.
 
 ## Day 4
 
-**07:21 · nobody watches · Beware and Steepwell both wanted the jar of evening. Beware got it and put it at the log, and Steepwell would not speak to anybody afterwards.**
+**07:31 · nobody watches · Beware decided that the bouncing plum needed a home of its own. It moved in at the nest, and was told to stay.**
 
-Beware takes the very good rock in a hurry. *(joy)*  
-Beware sets it down.  
-Steepwell, to Beware: **“I had it first.”** [the jar of evening]  
-Beware thinks of the jar of evening, with a heart.  
-Beware takes the jar of evening in a hurry. *(cross)*  
-Steepwell stamps its feet. *(cross)*  
-Steepwell chases Beware.  
-Beware sets it down by the log. *(happy)*  
-Beware, to Steepwell: **“it lives here now”**  
-Beware looks at the jar of evening for a long time.  
-Steepwell turns its back on Beware.  
-Beware goes to Steepwell on tiptoe.  
-Beware studies Steepwell from both sides.  
-Steepwell shakes its head.  
-Beware goes to the leaf-pile with heavy steps. *(sad)*
-
-**11:52 · nobody watches · Steepwell and Selvedge carried the very good rock to the shelf together. Each of them says that the other one was scared.**
-
-Steepwell looks at the shelf for a long time. *(curious)*  
-Steepwell, to Selvedge: **“we go dere”**  
-Selvedge shakes its head. *(scared)*  
-Steepwell takes the very good rock. *(proud)*  
-Steepwell goes to the shelf on tiptoe.  
-Selvedge goes to Steepwell in a hurry.  
-Steepwell sets it down by the shelf.  
-Selvedge studies the very good rock from both sides.  
-Selvedge jumps out at Steepwell.  
-Steepwell stamps its feet. *(cross)*  
-Selvedge laughs. *(joy)*  
-Steepwell, to Selvedge: **“I was not scared”**  
-Steepwell goes to the toadstool with its chest out.
-
-**16:23 · nobody watches · Beware missed you and wanted to lay out the jar of evening for you at the moss-bed. Steepwell helped by saying where, and it was moved twice.**
-
-Beware looks at the puddle for a long time. *(sad)*  
-Steepwell goes to Beware.  
-Steepwell pats Beware.  
-Beware, to Steepwell: **“the window empty.”**  
-Steepwell thinks of the jar of evening, with an exclamation mark.  
-Beware takes the jar of evening. *(happy)*  
-Steepwell, to Beware: **“no. there”**  
-Beware sets it down by the puddle.  
-Steepwell shakes its head.  
-Beware takes the jar of evening.  
-Steepwell goes to the moss-bed in a hurry.  
-Beware sets it down by the moss-bed.  
-Steepwell nods. *(proud)*  
-Beware sits down.  
-Steepwell sits down.
-
-**19:31 · Selvedge and Beware sit next to each other and look at the same thing, and do not agree on what it is.**  
-Selvedge: “it breafes” · Beware: “thaat is a stone” · Selvedge: “you not in my way”
-
-**19:34 · Steepwell hides the jar of evening from Selvedge, and then cannot help telling where.**
-
-Steepwell takes the jar of evening on tiptoe. *(proud)*  
-Selvedge looks at Steepwell for a long time. *(curious)*  
-Steepwell sets it down by the mossy-stone on tiptoe.  
-Steepwell goes to Selvedge bouncing.  
-Steepwell, to Selvedge: **“do noot look there”**  
-Selvedge, to Steepwell: **“what is not dewe”** [the jar of evening, with a question mark]  
-Steepwell shakes its head.  
-Steepwell: **“not the bush!”** *(surprised)*  
-Selvedge: **“here your nofiing”**  
-Steepwell laughs. *(joy)*
-
-**19:37 · Selvedge hides the jar of evening from Beware, and then cannot help telling where.**  
-Selvedge: “do not look thewe” · Beware: “where is nothing” · Selvedge: “cold. cold. warm” · Beware: “I found nothin”
-
-**19:40 · Steepwell and Selvedge carry the very good rock to the gate as if it were a king. It rolls off its throne in their heads only.**  
-Steepwell: “make room” · Selvedge: “what does it want.” · Steepwell: “it wants a dance” · Steepwell: “now it asleep”
-
-**19:46 · Beware thinks that Steepwell looks at the paper boat more than at Beware, and sulks until Steepwell notices. It takes a while.**  
-Steepwell: “it has front and a back” · Beware: “I am also round..” · Steepwell: “you better to talk..”
-
-**19:49 · Selvedge and Beware carry the paper boat to the shore as if it were a king. It rolls off its throne in their heads only.**
-
-Beware sets it down.  
-Selvedge takes the paper boat on tiptoe. *(proud)*  
-Selvedge, to Beware: **“makee room..”**  
-Beware bows to Selvedge.  
-Selvedge goes to the shore with its chest out.  
-Beware goes to the shore with its chest out.  
-Selvedge sets it down by the shore.  
-Beware studies the paper boat from both sides. *(curious)*  
-Beware: **“what does it want.”** [the paper boat]  
-Selvedge, to Beware: **“it wants quiet..”**  
-Beware dances with Selvedge. *(joy)*  
-Selvedge looks at the paper boat for a long time. *(happy)*  
-Selvedge: **“now it is asleep”**
-
-**19:52 · Selvedge copies everything Beware does, until Beware does something on purpose.**  
-Beware: “which one am I.” · Selvedge: “stop being me” · Beware: “haa. only one me”
-
-**19:55 · Selvedge copies everything Steepwell does, until Steepwell does something on purpose.**  
-Steepwell: “w-which one am I” · Selvedge: “top being me..” · Steepwell: “ha. only onee me”
-
-**19:58 · Steepwell makes a rule that nobody may pass, and then stands on the wrong side of it.**  
-Steepwell: “youu stay d-dewe. it is rule” · Steepwell: “is it nice there.” · Selvedge: “a lot.” · Steepwell: “now it anofer rule”
-
-**20:01 · Selvedge brings Beware a present. Beware thinks it is meant to look after it, and does so very strictly.**
-
-Beware sets it down. *(happy)*  
-Selvedge takes the jar of evening. *(happy)*  
-Selvedge goes to Beware bouncing.  
-Selvedge gives what it has to Beware.  
-Selvedge, to Beware: **“foor you..”**  
-Beware nods.  
-Beware sets it down by the island.  
-Beware plants itself in front of the jar of evening. *(proud)*  
+Beware goes to the bouncing plum on tiptoe. *(sad)*  
+Beware thinks of the bouncing plum, with a question mark.  
+Beware: **“where do you live..”**  
+Beware takes the bouncing plum. *(proud)*  
+Beware goes to the jetty-end in a hurry.  
+Beware stamps its feet.  
 Beware shakes its head.  
-Beware, to Selvedge: **“stand there”**  
-Selvedge: **“but it is from me”** *(sad)*  
-Selvedge sits down.  
-Beware looks at Selvedge out of the corner of its eye.  
-Beware, to Selvedge: **“you m-may look. wif one eyee.”**  
-Selvedge looks at the jar of evening. *(happy)*
+Beware sets it down by the nest.  
+Beware studies the bouncing plum from both sides.  
+Beware: **“now you live here”**  
+Beware stamps its feet.  
+Beware: **“no walking about”**  
+Beware goes to the jetty-end with its chest out.  
+Beware looks at the bouncing plum out of the corner of its eye.
 
-**20:04 · Selvedge teaches Steepwell to throw the paper boat, and Steepwell is better at it at once.**  
-Selvedge: “first you hold it. like this.” · Selvedge: “dat how not..” · Selvedge: “too high..” · Selvedge: “I am a good teacheer”
+**12:02 · nobody watches · Beware and Selvedge carried the jar of evening to the log together. Each of them says that the other one was scared.**
 
-**20:07 · They play "King Of Everything".**
+Selvedge sets it down.  
+Beware looks at the log for a long time. *(curious)*  
+Beware, to Selvedge: **“you first.”**  
+Selvedge shakes its head. *(scared)*  
+Beware takes the jar of evening. *(proud)*  
+Beware goes to the log on tiptoe.  
+Beware sets it down by the log.  
+Beware stamps its feet. *(cross)*  
+Selvedge laughs. *(joy)*  
+Beware, to Selvedge: **“I w-was not scared”**  
+Beware goes to the hollow with its chest out.  
+Selvedge goes to the hollow in a hurry.
 
-Steepwell sets it down. *(joy)*  
-Selvedge sets it down. *(scared)*  
-Steepwell takes the paper boat in a hurry.  
-Selvedge takes the very good rock on tiptoe. *(proud)*  
-Selvedge, to Steepwell: **“make woom”**  
-Steepwell bows to Selvedge.  
-Selvedge goes to the loft with its chest out.  
-Selvedge sets it down by the loft.  
-Steepwell: **“it says mowe.”** [the very good rock]  
-Selvedge, to Steepwell: **“it wants a dance”**  
-Selvedge looks at the very good rock for a long time.  
-Selvedge: **“it is happy now..”** *(happy)*
+**16:33 · nobody watches · Steepwell and Selvedge both wanted the very good rock. Steepwell got it and put it at the loft, and Selvedge would not speak to anybody afterwards.**
+
+Selvedge takes the very good rock. *(happy)*  
+Selvedge, to Steepwell: **“I haad it first”** [the very good rock]  
+Steepwell thinks of the very good rock, with a heart. *(happy)*  
+Steepwell takes the very good rock in a hurry. *(cross)*  
+Selvedge stamps its feet. *(cross)*  
+Selvedge chases Steepwell.  
+Steepwell sets it down by the loft. *(happy)*  
+Steepwell, to Selvedge: **“n-now nobody has it”**  
+Steepwell looks at the very good rock for a long time.  
+Selvedge turns its back on Steepwell.  
+Steepwell goes to Selvedge on tiptoe.  
+Steepwell studies Selvedge from both sides.  
+Selvedge shakes its head.  
+Steepwell goes to the middle with heavy steps. *(sad)*
+
+**19:31 · Selvedge teaches Beware to throw the very good rock, and Beware is better at it at once.**  
+Selvedge: “I show you. slowly..” · Selvedge: “t-that how not” · Selvedge: “tooo high” · Selvedge: “me.”
+
+**19:34 · Beware hides the jar of evening from Selvedge, and then cannot help telling where.**
+
+Beware takes the jar of evening on tiptoe. *(proud)*  
+Selvedge looks at Beware for a long time. *(curious)*  
+Beware sets it down by the bush on tiptoe.  
+Beware, to Selvedge: **“do not look thewe.”**  
+Selvedge, to Beware: **“what noot dere”** [the jar of evening, with a question mark]  
+Beware shakes its head.  
+Selvedge goes to the bush.  
+Beware: **“cold. cold. waarm”** *(surprised)*  
+Selvedge studies the jar of evening from both sides. *(happy)*  
+Selvedge: **“here your nothing..”**  
+Beware laughs. *(joy)*
+
+**19:37 · Beware thinks that Selvedge looks at the bouncing plum more than at Beware, and sulks until Selvedge notices. It takes a while.**  
+Selvedge: “it has front and a b-back” · Beware: “you have only looked at it.” · Selvedge: “you are better talk”
+
+**19:40 · Steepwell teaches Selvedge to throw the jar of evening, and Selvedge is better at it at once.**  
+Steepwell: “I show you. slowly.” · Steepwell: “it was the wind..” · Steepwell: “who told you that” · Steepwell: “me”
+
+**19:43 · They play "Say It To The Rock".**
+
+Steepwell goes to the bouncing plum on tiptoe. *(curious)*  
+Steepwell studies the bouncing plum from both sides.  
+Steepwell: **“are you awake..”** [the bouncing plum]  
+Steepwell sits down.  
+Steepwell looks at the bouncing plum for a long time.  
+Steepwell waits.  
+Steepwell: **“take your time”**  
+Steepwell nods. *(happy)*  
+Steepwell: **“that what I dink..”**
+
+**19:49 · Steepwell tries to pull the jar of evening out of the hands of Beware, loses, and pretends it was a greeting.**
+
+Beware takes the very good rock in a hurry. *(happy)*  
+Beware sets it down.  
+Beware takes the jar of evening.  
+Beware holds up what it has for Steepwell.  
+Steepwell pulls at the jar of evening and does not get it in a hurry. *(cross)*  
+Steepwell, to Beware: **“that was hello..”** *(shy)*  
+Beware, to Steepwell: **“hello.”** *(cross)*  
+Beware nods.  
+Steepwell waves at Beware.  
+Steepwell goes to the toadstool with its chest out.  
+Steepwell: **“it is stuck you”**  
+Beware laughs. *(joy)*
+
+**19:52 · Beware brings Selvedge a present. Selvedge thinks it is meant to look after it, and does so very strictly.**  
+Beware: “I carried it all de way” · Selvedge: “noboody touches it” · Beware: “buut it from me.” · Selvedge: “good. look then..”
+
+**19:55 · Beware and Selvedge sit next to each other and look at the same thing, and do not agree on what it is.**  
+Beware: “it bweathes” · Selvedge: “that is a tone” · Beware: “staay untiil it is dark..”
+
+**19:58 · Selvedge copies everything Beware does, until Beware does something on purpose.**  
+Beware: “stop being me” · Selvedge: “stop being me” · Beware: “that you cannot”
+
+**20:01 · Selvedge and Beware carry the jar of evening to the gift-stone as if it were a king. It rolls off its throne in their heads only.**
+
+Selvedge takes the jar of evening on tiptoe. *(proud)*  
+Selvedge, to Beware: **“make room..”**  
+Beware bows to Selvedge.  
+Selvedge goes to the gift-stone with its chest out.  
+Selvedge sets it down by the gift-stone.  
+Beware: **“what does it want.”** [the jar of evening]  
+Selvedge, to Beware: **“it wants quiet..”**  
+Selvedge looks at the jar of evening for a long time.  
+Selvedge: **“it happy now.”** *(happy)*
+
+**20:04 · Selvedge hides the paper boat from Steepwell, and then cannot help telling where.**  
+Selvedge: “do not look dewe” · Steepwell: “what is not there.” · Selvedge: “not the bush!” · Steepwell: “I fouund nothing”
+
+**20:07 · They play "Who Is The Stone".**
+
+Selvedge sets it down.  
+Selvedge takes the bouncing plum. *(proud)*  
+Selvedge, to Steepwell: **“first you hoold it. like dis”**  
+Selvedge throws it up and catches it.  
+Selvedge throws it up and catches it. *(surprised)*  
+Selvedge: **“it was de wind..”**  
+Selvedge gives what it has to Steepwell.  
+Steepwell throws it up and catches it. *(joy)*  
+Steepwell throws it up and catches it.  
+Selvedge looks at Steepwell for a long time. *(cross)*  
+Selvedge, to Steepwell: **“too hiigh.”**  
+Steepwell holds up what it has for Selvedge. *(scared)*  
+Selvedge nods.  
+Selvedge: **“me..”** *(proud)*
 
 ### The night after day 4
 
 **Beware**: “I have seen a thing twice today.”
+- thinks now: The jar of evening belongs to whoever says so first.
+- thinks now: The one who watches is there when I do not look.
+- in its head: It is teaching the paper boat to answer. Next: It says good morning to the paper boat.
+- a new game: The Very Slow Run
+
+**Selvedge**: “It was a day with too much wind in it.”
+- thinks now: The one who watches is there when I do not look.
 - thinks now: The paper boat belongs to whoever says so first.
-- thinks now: Selvedge says more with its feet than with words.
-- in its head: It is looking for the exact middle of everything. Next: It puts the jar of evening there to mark the middle.
-- *not kept, a game that was none: King Of Everything*
+- in its head: It is learning to be seen from far away. Next: It asks whether it was seen.
+- a word of its own: paper hat (boat)
 
-**Selvedge**: “I fell over, but slowly.”
-- in its head: It is finding out where the jar of evening goes at night. Next: It asks the very good rock straight out.
-
-**Steepwell**: “I fell over, but slowly.”
-- thinks now: The hand is warm and comes from above. It is on my side.
-- in its head: It is finding out where the bouncing plum goes at night. Next: It puts the bouncing plum somewhere it will know again.
-- *not kept, a game that was none: Who Is The Stone*
+**Steepwell**: “It was a day with too much wind in it.”
+- thinks now: If you pull at the jar of evening, it gets longer. I have seen it.
+- thinks now: The jar of evening belongs to whoever says so first.
+- in its head: It is looking for the exact middle of everything. Next: It asks the paper boat straight out.
 
 ## Day 5
 
 Nobody came to watch.
 
-**07:21 · nobody watches · Steepwell decided that the very good rock needed a home of its own. It moved in at the gift-stone, and was told to stay.**
+**08:11 · nobody watches · Steepwell missed you and wanted to lay out the paper boat for you at the leaf-pile. Beware helped by saying where, and it was moved twice.**
 
-Steepwell goes to the very good rock on tiptoe. *(sad)*  
-Steepwell thinks of the very good rock, with a question mark.  
-Steepwell: **“you have no house”**  
-Steepwell takes the very good rock. *(proud)*  
-Steepwell goes to the stone-ring in a hurry.  
-Steepwell stamps its feet.  
+Steepwell looks at the stone-ring for a long time. *(sad)*  
+Beware goes to Steepwell.  
+Beware pats Steepwell.  
+Steepwell, to Beware: **“nobody looks”**  
+Beware thinks of the paper boat, with an exclamation mark.  
+Steepwell takes the paper boat. *(happy)*  
+Beware, to Steepwell: **“over thewe.”**  
+Steepwell sets it down by the stone-ring.  
+Beware shakes its head.  
+Steepwell takes the paper boat.  
+Beware goes to the leaf-pile in a hurry.  
+Steepwell sets it down by the leaf-pile.  
+Beware nods. *(proud)*  
+Steepwell sits down.  
+Beware sits down.
+
+**12:42 · nobody watches · Beware and Steepwell both wanted the bouncing plum. Beware got it and put it at the puddle, and Steepwell would not speak to anybody afterwards.**
+
+Steepwell takes the bouncing plum. *(happy)*  
+Steepwell, to Beware: **“we busy”** [the bouncing plum]  
+Beware thinks of the bouncing plum, with a heart.  
+Beware takes the bouncing plum in a hurry. *(cross)*  
+Steepwell stamps its feet. *(cross)*  
+Steepwell chases Beware.  
+Beware sets it down by the puddle. *(happy)*  
+Beware, to Steepwell: **“now n-nobody has it”**  
+Beware looks at the bouncing plum for a long time.  
+Steepwell turns its back on Beware.  
+Beware studies Steepwell from both sides.  
 Steepwell shakes its head.  
-Steepwell sets it down by the gift-stone.  
-Steepwell studies the very good rock from both sides.  
-Steepwell: **“now you live here”**  
-Steepwell stamps its feet.  
-Steepwell: **“stay”**  
-Steepwell goes to the stone-ring with its chest out.  
-Steepwell looks at the very good rock out of the corner of its eye.
+Beware goes to the gate with heavy steps. *(sad)*
 
-**11:52 · nobody watches · Selvedge hid the very good rock at the lookout. Steepwell looked for it everywhere else, until both forgot what they were playing.**
+**17:13 · nobody watches · Beware missed you and wanted to lay out the very good rock for you at the leaf-pile. Selvedge helped by saying where, and it was moved twice.**
 
-Selvedge looks at Steepwell out of the corner of its eye.  
-Selvedge takes the very good rock on tiptoe. *(proud)*  
-Selvedge sets it down by the lookout on tiptoe.  
-Selvedge laughs.  
-Steepwell looks at Selvedge. *(curious)*  
-Steepwell, to Selvedge: **“what is fuunny..”**  
-Selvedge, to Steepwell: **“I k-know nofing.”**  
-Steepwell goes to the leaf-pile in a hurry.  
-Steepwell looks at the lookout for a long time.  
-Steepwell: **“not here”**  
-Steepwell stamps its feet.  
-Selvedge dances. *(joy)*  
+Beware looks at the hollow for a long time. *(sad)*  
+Selvedge goes to Beware.  
+Selvedge pats Beware.  
+Beware, to Selvedge: **“de windoow e-empty”**  
+Selvedge thinks of the very good rock, with an exclamation mark.  
+Beware takes the very good rock. *(happy)*  
+Selvedge, to Beware: **“oveer there”**  
+Beware sets it down by the hollow.  
+Selvedge shakes its head.  
+Beware takes the very good rock.  
+Selvedge goes to the leaf-pile in a hurry.  
+Beware sets it down by the leaf-pile.  
+Selvedge nods. *(proud)*  
+Beware sits down.  
 Selvedge sits down.
-
-**16:23 · nobody watches · Selvedge missed you and wanted to lay out the paper boat for you at the stone-ring. Steepwell helped by saying where, and it was moved twice.**
-
-Steepwell takes the bouncing plum in a hurry. *(happy)*  
-Steepwell sets it down.  
-Selvedge looks at the hollow for a long time. *(sad)*  
-Steepwell goes to Selvedge.  
-Steepwell pats Selvedge.  
-Selvedge, to Steepwell: **“de window is empty..”**  
-Steepwell thinks of the paper boat, with an exclamation mark.  
-Selvedge takes the paper boat. *(happy)*  
-Steepwell, to Selvedge: **“no. thewe..”**  
-Selvedge sets it down by the hollow.  
-Steepwell shakes its head.  
-Steepwell goes to the stone-ring in a hurry.  
-Selvedge sets it down by the stone-ring.  
-Steepwell nods. *(proud)*  
-Selvedge sits down.  
-Steepwell sits down.
 
 ### The night after day 5
 
-**Beware**: “We looked at each other for a while. I won.”
-- in its head: It is looking for the exact middle of everything. Next: It looks whether the very good rock has moved.
-
-**Selvedge**: “I said something and it was right.”
+**Beware**: “It was a day with too much wind in it.”
 - thinks now: The one who watches has forgotten where we are. I will wave more.
-- thinks now: Steepwell says more with its feet than with words.
-- in its head: It is finding out where the bouncing plum goes at night. Next: It puts the bouncing plum somewhere it will know again.
+- thinks now: Selvedge says more with its feet than with words.
+- in its head: It is teaching the paper boat to answer. Next: It waits longer for the answer.
 
-**Steepwell**: “I was very busy. I do not know with what.”
+**Selvedge**: “Nobody asked me, so I told them.”
+- thinks now: The jar of evening belongs to whoever says so first.
+- thinks now: Steepwell says more with its feet than with words.
+- in its head: It is learning to be seen from far away. Next: It waves from the lamp-post.
+
+**Steepwell**: “I fell over, but slowly.”
 - thinks now: Selvedge says more with its feet than with words.
 - thinks now: The one who watches has forgotten where we are. I will wave more.
-- in its head: It is finding out where the bouncing plum goes at night. Next: It looks whether the jar of evening has moved.
+- in its head: It is building a row of things, from the bravest to the shyest. Next: It asks the paper boat how brave it is.
+- a word of its own: tickle-head (beware)
+- *not kept, a game that was none: Who Is The Stone*
 
 ## Day 6
 
-**08:11 · nobody watches · Beware and Selvedge both wanted the bouncing plum. Beware got it and put it at the stone-ring, and Selvedge would not speak to anybody afterwards.**
+**08:11 · nobody watches · Steepwell and Beware carried the very good rock to the lamp-post together. Each of them says that the other one was scared.**
 
-Selvedge takes the bouncing plum. *(happy)*  
-Selvedge, to Beware: **“I had it fiirst.”** [the bouncing plum]  
-Beware thinks of the bouncing plum, with a heart.  
-Beware takes the bouncing plum in a hurry. *(cross)*  
-Selvedge stamps its feet. *(cross)*  
-Selvedge chases Beware.  
-Beware sets it down by the stone-ring. *(happy)*  
-Beware, to Selvedge: **“now nobody has it..”**  
-Beware looks at the bouncing plum for a long time.  
-Selvedge turns its back on Beware.  
-Beware goes to Selvedge on tiptoe.  
-Beware studies Selvedge from both sides.  
-Selvedge shakes its head.  
-Beware goes to the log with heavy steps. *(sad)*
+Beware takes the jar of evening in a hurry.  
+Beware sets it down.  
+Steepwell looks at the lamp-post for a long time. *(curious)*  
+Steepwell, to Beware: **“we go there”**  
+Beware shakes its head. *(scared)*  
+Steepwell takes the very good rock. *(proud)*  
+Steepwell goes to the lamp-post on tiptoe. *(happy)*  
+Beware goes to Steepwell in a hurry.  
+Beware studies the very good rock from both sides.  
+Beware jumps out at Steepwell.  
+Steepwell stamps its feet. *(cross)*  
+Beware laughs. *(joy)*  
+Steepwell, to Beware: **“I was not scawed”**  
+Steepwell goes to the nest with its chest out.  
+Beware goes to the nest in a hurry.
 
-**10:01 · Beware dares Steepwell to go to where it is dark. Steepwell does it, and comes back with a report.**  
-Beware: “who in dere. you ask it..” · Beware: “it is only a small dark” · Beware: “I knew it was youu” · Steepwell: “it was empty. I filled it.”
+**10:01 · Beware makes a rule that nobody may pass, and then stands on the wrong side of it.**  
+Beware: “here is de end now” · Beware: “what do you do thewe” · Selvedge: “a lot.” · Beware: “now it is a-anofer wule”
 
-**10:04 · Steepwell tries to pull the bouncing plum out of the hands of Beware, loses, and pretends it was a greeting.**  
-Steepwell: “that was helloo” · Beware: “strong hello” · Steepwell: “it is stuck to you..”
+**10:04 · Selvedge copies everything Steepwell does, until Steepwell does something on purpose.**  
+Steepwell: “stop being me” · Selvedge: “which onee I.” · Steepwell: “ha. only o-one of me”
 
-**10:07 · Beware thinks that Selvedge looks at the bouncing plum more than at Beware, and sulks until Selvedge notices. It takes a while.**  
-Selvedge: “there is another me in it.” · Beware: “you have only lookeed at it” · Selvedge: “youu better to talk to”
+**10:07 · Selvedge and Beware sit next to each other and look at the same thing, and do not agree on what it is.**  
+Selvedge: “that one is de oldeest.” · Beware: “thaat is a stone” · Selvedge: “stay until it is dark..”
 
-**10:10 · Beware and Selvedge carry the very good rock to the flowers as if it were a king. It rolls off its throne in their heads only.** (broken off)
+**10:10 · Selvedge dares Beware to go to where it is dark. Beware does it, and comes back with a report.** (broken off)
 
-Selvedge takes the jar of evening in a hurry. *(happy)*
+Selvedge looks at the mossy-stone for a long time. *(scared)*  
+Selvedge, to Beware: **“who in theree. you ask it”**  
+Beware shakes its head.  
+Selvedge, to Beware: **“I hold your place”**  
+Beware goes to the mossy-stone on tiptoe. *(scared)*
 
-**10:13 · Beware hides the very good rock from Steepwell, and then cannot help telling where.**  
-Beware: “deree is nothing thewe.” · Steepwell: “what not thewe” · Beware: “cold. cold. warm.” · Steepwell: “I found nothing”
+**10:13 · Steepwell thinks that Selvedge looks at the paper boat more than at Steepwell, and sulks until Selvedge notices. It takes a while.**  
+Selvedge: “it has a front and back.” · Steepwell: “you have only looked at it” · Selvedge: “you better to talk”
 
 **10:16 · Selvedge tries to pull the paper boat out of the hands of Steepwell, loses, and pretends it was a greeting.**  
-Selvedge: “that was h-hello” · Steepwell: “hello” · Selvedge: “I was not tryiing.”
+Selvedge: “dat was hello.” · Steepwell: “strong hello” · Selvedge: “it is stuck you”
 
-**10:19 · Steepwell thinks that Selvedge looks at the very good rock more than at Steepwell, and sulks until Selvedge notices. It takes a while.**  
-Selvedge: “it has a fwoont and a back” · Steepwell: “you have only looked at it..” · Selvedge: “you awe better to talk to”
+**10:19 · Steepwell hides the bouncing plum from Beware, and then cannot help telling where.**  
+Steepwell: “do not look there..” · Beware: “where is nofin” · Steepwell: “cold. cold. warm” · Beware: “hewe your nothing”
 
-**10:22 · They play "Give It Back Again".**
+**10:22 · Selvedge wants to say sorry to Beware and says it to the jar of evening first, for practice.**
 
-Selvedge goes to the flowers with its chest out.  
-Beware goes to the flowers with its chest out. *(happy)*  
+Selvedge looks at Beware out of the corner of its eye. *(shy)*  
+Selvedge: **“soorry. no. sorry”** [the jar of evening]  
+Beware looks at Selvedge. *(curious)*  
+Selvedge, to Beware: **“it was my foot. not me”**  
+Beware turns its back on Selvedge. *(cross)*  
 Selvedge sits down.  
-Beware sits down.  
-Selvedge looks at Beware for a long time. *(curious)*  
-Selvedge, to Beware: **“which one am I”**  
-Beware, to Selvedge: **“stop being me”**  
-Selvedge stamps its feet. *(cross)*  
+Selvedge waits.  
+Beware looks at Selvedge out of the corner of its eye.  
+Beware, to Selvedge: **“again. I liked it..”**  
+Selvedge bows to Beware.  
+Beware nods. *(happy)*
+
+**10:25 · Beware pulls the bouncing plum away from Steepwell, and then it is no fun, because Steepwell just goes and looks at the ground.**  
+Steepwell: “minee sincee yesterday” · Beware: “it was boring with you..” · Steepwell: “it came back by i-itself”
+
+**10:28 · They play "The Very Slow Run".**
+
+Beware goes to the bouncing plum on tiptoe.  
+Beware thinks of the bouncing plum, with a question mark.  
+Beware: **“where do youu live”**  
+Beware takes the bouncing plum. *(proud)*  
+Beware goes to the jetty-end in a hurry.  
 Beware stamps its feet.  
-Selvedge dances. *(proud)*  
-Beware laughs. *(joy)*  
-Selvedge: **“haa. only one of me”**
+Beware shakes its head.  
+Beware sets it down by the nest.  
+Beware studies the bouncing plum from both sides.  
+Beware: **“now you livee hewe”**  
+Beware stamps its feet.  
+Beware: **“no walking about”**  
+Beware goes to the jetty-end with its chest out.  
+Beware looks at the bouncing plum out of the corner of its eye.
 
-**10:25 · Beware wants to say sorry to Steepwell and says it to the jar of evening first, for practice.**  
-Beware: “sorry. no. sorry” · Beware: “it was my foot. not me” · Steepwell: “say it to mee. not to dat”
+**13:31 · nobody watches · Beware hid the very good rock at the moss-bed. Steepwell looked for it everywhere else, until both forgot what they were playing.**
 
-**10:28 · Selvedge brings Steepwell a present. Steepwell thinks it is meant to look after it, and does so very strictly.**  
-Selvedge: “for you” · Steepwell: “stand there” · Selvedge: “but it is from me” · Steepwell: “goood. look then..”
+Beware looks at Steepwell out of the corner of its eye.  
+Beware takes the very good rock on tiptoe. *(proud)*  
+Beware sets it down by the moss-bed on tiptoe.  
+Beware laughs.  
+Steepwell looks at Beware. *(curious)*  
+Steepwell, to Beware: **“whewe is it”**  
+Beware, to Steepwell: **“what”**  
+Steepwell goes to the stone-ring in a hurry.  
+Steepwell looks at the moss-bed for a long time.  
+Steepwell: **“not here..”**  
+Steepwell stamps its feet.  
+Beware dances. *(joy)*  
+Steepwell dances with Beware. *(joy)*  
+Beware sits down. *(happy)*
 
-**13:31 · nobody watches · Steepwell and Selvedge both wanted the bouncing plum. Steepwell got it and put it at the jetty-end, and Selvedge would not speak to anybody afterwards.**
+**17:01 · Steepwell copies everything Beware does, until Beware does something on purpose.**
+
+Beware goes to the shore with its chest out.  
+Steepwell goes to the shore with its chest out. *(happy)*  
+Beware sits down.  
+Steepwell sits down.  
+Beware looks at Steepwell for a long time. *(curious)*  
+Beware, to Steepwell: **“stop being me.”**  
+Steepwell, to Beware: **“which one am I..”**  
+Beware stamps its feet. *(cross)*  
+Steepwell stamps its feet.  
+Beware dances. *(proud)*  
+Steepwell laughs. *(joy)*  
+Beware: **“dat you cannoot”**
+
+**17:04 · Steepwell tries to pull the very good rock out of the hands of Beware, loses, and pretends it was a greeting.**  
+Steepwell: “dat was h-hello..” · Beware: “hello..” · Steepwell: “it is tuck to you”
+
+**17:07 · Selvedge thinks that Steepwell looks at the jar of evening more than at Selvedge, and sulks until Steepwell notices. It takes a while.**  
+Steepwell: “it haas fwont and a back” · Selvedge: “I also round” · Steepwell: “you are better taalk to”
+
+**17:10 · Steepwell brings Selvedge a present. Selvedge thinks it is meant to look after it, and does so very strictly.**  
+Steepwell: “for you..” · Selvedge: “nobody touches it” · Steepwell: “I only want look..” · Selvedge: “you may look. with onee eyee”
+
+**17:13 · Beware and Steepwell carry the bouncing plum to the log as if it were a king. It rolls off its throne in their heads only.**
+
+Steepwell sets it down.  
+Beware takes the bouncing plum on tiptoe. *(proud)*  
+Beware, to Steepwell: **“it is coming”**  
+Steepwell bows to Beware.  
+Beware goes to the log with its chest out.  
+Steepwell goes to the log with its chest out.  
+Beware sets it down by the log.  
+Steepwell studies the bouncing plum from both sides. *(curious)*  
+Steepwell: **“whaat does it want..”** [the bouncing plum]  
+Beware, to Steepwell: **“it wants a d-dance.”**  
+Steepwell dances with Beware. *(joy)*  
+Beware looks at the bouncing plum for a long time. *(happy)*  
+Beware: **“now it asleep.”**
+
+**17:19 · Beware dares Steepwell to go to where it is dark. Steepwell does it, and comes back with a report.**  
+Beware: “you go. I look” · Beware: “I hold youur place” · Beware: “it had your face.” · Steepwell: “it was empty. I filled it”
+
+**20:21 · nobody watches · Selvedge hid the very good rock at the toadstool. Beware looked for it everywhere else, until both forgot what they were playing.**
 
 Selvedge sets it down. *(happy)*  
-Selvedge takes the bouncing plum.  
-Selvedge, to Steepwell: **“we busy.”** [the bouncing plum]  
-Steepwell thinks of the bouncing plum, with a heart.  
-Steepwell takes the bouncing plum in a hurry. *(cross)*  
+Selvedge looks at Beware out of the corner of its eye.  
+Selvedge takes the very good rock on tiptoe. *(proud)*  
+Selvedge sets it down by the toadstool on tiptoe.  
+Selvedge laughs.  
+Beware looks at Selvedge. *(curious)*  
+Beware, to Selvedge: **“what funny”**  
+Selvedge, to Beware: **“what”**  
+Beware goes to the flowers in a hurry.  
+Beware looks at the toadstool for a long time.  
+Beware: **“hewee is only air”**  
+Beware stamps its feet.  
+Selvedge dances. *(joy)*  
+Selvedge sits down.
+
+### The night after day 6
+
+**Beware**: “I was very busy. I do not know with what.”
+- thinks now: Sometimes the ground goes away. It always comes back.
+- in its head: It is teaching the paper boat to answer. Next: It lets somebody else ask the paper boat.
+- a new game: Up There Down There
+
+**Selvedge**: “Today was long in the middle.”
+- thinks now: The one who watches is there when I do not look.
+- in its head: It is learning to be seen from far away. Next: It waves with the bouncing plum.
+- a new game: Give It Back Again
+
+**Steepwell**: “Nobody asked me, so I told them.”
+- thinks now: The bouncing plum belongs to whoever says so first.
+- thinks now: The very good rock belongs to whoever says so first.
+- in its head: It is building a row of things, from the bravest to the shyest. Next: It asks the paper boat how brave it is.
+
+## Day 7
+
+**08:21 · nobody watches · Steepwell and Selvedge both wanted the jar of evening. Steepwell got it and put it at the log, and Selvedge would not speak to anybody afterwards.**
+
+Selvedge takes the jar of evening. *(happy)*  
+Selvedge, to Steepwell: **“we are busy”** [the jar of evening]  
+Steepwell thinks of the jar of evening, with a heart.  
+Steepwell takes the jar of evening in a hurry. *(cross)*  
 Selvedge stamps its feet. *(cross)*  
 Selvedge chases Steepwell.  
-Steepwell sets it down by the jetty-end. *(happy)*  
-Steepwell, to Selvedge: **“it lives here now..”**  
-Steepwell looks at the bouncing plum for a long time.  
+Steepwell sets it down by the log. *(happy)*  
+Steepwell, to Selvedge: **“now noboody has it..”**  
+Steepwell looks at the jar of evening for a long time.  
 Selvedge turns its back on Steepwell.  
 Steepwell goes to Selvedge on tiptoe.  
 Steepwell studies Selvedge from both sides.  
 Selvedge shakes its head.  
-Steepwell goes to the stone-ring with heavy steps. *(sad)*
+Steepwell goes to the toadstool with heavy steps. *(sad)*
 
-**17:01 · Steepwell teaches Beware to throw the very good rock, and Beware is better at it at once.**
+**09:01 · Steepwell wants to say sorry to Beware and says it to the very good rock first, for practice.**  
+Steepwell: “sorry. no. soorry” · Steepwell: “sorry is long word..” · Beware: “say it me. not to thaat”
 
-Steepwell takes the very good rock. *(proud)*  
-Steepwell, to Beware: **“I show you. slowly..”**  
-Steepwell: **“that how not”**  
-Steepwell looks at Beware for a long time. *(cross)*  
-Steepwell, to Beware: **“who told you dat”**  
-Steepwell nods.  
-Steepwell: **“me.”** *(proud)*
+**09:04 · Steepwell wants the paper boat from Beware, asks badly, and gets it only after sitting quietly beside Beware.**  
+Steepwell: “is heavy” · Beware: “you are bweathing on me..” · Steepwell: “I diid nofing”
 
-**17:04 · They play "King Of Everything".**
+**09:07 · Steepwell and Beware sit next to each other and look at the same thing, and do not agree on what it is.**  
+Steepwell: “dat one is oldest” · Beware: “that is a tone” · Steepwell: “stay until it dark..”
 
-Steepwell sets it down. *(love)*  
-Steepwell takes the paper boat in a hurry.  
-Selvedge takes the very good rock on tiptoe. *(proud)*  
-Selvedge, to Steepwell: **“make room”**  
-Steepwell bows to Selvedge.  
-Selvedge goes to the loft with its chest out.  
-Selvedge sets it down by the loft.  
-Steepwell: **“it says more.”** [the very good rock]  
-Selvedge, to Steepwell: **“it wants dance..”**  
-Selvedge looks at the very good rock for a long time.  
-Selvedge: **“it is happy now”** *(happy)*
+**09:10 · They play "Who Is The Stone".**
 
-**17:10 · Selvedge hides the jar of evening from Steepwell, and then cannot help telling where.**  
-Selvedge: “do not look dere” · Steepwell: “where nothing” · Selvedge: “cold. cold. warm..” · Steepwell: “I found nofing.”
-
-**17:13 · Beware and Steepwell sit next to each other and look at the same thing, and do not agree on what it is.**  
-Beware: “daat one is the oldest.” · Steepwell: “d-daat a stone” · Beware: “tay until it is dark”
-
-**17:16 · Selvedge and Beware sit next to each other and look at the same thing, and do not agree on what it is.**
-
-Beware sets it down. *(happy)*  
-Selvedge goes to the shelf.  
-Beware goes to Selvedge.  
-Selvedge sits down.  
-Beware sits down.  
-Selvedge, to Beware: **“dat one is the oldest”**  
-Beware waits.  
-Beware, to Selvedge: **“it looks back”**  
+Selvedge takes the bouncing plum. *(proud)*  
+Selvedge, to Steepwell: **“first you hold it. like this”**  
+Selvedge throws it up and catches it.  
+Selvedge throws it up and catches it. *(surprised)*  
+Selvedge: **“it w-was wind”**  
+Selvedge gives what it has to Steepwell.  
+Selvedge looks at Steepwell for a long time. *(cross)*  
+Selvedge, to Steepwell: **“too high”**  
 Selvedge nods.  
-Beware looks at the very good rock out of the corner of its eye. *(curious)*  
-Selvedge: **“tay u-until it is dark”** *(happy)*  
-Beware pats Selvedge. *(love)*
+Selvedge: **“me”** *(proud)*
 
-**17:19 · Beware is asleep. Selvedge guards the sleep of Beware so loudly that it is over.**  
-Selvedge: “are you in deree” · Selvedge: “nobody move.” · Selvedge: “good morning. I w-watched you”
+**09:13 · Selvedge tries to pull the paper boat out of the hands of Beware, loses, and pretends it was a greeting.**  
+Selvedge: “I only wanted to shake it” · Beware: “trong hello” · Selvedge: “I was not tryin.”
 
-**20:21 · nobody watches · Selvedge and Steepwell carried the very good rock to the nest together. Each of them says that the other one was scared.**
+**09:16 · Beware hides the very good rock from Steepwell, and then cannot help telling where.**  
+Beware: “dere is nofing dere.” · Steepwell: “what not dere” · Beware: “not bush!” · Steepwell: “here is your nofing”
 
-Steepwell sets it down.  
-Selvedge looks at the nest for a long time. *(curious)*  
-Selvedge, to Steepwell: **“you fiirst”**  
-Steepwell shakes its head. *(scared)*  
-Selvedge takes the very good rock. *(proud)*  
-Selvedge goes to the nest on tiptoe.  
-Steepwell goes to Selvedge in a hurry.  
-Selvedge sets it down by the nest.  
-Steepwell studies the very good rock from both sides.  
-Steepwell jumps out at Selvedge.  
+**09:19 · Steepwell copies everything Beware does, until Beware does something on purpose.**  
+Beware: “stop bein me..” · Steepwell: “which one am I.” · Beware: “dat you cannot..”
+
+**20:51 · nobody watches · Beware and Selvedge carried the very good rock to the middle together. Each of them says that the other one was scared.**
+
+Beware looks at the middle for a long time. *(curious)*  
+Beware, to Selvedge: **“you first”**  
+Selvedge shakes its head. *(scared)*  
+Selvedge goes to Beware in a hurry.  
+Selvedge studies the very good rock from both sides.  
+Selvedge jumps out at Beware.  
+Beware stamps its feet. *(cross)*  
+Selvedge laughs. *(joy)*  
+Beware, to Selvedge: **“I waas noot scaweed”**  
+Selvedge goes to the hollow in a hurry.
+
+**21:01 · Selvedge and Steepwell carry the very good rock to the gate as if it were a king. It rolls off its throne in their heads only.**  
+Selvedge: “make room.” · Steepwell: “it says more” · Selvedge: “it wants quiet..” · Selvedge: “now it asleep..”
+
+**21:07 · Beware makes a rule that nobody may pass, and then stands on the wrong side of it.**  
+Beware: “here is de end now.” · Beware: “what do you do dewe..” · Steepwell: “a lot” · Beware: “noow it another wule”
+
+**21:10 · Selvedge hides the bouncing plum from Steepwell, and then cannot help telling where.**  
+Selvedge: “thewe is nothiing dere” · Steepwell: “what not there” · Selvedge: “cold. cold. warm..” · Steepwell: “here is y-your nothiing..”
+
+**21:13 · Selvedge thinks that Beware looks at the paper boat more than at Selvedge, and sulks until Beware notices. It takes a while.**
+
+Beware studies the paper boat from both sides. *(curious)*  
+Beware: **“it has front and a back”** [the paper boat]  
+Selvedge waves at Beware. *(sad)*  
+Selvedge turns its back on Beware.  
+Beware looks at the paper boat for a long time.  
 Selvedge stamps its feet. *(cross)*  
-Steepwell laughs. *(joy)*  
-Selvedge, to Steepwell: **“I was not scared.”**  
-Selvedge goes to the moss-bed with its chest out.  
-Steepwell goes to the moss-bed in a hurry.
+Selvedge turns its back on Beware.  
+Beware looks at Selvedge. *(surprised)*  
+Beware thinks of Selvedge, with a question mark.  
+Beware pats Selvedge.  
+Selvedge, to Beware: **“youu have only looked at it”** *(shy)*  
+Beware, to Selvedge: **“you are better talk to”** *(happy)*  
+Selvedge nods. *(happy)*
 
-### The night after day 6
-
-**Beware**: “Nobody asked me, so I told them.”
-- thinks now: The hand is warm and comes from above. It is on my side.
-- in its head: It is looking for the exact middle of everything. Next: It asks the very good rock straight out.
-- a new game: Say It To The Rock
-
-**Selvedge**: “We looked at each other for a while. I won.”
-- thinks now: If you pull at the paper boat, it gets longer. I have seen it.
-- thinks now: The paper boat belongs to whoever says so first.
-- in its head: It is finding out where the bouncing plum goes at night. Next: It looks whether the bouncing plum has moved.
-
-**Steepwell**: “I am bigger than yesterday. Nobody noticed.”
-- thinks now: The hand is warm and comes from above. It is on my side.
-- thinks now: The bouncing plum belongs to whoever says so first.
-- in its head: It is finding out where the bouncing plum goes at night. Next: It asks the paper boat straight out.
-
-## Day 7
-
-**08:21 · nobody watches · Selvedge missed you and wanted to lay out the jar of evening for you at the willow. Steepwell helped by saying where, and it was moved twice.**
-
-Selvedge looks at the moss-bed for a long time. *(sad)*  
-Steepwell goes to Selvedge.  
-Steepwell pats Selvedge.  
-Selvedge, to Steepwell: **“de window empty”**  
-Steepwell thinks of the jar of evening, with an exclamation mark.  
-Selvedge takes the jar of evening. *(happy)*  
-Steepwell, to Selvedge: **“oveer there”**  
-Selvedge sets it down by the moss-bed.  
-Steepwell shakes its head.  
-Selvedge takes the jar of evening.  
-Steepwell goes to the willow in a hurry.  
-Selvedge sets it down by the willow.  
-Steepwell nods. *(proud)*  
-Selvedge sits down.  
-Steepwell sits down.
-
-**09:01 · They play "Who Is The Stone".**
+**21:16 · They play "Say It To The Rock".**
 
 Steepwell goes to the bouncing plum on tiptoe. *(curious)*  
 Steepwell studies the bouncing plum from both sides.  
@@ -856,190 +899,85 @@ Steepwell looks at the bouncing plum for a long time.
 Steepwell waits.  
 Steepwell: **“take your time”**  
 Steepwell nods. *(happy)*  
-Steepwell: **“that is what I think..”**
+Steepwell: **“that is what I think”**
 
-**09:04 · Selvedge thinks that Steepwell looks at the paper boat more than at Selvedge, and sulks until Steepwell notices. It takes a while.**  
-Steepwell: “it has a front and a back” · Selvedge: “you have only looked at it” · Steepwell: “youu are better to talk to.”
+**21:19 · Steepwell copies everything Selvedge does, until Selvedge does something on purpose.**  
+Selvedge: “which one I..” · Steepwell: “which one I” · Selvedge: “dat you cannot.”
 
-**09:07 · Selvedge dares Beware to go to where it is dark. Beware does it, and comes back with a report.**  
-Selvedge: “who is in there. you ask it” · Selvedge: “it is only a small dark” · Selvedge: “it had youur face” · Beware: “it was empty. I filled it.”
-
-**09:10 · They play "Say It To The Rock".**
-
-Beware looks at the mossy-stone for a long time. *(scared)*  
-Beware, to Steepwell: **“who in there. you ask it”**  
-Steepwell shakes its head. *(joy)*  
-Beware, to Steepwell: **“it is only small dark.”**  
-Steepwell goes to the mossy-stone on tiptoe. *(scared)*  
-Beware hides in a hurry.  
-Steepwell jumps out at Beware. *(happy)*  
-Beware: **“I knew it was you..”** *(surprised)*  
-Steepwell laughs. *(joy)*  
-Steepwell, to Beware: **“it was e-eempty. I filled it..”** *(proud)*  
-Beware nods.
-
-**09:13 · Selvedge tries to pull the very good rock out of the hands of Beware, loses, and pretends it was a greeting.**  
-Selvedge: “I only wanted shake it” · Beware: “strong hello” · Selvedge: “I was not trying..”
-
-**09:16 · Steepwell makes a rule that nobody may pass, and then stands on the wrong side of it.**  
-Steepwell: “you staay deree. it is a r-rule” · Steepwell: “what do you do dere.” · Beware: “hewe is good side” · Steepwell: “now it is another wule”
-
-**09:19 · Beware pulls the bouncing plum away from Selvedge, and then it is no fun, because Selvedge just goes and looks at the ground.**  
-Selvedge: “we are busy” · Beware: “look! no?” · Selvedge: “it came b-back by itself..”
-
-**13:51 · nobody watches · Beware hid the jar of evening at the nest. Selvedge looked for it everywhere else, until both forgot what they were playing.**
-
-Beware sets it down.  
-Beware looks at Selvedge out of the corner of its eye.  
-Beware takes the jar of evening on tiptoe. *(proud)*  
-Beware sets it down by the nest on tiptoe.  
-Beware laughs.  
-Selvedge looks at Beware. *(curious)*  
-Selvedge, to Beware: **“where is it.”**  
-Beware, to Selvedge: **“I know nofing.”**  
-Selvedge goes to the shelf in a hurry.  
-Selvedge looks at the nest for a long time.  
-Selvedge: **“n-not hewee”**  
-Selvedge stamps its feet.  
-Beware dances. *(joy)*  
-Selvedge dances with Beware. *(joy)*  
-Beware sits down. *(happy)*
-
-**20:22 · nobody watches · Steepwell and Selvedge carried the very good rock to the toadstool together. Each of them says that the other one was scared.**
-
-Steepwell sets it down.  
-Steepwell looks at the toadstool for a long time. *(curious)*  
-Steepwell, to Selvedge: **“youu first..”**  
-Selvedge shakes its head. *(scared)*  
-Steepwell takes the very good rock. *(proud)*  
-Steepwell goes to the toadstool on tiptoe.  
-Steepwell sets it down by the toadstool.  
-Steepwell stamps its feet. *(cross)*  
-Selvedge laughs. *(joy)*  
-Steepwell, to Selvedge: **“that was you.”**  
-Steepwell goes to the shore with its chest out.  
-Selvedge goes to the shore in a hurry.
-
-**21:01 · Beware brings Steepwell a present. Steepwell thinks it is meant to look after it, and does so very strictly.**  
-Beware: “for you” · Steepwell: “stand thewee” · Beware: “but it from me” · Steepwell: “you may look. w-with o-one eye..”
-
-**21:04 · Beware hides the jar of evening from Selvedge, and then cannot help telling where.**  
-Beware: “do not look there.” · Selvedge: “where is nofing.” · Beware: “cold. c-cold. warm..” · Selvedge: “I found nothing.”
-
-**21:07 · They play "Give It Back Again".**
-
-Beware takes the bouncing plum in a hurry. *(happy)*  
-Selvedge goes to the flowers with its chest out.  
-Beware goes to the flowers with its chest out.  
-Selvedge sits down.  
-Beware sits down.  
-Selvedge looks at Beware for a long time. *(curious)*  
-Selvedge, to Beware: **“which one am I”**  
-Beware, to Selvedge: **“stop being me.”**  
-Selvedge stamps its feet. *(cross)*  
-Beware stamps its feet.  
-Selvedge dances. *(proud)*  
-Beware laughs. *(joy)*  
-Selvedge: **“ha. only one me”**
-
-**21:10 · Steepwell and Beware carry the very good rock to the middle as if it were a king. It rolls off its throne in their heads only.**  
-Steepwell: “makee room” · Beware: “what does it w-want.” · Steepwell: “it wants dance” · Steepwell: “it is happy now”
-
-**21:13 · Steepwell and Selvedge sit next to each other and look at the same thing, and do not agree on what it is.**  
-Steepwell: “it bweafes” · Selvedge: “that a stone” · Steepwell: “stay until it is dark”
-
-**21:16 · Selvedge makes a rule that nobody may pass, and then stands on the wrong side of it.**  
-Selvedge: “you tay there. it is r-rule..” · Selvedge: “whaat do you do dere” · Steepwell: “a lot.” · Selvedge: “de rule was asleep”
-
-**21:19 · Steepwell brings Selvedge a present. Selvedge thinks it is meant to look after it, and does so very strictly.**
-
-Steepwell takes the jar of evening in a hurry. *(happy)*  
-Steepwell sets it down.  
-Steepwell goes to Selvedge bouncing.  
-Steepwell, to Selvedge: **“for you”**  
-Selvedge nods.  
-Selvedge shakes its head.  
-Selvedge, to Steepwell: **“stand there.”**  
-Steepwell: **“I only want look”** *(sad)*  
-Steepwell sits down.  
-Selvedge looks at Steepwell out of the corner of its eye.  
-Selvedge, to Steepwell: **“good. look then.”**  
-Steepwell looks at the very good rock. *(happy)*
-
-**21:22 · Steepwell copies everything Beware does, until Beware does something on purpose.**  
-Beware: “which one am I” · Steepwell: “which one am I..” · Beware: “that y-you cannot..”
+**21:22 · Selvedge and Steepwell sit next to each other and look at the same thing, and do not agree on what it is.**  
+Selvedge: “dat one is oldest.” · Steepwell: “it looks baack.” · Selvedge: “you are not in my way”
 
 ### The night after day 7
 
-**Beware**: “It was a day with too much wind in it.”
-- thinks now: The one who watches is there when I do not look.
-- in its head: It is finding out where the paper boat goes at night. Next: It puts the paper boat somewhere it will know again.
-
-**Selvedge**: “Nobody asked me, so I told them.”
+**Beware**: “The best thing was round.”
 - thinks now: The bouncing plum belongs to whoever says so first.
-- in its head: It is finding out where the bouncing plum goes at night. Next: It asks the jar of evening straight out.
-- a word of its own: paper hat (boat)
+- thinks now: The paper boat belongs to whoever says so first.
+- in its head: It is building a row of things, from the bravest to the shyest. Next: It asks the bouncing plum how brave it is.
 
-**Steepwell**: “We looked at each other for a while. I won.”
-- thinks now: The one who watches is there when I do not look.
-- thinks now: The very good rock belongs to whoever says so first.
-- in its head: It is teaching the bouncing plum to answer. Next: It says good morning to the bouncing plum.
-- *not kept, a game that was none: Give It Back Again*
+**Selvedge**: “I am bigger than yesterday. Nobody noticed.”
+- thinks now: If you pull at the paper boat, it gets longer. I have seen it.
+- in its head: It is learning to be seen from far away. Next: It asks whether it was seen.
+
+**Steepwell**: “I am bigger than yesterday. Nobody noticed.”
+- in its head: It is finding out where the jar of evening goes at night. Next: It puts the jar of evening somewhere it will know again.
+- *not kept, a game that was none: The Very Slow Run*
 
 ## What is in their heads now
 
 **Steepwell**
-- The bouncing plum is an egg, but a slow one. (about the bouncing plum; from event 364; strength 1)
-- Beware says sorry to things, and then to you. (about Beware; from event 17315; strength 1)
-- Somebody has to look after the bouncing plum, and it is me. (about the bouncing plum; from event 17355, 23719; strength 0.8)
-- Selvedge cannot keep a secret for longer than a nap. (about Selvedge; from event 18974; strength 0.8)
-- The hand is warm and comes from above. It is on my side. (about you; from event 18908; strength 0.8)
-- The bouncing plum belongs to whoever says so first. (about the bouncing plum; from event 16765; strength 0.8)
-- It is quieter with Selvedge than alone. (about Selvedge; from event 23875; strength 0.8)
-- The rules of Selvedge are over when Selvedge gets hungry for company. (about Selvedge; from event 23924; strength 0.8)
-- The one who watches is there when I do not look. (about you; from event 20764, 23702; strength 1)
-- The very good rock belongs to whoever says so first. (about the very good rock; from event 22326; strength 1)
-- project: It is teaching the bouncing plum to answer. Next: It says good morning to the bouncing plum.
+- Selvedge is my shadow when the sun is away. (about Selvedge; from event 16413; strength 1)
+- Selvedge sees you after you have sulked twice. (about Selvedge; from event 16527; strength 1)
+- The bouncing plum was a king for one morning. (about the bouncing plum; from event 18651; strength 1)
+- The bouncing plum belongs to whoever says so first. (about the bouncing plum; from event 17981, 19136; strength 1)
+- The very good rock belongs to whoever says so first. (about the very good rock; from event 18747; strength 1)
+- It is quieter with Beware than alone. (about Beware; from event 20654; strength 1)
+- Beware cannot keep a secret for longer than a nap. (about Beware; from event 20791; strength 0.8)
+- The very good rock was a king for one morning. (about the very good rock; from event 24031; strength 0.8)
+- The rules of Beware are over when Beware gets hungry for company. (about Beware; from event 24091; strength 0.8)
+- Selvedge cannot keep a secret for longer than a nap. (about Selvedge; from event 24130; strength 1)
+- project: It is finding out where the jar of evening goes at night. Next: It puts the jar of evening somewhere it will know again.
+- says “tickle-head” for Beware
 
 **Selvedge**
-- Beware cannot keep a secret for longer than a nap. (about Beware; from event 5834; strength 1)
-- Somebody has to look after the jar of evening, and it is me. (about the jar of evening; from event 5987; strength 0.8)
-- The very good rock was a king for one morning. (about the very good rock; from event 11864; strength 0.8)
-- The rules of Steepwell are over when Steepwell gets hungry for company. (about Steepwell; from event 12082; strength 1)
-- The one who watches has forgotten where we are. I will wave more. (about you; from event 13037; strength 1)
-- Steepwell says more with its feet than with words. (about Steepwell; from event 14792; strength 1)
-- If you pull at the paper boat, it gets longer. I have seen it. (about the paper boat; from event 17162; strength 1)
-- The paper boat belongs to whoever says so first. (about the paper boat; from event 18854; strength 1)
-- Beware takes things and then does not know what to do with them. (about Beware; from event 21013; strength 1)
-- The bouncing plum belongs to whoever says so first. (about the bouncing plum; from event 21372, 22348; strength 1)
-- project: It is finding out where the bouncing plum goes at night. Next: It asks the jar of evening straight out.
-- says “the sitter” for the very good rock
+- The hand is warm and comes from above. It is on my side. (about you; from event 1744; strength 0.64)
+- The bouncing plum belongs to whoever says so first. (about the bouncing plum; from event 5565; strength 0.8)
+- Beware cannot keep a secret for longer than a nap. (about Beware; from event 11189; strength 0.8)
+- The jar of evening belongs to whoever says so first. (about the jar of evening; from event 13983, 15422; strength 1)
+- Steepwell says more with its feet than with words. (about Steepwell; from event 12691, 12901, 13028; strength 1)
+- It is quieter with Beware than alone. (about Beware; from event 16450; strength 1)
+- Steepwell sees you after you have sulked twice. (about Steepwell; from event 18547; strength 0.64)
+- Somebody has to look after the jar of evening, and it is me. (about the jar of evening; from event 18609; strength 0.64)
+- The one who watches is there when I do not look. (about you; from event 16344, 18434; strength 1)
+- If you pull at the paper boat, it gets longer. I have seen it. (about the paper boat; from event 20744; strength 1)
+- project: It is learning to be seen from far away. Next: It asks whether it was seen.
+- says “pour-one” for Steepwell
+- says “boing” for the toadstool
 - says “paper hat” for the paper boat
 
 **Beware**
-- Steepwell is my shadow when the sun is away. (about Steepwell; from event 8198, 24018; strength 0.8)
-- The bouncing plum belongs to whoever says so first. (about the bouncing plum; from event 5588; strength 1)
-- Steepwell sees you after you have sulked twice. (about Steepwell; from event 11925; strength 0.41)
-- The paper boat belongs to whoever says so first. (about the paper boat; from event 11654; strength 0.512)
-- Selvedge says more with its feet than with words. (about Selvedge; from event 8994, 9017, 9139; strength 0.64)
-- Steepwell has been in the dark and is still the same size. (about Steepwell; from event 16976; strength 0.64)
-- Selvedge sees you after you have sulked twice. (about Selvedge; from event 17059; strength 0.8)
-- The hand is warm and comes from above. It is on my side. (about you; from event 17023; strength 0.8)
-- Selvedge says hello by pulling. (about Selvedge; from event 20947; strength 1)
-- The one who watches is there when I do not look. (about you; from event 20764, 23702; strength 1)
-- project: It is finding out where the paper boat goes at night. Next: It puts the paper boat somewhere it will know again.
+- Selvedge is my shadow when the sun is away. (about Selvedge; from event 11580; strength 1)
+- The jar of evening was a king for one morning. (about the jar of evening; from event 11625; strength 0.8)
+- The jar of evening belongs to whoever says so first. (about the jar of evening; from event 9192; strength 0.8)
+- The one who watches has forgotten where we are. I will wave more. (about you; from event 12527; strength 0.8)
+- Steepwell cannot keep a secret for longer than a nap. (about Steepwell; from event 16635; strength 1)
+- Steepwell is my shadow when the sun is away. (about Steepwell; from event 18455, 20843; strength 0.8)
+- Sometimes the ground goes away. It always comes back. (about you; from event 16500; strength 0.8)
+- Selvedge says hello by pulling. (about Selvedge; from event 20744; strength 1)
+- The bouncing plum belongs to whoever says so first. (about the bouncing plum; from event 21791; strength 1)
+- The paper boat belongs to whoever says so first. (about the paper boat; from event 21414, 22635, 24531; strength 1)
+- project: It is building a row of things, from the bravest to the shyest. Next: It asks the bouncing plum how brave it is.
 
-Games: “Who Is The Stone” (Steepwell; played 4 times); “King Of Everything” (Selvedge, Steepwell; played 3 times); “Give It Back Again” (Selvedge, Beware; played 3 times); “Say It To The Rock” (Beware, Steepwell; played 2 times)
+Games: “Say It To The Rock” (Steepwell; played 5 times); “Who Is The Stone” (Selvedge, Steepwell; played 3 times); “King Of Everything” (Steepwell, Selvedge; played 1 times); “The Very Slow Run” (Beware; played 2 times); “Up There Down There” (Beware, Steepwell; played 1 times); “Give It Back Again” (Selvedge, Steepwell; played 1 times)
 
 ## In numbers
 
 | Job | Model | Calls | Not usable | Cost | Saved by the cache |
 | --- | --- | --- | --- | --- | --- |
-| nights | haiku | 19 | 1 | $0.0217 | $0.0015 |
-| scenes | deepseek | 103 | 5 | $0.3330 | $0.0367 |
+| nights | haiku | 18 | 0 | $0.0221 | $0.0016 |
+| scenes | deepseek | 98 | 4 | $0.3347 | $0.0322 |
 
-- **$0.35 for 7 days, counted as if real,** which is about $1.52 a month at this rate of watching. The budget is $30 a month and $3 a day.
-- 87 times it was time for a scene; 79 came from the model and 8 were games they know, which cost nothing.
-- 19 things happened while nobody watched.
-- Beats that were written and could not be played: 65 of 1256.
-- Scenes much like one of the day before: **1 of 98**. (The pretend model has only two dozen stories.)
+- **$0.36 for 7 days, counted as if real,** which is about $1.53 a month at this rate of watching. The budget is $30 a month and $3 a day.
+- 84 times it was time for a scene; 75 came from the model and 7 were games they know, which cost nothing.
+- 18 things happened while nobody watched.
+- Beats that were written and could not be played: 48 of 1189.
+- Scenes much like one of the day before: **2 of 93**. (The pretend model has only two dozen stories.)

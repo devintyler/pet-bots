@@ -2,6 +2,7 @@
 // makes no difference whether a week goes by in one go or in a million small steps.
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
+import { eggGoesOn } from './eggs.ts';
 import { takeTurn } from './habits.ts';
 import type { Life } from './life.ts';
 import { farewellGoesOn } from './farewell.ts';
@@ -15,6 +16,7 @@ export function advance(life: Life, until: number): void {
   if (!w.later.some((l) => l.kind === 'ask-scene')) life.later({ when: w.now + w.settings.pace.sceneMinutes * 30_000, kind: 'ask-scene' });
   if (!w.later.some((l) => l.kind === 'visitors')) life.later({ when: w.now + 10_000, kind: 'visitors' });
   if (w.farewell && !w.later.some((l) => l.kind === 'farewell')) life.later({ when: w.now, kind: 'farewell' });
+  if (w.opening && !w.later.some((l) => l.kind === 'egg')) life.later({ when: w.now, kind: 'egg' });
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
     for (const l of w.later) if (l.when < when) [next, when] = [l, l.when];
@@ -54,6 +56,7 @@ function happen(life: Life, l: Later): void {
       if (!t || t.heldBy !== l.who) return;
       delete t.heldBy;
       t.at = l.at;
+      if (w.playing?.cast.includes(l.who)) w.playing.away?.moved.push(t.id);
       life.note({ kind: 'thing-put', from: w.playing ? 'scene' : 'habit', who: l.who, thing: t.id, at: l.at });
       return life.tellThing(t);
     }
@@ -78,6 +81,7 @@ function happen(life: Life, l: Later): void {
     case 'farewell': return farewellGoesOn(life);
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);
+    case 'egg': return eggGoesOn(life);
     case 'startle': return startle(life, l.who);
   }
 }

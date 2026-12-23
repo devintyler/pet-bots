@@ -192,6 +192,9 @@ test('finished eggs hatch one a day, and the third rests in a home of three; not
   const tap = (egg: string) => (game.server as any).hear({ kind: 'open-egg', page: 'page-1', egg }, {});
   assert.equal(tap('egg-7').ok, false);
   assert.ok(tap('egg-1').ok);
+  assert.equal(game.world.creatures.length, 1, 'it waits for the other one');
+  assert.deepEqual(game.world.eggs.map((e) => [e.ready, e.called]), [[false, true]]);
+  for (let i = 0; i < 60 && game.world.creatures.length < 2; i++) await game.minutes(1 / 6);
   assert.equal(game.world.creatures.length, 2);
   assert.ok(!situationNow(game.server.life).cast.some((c) => c.who === inside.id), 'nobody writes a scene for somebody still in the shell');
   assert.equal(game.store.db.prepare('SELECT COUNT(*) AS n FROM records WHERE creature = ?').get(inside.id)!.n, 1);
@@ -209,6 +212,7 @@ test('finished eggs hatch one a day, and the third rests in a home of three; not
   game = await open(t, { folder: game.folder, clock, paid: [] });
   assert.deepEqual(game.world.eggs.map((e) => [e.id, e.ready]), [['egg-2', true]]);
   assert.ok(tap('egg-2').ok);
+  await game.minutes(2);
   clock.now += 24 * HOUR;
   await game.minutes(1);
   assert.deepEqual(game.world.eggs.map((e) => [e.id, e.ready]), [['egg-3', false]], 'the home is full');
@@ -217,6 +221,7 @@ test('finished eggs hatch one a day, and the third rests in a home of three; not
   await game.minutes(1);
   assert.equal(game.world.eggs[0].ready, true);
   assert.ok(tap('egg-3').ok);
+  await game.minutes(2);
   assert.equal(new Set(game.world.creatures.map((c) => c.id)).size, 4);
 });
 test('what a pretend Opus made, and a file that is broken, stay on the shelf', async (t) => {
@@ -254,8 +259,8 @@ test('away for five days: something happens on the first three, at most three ca
   assert.ok(calls.length >= 6 && calls.length <= 9, `${calls.length} calls`);
   assert.ok(calls.every((at) => calls.filter((x) => x > at - 24 * HOUR && x <= at).length <= 3 && at < MORNING + 73 * HOUR));
   assert.ok(world.creatures.every((c) => c.stance === 'sleep'));
-  assert.equal(world.stories.length, calls.length);
-  assert.ok(world.stories.some((s) => s.left.length), 'and something is left of it');
+  assert.ok(world.stories.length >= calls.length / 2 && world.stories.length <= calls.length, `${world.stories.length} stories`);
+  assert.ok(world.stories.every((s) => s.left.length), 'something is left of each');
   game.watch();
   await game.minutes(0.5);
   const { lines } = (server as any).hear({ kind: 'what-happened', page: 'page-1', who: 'steepwell' }, {});

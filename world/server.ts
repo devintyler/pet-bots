@@ -80,6 +80,7 @@ export class WorldServer {
     this.patience = options.patience ?? 15_000;
     this.life = new Life(world);
     this.life.onScene = options.mind ? (situation) => this.meanwhile(this.askMind(situation)) : (options.onScene?.(this.life) ?? null);
+    this.life.onHatched = (c) => store.keepRecord(c.id, world.now, c.record);
     this.door = new Door(store.folder, []);
     this.http = http.createServer((ask, answer) => {
       this.answer(ask, answer).catch((error) => {
@@ -347,17 +348,11 @@ export class WorldServer {
       case 'poke': return poke(life, word.who);
       case 'move-thing': return moveThing(life, word.thing, word.at);
       case 'give-thing': return giveThing(life, word.thing, word.to);
-      case 'open-egg': return this.open(word.egg);
+      case 'open-egg': return openEgg(life, word.egg);
       case 'say-goodbye': return sayGoodbye(life, word.who);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }
-  }
-  private open(egg: string): Answer {
-    if (this.life.world.farewell) return no('first the goodbye, then the egg'); // everybody is wanted at both
-    const { life } = this, answer = openEgg(life, egg), c = life.world.creatures.at(-1);
-    if (answer.ok && c) this.store.keepRecord(c.id, life.world.now, c.record);
-    return answer;
   }
   private whatHappened(who?: string): string[] {
     this.save(); // so that the last few seconds are in it

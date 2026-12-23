@@ -12,7 +12,7 @@ import * as big from './landmarks.ts';
 import { buildMeadow } from './meadow.ts';
 import { WARM_INK } from './plants.ts';
 
-const BUILDERS: Record<string, (place: Place) => Built> = { glade: buildGlade };
+const BUILDERS: Record<string, (place: Place) => Built> = { glade: buildGlade, 'glade-deep': buildGlade };
 
 export class Scenery {
   readonly group = new THREE.Group();
@@ -67,7 +67,14 @@ export class Scenery {
     b.air.update(h, eye.x);
 
     const flicker = 0.92 + 0.05 * Math.sin(time * 9.1) + 0.04 * Math.sin(time * 13.7);
-    const near = (x: number) => 1 - smooth(5.6, 7.6, Math.abs(x - eye.x)); // fades out before it is put out
+    // The shader has room for six lamps. The seventh nearest says how far away a lamp may be, and whatever comes close to
+    // that has already faded: so no lamp is ever switched off with a jump, however much of the place is in the picture.
+    const lamps = [...this.#hanging.map(({ hook }) => hook.position.x), ...b.lamps.map((l) => l.x)].map((x) => Math.abs(x - eye.x)).sort((p, q) => p - q);
+    const reach = Math.min(Math.max(7.6, eye.far * 0.6), Math.max(7.6, lamps[6] ?? Infinity));
+    const near = (x: number) => 1 - smooth(reach - 2, reach, Math.abs(x - eye.x));
+    // The mist begins behind the creatures, wherever the camera is: otherwise zooming out would put everything in fog.
+    const mist = Math.max(0, eye.far - 8.2);
+    LIGHT.uMist.value.set(9.5 + mist, 27 + mist);
     this.#hanging.forEach(({ hook, mesh }, i) => {
       hook.rotation.z = Math.sin(time * 1.1 + i * 1.7) * 0.045 * LIGHT.uWind.value + Math.sin(time * 2.3 + i * 2) * 0.012;
       mesh.material.uniforms.uOwnGlow.value = 0.15 + 0.9 * Math.min(h.lamps, 1.4) * flicker;

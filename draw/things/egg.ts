@@ -1,6 +1,6 @@
 // The egg: it wears the two colours it was given, and gives nothing else away. It wobbles, cracks, glows from inside and
 // falls into two shells.
-import { Group, Vector3, Vector4 } from 'three';
+import { AdditiveBlending, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { EggNow } from '../../shared/messages.ts';
 import { Drawing, INK_WIDTH, KIND, Ribbon, SURFACE_LOOK, clamp, colourOf, house, inkMaterial, lch, mix, shade, smooth, toLch, towards, withPointsEvery } from '../ink/index.ts';
 import type { Colour, Line, Outline, Point } from '../ink/index.ts';
@@ -34,6 +34,22 @@ function fine(points: Point[]): Point[] {
   });
 }
 
+/** A soft round shine around the egg, so that one finds it from across the glade. */
+function halo(light: Colour): Mesh<PlaneGeometry, ShaderMaterial> {
+  const mesh = new Mesh(
+    new PlaneGeometry(H * 3, H * 3),
+    new ShaderMaterial({
+      transparent: true, depthWrite: false, blending: AdditiveBlending,
+      uniforms: { uColor: { value: new Vector3(...light) }, uMuch: { value: 0 } },
+      vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'precision highp float; varying vec2 q; uniform vec3 uColor; uniform float uMuch; void main(){ float r=length(q); gl_FragColor=vec4(uColor*uMuch*exp(-r*r*4.5)*smoothstep(1.,.5,r),1.); }',
+    }),
+  );
+  mesh.position.set(0, H * 0.5, -0.05); // behind the shell
+  mesh.visible = false;
+  return mesh;
+}
+
 export class Egg {
   readonly group = new Group();
   readonly light: Colour;
@@ -42,6 +58,8 @@ export class Egg {
   /** 0 whole, 1 cracked all round. */
   crack = 0;
   glow = 0;
+  /** 0 to 1: how much it shines while it waits, in slow breaths. A picture of the egg alone has none of it. */
+  shine = 0;
   open = false;
   /** 1: the shells are gone. */
   faded = 0;
@@ -57,6 +75,7 @@ export class Egg {
   readonly #low: Drawing;
   readonly #high: Drawing;
   readonly #cracks: { line: HungLine; full: Float32Array }[];
+  readonly #halo: Mesh<PlaneGeometry, ShaderMaterial>;
   readonly #glow = { value: 0 };
   readonly #leak = { value: new Vector4() };
 
@@ -99,11 +118,16 @@ export class Egg {
     this.#low = shell([...lower, ...inner.toReversed(), ...mirrored(lower)]);
     this.#high = shell([...upper, ...mirrored(upper), ...inner]);
     this.#cracks = this.#whole.lines.filter((l) => !l.closed).map((line) => ({ line, full: line.width.slice() }));
-    this.group.add(this.#whole.mesh, this.#low.mesh, this.#high.mesh);
+    this.#halo = halo(this.light);
+    this.group.add(this.#whole.mesh, this.#low.mesh, this.#high.mesh, this.#halo);
     this.#low.mesh.position.z = 0.06; // in front of whoever comes out
     this.#low.mesh.visible = this.#high.mesh.visible = false;
   }
 
+  /** How bright it shines at this moment: a breath takes about four seconds. */
+  get breath(): number {
+    return this.shine * (0.72 + 0.28 * Math.sin(this.#time * 1.6));
+  }
   nudge(strength: number): void {
     this.#leanSpeed += strength;
     this.#squash -= Math.abs(strength) * 0.5;
@@ -138,7 +162,10 @@ export class Egg {
   }
   show(): void {
     this.group.position.set(this.spot.x, this.spot.ground, this.spot.z);
-    this.#glow.value = this.glow * (0.7 + 0.3 * Math.sin(this.#time * 9));
+    const breath = this.open ? 0 : this.breath;
+    this.#glow.value = this.glow * (0.7 + 0.3 * Math.sin(this.#time * 9)) + breath * 0.3;
+    this.#halo.visible = breath > 0.01;
+    this.#halo.material.uniforms.uMuch.value = breath * 1.15;
     this.#leak.value.set(...this.light, this.open ? 0 : Math.min(1.4, this.glow * 2.2));
     const R = this.#ribbon,
       s = this.#stretch,
@@ -166,6 +193,8 @@ export class Egg {
   }
   dispose(): void {
     for (const d of [this.#whole, this.#low, this.#high]) d.dispose();
+    this.#halo.geometry.dispose();
+    this.#halo.material.dispose();
     this.group.removeFromParent();
   }
 }

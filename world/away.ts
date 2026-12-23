@@ -9,7 +9,7 @@ import { asleep, hatching } from './life.ts';
 import type { Life } from './life.ts';
 import type { View } from './ideas.ts';
 import { DAY, HOUR, MINUTE } from './state.ts';
-import type { Creature, Step, Story, Thing, World } from './state.ts';
+import type { Creature, Playing, Step, Story, Thing, World } from './state.ts';
 import { apart } from './walk.ts';
 
 const FIRST = 3 * HOUR; // so long you have to be gone before anything happens. It is also when they greet you again
@@ -24,7 +24,7 @@ export function longSleep(life: Life): boolean {
 /** Is it time to ask for something to happen? `mind/` counts the calls: at most three in 24 hours. */
 export function happeningDue(life: Life): boolean {
   const w = life.world;
-  if (w.owner.watching || w.now < w.owner.since + FIRST || w.now < w.nextHappening || life.night || longSleep(life) || w.playing || w.farewell) return false;
+  if (w.owner.watching || w.now < w.owner.since + FIRST || w.now < w.nextHappening || life.night || longSleep(life) || w.playing || w.farewell || w.opening) return false;
   return w.creatures.some((c) => !c.carried && !asleep(c) && !hatching(c, w.now));
 }
 
@@ -33,14 +33,18 @@ export function happeningDue(life: Life): boolean {
 /** Where everything lay before it began. */
 export const lying = (w: World): Record<string, Spot> => Object.fromEntries(w.things.flatMap((t) => (t.at ? [[t.id, { ...t.at }]] : [])));
 
-/** It was played to its end. */
-export function keepStory(life: Life, scene: Scene, number: number, began: number, before: Record<string, Spot>): void {
+/**
+ * It was played to its end. If nothing lies somewhere else because of it, the main thing did not work out: somebody else had
+ * the plum in its hands, for instance. Then it is not told, because it would not be true.
+ */
+export function keepStory(life: Life, scene: Scene, number: number, { began, before, moved }: NonNullable<Playing['away']>): void {
   const w = life.world, who = [...new Set(scene.beats.map((b) => b.who))];
-  const left = w.things.flatMap((t) => (t.at && !(before[t.id] && apart(before[t.id], t.at) < 0.3) ? [{ thing: t.id, at: { ...t.at } }] : []));
+  const left = w.things.flatMap((t) => (t.at && moved.includes(t.id) && !(before[t.id] && apart(before[t.id], t.at) < 0.3) ? [{ thing: t.id, at: { ...t.at } }] : []));
   for (const id of who) {
     const sore = life.creature(id)?.sore;
     if (sore) sore.until = Math.max(sore.until, w.now + CROSS);
   }
+  if (!left.length && w.things.length) return;
   const fresh = w.stories.filter((s) => !s.found || w.now - s.found < DAY);
   w.stories = [...fresh, { scene: number, began, ended: w.now, who, text: scene.why, left }].slice(-12);
 }

@@ -54,7 +54,7 @@ export function situationNow(life: Life): Situation {
 export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
-  if (!life.onScene || !w.owner.watching || w.playing || w.farewell || life.night) return;
+  if (!life.onScene || !w.owner.watching || w.playing || w.farewell || w.opening || life.night) return;
   if (w.creatures.some((c) => !c.carried && !asleep(c) && !c.missed)) life.onScene(situationNow(life));
 }
 
@@ -65,6 +65,7 @@ export function askForScene(life: Life): void {
 export function startScene(life: Life, written: unknown, { from = 'world', away = false }: { from?: 'world' | 'owner'; away?: boolean } = {}): { ok: true } | { ok: false; problems: string[] } {
   const w = life.world;
   if (w.playing || (w.farewell && from === 'world')) return { ok: false, problems: ['something else is being played'] };
+  if (w.opening) return { ok: false, problems: ['an egg is opening, and everybody is watching'] };
   const situation = situationNow(life);
   if (!situation.cast.length) return { ok: false, problems: ['nobody is there'] };
   const read = readScene(written, situation);
@@ -74,7 +75,7 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   const cast = [...new Set(scene.beats.flatMap((b) => [b.who, b.to, w.things.find((t) => t.id === b.to)?.heldBy]))].filter((x) => x !== undefined && isHere(x)) as string[];
   const number = ++w.count.scene;
   const because = life.note({ kind: 'scene-began', from, who: scene.beats[0].who, scene: number });
-  w.playing = { number, scene, next: 0, cast, because, tries: 0, ...(away && { away: { began: w.now, before: lying(w) } }) };
+  w.playing = { number, scene, next: 0, cast, because, tries: 0, ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
   for (const id of cast) Object.assign(life.creature(id)!, { plan: null, owed: null });
   life.later({ when: w.now, kind: 'beat' });
   return { ok: true };
@@ -137,7 +138,7 @@ export function endScene(life: Life, works: boolean, because?: number): void {
     if (c) c.freeAt = Math.max(w.now + 1500, (c.act?.ends ?? 0) + 800);
   }
   if (!works) return;
-  if (p.away) keepStory(life, p.scene, p.number, p.away.began, p.away.before);
+  if (p.away) keepStory(life, p.scene, p.number, p.away);
   for (const l of p.scene.leaves) {
     const c = life.creature(l.who);
     if (!c) continue;
