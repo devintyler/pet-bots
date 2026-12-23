@@ -113,7 +113,8 @@ export function soak(record: CreatureRecord, partner: CreatureRecord, { settings
   // ---- every verb and every answer, in every way ----
   let x = 0,
     z = 0,
-    holder: 'one' | 'two' | null = null;
+    holder: 'one' | 'two' | null = null,
+    before = '';
   const doings: [Act['do'], How | undefined][] = [
     ...VERB_NAMES.flatMap((v): [Verb, How | undefined][] => [[v, undefined], ...(quick ? [] : (rulesOf(v).how ?? []).map((h): [Verb, How] => [v, h]))]),
     ...ANSWERS.map((a): [Act['do'], undefined] => [a, undefined]),
@@ -140,7 +141,8 @@ export function soak(record: CreatureRecord, partner: CreatureRecord, { settings
     act({ who: 'one', do: verb, how, to: verb === 'nap' || verb === 'sit' ? undefined : to, words: verb === 'say' ? 'mine mine?' : undefined, starts, arrives, ends, works: number % 4 > 0, path: goes ? [spot(x, z), spot(toX, toZ)] : [], feel: FEELS[number % FEELS.length] });
     act({ who: 'two', do: ANSWERS[number % ANSWERS.length], to: 'one', starts: starts + 300, arrives: starts + 300, ends });
     run(doing, starts - now);
-    near(doing, x, z, 'the start', 0.12); // it may still lean over from what it did before
+    near(doing, x, z, 'the start', before === 'hide' ? 0.5 : 0.12); // it may still lean over from what it did before, or peek out from behind a bush
+    before = verb;
     x = toX;
     z = toZ;
     run(doing, arrives - now);

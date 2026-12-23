@@ -9,6 +9,7 @@ import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { canStand } from '../shared/place.ts';
 import { FeelSettings } from '../shared/settings.ts';
+import { visitorKind } from '../shared/visitor.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import { must } from '../shared/check.ts';
 import { GOES_ON, announce, perform, touched } from './acts/index.ts';
@@ -36,6 +37,7 @@ import { EGG, Egg } from './things/egg.ts';
 import { finishHatching, hatching } from './things/hatching.ts';
 import { ItemDrawing } from './things/item.ts';
 import { Thing } from './things/thing.ts';
+import { Visitor, visitorPicture } from './things/visitor.ts';
 
 type Actor = {
   id: string;
@@ -71,6 +73,7 @@ export class LivingStage implements Stage {
   readonly #actors = new Map<string, Actor>();
   readonly #props = new Map<string, Prop>();
   readonly #eggs = new Map<string, Egg>();
+  readonly #visitors = new Map<string, Visitor>();
   readonly #signs = new Signs();
   readonly #signsView = new SignsDrawing();
   readonly #shadows = new Shadows();
@@ -86,7 +89,7 @@ export class LivingStage implements Stage {
 
   constructor(renderer?: WebGLRenderer) {
     this.#renderer = renderer;
-    this.group.add(this.#shadows.mesh, this.#signsView.mesh);
+    this.group.add(this.#shadows.mesh, this.#signsView.mesh, this.#signsView.sharp);
   }
 
   // ---- told by the news ------------------------------------------------------------------------------------------------
@@ -143,7 +146,17 @@ export class LivingStage implements Stage {
     egg.now = now;
     egg.spot = this.#ground(now.at);
   }
-  visitor(_: VisitorNow): void {} // not drawn yet
+  visitor(now: VisitorNow): void {
+    let v = this.#visitors.get(now.id);
+    if (v) v.now = now;
+    else {
+      this.#visitors.set(now.id, (v = new Visitor(now, Math.max(this.#time, now.starts))));
+      v.sound = (strength) => this.#sound({ what: 'croak', id: now.id, strength });
+      this.group.add(v.view.group);
+    }
+    // whoever has nothing better to look at follows it with the eyes for a moment
+    if (!this.#interest || this.#time > this.#interest.until) this.#look(now.id, v.point, 1600);
+  }
   hatch(id: string, creature: CreatureNow, when: number): void {
     const egg = this.#eggs.get(id);
     if (!egg || this.#actors.has(creature.id) || this.#time > when + 15_000) {
@@ -187,6 +200,8 @@ export class LivingStage implements Stage {
     }
     if (prop) this.#removeProp(prop);
     if (egg) this.#removeEgg(egg);
+    this.#visitors.get(id)?.view.dispose();
+    this.#visitors.delete(id);
   }
   act(act: Act): void {
     const actor = this.#actors.get(act.who);
@@ -246,6 +261,11 @@ export class LivingStage implements Stage {
       p.thing.tick(dt, time);
     }
     for (const egg of this.#eggs.values()) this.#keepEgg(egg, dt);
+    for (const v of this.#visitors.values()) {
+      const head = v.now.on ? (this.#actors.get(v.now.on)?.mover.topPoint() ?? null) : null;
+      v.sits = !!head && time >= v.now.arrives;
+      v.tick(dt, time, head);
+    }
     this.#signs.step(dt);
   }
   /** An egg stirs now and then; one that is ready stirs more, and glows a little. */
@@ -428,6 +448,7 @@ export class LivingStage implements Stage {
         return (
           creature(id)?.headPoint() ??
           thing(id)?.point() ??
+          this.#visitors.get(id)?.at ??
           (egg ? { x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.5, z: egg.spot.z } : spot ? { x: spot.x, y: this.#ground(spot).ground + 0.4, z: spot.z } : null)
         );
       },
@@ -437,6 +458,7 @@ export class LivingStage implements Stage {
         return others.sort((a, b) => far(a) - far(b))[0] ?? null;
       },
       heldBy: (m) => [...this.#props.values()].find((p) => p.thing.holder === m)?.thing ?? null,
+      gives: (m) => this.#place?.points.find((p) => p.gives && this.#ground(p.at).ground === m.spot.ground && Math.hypot(p.at.x - m.spot.x, p.at.z - m.spot.z) < 0.5)?.gives ?? null,
       free: (m, x, z) => {
         if (!this.#place) return true;
         const patch = this.#place.patches.find((p) => p.height === m.spot.ground && canStand(this.#place!, { patch: p.id, x: m.spot.x, z: m.spot.z }))?.id;
@@ -458,6 +480,8 @@ export class LivingStage implements Stage {
       return { middle: new Vector3(root.x, root.y + hover + tall / 2, root.z), height: tall };
     }
     if (prop) return { middle: new Vector3(prop.thing.at.x, prop.thing.at.y, prop.thing.at.z), height: prop.now.record.size * 2 };
+    const visitor = this.#visitors.get(id);
+    if (visitor) return { middle: new Vector3(visitor.at.x, visitor.at.y, visitor.at.z), height: 0.2 };
     const shell = egg ?? actor?.egg;
     return shell ? { middle: new Vector3(shell.spot.x, shell.spot.ground + EGG.tall / 2, shell.spot.z), height: EGG.tall } : null;
   }
@@ -570,7 +594,8 @@ export class LivingStage implements Stage {
 
   /** The head of a creature, a whole thing, a whole egg. Points of the place have no picture here: they are scenery. */
   portrait(id: string, pixels: number): string | null {
-    const key = `${id}/${pixels}`,
+    const small = visitorKind(id), // one picture for all of a kind, also when it has flown away meanwhile
+      key = `${small ?? id}/${pixels}`,
       ready = this.#portraits.get(key);
     if (ready || !this.#renderer) return ready ?? null;
     const actor = this.#actors.get(id),
@@ -595,6 +620,10 @@ export class LivingStage implements Stage {
       const view = new ItemDrawing(prop.now.record);
       picture = drawPortrait(this.#renderer, view.drawing.mesh, { x: 0, y: 0, half: prop.now.record.size * 1.35 }, pixels);
       view.drawing.dispose();
+    } else if (small) {
+      const { view, frame } = visitorPicture(id);
+      picture = drawPortrait(this.#renderer, view.group, frame, pixels);
+      view.dispose();
     } else if (egg) {
       const view = new Egg(egg.now);
       view.show();
@@ -631,6 +660,13 @@ export class LivingStage implements Stage {
       egg.show();
       shadows.push({ x: egg.spot.x, z: egg.spot.z, ground: egg.spot.ground, half: EGG.half * (1 - egg.faded), tall: egg.open ? EGG.tall * 0.5 : EGG.tall, up: 0 });
     }
+    for (const v of this.#visitors.values()) {
+      v.show();
+      if (v.now.on) continue;
+      const { x, y, z } = v.at;
+      const ground = Math.max(0, ...(this.#place?.patches ?? []).filter((p) => p.height <= y && canStand(this.#place!, { patch: p.id, x, z })).map((p) => p.height));
+      shadows.push({ x, z, ground, half: v.view.kind === 'frog' ? 0.1 : 0.045, tall: 0.08, up: Math.max(0, y - ground) });
+    }
     this.#shadows.show(shadows);
     this.#signsView.show(this.#signs);
     this.#shine();
@@ -666,7 +702,7 @@ export class LivingStage implements Stage {
     return { actors: [...this.#actors.values()].map(({ id, mover, view, egg }) => ({ id, mover, view, egg })), props: [...this.#props.values()], eggs: [...this.#eggs.values()], signs: this.#signsView.numbers, signsShown: this.#signsView.mesh.geometry.instanceCount };
   }
   dispose(): void {
-    for (const id of [...this.#actors.keys(), ...this.#props.keys(), ...this.#eggs.keys()]) this.gone(id);
+    for (const id of [...this.#actors.keys(), ...this.#props.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
     this.#signsView.dispose();
     this.#shadows.dispose();
     this.group.removeFromParent();

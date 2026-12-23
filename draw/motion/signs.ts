@@ -4,11 +4,11 @@ import type { Random } from '../ink/maths.ts';
 import type { Colour } from '../ink/colour.ts';
 import type { Vec } from './pose.ts';
 
-export const SIGNS = ['puff', 'heart', 'star', 'tear', 'z', 'note', 'bang', 'ask', 'drop', 'steam', 'crumb'] as const;
+export const SIGNS = ['puff', 'heart', 'star', 'tear', 'z', 'note', 'bang', 'ask', 'drop', 'steam', 'crumb', 'leaf'] as const;
 export type SignName = (typeof SIGNS)[number];
 const COLOURS: Record<SignName, Colour> = {
   puff: [1, 0.97, 0.9], heart: [0.95, 0.24, 0.32], star: [1, 0.8, 0.28], tear: [0.45, 0.78, 1], z: [0.55, 0.62, 0.95], note: [0.32, 0.3, 0.62],
-  bang: [0.98, 0.42, 0.22], ask: [0.25, 0.55, 0.85], drop: [0.55, 0.85, 1], steam: [1, 1, 1], crumb: [0.85, 0.6, 0.35],
+  bang: [0.98, 0.42, 0.22], ask: [0.25, 0.55, 0.85], drop: [0.55, 0.85, 1], steam: [1, 1, 1], crumb: [0.85, 0.6, 0.35], leaf: [0.86, 0.5, 0.16],
 };
 export type How = { vx?: number; vy?: number; fall?: number; size?: number; life?: number; delay?: number; floor?: number; color?: Colour };
 export type Sign = Vec & Required<Omit<How, 'delay' | 'floor'>> & { name: SignName; age: number; floor?: number; spin: number; turned: number };
@@ -24,7 +24,7 @@ export class Signs {
   add(name: SignName, at: Vec, { vx = 0, vy = 0, fall = 0, size = 0.08, life = 1.2, delay = 0, floor, color = COLOURS[name] }: How = {}): void {
     if (this.list.length >= MOST_SIGNS) this.list.shift();
     const r = this.#random,
-      dust = name === 'puff';
+      dust = name === 'puff' || name === 'leaf';
     this.list.push({
       name, x: at.x, y: at.y, z: at.z + 0.06, vx, vy, fall, size, life, age: -delay, floor, color,
       spin: (r() - 0.5) * (dust ? 3 : 0.5),
@@ -37,6 +37,7 @@ export class Signs {
       p.age += dt;
       if (p.age < 0) continue;
       p.vy -= p.fall * dt;
+      if (p.name === 'leaf') p.vy = Math.max(p.vy, -0.45); // it sails
       if (!p.fall) {
         p.vx *= 1 - 2.2 * dt;
         p.vy *= 1 - 1.6 * dt;

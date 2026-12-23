@@ -1,0 +1,190 @@
+// Small visitors: butterfly, dragonfly, firefly, ladybird, frog. The news says along which line they go; here are the wings,
+// the glow, the hops and the little detours.
+import { AdditiveBlending, Group, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
+import { visitorAt, visitorKind } from '../../shared/visitor.ts';
+import type { VisitorKind, VisitorNow } from '../../shared/visitor.ts';
+import { closedCurve, colourOf, oval, shade, sketch, strip } from '../ink/index.ts';
+import type { Drawing, Shape } from '../ink/index.ts';
+import { closing } from '../ink/maths.ts';
+import type { Vec } from '../motion/pose.ts';
+
+/** Two colours of wings for each. Which one it gets depends on its number, so every page shows the same. */
+const WINGS = [['#f0a23c', '#fff0c0'], ['#6f9fe0', '#e4f1ff'], ['#e983a8', '#fff1c4'], ['#f5e6b8', '#e8764f'], ['#9b86dc', '#ffd98a']];
+const DARK = colourOf('#3a2c3a');
+/** Half of how large the picture in a bubble is. */
+const HALF: Record<VisitorKind, number> = { butterfly: 0.17, dragonfly: 0.2, firefly: 0.12, ladybird: 0.075, frog: 0.17 };
+const LOW: Record<VisitorKind, number> = { butterfly: 0, dragonfly: 0, firefly: 0, ladybird: -0.05, frog: -0.1 }; // the middle of that picture
+
+export class VisitorDrawing {
+  readonly group = new Group();
+  readonly kind: VisitorKind;
+  readonly #parts: Drawing[] = [];
+  readonly #wings: { mesh: Drawing['mesh']; side: number; back: boolean }[] = [];
+  readonly #glow: Mesh<PlaneGeometry, ShaderMaterial> | null = null;
+  readonly #own: number; // no two beat their wings together
+
+  constructor(id: string) {
+    this.kind = visitorKind(id) ?? 'butterfly';
+    const number = Number(id.split('-').at(-1)) || 0;
+    this.#own = (number * 2.399) % 6.28;
+    const add = (shapes: Shape[], line = 0.7) => {
+      const d = sketch(shapes, { line });
+      this.#parts.push(d);
+      this.group.add(d.mesh);
+      return d.mesh;
+    };
+    const wing = (shapes: Shape[], side: number, back = false, x = 0, y = 0) => {
+      const mesh = add(shapes, 0.55);
+      mesh.position.set(x, y, back ? -0.012 : -0.006);
+      this.#wings.push({ mesh, side, back });
+    };
+    if (this.kind === 'butterfly') {
+      const [a, b] = WINGS[number % WINGS.length].map((c) => colourOf(c));
+      const shapes: Shape[] = [
+        { outline: closedCurve([[0, 0.005], [0.055, 0], [0.095, -0.035], [0.075, -0.085], [0.035, -0.07]], 0.012), length: 0.1, color: shade(a, -0.06), tip: b, surface: 'petal' },
+        { outline: closedCurve([[0, 0], [0.025, 0.065], [0.085, 0.12], [0.135, 0.1], [0.12, 0.045], [0.06, 0]], 0.012), length: 0.12, color: a, tip: shade(a, 0.06), surface: 'petal', over: [{ outline: oval(0.098, 0.078, 0.018, 0.016, 0.006), color: b }, { outline: oval(0.062, 0.045, 0.012, 0.01, 0.005), color: b }] },
+      ];
+      for (const side of [1, -1]) wing(shapes, side);
+      add([
+        { outline: strip([0.007, 0.011, 0.009, 0.004], 0.11, { step: 0.02 }), y: -0.055, length: 0.11, color: DARK, surface: 'fuzz' },
+        ...[-1, 1].map((s): Shape => ({ outline: strip([0.0025, 0.0025, 0.006], 0.06, { step: 0.02 }), x: s * 0.004, y: 0.05, lean: s * 26, length: 0.06, color: DARK })),
+      ], 0.4);
+    } else if (this.kind === 'dragonfly') {
+      const c = colourOf(['#3fa7a0', '#4a7fd0', '#c9573f'][number % 3]), clear = colourOf('#dcf0f4');
+      for (const [side, back, lean] of [[1, true, 34], [-1, true, 34], [1, false, 12], [-1, false, 12]] as const)
+        wing([{ outline: strip([0.006, 0.02, 0.022, 0.012], 0.16, { step: 0.03 }), lean: side * lean, length: 0.16, color: clear, tip: shade(clear, 0.03), surface: 'petal' }], side, back, 0.045, 0.012);
+      add([
+        { outline: strip([0.007, 0.008, 0.009, 0.013], 0.2, { step: 0.03 }), x: -0.15, y: -0.012, lean: 86, length: 0.2, color: shade(c, -0.05), tip: c },
+        { outline: oval(0.055, 0, 0.026, 0.021, 0.008), color: c },
+        { outline: oval(0.09, 0.004, 0.02, 0.019, 0.006), color: shade(c, 0.08), over: [{ outline: oval(0.096, 0.008, 0.009, 0.011, 0.004), color: DARK }] },
+      ], 0.5);
+    } else if (this.kind === 'firefly') {
+      add([
+        { outline: oval(0, 0.016, 0.017, 0.022, 0.006), color: DARK },
+        { outline: oval(0, -0.018, 0.02, 0.024, 0.006), color: colourOf('#fff2a0'), surface: 'glow' },
+      ], 0.4);
+      this.#glow = new Mesh(
+        new PlaneGeometry(0.62, 0.62),
+        new ShaderMaterial({
+          transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uOn: { value: 1 } },
+          vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: 'varying vec2 q; uniform float uOn; void main(){ float r=dot(q,q); gl_FragColor=vec4(vec3(1.5,1.7,.42)*uOn*(1.1*exp(-r*90.)+.30*exp(-r*9.))*smoothstep(1.,.6,r),1.); }',
+        }),
+      );
+      this.#glow.position.set(0, -0.018, 0.01);
+      this.group.add(this.#glow);
+    } else if (this.kind === 'ladybird') {
+      const red = colourOf(number % 2 ? '#dd4536' : '#f0a23c');
+      add([
+        { outline: oval(0.045, 0.022, 0.02, 0.018, 0.006), color: DARK, over: [{ outline: oval(0.051, 0.028, 0.005, 0.005, 0.003), color: colourOf('#ffffff') }] },
+        { outline: closedCurve([[-0.055, 0, 1], [-0.045, 0.045], [0, 0.066], [0.04, 0.042], [0.046, 0, 1]], 0.008), length: 0.07, color: shade(red, -0.05), tip: shade(red, 0.05), surface: 'glaze', over: [[-0.026, 0.03, 0.011], [0.004, 0.047, 0.009], [0.019, 0.02, 0.01], [-0.006, 0.014, 0.008]].map(([x, y, r]) => ({ outline: oval(x, y, r, r, 0.004), color: DARK })) },
+      ], 0.55);
+    } else {
+      const green = colourOf(['#6faa4a', '#86b843', '#4f9c74'][number % 3]), pale = colourOf('#e9efbf');
+      const eye = (x: number): Shape => ({ outline: oval(x, 0.15, 0.034, 0.034, 0.009), color: shade(green, 0.05), over: [{ outline: oval(x + 0.006, 0.154, 0.021, 0.023, 0.006), color: colourOf('#fff8dc') }, { outline: oval(x + 0.011, 0.154, 0.011, 0.015, 0.005), color: DARK }] });
+      add([
+        { outline: oval(-0.085, 0.036, 0.05, 0.04, 0.01), color: shade(green, -0.07) },
+        { outline: oval(0.075, 0.03, 0.045, 0.034, 0.01), color: shade(green, -0.07) },
+        eye(-0.022), eye(0.05),
+        {
+          outline: closedCurve([[-0.105, 0.02], [-0.09, 0.1], [-0.02, 0.145], [0.07, 0.135], [0.115, 0.08], [0.095, 0.015], [0, 0]], 0.012), length: 0.15, color: shade(green, -0.04), tip: shade(green, 0.05), surface: 'jelly',
+          over: [{ outline: closedCurve([[-0.03, 0.006], [-0.02, 0.055], [0.04, 0.07], [0.095, 0.05], [0.088, 0.016]], 0.01), color: pale }],
+          lines: [{ points: [[0.0, 0.09], [0.035, 0.078], [0.075, 0.082], [0.108, 0.1]], width: 0.8 }],
+        },
+        { outline: oval(-0.045, 0.008, 0.034, 0.012, 0.007), color: shade(green, -0.03) },
+        { outline: oval(0.055, 0.008, 0.034, 0.012, 0.007), color: shade(green, -0.03) },
+      ], 0.75);
+    }
+  }
+  /** How it holds itself at this time. `busy`: it is on its way; `side`: to the left (-1) or right. */
+  pose(time: number, busy: boolean, side: number, hop = 0): void {
+    const t = time + this.#own;
+    if (this.kind === 'butterfly') {
+      // sitting, it opens and shuts them slowly
+      const open = busy ? 0.28 + 0.72 * Math.abs(Math.sin(t * 13)) : 0.45 + 0.5 * Math.sin(t * 1.9);
+      for (const w of this.#wings) w.mesh.scale.x = w.side * Math.max(0.12, open);
+      this.group.rotation.z = -side * (busy ? 0.35 + 0.12 * Math.sin(t * 3) : 0.12);
+      return;
+    }
+    if (this.kind === 'dragonfly') for (const w of this.#wings) w.mesh.scale.y = 0.55 + 0.45 * Math.sin(t * 41 + (w.back ? 2 : 0));
+    if (this.#glow) this.#glow.material.uniforms.uOn.value = blink(t);
+    const breath = this.kind === 'frog' ? 1 + 0.025 * Math.sin(t * 5) : 1, long = 1 + hop * 0.18;
+    this.group.scale.set(side / Math.sqrt(long), breath * long, 1);
+  }
+  dispose(): void {
+    for (const d of this.#parts) d.dispose();
+    this.#glow?.geometry.dispose();
+    this.#glow?.material.dispose();
+    this.group.removeFromParent();
+  }
+}
+/** It swells and fades, with a dark pause in between; never quite out, or nobody could follow it. */
+const blink = (t: number) => 0.12 + 0.88 * Math.max(0, Math.sin(t * 1.7)) ** 1.6;
+
+const JUMP = 0.34; // one hop of a frog
+/** How often it flutters off its line, and how far. */
+const DETOUR: Record<VisitorKind, [far: number, often: number]> = { butterfly: [0.07, 1], dragonfly: [0.018, 2.2], firefly: [0.06, 0.45], ladybird: [0, 1], frog: [0, 1] };
+
+export class Visitor {
+  now: VisitorNow;
+  readonly view: VisitorDrawing;
+  /** Where it is seen. */
+  at: Vec;
+  sound: (strength: number) => void = () => {};
+  #side = 1;
+  #time = 0;
+  #hop = 0;
+  #croaked = 0;
+
+  constructor(now: VisitorNow, time: number) {
+    this.now = now;
+    this.view = new VisitorDrawing(now.id);
+    this.at = { ...visitorAt(now, time) };
+  }
+  point = (): Vec => this.at;
+  /** `head` is where the head is of whoever it sits on, or is about to. */
+  tick(dt: number, now: number, head: Vec | null): void {
+    this.#time += dt;
+    const v = this.now, { kind } = this.view, t = this.#time, busy = now < v.arrives;
+    const to: Vec = { ...visitorAt(v, now) };
+    if (head) {
+      // the world only knows about where a head is: the closer it comes, the more it aims for the real one
+      const end = v.path.at(-1)!, k = busy ? (now - v.starts) / Math.max(1, v.arrives - v.starts) : 1;
+      for (const a of ['x', 'y', 'z'] as const) to[a] += (head[a] - end[a]) * k;
+      if (!busy) to.y += 0.05;
+    }
+    const [far, often] = DETOUR[kind], own = this.now.id.length + Number(v.id.split('-').at(-1)) * 1.7;
+    if (busy || !head) {
+      to.x += far * Math.sin(t * 2.1 * often + own);
+      to.y += far * (Math.sin(t * 3.7 * often + own * 2) + 0.4 * Math.sin(t * 8.3 * often));
+    }
+    if (kind === 'frog') {
+      let long = 0;
+      for (let i = 1; i < v.path.length; i++) long += Math.hypot(v.path[i].x - v.path[i - 1].x, v.path[i].z - v.path[i - 1].z);
+      const jumps = Math.max(1, Math.round(long / JUMP)), part = busy ? ((now - v.starts) / Math.max(1, v.arrives - v.starts)) * jumps : 0;
+      this.#hop = busy ? Math.sin((part % 1) * Math.PI) : 0;
+      to.y += this.#hop * 0.2;
+      // it croaks while it sits, about every six seconds
+      const beat = Math.floor((t + own) / 6);
+      if (!busy && beat !== this.#croaked) this.sound(0.6);
+      this.#croaked = beat;
+    }
+    if (busy && v.path.length > 1 && Math.abs(to.x - this.at.x) > 0.0004) this.#side = to.x > this.at.x ? 1 : -1;
+    const k = closing(dt, kind === 'frog' ? 40 : 14);
+    for (const a of ['x', 'y', 'z'] as const) this.at[a] += (to[a] - this.at[a]) * k;
+  }
+  show(): void {
+    const { group } = this.view;
+    group.position.set(this.at.x, this.at.y, this.at.z + 0.03);
+    this.view.pose(this.#time, !this.sits, this.#side, this.#hop);
+  }
+  /** Set by the stage: it has landed on somebody. */
+  sits = false;
+}
+/** For a bubble: one that holds still, and what part of it to show. */
+export function visitorPicture(id: string): { view: VisitorDrawing; frame: { x: number; y: number; half: number } } {
+  const view = new VisitorDrawing(id);
+  view.pose(0.12, true, 1);
+  if (view.kind === 'butterfly') view.pose(0, false, 1);
+  return { view, frame: { x: 0, y: -LOW[view.kind] * 0.7, half: HALF[view.kind] } };
+}
