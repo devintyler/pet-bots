@@ -9,15 +9,15 @@ import { wholeText } from '../ask/question.ts';
 import type { Question } from '../ask/question.ts';
 import type { Line } from '../day.ts';
 import { Mind } from '../mind.ts';
-import { MODELS, costOf, worstCase } from '../models.ts';
+import { MODELS, SCENES, costOf, worstCase } from '../models.ts';
 import { SPARKS } from '../prompts/sparks.ts';
 import { CAP } from './cap.ts';
 
 const FILE = path.resolve(import.meta.dirname, '../PROMPTS.md');
 /** Measured in the story test: Haiku's prompts there had this many characters per token. */
 const PER_TOKEN = 2.7;
-/** Tokens that came out in the story test for one scene, on average, mostly thinking; and what two more scenes add. */
-const OUT = { haiku: 2996, deepseek: 5898, more: 1500 };
+/** Tokens that came out in the story test for one scene, on average, mostly thinking (Haiku medium, DeepSeek high); and what more scenes add. */
+const OUT = { haiku: 2996, deepseek: 5898, more: 750 * (SCENES - 1) };
 
 /** A made-up evening on the third day, to show the prompts with something in the creatures' heads. */
 export function example(): { mind: Mind; situation: Situation; night: Pick<Situation, 'cast' | 'things' | 'points'>; day: Line[] } {
@@ -84,20 +84,20 @@ touched. What comes out is a text to read, like \`samples/week.md\`, in \`mind/t
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| Three scenes to choose from, Claude Haiku | ${cents(one)} (the first of an evening ${cents(first)}) | ${cents(worstCase('haiku', wholeText(scene), scene.longest))} |
+| ${SCENES > 1 ? `${SCENES} scenes to choose from` : 'One scene'}, Claude Haiku | ${cents(one)} (the first of an evening ${cents(first)}) | ${cents(worstCase('haiku', wholeText(scene), scene.longest))} |
 | The same from DeepSeek, only as the backup, busy hours | ${cents(back)} | ${cents(worstCase('deepseek', wholeText(scene), scene.longest))} |
 | One creature's look back at night, Claude Haiku | ${cents(night1)} | ${cents(worstCase('haiku', wholeText(look), look.longest))} |
 
 - An hour of watching, 20 scenes: about ${(one * 2000).toFixed(0)} cents. An hour and a half a day and three nights' looks: about $${((one * 30 + night1 * 3) * 30).toFixed(1)} a month.
 - **How long they think is most of the cost.** The guess is what the story test measured (3,000 tokens for one scene with
-  Haiku, 5,900 with DeepSeek) and ${OUT.more.toLocaleString('en')} for the two extra scenes.
+  Haiku at \`medium\`, 5,900 with DeepSeek at \`high\`)${SCENES > 1 ? `, and ${OUT.more.toLocaleString('en')} for the extra scenes` : ''}. With less thinking it costs less.
 - Prices per million tokens, read 2026-12-23: Haiku $${MODELS.haiku.price.input.toFixed(2)} in, $${MODELS.haiku.price.output.toFixed(2)} out, $${MODELS.haiku.price.cacheRead} reread from the cache. DeepSeek
   $${MODELS.deepseek.price.input} in, $${MODELS.deepseek.price.output.toFixed(2)} out, and twice that in its busy hours.
 
 | | Model | Thinking | Longest answer |
 | --- | --- | --- | --- |
-| Asked first | \`${MODELS.haiku.model}\` | \`${MODELS.haiku.effort}\`, as in the story test | scenes ${scene.longest.toLocaleString('en')}, nights ${look.longest.toLocaleString('en')} tokens |
-| Backup | \`${MODELS.deepseek.model}\` | \`${MODELS.deepseek.effort}\`, as in the story test | the same |
+| Asked first | \`${MODELS.haiku.model}\` | \`${MODELS.haiku.effort}\` | scenes ${scene.longest.toLocaleString('en')}, nights ${look.longest.toLocaleString('en')} tokens |
+| Backup | \`${MODELS.deepseek.model}\` | \`${MODELS.deepseek.effort}\` | the same |
 
 An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
 \`(An earlier answer could not be used: ... Take care of that.)\`

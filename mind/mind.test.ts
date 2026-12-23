@@ -15,6 +15,7 @@ import { dayOf } from './day.ts';
 import { MindState, fade, headOf, newMind, think } from './memory.ts';
 import { Mind, readScenes } from './mind.ts';
 import { keepNight, readNight } from './night.ts';
+import { sceneRules } from './prompts/scene.ts';
 import { catchUp } from './ready.ts';
 import { everyPrompt, example } from './tools/prompts-file.ts';
 import { live, repeats } from './tools/week.ts';
@@ -40,6 +41,13 @@ test('whatever a model writes, it comes out short and childlike', () => {
 test('its own words are said the same way every time', () => {
   const luck = { at: 5 };
   for (let i = 0; i < 200; i++) assert.match(childlike('the three-trotter is my rolling thing', ['three-trotter', 'rolling thing'], luck), /three-trotter .*rolling thing/);
+});
+
+test('one scene or several: the prompt says so', () => {
+  assert.match(sceneRules(3), /Write 3 different scenes[\s\S]*\}, \.\.\.\]\}`$/);
+  const one = sceneRules(1);
+  assert.match(one, /Write one scene\*\* for this moment[\s\S]*\}\]\}\]\}`$/);
+  assert.doesNotMatch(one, /different scenes|Only one will be played/);
 });
 
 // ---- memory ----------------------------------------------------------------------------------------------------------

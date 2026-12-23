@@ -5,10 +5,9 @@ import type { Situation } from '../../shared/scene.ts';
 import { FEELS, MARKS, VERBS } from '../../shared/verbs.ts';
 import type { VerbRules } from '../../shared/verbs.ts';
 import { YOU } from '../memory.ts';
+import { SCENES } from '../models.ts';
 import type { Game, Head, Played } from '../memory.ts';
 import { SPARKS } from './sparks.ts';
-
-export const SCENES = 3; // how many are asked for; code takes the one least like the last ones
 
 const needs = { hold: 'only while holding something', free: 'only with empty hands' };
 const verbLine = ([name, v]: [string, VerbRules]) => {
@@ -16,7 +15,8 @@ const verbLine = ([name, v]: [string, VerbRules]) => {
   return `- \`${name}\` (${v.seconds} s): ${v.text}.${args.length ? ` [${args.join('; ')}]` : ''}`;
 };
 
-export const SCENE_RULES = `You write short scenes for small creatures that live in a quiet place outdoors. One person watches them through a window, now and then, for years. A scene is acted out by code: there is no narrator. The watcher only sees what the creatures do, how they do it, their faces, little pictures in speech and thought bubbles, and a few words now and then. If something is not visible in a beat, it does not exist.
+/** `count`: how many scenes are asked for (SCENES in models.ts). */
+export const sceneRules = (count: number) => `You write short scenes for small creatures that live in a quiet place outdoors. One person watches them through a window, now and then, for years. A scene is acted out by code: there is no narrator. The watcher only sees what the creatures do, how they do it, their faces, little pictures in speech and thought bubbles, and a few words now and then. If something is not visible in a beat, it does not exist.
 
 You get a moment: who is there, what they are like, what they carry in their heads, what just happened, and a spark. Write what happens next.
 
@@ -62,11 +62,12 @@ ${Object.entries(VERBS).map(verbLine).join('\n')}
 
 **What stays:** \`leaves\` holds what somebody thinks from now on because of this scene: at most one, and often none. \`who\` thinks it, \`about\` is a creature, a thing or a place, and \`opinion\` is one short plain sentence, as the creature would see it. An opinion is particular ("Mim gives things back if you look sad"), never general ("Friends are nice").
 
-**Write ${SCENES} different scenes** for the same moment, each with another idea of what the spark could mean, another start and another end. Only one will be played.
+${count > 1 ? `**Write ${count} different scenes** for the same moment, each with another idea of what the spark could mean, another start and another end. Only one will be played.` : '**Write one scene** for this moment.'}
 
 Answer with one JSON object and nothing else:
 
-\`{"scenes": [{"why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [{"who": "...", "about": "...", "opinion": "..."}]}, ...]}\``;
+\`{"scenes": [{"why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [{"who": "...", "about": "...", "opinion": "..."}]}${count > 1 ? ', ...' : ''}]}\``;
+export const SCENE_RULES = sceneRules(SCENES);
 
 const level = (v: number, low: string, mid: string, high: string) => (v < 0.35 ? low : v < 0.65 ? mid : high);
 const describe = ({ who, name, note, mind: m }: { who: string; name: string; note: string; mind: { bold: number; cheer: number; curious: number } }) =>
@@ -110,7 +111,7 @@ ${watcher(s.text)} It is ${clock(s.hour)}.
 **The spark**
 ${SPARKS[spark]?.text ?? spark}
 
-Write the ${SCENES} scenes.`,
+${SCENES > 1 ? `Write the ${SCENES} scenes.` : 'Write the scene.'}`,
   ].join('\n\n');
 }
 

@@ -23,20 +23,20 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| Three scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0027) | $0.0115 |
+| 3 scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0027) | $0.0115 |
 | The same from DeepSeek, only as the backup, busy hours | $0.0090 | $0.1044 |
 | One creature's look back at night, Claude Haiku | $0.0015 | $0.0069 |
 
 - An hour of watching, 20 scenes: about 5 cents. An hour and a half a day and three nights' looks: about $2.2 a month.
 - **How long they think is most of the cost.** The guess is what the story test measured (3,000 tokens for one scene with
-  Haiku, 5,900 with DeepSeek) and 1,500 for the two extra scenes.
+  Haiku at `medium`, 5,900 with DeepSeek at `high`), and 1,500 for the extra scenes. With less thinking it costs less.
 - Prices per million tokens, read 2026-12-23: Haiku $0.10 in, $0.50 out, $0.01 reread from the cache. DeepSeek
   $0.15 in, $0.60 out, and twice that in its busy hours.
 
 | | Model | Thinking | Longest answer |
 | --- | --- | --- | --- |
-| Asked first | `claude-haiku-5-5` | `medium`, as in the story test | scenes 20,000, nights 12,000 tokens |
-| Backup | `deepseek-flash` | `high`, as in the story test | the same |
+| Asked first | `claude-haiku-5-5` | `medium` | scenes 20,000, nights 12,000 tokens |
+| Backup | `deepseek-flash` | `low` | the same |
 
 An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
 `(An earlier answer could not be used: ... Take care of that.)`

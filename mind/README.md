@@ -16,7 +16,7 @@ uses two small files, `luck.ts` (the dice) and `words.ts` (how speech goes wrong
 ## How a scene comes about
 
 ```
-situation -> spark (dice) -> one question, three scenes -> readScene -> the one least like the last ones -> speech -> world
+situation -> spark (dice) -> one question, some scenes -> readScene -> the one least like the last ones -> speech -> world
                                                         \-> two bad answers: DeepSeek; still nothing: null, habits go on
 ```
 
@@ -29,7 +29,7 @@ situation -> spark (dice) -> one question, three scenes -> readScene -> the one 
 | `day.ts`, `night.ts` | Hundreds of events become about 30 lines; what a model makes of them is kept only if a line supports it |
 | `words.ts` | Makes every line short and a little wrong |
 | `choose.ts`, `ready.ts` | How alike two scenes are; hands back as they were when the question was asked |
-| `models.ts`, `money.ts` | Models and prices; the locks and the spending log |
+| `models.ts`, `money.ts` | Models and prices, **how long they think and how many scenes are asked for** (at the top); the locks and the spending log |
 | `ask/` | The question, the two providers, the keys, and `desk.ts`: who is asked, how often, and when the backup |
 | `pretend/` | The pretend model, with 22 little stories written by hand |
 | `tools/` | `week.ts` (a week as text), `prompts-file.ts` (writes PROMPTS.md) |
