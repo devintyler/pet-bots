@@ -7,7 +7,7 @@ import type { Format } from './check.ts';
 import { CreatureFile, CreatureRecord, mendCreature } from './creature.ts';
 import { WorldEvent } from './event.ts';
 import { ItemRecord } from './item.ts';
-import { Act, Answer, Health, News, Recording, Word } from './messages.ts';
+import { Act, Answer, Health, LeftHome, News, Recording, Word } from './messages.ts';
 import { Place, canStand } from './place.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
@@ -34,6 +34,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   events: list(WorldEvent, { most: 1000 }),
   settings: Settings,
   recordings: Recording,
+  left: LeftHome,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');

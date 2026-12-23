@@ -70,6 +70,7 @@ function tellEgg(life: Life): void {
 export function openEgg(life: Life, id: string): Answer {
   const w = life.world;
   if (w.opening?.stage === 'coming' && w.opening.egg === id) return { ok: true, lines: [] }; // tapped again: they are on their way
+  if (w.farewell) return { ok: false, why: 'first the goodbye, then the egg', lines: [] }; // everybody is wanted at both
   const able = open(nestOf(w), id, home(w), w.now);
   if ('why' in able) return { ok: false, why: able.why, lines: [] };
   if (w.playing) endScene(life, false);

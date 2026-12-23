@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { CreatureRecord } from '../shared/creature.ts';
-import type { WorldEvent } from '../shared/event.ts';
+import type { EventKind, WorldEvent } from '../shared/event.ts';
 import type { World } from './state.ts';
 
 const COPIES = 14; // nightly copies that are kept
@@ -56,6 +56,10 @@ export class Store {
     const text = JSON.stringify(record);
     if (last?.record !== text) this.db.prepare('INSERT INTO records VALUES (?, ?, ?, ?)').run(creature, ((last?.version as number) ?? 0) + 1, Math.round(at), text);
   }
+  /** When somebody first lived here. */
+  firstSeen(creature: string): number | undefined {
+    return (this.db.prepare('SELECT MIN(at) AS at FROM records WHERE creature = ?').get(creature)?.at as number | null) ?? undefined;
+  }
   settingChanged(at: number, setting: string, was: unknown, became: unknown): void {
     this.db.prepare('INSERT INTO changes (at, setting, was, became) VALUES (?, ?, ?, ?)').run(Math.round(at), setting, JSON.stringify(was), JSON.stringify(became));
   }
@@ -71,6 +75,11 @@ export class Store {
     return rows.map((r) => JSON.parse(r.event as string) as WorldEvent).reverse();
   }
 
+  /** The few events of these kinds since then, oldest first. */
+  ofKinds(kinds: readonly EventKind[], since: number): WorldEvent[] {
+    const rows = this.db.prepare(`SELECT event FROM events WHERE at > ? AND kind IN (${kinds.map(() => '?').join(', ')}) ORDER BY number`).all(since, ...kinds);
+    return rows.map((r) => JSON.parse(r.event as string) as WorldEvent);
+  }
   /** Everything after this event, oldest first; at most the last fifty thousand. */
   after(number: number): WorldEvent[] {
     const rows = this.db.prepare('SELECT event FROM events WHERE number > ? ORDER BY number DESC LIMIT 50000').all(number);

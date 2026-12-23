@@ -19,13 +19,13 @@ import { PRICE } from '../studio/limits.ts';
 import { FilePurse } from '../studio/money.ts';
 import { PretendOpus } from '../studio/pretend.ts';
 import { BlankStudio } from '../studio/tests/kit.ts';
-import { fillIn, makeLife } from './begin.ts';
+import { fillIn, loadCreature, makeLife } from './begin.ts';
 import { HATCHES, nestOf } from './eggs.ts';
 import { connect } from './models.ts';
 import type { Payable } from './models.ts';
 import { situationNow } from './scenes.ts';
 import { WorldServer } from './server.ts';
-import { HOUR, MINUTE } from './state.ts';
+import { HOUR, MINUTE, addCreature } from './state.ts';
 import { Store } from './store.ts';
 
 const GLADE = path.resolve(import.meta.dirname, '../home/places/glade.json');
@@ -173,6 +173,7 @@ test('the program refuses an unknown thing to pay for, and does not start paid w
   const run = (...more: string[]) => spawnSync(process.execPath, [path.resolve(import.meta.dirname, 'main.ts'), '0', '--data', data, ...more], { encoding: 'utf8', timeout: 20_000 });
   assert.equal(run('--paid', 'everything').status, 2);
   assert.equal(run('--paid', 'scenes', '--dice').status, 2);
+  assert.equal(run('--paid', 'away').status, 2, 'it goes with scenes');
   for (const what of ['scenes', 'eggs']) assert.equal(run('--paid', what, '--keys', NO_KEYS).status, 1);
 });
 
@@ -242,6 +243,83 @@ test('the nightly copy holds the eggs in reserve and what they cost', async (t) 
   clock.now += 24 * HOUR;
   game.server.tick();
   assert.ok(fs.existsSync(path.join(game.folder, 'copies/studio/egg-0001.json')));
+});
+test('away for five days: something happens on the first three, at most three calls a day, and you can read it', async (t) => {
+  const clock = { now: MORNING }, real = pretend(5, { mishaps: 0, clock: () => clock.now }), calls: number[] = [];
+  const game = await open(t, { clock, paid: ['scenes', 'away'], asker: async (q) => { if (q.what.startsWith('away')) calls.push(clock.now); return real(q); } });
+  const { world, server } = game;
+  game.watch();
+  await game.minutes(1);
+  (server as any).pages.clear();
+  for (let i = 0; i < 5 * 24 * 12; i++) {
+    clock.now += 5 * MINUTE;
+    server.tick();
+    await soon();
+  }
+  assert.ok(calls.length >= 6 && calls.length <= 9, `${calls.length} calls`);
+  assert.ok(calls.every((at) => calls.filter((x) => x > at - 24 * HOUR && x <= at).length <= 3 && at < MORNING + 73 * HOUR));
+  assert.ok(world.creatures.every((c) => c.stance === 'sleep'));
+  assert.ok(world.stories.length >= calls.length / 2 && world.stories.length <= calls.length, `${world.stories.length} stories`);
+  assert.ok(world.stories.every((s) => s.left.length), 'something is left of each');
+  game.watch();
+  await game.minutes(0.5);
+  const { lines } = (server as any).hear({ kind: 'what-happened', page: 'page-1', who: 'steepwell' }, {});
+  assert.match(lines[0], /^[2-5] days ago, .*: Steepwell /);
+  assert.ok(lines.length <= 20 && lines.at(-1) !== undefined);
+});
+test('while you are away a model that writes nonsense is asked three times a day, a paused one never', async (t) => {
+  const clock = { now: MORNING };
+  let asked = 0;
+  const game = await open(t, { clock, paid: ['scenes', 'away'], asker: async () => (asked++, { text: '{"scenes": []}', finished: true, usage: { input: 1, cacheRead: 0, cacheWrite: 0, output: 1 } }) });
+  const hours = async (n: number) => { for (let i = 0; i < n * 6; i++) { clock.now += 10 * MINUTE; game.server.tick(); await soon(); } };
+  game.world.settings.money.paused = true;
+  await hours(8);
+  assert.equal(asked, 0);
+  game.world.settings.money.paused = false;
+  await hours(5);
+  assert.equal(asked, 3, 'the backup is one of the three');
+  assert.equal(game.world.stories.length, 0);
+  const only = await open(t, { clock: { now: MORNING }, asker: async () => assert.fail('scenes alone do not pay for this') });
+  only.clock.now += 4 * HOUR;
+  only.server.tick();
+  await soon();
+  assert.equal(only.world.nextHappening, 0);
+});
+test('a goodbye makes room, is kept over a restart, and no model takes the party for its own scene', async (t) => {
+  const clock = { now: MORNING }, game = await open(t, { clock });
+  addCreature(game.world, loadCreature('selvedge'));
+  game.watch();
+  await game.minutes(0.5);
+  const mind = game.parts.mind!;
+  await mind.scene(situationNow(game.server.life)); // written, and never played
+  assert.ok((game.server as any).hear({ kind: 'say-goodbye', page: 'page-1', who: 'selvedge' }, {}).ok);
+  assert.match((game.server as any).hear({ kind: 'open-egg', page: 'page-1', egg: 'egg-1' }, {}).why, /first the goodbye/);
+  await game.minutes(5);
+  assert.deepEqual([game.world.creatures.map((c) => c.id), game.news.some((n) => n.kind === 'gone' && n.id === 'selvedge')], [['steepwell'], true]);
+  assert.ok(!mind.state.played.some((p) => p.event === game.store.after(0).find((e) => e.kind === 'scene-began' && e.from === 'owner')!.number));
+  await game.stop();
+  const again = await open(t, { folder: game.folder, clock });
+  assert.equal(again.world.left[0].creature.id, 'selvedge');
+  const { lines } = (again.server as any).hear({ kind: 'what-happened', page: 'page-1' }, {});
+  assert.ok(lines.includes('Selvedge said goodbye and left.'));
+});
+test('a new egg is only bought when none is in reserve and there will be room for it', async (t) => {
+  const clock = { now: MORNING }, game = await open(t, { clock, paid: [] }), { world, server } = game;
+  let bought = 0;
+  server.options.incubator = { tend: () => void bought++, stop: async () => {}, mistakes: [] } as unknown as Incubator;
+  await game.minutes(1.5);
+  assert.ok(bought > 0, 'one of three lives here');
+  world.settings.world.creatures = 1;
+  bought = 0;
+  await game.minutes(3);
+  assert.equal(bought, 0, 'the home is full');
+  world.settings.world.creatures = 2;
+  await lay(game.folder, clock);
+  await game.minutes(1.5);
+  assert.equal(world.eggs.length, 1);
+  bought = 0;
+  await game.minutes(3);
+  assert.equal(bought, 0, 'the last place is for the one in the nest');
 });
 test('numbers that are written down twice are the same', () => {
   assert.equal(HATCHES, HATCH_SECONDS);

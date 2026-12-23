@@ -69,6 +69,10 @@ export class Ledger {
   get errorsToday(): number {
     return (this.db.prepare('SELECT COUNT(*) AS n FROM calls WHERE day = ? AND problem IS NOT NULL').get(this.day) as { n: number }).n;
   }
+  /** Calls whose name begins like this, since that moment on the wall clock; also those that came to nothing. */
+  callsSince(name: string, since: Date): number {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM calls WHERE substr(what, 1, ?) = ? AND at > ?').get(name.length, name, since.toISOString().slice(0, 19)) as { n: number }).n;
+  }
   /** Sets the most aside that a call can cost, and gives its number. Throws NoMoney if it does not fit. */
   reserve(purpose: Purpose, most: number): number {
     const { perDay, perMonth, perCreature, paused } = this.limits(), { creature } = purpose;

@@ -15,6 +15,7 @@ import type { Act } from '../../shared/messages.ts';
 import type { Scene, Situation } from '../../shared/scene.ts';
 import { loadCreature, makeLife } from '../../world/begin.ts';
 import { ownerWatches, pet, pickUp, drop, poke } from '../../world/owner.ts';
+import { happeningDue } from '../../world/away.ts';
 import { advance } from '../../world/run.ts';
 import { situationNow, startScene } from '../../world/scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND, addCreature } from '../../world/state.ts';
@@ -36,7 +37,7 @@ const ARRIVE = ['steepwell', 'selvedge', 'beware']; // one a day
 /** When the owner looks in: hour and minutes. Nobody comes on the fifth day. */
 const VISITS: [number, number][][] = [[[9.5, 25], [19, 20]], [[8, 15], [18.5, 30]], [[12.5, 20], [20, 25]], [[19.5, 40]], [], [[10, 30], [17, 20]], [[9, 20], [21, 25]]];
 
-export type Told = { day: number; at: number; scene: Scene; model: string; acts: Act[]; works: boolean; game: boolean };
+export type Told = { day: number; at: number; scene: Scene; model: string; acts: Act[]; works: boolean; game: boolean; away: boolean };
 export type Week = { mind: Mind; told: Told[]; nights: { day: number; who: string; kept: Kept }[]; asked: number; events: number; names: (id?: string) => string; visits: number };
 
 export async function live(o: { days: number; seed: number; models: ConstructorParameters<typeof Mind>[0]['models'] | 'pretend'; purse?: { db: DatabaseSync; cap: number }; mishaps?: number; each?: (week: Week, days: number) => void }): Promise<Week> {
@@ -63,7 +64,7 @@ export async function live(o: { days: number; seed: number; models: ConstructorP
     for (const e of events) {
       if (e.kind === 'scene-began') {
         const p = mind.state.played.find((x) => x.number === e.scene);
-        if (p) told.push({ day: Math.floor((e.when - start) / DAY), at: e.when, scene: p.scene, model: p.game ? 'nobody' : 'model', acts: [], works: false, game: !!p.game });
+        if (p) told.push({ day: Math.floor((e.when - start) / DAY), at: e.when, scene: p.scene, model: p.game ? 'nobody' : 'model', acts: [], works: false, game: !!p.game, away: !w.owner.watching });
       }
       if (e.kind === 'scene-ended' && told.at(-1)) told.at(-1)!.works = !!e.works;
     }
@@ -76,6 +77,17 @@ export async function live(o: { days: number; seed: number; models: ConstructorP
     while (w.now < time) {
       advance(life, Math.min(time, w.now + (w.owner.watching ? 2 * SECOND : 10 * MINUTE)));
       flush();
+      if (happeningDue(life)) {
+        const situation = situationNow(life);
+        w.nextHappening = w.now + HOUR;
+        const scene = await mind.happening(situation, (w.now - w.owner.since) / HOUR);
+        if (scene) {
+          w.nextHappening = w.now + 4.5 * HOUR;
+          advance(life, w.now + MINUTE);
+          flush();
+          startScene(life, { ...catchUp(scene, situation, situationNow(life)), leaves: [] }, { away: true });
+        }
+      }
       if (!waiting) continue;
       const situation = waiting;
       waiting = null;
@@ -159,10 +171,10 @@ ${told.length} scenes in ${visits} visits; ${events} events in the log. Every li
   for (let day = 0; day < days; day++) {
     out.push(`## Day ${day + 1}${ARRIVE[day] ? ` (${names(ARRIVE[day])} arrives)` : ''}`);
     const scenes = told.filter((t) => t.day === day);
-    if (!scenes.length) out.push('Nobody came to watch, so no scene was asked for. Habits went on.');
+    if (!scenes.some((t) => !t.away)) out.push('Nobody came to watch.');
     scenes.forEach((t, i) => {
-      const title = `**${clock(t.at)} · ${t.scene.why}**${t.works ? '' : ' (broken off)'}`;
-      out.push(i % 4 === 0 || t.game ? `${title}\n\n${tellActs(t.acts, names)}` : `${title}${t.acts.some((a) => a.words) ? `  \n${t.acts.flatMap((a) => (a.words ? [`${names(a.who)}: “${a.words}”`] : [])).join(' · ')}` : ''}`);
+      const title = `**${clock(t.at)}${t.away ? ' · nobody watches' : ''} · ${t.scene.why}**${t.works ? '' : ' (broken off)'}`;
+      out.push(i % 4 === 0 || t.game || t.away ? `${title}\n\n${tellActs(t.acts, names)}` : `${title}${t.acts.some((a) => a.words) ? `  \n${t.acts.flatMap((a) => (a.words ? [`${names(a.who)}: “${a.words}”`] : [])).join(' · ')}` : ''}`);
     });
     const night = nights.filter((n) => n.day === day);
     if (night.length) out.push(`### The night after day ${day + 1}`);
@@ -172,7 +184,7 @@ ${told.length} scenes in ${visits} visits; ${events} events in the log. Every li
   out.push('## What is in their heads now');
   for (const h of mind.state.heads) out.push(`**${h.name}**\n${[...h.opinions.map((o) => `- ${o.text} (about ${names(o.about)}; from event ${o.because.join(', ')}; strength ${o.strength})`), ...(h.project ? [`- project: ${h.project.text} Next: ${h.project.next}`] : []), ...h.words.map((x) => `- says “${x.says}” for ${names(x.means)}`)].join('\n')}`);
   if (mind.state.games.length) out.push(`Games: ${mind.state.games.map((g) => `“${g.name}” (${g.know.map(names).join(', ')}; played ${g.times} times)`).join('; ')}`);
-  const rows = mind.ledger.table(), total = rows.reduce((n, r) => n + r.dollars, 0), model = told.filter((t) => !t.game).length, beats = unseen(told);
+  const rows = mind.ledger.table(), total = rows.reduce((n, r) => n + r.dollars, 0), model = told.filter((t) => !t.game && !t.away).length, away = told.filter((t) => t.away).length, beats = unseen(told);
   out.push(`## In numbers
 
 | Job | Model | Calls | Not usable | Cost | Saved by the cache |
@@ -180,9 +192,10 @@ ${told.length} scenes in ${visits} visits; ${events} events in the log. Every li
 ${rows.map((r) => `| ${r.job} | ${r.model} | ${r.calls} | ${r.bad} | $${r.dollars.toFixed(4)} | $${r.saved.toFixed(4)} |`).join('\n')}
 
 - **$${total.toFixed(2)} for ${days} day${days > 1 ? 's' : ''}${real ? '' : ', counted as if real'},** which is about $${((total / days) * 30).toFixed(2)} a month at this rate of watching. The budget is $30 a month and $3 a day.
-- ${asked} times it was time for a scene; ${model} came from the model and ${told.length - model} were games they know, which cost nothing.
+- ${asked} times it was time for a scene; ${model} came from the model and ${told.length - model - away} were games they know, which cost nothing.
+- ${away} things happened while nobody watched.
 - Beats that were written and could not be played: ${beats.lost} of ${beats.all}.
-- Scenes much like one of the day before: **${repeats(told)} of ${model}**.${real ? '' : ' (The pretend model has only two dozen stories.)'}`);
+- Scenes much like one of the day before: **${repeats(told)} of ${model + away}**.${real ? '' : ' (The pretend model has only two dozen stories.)'}`);
   return `${out.join('\n\n')}\n`;
 }
 

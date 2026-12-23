@@ -2,13 +2,12 @@
 // looked at.
 import fs from 'node:fs';
 import path from 'node:path';
-import { must } from '../shared/check.ts';
+import { check, must } from '../shared/check.ts';
 import { CreatureFile } from '../shared/creature.ts';
 import { ItemRecord } from '../shared/item.ts';
 import { Place, canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
-import { changeSetting, startingSettings } from '../shared/settings.ts';
-import type { Settings } from '../shared/settings.ts';
+import { Settings, changeSetting, startingSettings } from '../shared/settings.ts';
 import { Life } from './life.ts';
 import { behindCover, nearThings, newWorld } from './state.ts';
 import type { World } from './state.ts';
@@ -38,6 +37,11 @@ export function makeLife({ now, offset = 0, seed = 1, place = 'corner', creature
 export function fillIn(world: World): World {
   world.visitors ??= [];
   world.count.visitor ??= 0;
+  world.stories ??= [];
+  world.nextHappening ??= 0;
+  world.farewell ??= null;
+  world.left ??= [];
+  for (const c of world.creatures) c.misses ??= [];
   return world;
 }
 /** Our own places live in home/places/. If this one has been rebuilt since the world was saved, here is the new one. */
@@ -67,14 +71,23 @@ export function moveInto(world: World, place: Place): void {
 /** Settings that the owner has never touched follow the starting values, also when those change later. */
 export function followDefaults(settings: Settings, touched: ReadonlySet<string>): Settings {
   let now = settings;
+  // Settings that stand side by side are changed together: when two models swap their jobs, neither step is allowed alone.
   const walk = (start: object, was: any, at: string): void => {
+    const path = (key: string) => (at ? `${at}.${key}` : key);
+    const own: [string, unknown][] = [];
     for (const [key, value] of Object.entries(start)) {
-      const path = at ? `${at}.${key}` : key;
-      if (typeof value === 'object') walk(value, was?.[key], path);
-      else if (!touched.has(path) && was?.[key] !== value) {
-        const next = changeSetting(now, path, value);
-        if (next.ok) now = next.value; // if it does not go with what the owner chose, theirs stays
-      }
+      if (typeof value === 'object') walk(value, was?.[key], path(key));
+      else if (!touched.has(path(key)) && was?.[key] !== value) own.push([key, value]);
+    }
+    const together = structuredClone(now), group = at.split('.').reduce((g: any, key) => g?.[key], together);
+    if (own.length && group) Object.assign(group, Object.fromEntries(own));
+    const all = check(Settings, together);
+    if (all.ok) return void (now = all.value);
+    // Something of it does not go with what the owner chose. Theirs stays, and what does go with it is changed. A second
+    // round, because one change may only be possible after another.
+    for (const [key, value] of [...own, ...own]) {
+      const next = changeSetting(now, path(key), value);
+      if (next.ok) now = next.value;
     }
   };
   walk(startingSettings(), settings, '');

@@ -15,6 +15,7 @@ Decides what happens, where and when, and remembers it. Built by the **world** s
 - `draw/`, `home/`, `mind/`, `studio/`. It knows nothing about pixels, springs or three.js.
 - Only `models.ts` knows of models. Everything else is handed a `Mind`, a `Shelf` of eggs, or nothing, and works all the same.
 - **Paid calls only with `--paid`.** Without it no key is read and the code that calls a model is not even loaded.
+- Who has said goodbye is never taken out of `world.left`.
 - Who is in the egg (`world.nest`) never goes into any news, log or message: the page gets two colours.
 - It lets no creature in that does not pass `CreatureFile`: one that nobody has looked at has no place here.
 - It listens on the one address it is given, never on all of them.
@@ -42,6 +43,8 @@ start and the same touches always give the same week.
 | `owner.ts` | What your touches mean |
 | `scenes.ts` | A situation goes out, a scene comes in and is played, beat by beat |
 | `eggs.ts` | An egg turns up, rests, and is tapped: everybody comes, it hatches, and they welcome the newcomer |
+| `away.ts` | What happens while you are away: when to ask for it, the trace it leaves, and how it is told |
+| `farewell.ts` | Saying goodbye: the party at the gate, the way out, and that the others miss it |
 | `models.ts` | Pretend or real models, one budget for all of them, the shelf with finished eggs |
 | `dice/roll.ts` | Writes scenes with dice |
 | `tell.ts` | Events as sentences, for "What happened?" |
@@ -58,7 +61,8 @@ things in one spot, taking a rock for walks, learning to juggle, looking for the
 node world/main.ts 8802 192.168.50.92           the server; it prints the owner's link
 node world/main.ts 8802 192.168.50.92 --with selvedge --place home/places/corner.json
 node world/main.ts 8802 192.168.50.92 --paid scenes    REAL MODELS for scenes and nights; needs the owner's go
-node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys new eggs from Opus when none is in reserve
+node world/main.ts 8802 192.168.50.92 --paid scenes --paid away    also what happens while you are away: at most three calls a day
+node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys a new egg from Opus when none is in reserve and there is room
 node world/tools/day.ts                         ten minutes as text
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
@@ -80,6 +84,13 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **Money and pause:** the settings hold for everything together, at once. With no money, a pause or a model that is down,
   habits simply go on. The status page shows only real money.
 - **Stopping** waits up to a minute for an answer that is on its way, because it is paid for.
+- **While you are away** (three hours or more, by day, until the away days are over) `server.ts` asks `mind.happening` for a bigger
+  story. It is played like any scene. Things that lie somewhere else afterwards are its *trace*: habits do not pick them up
+  until you have been back for a quarter of an hour. Whoever began the latest story leads you there. "What happened?" tells
+  the stories first, for a day.
+- **A goodbye** goes on by itself (`farewell.ts`) and finds its end whatever you do meanwhile. The party is a scene written by
+  code, with `from: owner`, so that `mind/` does not take it for one of its own. `/left` is the list for `home/left/`.
+- **Eggs are bought** only if there will be room: the egg in the nest has the next free place.
 - **Eggs:** finished ones are found in `data/studio/`, read at most once a minute. The nightly copy takes that folder along.
 - **While an egg opens** (`world.opening`) no scene is asked for or begun, and one that is being played is broken off. A scene that
   was already on its way from a model is then lost.

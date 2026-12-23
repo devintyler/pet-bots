@@ -5,19 +5,22 @@ import type { Beat, Situation } from '../shared/scene.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
+import { keepStory, lying } from './away.ts';
+import { missing } from './habits.ts';
 import { linesFor } from './tell.ts';
 import { DAY, MINUTE, SECOND } from './state.ts';
 import type { Creature, Step } from './state.ts';
 
 export function situationNow(life: Life): Situation {
   const w = life.world, at = (c: Creature) => whereNow(c, w.now).at;
-  const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep' && !hatching(c, w.now)).slice(0, 6);
+  const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => Number(b.id === w.farewell?.who) - Number(a.id === w.farewell?.who)).slice(0, 6);
   const name = (id?: string) => life.nameOf(id);
   const facts = here.flatMap((c) => {
     const p = c.project, thing = life.held(c);
     return [
       thing ? `${c.record.name} is holding the ${thing.record.name}.` : '',
       c.sore ? `${c.record.name} is cross with ${name(c.sore.who)}.` : '',
+      missing(c, w.now) > 0.1 ? `${c.record.name} misses ${name(c.misses.at(-1)!.who)}, who said goodbye and left for good.` : '',
       p && !p.finished && p.kind === 'gather' ? `${c.record.name} is collecting things.` : '',
       p && !p.finished && p.kind === 'stash' ? `${c.record.name} is hiding the ${name(p.thing)} and hopes nobody noticed.` : '',
     ].filter(Boolean);
@@ -51,14 +54,17 @@ export function situationNow(life: Life): Situation {
 export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
-  if (!life.onScene || !w.owner.watching || w.playing || w.opening || life.night) return;
+  if (!life.onScene || !w.owner.watching || w.playing || w.farewell || w.opening || life.night) return;
   if (w.creatures.some((c) => !c.carried && !asleep(c) && !c.missed)) life.onScene(situationNow(life));
 }
 
-/** Takes what was written. It is read again against this very moment, because a model needs time to answer. */
-export function startScene(life: Life, written: unknown): { ok: true } | { ok: false; problems: string[] } {
+/**
+ * Takes what was written. It is read again against this very moment, because a model needs time to answer.
+ * `from` owner: the party of a goodbye. `away`: nobody watches, and it becomes a story.
+ */
+export function startScene(life: Life, written: unknown, { from = 'world', away = false }: { from?: 'world' | 'owner'; away?: boolean } = {}): { ok: true } | { ok: false; problems: string[] } {
   const w = life.world;
-  if (w.playing) return { ok: false, problems: ['another scene is being played'] };
+  if (w.playing || (w.farewell && from === 'world')) return { ok: false, problems: ['something else is being played'] };
   if (w.opening) return { ok: false, problems: ['an egg is opening, and everybody is watching'] };
   const situation = situationNow(life);
   if (!situation.cast.length) return { ok: false, problems: ['nobody is there'] };
@@ -68,8 +74,8 @@ export function startScene(life: Life, written: unknown): { ok: true } | { ok: f
   const isHere = (id?: string) => situation.cast.some((c) => c.who === id);
   const cast = [...new Set(scene.beats.flatMap((b) => [b.who, b.to, w.things.find((t) => t.id === b.to)?.heldBy]))].filter((x) => x !== undefined && isHere(x)) as string[];
   const number = ++w.count.scene;
-  const because = life.note({ kind: 'scene-began', from: 'world', who: scene.beats[0].who, scene: number });
-  w.playing = { number, scene, next: 0, cast, because, tries: 0 };
+  const because = life.note({ kind: 'scene-began', from, who: scene.beats[0].who, scene: number });
+  w.playing = { number, scene, next: 0, cast, because, tries: 0, ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
   for (const id of cast) Object.assign(life.creature(id)!, { plan: null, owed: null });
   life.later({ when: w.now, kind: 'beat' });
   return { ok: true };
@@ -132,6 +138,7 @@ export function endScene(life: Life, works: boolean, because?: number): void {
     if (c) c.freeAt = Math.max(w.now + 1500, (c.act?.ends ?? 0) + 800);
   }
   if (!works) return;
+  if (p.away) keepStory(life, p.scene, p.number, p.away);
   for (const l of p.scene.leaves) {
     const c = life.creature(l.who);
     if (!c) continue;

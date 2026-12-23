@@ -52,9 +52,9 @@ export class Life {
   visitor(id: string | undefined): Visitor | undefined {
     return this.world.visitors.find((v) => v.id === id);
   }
-  /** For sentences. A visitor that has long left is still called what it was. */
+  /** For sentences. Whoever has said goodbye keeps the name, and a visitor that has long left is still called what it was. */
   nameOf(id: string | undefined): string | undefined {
-    return this.creature(id)?.record.name ?? this.thing(id)?.record.name ?? visitorKind(id) ?? id;
+    return this.creature(id)?.record.name ?? this.world.left.find((l) => l.creature.id === id)?.creature.record.name ?? this.thing(id)?.record.name ?? visitorKind(id) ?? id;
   }
   held(c: Creature): Thing | undefined {
     return this.world.things.find((t) => t.heldBy === c.id);

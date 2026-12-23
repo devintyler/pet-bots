@@ -6,6 +6,7 @@ import type { Act } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
+import { isTrace } from './away.ts';
 import { asleep, below, half, walking, whereNow, whereTo } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance } from './luck.ts';
@@ -87,6 +88,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const o = life.creature(step.to), thing = life.thing(step.to);
   if (step.do === 'take') {
     if (!thing || thing.heldBy === c.id) return 'cannot';
+    if (from === 'habit' && isTrace(life, thing.id)) return 'cannot'; // you should find it as it was left
     if (holding) {
       // Hands full: first it sets down what it has.
       return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';

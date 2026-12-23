@@ -1,6 +1,7 @@
 # Every prompt of the mind, and what it costs
 
-Nothing here has been sent. This file is made by `mind/tools/prompts-file.ts` from the same code that sends the prompts,
+What happens while nobody watches (further down) and the lines about a goodbye have never been sent to a model; scenes and
+nights have. This file is made by `mind/tools/prompts-file.ts` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
 ## The first real trial (waits for the owner's go)
@@ -40,6 +41,78 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 
 An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
 `(An earlier answer could not be used: ... Take care of that.)`
+
+## While nobody watches (new, not tried yet)
+
+When you have been gone for three hours, and then every 3.5 to 6 hours by day, one bigger story is asked for, until the away days
+are over and everyone sleeps. The world plays it like any scene, and what lies somewhere else afterwards stays there until you come.
+
+| | Usually | The most that is set aside |
+| --- | --- | --- |
+| One happening, DeepSeek, busy hours | $0.0084 | $0.1047 |
+| The same from Claude Haiku, the backup | $0.0020 | $0.0116 |
+
+- **At most 3 calls in any 24 hours,** second tries and the backup included. So a day away costs about 3 cents, and three
+  days about 8 cents. If you were gone for long stretches of every single day: about $0.75 a month.
+- **It is off until you say so:** the game asks for it only when started with `--paid scenes --paid away`.
+- It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
+- The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.
+
+Parts 1 and 2 are those of the scenes below, word for word. The third part, an example:
+
+~~~text
+**What they carry in their heads**
+- `steepwell`: Busy with: looking for the best place to sit. For days it has had this in its head: It is finding out whether the plum likes the rock. Next: It puts the two side by side and does not look. Thinks: Beware says hello by pulling. The one who watches knocks on me to see if I am home. Its own words: "rollfruit" for the bouncing plum.
+- `beware`: Thinks: Steepwell gets warm when it is cross.
+
+**The last scenes, so now something else**
+- Steepwell asks the plum whether it is a friend of the rock.
+- Beware charges at Steepwell and apologises to the wrong end.
+
+**Just before**
+- Beware took the Paper boat from Steepwell.
+- Steepwell sulked.
+- The one who watches stroked Beware.
+
+**The moment**
+Beware is holding the Paper boat. Steepwell is cross with Beware. It is around noon.
+
+**Right now**
+- `steepwell` is cross with `beware`, and has its eye on `plum`; `beware` is proud, and has its eye on `boat`.
+- Things: `plum` (Bouncing plum); `boat` (Paper boat), in the hands of `beware`; `rock` (Very good rock).
+- From left to right: `rock`, `steepwell`, `beware`, `plum`.
+- `steepwell` cannot pull things from `beware`; `beware` can pull things from `steepwell`.
+- Talking: about one beat in five has words.
+
+**Nobody is watching**
+The one who watches has been gone for about 5 hours, and sees nothing of this. When they come back they find what is left of it, and can read your `why`. So this once:
+- Something bigger happens than in an everyday scene: about 14 to 20 beats, also for one alone.
+- **It leaves a trace.** At the end at least one thing lies somewhere else than before, set down with `put` at a place, and not picked up again. Somebody who finds it there should wonder how it got there.
+- It need not end well. Somebody may still be cross or sad about it hours later. By and by it passes.
+- Nobody talks to the one who watches, waves at them or shows them anything: they are not there. The creatures may miss them.
+- `why` is the story itself, as one would tell it afterwards to the one who watches, who is "you" there: past tense, one or two plain sentences, at most 180 characters. Only what the beats show, with names, and without saying what it means.
+
+**The spark**
+A quarrel over something small. It is not settled at the end, and one can see who won.
+
+Write the scene, as the only one in "scenes".
+~~~
+
+### Its sparks
+
+- **pile**: Things are brought to one place, for a reason that made sense at the time.
+- **present**: Something is laid out for the one who watches, to be found later. Choosing it was not easy.
+- **wrong place**: A thing ends up in the last place where anybody would put it.
+- **expedition**: A long way to the far end of the place, with a thing that had to come along. It is left there as proof.
+- **waiting**: Somebody misses the one who watches, does something about it, and is a little sad all the same.
+- **test**: Something is tried out, properly and more than once, to find out how a thing works. The answer is wrong.
+- **house for a thing** (for one alone): A thing gets a home of its own, and is told to stay there.
+- **too quiet** (for one alone): It is too quiet, so it makes company for itself out of what there is.
+- **quarrel** (for two or more): A quarrel over something small. It is not settled at the end, and one can see who won.
+- **hidden** (for two or more): One hides a thing from another, who looks for it everywhere else.
+- **work** (for two or more): They do a big piece of work together, and each believes to have done most of it.
+- **game** (for two or more): A game with rules that change on the way. The thing that was played with is left where it ended.
+- **keeper** (for two or more): One is made the keeper of a thing, and takes that far too seriously.
 
 ## Scenes
 
@@ -143,8 +216,8 @@ Answer with one JSON object and nothing else:
 - `jetty-end`: the end of the small jetty, with water all around
 - `shelf`: the little shelf with a red roof, still empty
 - `mossy-stone`: behind the big mossy stone; a place to hide
-- `hollow`: the warm lit hollow in the old tree; good for sleeping
-- `loft`: the wooden platform up in the old tree, reached by a ladder
+- `hollow`: the warm lit room inside the old tree; good for sleeping
+- `loft`: the little tree house beside the old tree, up a ladder; there is room for two
 - `middle`: the open middle of the path
 - `bush`: behind the round berry bush; a place to hide
 - `gift-stone`: the flat stone, where something may be laid out
@@ -273,8 +346,8 @@ Answer with one JSON object and nothing else. Leave out what there is nothing fo
 - `jetty-end`: the end of the small jetty, with water all around
 - `shelf`: the little shelf with a red roof, still empty
 - `mossy-stone`: behind the big mossy stone; a place to hide
-- `hollow`: the warm lit hollow in the old tree; good for sleeping
-- `loft`: the wooden platform up in the old tree, reached by a ladder
+- `hollow`: the warm lit room inside the old tree; good for sleeping
+- `loft`: the little tree house beside the old tree, up a ladder; there is room for two
 - `middle`: the open middle of the path
 - `bush`: behind the round berry bush; a place to hide
 - `gift-stone`: the flat stone, where something may be laid out
@@ -296,6 +369,13 @@ Answer with one JSON object and nothing else. Leave out what there is nothing fo
 - `boat`: Paper boat
 - `plum`: Bouncing plum
 - `rock`: Very good rock
+~~~
+
+For five days after a goodbye this stands below it (new, not tried yet):
+
+~~~text
+**Said goodbye not long ago, and gone for good**
+- `hush`: Hush. They may miss it.
 ~~~
 
 ### 3. One creature's day

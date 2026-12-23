@@ -11,7 +11,7 @@ const MOST = 30;
 
 export function dayOf(who: string, events: WorldEvent[], played: Played[], say: Say): Line[] {
   const tell = (e: WorldEvent) => watcher(say(e) ?? '') || null;
-  const mine = events.filter((e) => e.who === who || e.whom === who);
+  const mine = events.filter((e) => e.kind !== 'left' && (e.who === who || e.whom === who));
   const big: Line[] = [], small = new Map<string, Line>();
   const often = (text: string, e: WorldEvent, into = small) => {
     const line = into.get(text) ?? { text, events: [] };
@@ -20,10 +20,11 @@ export function dayOf(who: string, events: WorldEvent[], played: Played[], say: 
   };
   const visit = visits(events);
   if (visit) big.push(visit);
+  for (const e of events) if (e.kind === 'left') big.push({ text: `${tell(e) ?? 'Somebody left.'} It will not come back.`, events: [e.number] }); // everybody was there
 
   for (const p of played.filter((x) => events.some((e) => e.number === x.event) && x.scene.beats.some((b) => b.who === who || b.to === who))) {
     const failed = events.flatMap((e) => (e.kind === 'did' && e.scene === p.number && e.works === false ? (tell(e) ?? []) : []));
-    big.push({ text: [p.scene.why, ...failed, ...(p.works ? [] : ['It broke off in the middle.'])].join(' '), events: [p.event] });
+    big.push({ text: [watcher(p.scene.why), ...failed, ...(p.works ? [] : ['It broke off in the middle.'])].join(' '), events: [p.event] });
   }
   const touched = new Map<string, Line>();
   for (const e of mine) {

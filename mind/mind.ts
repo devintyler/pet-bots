@@ -6,7 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { check, must } from '../shared/check.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import type { Health } from '../shared/messages.ts';
-import { Scene, readScene } from '../shared/scene.ts';
+import { Moment, Scene, readScene } from '../shared/scene.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { ModelName, Settings } from '../shared/settings.ts';
 import { chance, one } from '../world/luck.ts';
@@ -25,6 +25,7 @@ import { keepNight, readNight } from './night.ts';
 import type { Kept } from './night.ts';
 import { NIGHT_RULES, nightHome, nightMoment } from './prompts/night.ts';
 import { SCENE_RULES, home, moment } from './prompts/scene.ts';
+import { AWAY } from './prompts/away.ts';
 import { pickSpark } from './prompts/sparks.ts';
 import { childlike } from './words.ts';
 
@@ -35,6 +36,9 @@ const GAME_REST = 20 * HOUR; // a private game stays special
 const GAME_CHANCE = 0.15;
 /** Fewer beats than this is no scene. */
 const LEAST = { alone: 4, together: 6 };
+/** Calls for what happens while nobody watches: at most so many in any 24 hours, second tries and the backup included. */
+export const AWAY_CALLS = 3;
+const AWAY_NAME = 'away: '; // how they begin in the spending log
 
 export type Options = {
   db: DatabaseSync; // the world's own file: so memory and spending are in the nightly copy too
@@ -49,7 +53,7 @@ export type Options = {
   priceClock?: () => number; // the real time, by which DeepSeek charges
 };
 /** What the look back needs: everybody who lives here, also those asleep, and what happened since `lookedUntil`. */
-export type Night = Pick<Situation, 'cast' | 'things' | 'points'> & { events: WorldEvent[]; say: Say };
+export type Night = Pick<Situation, 'cast' | 'things' | 'points'> & { events: WorldEvent[]; say: Say; gone?: { who: string; name: string }[] }; // gone: who has said goodbye lately; one may still think something about them
 
 export class Mind {
   ledger: Ledger;
@@ -96,14 +100,41 @@ export class Mind {
       this.save();
     }
   }
+  /**
+   * Something bigger, for when nobody has been watching for `hours`; it leaves a trace. Null if there is nothing: no money,
+   * a pause, no usable answer, or the three calls of these 24 hours are used up.
+   */
+  async happening(situation: Situation, hours: number): Promise<Scene | null> {
+    const left = AWAY_CALLS - this.ledger.callsSince(AWAY_NAME, this.wall(this.o.clock() - DAY));
+    if (this.busy || left <= 0 || !situation.cast.some((c) => !c.asleep)) return null;
+    this.busy = true;
+    try {
+      const spark = pickSpark(situation, this.state.sparks, this.luck, AWAY);
+      const fault = (scene: Scene) => (leavesTrace(scene, situation) ? null : 'nothing is left behind: at the end a thing has to lie where it was set down with `put`');
+      const answer = await this.desk.ask(this.happeningQuestion(situation, spark, hours), (written) => readScenes(written, situation, fault), left);
+      if (!answer) return null;
+      this.state.sparks = [...this.state.sparks, spark].slice(-60);
+      const best = freshest(answer.value.map((scene) => ({ scene })), this.state.played.map((p) => p.scene));
+      return this.offer(situation, best.scene, answer.model, { spark });
+    } catch (error) {
+      console.error('nothing happened, because of a fault in mind/:', error);
+      return null;
+    } finally {
+      this.busy = false;
+      this.save();
+    }
+  }
+  happeningQuestion(situation: Situation, spark: string, hours: number): Question {
+    return { ...this.sceneQuestion(situation, spark, hours), what: `${AWAY_NAME}${spark}`, keep: 'no', patience: 240 }; // hours apart: nothing to keep, and no hurry
+  }
   /** Public, so that the file with every prompt is made by the same code that sends them. */
-  sceneQuestion(situation: Situation, spark: string): Question {
+  sceneQuestion(situation: Situation, spark: string, away?: number): Question {
     const { pace } = this.o.settings(), here = situation.cast.map((c) => c.who);
     const heads = here.flatMap((who) => this.state.heads.filter((h) => h.who === who));
     const games = this.state.games.filter((g) => g.know.some((k) => here.includes(k))).slice(-4);
     return {
       job: 'scenes', what: `scene: ${spark}`, rules: SCENE_RULES, home: home(situation), patience: 120, longest: 20_000, keep: keepFor(pace.sceneMinutes),
-      moment: moment({ situation, heads, games, played: this.state.played, spark, talk: pace.talk, names: namesIn(situation) }), facts: { situation, heads, spark },
+      moment: moment({ situation, heads, games, played: this.state.played, spark, talk: pace.talk, names: namesIn(situation), away }), facts: { situation, heads, spark, away },
     };
   }
   private offer(situation: Situation, scene: Scene, model: string, how: { spark?: string; game?: string }): Scene {
@@ -142,7 +173,7 @@ export class Mind {
   hear(events: WorldEvent[]): void {
     let changed = false;
     for (const e of events) {
-      if (e.kind === 'scene-began' && this.offered && e.scene !== undefined && !this.state.played.some((p) => p.number === e.scene)) {
+      if (e.kind === 'scene-began' && e.from !== 'owner' && this.offered && e.scene !== undefined && !this.state.played.some((p) => p.number === e.scene)) {
         const { scene, model, spark, game } = this.offered;
         this.offered = null;
         this.state.played = [...this.state.played, { number: e.scene, event: e.number, when: e.when, scene, spark, game, works: false } as Played].slice(-60);
@@ -187,7 +218,7 @@ export class Mind {
     const now = this.o.clock(), done: { who: string; kept: Kept }[] = [];
     this.state.lookedBack = this.wall().toISOString().slice(0, 10); // also if it fails: the next try is tomorrow
     const yesterday = this.wall(now - DAY).toISOString().slice(0, 10);
-    const known = new Set([...night.cast.map((c) => c.who), ...night.things.map((t) => t.id), ...night.points.map((p) => p.id)]);
+    const known = new Set([...night.cast.map((c) => c.who), ...(night.gone ?? []).map((g) => g.who), ...night.things.map((t) => t.id), ...night.points.map((p) => p.id)]);
     try {
       tidy(this.state, known);
       for (const { who, name } of [...night.cast].sort((a, b) => (a.who < b.who ? -1 : 1))) {
@@ -213,7 +244,7 @@ export class Mind {
     }
     return done;
   }
-  nightQuestion(night: Pick<Night, 'cast' | 'things' | 'points'>, head: Head, day: ReturnType<typeof dayOf>, several: boolean): Question {
+  nightQuestion(night: Pick<Night, 'cast' | 'things' | 'points' | 'gone'>, head: Head, day: ReturnType<typeof dayOf>, several: boolean): Question {
     return {
       job: 'nights', what: `night: ${head.who}`, rules: NIGHT_RULES, home: nightHome(night), moment: nightMoment(head.who, head, this.state.games, day, namesIn(night)),
       longest: 12_000, patience: 300, keep: several ? '5m' : 'no', facts: { night, head, day, played: this.state.played },
@@ -249,8 +280,21 @@ export class Mind {
   }
 }
 
-/** Every scene in the answer that can be played here. One good one is enough. */
-export function readScenes(written: unknown, situation: Situation): Read<Scene[]> {
+/** Is there a thing at the end that lies where somebody has set it down? Without things, nobody can be asked for that. */
+export function leavesTrace(scene: Scene, situation: Situation): boolean {
+  if (!situation.things.some((t) => !t.fixed)) return true;
+  const now = new Moment(situation), lies = new Set<string>();
+  for (const b of scene.beats) {
+    const held = now.holds.get(b.who);
+    if (b.do === 'put' && held) lies.add(held);
+    now.apply(b);
+    for (const t of now.holds.values()) lies.delete(t);
+  }
+  return lies.size > 0;
+}
+
+/** Every scene in the answer that can be played here. One good one is enough. `fault`: what else may be wrong with one. */
+export function readScenes(written: unknown, situation: Situation, fault: (scene: Scene) => string | null = () => null): Read<Scene[]> {
   const w = written as { scenes?: unknown; beats?: unknown } | null | undefined;
   const offered = Array.isArray(w?.scenes) ? w.scenes : w?.beats ? [w] : [];
   if (!offered.length) return { ok: false, problems: ['the answer is not the JSON object that was asked for'] };
@@ -259,7 +303,11 @@ export function readScenes(written: unknown, situation: Situation): Read<Scene[]
     const read = readScene(o, situation);
     if (!read.ok) problems.push(...read.problems);
     else if (read.scene.beats.length < least) problems.push(`a scene with only ${read.scene.beats.length} beats`);
-    else good.push(read.scene);
+    else {
+      const wrong = fault(read.scene);
+      if (wrong) problems.push(wrong);
+      else good.push(read.scene);
+    }
   }
   return good.length ? { ok: true, value: good } : { ok: false, problems };
 }

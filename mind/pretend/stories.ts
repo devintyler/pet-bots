@@ -25,6 +25,26 @@ export const ALONE: Story[] = [
     beats: `A go V (sleepy)\nA say "no. stay|I am not done yet"\nA stomp (cross)\nA look P ~hard\nA say "one more, light|the day is too short"\nA wait\nA sit (sad)\nA say "then bring a new one|come back tomorrow" (calm)\nA wave` },
 ];
 
+/** What happens while nobody watches. Told afterwards, and at the end a thing lies somewhere else. */
+export const AWAY_ALONE: Story[] = [
+  { sparks: ['present', 'waiting'], why: 'A picked out T for you, carried it to P, and sat beside it for a long time in case you came.',
+    beats: `A look V ~hard (sad)\nA say "still nobody|the window is empty"\nA go T\nA inspect T (curious)\nA nod\nA take T (happy)\nA go V\nA refuse\nA say "not here|nobody sees it here"\nA put P\nA look T ~hard\nA sit\nA wait\nA say "maybe later|tomorrow then" (sad)\nA go V ~heavy` },
+  { sparks: ['house for a thing', 'too quiet', 'wrong place'], why: 'A decided that T needed a home of its own. It moved in at P, and was told to stay.',
+    beats: `A go T ~sneaky\nA think #T !ask\nA say "where do you live|you have no house"\nA take T (proud)\nA go V ~hurried\nA stomp\nA refuse\nA put P\nA inspect T\nA say "this is your house|now you live here"\nA stomp\nA say "stay|no walking about"\nA go V ~proud\nA look T ~secretly` },
+  { sparks: ['expedition', 'test', 'pile'], why: 'A took T all the way to P to see whether it is braver there. It was not sure in the end.',
+    beats: `A look P ~hard (curious)\nA take T (proud)\nA say "we go far|hold on"\nA go V ~proud\nA look P\nA go P ~sneaky (scared)\nA put P\nA wait\nA look T ~hard\nA say "well? are you brave|do you feel it"\nA think #T !ask\nA nod (happy)\nA go V ~hurried` },
+];
+export const AWAY_TOGETHER: Story[] = [
+  { sparks: ['quarrel', 'keeper'], needs: 'pull', why: 'A and B both wanted T. A got it and put it at P, and B would not speak to anybody afterwards.',
+    beats: `B take T (happy)\nB say A #T "I had it first|we are busy"\nA think #T !love\nA take T ~hurried (cross)\nB stomp (cross)\nB chase A\nA put P\nA say B "now nobody has it|it lives here now"\nA look T ~hard\nB sulk A (cross)\nA go B ~sneaky\nA inspect B\nB refuse A\nA go V ~heavy (sad)` },
+  { sparks: ['hidden', 'game'], why: 'A hid T at P. B looked for it everywhere else, until both forgot what they were playing.',
+    beats: `A look B ~secretly\nA take T ~sneaky (proud)\nA put P ~sneaky\nA laugh +\nB look A (curious)\nB say A "what is funny|where is it"\nA say B "what|I know nothing"\nB go V ~hurried\nB look P ~hard\nB say "not here|here is only air"\nB stomp\nA dance (joy)\nB dance A (joy)\nA sit` },
+  { sparks: ['present', 'waiting', 'work', 'pile'], why: 'A missed you and wanted to lay out T for you at P. B helped by saying where, and it was moved twice.',
+    beats: `A look V ~hard (sad)\nB go A\nB comfort A\nA say B "the window is empty|nobody looks"\nB think #T !wow\nA take T (happy)\nB say A "over there|no, there"\nA put V\nB refuse A\nA take T\nB go P ~hurried\nA put P\nB nod A (proud)\nA sit\nB sit` },
+  { sparks: ['expedition', 'wrong place', 'test'], why: 'A and B carried T to P together. Each of them says that the other one was scared.',
+    beats: `A look P ~hard (curious)\nA say B "we go there|you first"\nB refuse A (scared)\nA take T (proud)\nA go P ~sneaky\nB go A ~hurried\nA put P\nB inspect T\nB scare A\nA stomp (cross)\nB laugh (joy)\nA say B "I was not scared|that was you"\nA go V ~proud\nB go V ~hurried` },
+];
+
 export const TOGETHER: Story[] = [
   { sparks: ['two wants', 'trade'], needs: 'theirs', why: 'A wants T from B, asks badly, and gets it only after sitting quietly beside B.', leaves: 'A B B gives you things if you sit still long enough.',
     beats: `A look T ~secretly (curious)\nA think #T !love\nA go B ~sneaky\nA say B #T !ask "is that heavy|are you done with it"\nB refuse A\nA stomp (cross)\nA sit\nA wait\nB look A ~secretly (curious)\nB say A "why are you so quiet|you are breathing on me"\nB give A (happy)\nA say "oh. it is warm|I did nothing" (surprised)\nA toss (joy)` },

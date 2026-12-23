@@ -3,6 +3,7 @@ import type { Answer } from '../shared/messages.ts';
 import type { Spot } from '../shared/place.ts';
 import { asleep, half, whereNow } from './life.ts';
 import type { Life } from './life.ts';
+import { foundThem } from './away.ts';
 import { begin, makeWay, others, wake } from './acts.ts';
 import { endScene } from './scenes.ts';
 import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
@@ -27,6 +28,7 @@ export function ownerWatches(life: Life, watching: boolean): void {
     return;
   }
   owner.came = life.note({ kind: 'owner-came', from: 'owner' });
+  foundThem(w);
   for (const c of w.creatures) {
     if (away > 3) c.missed = { hours: away, because: owner.came };
     // From the long sleep everybody wakes when you come, unless it is night anyway. One after the other looks better.

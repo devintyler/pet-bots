@@ -18,11 +18,25 @@
   first, so the cave starts with them.
 
 ## Gaps and later rounds
-- Model-written happenings while the owner is away (planned, not built).
-- Saying goodbye to a creature; new eggs made automatically.
+- Built, waiting for the owner's go for paid calls: happenings while the owner is away (`--paid away`). Bought eggs (`--paid eggs`)
+  work too, if there is room at home.
+- Leaving through the gate: the creature vanishes from one moment to the next at the end of the path. A soft way out (walking
+  on, fading) is work for `draw/`: `gone` in `stage.ts`.
 - Items, gifting and requests; the shop; growing up and transforming; grooming and food; the handheld.
 
 ## At the very end
 - **Reset the world to the first egg.** The owner taps and hatches it; the second pet comes the next day, the third the
   day after. Needs: a start with an empty home, three fresh finished eggs made beforehand (paid, ask first), memories
   cleared, a copy of the old world kept.
+  What it takes, looked up 2026-12-23 (nothing done):
+  - **A new data folder does nearly all of it.** Rename `data/` to `data-old/` (that is the copy, with everybody in it) while the
+    server is stopped. World, memories, diaries, games and stories are all in there, so all of them start empty.
+  - **Three eggs first:** `studio/tools/first-eggs.ts --folder NEW/studio --model ... --paid` (paid; the first three cost $0.71, cap $3).
+    The nest then does the rest by itself: one egg waits at once, the next comes on the morning after each hatching.
+  - **Missing: a way to start empty.** `world/main.ts` puts Steepwell into a new world. It needs an `--empty` option, a line or two.
+    An empty home itself works (tested), and also the page has no trouble with it.
+  - **Take along by hand:** `owner-key`, or every browser needs the owner's link again; and the settings the owner has changed, because
+    a new world has the starting values.
+  - **Money:** the month's spending is counted in the old folder. The new one starts at $0, so for the rest of that month the limit
+    is too generous. Lower it by hand, or do it on the first of a month.
+  - The dice for new eggs also forget what came up before, so a theme of an old creature could return.

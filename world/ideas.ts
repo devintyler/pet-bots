@@ -11,6 +11,7 @@ import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { behindCover, somewhere } from './state.ts';
+import { missing } from './habits.ts';
 import type { Creature, Step, Thing, Visitor } from './state.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
@@ -98,7 +99,8 @@ export class View {
   feel(feel: Feel): { feel: Feel } { return { feel }; }
 }
 
-export type Idea = { wants: (v: View) => number; calm?: boolean; rest: number; steps: (v: View) => Step[] | null };
+/** `only`: when it can come up at all. For what most creatures never have on their minds. */
+export type Idea = { only?: (v: View) => boolean; wants: (v: View) => number; calm?: boolean; rest: number; steps: (v: View) => Step[] | null };
 
 /** Alone, on an ordinary day. */
 const ALONE: Record<string, Idea> = {
@@ -296,6 +298,18 @@ const ALONE: Record<string, Idea> = {
   'miss you': {
     calm: true, rest: 90, wants: (v) => { const h = (v.w.now - v.w.owner.since) / 3.6e6; return v.watched || h < 5 ? 0 : Math.min(2.5, h / 12); },
     steps: (v) => [v.go(front(v), 'heavy'), { do: 'look', stay: 4, main: true, ...v.feel('sad') }, ...v.say('missing', undefined, 1.2), v.sit(15, 40), { do: 'look', stay: 3 }],
+  },
+  // ---- somebody who has said goodbye ----
+  'miss a friend': {
+    only: (v) => v.me.misses.length > 0, calm: true, rest: 40, wants: (v) => 0.5 + 2 * missing(v.me, v.w.now),
+    steps: (v) => {
+      const gone = v.one(...v.me.misses), gate = v.w.place.points.find((p) => p.kind === 'farewell')?.id;
+      const there = gate && v.chance(0.5) ? gate : v.w.place.points.some((p) => p.id === gone.point) ? gone.point : v.point()!;
+      return [
+        v.go(there, 'heavy'), { do: 'look', to: v.point(), stay: v.between(2, 5), main: true, ...v.feel('sad') }, { do: 'say', words: mutter(v.luck, 'absent', v.life.nameOf(gone.who), 0.35) },
+        v.sit(10, 25), ...v.maybe(0.5, { do: 'look', stay: 2 }), ...v.maybe(0.3, { do: 'nod', ...v.feel('calm') }),
+      ];
+    },
   },
 };
 
