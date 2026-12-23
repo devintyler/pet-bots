@@ -1,4 +1,6 @@
 .claude/worktrees/
+node_modules/
+# Left by the old build. build-web/ still holds the owner's test pages: keep it ignored, never clean it away.
 build/
 __pycache__/
 .pytest_cache/
