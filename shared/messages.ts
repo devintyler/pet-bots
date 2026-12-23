@@ -52,7 +52,8 @@ export type EggNow = Typed<typeof EggNow>;
  *
  * Along the path it moves at one even pace, so that everybody can work out where it is at any moment.
  * Without `to`, three verbs still mean something: `go` is a stroll to an open spot, and `look` and `wave` are meant for
- * the watcher: it looks out of the picture, at you.
+ * the watcher: it looks out of the picture, at you. `put` without `to` sets the thing down right there. Where a thing
+ * ends up always comes as `thing` news, at the moment it should be seen: also after a `toss` that fails (`works` false).
  */
 export const Act = also(
   object({

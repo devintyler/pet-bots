@@ -35,12 +35,17 @@ export class View {
     const left = (this.w.settings.world.nightFrom - this.life.hour() + 24) % 24;
     return left < 3 && !this.life.night;
   }
-  /** Things on the ground, the most interesting first: the favourite, then whatever is near. */
+  /** Things on the ground. */
   get loose(): Thing[] {
     return this.w.things.filter((t) => t.at);
   }
-  thing(but?: string): Thing | undefined {
-    return weighted(this.luck, this.loose.filter((t) => t.id !== but).map((t) => [t, (t.id === this.me.dear.thing ? 1.6 : 1) + 1 / (0.6 + apart(t.at!, this.at))]));
+  /** One to do something with: rather its favourite or a near one, and hardly ever one from its own collection. */
+  thing(fits = (_: Thing) => true): Thing | undefined {
+    const p = this.me.project, heap = p && !p.finished && ['gather', 'stash'].includes(p.kind) ? this.life.spotOf(p.point) : undefined;
+    return weighted(this.luck, this.loose.filter(fits).map((t) => {
+      const much = (t.id === this.me.dear.thing ? 1.6 : 1) + 1 / (0.6 + apart(t.at!, this.at));
+      return [t, heap && apart(t.at!, heap) < 0.75 ? much * 0.1 : much];
+    }));
   }
   point(...kinds: string[]): string | undefined {
     const able = this.w.place.points.filter((p) => !kinds.length || kinds.includes(p.kind));
@@ -126,7 +131,7 @@ const ALONE: Record<string, Idea> = {
   kick: {
     rest: 5, wants: (v) => (v.loose.some((t) => t.record.rolls) ? 0.3 + 0.9 * v.mood.joy * v.mood.energy : 0),
     steps: (v) => {
-      const t = v.loose.filter((x) => x.record.rolls)[0];
+      const t = v.thing((x) => x.record.rolls);
       if (!t) return null;
       return [{ do: 'take', to: t.id }, v.go(somewhere(v.w), undefined), { do: 'kick', main: true, ...v.feel('happy') }, ...v.maybe(0.6, { do: 'kick' }), ...v.maybe(0.5, { do: 'laugh' }), { do: 'put', stay: 1 }];
     },
@@ -169,7 +174,7 @@ const ALONE: Record<string, Idea> = {
   noise: {
     rest: 60, wants: (v) => 0.3 + 0.2 * (1 - v.mind.bold),
     steps: (v) => {
-      const from = v.point('hide', 'open', 'nest', 'portal')!;
+      const from = v.point('hide', 'nest', 'portal', 'shop') ?? v.point()!;
       return [
         { do: 'look', to: from, how: 'hard', ...v.feel('surprised') }, ...v.say('noise', undefined, 1.5),
         ...(v.mind.bold > 0.35 || v.chance(0.4) ? [{ do: 'go', to: from, how: 'sneaky' } as Step, { do: 'look', to: from, how: 'hard', stay: 1.5 } as Step] : [{ do: 'hide', how: 'hurried', stay: 6, ...v.feel('scared') } as Step, { do: 'look', to: from, how: 'secretly' } as Step]),
