@@ -2,7 +2,7 @@
 // acts one after the other. What cannot happen any more by the time it is due is left out, and the story goes on.
 import { Moment, readScene } from '../shared/scene.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
-import { asleep, walking, whereNow } from './life.ts';
+import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
 import { linesFor } from './tell.ts';
@@ -11,7 +11,7 @@ import type { Creature, Step } from './state.ts';
 
 export function situationNow(life: Life): Situation {
   const w = life.world, at = (c: Creature) => whereNow(c, w.now).at;
-  const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep').slice(0, 6);
+  const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep' && !hatching(c, w.now)).slice(0, 6);
   const name = (id?: string) => life.nameOf(id);
   const facts = here.flatMap((c) => {
     const p = c.project, thing = life.held(c);
@@ -93,7 +93,9 @@ export function playBeat(life: Life): void {
   const moment = new Moment(situationNow(life));
   let last = w.now;
   for (const [i, beat] of now.entries()) {
-    const c = life.creature(beat.who)!;
+    const c = life.creature(beat.who)!, has = life.held(c);
+    // Half a minute went by while a model was thinking, and somebody has picked something up: down with it first.
+    if (i === 0 && beat.do === 'take' && has && has.id !== beat.to && p.tries++ < 6 && perform(life, c, { do: 'put' }, 'scene', p.because) === 'done') return again(c.act!.ends + 50);
     if (moment.problem(beat)) continue; // it was possible when the scene was written, and is not any more
     const went = perform(life, c, asStep(beat), 'scene', p.because);
     if (went === 'later' && i === 0 && p.tries++ < 6) return again(c.act!.ends + 50);

@@ -9,11 +9,13 @@ Decides what happens, where and when, and remembers it. Built by the **world** s
 - The web server: `/news`, `/tell`, `/settings`, `/health`, and the files of the page through `tools/serve.ts`.
 - `world/dice/`: the pretend model that writes scenes with dice.
 
-**Uses:** the places in `home/places/`, and later scenes from `mind/` and creature files from `studio/`.
+**Uses:** the places in `home/places/`, scenes from `mind/`, and finished eggs from `studio/`.
 
 **Must not touch**
 - `draw/`, `home/`, `mind/`, `studio/`. It knows nothing about pixels, springs or three.js.
-- No model is called from here. Whoever writes scenes is handed in: today the dice, later `mind/`.
+- Only `models.ts` knows of models. Everything else is handed a `Mind`, a `Shelf` of eggs, or nothing, and works all the same.
+- **Paid calls only with `--paid`.** Without it no key is read and the code that calls a model is not even loaded.
+- Who is in the egg (`world.nest`) never goes into any news, log or message: the page gets two colours.
 - It lets no creature in that does not pass `CreatureFile`: one that nobody has looked at has no place here.
 - It listens on the one address it is given, never on all of them.
 
@@ -39,6 +41,8 @@ start and the same touches always give the same week.
 | `walk.ts` | Finding the way, around blocks and people |
 | `owner.ts` | What your touches mean |
 | `scenes.ts` | A situation goes out, a scene comes in and is played, beat by beat |
+| `eggs.ts` | An egg turns up, rests, hatches |
+| `models.ts` | Pretend or real models, one budget for all of them, the shelf with finished eggs |
 | `dice/roll.ts` | Writes scenes with dice |
 | `tell.ts` | Events as sentences, for "What happened?" |
 | `store.ts`, `door.ts`, `server.ts`, `main.ts` | Saving; who may come in; the server; starting it |
@@ -53,6 +57,8 @@ things in one spot, taking a rock for walks, learning to juggle, looking for the
 ```
 node world/main.ts 8802 192.168.50.92           the server; it prints the owner's link
 node world/main.ts 8802 192.168.50.92 --with selvedge --place home/places/corner.json
+node world/main.ts 8802 192.168.50.92 --paid scenes    REAL MODELS for scenes and nights; needs the owner's go
+node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys new eggs from Opus when none is in reserve
 node world/tools/day.ts                         ten minutes as text
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
@@ -71,6 +77,10 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **The world runs a quarter of a second ahead** of the clock, so an act arrives before it begins.
 - **`id:` in `/news`** is the number of the news and the name of the page, such as `1234.page-7-ab12cd`. The browser sends
   it back by itself, so a page that lost its connection for a moment stays the same page.
+- **Money and pause:** the settings hold for everything together, at once. With no money, a pause or a model that is down,
+  habits simply go on. The status page shows only real money.
+- **Stopping** waits up to a minute for an answer that is on its way, because it is paid for.
+- **Eggs:** finished ones are found in `data/studio/`, read at most once a minute. The nightly copy takes that folder along.
 - **Scenes from a model** come in through `life.onScene` and `startScene`. The answer may take its time: it is read again
   against the moment in which it arrives.
 - Two creatures keep out of each other's way at all times. With three, a chase may in rare cases brush past somebody.

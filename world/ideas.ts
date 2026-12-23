@@ -7,7 +7,7 @@
 import type { Spot } from '../shared/place.ts';
 import type { Feel, How, MARKS } from '../shared/verbs.ts';
 import { apart } from './walk.ts';
-import { asleep, walking, whereNow } from './life.ts';
+import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { behindCover, somewhere } from './state.ts';
@@ -63,7 +63,7 @@ export class View {
     }));
   }
   get others(): Creature[] {
-    return this.w.creatures.filter((c) => c !== this.me && !c.carried);
+    return this.w.creatures.filter((c) => c !== this.me && !c.carried && !hatching(c, this.w.now));
   }
   /** Somebody awake to do something with; rather one it likes. */
   get friend(): Creature | undefined {

@@ -13,6 +13,7 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 // Only these can be asked for: never `.env`, the saved world, or the code that spends money.
 const FOLDERS = ['shared', 'draw', 'home', 'studio'];
+const OF_STUDIO = /^\/studio\/(page\/|size\.ts$)/; // the page that draws; the rest there makes creatures and pays for them
 const LIBRARIES = new Map([
   ['/lib/three.module.js', 'three/build/three.module.js'],
   ['/lib/three.core.js', 'three/build/three.core.js'],
@@ -35,7 +36,7 @@ export function findFile(address: string): string | null {
   if (wanted.endsWith('/')) wanted += 'index.html';
   const library = LIBRARIES.get(wanted) ?? (/^\/lib\/robust-predicates\/esm\/[\w-]+\.js$/.test(wanted) ? wanted.slice('/lib/'.length) : null);
   if (library) return isFile(path.join(ROOT, 'node_modules', library));
-  if (!FOLDERS.includes(wanted.split('/')[1]) || !TYPES[path.extname(wanted)] || /\/\.|\0/.test(wanted)) return null;
+  if (!FOLDERS.includes(wanted.split('/')[1]) || (wanted.startsWith('/studio/') && !OF_STUDIO.test(wanted)) || !TYPES[path.extname(wanted)] || /\/\.|\0/.test(wanted)) return null;
   const file = path.join(ROOT, wanted);
   // `..` and links must not lead out of the folder
   if (!isFile(file)) return null;

@@ -49,6 +49,7 @@ export class Card {
       if (this.#faces.has(id)) continue;
       const button = row.appendChild(document.createElement('button'));
       button.type = 'button';
+      button.hidden = this.#room.hatched.has(id); // it would give the name away while the egg still cracks
       button.title = `Go to ${record.name}`;
       button.setAttribute('aria-label', button.title);
       button.textContent = record.name.slice(0, 1); // until its picture is drawn
@@ -72,7 +73,9 @@ export class Card {
       press(button, following === id);
       if (!ask || button.firstElementChild) continue;
       const picture = this.#stage.portrait(id, 128);
-      if (picture) button.replaceChildren(Object.assign(new Image(), { src: picture, alt: '' }));
+      if (!picture) continue; // for instance, it is still in its egg
+      button.hidden = false;
+      button.replaceChildren(Object.assign(new Image(), { src: picture, alt: '' }));
     }
   }
   async #ask(): Promise<void> {

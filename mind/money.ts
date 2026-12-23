@@ -15,19 +15,26 @@ export type Limits = Settings['money'];
 /** `creature`: with a name here, the limit for one new creature holds too. */
 export type Purpose = { job: Job; what: string; model: ModelName; creature?: string };
 type Sum = { dollars: number };
+/** Dollars, today and this month. */
+export type Spent = { day: number; month: number };
 
 export class Ledger {
   private db: DatabaseSync;
   private limits: () => Limits;
   private ever: number;
+  private elsewhere: () => Spent;
   private wall: () => Date; // reads as the clock on the wall with the UTC functions
 
-  /** `ever` is a cap over everything in this log. Trials use it. */
-  constructor(db: DatabaseSync, limits: () => Limits, wall: () => Date, ever = Infinity) {
+  /**
+   * `ever` is a cap over everything in this log. Trials use it. `elsewhere`: what another log holds that lives from the same
+   * budget, such as the one of `studio/`. It counts for the day and the month.
+   */
+  constructor(db: DatabaseSync, limits: () => Limits, wall: () => Date, ever = Infinity, elsewhere: () => Spent = () => ({ day: 0, month: 0 })) {
     this.db = db;
     this.limits = limits;
     this.wall = wall;
     this.ever = ever;
+    this.elsewhere = elsewhere;
     db.exec(`
       CREATE TABLE IF NOT EXISTS spending (
         line INTEGER PRIMARY KEY AUTOINCREMENT, call INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, job TEXT NOT NULL, what TEXT NOT NULL,
@@ -45,11 +52,15 @@ export class Ledger {
   private get day(): string {
     return this.wall().toISOString().slice(0, 10);
   }
+  /** What this log alone holds. */
+  get own(): Spent {
+    return { day: this.sum('day = ?', this.day), month: this.sum('day LIKE ?', `${this.day.slice(0, 7)}-%`) };
+  }
   get today(): number {
-    return this.sum('day = ?', this.day);
+    return this.own.day + this.elsewhere().day;
   }
   get thisMonth(): number {
-    return this.sum('day LIKE ?', `${this.day.slice(0, 7)}-%`);
+    return this.own.month + this.elsewhere().month;
   }
   get total(): number {
     return this.sum('1 = 1');

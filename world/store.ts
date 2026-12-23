@@ -71,6 +71,12 @@ export class Store {
     return rows.map((r) => JSON.parse(r.event as string) as WorldEvent).reverse();
   }
 
+  /** Everything after this event, oldest first; at most the last fifty thousand. */
+  after(number: number): WorldEvent[] {
+    const rows = this.db.prepare('SELECT event FROM events WHERE number > ? ORDER BY number DESC LIMIT 50000').all(number);
+    return rows.map((r) => JSON.parse(r.event as string) as WorldEvent).reverse();
+  }
+
   // ---- copies ----
   private copies(): string[] {
     return fs.readdirSync(path.join(this.folder, 'copies')).filter((f) => /^world-\d{4}-\d\d-\d\d\.sqlite$/.test(f)).sort();
@@ -87,6 +93,9 @@ export class Store {
     fs.rmSync(`${file}.new`, { force: true });
     this.db.prepare('VACUUM INTO ?').run(`${file}.new`);
     fs.renameSync(`${file}.new`, file);
+    // The eggs in reserve and what they cost. One copy is enough: files are only ever added there.
+    const studio = path.join(this.folder, 'studio');
+    if (fs.existsSync(studio)) fs.cpSync(studio, path.join(this.folder, 'copies', 'studio'), { recursive: true, filter: (f) => !/[/\\]busy$|\.new$/.test(f) });
     for (const old of this.copies().slice(0, -COPIES)) fs.rmSync(path.join(this.folder, 'copies', old));
     return true;
   }

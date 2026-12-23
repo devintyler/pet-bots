@@ -250,7 +250,8 @@ function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: numb
   const { place } = life.world, crowd = others(life, c, partner);
   const side = here.x < there.x ? -1 : 1;
   // On a small patch, such as the end of the jetty, there is no room for the whole gap: then closer, or half over it.
-  for (const share of [1, 0.6, 0.25])
+  // Never with somebody: two creatures would stand inside each other.
+  for (const share of partner ? [1] : [1, 0.6, 0.25])
     for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
       for (const s of [side, -side]) {
         const spot = { patch: there.patch, x: Math.round((there.x + s * gap * share) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };

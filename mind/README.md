@@ -45,8 +45,8 @@ situation -> spark (dice) -> one question, three scenes -> readScene -> the one 
   also when the money is used up, and one new player can learn it.
 - **Money:** the worst case is written down before each call and must fit under the day and the month (settings). The log
   only grows. If calls are paused or the budget is reached, nobody is asked, the backup included.
-- **The studio can use the same locks:** `ledger.reserve({ job: 'creatures', creature: 'egg-1', ... }, most)`, then `settle`
-  or `failed`. That also holds the limit for one creature.
+- **One budget, two logs:** new creatures are written down by `studio/money.ts` in `data/studio/`. Each lock counts what the other
+  log holds (`elsewhere`), so the limits for the day and the month hold for everything together.
 
 ## Trying it
 
@@ -58,30 +58,14 @@ node mind/tools/prompts-file.ts                      after any change to a promp
 
 `--paid` asks real models. It waits for the owner's go: see the top of PROMPTS.md.
 
-## What has to be wired up in `world/`
+## How the world uses it
 
-`wiring.patch` holds all of it (about 100 lines), made on main at `0ef18e8`. I tried it in a throwaway copy: the world's tests pass,
-and the server went through an evening with 13 scenes, a restart and a night. `git apply mind/wiring.patch`, or by hand
-if `world/` has moved on:
+`world/models.ts` makes the `Mind`, `world/server.ts` asks it: `askMind` for a scene, `lookBack` once a night, `hear` with every
+save. The world never waits for an answer. Without `--paid scenes` the pretend model writes, with a memory and play money that
+are gone at the next start, so nothing of it stays in anybody's head.
 
-1. **`main.ts`:** make a `Mind` with the store's database, so that memory and spending are in the nightly copy. New switch
-   `--mind none|pretend|real`, `none` if left out. `real` reads the keys from `.env`: only after the owner's go.
-2. **`server.ts`, asking:** `life.onScene` calls `mind.scene(situation)` without waiting for it. When a scene comes:
-   `tick()`, then `startScene(life, catchUp(scene, asked, situationNow(life)))`, if the owner still watches.
-3. **`server.ts`, `save()`:** `mind.hear(events)` with the events just saved. That is how a scene is known to have been played.
-4. **`server.ts`, `tick()`:** if `mind.nightIsDue`, call `mind.lookBack(...)` with **everybody, sleepers too** (`situationNow`
-   leaves them out) and the events after `mind.lookedUntil(...)`. New in `store.ts`: `after(number)`.
-5. **`server.ts`, `health()`:** add `...mind.health()`. The status page already shows these numbers.
-6. **`scenes.ts`, `playBeat`:** who should take something but has its hands full sets that down first. Half a minute passes
-   while a model thinks, and creatures pick things up.
-7. **`acts.ts`, `standBeside`:** stand closer if there is no room. **A fault that exists today, without any model:** whatever lies
-   in the hollow or at the end of the jetty can never be picked up again, and on the toadstool sometimes not.
-
-Points 6 and 7 matter for how scenes look: without them about 15 to 19 of 100 written beats are never seen, with them 6 to 9.
-
-**Good later, not needed:** `mind.whyOf(scene)` for "What happened?", because the log only knows the number of a scene;
-`mind.head(who)` for a page that shows what is in a head; the new visitors as things in the situation (`fixed`), so that scenes
-can be about a butterfly; projects from the night as wishes for the habits.
+**Good later:** `mind.whyOf(scene)` for "What happened?", because the log only knows the number of a scene;
+`mind.head(who)` for a page that shows what is in a head; projects from the night as wishes for the habits.
 
 ## What the free week can and cannot say
 

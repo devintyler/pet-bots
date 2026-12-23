@@ -20,6 +20,7 @@ import type { Say } from './day.ts';
 import { MindState, YOU, headOf, newMind, think, tidy } from './memory.ts';
 import type { Game, Head, Played } from './memory.ts';
 import { Ledger } from './money.ts';
+import type { Spent } from './money.ts';
 import { keepNight, readNight } from './night.ts';
 import type { Kept } from './night.ts';
 import { NIGHT_RULES, nightHome, nightMoment } from './prompts/night.ts';
@@ -42,6 +43,7 @@ export type Options = {
   offset: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   models: Partial<Record<ModelName, Asker>>;
   seed?: number;
+  elsewhere?: () => Spent; // what `studio/` has spent: one budget for everything
   // For trials, where a week goes by in minutes:
   purse?: { db: DatabaseSync; cap: number }; // the spending log in a file of its own, and the most it may ever hold
   priceClock?: () => number; // the real time, by which DeepSeek charges
@@ -67,7 +69,7 @@ export class Mind {
     `);
     const row = o.db.prepare('SELECT state FROM mind').get() as { state: string } | undefined;
     this.state = row ? (must(MindState, JSON.parse(row.state), 'the saved memory') as MindState) : newMind(o.seed ?? 1);
-    this.ledger = new Ledger(o.purse?.db ?? o.db, () => o.settings().money, () => this.wall(), o.purse?.cap);
+    this.ledger = new Ledger(o.purse?.db ?? o.db, () => o.settings().money, () => this.wall(), o.purse?.cap, o.elsewhere);
     this.desk = new Desk({ models: o.models, ledger: this.ledger, settings: o.settings, spells: this.state.jobs, clock: o.clock, priceClock: o.priceClock ?? o.clock });
   }
 
@@ -190,7 +192,9 @@ export class Mind {
       tidy(this.state, known);
       for (const { who, name } of [...night.cast].sort((a, b) => (a.who < b.who ? -1 : 1))) {
         const head = headOf(this.state, who, name), looked = this.state.looked.find((l) => l.who === who);
-        const events = night.events.filter((e) => e.number > (looked?.event ?? 0));
+        // Whoever is new here remembers nothing from before it hatched.
+        const since = looked?.event ?? night.events.find((e) => e.kind === 'hatched' && e.who === who)?.number ?? 0;
+        const events = night.events.filter((e) => e.number > since);
         const day = dayOf(who, events, this.state.played, night.say);
         if (day.length < 3) continue; // it slept all day, or has only just come: nothing to look back on
         const answer = await this.desk.ask(this.nightQuestion(night, head, day, night.cast.length > 1), readNight);

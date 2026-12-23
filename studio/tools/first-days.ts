@@ -11,7 +11,7 @@ import { advance } from '../../world/run.ts';
 import { newWorld } from '../../world/state.ts';
 import { welcome } from '../../world/welcome.ts';
 import type { Incubator } from '../incubator.ts';
-import { nestOf, openEgg, tendNest } from '../wiring/eggs.ts';
+import { nestOf, openEgg, tendNest } from '../../world/eggs.ts';
 
 const MINUTE = 60_000;
 const GLADE = path.resolve(import.meta.dirname, '../../home/places/glade.json');

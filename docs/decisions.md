@@ -293,3 +293,20 @@ every prompt, the costs and the cap ($3 for the first three eggs), and waits for
   ahead of time. 6 of 37 answers could not be used.
 - Owner, 2026-12-23: loved a butterfly landing on Steepwell's head ("i a flower now"). More of this: things in the world
   that act on a creature and that it answers to (visitors, weather, leaves and the like), not only items it picks up.
+
+## Connect session (2026-12-23, branch `build/connect`)
+`mind/` and the eggs are now part of the running game. No paid call was made. What the builder chose; the owner may overrule it:
+- **Paid calls need a word at the start:** `--paid scenes` (Haiku with DeepSeek as the backup, for scenes and nights) and, apart
+  from that, `--paid eggs` (Opus makes a new creature when none is left in reserve). Without them a pretend model writes the
+  scenes, and forgets everything at the next start, so nothing of it stays in the creatures' heads.
+- **One budget:** scenes, nights and new creatures count together against the day and the month, the first eggs too.
+- **Finished eggs hatch in any case,** also without paid calls. With Steepwell at home two hatch, a day apart; the third rests
+  until there are more "Creatures at home".
+- **Hatching:** the newcomer is left alone until it is out, whoever is near stops and looks, and its button and name appear only
+  when it can be seen.
+- **The first look back** happens right after the first start with real models, over everything that has happened so far.
+- The nightly copy takes the eggs and their spending along.
+- **Looked at in Firefox** with a copy of the owner's world and made-up eggs: egg, tap, hatching, in the corner and in the glade.
+- The owner's saved world lives in the small corner. `--place home/places/glade.json` moves it into the glade, with everybody in it.
+- **Fault found and fixed:** with three creatures, two could stand inside each other while giving or hugging, since the fix for
+  picking things up from small spots.

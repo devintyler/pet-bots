@@ -119,7 +119,9 @@ test('nobody walks through anybody', () => {
       world.creatures.forEach((a, i) => world.creatures.slice(i + 1).forEach((b) => {
         const [p, q] = [whereNow(a, world.now).at, whereNow(b, world.now).at];
         looks++;
-        if (p.patch === q.patch && apart(p, q, 2) < 0.42) near++; // depth counts double: they are wide and thin
+        // Depth counts double: they are wide and thin. Whoever runs after somebody is on their heels, and a little nearer in a bend.
+        const chases = a.act?.do === 'chase' || b.act?.do === 'chase';
+        if (p.patch === q.patch && apart(p, q, 2) < (chases ? 0.36 : 0.42)) near++;
       }));
     }
     // Two never do. With three, a chase may once in a while brush past somebody who has just been stopped.

@@ -1,6 +1,6 @@
 // What a creature does when nobody tells it to. Called whenever a creature is free: it goes on with its plan, or it
 // takes a breath and then thinks of something new.
-import { asleep, seconds, whereNow } from './life.ts';
+import { asleep, hatching, seconds, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { IDEAS, REPLIES, View, outOfHiding, somethingMoved, welcomeBack } from './ideas.ts';
@@ -105,7 +105,7 @@ function startProject(life: Life, c: Creature): void {
 /** Somebody it has not seen for a while stands near: both look up. That is what "they met" means in the log. */
 function metSomebody(life: Life, c: Creature): boolean {
   const { now, creatures } = life.world, at = whereNow(c, now).at;
-  const o = creatures.find((x) => x !== c && !x.carried && !asleep(x) && apart(whereNow(x, now).at, at) < 1 && now - (c.metAt[x.id] ?? -Infinity) > 25 * MINUTE);
+  const o = creatures.find((x) => x !== c && !x.carried && !asleep(x) && !hatching(x, now) && apart(whereNow(x, now).at, at) < 1 && now - (c.metAt[x.id] ?? -Infinity) > 25 * MINUTE);
   if (!o) return false;
   c.metAt[o.id] = o.metAt[c.id] = now;
   life.note({ kind: 'met', from: 'habit', who: c.id, whom: o.id, at });

@@ -1,0 +1,244 @@
+// The running game with models and eggs, from the server's side. The models are pretend ones, also where they are called real.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
+import { HATCH_SECONDS } from '../draw/things/hatching.ts';
+import { CallFailed } from '../mind/ask/question.ts';
+import type { Asker } from '../mind/ask/question.ts';
+import { MODELS } from '../mind/models.ts';
+import { pretend } from '../mind/pretend/model.ts';
+import { must } from '../shared/check.ts';
+import { Health } from '../shared/messages.ts';
+import type { News } from '../shared/messages.ts';
+import { Incubator } from '../studio/incubator.ts';
+import { PRICE } from '../studio/limits.ts';
+import { FilePurse } from '../studio/money.ts';
+import { PretendOpus } from '../studio/pretend.ts';
+import { BlankStudio } from '../studio/tests/kit.ts';
+import { fillIn, makeLife } from './begin.ts';
+import { HATCHES, nestOf } from './eggs.ts';
+import { connect } from './models.ts';
+import type { Payable } from './models.ts';
+import { situationNow } from './scenes.ts';
+import { WorldServer } from './server.ts';
+import { HOUR, MINUTE } from './state.ts';
+import { Store } from './store.ts';
+
+const GLADE = path.resolve(import.meta.dirname, '../home/places/glade.json');
+const MORNING = Date.UTC(2027, 0, 1, 9);
+const NO_KEYS = '/nowhere/.env';
+const soon = () => new Promise((ok) => setTimeout(ok, 5));
+
+type Setup = { folder?: string; clock?: { now: number }; paid?: Payable[]; asker?: Asker };
+async function open(t: TestContext, { folder, clock = { now: MORNING }, paid = ['scenes'], asker }: Setup = {}) {
+  if (!folder) {
+    folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-connect-'));
+    t.after(() => fs.rmSync(folder!, { recursive: true, force: true }));
+  }
+  const store = new Store(folder), world = fillIn(store.load() ?? makeLife({ now: clock.now, seed: 3, place: GLADE }).world);
+  const offset = () => 0, model = asker ?? pretend(5, { mishaps: 0, clock: () => clock.now });
+  const parts = await connect({ paid, keys: NO_KEYS, store, world, clock: () => clock.now, offset, models: paid.length ? { haiku: model, deepseek: model } : undefined });
+  const server = new WorldServer({ port: 0, address: '127.0.0.1', store, world, clock: () => clock.now, offset, ...parts });
+  await server.start();
+  let stopped = false;
+  const stop = async () => { if (!stopped) { stopped = true; await server.stop(); } };
+  t.after(stop);
+  /** The owner has the page open. */
+  const watch = () => void (server as any).pages.set('page-1', { id: 'page-1', may: 'act', visible: true, line: null, since: Infinity });
+  const news: News[] = (server as any).sent;
+  const minutes = async (n: number) => {
+    for (let i = 0; i < n * 6; i++) {
+      clock.now += 10_000;
+      server.tick();
+      await soon();
+    }
+  };
+  const count = (kind: string) => store.db.prepare('SELECT COUNT(*) AS n FROM events WHERE kind = ?').get(kind)!.n as number;
+  return { server, store, world, clock, folder, stop, watch, minutes, news, count, parts };
+}
+/** Finished eggs, just as the studio leaves them behind. */
+async function lay(folder: string, clock: { now: number }, real = true) {
+  const dir = path.join(folder, 'studio'), opus = new PretendOpus({ seed: 4 });
+  const purse = new FilePurse(path.join(folder, 'elsewhere.jsonl'), () => ({ perMonth: 99, perDay: 99, perCreature: 9, paused: false }), { clock: () => clock.now });
+  const incubator = new Incubator({ folder: dir, purse, studio: new BlankStudio(), model: { real, ask: (r) => opus.ask(r) }, clock: () => clock.now }, () => 5);
+  incubator.tend({ given: [], residents: [] });
+  await incubator.working;
+  assert.equal(incubator.shelf([]).length, 3);
+}
+
+test('scenes from a model are played, remembered over a restart, and paid from the budget', async (t) => {
+  const one = await open(t);
+  one.watch();
+  await one.minutes(12);
+  one.server.save();
+  assert.ok(one.count('scene-began') >= 2 && one.count('scene-ended') >= 2);
+  const mind = one.parts.mind!, health = must(Health, one.server.health(), 'health');
+  assert.ok(mind.state.played.length >= 2 && mind.state.played[0].works);
+  assert.ok(health.spentToday > 0 && health.spentThisMonth >= health.spentToday);
+  assert.ok(one.world.creatures.every((c) => !c.opinions.length), 'what they think is kept in one place, the mind');
+  await one.stop();
+  const two = await open(t, { folder: one.folder, clock: one.clock });
+  assert.equal(two.parts.mind!.state.played.length, mind.state.played.length);
+  assert.equal(two.server.health().spentToday, health.spentToday);
+});
+test('at night everybody looks back once, also with nobody watching', async (t) => {
+  const { minutes, watch, server, clock, parts, store } = await open(t);
+  watch();
+  await minutes(6);
+  (server as any).pages.clear();
+  clock.now = MORNING + 21 * HOUR; // six in the morning
+  await minutes(1);
+  const nights = () => store.db.prepare("SELECT COUNT(DISTINCT call) AS n FROM spending WHERE job = 'nights' AND day = '2027-01-02'").get()!.n;
+  assert.equal(nights(), 1);
+  assert.equal(parts.mind!.head('steepwell')!.diary.length > 0, true);
+  await minutes(5);
+  assert.equal(nights(), 1);
+});
+test('habits go on while a model thinks, and its scene still comes', async (t) => {
+  const answers: (() => void)[] = [], real = pretend(5, { mishaps: 0 });
+  const { minutes, watch, count, server, news } = await open(t, { asker: async (q) => { await new Promise<void>((ok) => answers.push(ok)); return real(q); } });
+  watch();
+  // the look back over the first moments is not asked: too little has happened
+  await minutes(3);
+  assert.equal(answers.length, 1);
+  const acts = () => news.filter((n) => n.kind === 'act').length, before = acts();
+  await minutes(2);
+  assert.ok(acts() > before + 5, 'it did not stand and wait');
+  answers[0]();
+  await soon();
+  await minutes(0.5);
+  server.save();
+  assert.equal(count('scene-began'), 1);
+});
+test('a model that is down, a pause and an empty purse all leave the habits as they are', async (t) => {
+  let asked = 0;
+  const down: Asker = async () => { asked++; throw new CallFailed('nobody there', { billed: false, again: true }); };
+  const { minutes, watch, count, server, news, world, folder } = await open(t, { asker: down });
+  watch();
+  await minutes(4);
+  assert.equal(asked, 4, 'two tries, and two for the backup');
+  assert.equal(server.health().modelErrorsToday, 4);
+  world.settings.money.paused = true;
+  await minutes(7);
+  assert.equal(asked, 4);
+  world.settings.money.paused = false;
+  // What the studio has spent comes out of the same thirty dollars.
+  fs.mkdirSync(path.join(folder, 'studio'), { recursive: true });
+  fs.writeFileSync(path.join(folder, 'studio/spending.jsonl'), `${JSON.stringify({ call: 1, at: MORNING, dollars: 29.9999, state: 'paid', creature: '1' })}\n`);
+  world.settings.money.perDay = 30;
+  await minutes(7);
+  assert.equal(asked, 4);
+  assert.equal(server.health().spentThisMonth, 29.9999);
+  assert.ok(news.filter((n) => n.kind === 'act').length > 30);
+  server.save();
+  assert.equal(count('scene-began'), 0);
+});
+test('the studio counts what the scenes have cost', async (t) => {
+  const { minutes, watch, world, server, clock, store } = await open(t);
+  watch();
+  await minutes(12);
+  const spent = server.health().spentThisMonth;
+  assert.ok(spent > 0);
+  world.settings.money.perMonth = world.settings.money.perDay = spent + 0.5;
+  const { purse, incubator } = await connect({ paid: ['eggs'], keys: keyFile(t), store, world, clock: () => clock.now, offset: () => 0 });
+  assert.ok(incubator, 'it is there only because it was asked for');
+  assert.equal(purse.refuses({ what: 'a look', creature: '1', most: 0.49 }), null);
+  assert.equal(purse.refuses({ what: 'a look', creature: '1', most: 0.51 }), 'month');
+});
+function keyFile(t: TestContext): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-key-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'env'), 'PETS_CLAUDE_KEY=not-a-key\n');
+  return path.join(dir, 'env');
+}
+
+test('without --paid nothing is spent, no key is needed, and the pretend model leaves no trace', async (t) => {
+  const { minutes, watch, count, server, store, parts } = await open(t, { paid: [] });
+  watch();
+  await minutes(12);
+  server.save();
+  assert.ok(count('scene-began') >= 1);
+  assert.equal(parts.incubator, undefined);
+  assert.equal(server.health().spentThisMonth, 0);
+  assert.equal(store.db.prepare('SELECT COUNT(*) AS n FROM spending').get()!.n, 0);
+  assert.equal(store.db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'mind'").get()!.n, 0);
+});
+test('the program refuses an unknown thing to pay for, and does not start paid without its keys', (t) => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-main-'));
+  t.after(() => fs.rmSync(data, { recursive: true, force: true }));
+  const run = (...more: string[]) => spawnSync(process.execPath, [path.resolve(import.meta.dirname, 'main.ts'), '0', '--data', data, ...more], { encoding: 'utf8', timeout: 20_000 });
+  assert.equal(run('--paid', 'everything').status, 2);
+  assert.equal(run('--paid', 'scenes', '--dice').status, 2);
+  for (const what of ['scenes', 'eggs']) assert.equal(run('--paid', what, '--keys', NO_KEYS).status, 1);
+});
+
+test('finished eggs hatch one a day, and the third rests in a home of three; nothing is given away before', async (t) => {
+  const clock = { now: MORNING };
+  let game = await open(t, { clock, paid: [] });
+  assert.equal(game.world.eggs.length, 0);
+  await lay(game.folder, clock);
+  await game.minutes(1.5);
+  const inside = nestOf(game.world).egg!.creature;
+  assert.deepEqual(game.world.eggs.map((e) => [e.id, e.ready]), [['egg-1', true]]);
+  assert.equal(game.server.health().eggsInReserve, 2);
+  const told = JSON.stringify([game.news, situationNow(game.server.life)]);
+  assert.ok(!told.includes(inside.id) && !told.includes(inside.record.name) && !told.includes(inside.record.note));
+
+  const tap = (egg: string) => (game.server as any).hear({ kind: 'open-egg', page: 'page-1', egg }, {});
+  assert.equal(tap('egg-7').ok, false);
+  assert.ok(tap('egg-1').ok);
+  assert.equal(game.world.creatures.length, 2);
+  assert.ok(!situationNow(game.server.life).cast.some((c) => c.who === inside.id), 'nobody writes a scene for somebody still in the shell');
+  assert.equal(game.store.db.prepare('SELECT COUNT(*) AS n FROM records WHERE creature = ?').get(inside.id)!.n, 1);
+  assert.equal(tap('egg-1').ok, false, 'an egg opens once');
+  await game.minutes(1);
+  assert.equal(game.news.filter((n) => n.kind === 'hatch').length, 1);
+  const hatched = game.news.find((n) => n.kind === 'hatch')!.when;
+  assert.ok(!game.news.some((n) => n.kind === 'act' && n.act.who === inside.id && n.act.starts < hatched + (HATCHES / 0.7) * 1000), 'it comes out in peace');
+  assert.ok(situationNow(game.server.life).cast.some((c) => c.who === inside.id));
+  assert.equal(game.world.eggs.length, 0, 'one a day');
+
+  // A restart in between, and the next morning.
+  await game.stop();
+  clock.now += 24 * HOUR;
+  game = await open(t, { folder: game.folder, clock, paid: [] });
+  assert.deepEqual(game.world.eggs.map((e) => [e.id, e.ready]), [['egg-2', true]]);
+  assert.ok(tap('egg-2').ok);
+  clock.now += 24 * HOUR;
+  await game.minutes(1);
+  assert.deepEqual(game.world.eggs.map((e) => [e.id, e.ready]), [['egg-3', false]], 'the home is full');
+  assert.match(tap('egg-3').why, /full/);
+  game.world.settings.world.creatures = 4;
+  await game.minutes(1);
+  assert.equal(game.world.eggs[0].ready, true);
+  assert.ok(tap('egg-3').ok);
+  assert.equal(new Set(game.world.creatures.map((c) => c.id)).size, 4);
+});
+test('what a pretend Opus made, and a file that is broken, stay on the shelf', async (t) => {
+  const clock = { now: MORNING }, game = await open(t, { clock, paid: [] });
+  await lay(game.folder, clock, false);
+  await game.minutes(1.5);
+  assert.equal(game.world.eggs.length, 0);
+  assert.equal(game.server.health().eggsInReserve, 0);
+  const complain = console.error, said: string[] = [];
+  console.error = (line: string) => void said.push(line);
+  t.after(() => void (console.error = complain));
+  fs.writeFileSync(path.join(game.folder, 'studio/egg-0009.json'), '{ "half": ');
+  await game.minutes(1.5);
+  assert.match(said[0], /egg-0009.json cannot be read/);
+});
+test('the nightly copy holds the eggs in reserve and what they cost', async (t) => {
+  const clock = { now: MORNING }, game = await open(t, { clock, paid: [] });
+  await lay(game.folder, clock);
+  clock.now += 24 * HOUR;
+  game.server.tick();
+  assert.ok(fs.existsSync(path.join(game.folder, 'copies/studio/egg-0001.json')));
+});
+test('numbers that are written down twice are the same', () => {
+  assert.equal(HATCHES, HATCH_SECONDS);
+  assert.deepEqual(PRICE, MODELS.opus.price);
+});
