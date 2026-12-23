@@ -7,6 +7,7 @@
 //   POST /tell      one Word from the page. The reply is an Answer.
 //   GET  /settings  all Settings, for the admin panel.
 //   GET  /health    Health, for the status page.
+//   GET  /left      LeftHome: everybody who was said goodbye to.
 //
 // Times are the server's clock. The page works out the difference from `welcome` and keeps to it.
 import { also, colour, id, kinds, list, maybe, moment, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
@@ -152,6 +153,12 @@ export const Health = object({
   eggsInReserve: whole(0, 100),
 });
 export type Health = Typed<typeof Health>;
+
+/** Who does not live here any more, the first one first. Nobody is ever taken out of this list. */
+export const LeftHome = object({
+  who: list(object({ id: id(), record: CreatureRecord, came: maybe(moment()), left: moment(), words: maybe(text(60)) }), { most: 500 }), // words: the last thing it said
+});
+export type LeftHome = Typed<typeof LeftHome>;
 
 // ---- a recorded piece of life ----------------------------------------------------------------------------------------
 
