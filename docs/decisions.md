@@ -310,3 +310,11 @@ every prompt, the costs and the cap ($3 for the first three eggs), and waits for
 - The owner's saved world lives in the small corner. `--place home/places/glade.json` moves it into the glade, with everybody in it.
 - **Fault found and fixed:** with three creatures, two could stand inside each other while giving or hugging, since the fix for
   picking things up from small spots.
+
+## Real scenes turned on (owner, 2026-12-23)
+- Everyday scenes: **DeepSeek at low thinking, one scene per request**, Haiku as the backup. The owner can swap them in the
+  admin panel if the wait or the spend is too much. Nightly look back stays with Haiku.
+- The game runs with `--paid scenes`, within $30 a month. New eggs are not bought automatically yet.
+- Owner loves the first hatched friend, Rustlewhirl: its record is kept in `docs/keepers/`.
+- Gap found: the planned model-written happenings while the owner is away are not built. While away: habits, a nightly
+  look back, and sleep after 3 days.

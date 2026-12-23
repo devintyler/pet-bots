@@ -124,7 +124,7 @@ Only `who` and `do` are always needed. Use the short names from the moment.
 
 **What stays:** `leaves` holds what somebody thinks from now on because of this scene: at most one, and often none. `who` thinks it, `about` is a creature, a thing or a place, and `opinion` is one short plain sentence, as the creature would see it. An opinion is particular ("Mim gives things back if you look sad"), never general ("Friends are nice").
 
-**Write 3 different scenes** for the same moment, each with another idea of what the spark could mean, another start and another end. Only one will be played.
+**Write one scene** for this moment.
 
 Answer with one JSON object and nothing else:
 
@@ -194,7 +194,7 @@ Beware is holding the Paper boat. Steepwell is cross with Beware. It is the even
 **The spark**
 Two want different things from the same thing.
 
-Write the 3 scenes.
+Write the scene, as the only one in "scenes".
 ~~~
 
 ### The sparks

@@ -187,7 +187,7 @@ test('any model can be chosen for any role: each single step is allowed', () => 
 });
 test('the panel says in plain words who is the backup', () => {
   const { scenes, creatures } = startingSettings().models;
-  assert.match(roleInWords(scenes), /^Haiku is asked first\. After 2 bad answers, DeepSeek takes over/);
+  assert.match(roleInWords(scenes), /^DeepSeek is asked first\. After 2 bad answers, Haiku takes over/);
   assert.match(roleInWords(creatures), /^Opus is asked\..*no backup/);
 });
 test('the status page speaks up about an old backup and a resting model', () => {

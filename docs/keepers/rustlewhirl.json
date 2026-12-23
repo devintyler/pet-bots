@@ -1,0 +1,176 @@
+{
+  "id": "rustlewhirl-1",
+  "record": {
+    "name": "Rustlewhirl",
+    "note": "A small whirlwind that grew too fond of its dry leaves to ever put them down. It drifts about showing them to everyone, and gets dizzy when it is happy.",
+    "body": {
+      "plan": "float",
+      "shape": [
+        0.22,
+        0.42,
+        0.38,
+        0.68,
+        0.62,
+        0.94,
+        0.88,
+        1.25,
+        1.12
+      ],
+      "tall": 0.88,
+      "size": 1.12
+    },
+    "head": {
+      "shape": "wide",
+      "size": 1
+    },
+    "skin": "leaf",
+    "colors": {
+      "main": "#f1dfae",
+      "second": "#fbf0cf",
+      "accent": "#c4432b",
+      "fade": "#d8a868",
+      "hands": "#d8a868"
+    },
+    "pattern": [
+      {
+        "kind": "bands",
+        "color": "#c8925a",
+        "scale": 1,
+        "where": "body"
+      }
+    ],
+    "eyes": {
+      "kind": "glossy",
+      "count": 2,
+      "size": 1.2,
+      "spread": 1,
+      "height": 0.2,
+      "tall": 1.05,
+      "pupil": "round",
+      "color": "#6b3a24",
+      "sleepy": 0,
+      "follow": "face"
+    },
+    "mouth": "smile",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "nub",
+    "armLength": 0.75,
+    "legs": "stub",
+    "legLength": 1,
+    "own": [
+      {
+        "on": "body",
+        "at": 4,
+        "len": 0.95,
+        "widths": [
+          0.05,
+          0.08,
+          0.19,
+          0.24,
+          0.15,
+          0.02
+        ],
+        "curl": 85,
+        "count": 3,
+        "spread": 84,
+        "both": false,
+        "behind": true,
+        "color": "#c4432b",
+        "mat": "leaf",
+        "tip": "point",
+        "tipMat": "smooth",
+        "wobble": 0.7
+      },
+      {
+        "on": "body",
+        "at": -8,
+        "len": 0.72,
+        "widths": [
+          0.05,
+          0.07,
+          0.16,
+          0.2,
+          0.12,
+          0.02
+        ],
+        "curl": 85,
+        "count": 2,
+        "spread": 50,
+        "both": false,
+        "behind": true,
+        "color": "#e39a2e",
+        "mat": "leaf",
+        "tip": "point",
+        "tipMat": "smooth",
+        "wobble": 0.85
+      },
+      {
+        "on": "body",
+        "at": -84,
+        "len": 0.55,
+        "widths": [
+          0.04,
+          0.06,
+          0.15,
+          0.18,
+          0.11,
+          0.02
+        ],
+        "curl": 70,
+        "count": 1,
+        "both": false,
+        "behind": true,
+        "color": "#b0703f",
+        "mat": "leaf",
+        "tip": "point",
+        "tipMat": "smooth",
+        "wobble": 0.9
+      },
+      {
+        "on": "body",
+        "at": 80,
+        "len": 0.55,
+        "widths": [
+          0.04,
+          0.06,
+          0.15,
+          0.18,
+          0.11,
+          0.02
+        ],
+        "curl": 70,
+        "count": 1,
+        "both": false,
+        "behind": true,
+        "color": "#b0703f",
+        "mat": "leaf",
+        "tip": "point",
+        "tipMat": "smooth",
+        "wobble": 0.9
+      }
+    ],
+    "moves": {
+      "weight": 0.08,
+      "bounce": 0.6,
+      "tempo": 0.65,
+      "gait": "step"
+    },
+    "mind": {
+      "bold": 0.45,
+      "cheer": 0.85,
+      "curious": 0.8
+    },
+    "voice": {
+      "kind": "hum",
+      "pitch": 0.6,
+      "speed": 0.55,
+      "wobble": 0.85
+    }
+  },
+  "looked": {
+    "by": "opus",
+    "at": 1798043992116
+  }
+}

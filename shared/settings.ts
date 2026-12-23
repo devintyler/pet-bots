@@ -61,7 +61,7 @@ export const Settings = also(
       paused: about('Pause all model calls', yesNo(false)),
     }),
     models: object({
-      scenes: about('Everyday scenes', role('haiku', 'deepseek')),
+      scenes: about('Everyday scenes', role('deepseek', 'haiku')),
       nights: about('Looking back at night', role('haiku', 'deepseek')),
       creatures: about('New creatures and transformations', role('opus', 'nobody')), // must be able to look at pictures
     }),

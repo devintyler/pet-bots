@@ -216,7 +216,7 @@ test('an event says what its kind needs, and its cause came first', () => {
 test('the settings start as the owner decided', () => {
   const s = startingSettings();
   assert.deepEqual(s, read('settings/starting'));
-  assert.deepEqual([s.models.scenes.use, s.models.scenes.backup], ['haiku', 'deepseek']);
+  assert.deepEqual([s.models.scenes.use, s.models.scenes.backup], ['deepseek', 'haiku']);
   assert.deepEqual([s.money.perMonth, s.world.creatures, s.world.awayDays], [30, 3, 3]);
   assert.deepEqual([s.feel.speed, s.feel.turn, s.feel.blur, s.feel.volume], [0.7, 'card', 0.15, 1]);
 });
@@ -224,7 +224,7 @@ test('a setting is changed or refused, and the old settings stay as they were', 
   const s = startingSettings();
   const r = changeSetting(s, 'money.perMonth', 50);
   assert.ok(r.ok && r.value.money.perMonth === 50 && s.money.perMonth === 30);
-  for (const [path, to] of [['money.perMonth', 5000], ['money.perMonth', '50'], ['money.nothing', 1], ['nothing.at.all', 1], ['money', 1], ['__proto__.x', 1], ['', 1], ['models.scenes.backup', 'haiku']] as const)
+  for (const [path, to] of [['money.perMonth', 5000], ['money.perMonth', '50'], ['money.nothing', 1], ['nothing.at.all', 1], ['money', 1], ['__proto__.x', 1], ['', 1], ['models.scenes.backup', 'deepseek']] as const)
     assert.ok(!changeSetting(s, path, to).ok, path);
 });
 

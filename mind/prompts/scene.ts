@@ -8,7 +8,9 @@ import { YOU } from '../memory.ts';
 import type { Game, Head, Played } from '../memory.ts';
 import { SPARKS } from './sparks.ts';
 
-export const SCENES = 3; // how many are asked for; code takes the one least like the last ones
+// How many are asked for. With more than one, code takes the one least like the last ones: less repeating, but slower and
+// dearer. One is what the owner's model was tested with.
+export const SCENES: number = 1;
 
 const needs = { hold: 'only while holding something', free: 'only with empty hands' };
 const verbLine = ([name, v]: [string, VerbRules]) => {
@@ -62,7 +64,7 @@ ${Object.entries(VERBS).map(verbLine).join('\n')}
 
 **What stays:** \`leaves\` holds what somebody thinks from now on because of this scene: at most one, and often none. \`who\` thinks it, \`about\` is a creature, a thing or a place, and \`opinion\` is one short plain sentence, as the creature would see it. An opinion is particular ("Mim gives things back if you look sad"), never general ("Friends are nice").
 
-**Write ${SCENES} different scenes** for the same moment, each with another idea of what the spark could mean, another start and another end. Only one will be played.
+${SCENES === 1 ? '**Write one scene** for this moment.' : `**Write ${SCENES} different scenes** for the same moment, each with another idea of what the spark could mean, another start and another end. Only one will be played.`}
 
 Answer with one JSON object and nothing else:
 
@@ -110,7 +112,7 @@ ${watcher(s.text)} It is ${clock(s.hour)}.
 **The spark**
 ${SPARKS[spark]?.text ?? spark}
 
-Write the ${SCENES} scenes.`,
+${SCENES === 1 ? 'Write the scene, as the only one in "scenes".' : `Write the ${SCENES} scenes.`}`,
   ].join('\n\n');
 }
 

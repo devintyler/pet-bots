@@ -26,6 +26,7 @@ function purse(ever?: number) {
 }
 function desk(models: { haiku?: Asker; deepseek?: Asker }) {
   const p = purse(), spells: Partial<Record<Job, Spell>> = {};
+  Object.assign(p.settings.models.scenes, { use: 'haiku', backup: 'deepseek' }); // the two-step rule, whoever starts as which
   return { ...p, spells, desk: new Desk({ models, ledger: p.ledger, settings: () => p.settings, spells, clock: () => p.at.now }) };
 }
 
