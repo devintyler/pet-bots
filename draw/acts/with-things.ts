@@ -105,6 +105,11 @@ export const toss: Performance = function* ({ m, layer, cast, left }) {
     layer.drop('stretch', 'leg');
     while (thing.tossed) yield;
     layer.drop('hands');
+    if (thing.holder !== m) {
+      // it came down beside it
+      layer.looks({ pupil: 0.7, open: 0.6, wide: 0.75, brow: 1, browUp: 0.3 });
+      return yield left();
+    }
     m.jolt(0.8); // caught with the whole body
     layer.looks({ ...HAPPY, open: 0.35 });
     yield 0.26;

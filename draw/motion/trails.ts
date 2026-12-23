@@ -48,7 +48,10 @@ export function moveTrails(b: Bones, P: Pose, dt: number, ax: number, ay: number
       py[0] += Math.sin(P.time * 1.7) * 0.02;
     }
 
-    const firm = TURN * p.firm * lerp(1.12, 0.9, bounce),
+    // small things and tight curls are stiffer, or a glance, which moves them further than they are long, would whirl them round
+    const small = Math.sqrt(clamp(0.35 / R.length, 1, 3)),
+      turns = Math.abs(p.curl.reduce((a, b) => a + b, 0)) / TURN;
+    const firm = TURN * p.firm * lerp(1.12, 0.9, bounce) * lerp(small * (1 + 0.5 * turns), 1, springiness),
       wrap = p.soft ? 1 + 0.95 * P.wrap : 1,
       most = p.soft ? 0.3 : 0.7; // a joint only bends so far, so wide soft parts fold and do not crease
     let before = angle - p.curl[0] * 0.5,
@@ -66,10 +69,11 @@ export function moveTrails(b: Bones, P: Pose, dt: number, ax: number, ay: number
         continue;
       }
       const f = firm * (1 - (0.35 * (i - 1)) / K),
+        brake = Math.min(2 * z * f, 0.9 / dt), // more than this, and one step would throw it to the other side
         wasX = px[i],
         wasY = py[i];
-      vx[i] += ((toX - wasX) * f * f - (vx[i] - vx0) * 2 * z * f - ax * 0.9) * dt;
-      vy[i] += ((toY - wasY) * f * f - (vy[i] - vy0) * 2 * z * f - ay * 0.8 - 9 * p.droop) * dt;
+      vx[i] += ((toX - wasX) * f * f - (vx[i] - vx0) * brake - ax * 0.9) * dt;
+      vy[i] += ((toY - wasY) * f * f - (vy[i] - vy0) * brake - ay * 0.8 - 9 * p.droop) * dt;
       // it may go anywhere, but not come loose, and not bend too far
       let dir = Math.atan2(wasX + vx[i] * dt - px[i - 1], wasY + vy[i] * dt - py[i - 1]);
       let off = dir - rest;

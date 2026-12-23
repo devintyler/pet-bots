@@ -23,8 +23,8 @@ const spot = (x: number, z = 0) => ({ patch: 'path', x, z });
 const near = (a: number, b: number, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
 /** Plays the recording as `home/` would, and calls `look` for every picture. */
-function play(frame: number, look: (stage: ReturnType<typeof createStage>, now: number) => void, sounds?: Heard[], ahead = 0) {
-  const { news } = must(Recording, json('recordings/star'), 'star');
+function play(frame: number, look: (stage: ReturnType<typeof createStage>, now: number) => void, sounds?: Heard[], ahead = 0, name = 'star') {
+  const { news } = must(Recording, json(`recordings/${name}`), name);
   const stage = createStage();
   if (sounds) stage.onSound = (s) => sounds.push(s);
   const [first] = news;
@@ -72,6 +72,30 @@ test('in the recording everybody is at the right spot at the right time, and the
   assert.ok(star.distanceTo(selvedge) < 0.6, 'the star is with Selvedge again');
   for (const what of ['step', 'hop', 'land', 'turn', 'thing-taken']) assert.ok(sounds.some((s) => s.what === what), what);
 });
+for (const name of ['steepwell-alone', 'two-together'])
+  test(`the recording ${name}, as the world made it: everybody arrives in time`, () => {
+    const { news } = must(Recording, json(`recordings/${name}`), name);
+    const acts = news.flatMap((n) => (n.kind === 'act' && n.act.path.length ? [n.act] : []));
+    // one that was broken off by a newer act never arrives
+    const whole = acts.filter((a) => !news.some((n) => n.kind === 'act' && n.act.who === a.who && n.act.act !== a.act && n.act.starts >= a.starts && n.act.starts < a.arrives + 40));
+    let late = 0,
+      checked = 0;
+    play(
+      40,
+      (s, now) => {
+        for (const a of whole) {
+          if (now < a.arrives || now >= a.arrives + 40) continue;
+          const { middle } = s.where(a.who)!,
+            at = a.path.at(-1)!;
+          checked++;
+          if (Math.hypot(middle.x - at.x, middle.z - at.z) > 0.05) late++;
+        }
+      },
+      undefined, 0, name,
+    );
+    assert.ok(checked > 3);
+    assert.equal(late, 0);
+  });
 test('the same news gives the same picture, on a fast screen and on a slow one', () => {
   // told a little ahead, as an act may be; up to just before the first thing changes hands, which is told on the moment
   const at = T_OF_RECORDING + 10_800;

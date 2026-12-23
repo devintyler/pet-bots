@@ -92,6 +92,7 @@ export function soak(record: CreatureRecord, partner: CreatureRecord, { settings
   // ---- does it come to rest? One hop, two seconds of standing, then a second of watching the tips ----
   const one = where('one');
   one.layers.idle.start(null);
+  one.gaze.wander.left = 99; // no glances either: they move ears and tails rightly
   one.jump(1);
   run('a hop', 2600);
   const trails = one.bones.trails.filter((t) => !t.rigid && t.drive !== 'flame' && t.drive !== 'wisp' && t.drive !== 'float' && t.drive !== 'wing'),
