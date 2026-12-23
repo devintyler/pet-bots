@@ -15,7 +15,7 @@ import { Card } from './card.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
 import { Hand } from './hand.ts';
-import { Lens } from './lens.ts';
+import { Lens, blurFor } from './lens.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
 import { Pace } from './pace.ts';
@@ -49,7 +49,7 @@ const stage: Stage = await import(drawings).then(
   (draw) => draw.createStage({ renderer: gl }),
   async () => new (await import('./stand-in.ts')).StandIn(),
 );
-const scenery = new Scenery(gl, phone ? { shadowPixels: 2048 } : {});
+const scenery = new Scenery(gl, phone ? { shadowPixels: 2816 } : {});
 scene.add(scenery.group, stage.group);
 
 // ---- who is here, and what they do ----
@@ -73,8 +73,9 @@ const room = new Room(stage, clock, {
   },
   changed: () => card.refresh(),
 });
+let blur = feel.blur; // the setting, or what is just being tried out with the slider
 function useFeel(): void {
-  lens.look.blur = feel.blur * 2; // half the slider is the strength of the visual test
+  blur = feel.blur;
   sounds.volume(feel.volume);
 }
 function speak(act: Act, words: string): void {
@@ -144,7 +145,7 @@ const form = settingsForm(
   },
   (key, to) => {
     const tried = { ...feel, [key]: to } as FeelSettings;
-    if (key === 'blur') lens.look.blur = tried.blur * 2;
+    if (key === 'blur') blur = tried.blur;
     else if (key === 'volume') sounds.volume(tried.volume);
     else stage.feel(tried);
   },
@@ -202,6 +203,7 @@ function frame(time: number): void {
   const sharp = camera.position.z - (watched?.middle.z ?? 0.35);
   focus += (sharp - focus) * (1 - Math.exp(-short * 5));
   lens.look.focus = focus;
+  lens.look.blur = blurFor(blur, far);
   lens.look.range = 1.1 + far * 0.06;
   lens.draw(scene, camera);
 

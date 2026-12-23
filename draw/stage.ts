@@ -296,6 +296,7 @@ export class LivingStage implements Stage {
     if (m.carried && act.do === 'land') this.#lift(actor, null);
     m.trip = null;
     m.lungeTo = 0;
+    m.dusty = true;
     layer.start(null);
     if (act.feel && act.feel !== m.feel) {
       m.feel = act.feel;

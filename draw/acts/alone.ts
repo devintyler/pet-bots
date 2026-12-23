@@ -113,8 +113,10 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
     if (act.to && above()) layer.wants({ look: to });
     layer.wants({ hands: 'up', armOut: 1.2, earUp: 0.4 });
     layer.looks({ ...HAPPY, open: 0.8, wide: 1.4 });
+    m.dusty = !gives; // no dust comes out of a puddle
     m.jump(power);
     while (m.inAir) yield;
+    m.dusty = true;
     layer.drop('hands');
     layer.wants({ stretch: gives === 'spring' ? 0.7 : 0.84, leg: 0.7 });
     if (gives === 'splash') {
@@ -126,7 +128,7 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
     }
     if (gives === 'leaves') {
       m.around.sound('leaves', 0.9);
-      for (let k = 0; k < 16; k++) signs.add('leaf', m.toWorld((r() - 0.5) * 0.9, 0.1 + r() * 0.2), { vx: (r() - 0.5) * 1.9, vy: 1 + r() * 1.5, fall: 1.9, size: 0.05 + r() * 0.03, life: 1.3 + r() * 0.7, color: LEAVES[k % LEAVES.length] });
+      for (let k = 0; k < 12; k++) signs.add('leaf', m.toWorld((r() - 0.5) * 0.9, 0.1 + r() * 0.2), { vx: (r() - 0.5) * 1.9, vy: 1 + r() * 1.5, fall: 1.9, size: 0.05 + r() * 0.03, life: 1.3 + r() * 0.7, color: LEAVES[k % LEAVES.length] });
     }
     yield 0.13;
     layer.drop('stretch', 'leg');
@@ -182,9 +184,9 @@ export const hide: Performance = function* ({ m, layer, cast, left }) {
       // only after its time is over: until then it has to be where the server thinks it is
       layer.wants({ stretch: 0.9, leg: 0.8, lean: 0.2, headA: 0.2, earUp: 0.1 });
       yield 0.12;
-      m.lungeTo = 0.42;
+      m.lungeTo = 0.55;
     } else {
-      layer.wants({ stretch: 1.14, leg: 1, earUp: 0.4 });
+      layer.wants({ stretch: 1.26, leg: 1.15, earUp: 0.4 });
       if (!m.floats) m.jump(0.35);
     }
     yield 1.1 + m.random() * 0.7;

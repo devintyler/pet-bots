@@ -165,6 +165,8 @@ export class Mover {
   }
   /** Leans out of its spot for a moment, forward or back. It comes back by itself when this is 0 again. */
   lungeTo = 0;
+  /** Does dust rise where it lands? Not out of water. */
+  dusty = true;
   sign(name: SignName, count = 1, { spread = 0.5, ...how }: How & { spread?: number } = {}): void {
     for (let i = 0; i < count; i++) {
       const p = this.topPoint(),
@@ -336,7 +338,7 @@ export class Mover {
   #landed(v: number): void {
     this.#push += v; // the ground stops it at once, and the soft body goes on
     this.around.sound('land', clamp(v / 4, 0.05, 1));
-    if (v < 0.8) return;
+    if (v < 0.8 || !this.dusty) return;
     const w = this.record.moves.weight,
       n = Math.round(lerp(2, 7, w) * clamp(v / 2.2, 0.4, 1.5));
     for (let i = 0; i < n; i++) {

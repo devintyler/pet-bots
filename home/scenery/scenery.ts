@@ -27,9 +27,9 @@ export class Scenery {
   #id = '';
   #lastHour = -9;
 
-  constructor(gl: THREE.WebGLRenderer, { shadowPixels = 3072 } = {}) {
+  constructor(gl: THREE.WebGLRenderer, { shadowPixels = 4096 } = {}) {
     this.#gl = gl;
-    this.#shadow = new SceneryShadow({ middle: new THREE.Vector3(0, 0.9, -0.8), half: { x: 11, y: 4 }, pixels: Math.min(shadowPixels, gl.capabilities.maxTextureSize) });
+    this.#shadow = new SceneryShadow({ middle: new THREE.Vector3(0, 0.9, -0.8), half: { x: 15.5, y: 4 }, pixels: Math.min(shadowPixels, gl.capabilities.maxTextureSize) });
     this.group.add(this.#ground.mesh);
   }
   /** Builds the scenery of this place. It takes a moment, but the same place is not built twice. */

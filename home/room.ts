@@ -3,6 +3,7 @@ import type { Act, CreatureNow, EggNow, News, ThingNow } from '../shared/message
 import type { Stage } from '../shared/drawing.ts';
 import type { Place } from '../shared/place.ts';
 import type { FeelSettings } from '../shared/settings.ts';
+import type { VisitorNow } from '../shared/visitor.ts';
 import type { Clock } from './clock.ts';
 
 type Welcome = Extract<News, { kind: 'welcome' }>;
@@ -19,6 +20,7 @@ export class Room {
   creatures = new Map<string, CreatureNow>();
   things = new Map<string, ThingNow>();
   eggs = new Map<string, EggNow>();
+  visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
   #stage: Stage;
   #clock: Clock;
   #events: RoomEvents;
@@ -65,8 +67,8 @@ export class Room {
     this.#stage.place(news.place);
     this.#stage.feel(news.feel);
     // After a break the same stage goes on, so that nobody flickers: take away who left, and update the rest.
-    const here = new Set([...news.creatures, ...news.things, ...news.eggs].map((x) => x.id));
-    for (const store of [this.creatures, this.things, this.eggs])
+    const here = new Set([...news.creatures, ...news.things, ...news.eggs, ...news.visitors].map((x) => x.id));
+    for (const store of [this.creatures, this.things, this.eggs, this.visitors])
       for (const id of [...store.keys()])
         if (!here.has(id)) {
           store.delete(id);
@@ -75,6 +77,7 @@ export class Room {
     for (const c of news.creatures) this.#creature(c);
     for (const t of news.things) this.#thing(t);
     for (const e of news.eggs) this.#egg(e);
+    for (const v of news.visitors) this.#visitor(v);
     this.#events.welcome(news, first);
     this.#events.feel(news.feel);
     for (const act of news.acts) this.#act(act);
@@ -96,14 +99,17 @@ export class Room {
       case 'egg':
         this.#egg(news.egg);
         break;
+      case 'visitor':
+        return this.#visitor(news.visitor); // comes often, and changes nothing in the lists on the page
       case 'hatch':
         this.eggs.delete(news.egg);
         this.creatures.set(news.creature.id, news.creature);
         this.#stage.hatch(news.egg, news.creature, news.when);
         break;
       case 'gone':
-        for (const store of [this.creatures, this.things, this.eggs]) store.delete(news.id);
+        for (const store of [this.creatures, this.things, this.eggs, this.visitors]) store.delete(news.id);
         this.#stage.gone(news.id);
+        if (news.what === 'visitor') return;
         break;
     }
     this.#events.changed();
@@ -120,6 +126,10 @@ export class Room {
   #thing(t: ThingNow): void {
     this.things.set(t.id, t);
     this.#stage.thing(t);
+  }
+  #visitor(v: VisitorNow): void {
+    this.visitors.set(v.id, v);
+    this.#stage.visitor(v);
   }
   #egg(e: EggNow): void {
     this.eggs.set(e.id, e);

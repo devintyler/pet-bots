@@ -48,7 +48,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling: only sums |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
-| `lens.ts`, `pace.ts` | Blur, glow and colours; fewer pixels when it is slow |
+| `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts` |
 | `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
