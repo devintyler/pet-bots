@@ -32,18 +32,21 @@ export class Desk {
     this.priceClock = o.priceClock ?? o.clock;
   }
 
-  async ask<T>(q: Question, read: (written: unknown) => Read<T>): Promise<Answered<T> | null> {
+  /** `most`: calls for this one job, whoever is asked. */
+  async ask<T>(q: Question, read: (written: unknown) => Read<T>, most = Infinity): Promise<Answered<T> | null> {
     const role = this.settings().models[q.job], spell = (this.spells[q.job] ??= { last: [], restsUntil: 0 });
     this.silent = null;
+    const left = { calls: most };
     try {
       const rested = this.clock() >= spell.restsUntil;
       if (rested) {
-        const good = await this.tries(role.use, role.tries, q, read);
-        spell.last = [...spell.last, !good].slice(-role.ofLast);
+        const good = await this.tries(role.use, role.tries, q, read, left);
+        // Whoever did not get all its tries has not had a fair chance.
+        if (good || most >= role.tries) spell.last = [...spell.last, !good].slice(-role.ofLast);
         if (good) return good;
         if (spell.last.filter(Boolean).length >= role.badJobs) Object.assign(spell, { last: [], restsUntil: this.clock() + role.restMinutes * 60_000 });
       }
-      return role.backup === 'nobody' ? null : await this.tries(role.backup, role.tries, q, read);
+      return role.backup === 'nobody' ? null : await this.tries(role.backup, role.tries, q, read, left);
     } catch (e) {
       if (!(e instanceof NoMoney)) throw e;
       this.silent = e.message; // money is no reason to ask the backup
@@ -56,15 +59,16 @@ export class Desk {
     return [...new Set((Object.keys(this.spells) as Job[]).filter((job) => this.spells[job]!.restsUntil > this.clock()).map((job) => models[job].use))];
   }
 
-  private async tries<T>(who: ModelName, most: number, first: Question, read: (written: unknown) => Read<T>): Promise<Answered<T> | null> {
+  private async tries<T>(who: ModelName, most: number, first: Question, read: (written: unknown) => Read<T>, left: { calls: number }): Promise<Answered<T> | null> {
     const ask = this.models[who];
     if (!ask) {
       this.silent = `${MODELS[who].name} is not connected`;
       return null;
     }
     let q = first;
-    for (let i = 0; i < most; i++) {
+    for (let i = 0; i < most && left.calls > 0; i++) {
       const call = this.ledger.reserve({ job: q.job, what: q.what, model: who }, worstCase(who, wholeText(q), q.longest));
+      left.calls--;
       const began = this.priceClock(), watch = performance.now();
       try {
         const reply = await ask(q);

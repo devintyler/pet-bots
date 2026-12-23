@@ -44,6 +44,11 @@ export const LINES = {
   splash: ['splish', 'wet feet', 'the water jumped', 'again again'],
   leaves: ['leaf party', 'where are my feet', 'crunchy', 'they all fly'],
   peek: ['did you see me', 'I was not there', 'here I am', 'I was a bush'],
+  // ---- away and goodbye ----
+  happened: ['look what we did', 'look. this', 'it was not me. it was', 'this is from today', 'you missed it'],
+  party: ['party!', 'everybody dance', 'big party for you'],
+  goodbye: ['keep my place warm', 'I go look what is behind', 'bye bye. do not be sad', 'I take the smell with me', 'it was a good place', 'I will wave from there'],
+  absent: ['where is {it}', '{it} would like this', 'it is so quiet', '{it} is far now', 'come back {it}'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;

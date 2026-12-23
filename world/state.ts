@@ -64,8 +64,11 @@ export type Creature = {
   pokes: number[]; // when it was poked lately
   missed: { hours: number; because?: number } | null; // you are back after so many hours, and it has not greeted you yet
   strolls: number; // times it got up this night
+  misses: Missed[]; // friends who have said goodbye
   hatches?: number; // until then it is busy coming out of its egg, and is left alone
 };
+/** Somebody is gone for good. It is sad about that for a day or three, less and less. */
+export type Missed = { who: string; since: number; until: number; share: number; point: string }; // share: how much, 0 to 1. point: the other one's favourite spot
 export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string };
 
 /** A small animal that drops by. See visitors.ts. */
@@ -84,11 +87,28 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'let-down'; who: string }
   | { kind: 'beat' }
   | { kind: 'ask-scene' }
+  | { kind: 'farewell' } // the goodbye goes on
   | { kind: 'visitors' } // somebody may come by
   | { kind: 'visitor'; who: string } // this one thinks about where to go next
   | { kind: 'startle'; who: string }
 );
-export type Playing = { number: number; scene: Scene; next: number; cast: string[]; because?: number; tries: number };
+export type Playing = { number: number; scene: Scene; next: number; cast: string[]; because?: number; tries: number; away?: { began: number; before: Record<string, Spot> } }; // away: nobody watches, so it becomes a story
+
+/** Something that happened while you were away. See away.ts. */
+export type Story = {
+  scene: number;
+  began: number;
+  ended: number;
+  who: string[]; // the one who began it first
+  text: string;
+  left: { thing: string; at: Spot }[]; // what lay somewhere else afterwards
+  found?: number; // when you came back
+  shown?: boolean; // somebody has led you to it
+};
+/** A goodbye that is going on. See farewell.ts. */
+export type Farewell = { who: string; since: number; stage: 'gather' | 'party' | 'go'; words?: string };
+/** Somebody who does not live here any more, just as it was. Nothing is ever taken out of this list. */
+export type Left = { creature: Creature; when: number; words?: string };
 
 export type World = {
   version: 1;
@@ -106,6 +126,10 @@ export type World = {
   playing: Playing | null;
   owner: { watching: boolean; since: number; came?: number }; // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
+  stories: Story[]; // what happened while you were away, as long as it can be told
+  nextHappening: number; // no model is asked for the next one before this
+  farewell: Farewell | null;
+  left: Left[];
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
   count: { news: number; event: number; act: number; scene: number; visitor: number };
 };
@@ -117,7 +141,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0 },
+    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);
@@ -139,7 +163,7 @@ export function addCreature(w: World, file: CreatureFile): Creature {
     mood: { joy: 0.4 + 0.3 * cheer, energy: 0.85, curiosity: 0.8, affection: 0.4 }, moodAt: w.now,
     feel: { is: 'calm', until: 0 }, owed: null, stirred: 0,
     bent: {}, dear: { thing: w.things.length ? one(luck, w.things).id : undefined, point: one(luck, w.place.points.filter((p) => p.kind !== 'hide')).id },
-    project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, strolls: 0,
+    project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, strolls: 0, misses: [],
   };
   w.creatures.push(c);
   return c;

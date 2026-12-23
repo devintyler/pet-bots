@@ -13,7 +13,7 @@ import type { Asker, Question } from './ask/question.ts';
 import { freshest, likeness } from './choose.ts';
 import { dayOf } from './day.ts';
 import { MindState, fade, headOf, newMind, think } from './memory.ts';
-import { Mind, readScenes } from './mind.ts';
+import { Mind, leavesTrace, readScenes } from './mind.ts';
 import { keepNight, readNight } from './night.ts';
 import { catchUp } from './ready.ts';
 import { everyPrompt, example } from './tools/prompts-file.ts';
@@ -96,6 +96,35 @@ test('one good scene in the answer is enough, and nonsense is refused', () => {
   const { situation } = example();
   assert.equal((readScenes({ scenes: [{ beats: [{ who: 'x', do: 'fly' }] }, scene] }, situation) as { value: Scene[] }).value.length, 1);
   for (const bad of [undefined, {}, { scenes: [] }, { scenes: [beats('beware nod')] }]) assert.equal(readScenes(bad, situation).ok, false);
+});
+test('what happens while nobody watches has to leave a trace, and is told that nobody is there', async () => {
+  const { situation } = example(), at = { now: Date.UTC(2027, 0, 5, 12) };
+  const away = (...lines: string[]) => ({ scenes: [beats('steepwell look plum', 'steepwell nod', 'steepwell sit', ...lines)] });
+  const trace = (...lines: string[]) => leavesTrace(beats(...lines), situation);
+  assert.deepEqual([trace('steepwell take plum', 'steepwell put loft'), trace('steepwell take plum', 'steepwell put loft', 'steepwell take plum'), trace('steepwell nod'), trace('beware put')], [true, false, false, true]);
+  const answers = [away('steepwell nod', 'steepwell sit', 'beware sit'), away('steepwell take plum', 'steepwell put loft', 'steepwell nod')], asked: Question[] = [];
+  const model: Asker = async (q) => (asked.push(q), { text: JSON.stringify(answers[Math.min(asked.length - 1, 1)]), finished: true, usage: { input: 1, cacheRead: 0, cacheWrite: 0, output: 1 } });
+  const mind = new Mind({ db: new DatabaseSync(':memory:'), settings: startingSettings, clock: () => at.now, offset: () => 0, models: { deepseek: model } });
+  assert.ok(await mind.happening(situation, 7));
+  assert.match(asked[0].moment, /gone for about 7 hours/);
+  assert.match(asked[1].moment, /nothing is left behind/);
+  assert.doesNotMatch(mind.sceneQuestion(situation, 'show').moment, /Nobody is watching/);
+  assert.ok(await mind.happening(situation, 12));
+  assert.equal(await mind.happening(situation, 17), null, 'three calls are used up');
+  assert.equal(asked.length, 3);
+  at.now += 25 * 3_600_000;
+  assert.ok(await mind.happening(situation, 40));
+});
+test('at night they look back on a goodbye, and may think something about the one who left', async () => {
+  const { night } = example(), asked: Question[] = [];
+  const written = { opinions: [{ about: 'hush', opinion: 'Hush went to look for a bigger pond', lines: [1] }], diary: 'It was quiet.' };
+  const model: Asker = async (q) => (asked.push(q), { text: JSON.stringify(written), finished: true, usage: { input: 1, cacheRead: 0, cacheWrite: 0, output: 1 } });
+  const mind = new Mind({ db: new DatabaseSync(':memory:'), settings: startingSettings, clock: () => 1e12, offset: () => 0, models: { haiku: model } });
+  const events: WorldEvent[] = [{ number: 5, when: 0, kind: 'left', from: 'owner', who: 'hush' }, ...['nod', 'sit', 'dance'].map((verb, i) => ({ number: 6 + i, when: i, kind: 'did' as const, from: 'habit' as const, who: 'beware', verb: verb as 'nod', works: true }))];
+  await mind.lookBack({ ...night, gone: [{ who: 'hush', name: 'Hush' }], events, say: (e) => (e.kind === 'left' ? 'Hush said goodbye and left.' : `Beware did ${e.verb}.`) });
+  assert.match(asked[0].home, /gone for good\*\*\n- `hush`: Hush/);
+  assert.match(asked[0].moment, /Hush said goodbye and left\. It will not come back\./);
+  assert.deepEqual(mind.head('beware')!.opinions.map((o) => [o.about, o.because]), [['hush', [5]]]);
 });
 test('hands are put back as they were when the question was asked', () => {
   const { situation } = example();

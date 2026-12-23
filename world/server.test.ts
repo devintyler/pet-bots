@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { must } from '../shared/check.ts';
-import { Answer, Health, News } from '../shared/messages.ts';
+import { Answer, Health, LeftHome, News } from '../shared/messages.ts';
 import { Settings } from '../shared/settings.ts';
 import { makeLife } from './begin.ts';
 import { WorldServer } from './server.ts';
@@ -94,6 +94,20 @@ test('the owner sees the world, touches it, and changes a setting', async (t) =>
   assert.deepEqual(changes.map((c) => ({ ...c })), [{ setting: 'feel.speed', was: '0.7', became: '1' }]);
   page.close();
 });
+test('goodbye over the wire: the page hears of it, and the list of who left is there', async (t) => {
+  const { at, cookie, tell, clock, server } = await open(t);
+  const page = await listen(at, { cookie }), hello = await page.next('welcome');
+  const list = async () => must(LeftHome, await (await fetch(`${at}/left`, { headers: { cookie } })).json(), 'who left').who;
+  assert.deepEqual(await list(), []);
+  assert.equal((await tell({ kind: 'say-goodbye', page: hello.page, who: 'nobody' })).answer.ok, false);
+  assert.ok((await tell({ kind: 'say-goodbye', page: hello.page, who: 'steepwell' })).answer.ok);
+  clock.now += 4 * MINUTE;
+  server.tick();
+  assert.equal((await page.next('gone')).id, 'steepwell');
+  const [who] = await list();
+  assert.deepEqual([who.id, who.came, who.record.name], ['steepwell', MORNING, 'Steepwell']);
+  page.close();
+});
 test('a looker may only watch, and is no attention', async (t) => {
   const { at, tell, server } = await open(t);
   const page = await listen(at);
@@ -103,7 +117,7 @@ test('a looker may only watch, and is no attention', async (t) => {
   assert.ok((await tell({ kind: 'watching', page: name, visible: true }, nobody)).answer.ok);
   assert.equal(server.life.world.owner.watching, false);
   for (const word of [{ kind: 'poke', who: 'steepwell' }, { kind: 'what-happened' }, { kind: 'change-setting', path: 'feel.speed', to: 1 }]) assert.equal((await tell({ page: name, ...word }, nobody)).status, 403);
-  for (const address of ['/settings', '/health']) assert.equal((await fetch(at + address)).status, 403);
+  for (const address of ['/settings', '/health', '/left']) assert.equal((await fetch(at + address)).status, 403);
   page.close();
 });
 test('the link with the key makes an owner, once; another key does not', async (t) => {

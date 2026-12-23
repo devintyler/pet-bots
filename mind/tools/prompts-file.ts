@@ -8,8 +8,9 @@ import { startingSettings } from '../../shared/settings.ts';
 import { wholeText } from '../ask/question.ts';
 import type { Question } from '../ask/question.ts';
 import type { Line } from '../day.ts';
-import { Mind } from '../mind.ts';
+import { AWAY_CALLS, Mind } from '../mind.ts';
 import { MODELS, costOf, worstCase } from '../models.ts';
+import { AWAY } from '../prompts/away.ts';
 import { SPARKS } from '../prompts/sparks.ts';
 import { CAP } from './cap.ts';
 
@@ -50,6 +51,9 @@ export function example(): { mind: Mind; situation: Situation; night: Pick<Situa
 
 export function everyPrompt(): string {
   const { mind, situation, night, day } = example();
+  const noon: Situation = { ...situation, hour: 12.6 }, happens = mind.happeningQuestion(noon, 'quarrel', 5.2);
+  const looksBack = mind.nightQuestion({ ...night, gone: [{ who: 'hush', name: 'Hush' }] }, mind.head('steepwell')!, day, true);
+  const sparkList = (book: typeof SPARKS) => Object.entries(book).map(([name, s]) => `- **${name}**${s.for ? ` (${s.for === 'alone' ? 'for one alone' : 'for two or more'})` : ''}: ${s.text}`).join('\n');
   const scene = mind.sceneQuestion(situation, 'two wants'), look = mind.nightQuestion(night, mind.head('steepwell')!, day, true);
   const tokens = (s: string) => Math.round(s.length / PER_TOKEN), cents = (n: number) => `$${n.toFixed(4)}`;
   const price = (who: 'haiku' | 'deepseek', q: Question, out: number, cached: boolean) => {
@@ -57,11 +61,13 @@ export function everyPrompt(): string {
     return costOf(who, { input: rest + (cached || who === 'haiku' ? 0 : start), cacheRead: cached ? start : 0, cacheWrite: !cached && who === 'haiku' ? start : 0, output: out }, true);
   };
   const one = price('haiku', scene, OUT.haiku + OUT.more, true), first = price('haiku', scene, OUT.haiku + OUT.more, false), back = price('deepseek', scene, OUT.deepseek + OUT.more, true), night1 = price('haiku', look, OUT.haiku, true);
+  const away1 = price('deepseek', happens, OUT.deepseek, false), away2 = price('haiku', happens, OUT.haiku, false);
   const run = (scenes: number, nights: number) => `$${(scenes * one + nights * night1).toFixed(2)}`;
   const box = (s: string) => `~~~text\n${s}\n~~~`;
   return `# Every prompt of the mind, and what it costs
 
-Nothing here has been sent. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
+What happens while nobody watches (further down) and the lines about a goodbye have never been sent to a model; scenes and
+nights have. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
 ## The first real trial (waits for the owner's go)
@@ -102,6 +108,30 @@ touched. What comes out is a text to read, like \`samples/week.md\`, in \`mind/t
 An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
 \`(An earlier answer could not be used: ... Take care of that.)\`
 
+## While nobody watches (new, not tried yet)
+
+When you have been gone for three hours, and then every 3.5 to 6 hours by day, one bigger story is asked for, until the away days
+are over and everyone sleeps. The world plays it like any scene, and what lies somewhere else afterwards stays there until you come.
+
+| | Usually | The most that is set aside |
+| --- | --- | --- |
+| One happening, DeepSeek, busy hours | ${cents(away1)} | ${cents(worstCase('deepseek', wholeText(happens), happens.longest))} |
+| The same from Claude Haiku, the backup | ${cents(away2)} | ${cents(worstCase('haiku', wholeText(happens), happens.longest))} |
+
+- **At most ${AWAY_CALLS} calls in any 24 hours,** second tries and the backup included. So a day away costs about ${(away1 * 300).toFixed(0)} cents, and three
+  days about ${(away1 * 900).toFixed(0)} cents. If you were gone for long stretches of every single day: about $${(away1 * 90).toFixed(2)} a month.
+- **It is off until you say so:** the game asks for it only when started with \`--paid scenes --paid away\`.
+- It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
+- The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.
+
+Parts 1 and 2 are those of the scenes below, word for word. The third part, an example:
+
+${box(happens.moment)}
+
+### Its sparks
+
+${sparkList(AWAY)}
+
 ## Scenes
 
 Sent in three parts. The first two stay the same from scene to scene, so rereading them costs a tenth.
@@ -122,7 +152,7 @@ ${box(scene.moment)}
 
 ### The sparks
 
-${Object.entries(SPARKS).map(([name, s]) => `- **${name}**${s.for ? ` (${s.for === 'alone' ? 'for one alone' : 'for two or more'})` : ''}: ${s.text}`).join('\n')}
+${sparkList(SPARKS)}
 
 ## The look back at night
 
@@ -135,6 +165,10 @@ ${box(look.rules)}
 ### 2. Who and what is there
 
 ${box(look.home)}
+
+For five days after a goodbye this stands below it (new, not tried yet):
+
+${box(looksBack.home.slice(look.home.length).trim())}
 
 ### 3. One creature's day
 

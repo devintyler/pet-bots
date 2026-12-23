@@ -6,8 +6,9 @@
 //     --with selvedge     somebody moves in, if they do not live here yet: one of the examples, or a creature file
 //     --place FILE        the place to live in; a name such as `corner` means one of the examples
 //     --paid scenes       REAL MODELS, which cost money: Haiku (or DeepSeek) writes the scenes and looks back at night
+//     --paid away         the same models also write what happens while you are away, at most three calls a day; goes with scenes
 //     --paid eggs         Opus makes a new creature whenever no finished egg is left in reserve; about a dollar each at most.
-//                         Both can be given. The limits and the pause switch are in the settings.
+//                         Several can be given. The limits and the pause switch are in the settings.
 //     --keys FILE         where the two keys are (.env of this checkout); read only with --paid
 //     --dice              scenes rolled with dice instead of a model
 //     --data FOLDER       where the world is saved (data/). Finished eggs are taken from FOLDER/studio
@@ -33,8 +34,8 @@ const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
     paid: { type: 'string', multiple: true, default: [] }, keys: { type: 'string', default: path.resolve(import.meta.dirname, '../.env') }, data: { type: 'string', default: path.resolve(import.meta.dirname, '../data') } },
 });
 const wrong = ask.paid!.find((p) => !PAYABLE.includes(p as Payable));
-if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || wrong || (ask.dice && ask.paid!.includes('scenes'))) {
-  console.error('usage: node world/main.ts PORT [ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes] [--paid eggs]   (one address of this machine, not 0.0.0.0)');
+if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || wrong || (ask.dice && ask.paid!.includes('scenes')) || (ask.paid!.includes('away') && !ask.paid!.includes('scenes'))) {
+  console.error('usage: node world/main.ts PORT [ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away]] [--paid eggs]   (one address of this machine, not 0.0.0.0)');
   process.exit(2);
 }
 const store = new Store(ask.data!);
@@ -48,9 +49,9 @@ for (const name of ask.with!) {
 }
 
 const paid = ask.paid as Payable[];
-const { mind, ...eggs } = await connect({ paid, keys: ask.keys!, store, world });
+const { mind, away, ...eggs } = await connect({ paid, keys: ask.keys!, store, world });
 const dice = (life: Life) => (situation: Situation) => void startScene(life, rollScene(situation, life.world.count.scene + 1));
-const server = new WorldServer({ port: Number(port), address, names: ask.name, store, world, ...eggs, ...(ask.dice ? { onScene: dice } : { mind }) });
+const server = new WorldServer({ port: Number(port), address, names: ask.name, store, world, ...eggs, ...(ask.dice ? { onScene: dice } : { mind, away }) });
 const real = await server.start();
 console.log(`The world runs at http://${address}:${real}/   (Ctrl+C to stop)`);
 console.log(`You are the owner in every browser that has opened this link once; everybody else may only look:`);

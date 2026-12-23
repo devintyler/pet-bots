@@ -4,6 +4,7 @@ import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
 import { takeTurn } from './habits.ts';
 import type { Life } from './life.ts';
+import { farewellGoesOn } from './farewell.ts';
 import { drop } from './owner.ts';
 import { askForScene, playBeat } from './scenes.ts';
 import type { Creature, Later } from './state.ts';
@@ -13,10 +14,11 @@ export function advance(life: Life, until: number): void {
   const w = life.world;
   if (!w.later.some((l) => l.kind === 'ask-scene')) life.later({ when: w.now + w.settings.pace.sceneMinutes * 30_000, kind: 'ask-scene' });
   if (!w.later.some((l) => l.kind === 'visitors')) life.later({ when: w.now + 10_000, kind: 'visitors' });
+  if (w.farewell && !w.later.some((l) => l.kind === 'farewell')) life.later({ when: w.now, kind: 'farewell' });
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
     for (const l of w.later) if (l.when < when) [next, when] = [l, l.when];
-    for (const c of w.creatures) if (!c.carried && !w.playing?.cast.includes(c.id) && c.freeAt < when) [next, when] = [c, c.freeAt];
+    for (const c of w.creatures) if (!c.carried && c.id !== w.farewell?.who && !w.playing?.cast.includes(c.id) && c.freeAt < when) [next, when] = [c, c.freeAt];
     if (!next || when > until) break;
     w.now = Math.max(w.now, when);
     if ('kind' in next) {
@@ -73,6 +75,7 @@ function happen(life: Life, l: Later): void {
     }
     case 'beat': return playBeat(life);
     case 'ask-scene': return askForScene(life);
+    case 'farewell': return farewellGoesOn(life);
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);
     case 'startle': return startle(life, l.who);

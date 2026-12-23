@@ -5,17 +5,18 @@ import type { Situation } from '../../shared/scene.ts';
 import { weighted } from '../../world/luck.ts';
 import type { Luck } from '../../world/luck.ts';
 
-type Spark = {
+export type Spark = {
   text: string;
   for?: 'alone' | 'together'; // left out: both
   when?: (s: Situation) => boolean;
   weight?: number;
 };
+export type SparkBook = Record<string, Spark>;
 const loose = (s: Situation) => s.things.filter((t) => !t.heldBy && !t.fixed).length;
 const held = (s: Situation) => s.things.some((t) => t.heldBy);
 const evening = (s: Situation) => s.hour >= 18 || s.hour < 5;
 
-export const SPARKS: Record<string, Spark> = {
+export const SPARKS: SparkBook = {
   // both
   'wrong idea': { text: 'Somebody is quite sure about what a thing is for, and quite wrong.', when: (s) => loose(s) > 0 },
   'big plan': { text: 'Somebody has a big plan. The first half works.' },
@@ -50,9 +51,9 @@ export const SPARKS: Record<string, Spark> = {
 };
 
 /** One that fits this moment. Those used lately do not come up again until most of the others had their turn. */
-export function pickSpark(s: Situation, used: string[], luck: Luck): string {
+export function pickSpark(s: Situation, used: string[], luck: Luck, book = SPARKS): string {
   const kind = s.cast.length > 1 ? 'together' : 'alone';
-  const fits = Object.entries(SPARKS).filter(([, x]) => (!x.for || x.for === kind) && (x.when?.(s) ?? true));
+  const fits = Object.entries(book).filter(([, x]) => (!x.for || x.for === kind) && (x.when?.(s) ?? true));
   const rest = Math.floor(fits.length * 0.7), lately = used.filter((u) => fits.some(([name]) => name === u)).slice(-rest);
   return weighted(luck, fits.map(([name, x]) => [name, lately.includes(name) ? 0 : (x.weight ?? 1)] as const)) ?? fits[0][0];
 }

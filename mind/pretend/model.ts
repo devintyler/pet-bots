@@ -9,7 +9,7 @@ import { CallFailed, wholeText } from '../ask/question.ts';
 import type { Asker, Question } from '../ask/question.ts';
 import type { Line } from '../day.ts';
 import type { Head, Played } from '../memory.ts';
-import { ALONE, DIARY, PROJECTS, THOUGHTS, TOGETHER, WORDS } from './stories.ts';
+import { ALONE, AWAY_ALONE, AWAY_TOGETHER, DIARY, PROJECTS, THOUGHTS, TOGETHER, WORDS } from './stories.ts';
 import type { Story } from './stories.ts';
 
 /** `mishaps`: how often it fails as real ones do: silence, broken JSON, beats that cannot be. */
@@ -19,8 +19,8 @@ export function pretend(seed: number, { mishaps = 0.06, clock = () => 0 }: { mis
   return async (q) => {
     const bad = chance(luck, mishaps) ? Math.floor(roll(luck) * 3) : -1;
     if (bad === 0) throw new CallFailed('the pretend model did not answer', { billed: false, again: true });
-    const { situation, night, head, day, played, spark } = q.facts as { situation: Situation; spark: string; night: Situation; head: Head; day: Line[]; played: Played[] };
-    const answer: { scenes: Scene[] } | { diary: string } = q.job === 'scenes' ? { scenes: writeScenes(situation, spark, luck) } : lookBack(night, head, day, played, luck);
+    const { situation, night, head, day, played, spark, away } = q.facts as { away?: number; situation: Situation; spark: string; night: Situation; head: Head; day: Line[]; played: Played[] };
+    const answer: { scenes: Scene[] } | { diary: string } = q.job === 'scenes' ? { scenes: writeScenes(situation, spark, luck, away !== undefined) } : lookBack(night, head, day, played, luck);
     let text = JSON.stringify(answer);
     if (bad === 1) text = text.slice(0, text.length / 2);
     if (bad === 2 && 'scenes' in answer) text = JSON.stringify({ scenes: answer.scenes.map((s) => ({ ...s, beats: s.beats.map((b) => ({ ...b, do: 'fly' })) })) });
@@ -38,8 +38,9 @@ const small = (name: string) => name[0].toLowerCase() + name.slice(1);
 
 // ---- scenes ----------------------------------------------------------------------------------------------------------
 
-function writeScenes(s: Situation, spark: string, luck: Luck): Scene[] {
-  const found: Scene[] = [], all = s.cast.length > 1 ? TOGETHER : ALONE;
+function writeScenes(s: Situation, spark: string, luck: Luck, away: boolean): Scene[] {
+  const several = s.cast.filter((c) => !c.asleep).length > 1;
+  const found: Scene[] = [], all = away ? (several ? AWAY_TOGETHER : AWAY_ALONE) : s.cast.length > 1 ? TOGETHER : ALONE;
   for (let tries = 0; tries < 60 && found.length < 3; tries++) {
     const story = weighted(luck, all.map((x) => [x, x.sparks.includes(spark) ? 8 : 1] as const))!;
     const scene = tell(story, s, luck);

@@ -6,6 +6,7 @@ import { FEELS, MARKS, VERBS } from '../../shared/verbs.ts';
 import type { VerbRules } from '../../shared/verbs.ts';
 import { YOU } from '../memory.ts';
 import type { Game, Head, Played } from '../memory.ts';
+import { AWAY, awayMoment } from './away.ts';
 import { SPARKS } from './sparks.ts';
 
 // How many are asked for. With more than one, code takes the one least like the last ones: less repeating, but slower and
@@ -84,16 +85,16 @@ ${cast.map(describe).join('\n')}
 ${s.points.map((p) => `- \`${p.id}\`: ${p.text}`).join('\n')}`;
 }
 
-export type Asked = { situation: Situation; heads: Head[]; games: Game[]; played: Played[]; spark: string; talk: number; names: (id: string) => string };
+export type Asked = { situation: Situation; heads: Head[]; games: Game[]; played: Played[]; spark: string; talk: number; names: (id: string) => string; away?: number }; // away: nobody has been watching for so many hours
 
-export function moment({ situation: s, heads, games, played, spark, talk, names }: Asked): string {
+export function moment({ situation: s, heads, games, played, spark, talk, names, away }: Asked): string {
   const awake = s.cast.filter((c) => !c.asleep);
   const pulls = s.cast.length < 2 ? [] : awake.flatMap((a) => s.cast.filter((b) => b !== a && !b.asleep).map((b) => `\`${a.who}\` ${canPull(a.mind.bold, b.mind.bold, false) ? 'can' : 'cannot'} pull things from \`${b.who}\``));
   const row = [...s.cast.map((c) => ({ id: c.who, x: c.at.x })), ...s.things.flatMap((t) => (t.at ? [{ id: t.id, x: t.at.x }] : []))].sort((a, b) => a.x - b.x);
   const state = s.cast.map((c) => `\`${c.who}\` is ${c.asleep ? 'asleep' : c.sore && c.feel === 'cross' ? '' : c.feel}${c.sore ? `${c.feel === 'cross' && !c.asleep ? '' : ' and '}cross with \`${c.sore}\`` : ''}${c.wants ? `, and has its eye on \`${c.wants}\`` : ''}`);
   const things = s.things.map((t) => `\`${t.id}\` (${t.name}${t.fixed ? ', stays where it is' : ''})${t.heldBy ? `, in the hands of \`${t.heldBy}\`` : ''}`);
   const minds = s.cast.flatMap((c) => inside(c, heads.find((h) => h.who === c.who), names));
-  const before = played.slice(-6).map((p) => `- ${p.scene.why}`);
+  const before = played.slice(-6).map((p) => `- ${watcher(p.scene.why)}`);
   const some = (title: string, lines: string[]) => (lines.length ? [`**${title}**\n${lines.join('\n')}`] : []);
   return [
     ...some('What they carry in their heads', minds),
@@ -109,8 +110,8 @@ ${watcher(s.text)} It is ${clock(s.hour)}.
 - From left to right: ${row.map((r) => `\`${r.id}\``).join(', ')}.${pulls.length ? `\n- ${pulls.join('; ')}.` : ''}
 - Talking: ${talk < 0.05 ? 'nobody says a word in these scenes; bubbles with pictures only' : talk < 0.35 ? 'one or two of the beats have words' : talk < 0.7 ? 'about one beat in five has words' : 'about one beat in three has words'}.
 
-**The spark**
-${SPARKS[spark]?.text ?? spark}
+${away === undefined ? '' : `${awayMoment(away)}\n\n`}**The spark**
+${(away === undefined ? SPARKS : AWAY)[spark]?.text ?? spark}
 
 ${SCENES === 1 ? 'Write the scene, as the only one in "scenes".' : `Write the ${SCENES} scenes.`}`,
   ].join('\n\n');

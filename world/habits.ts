@@ -3,6 +3,7 @@
 import { asleep, hatching, seconds, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
+import { longSleep, showsYou } from './away.ts';
 import { IDEAS, REPLIES, View, outOfHiding, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
@@ -69,7 +70,7 @@ function newIdea(life: Life, c: Creature): Plan {
 
   const ideas = Object.entries(IDEAS).map(([name, idea]) => {
     const since = (now - (c.lastTime[name] ?? -Infinity)) / MINUTE;
-    if (since < idea.rest) return [name, 0] as const;
+    if (since < idea.rest || idea.only?.(v) === false) return [name, 0] as const;
     c.bent[name] ??= between(luck, 0.3, 1.8); // each creature has its own taste, and keeps it
     const fresh = Math.min(1, since / (idea.rest * 4)); // long not done is better than done just now
     return [name, idea.wants(v) * c.bent[name] * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
@@ -129,16 +130,12 @@ function greeting(life: Life, c: Creature): Plan | null {
   if (!c.missed || life.night) return null;
   const { hours, because } = c.missed;
   c.missed = null;
-  return { idea: 'you are back', steps: welcomeBack(new View(life, c), hours), because };
+  const v = new View(life, c);
+  return { idea: 'you are back', steps: [...welcomeBack(v, hours), ...showsYou(v)], because };
 }
 
 // ---- nights and long absences ----------------------------------------------------------------------------------------
 
-/** After some days without you everyone goes to sleep, and time does them no harm. */
-export function longSleep(life: Life): boolean {
-  const { owner, settings, now } = life.world;
-  return !owner.watching && now - owner.since > settings.world.awayDays * DAY;
-}
 function sleepOn(life: Life, c: Creature, until: number): void {
   c.plan = null;
   if (c.stance !== 'sleep') {
@@ -184,6 +181,9 @@ function nightTurn(life: Life, c: Creature): void {
   c.plan = { idea: 'night walk', steps: [{ do: 'wait' }, v.go(v.point('view', 'open', 'water')!, 'heavy'), { do: 'sit', stay: 8 }, { do: 'look', to: lamp?.id ?? v.point(), stay: v.between(4, 10), feel: 'calm', main: true }, { do: 'sit', stay: 10 }] };
 }
 
+/** How much it misses somebody who has left, 0 to 1. It fades from the first hour on. */
+export const missing = (c: Creature, now: number) => Math.max(0, ...c.misses.map((x) => (x.share * (x.until - now)) / (x.until - x.since)));
+
 // ---- moods -----------------------------------------------------------------------------------------------------------
 
 /** Moods drift back to what is normal for this creature. How long it takes depends only on time, not on who asks. */
@@ -194,7 +194,8 @@ export function timePasses(life: Life, c: Creature): void {
   const toward = (is: number, goal: number, halfLife: number) => goal + (is - goal) * 0.5 ** (hours / halfLife);
   const { cheer, curious } = c.record.mind, m = c.mood;
   const lonely = !owner.watching && now - owner.since > 12 * HOUR ? 0.25 : 0;
-  m.joy = toward(m.joy, 0.35 + 0.45 * cheer - lonely, 0.7);
+  c.misses = c.misses.filter((x) => x.until > now);
+  m.joy = toward(m.joy, 0.35 + 0.45 * cheer - Math.max(lonely, 0.35 * missing(c, now)), 0.7);
   m.curiosity = toward(m.curiosity, 0.4 + 0.5 * curious, 1);
   m.affection = toward(m.affection, owner.watching ? 0.75 : 0.35, owner.watching ? 0.8 : 20);
   if (asleep(c)) m.energy = Math.min(1, m.energy + hours * 0.25);

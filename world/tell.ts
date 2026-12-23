@@ -36,7 +36,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'thing-gone': return `${thing} is gone.`;
     case 'egg-found': return 'An egg was found.';
     case 'hatched': return `${who} hatched.`;
-    case 'left': return `${who} left.`;
+    case 'left': return `${who} said goodbye and left.`;
     case 'owner-came': return 'You came.';
     case 'owner-went': return 'You left.';
     case 'owner-picked-up': return `You picked up ${who}.`;

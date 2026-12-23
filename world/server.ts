@@ -3,6 +3,7 @@
 import http from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { check } from '../shared/check.ts';
+import type { EventKind, WorldEvent } from '../shared/event.ts';
 import { Word } from '../shared/messages.ts';
 import type { Answer, Health, News } from '../shared/messages.ts';
 import { changeSetting } from '../shared/settings.ts';
@@ -13,13 +14,16 @@ import { catchUp } from '../mind/ready.ts';
 import type { Incubator } from '../studio/incubator.ts';
 import type { Shelf } from '../studio/shelf.ts';
 import { mayListenOn, sendFile } from '../tools/serve.ts';
+import { happeningDue, storiesToTell, storyLine } from './away.ts';
 import { Door } from './door.ts';
 import { nestOf, openEgg, tendNest } from './eggs.ts';
+import { sayGoodbye, whoLeft } from './farewell.ts';
 import { Life } from './life.ts';
+import { between } from './luck.ts';
 import { drop, giveThing, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
-import { DAY, MINUTE, SECOND } from './state.ts';
+import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { World } from './state.ts';
 import type { Store } from './store.ts';
 import { linesFor, sentence } from './tell.ts';
@@ -29,6 +33,8 @@ import { welcome } from './welcome.ts';
 const AHEAD = 250;
 const KEEP = 500; // news that a page can still ask for after its connection was gone for a moment
 const PAGES = 40;
+/** Concerns everybody, whoever's card you have opened. */
+const BIG: EventKind[] = ['hatched', 'left'];
 
 type Page = { id: string; may: 'act' | 'look'; visible: boolean; line: ServerResponse | null; since: number };
 export type ServerOptions = {
@@ -41,6 +47,7 @@ export type ServerOptions = {
   offset?: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   onScene?: (life: Life) => Life['onScene'];
   mind?: Mind; // writes the scenes and looks back at night. Without one there are only habits
+  away?: boolean; // it may also write what happens while nobody watches
   shelf?: Shelf; // finished eggs for the nest
   incubator?: Incubator; // makes new ones. IT SPENDS MONEY, so it is there only if the owner asked for it
   spending?: () => Omit<Health, 'now' | 'lastBackup' | 'eggsInReserve'>;
@@ -124,6 +131,7 @@ export class WorldServer {
     }
     if (now - this.savedAt > 10_000) this.save();
     if (this.options.mind?.nightIsDue) this.meanwhile(this.lookBack());
+    if (this.options.mind && this.options.away && this.http.listening && happeningDue(this.life)) this.meanwhile(this.askAway());
     const wall = new Date(now + this.life.world.offset * MINUTE); // read with the UTC functions, it shows the wall clock
     if (wall.getUTCHours() >= 4 && !this.copied(wall.toISOString().slice(0, 10))) this.save();
   }
@@ -145,15 +153,29 @@ export class WorldServer {
     startScene(life, { ...catchUp(scene, asked, situationNow(life)), leaves: [] });
     this.send();
   }
+  /** You are away, and something bigger happens. `mind/` keeps to three calls a day; here is only when to ask again. */
+  private async askAway(): Promise<void> {
+    const { life } = this, w = life.world, asked = situationNow(life);
+    w.nextHappening = w.now + HOUR; // if nothing comes of it: no money, a pause, a model that is down
+    const scene = await this.options.mind!.happening(asked, (w.now - w.owner.since) / HOUR);
+    if (!scene || !this.http.listening) return;
+    this.tick();
+    w.nextHappening = w.now + between(w.luck, 3.5, 6) * HOUR;
+    if (life.night) return;
+    // If you came back meanwhile, you simply see it.
+    startScene(life, { ...catchUp(scene, asked, situationNow(life)), leaves: [] }, { away: !w.owner.watching });
+    this.send();
+  }
   /** Once a night. Everybody is part of it, sleepers too. */
   private async lookBack(): Promise<void> {
     this.save(); // so that the last events are in the log
-    const { life } = this, mind = this.options.mind!, { creatures, things, place } = life.world;
+    const { life } = this, mind = this.options.mind!, { creatures, things, place, left, now } = life.world;
     await mind.lookBack({
       cast: creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: c.at, feel: 'calm', asleep: true, opinions: [] })),
       things: things.map((t) => ({ id: t.id, name: t.record.name, fixed: false })),
       points: place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
       events: this.store.after(mind.lookedUntil(creatures.map((c) => c.id))),
+      gone: left.filter((l) => now - l.when < 5 * DAY).map(({ creature: c }) => ({ who: c.id, name: c.record.name })),
       say: (e) => sentence(e, (id) => life.nameOf(id)),
     });
   }
@@ -161,6 +183,8 @@ export class WorldServer {
     const { shelf, incubator } = this.options, { world } = this.life;
     if (!shelf) return;
     tendNest(this.life, () => shelf.ready(nestOf(world).given));
+    // A new one is only bought if there will be room for it: the egg in the nest has the next free place.
+    if (world.creatures.length + (nestOf(world).egg ? 1 : 0) >= world.settings.world.creatures) return;
     if (!incubator || now - this.tendedAt < MINUTE || world.settings.models.creatures.use !== 'opus') return; // only Opus is known there
     this.tendedAt = now;
     const { given, egg } = nestOf(world);
@@ -275,6 +299,7 @@ export class WorldServer {
       case '/owner': return this.door.letIn(url.searchParams.get('key'), answer);
       case '/news': return ask.method === 'GET' ? this.connect(ask, answer) : void answer.writeHead(405).end();
       case '/settings': return this.door.isOwner(ask) ? json(answer, 200, this.life.world.settings) : json(answer, 403, no('only the owner sees the settings'));
+      case '/left': return this.door.isOwner(ask) ? json(answer, 200, whoLeft(this.life, (id) => this.store.firstSeen(id))) : json(answer, 403, no('only the owner sees this'));
       case '/health': return this.door.isOwner(ask) ? json(answer, 200, this.health()) : json(answer, 403, no('only the owner sees this'));
       default: return sendFile(ask.url ?? '/', answer);
     }
@@ -323,7 +348,7 @@ export class WorldServer {
       case 'move-thing': return moveThing(life, word.thing, word.at);
       case 'give-thing': return giveThing(life, word.thing, word.to);
       case 'open-egg': return this.open(word.egg);
-      case 'say-goodbye': return no('saying goodbye comes in a later round');
+      case 'say-goodbye': return sayGoodbye(life, word.who);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }
@@ -336,8 +361,11 @@ export class WorldServer {
   private whatHappened(who?: string): string[] {
     this.save(); // so that the last few seconds are in it
     const { life } = this;
-    const recent = this.store.latest(300, who).filter((e) => life.world.now - e.when < DAY && !['felt', 'thing-put'].includes(e.kind));
-    return linesFor(recent, (id) => life.nameOf(id)).slice(-12).map((l) => l.slice(0, 300));
+    // What happened while you were away comes first, as stories; its single steps are left out below.
+    const stories = storiesToTell(life.world, who), told = (e: WorldEvent) => stories.some((s) => e.from === 'scene' && e.when >= s.began && e.when <= s.ended);
+    const recent = this.store.latest(300, who).filter((e) => life.world.now - e.when < DAY && !['felt', 'thing-put', ...BIG].includes(e.kind) && !told(e));
+    const name = (id?: string) => life.nameOf(id), big = linesFor(this.store.ofKinds(BIG, life.world.now - DAY), name).slice(-2); // or they would be lost among the small things
+    return [...stories.map((s) => storyLine(life, s)), ...big, ...linesFor(recent, name).slice(-11)].map((l) => l.slice(0, 300));
   }
   private change(path: string, to: unknown): Answer {
     const { world } = this.life, next = changeSetting(world.settings, path, to);
