@@ -1,0 +1,174 @@
+--- a/world/acts.ts
++++ b/world/acts.ts
+@@ -233,9 +233,10 @@
+ function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: number, partner?: Creature): Spot | null {
+   const { place } = life.world, crowd = others(life, c, partner);
+   const side = here.x < there.x ? -1 : 1;
+-  for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
+-    for (const s of [side, -side]) {
+-      const spot = { patch: there.patch, x: Math.round((there.x + s * gap) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
++  for (const share of [1, 0.6, 0.25])
++    for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
++      for (const s of [side, -side]) {
++        const spot = { patch: there.patch, x: Math.round((there.x + s * gap * share) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
+       if (canStand(place, spot) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
+     }
+   return null;
+--- a/world/main.ts
++++ b/world/main.ts
+@@ -11,8 +11,11 @@
+ import { parseArgs } from 'node:util';
+ import { mayListenOn } from '../tools/serve.ts';
+ import { loadCreature, loadPlace, makeLife } from './begin.ts';
++import type { Life } from './life.ts';
+ import { rollScene } from './dice/roll.ts';
+ import { startScene } from './scenes.ts';
++import { Mind } from '../mind/mind.ts';
++import { pretend } from '../mind/pretend/model.ts';
+ import { WorldServer } from './server.ts';
+ import { addCreature, nearThings } from './state.ts';
+ import { Store } from './store.ts';
+@@ -20,7 +23,7 @@
+ 
+ const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
+   allowPositionals: true,
+-  options: { name: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, data: { type: 'string', default: path.resolve(import.meta.dirname, '../data') } },
++  options: { name: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, mind: { type: 'string', default: 'none' }, keys: { type: 'string', default: path.resolve(import.meta.dirname, '../.env') }, data: { type: 'string', default: path.resolve(import.meta.dirname, '../data') } },
+ });
+ if (!/^\d+$/.test(port ?? '') || !mayListenOn(address)) {
+   console.error('usage: node world/main.ts PORT [ADDRESS] [--with selvedge] [--place corner] [--dice]   (one address of this machine, not 0.0.0.0)');
+@@ -46,7 +49,11 @@
+   if (!world.creatures.some((c) => c.id === file.id)) addCreature(world, file);
+ }
+ 
+-const server = new WorldServer({ port: Number(port), address, names: ask.name, store, world, onScene: (life) => (ask.dice ? (situation) => void startScene(life, rollScene(situation, life.world.count.scene + 1)) : null) });
++// `--mind pretend` is free. `--mind real` asks Haiku and DeepSeek, with the keys in .env and the limits in the settings.
++const everyday = pretend(now, { clock: Date.now });
++const models = ask.mind === 'real' ? (await import('../mind/ask/real.ts')).realModels(ask.keys!) : { haiku: everyday, deepseek: everyday };
++const mind = ask.mind === 'none' ? undefined : (life: Life) => new Mind({ db: store.db, settings: () => life.world.settings, clock: Date.now, offset: (at) => -new Date(at).getTimezoneOffset(), seed: now >>> 0, models });
++const server = new WorldServer({ mind, port: Number(port), address, names: ask.name, store, world, onScene: (life) => (ask.dice ? (situation) => void startScene(life, rollScene(situation, life.world.count.scene + 1)) : null) });
+ const real = await server.start();
+ console.log(`The world runs at http://${address}:${real}/   (Ctrl+C to stop)`);
+ console.log(`You are the owner in every browser that has opened this link once; everybody else may only look:`);
+--- a/world/scenes.ts
++++ b/world/scenes.ts
+@@ -92,6 +92,8 @@
+   let last = w.now;
+   for (const [i, beat] of now.entries()) {
+     const c = life.creature(beat.who)!;
++    const has = life.held(c);
++    if (i === 0 && beat.do === 'take' && has && has.id !== beat.to && perform(life, c, { do: 'put' }, 'scene', p.because) === 'done') return again(c.act!.ends + 50);
+     if (moment.problem(beat)) continue; // it was possible when the scene was written, and is not any more
+     const went = perform(life, c, asStep(beat), 'scene', p.because);
+     if (went === 'later' && i === 0 && p.tries++ < 6) return again(c.act!.ends + 50);
+--- a/world/server.ts
++++ b/world/server.ts
+@@ -7,6 +7,10 @@
+ import type { Answer, Health, News } from '../shared/messages.ts';
+ import { changeSetting } from '../shared/settings.ts';
+ import type { Settings } from '../shared/settings.ts';
++import type { Mind } from '../mind/mind.ts';
++import { catchUp } from '../mind/ready.ts';
++import type { Situation } from '../shared/scene.ts';
++import { situationNow, startScene } from './scenes.ts';
+ import { mayListenOn, sendFile } from '../tools/serve.ts';
+ import { Door } from './door.ts';
+ import { Life } from './life.ts';
+@@ -15,7 +19,7 @@
+ import { DAY, MINUTE } from './state.ts';
+ import type { World } from './state.ts';
+ import type { Store } from './store.ts';
+-import { linesFor } from './tell.ts';
++import { linesFor, sentence } from './tell.ts';
+ import { welcome } from './welcome.ts';
+ 
+ /** The world runs this much ahead of the clock, so that the news of an act is there before the act begins. */
+@@ -33,6 +37,7 @@
+   clock?: () => number;
+   offset?: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
+   onScene?: (life: Life) => Life['onScene'];
++  mind?: (life: Life) => Mind;
+   patience?: number; // how long a page may be gone before it counts as gone, in ms
+ };
+ 
+@@ -42,6 +47,7 @@
+   store: Store;
+   http: http.Server;
+   options: Options;
++  mind: Mind | null;
+   private pages = new Map<string, Page>();
+   private sent: News[] = [];
+   private timer: NodeJS.Timeout | undefined;
+@@ -60,6 +66,8 @@
+     this.patience = options.patience ?? 15_000;
+     this.life = new Life(world);
+     this.life.onScene = options.onScene?.(this.life) ?? null;
++    this.mind = options.mind?.(this.life) ?? null;
++    if (this.mind) this.life.onScene = (situation) => void this.askMind(situation);
+     this.door = new Door(store.folder, []);
+     this.http = http.createServer((ask, answer) => {
+       this.answer(ask, answer).catch((error) => {
+@@ -109,9 +117,30 @@
+       for (const p of this.pages.values()) p.line?.write(': still here\n\n'); // so that nobody in between hangs up
+     }
+     if (now - this.savedAt > 10_000) this.save();
++    if (this.mind?.nightIsDue) void this.lookBack();
+     const wall = new Date(now + this.life.world.offset * MINUTE); // read with the UTC functions, it shows the wall clock
+     if (wall.getUTCHours() >= 4 && !this.copied(wall.toISOString().slice(0, 10))) this.save();
+   }
++  /** The world does not wait: the scene comes when it comes, and is read again against that moment. */
++  private async askMind(asked: Situation): Promise<void> {
++    const scene = await this.mind!.scene(asked);
++    if (!scene || !this.http.listening) return;
++    this.tick();
++    if (this.life.world.owner.watching) startScene(this.life, catchUp(scene, asked, situationNow(this.life)));
++    this.send();
++  }
++  private async lookBack(): Promise<void> {
++    this.save(); // so that the last events are in the log
++    const { life } = this, { creatures, things, place } = life.world;
++    const name = (id?: string) => life.creature(id)?.record.name ?? life.thing(id)?.record.name ?? id;
++    await this.mind!.lookBack({
++      cast: creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: c.at, feel: 'calm', asleep: true, opinions: [] })),
++      things: things.map((t) => ({ id: t.id, name: t.record.name, fixed: false })),
++      points: place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
++      events: this.store.after(this.mind!.lookedUntil(creatures.map((c) => c.id))),
++      say: (e) => sentence(e, name),
++    });
++  }
+   private copiedDay = '';
+   private copied(day: string): boolean {
+     if (this.copiedDay === day) return true;
+@@ -128,6 +157,7 @@
+     this.savedAt = this.clock();
+     const events = life.events;
+     this.store.save(life.world, events);
++    this.mind?.hear(events);
+     life.events = []; // only now: if saving failed, they are tried again
+   }
+   async stop(): Promise<void> {
+@@ -215,8 +245,7 @@
+     }
+   }
+   health(): Health {
+-    // No model is asked yet, so nothing is spent and nobody is resting. `mind/` will fill these in.
+-    return { now: Math.round(this.clock()), lastBackup: this.store.lastCopy(), spentThisMonth: 0, spentToday: 0, modelErrorsToday: 0, resting: [], eggsInReserve: 0 };
++    return { now: Math.round(this.clock()), lastBackup: this.store.lastCopy(), spentThisMonth: 0, spentToday: 0, modelErrorsToday: 0, resting: [], eggsInReserve: 0, ...this.mind?.health() };
+   }
+   private async tell(ask: IncomingMessage, answer: ServerResponse): Promise<void> {
+     if (!this.door.fromOurPage(ask)) return json(answer, 403, no('this word did not come from our own page'));
+--- a/world/store.ts
++++ b/world/store.ts
+@@ -67,6 +67,12 @@
+     return rows.map((r) => JSON.parse(r.event as string) as WorldEvent).reverse();
+   }
+ 
++  /** Everything after this event, oldest first; at most the last fifty thousand. */
++  after(number: number): WorldEvent[] {
++    const rows = this.db.prepare('SELECT event FROM events WHERE number > ? ORDER BY number DESC LIMIT 50000').all(number);
++    return rows.map((r) => JSON.parse(r.event as string) as WorldEvent).reverse();
++  }
++
+   // ---- copies ----
+   private copies(): string[] {
+     return fs.readdirSync(path.join(this.folder, 'copies')).filter((f) => /^world-\d{4}-\d\d-\d\d\.sqlite$/.test(f)).sort();
