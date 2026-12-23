@@ -3,9 +3,9 @@
 import { asleep, seconds, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
-import { IDEAS, REPLIES, View, somethingMoved, welcomeBack } from './ideas.ts';
+import { IDEAS, REPLIES, View, outOfHiding, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
-import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
+import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
 import { apart } from './walk.ts';
 
@@ -29,7 +29,14 @@ export function takeTurn(life: Life, c: Creature): void {
     if (life.night && !c.plan?.idea.startsWith('night')) return toBed(life, c);
     if (c.plan) {
       // An idea is over. A breath first: calm is part of it, and slow creatures take longer.
+      const { idea } = c.plan;
       c.plan = null;
+      // It never takes its breath behind the bush: there the watcher sees nothing of it.
+      if (idea !== 'comes out' && !asleep(c) && behindCover(life.world.place, whereNow(c, now).at)) {
+        const v = new View(life, c);
+        c.plan = { idea: 'comes out', steps: [{ do: 'go', at: outOfHiding(v) }, ...v.maybe(0.4, { do: 'look' })] };
+        return nextStep(life, c);
+      }
       if (metSomebody(life, c)) return;
       const slow = 1.5 - c.record.moves.tempo;
       const breath = between(luck, 1.5, 5) * slow + (chance(luck, 0.18) ? between(luck, 5, 12) : 0);
@@ -91,7 +98,7 @@ function startProject(life: Life, c: Creature): void {
     ['gather', loose.length > 1 ? 0.6 + curious : 0], ['friend', t ? 0.5 + cheer : 0], ['practise', t && c.skill < 0.85 ? 0.5 + bold : 0], ['seat', 1.2 - c.record.moves.tempo], ['stash', t && hide ? 1.2 - bold : 0],
   ] as [Project['kind'], number][]).filter(([k]) => k !== old?.kind))!;
   if (!kind) return;
-  const point = kind === 'stash' ? hide! : kind === 'gather' ? one(luck, place.points.filter((p) => p.kind !== 'hide' && p.kind !== 'nest').concat(place.points[0])).id : c.dear.point;
+  const point = kind === 'stash' ? hide! : kind === 'gather' ? one(luck, place.points.filter((p) => p.kind !== 'hide' && p.kind !== 'nest' && !p.gives).concat(place.points[0])).id : c.dear.point;
   c.project = { kind, thing: kind === 'friend' ? (life.thing(c.dear.thing)?.at ? c.dear.thing : t) : t, point, done: 0, since: now };
 }
 
@@ -173,7 +180,7 @@ function nightTurn(life: Life, c: Creature): void {
     return;
   }
   c.strolls++;
-  const lamp = v.loose.find((t) => t.record.light);
+  const lamp = v.visitor('firefly') ?? v.loose.find((t) => t.record.light);
   c.plan = { idea: 'night walk', steps: [{ do: 'wait' }, v.go(v.point('view', 'open', 'water')!, 'heavy'), { do: 'sit', stay: 8 }, { do: 'look', to: lamp?.id ?? v.point(), stay: v.between(4, 10), feel: 'calm', main: true }, { do: 'sit', stay: 10 }] };
 }
 

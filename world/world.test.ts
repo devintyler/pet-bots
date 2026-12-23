@@ -7,7 +7,7 @@ import { Recording } from '../shared/messages.ts';
 import type { Act, News } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
 import { Situation } from '../shared/scene.ts';
-import { loadPlace, makeLife } from './begin.ts';
+import { fillIn, followDefaults, loadPlace, makeLife, moveInto } from './begin.ts';
 import type { Choice } from './begin.ts';
 import { rollScene } from './dice/roll.ts';
 import { asleep, whereNow } from './life.ts';
@@ -16,8 +16,10 @@ import { between, one } from './luck.ts';
 import { drop, giveThing, moveThing, ownerWatches, pet, pickUp, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
-import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
+import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import { linesFor } from './tell.ts';
+import { startingSettings } from '../shared/settings.ts';
+import { visitorKind } from '../shared/visitor.ts';
 import { apart, findPath, pathLength } from './walk.ts';
 import { welcome } from './welcome.ts';
 
@@ -181,6 +183,109 @@ test('feelings wear off', () => {
   assert.equal(situationNow(life).cast[0].feel, 'cross');
   life.world.now += 5 * MINUTE;
   assert.equal(situationNow(life).cast[0].feel, 'calm');
+});
+
+// ---- small visitors, places to play, and hiding --------------------------------------------------------------------------
+
+const GLADE = 'home/places/glade.json';
+test('butterflies come by day and fireflies in the evening, and creatures have something to do with them', () => {
+  const kinds = (hour: number) => {
+    const life = make({ place: GLADE, now: Date.UTC(2027, 0, 1, hour) });
+    ownerWatches(life, true);
+    const first = { ...welcome(life.world, 'page-1', 'act'), number: ++life.world.count.news };
+    life.news = [];
+    run(life, 2 * HOUR);
+    must(Recording, { about: 'a test', news: [first, ...life.news] }, `from ${hour} o'clock`);
+    assert.ok(life.world.visitors.length <= 4);
+    assert.ok(life.events.some((e) => e.kind === 'did' && visitorKind(e.thing)), 'somebody went to see one');
+    assert.ok(linesFor(life.events, (id) => life.nameOf(id)).some((l) => /the (butterfly|firefly|frog|ladybird|dragonfly)/.test(l)), 'and it can be told');
+    return new Set(life.news.flatMap((n) => (n.kind === 'visitor' ? [n.visitor.kind] : [])));
+  };
+  const day = kinds(11), evening = kinds(20);
+  assert.ok(day.has('butterfly') && !day.has('firefly') && day.size >= 3, [...day].join(' '));
+  assert.deepEqual([...evening], ['firefly']);
+});
+test('visitors come only while somebody looks, and somebody comes soon after the page opens', () => {
+  const life = make({ place: GLADE });
+  run(life, 5 * HOUR);
+  assert.ok(!life.news.some((n) => n.kind === 'visitor'));
+  ownerWatches(life, true);
+  run(life, MINUTE);
+  assert.ok(life.world.visitors.length > 0);
+  ownerWatches(life, false);
+  run(life, HOUR);
+  assert.equal(life.world.visitors.length, 0);
+});
+test('a butterfly lands on somebody who keeps still, is noticed, and flies up when it moves', () => {
+  let landed = 0;
+  for (let seed = 1; seed < 9; seed++) {
+    const life = make({ place: GLADE, seed }), c = life.world.creatures[0];
+    ownerWatches(life, true);
+    for (let i = 0; i < 1800; i++) {
+      run(life, SECOND);
+      const v = life.world.visitors.find((x) => x.sits);
+      if (!v) continue;
+      landed++;
+      assert.ok(!c.act!.path.length || c.act!.arrives <= life.world.now, 'it does not ride along');
+      pickUp(life, c.id);
+      assert.ok(!v.on && !v.sits);
+      break;
+    }
+  }
+  assert.ok(landed >= 3, `${landed} of 8`);
+});
+test('they use every place to play, and hop there', () => {
+  const life = make({ place: GLADE, seed: 2 });
+  ownerWatches(life, true);
+  run(life, 10 * HOUR);
+  const played = new Set(life.events.flatMap((e) => (e.kind === 'did' && e.verb === 'hop' && e.point ? [e.point] : [])));
+  assert.deepEqual([...played].sort(), life.world.place.points.filter((p) => p.gives).map((p) => p.id).sort());
+});
+test('nobody stays behind the bush for long', () => {
+  let long = 0, times = 0;
+  for (let seed = 1; seed < 7; seed++) {
+    const life = make({ place: GLADE, seed }), c = life.world.creatures[0];
+    ownerWatches(life, true);
+    for (let s = 0, since = 0; s < 2 * 3600; s++) {
+      run(life, SECOND);
+      if (behindCover(life.world.place, whereNow(c, life.world.now).at)) since++;
+      else {
+        if (since) times++;
+        if (since > 12) long++;
+        assert.ok(since < 30, `seed ${seed}: hidden for ${since} seconds`);
+        since = 0;
+      }
+    }
+  }
+  assert.ok(times > 30 && long < times * 0.08, `${long} of ${times}`);
+});
+
+// ---- a world that was saved by older code --------------------------------------------------------------------------------
+
+test('a saved world without visitors and with a smaller glade goes on in the new one, and keeps its story', () => {
+  const life = make({ place: GLADE, creatures: both });
+  ownerWatches(life, true);
+  run(life, 40 * MINUTE);
+  const old = JSON.parse(JSON.stringify(life.world)), place = structuredClone(life.world.place);
+  delete old.visitors;
+  delete old.count.visitor;
+  old.later = old.later.filter((l: { kind: string }) => !['visitors', 'visitor', 'startle'].includes(l.kind));
+  old.place.points = old.place.points.filter((p: { id: string }) => !['puddle', 'leaf-pile'].includes(p.id));
+  for (const c of old.creatures) Object.assign(c, { plan: null, act: null, at: { patch: 'glade', x: 1.5, z: 0.4 } });
+  Object.assign(old.creatures[0], { project: { kind: 'gather', point: 'flowers', done: 3, since: old.now }, dear: { thing: 'rock', point: 'bush' } });
+  const w = fillIn(old), at = w.things.map((t) => t.at);
+  moveInto(w, place);
+  assert.deepEqual([w.creatures[0].project?.done, w.creatures[0].at, w.things.map((t) => t.at)], [3, { patch: 'glade', x: 1.5, z: 0.4 }, at]);
+  assert.notEqual(w.creatures[0].dear.point, 'bush'); // nobody has its favourite seat where it cannot be seen
+  const later = new Life(w);
+  run(later, 30 * MINUTE);
+  assert.ok(w.count.visitor > 0 && acts(later).length > 30);
+});
+test('settings that nobody has touched follow the starting values, and the others stay', () => {
+  const start = startingSettings(), was = structuredClone(start);
+  Object.assign(was.feel, { blur: 0.5, volume: 0.6, speed: 0.9 });
+  const now = followDefaults(was, new Set(['feel.speed', 'feel.volume']));
+  assert.deepEqual([now.feel.blur, now.feel.volume, now.feel.speed], [start.feel.blur, 0.6, 0.9]);
 });
 
 // ---- time away -------------------------------------------------------------------------------------------------------

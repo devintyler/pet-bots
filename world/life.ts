@@ -2,12 +2,14 @@
 // questions that everybody asks. No clock, no network and no files in here: whoever runs the world says what time it is.
 import type { WorldEvent } from '../shared/event.ts';
 import type { Act, CreatureNow, News, ThingNow } from '../shared/messages.ts';
+import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { Feel } from '../shared/verbs.ts';
+import { visitorAt, visitorKind } from '../shared/visitor.ts';
 import { between } from './luck.ts';
 import { HOUR, MINUTE, SECOND } from './state.ts';
-import type { Creature, Later, Thing, World } from './state.ts';
+import type { Creature, Later, Thing, Visitor, World } from './state.ts';
 import { along } from './walk.ts';
 
 type Told = News extends infer N ? (N extends News ? Omit<N, 'number' | 'when'> : never) : never;
@@ -44,15 +46,24 @@ export class Life {
   thing(id: string | undefined): Thing | undefined {
     return this.world.things.find((t) => t.id === id);
   }
+  visitor(id: string | undefined): Visitor | undefined {
+    return this.world.visitors.find((v) => v.id === id);
+  }
+  /** For sentences. A visitor that has long left is still called what it was. */
+  nameOf(id: string | undefined): string | undefined {
+    return this.creature(id)?.record.name ?? this.thing(id)?.record.name ?? visitorKind(id) ?? id;
+  }
   held(c: Creature): Thing | undefined {
     return this.world.things.find((t) => t.heldBy === c.id);
   }
-  /** Where somebody, something, an egg or a point is right now. */
+  /** Where somebody, something, an egg, a visitor or a point is right now. For a visitor: the ground below it. */
   spotOf(id: string | undefined): Spot | undefined {
     const c = this.creature(id);
     if (c) return whereNow(c, this.world.now).at;
     const t = this.thing(id);
     if (t) return t.at ?? this.spotOf(t.heldBy);
+    const v = this.visitor(id);
+    if (v) return v.sits ? this.spotOf(v.on) : below(this.world, visitorAt(v, this.world.now));
     return (this.world.eggs.find((e) => e.id === id) ?? this.world.place.points.find((p) => p.id === id))?.at;
   }
   tellCreature(c: Creature): void {
@@ -79,6 +90,12 @@ export class Life {
     c.feel = { is, until: now + LASTS[is] * between(luck, 0.7, 1.4) * SECOND, because };
     if (!wasSame && is !== 'calm') c.feel.because = this.note({ kind: 'felt', from, who: c.id, feel: is, because });
   }
+}
+
+/** The ground below a point in the air. It may be water: whoever goes there looks for the nearest free spot. */
+export function below(w: World, { x, y, z }: { x: number; y: number; z: number }): Spot {
+  const able = w.place.patches.filter((p) => p.height <= y + 0.1 && canStand(w.place, { patch: p.id, x, z })).sort((a, b) => b.height - a.height);
+  return { patch: (able[0] ?? w.place.patches[0]).id, x, z };
 }
 
 /** How many seconds a feeling lasts, about. */

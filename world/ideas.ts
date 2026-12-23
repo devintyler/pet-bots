@@ -10,8 +10,8 @@ import { apart } from './walk.ts';
 import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, weighted } from './luck.ts';
-import { somewhere } from './state.ts';
-import type { Creature, Step, Thing } from './state.ts';
+import { behindCover, somewhere } from './state.ts';
+import type { Creature, Step, Thing, Visitor } from './state.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
 
@@ -48,10 +48,19 @@ export class View {
     }));
   }
   point(...kinds: string[]): string | undefined {
-    const able = this.w.place.points.filter((p) => !kinds.length || kinds.includes(p.kind));
+    // Hiding places only when asked for: whoever strolls there cannot be seen.
+    const able = this.w.place.points.filter((p) => (kinds.length ? kinds.includes(p.kind) : p.kind !== 'hide'));
     // Not the one it stands at: an idea should lead somewhere.
     const far = able.filter((p) => apart(p.at, this.at) > 0.5);
-    return far.length ? one(this.luck, far).id : able[0]?.id;
+    // Rather a near one, but it does get about: the glade is wide.
+    return weighted(this.luck, far.map((p) => [p.id, 1 / (2.5 + apart(p.at, this.at))])) ?? able[0]?.id;
+  }
+  /** A butterfly or the like that is near enough to be interesting; rather the nearest. */
+  visitor(...kinds: Visitor['kind'][]): Visitor | undefined {
+    return weighted(this.luck, this.w.visitors.map((v) => {
+      const far = apart(this.life.spotOf(v.id)!, this.at);
+      return [v, v.going || v.on || far > 6 || (kinds.length && !kinds.includes(v.kind)) ? 0 : 1 / (0.5 + far)];
+    }));
   }
   get others(): Creature[] {
     return this.w.creatures.filter((c) => c !== this.me && !c.carried);
@@ -81,7 +90,7 @@ export class View {
   /** Says something, now and then only with a picture. The owner's setting decides how often it speaks at all. */
   say(topic: Topic, about?: string, share = 1, extra: Partial<Step> = {}): Step[] {
     if (!this.chance(Math.min(1, this.w.settings.pace.talk * 1.1 * share))) return [];
-    const name = this.life.thing(about)?.record.name ?? this.life.creature(about)?.record.name;
+    const name = about && this.life.nameOf(about);
     return [{ do: 'say', words: mutter(this.luck, topic, name, 0.35), about, ...extra }];
   }
   think(about: string, mark?: keyof typeof MARKS): Step { return { do: 'think', about, mark }; }
@@ -125,7 +134,7 @@ const ALONE: Record<string, Idea> = {
     steps: (v) => {
       const t = v.hand ?? v.thing();
       if (!t) return null;
-      return [...(v.hand ? [] : [{ do: 'take', to: t.id } as Step, ...v.say('take', t.id, 0.4)]), ...juggle(v, t), { do: 'put' }];
+      return [...(v.hand ? [] : [{ do: 'take', to: t.id } as Step, ...intoView(v, t), ...v.say('take', t.id, 0.4)]), ...juggle(v, t), { do: 'put' }];
     },
   },
   kick: {
@@ -137,11 +146,11 @@ const ALONE: Record<string, Idea> = {
     },
   },
   'jump out': {
-    rest: 25, wants: (v) => (v.point('hide') ? 0.5 * (v.mood.joy + v.mind.cheer) : 0),
+    rest: 25, wants: (v) => (hideout(v) < 6 ? 0.6 * (v.mood.joy + v.mind.cheer) : 0),
     steps: (v) => [
-      { do: 'look', to: v.point('hide'), how: 'secretly' }, { do: 'hide', how: v.one('sneaky', 'hurried'), stay: v.between(4, 9) },
-      { do: 'go', at: somewhere(v.w), how: 'hurried' }, { do: 'laugh', main: true, ...v.feel('happy') }, { do: 'look', to: v.point('hide') },
-      ...v.maybe(0.5, { do: 'wait' }, { do: 'say', words: v.one('boo!', 'boo?', 'nobody? oh') }),
+      { do: 'look', to: v.point('hide'), how: 'secretly' }, { do: 'hide', how: v.one('sneaky', 'hurried'), stay: v.between(2, 4) },
+      { do: 'go', at: outOfHiding(v), how: 'hurried' }, { do: 'laugh', main: true, ...v.feel('happy') },
+      ...v.one<Step[]>([{ do: 'look' }, { do: 'say', words: v.one('boo!', 'boo?', 'nobody? oh') }], [{ do: 'look' }, ...v.say('peek', undefined, 1.6)], [{ do: 'look', to: v.point('hide') }]),
     ],
   },
   stalk: {
@@ -150,7 +159,7 @@ const ALONE: Record<string, Idea> = {
       const t = v.thing();
       if (!t) return null;
       return [
-        { do: 'look', to: t.id, how: 'secretly' }, ...v.maybe(0.5, { do: 'hide', how: 'sneaky', stay: 2 }, { do: 'look', to: t.id, how: 'secretly' }),
+        { do: 'look', to: t.id, how: 'secretly' }, ...v.maybe(hideout(v) < 4 ? 0.5 : 0, { do: 'hide', how: 'sneaky', stay: 1 }),
         { do: 'take', to: t.id, how: v.one('sneaky', 'hurried'), main: true, ...v.feel('proud') }, ...v.say('take', t.id), { do: 'toss' }, { do: 'put' },
       ];
     },
@@ -160,7 +169,7 @@ const ALONE: Record<string, Idea> = {
     steps: (v) => [
       ...v.maybe(0.6, { do: 'say', words: mutter(v.luck, 'song', undefined, 0.6) }), { do: 'dance', main: true, ...v.feel('joy') },
       // Did anybody see that?
-      ...(v.watched && v.chance(0.6) ? [{ do: 'look', ...v.feel('shy'), stay: 1.5 } as Step, v.one<Step>({ do: 'wave' }, { do: 'hide', how: 'hurried', stay: 5 }, v.go(v.point()!, 'proud'))] : [{ do: 'wait' } as Step]),
+      ...(v.watched && v.chance(0.6) ? [{ do: 'look', ...v.feel('shy'), stay: 1.5 } as Step, v.one<Step>({ do: 'wave' }, { do: 'hide', how: 'hurried', stay: 2.5 }, v.go(v.point()!, 'proud'))] : [{ do: 'wait' } as Step]),
     ],
   },
   forgot: {
@@ -177,8 +186,8 @@ const ALONE: Record<string, Idea> = {
       const from = v.point('hide', 'nest', 'portal', 'shop') ?? v.point()!;
       return [
         { do: 'look', to: from, how: 'hard', ...v.feel('surprised') }, ...v.say('noise', undefined, 1.5),
-        ...(v.mind.bold > 0.35 || v.chance(0.4) ? [{ do: 'go', to: from, how: 'sneaky' } as Step, { do: 'look', to: from, how: 'hard', stay: 1.5 } as Step] : [{ do: 'hide', how: 'hurried', stay: 6, ...v.feel('scared') } as Step, { do: 'look', to: from, how: 'secretly' } as Step]),
-        { do: 'wait', main: true, stay: 1 }, ...v.say('nothing', undefined, 1.2), v.go(v.point()!, v.one('proud', undefined)),
+        ...(v.mind.bold > 0.35 || v.chance(0.4) ? [{ do: 'go', to: from, how: 'sneaky' } as Step, { do: 'look', to: from, how: 'hard' } as Step] : [{ do: 'hide', how: 'hurried', stay: 3, ...v.feel('scared') } as Step]),
+        v.go(v.point()!, v.one('proud', undefined)), { do: 'wait', main: true }, ...v.say('nothing', undefined, 1.2),
       ];
     },
   },
@@ -220,6 +229,54 @@ const ALONE: Record<string, Idea> = {
       return [...v.say('evening', lamp.id), { do: 'take', to: lamp.id }, v.go(v.point('view', 'open', 'sleep')!), { do: 'put' }, v.sit(4, 8), { do: 'look', to: lamp.id, stay: 5, main: true, ...v.feel('love') }, v.sit(8, 20)];
     },
   },
+  // ---- somewhere to play ----
+  play: {
+    rest: 7, wants: (v) => (v.w.place.points.some((p) => p.gives) ? 0.5 + 1.6 * v.mood.joy * v.mood.energy : 0),
+    steps: (v) => {
+      const spots = v.w.place.points.filter((p) => p.gives);
+      const p = weighted(v.luck, spots.map((x) => [x, 1 / (2 + apart(x.at, v.at))]));
+      if (!p) return null;
+      const more = (): Step[] => [{ do: 'hop', to: p.id, ...v.feel('happy') }];
+      return [
+        ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'look', to: p.id, ...v.feel('curious') }, v.go(p.id, v.one('hurried', 'bouncy', undefined)),
+        { do: 'hop', to: p.id, main: true, ...v.feel('joy') }, ...v.say(p.gives!, undefined, 1.5), ...v.maybe(0.7, ...more()), ...v.maybe(0.35, ...more()),
+        ...v.one<Step[]>([{ do: 'laugh' }], [{ do: 'look' }, ...(v.watched ? [{ do: 'wave' } as Step] : [])], [{ do: 'sit', stay: 4 }]),
+      ];
+    },
+  },
+  // ---- small visitors: they cannot be had, only met ----
+  'watch a visitor': {
+    calm: true, rest: 1.8, wants: (v) => (v.visitor() ? 0.7 + v.mind.curious + 0.4 * v.mood.curiosity : 0),
+    steps: (v) => {
+      const b = v.visitor()!, low = b.kind === 'frog' || b.kind === 'ladybird';
+      const end = v.one<Step[]>([{ do: 'wave' }], [v.think(b.id, v.one('love', 'ask', 'wow'))], [{ do: 'nod' }], low ? [{ do: 'laugh', ...v.feel('happy') }] : [v.sit(3, 8)]);
+      return [
+        { do: 'look', to: b.id, ...v.feel(v.one('curious', 'surprised')) }, ...v.say(b.kind, b.id, 1.4),
+        ...(low ? [{ do: 'inspect', to: b.id, main: true } as Step, ...v.say(b.kind, b.id, 0.7)] : [...v.maybe(0.6, v.go(b.id, 'sneaky')), { do: 'look', to: b.id, stay: v.between(3, 7), main: true } as Step]),
+        ...end,
+      ];
+    },
+  },
+  'after a visitor': {
+    rest: 4, wants: (v) => (v.visitor('butterfly', 'firefly', 'dragonfly', 'frog') ? 0.4 + 2 * v.mood.joy * v.mood.energy : 0),
+    steps: (v) => {
+      const b = v.visitor('butterfly', 'firefly', 'dragonfly', 'frog')!;
+      const jump = (main?: true): Step => ({ do: 'hop', to: b.id, how: undefined, main, ...v.feel('happy') });
+      return [
+        ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'look', to: b.id, how: 'hard' }, { do: 'go', to: b.id, how: v.one('hurried', 'bouncy') }, jump(true), ...v.say('missed', b.id, 1.2),
+        ...v.maybe(0.7, { do: 'go', to: b.id, how: 'hurried' }, jump()), ...v.maybe(0.35, { do: 'go', to: b.id, how: 'hurried' }, jump()),
+        ...v.one<Step[]>([{ do: 'laugh' }], [{ do: 'look', to: b.id, stay: 2 }, { do: 'wave' }], [{ do: 'stomp' }, { do: 'wait' }], [v.sit(4, 8), { do: 'look', to: b.id }]),
+      ];
+    },
+  },
+  /** Butterflies come to whoever keeps still (visitors.ts). Now and then it even works. */
+  'sit still': {
+    calm: true, rest: 9, wants: (v) => (v.visitor('butterfly') ? 0.7 + 0.5 * v.mind.curious + 0.3 * (1 - v.mood.energy) : 0),
+    steps: (v) => {
+      const b = v.visitor('butterfly')!;
+      return [v.go(b.id, 'sneaky'), { do: 'sit', stay: 1 }, ...v.say('hush', undefined, 1.8), { do: 'look', to: b.id, stay: v.between(6, 10), main: true }, { do: 'look', to: b.id, stay: v.between(3, 7) }, v.think(b.id, v.one('sad', 'ask'))];
+    },
+  },
   // ---- you, on the other side of the glass ----
   'look at you': {
     calm: true, rest: 5, wants: (v) => (v.watched ? 0.4 + v.mood.affection * 0.9 : 0),
@@ -250,6 +307,15 @@ function juggle(v: View, t: Thing, throws = 1 + Math.floor(v.between(0, 2.6))): 
     else out.push({ do: 'toss', fails: true, main: true }, ...v.say('dropped', t.id, 0.8), ...v.maybe(0.3, { do: 'stomp', ...v.feel('cross') }), { do: 'take', to: t.id });
   }
   return out;
+}
+/** What it found behind the bush it takes out to where it can be seen, before it plays with it. */
+const intoView = (v: View, t: Thing): Step[] => (t.at && behindCover(v.w.place, t.at) ? [{ do: 'go', at: outOfHiding(v, t.at) }] : []);
+/** How far it is to somewhere to hide. */
+const hideout = (v: View) => Math.min(...v.w.place.points.filter((p) => p.kind === 'hide').map((p) => apart(p.at, v.at)));
+/** In front of the bush, where the watcher can see it again. */
+export function outOfHiding(v: View, from = v.at): Spot {
+  const p = [...v.w.place.points].filter((x) => x.kind === 'hide').sort((a, b) => apart(a.at, from) - apart(b.at, from))[0]?.at ?? from;
+  return { patch: p.patch, x: p.x + (v.chance(0.5) ? 1 : -1) * v.between(0.8, 1.5), z: p.z + v.between(0.9, 1.5) };
 }
 /** An open spot close to the watcher. */
 function front(v: View): Spot {
@@ -293,7 +359,7 @@ const STORIES: Record<string, Idea> = {
       const p = v.me.project!, t = v.life.thing(p.thing);
       if (!t || (t.heldBy && t.heldBy !== v.me.id)) return null;
       p.done++;
-      const tries = 2 + Math.floor(v.between(0, 2)), out: Step[] = [{ do: 'look', to: t.id, how: 'hard' }, ...(v.hand === t ? [] : [{ do: 'take', to: t.id } as Step])];
+      const tries = 2 + Math.floor(v.between(0, 2)), out: Step[] = [{ do: 'look', to: t.id, how: 'hard' }, ...(v.hand === t ? [] : [{ do: 'take', to: t.id } as Step, ...intoView(v, t)])];
       for (let i = 0; i < tries; i++) {
         if (v.chance(v.me.skill)) {
           out.push({ do: 'toss', main: true, ...v.feel('proud') }, ...v.say('managed', t.id, 0.8));
@@ -452,7 +518,12 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
     [1 - v.mind.bold, [{ do: 'look', stay: 1, ...v.feel('shy') }]],
     [v.mind.bold, [{ do: 'look', how: 'hard' }]],
   ],
-  'poked too much': (v) => [[1, [{ do: 'stomp', ...v.feel('cross') }, { do: 'go', at: somewhere(v.w), how: 'hurried' }, { do: 'sulk', stay: 12 }, { do: 'look' }]], [1 - v.mind.bold, [{ do: 'hide', how: 'hurried', stay: 12, ...v.feel('cross') }, { do: 'look' }]]],
+  // ---- a butterfly on its head ----
+  'something landed': (v) => {
+    const b = v.w.visitors.find((x) => x.on === v.me.id);
+    return b ? [[1, [{ do: 'look', to: b.id, stay: 1.5, ...v.feel('surprised') }, ...v.say('onMe', b.id, 2.4), { do: 'sit', stay: 3, ...v.feel('love') }, { do: 'look', to: b.id, stay: 5, main: true }]]] : [];
+  },
+  'poked too much': (v) => [[1, [{ do: 'stomp', ...v.feel('cross') }, { do: 'go', at: somewhere(v.w), how: 'hurried' }, { do: 'sulk', stay: 12 }, { do: 'look' }]], [1 - v.mind.bold, [{ do: 'hide', how: 'hurried', stay: 4, ...v.feel('cross') }, { do: 'go', at: outOfHiding(v) }, { do: 'look' }]]],
   gift: (v) => {
     const t = v.hand;
     return [
@@ -472,7 +543,7 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
   dance: (v) => [[1, [{ do: 'laugh', ...v.feel('joy') }]], [1, [{ do: 'wait' }]]],
   bow: (v, o) => [[1, [{ do: 'nod', to: o?.id, ...v.feel('calm') }]], [v.mind.cheer, [{ do: 'hug', to: o?.id, ...v.feel('happy') }]]],
   bump: (v, o) => [[2 * v.mind.bold, [{ do: 'bump', to: o?.id, how: 'playful' }]], [v.mind.bold, [{ do: 'chase', to: o?.id }]], [v.mind.cheer, [{ do: 'laugh' }]], [1.5 * (1 - v.mind.bold), [{ do: 'flee', to: o?.id }]]],
-  scare: (v, o) => [[1.6 * (1 - v.mind.bold), [{ do: 'flee', to: o?.id }, { do: 'hide', stay: 6 }]], [v.mind.cheer, [{ do: 'laugh', ...v.feel('happy') }]], [v.mind.bold, [{ do: 'chase', to: o?.id }]]],
+  scare: (v, o) => [[1.6 * (1 - v.mind.bold), [{ do: 'flee', to: o?.id }, { do: 'hide', stay: 3 }]], [v.mind.cheer, [{ do: 'laugh', ...v.feel('happy') }]], [v.mind.bold, [{ do: 'chase', to: o?.id }]]],
   chase: (v, o) => [[v.mind.cheer, [{ do: 'laugh', ...v.feel('happy') }]], [v.mind.bold, [{ do: 'chase', to: o?.id }]], [1, [{ do: 'sit', stay: 5 }]]],
   caught: (v, o) => [[1 + v.mind.bold, [{ do: 'chase', to: o?.id, ...v.feel('happy') }, { do: 'laugh' }]], [0.7, [{ do: 'laugh', ...v.feel('happy') }, { do: 'sit', stay: 5 }]]],
   robbed: (v, o) => [[2 * v.mind.bold, [{ do: 'chase', to: o?.id, ...v.feel('cross') }]], [1.5 - v.mind.bold, [{ do: 'sulk', to: o?.id, stay: 12, ...v.feel('sad') }]], [v.mind.bold, [{ do: 'stomp', ...v.feel('cross') }]]],

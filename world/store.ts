@@ -59,6 +59,10 @@ export class Store {
   settingChanged(at: number, setting: string, was: unknown, became: unknown): void {
     this.db.prepare('INSERT INTO changes (at, setting, was, became) VALUES (?, ?, ?, ?)').run(Math.round(at), setting, JSON.stringify(was), JSON.stringify(became));
   }
+  /** Every setting that the owner has ever changed. */
+  touched(): Set<string> {
+    return new Set(this.db.prepare('SELECT DISTINCT setting FROM changes').all().map((r) => r.setting as string));
+  }
   /** The latest events, oldest first; only those with this creature in them, if one is named. */
   latest(most: number, who?: string): WorldEvent[] {
     const rows = who

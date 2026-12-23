@@ -263,9 +263,8 @@ export class WorldServer {
   private whatHappened(who?: string): string[] {
     this.save(); // so that the last few seconds are in it
     const { life } = this;
-    const name = (id?: string) => life.creature(id)?.record.name ?? life.thing(id)?.record.name ?? id;
     const recent = this.store.latest(300, who).filter((e) => life.world.now - e.when < DAY && !['felt', 'thing-put'].includes(e.kind));
-    return linesFor(recent, name).slice(-12).map((l) => l.slice(0, 300));
+    return linesFor(recent, (id) => life.nameOf(id)).slice(-12).map((l) => l.slice(0, 300));
   }
   private change(path: string, to: unknown): Answer {
     const { world } = this.life, next = changeSetting(world.settings, path, to);

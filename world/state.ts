@@ -8,7 +8,8 @@ import type { Place, Spot } from '../shared/place.ts';
 import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
-import { between, one } from './luck.ts';
+import type { VisitorNow } from '../shared/visitor.ts';
+import { between, one, weighted } from './luck.ts';
 import type { Luck } from './luck.ts';
 import { freeSpot } from './walk.ts';
 
@@ -65,6 +66,13 @@ export type Creature = {
 };
 export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string };
 
+/** A small animal that drops by. See visitors.ts. */
+export type Visitor = VisitorNow & {
+  leaves: number; // when it has seen enough
+  sits?: boolean; // it has landed on the creature `on`
+  going?: boolean; // on its way out
+};
+
 /** Something that happens at its time in the middle of an act. If that act is broken off, it does not happen. */
 export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'hold'; thing: string; who: string; from?: string; gift: boolean }
@@ -74,6 +82,9 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'let-down'; who: string }
   | { kind: 'beat' }
   | { kind: 'ask-scene' }
+  | { kind: 'visitors' } // somebody may come by
+  | { kind: 'visitor'; who: string } // this one thinks about where to go next
+  | { kind: 'startle'; who: string }
 );
 export type Playing = { number: number; scene: Scene; next: number; cast: string[]; because?: number; tries: number };
 
@@ -87,12 +98,13 @@ export type World = {
   creatures: Creature[];
   things: Thing[];
   eggs: EggNow[];
+  visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
   owner: { watching: boolean; since: number; came?: number }; // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
-  count: { news: number; event: number; act: number; scene: number };
+  count: { news: number; event: number; act: number; scene: number; visitor: number };
 };
 
 export type Start = { now: number; offset: number; seed: number; place: Place; settings: Settings; creatures: CreatureFile[]; things: { id: string; record: ItemRecord }[] };
@@ -101,8 +113,8 @@ export function newWorld(start: Start): World {
   const { now, offset, seed, place, settings } = start;
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
-    creatures: [], things: [], eggs: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, recent: [], count: { news: 0, event: 0, act: 0, scene: 0 },
+    creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
+    owner: { watching: false, since: now }, seen: false, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);
@@ -123,17 +135,24 @@ export function addCreature(w: World, file: CreatureFile): Creature {
     id: file.id, record: file.record, at, facing: 'right', stance: 'stand', carried: false, act: null, freeAt: w.now + 1500, plan: null, waited: 0,
     mood: { joy: 0.4 + 0.3 * cheer, energy: 0.85, curiosity: 0.8, affection: 0.4 }, moodAt: w.now,
     feel: { is: 'calm', until: 0 }, owed: null, stirred: 0,
-    bent: {}, dear: { thing: w.things.length ? one(luck, w.things).id : undefined, point: one(luck, w.place.points).id },
+    bent: {}, dear: { thing: w.things.length ? one(luck, w.things).id : undefined, point: one(luck, w.place.points.filter((p) => p.kind !== 'hide')).id },
     project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, strolls: 0,
   };
   w.creatures.push(c);
   return c;
 }
 export const nearThings = (w: World, but?: string) => w.things.flatMap((t) => (t.at && t.id !== but ? [{ ...t.at, r: 0.32, flat: 1.6 }] : []));
-/** Any open spot, not too close to the edge of its patch. */
+/** Any open spot, not too close to the edge of its patch. Large patches come up more often than a stone in the pond. */
 export function somewhere(w: World): Spot {
-  const patch = one(w.luck, w.place.patches);
-  const xs = patch.corners.map((c) => c.x), zs = patch.corners.map((c) => c.z);
-  const spot = { patch: patch.id, x: between(w.luck, Math.min(...xs) + 0.15, Math.max(...xs) - 0.15), z: between(w.luck, Math.min(...zs) + 0.1, Math.max(...zs) - 0.1) };
-  return freeSpot(w.place, spot, [], w.luck);
+  const patch = weighted(w.luck, w.place.patches.map((p) => {
+    const xs = p.corners.map((c) => c.x), zs = p.corners.map((c) => c.z);
+    return [{ id: p.id, xs, zs }, Math.sqrt((Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)))];
+  }))!;
+  for (let tries = 0; ; tries++) {
+    const x = between(w.luck, Math.min(...patch.xs) + 0.15, Math.max(...patch.xs) - 0.15), z = between(w.luck, Math.min(...patch.zs) + 0.1, Math.max(...patch.zs) - 0.1);
+    const spot = freeSpot(w.place, { patch: patch.id, x, z }, [], w.luck);
+    if (tries > 4 || !behindCover(w.place, spot)) return spot;
+  }
 }
+/** Is this behind the bush, or wherever else one can hide? The watcher cannot see who is there. */
+export const behindCover = (place: Place, at: Spot) => place.points.some((p) => p.kind === 'hide' && p.at.patch === at.patch && Math.abs(p.at.x - at.x) < 0.6 && Math.abs(p.at.z - at.z) < 0.35);
