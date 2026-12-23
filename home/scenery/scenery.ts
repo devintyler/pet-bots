@@ -39,7 +39,8 @@ export class Scenery {
     this.#id = id;
     this.#clear();
     const b = (this.#built = (BUILDERS[place.id] ?? buildMeadow)(place));
-    this.#front = new THREE.Group().add(...b.front);
+    this.#front = new THREE.Group();
+    for (const bunch of b.front) this.#front.add(bunch);
     this.group.add(...b.still, ...b.loose, ...b.cards.map((c) => c.card), this.#front, b.air.group);
     b.cards.forEach((c, i) => (c.card.renderOrder = i)); // the farthest first, so that they lie over each other
     this.#hanging = b.lanterns.map(({ x, y, z, size, paper }) => {
