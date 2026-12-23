@@ -19,14 +19,14 @@ type Answer = (typeof ANSWERS)[number];
 /** How long the verb itself takes once it is there, in seconds at speed 0.7. The walk comes on top. */
 const TAKES: Record<Verb, number> = {
   go: 0.4, look: 2, think: 2.8, say: 2.6, nod: 1.8, refuse: 2, wave: 2.2, take: 1.8, give: 3, show: 2.8, put: 1.6, toss: 3.2, kick: 5,
-  inspect: 3.2, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
+  inspect: 3.2, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, hop: 4.4, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
   stomp: 2, sulk: 3, sit: 2, nap: 3.6, wait: 1.6,
 };
 /** Verbs that happen right beside somebody: how much air is left between the two. The other one stands still for it. */
 const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1, take: 0.1, scare: 0.12, bump: 0.12, bow: 0.25, dance: 0.25, show: 0.35, inspect: 0.15, put: 0.1, go: 0.35 };
 /** Verbs that somebody awake answers by turning towards the one who does them. */
 const NOTICED: readonly Verb[] = ['say', 'wave', 'give', 'show', 'hug', 'comfort', 'bow', 'inspect', 'dance'];
-const LIVELY: Partial<Record<Verb, number>> = { kick: 0.35, chase: 0.6, flee: 0.4, dance: 0.4, toss: 0.15, scare: 0.3, stomp: 0.1, bump: 0.2 };
+const LIVELY: Partial<Record<Verb, number>> = { kick: 0.35, chase: 0.6, flee: 0.4, dance: 0.4, toss: 0.15, hop: 0.3, scare: 0.3, stomp: 0.1, bump: 0.2 };
 
 /** done: it has begun. later: something had to come first (waking up, letting somebody pass); try again when it is free. */
 export type Outcome = 'done' | 'later' | 'cannot';

@@ -13,7 +13,7 @@
     "follow": "record",
     "softness": 1,
     "springiness": 0.35,
-    "blur": 0.5,
-    "volume": 0.6
+    "blur": 0.15,
+    "volume": 1
   }
 }

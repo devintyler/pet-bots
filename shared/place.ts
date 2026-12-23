@@ -3,7 +3,7 @@
 //
 // The measure: 1 is about as tall as a middling creature. x runs from left to right, z towards the watcher, and height
 // belongs to the patch you stand on.
-import { also, id, list, number, object, oneOf, text } from './check.ts';
+import { also, id, list, maybe, number, object, oneOf, text } from './check.ts';
 import type { Typed } from './check.ts';
 
 const x = number(-50, 50),
@@ -15,6 +15,9 @@ export type Spot = Typed<typeof Spot>;
 
 export const POINT_KINDS = ['open', 'hide', 'sleep', 'nest', 'water', 'play', 'shelf', 'gifts', 'shop', 'portal', 'farewell', 'view'] as const;
 
+/** What happens to somebody who hops there: it is thrown up high, water splashes, or leaves fly about. */
+export const GIVES = ['spring', 'splash', 'leaves'] as const;
+
 const form = object({
   id: id(),
   name: text(40),
@@ -25,7 +28,7 @@ const form = object({
   // Round things in the way: walk around them.
   blocks: list(object({ patch: id(), x, z, r: number(0.05, 5) }), { most: 100 }),
   // Points with a name. The text is what a model reads: "the round door in the old tree, far left".
-  points: list(object({ id: id(), kind: oneOf(POINT_KINDS, 'open'), at: Spot, text: text(100) }), { least: 1, most: 40 }),
+  points: list(object({ id: id(), kind: oneOf(POINT_KINDS, 'open'), at: Spot, text: text(100), gives: maybe(oneOf(GIVES)) }), { least: 1, most: 40 }),
 });
 
 export const Place = also(form, (p, problem) => {

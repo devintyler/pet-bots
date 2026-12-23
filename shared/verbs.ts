@@ -47,6 +47,7 @@ export const VERBS = {
   hug: { to: creature, seconds: 3, text: 'go and hold somebody tight' },
   comfort: { to: creature, seconds: 4, text: 'go and pat somebody' },
   bow: { to: creature, seconds: 4, text: 'go and say sorry' },
+  hop: { to: { kinds: ['creature', 'thing', 'place'], optional: true }, seconds: 5, text: 'jump up and down on the spot; with `to`, jump up at something in the air. Best where it is springy, wet or full of leaves' },
   dance: { to: creatureMaybe, seconds: 5, text: 'dance; with `to` they dance together' },
   laugh: { seconds: 2, text: 'laugh, holding its belly' },
   stomp: { seconds: 2, text: 'stamp its feet' },

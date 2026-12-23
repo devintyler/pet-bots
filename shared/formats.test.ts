@@ -11,6 +11,7 @@ import { Act, Answer, Health, News, Recording, Word } from './messages.ts';
 import { Place, canStand } from './place.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
+import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
 
 const FOLDER = new URL('./examples/', import.meta.url);
@@ -212,7 +213,7 @@ test('the settings start as the owner decided', () => {
   assert.deepEqual(s, read('settings/starting'));
   assert.deepEqual([s.models.scenes.use, s.models.scenes.backup], ['haiku', 'deepseek']);
   assert.deepEqual([s.money.perMonth, s.world.creatures, s.world.awayDays], [30, 3, 3]);
-  assert.deepEqual([s.feel.speed, s.feel.turn], [0.7, 'card']);
+  assert.deepEqual([s.feel.speed, s.feel.turn, s.feel.blur, s.feel.volume], [0.7, 'card', 0.15, 1]);
 });
 test('a setting is changed or refused, and the old settings stay as they were', () => {
   const s = startingSettings();
@@ -246,6 +247,14 @@ test('a recording is refused if it speaks of somebody who is not here, or runs b
   refuses(Recording, change((r) => (r.news[1].act.who = 'gustav')), /gustav, who is not here/);
   refuses(Recording, change((r) => (r.news[2].when = 0)), /out of order/);
   refuses(Recording, change((r) => r.news.shift()), /welcome/);
+});
+test('a visitor flies at an even pace, stays where it lands, and is known by its name', () => {
+  const v = { path: [{ x: 0, y: 1, z: 0 }, { x: 2, y: 1, z: 0 }, { x: 2, y: 3, z: 0 }], starts: 1000, arrives: 3000 };
+  assert.deepEqual([0, 1500, 2500, 9000].map((t) => visitorAt(v, t)), [{ x: 0, y: 1, z: 0 }, { x: 1, y: 1, z: 0 }, { x: 2, y: 2, z: 0 }, { x: 2, y: 3, z: 0 }]);
+  const news = { kind: 'visitor', number: 3, when: 1, visitor: { id: 'frog-3', kind: 'frog', ...v } };
+  assert.deepEqual(problems(News, news), []);
+  refuses(News, { ...news, visitor: { ...news.visitor, path: [] } }, /path/);
+  assert.deepEqual([visitorKind('frog-3'), visitorKind('frog'), visitorKind('beware'), visitorKind(undefined)], ['frog', null, null, null]);
 });
 test('the small answers', () => {
   assert.deepEqual(problems(Answer, { ok: false, why: 'Beware is asleep' }), []);

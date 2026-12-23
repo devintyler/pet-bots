@@ -16,9 +16,10 @@ import { ItemRecord } from './item.ts';
 import { Place, Spot, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
+import { VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
-export const FORMAT = 1;
+export const FORMAT = 2; // 2: visitors, and the verb `hop`
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -98,6 +99,7 @@ export const News = kinds({
     creatures: list(CreatureNow, { most: 12 }),
     things: list(ThingNow, { most: 200 }),
     eggs: list(EggNow, { most: 12 }),
+    visitors: list(VisitorNow, { most: 12 }),
     acts: list(Act, { most: 24 }), // what is going on at this moment
     feel: FeelSettings,
   },
@@ -107,9 +109,11 @@ export const News = kinds({
   /** A thing is new, was set down or changed hands. `when` is the moment it should be seen, in the middle of an act. */
   thing: { ...head, thing: ThingNow },
   egg: { ...head, egg: EggNow },
+  /** A visitor has come, or flies on to somewhere else. It leaves with `gone`. */
+  visitor: { ...head, visitor: VisitorNow },
   /** The egg opens now, and this creature comes out. */
   hatch: { ...head, egg: id(), creature: CreatureNow },
-  gone: { ...head, what: oneOf(['creature', 'thing', 'egg']), id: id() },
+  gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor']), id: id() },
   feel: { ...head, feel: FeelSettings }, // the owner changed the settings
 });
 export type News = Typed<typeof News>;
@@ -155,13 +159,17 @@ export type Health = Typed<typeof Health>;
 export const Recording = also(object({ about: text(200), news: list(News, { least: 1, most: 100_000 }) }), ({ news }, problem) => {
   const first = news[0];
   if (first.kind !== 'welcome') return problem('the first news must be a welcome');
-  const here = new Set([...first.creatures, ...first.things, ...first.eggs].map((x) => x.id));
+  const here = new Set([...first.creatures, ...first.things, ...first.eggs, ...first.visitors].map((x) => x.id));
   const know = (i: number, name: string | undefined) => name === undefined || here.has(name) || first.place.points.some((p) => p.id === name) || problem(`news.${i} speaks of ${name}, who is not here`);
   news.forEach((n, i) => {
     if (i && (n.number <= news[i - 1].number || n.when < news[i - 1].when)) problem(`news.${i} is out of order`);
     if (n.kind === 'creature') here.add(n.creature.id);
     if (n.kind === 'thing') here.add(n.thing.id);
     if (n.kind === 'egg') here.add(n.egg.id);
+    if (n.kind === 'visitor') {
+      here.add(n.visitor.id);
+      know(i, n.visitor.on);
+    }
     if (n.kind === 'hatch') {
       know(i, n.egg);
       here.delete(n.egg);

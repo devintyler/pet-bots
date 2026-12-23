@@ -10,6 +10,7 @@ const DID: Record<string, (whom: string, how: string) => string> = {
   show: (x) => `showed ${x} what it had`, put: (x) => (x === 'you' ? 'set something down' : `carried something to ${x}`), toss: () => 'threw something up and caught it', kick: () => 'kicked something about',
   inspect: (x) => `studied ${x} from both sides`, guard: (x) => `stood guard over ${x}`, chase: (x) => `ran after ${x}`, flee: (x) => `ran away from ${x}`, hide: () => 'hid',
   scare: (x) => `jumped out at ${x}`, bump: (x, how) => (how === 'rough' ? `shoved ${x}` : `nudged ${x}`), hug: (x) => `hugged ${x}`, comfort: (x) => `comforted ${x}`, bow: (x) => `said sorry to ${x}`,
+  hop: (x) => (x === 'you' ? 'hopped up and down' : `jumped about at ${x}`),
   dance: (x) => (x === 'you' ? 'danced' : `danced with ${x}`), laugh: () => 'laughed', stomp: () => 'stamped its feet', sulk: () => 'sulked', sit: () => 'sat down for a while', nap: () => 'lay down', wait: () => 'stood there for a while',
 };
 const FAILED: Record<string, string> = { toss: 'threw something up and did not catch it', take: 'pulled and pulled, and did not get it', chase: 'ran after somebody and could not catch them' };

@@ -9,6 +9,6 @@ export function welcome(w: World, page: string, may: 'act' | 'look', when = w.no
   const hour = ((((when / 60_000 + w.offset) / 60) % 24) + 24) % 24;
   return structuredClone({
     number: Math.max(1, w.count.news), when: Math.round(when), kind: 'welcome', format: FORMAT, page, may, hour, place: w.place,
-    creatures: w.creatures.map((c) => asNow(c, w.now)), things: w.things, eggs: w.eggs, acts: actsNow(w), feel: w.settings.feel,
+    creatures: w.creatures.map((c) => asNow(c, w.now)), things: w.things, eggs: w.eggs, visitors: [], acts: actsNow(w), feel: w.settings.feel,
   });
 }

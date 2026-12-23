@@ -9,6 +9,7 @@ import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { canStand } from '../shared/place.ts';
 import { FeelSettings } from '../shared/settings.ts';
+import type { VisitorNow } from '../shared/visitor.ts';
 import { must } from '../shared/check.ts';
 import { GOES_ON, announce, perform, touched } from './acts/index.ts';
 import type { Cast } from './acts/play.ts';
@@ -142,6 +143,7 @@ export class LivingStage implements Stage {
     egg.now = now;
     egg.spot = this.#ground(now.at);
   }
+  visitor(_: VisitorNow): void {} // not drawn yet
   hatch(id: string, creature: CreatureNow, when: number): void {
     const egg = this.#eggs.get(id);
     if (!egg || this.#actors.has(creature.id) || this.#time > when + 15_000) {

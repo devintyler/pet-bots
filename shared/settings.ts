@@ -47,8 +47,8 @@ export const FeelSettings = object({
   follow: about('What follows what they look at; "record" = as each creature is made', oneOf(['record', 'face', 'pupils', 'nothing'], 'record')),
   softness: about('Softness of bodies', number(0, 1.6, 1)),
   springiness: about('Springiness of ears and tails', number(0, 1, 0.35)),
-  blur: about('Blur of near and far', number(0, 1, 0.5)),
-  volume: about('Sound volume', number(0, 1, 0.6)),
+  blur: about('Blur of near and far', number(0, 1, 0.15)),
+  volume: about('Sound volume', number(0, 1, 1)),
 });
 export type FeelSettings = Typed<typeof FeelSettings>;
 
