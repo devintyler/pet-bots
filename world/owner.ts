@@ -70,7 +70,10 @@ export function pickUp(life: Life, who: string): Answer {
 export function drop(life: Life, who: string, at: Spot): Answer {
   const c = life.creature(who), w = life.world;
   if (!c?.carried) return no('it is not in your hand');
-  c.at = freeSpot(w.place, at, others(life, c));
+  // Not on top of anybody: neither where they are now, nor where they are going.
+  const crowd = others(life, c);
+  for (const o of w.creatures) if (o !== c && !o.carried) crowd.push({ ...whereNow(o, w.now).at, r: half(c) + half(o) - 0.06, flat: 2 });
+  c.at = freeSpot(w.place, at, crowd);
   Object.assign(c, { carried: false, stance: 'stand' });
   const because = life.note({ kind: 'owner-put-down', from: 'owner', who, at: c.at });
   w.later = w.later.filter((l) => !(l.kind === 'let-down' && l.who === who));

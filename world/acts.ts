@@ -181,7 +181,7 @@ export function giveAnswer(life: Life, l: Extract<Later, { kind: 'answer' }>): v
   if (l.push) {
     const away = at.x >= from.x ? 1 : -1, to = { ...at, x: Math.round((at.x + away * l.push) * 1000) / 1000 };
     if (canStand(w.place, to) && hasRoom(to, others(life, o, c))) path = findPath(w.place, at, to, others(life, o, c)) ?? [];
-    if (path.length > 2) path = []; // a push goes straight, or nowhere
+    if (path.length > 2 || (path.length && inTheWay(life, o, path, 0.45 / w.settings.feel.speed, c))) path = []; // a push goes straight, or nowhere
   }
   if (l.feel) life.feels(o, l.feel, w.playing ? 'scene' : 'habit');
   const walk = l.push ? 0.45 / w.settings.feel.speed : 0;

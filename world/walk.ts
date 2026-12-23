@@ -115,6 +115,7 @@ export function along(path: Spot[], share: number): { at: Spot; dx: number } {
 /** The nearest spot where one can stand without being in anybody's space; searched in growing rings. */
 export function freeSpot(place: Place, near: Spot, others: Round[], luck?: Luck): Spot {
   const patch = place.patches.some((p) => p.id === near.patch) ? near.patch : place.patches[0].id;
+  if (!canStand(place, { ...near, patch })) near = ontoGround(place, { ...near, patch });
   const turn = luck ? roll(luck) * 6.28 : 0;
   let least: Spot | null = null; // stands on the ground, but in somebody's space
   for (let r = 0; r < 8; r += r < 0.1 ? 0.03 : 0.12)
@@ -126,4 +127,16 @@ export function freeSpot(place: Place, near: Spot, others: Round[], luck?: Luck)
       least ??= s;
     }
   return least ?? place.points[0].at;
+}
+/** Somebody may be dropped far outside: the nearest point on the edge of the patch, and a little way in. */
+function ontoGround(place: Place, near: Spot): Spot {
+  const { corners } = place.patches.find((p) => p.id === near.patch)!;
+  let best = near, far = Infinity;
+  corners.forEach((a, i) => {
+    const b = corners[(i + 1) % corners.length], dx = b.x - a.x, dz = b.z - a.z;
+    const k = Math.min(1, Math.max(0, ((near.x - a.x) * dx + (near.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    const spot = { patch: near.patch, x: a.x + dx * k, z: a.z + dz * k };
+    if (apart(spot, near) < far) [best, far] = [spot, apart(spot, near)];
+  });
+  return best;
 }

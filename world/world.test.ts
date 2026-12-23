@@ -12,6 +12,7 @@ import type { Choice } from './begin.ts';
 import { rollScene } from './dice/roll.ts';
 import { asleep, whereNow } from './life.ts';
 import { Life } from './life.ts';
+import { between, one } from './luck.ts';
 import { drop, giveThing, moveThing, ownerWatches, pet, pickUp, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
@@ -246,6 +247,18 @@ test('picked up, a creature does nothing by itself; put down, it lands on free g
   assert.ok(acts(life).filter((a) => a.who === c.id).length > 3);
   assert.equal(drop(life, c.id, c.at).ok, false);
 });
+test('dropped anywhere, even far outside, it lands near there and on nobody', () => {
+  for (let seed = 1; seed < 80; seed++) {
+    const life = make({ creatures: both, seed }), [c, o] = life.world.creatures;
+    ownerWatches(life, true);
+    run(life, 20 * SECOND);
+    pickUp(life, c.id);
+    run(life, 5 * SECOND);
+    drop(life, c.id, { patch: 'path', x: seed % 2 ? 40 : -40, z: 0.3 });
+    assert.ok(canStand(life.world.place, c.at) && Math.abs(c.at.x) > 0.9 && c.at.x > 0 === seed % 2 > 0, `seed ${seed}: ${c.at.x}`);
+    assert.ok(apart(c.at, whereNow(o, life.world.now).at, 2) > 0.4, `seed ${seed}`);
+  }
+});
 test('nobody is left hanging in the air', () => {
   const life = make(), c = life.world.creatures[0];
   ownerWatches(life, true);
@@ -311,6 +324,31 @@ test('things can be moved and given, also to somebody with full hands', () => {
   run(life, 2 * MINUTE);
   assert.ok(life.events.some((e) => e.kind === 'did' && e.thing === 'boat'), 'it goes to see what has moved');
   assert.equal(moveThing(life, 'nothing', c.at).ok, false);
+});
+
+test('whatever you do, and whenever, the world goes on and stays possible', () => {
+  for (let seed = 1; seed <= 25; seed++) {
+    const life = make({ creatures: [...both, 'beware'], seed, place: seed % 2 ? 'corner' : 'two-floors' }), { world } = life;
+    world.settings.pace.sceneMinutes = 1;
+    withDice(life);
+    ownerWatches(life, true);
+    const hand = { at: seed }; // dice of our own
+    const first = { ...welcome(world, 'page-1', 'act'), number: ++world.count.news };
+    life.news = [];
+    for (let i = 0; i < 150; i++) {
+      run(life, between(hand, 50, 9000));
+      const who = one(hand, world.creatures).id, thing = one(hand, world.things).id;
+      const at = { patch: one(hand, world.place.patches).id, x: between(hand, -9, 9), z: between(hand, -4, 4) };
+      one(hand, [() => pickUp(life, who), () => drop(life, who, at), () => pet(life, who), () => poke(life, who), () => moveThing(life, thing, at), () => giveThing(life, thing, who), () => ownerWatches(life, i % 5 > 0)])();
+    }
+    for (const c of world.creatures) if (c.carried) drop(life, c.id, c.at);
+    must(Recording, { about: 'a test', news: [first, ...life.news] }, `seed ${seed}`);
+    for (const e of life.events) must(WorldEvent, e, 'an event');
+    life.news = [];
+    ownerWatches(life, true);
+    run(life, 5 * MINUTE);
+    for (const c of world.creatures) assert.ok(acts(life).some((a) => a.who === c.id), `seed ${seed}: ${c.id} is stuck`);
+  }
 });
 
 // ---- scenes ----------------------------------------------------------------------------------------------------------
