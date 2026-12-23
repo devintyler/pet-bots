@@ -226,3 +226,14 @@ What now exists, and choices the builder made that the owner may overrule:
 - The creature guide has the new house style. It has not been tried with a model.
 - Open: not measured on a phone. Nobody has watched the motion yet. A creature with `bounce` near 1 wobbles for about three
   seconds after a hop (1 of 40 rolled with dice fails the soak test's rest check for it); left as it was, for the owner to judge.
+
+## First play of the real game (owner, 2026-12-23; one creature, no model)
+Verdict: entertaining, "really impressed".
+- **Keep:** the words (slightly wrong, childlike wonder); going to things and sometimes not finding them; "i see you" and
+  waving at the owner; the spin (right now); the sounds; petting; the glade feels full.
+- **Want:** friends in time; more to play with and in, including things that are not items (butterflies, fireflies) to
+  watch, comment on and play with; strong variation in the voices; more room (the glade is a bit small).
+- **Change:** do not spend too long hidden behind the bush; hearts, notes and other reaction symbols get blurred over a
+  blurred background (the blur works from depth and they likely write none); default volume 1.0; default blur 0.15
+  (maybe growing as the camera comes closer).
+- **Optional:** more detail on the tree.
