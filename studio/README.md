@@ -1,16 +1,56 @@
 # studio: drawing without a screen, and eggs
 
-Empty until round 2, after the owner has judged round 1.
+Makes new creatures. Opus writes one, sees it drawn, changes it, and only then may it hatch. **Everything works and is
+tested with a pretend Opus; the real one has not been asked yet and nothing has been spent.** What it would be sent, and
+what that costs: [PROMPTS.md](PROMPTS.md). How it joins the running world: [WIRING.md](WIRING.md).
 
-**Will own:** the hidden browser that runs `draw/`, the automatic checks that use it, and making a creature: dice, asking
-Opus, drawing, letting Opus look and revise.
+## How a creature is made
 
-**Must keep to**
-- **No creature is shown that was not looked at first.** Records written blind did badly in the owner's vote (1 of 12
-  liked, against 7 of 12 with looking). Only the studio may write `looked` into a `CreatureFile`, after Opus has seen the
-  pictures of exactly that record. If looking fails, the egg takes longer.
-- The guide is `draw/creature-guide.md`. Its house rules go to every egg: a clear theme, parts that make sense, more
-  fantasy. Nothing else the owner likes, dislikes or does is passed on; the dice give the starting point.
-- Calls to models and money go through `mind/`.
+```
+dice.ts -> Opus writes a record -> studio.ts draws it and runs the soak test -> Opus looks -> changes it (at most 3 times)
+        -> a last look that only chooses -> the egg is ready -> the nest -> hatches
+```
+
+| File | What it does |
+| --- | --- |
+| `dice.ts` | The starting point of an egg: a place, a thing, a material, an odd word |
+| `prompts.ts` | Every word that Opus is sent |
+| `maker.ts` | **Makes one creature, step by step. The place to read first** |
+| `studio.ts`, `page/` | A Firefox without a window: draws twelve tiles, puts the creature through everything, looks at every pixel |
+| `alike.ts` | Is it too much like somebody who is here already? Opus is told, and decides |
+| `money.ts` | The locks: month, day and creature (settings), "pause", and a hard cap for the first eggs |
+| `model.ts`, `pretend.ts` | Opus, and a pretend one that rolls dice and makes mistakes |
+| `incubator.ts` | Keeps eggs in store: three before the first day, then always one |
+| `nest.ts` | **For `world/`:** when an egg turns up, when it can be opened, who is in it. Rules only |
+| `wiring/eggs.ts` | Waits here to be moved to `world/eggs.ts` |
+| `limits.ts` | The numbers that are not settings |
+
+## Must keep to
+
+- **No creature is shown that was not looked at.** Only `Maker.#ready` writes `looked`, and only for a record that was drawn,
+  sent to Opus as a picture and passed the soak test. After a change there is always another look; if there is no money
+  for a change *and* a look, there is no change.
+- The guide is `draw/creature-guide.md`. Nothing the owner likes, dislikes or does is passed on.
+- What a pretend Opus made carries `real: false` and is never handed out to the real world.
+- Every call passes the locks, every new try as well. What may have been paid stays counted.
+
+## Trying it (free)
+
+```
+node studio/tools/practice.ts         the first days with real drawings and a pretend Opus; about three minutes
+node studio/tools/first-eggs.ts       says what the paid run would do, and stops
+node studio/tools/prompts-page.ts     makes PROMPTS.md again after a change to a prompt
+```
+
+The paid run is `first-eggs.ts --model NAME --paid`. It needs the owner's go.
+
+## Good to know
+
+- Eggs, pictures and the spending are files in `data/studio/` (not in git). **Looking there spoils the surprise.**
+- A stopped run goes on where it was. If something fails, it rests for an hour, then two, four, and at most a day.
+- An egg is given up, and other dice are rolled, if its dollar is used up, if five answers were no use, if nothing passed
+  the soak test, or if Opus finds nothing fit to be seen. After two such eggs in a row it rests too.
+- `mind/` will own spending and the exact model behind "opus". `Purse` and `Model` are small types, so it can hand in its own.
+- If Opus's safety filter refuses an egg, that counts as an answer that is no use. No other model is asked instead.
 
 **Must not touch:** the other folders. If a drawing needs a change, that is work for `draw/`.

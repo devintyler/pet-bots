@@ -257,3 +257,31 @@ The owner's notes from the first play, worked in. What the builder chose; the ow
 - **The old tree** has a round window, mushrooms, a knot and a small heart.
 - For `mind/`: visitors are in the situation as fixed things, so a scene may look at one but not take it.
 - **Not judged by anybody yet:** how the voices sound, how the motion looks, and the speed on the phone.
+
+## Mind session (2026-12-23, branch `build/mind`, not merged)
+What now exists, and choices the builder made that the owner may overrule. No model has been asked; nothing was spent.
+- `mind/` is there, with a pretend model. To read: `mind/samples/week.md` (a week as text) and `mind/PROMPTS.md`
+  (every prompt, costs, and the first real trial, which waits for the owner's go; at most $1 in all).
+- **Speech:** a model writes plain thoughts, and code makes them short and a little wrong, with the same rules as the habits.
+- **Three scenes per question,** and code takes the one least like the last ones. A dice-picked "spark" says which kind of story.
+- **Nights:** one question per creature after 5 in the morning. Opinions need events behind them and fade in about six
+  nights without use. A creature can have a project, up to five words of its own, and a diary of one line a night.
+- **Games:** a scene that worked can get a name and comes back without a model, so it costs nothing.
+- **Expected cost:** about 5 cents an hour of watching, and under a cent a night for three creatures.
+- **Not wired into the world yet:** `mind/wiring.patch`, tried in a copy; `mind/README.md` explains each point.
+- **Fault found in `world/`, there today:** things that lie in the hollow or at the end of the jetty can never be picked up
+  again. The fix is in the patch.
+- `shared/`: a scene may set a thing down right there (`put` without `to`). Merged.
+
+## Studio and eggs session (2026-12-23, branch `build/studio`)
+What now exists, and choices the builder made that the owner may overrule. **No paid call was made;** `studio/PROMPTS.md` has
+every prompt, the costs and the cap ($3 for the first three eggs), and waits for the owner's go.
+- `studio/` makes creatures: dice, Opus writes, the studio draws and tests, Opus looks and changes (at most 3 times). Proven
+  with a pretend Opus: three creatures from an empty home to hatching on three days, a fourth egg that rests in a full home.
+- **The last look only chooses** which picture hatches, or none. In the creature test the last change was not looked at again.
+- **Dice:** a place, a thing everybody knows, a material, an odd word. None comes back until half of its list was used.
+- **The first egg waits until three are finished.** The next one comes on the morning after a hatching; after three, about every
+  `eggDays`. One egg lies in the nest at a time, and while it rests no other is found.
+- **An egg is given up** and other dice are rolled if it fails the soak test to the end, uses up its dollar, or Opus finds it
+  not fit to be seen. The owner is not told.
+- Not wired into the running world: `studio/WIRING.md` says what to do, for whoever owns `world/`.
