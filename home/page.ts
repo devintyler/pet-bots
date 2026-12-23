@@ -25,7 +25,6 @@ import { Scenery } from './scenery/scenery.ts';
 import { settingsForm } from './settings-form.ts';
 import { Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
-import { StandIn } from './stand-in.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = at<HTMLCanvasElement>('picture');
@@ -43,7 +42,13 @@ const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
 const scene = new THREE.Scene();
 const eye = new Eye();
 const clock = new Clock();
-const stage: Stage = new StandIn();
+// The living drawings, or egg shapes as long as `draw/stage.ts` is not in `main`. Once it is, this becomes an ordinary
+// import and stand-in.ts can go. (The address is a variable so that the type check does not look for a missing file.)
+const drawings = '../draw/stage.ts';
+const stage: Stage = await import(drawings).then(
+  (draw) => draw.createStage({ renderer: gl }),
+  async () => new (await import('./stand-in.ts')).StandIn(),
+);
 const scenery = new Scenery(gl, phone ? { shadowPixels: 2048 } : {});
 scene.add(scenery.group, stage.group);
 
