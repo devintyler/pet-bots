@@ -1,0 +1,19 @@
+{
+  "money": { "perMonth": 30, "perDay": 3, "perCreature": 1, "paused": false },
+  "models": {
+    "scenes": { "use": "haiku", "backup": "deepseek", "tries": 2, "badJobs": 3, "ofLast": 10, "restMinutes": 60 },
+    "nights": { "use": "haiku", "backup": "deepseek", "tries": 2, "badJobs": 3, "ofLast": 10, "restMinutes": 60 },
+    "creatures": { "use": "opus", "backup": "nobody", "tries": 2, "badJobs": 3, "ofLast": 10, "restMinutes": 60 }
+  },
+  "world": { "creatures": 3, "awayDays": 3, "nightFrom": 23, "nightTo": 7, "eggDays": 7 },
+  "pace": { "sceneMinutes": 3, "talk": 0.5 },
+  "feel": {
+    "speed": 0.7,
+    "turn": "card",
+    "follow": "record",
+    "softness": 1,
+    "springiness": 0.35,
+    "blur": 0.5,
+    "volume": 0.6
+  }
+}

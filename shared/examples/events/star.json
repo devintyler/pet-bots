@@ -1,0 +1,78 @@
+[
+  { "number": 1, "when": 1797967800000, "kind": "owner-came", "from": "owner" },
+  {
+    "number": 2,
+    "when": 1797967801000,
+    "kind": "scene-began",
+    "from": "world",
+    "who": "beware",
+    "scene": 1,
+    "because": 1
+  },
+  {
+    "number": 3,
+    "when": 1797967812000,
+    "kind": "did",
+    "from": "scene",
+    "who": "beware",
+    "verb": "take",
+    "thing": "star",
+    "how": "sneaky",
+    "works": true,
+    "scene": 1,
+    "because": 2
+  },
+  {
+    "number": 4,
+    "when": 1797967812000,
+    "kind": "thing-taken",
+    "from": "scene",
+    "who": "beware",
+    "whom": "selvedge",
+    "thing": "star",
+    "at": { "patch": "path", "x": 0.2, "z": 0.33 },
+    "scene": 1,
+    "because": 3
+  },
+  {
+    "number": 5,
+    "when": 1797967813000,
+    "kind": "felt",
+    "from": "scene",
+    "who": "selvedge",
+    "feel": "sad",
+    "scene": 1,
+    "because": 4
+  },
+  {
+    "number": 6,
+    "when": 1797967821000,
+    "kind": "thing-given",
+    "from": "scene",
+    "who": "beware",
+    "whom": "selvedge",
+    "thing": "star",
+    "scene": 1,
+    "because": 5
+  },
+  {
+    "number": 7,
+    "when": 1797967832000,
+    "kind": "scene-ended",
+    "from": "scene",
+    "works": true,
+    "scene": 1,
+    "because": 2
+  },
+  { "number": 8, "when": 1797967840000, "kind": "owner-picked-up", "from": "owner", "who": "beware" },
+  {
+    "number": 9,
+    "when": 1797967844000,
+    "kind": "owner-put-down",
+    "from": "owner",
+    "who": "beware",
+    "at": { "patch": "path", "x": -1, "z": 0.5 },
+    "because": 8
+  },
+  { "number": 10, "when": 1797967890000, "kind": "owner-went", "from": "owner" }
+]

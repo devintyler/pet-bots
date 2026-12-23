@@ -1,0 +1,5 @@
+{
+  "money": { "perMonth": 45 },
+  "models": { "scenes": { "use": "deepseek", "backup": "haiku" } },
+  "world": { "creatures": 5 }
+}

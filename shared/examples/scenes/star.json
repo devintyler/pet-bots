@@ -1,0 +1,62 @@
+{
+  "situation": {
+    "text": "Selvedge found the borrowed star this morning and has been carrying it about ever since. Beware has been watching that star all day.",
+    "hour": 19.5,
+    "cast": [
+      {
+        "who": "selvedge",
+        "name": "Selvedge",
+        "note": "It nibbled one small hole in the coat lining, and the moon came in. It has carried that bit of light about ever since, in case anybody else's pocket is dark.",
+        "mind": { "bold": 0.25, "cheer": 0.6, "curious": 0.9 },
+        "at": { "patch": "path", "x": 0.9, "z": 0.3 },
+        "feel": "happy",
+        "wants": "star",
+        "opinions": ["The dark is only a pocket nobody has opened yet."]
+      },
+      {
+        "who": "beware",
+        "name": "Beware",
+        "note": "It hatched with two truly fearsome horns, but the attic was so hot that evening that one of them went soft. It still charges at everybody, and it tickles.",
+        "mind": { "bold": 0.95, "cheer": 0.7, "curious": 0.5 },
+        "at": { "patch": "path", "x": -1.2, "z": 0.6 },
+        "feel": "curious",
+        "wants": "star",
+        "likes": "selvedge",
+        "project": "making somebody, anybody, jump"
+      }
+    ],
+    "things": [
+      { "id": "star", "name": "Borrowed star", "heldBy": "selvedge" },
+      { "id": "egg", "name": "The egg", "at": { "patch": "path", "x": 1.95, "z": -0.3 }, "fixed": true }
+    ],
+    "points": [
+      { "id": "tree", "text": "the round door in the old tree, far left", "hide": false },
+      { "id": "bush", "text": "a leafy bush left of the middle; a place to hide", "hide": true },
+      { "id": "middle", "text": "the open middle of the path", "hide": false },
+      { "id": "nest", "text": "the nest on the right, where an egg lies", "hide": false },
+      { "id": "edge", "text": "the far right, by the flowers", "hide": false }
+    ],
+    "lately": ["Beware jumped out at Selvedge, who did not notice.", "Selvedge lit up the hole under the tree with the star."]
+  },
+  "scene": {
+    "why": "Beware wants the star, gets it, and finds that it is no fun when Selvedge is sad.",
+    "beats": [
+      { "who": "beware", "do": "look", "to": "star", "how": "secretly" },
+      { "who": "beware", "do": "think", "about": "star", "mark": "love" },
+      { "who": "beware", "do": "take", "to": "star", "how": "sneaky", "feel": "proud" },
+      {
+        "who": "selvedge",
+        "do": "say",
+        "to": "beware",
+        "about": "star",
+        "mark": "sad",
+        "words": "my lil light?",
+        "feel": "sad"
+      },
+      { "who": "beware", "do": "inspect", "to": "selvedge", "feel": "shy" },
+      { "who": "beware", "do": "give", "to": "selvedge" },
+      { "who": "selvedge", "do": "dance", "to": "beware", "feel": "joy" }
+    ],
+    "leaves": [{ "who": "selvedge", "about": "beware", "opinion": "Beware gives things back." }]
+  }
+}

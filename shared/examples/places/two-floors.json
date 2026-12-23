@@ -1,0 +1,54 @@
+{
+  "id": "two-floors",
+  "name": "A hill with a tree house above the path",
+  "patches": [
+    {
+      "id": "path",
+      "height": 0,
+      "corners": [{ "x": -6, "z": -0.5 }, { "x": 6, "z": -0.5 }, { "x": 6, "z": 1.5 }, { "x": -6, "z": 1.5 }]
+    },
+    {
+      "id": "hill",
+      "height": 0.4,
+      "corners": [{ "x": 2, "z": -3 }, { "x": 5, "z": -3 }, { "x": 4.5, "z": -0.8 }, { "x": 2.5, "z": -0.8 }]
+    },
+    {
+      "id": "tree-house",
+      "height": 1.8,
+      "corners": [{ "x": -4, "z": -0.4 }, { "x": -2, "z": -0.4 }, { "x": -2, "z": 0.6 }, { "x": -4, "z": 0.6 }]
+    }
+  ],
+  "joins": [
+    {
+      "from": { "patch": "path", "x": 3.5, "z": -0.4 },
+      "to": { "patch": "hill", "x": 3.5, "z": -0.9 },
+      "by": "walk"
+    },
+    {
+      "from": { "patch": "path", "x": -4.5, "z": 0.2 },
+      "to": { "patch": "tree-house", "x": -3.8, "z": 0.2 },
+      "by": "hop"
+    }
+  ],
+  "blocks": [{ "patch": "path", "x": 1, "z": 0, "r": 0.4 }],
+  "points": [
+    {
+      "id": "pond",
+      "kind": "water",
+      "at": { "patch": "path", "x": 1, "z": 0.6 },
+      "text": "the edge of a small round pond, right of the middle"
+    },
+    {
+      "id": "hilltop",
+      "kind": "view",
+      "at": { "patch": "hill", "x": 3.5, "z": -2 },
+      "text": "the top of the hill at the back, with a wide view"
+    },
+    {
+      "id": "bed",
+      "kind": "sleep",
+      "at": { "patch": "tree-house", "x": -3, "z": 0 },
+      "text": "a bed of moss up in the tree house, far left"
+    }
+  ]
+}

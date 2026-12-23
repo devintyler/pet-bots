@@ -1,0 +1,12 @@
+{
+  "name": "Jar of evening",
+  "note": "Keep the lid on.",
+  "size": 0.14,
+  "layers": [
+    { "form": "jar", "w": 0.9, "h": 1, "color": "#8f7fd8", "surface": "glaze" },
+    { "form": "round", "w": 0.34, "x": 0, "y": -0.25, "color": "#ffc7e6", "surface": "glow" },
+    { "form": "box", "w": 0.72, "h": 0.17, "y": 0.98, "color": "#c98b56", "surface": "wood" }
+  ],
+  "bounce": 0.2,
+  "light": "#b89cff"
+}

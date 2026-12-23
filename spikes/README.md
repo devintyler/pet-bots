@@ -1,14 +1,13 @@
 # Spikes (throwaway)
 
-Quick experiments, kept for reference. Not product code: no tests, not hardened.
+Quick experiments, kept because the real app is being rebuilt from them. Read them, do not import from them or copy
+whole files, and do not change them: two of them use each other's files, and the owner's votes are about these versions.
 
-- `sprites/procedural.py`: species built from parts by code, animated by code (candidate for creature variety).
-- `motion/`: the three-way motion test (pixel / springs / lit world) that led to the animation direction in `docs/design.md`.
-- `world3d/`: the layered creature on springs in a lit 3D world (three.js r170, vendored), with the thin card flip
-  (owner-approved 2026-12-21: depth is visible only during the flip). `settings.baseline.json` is the owner-approved
-  starting feel for the springs and the flip; retune when the real creature exists. Open `index.html` through a web
-  server (ES modules do not load from `file://`); `#t=SECONDS`, `#poke=`, `#angle=DEG` give stills.
-- `home/`: greybox of the home (meadow, crystal cave) with both rigged creatures wandering it; `home/README.md`.
-- `rig/`: real creatures from AI concept art in the 3D world: the jelly (wobbling one-piece body) and the leaf cat (separate
-  head, mane, tail). `cutout.py` + `creatures/*.json` cut the parts; `rig/README.md` has the recipe for the next creature.
-  The owner tunes in the browser (presets live in localStorage, so ask for the page's "Copy changes" JSON to record a tweak).
+- `visual-test/`: the living drawings the owner adopted. `RECORD.md` describes the creature record.
+- `creature-test/`: the first blind test. Can Opus write creatures? Yes, if it looks at them. `guide.md` is what it was
+  told, `favourites.json` holds the 17 records the owner liked.
+- `story-test/`: the second blind test. Do scenes written by a model beat dice? Yes, 10 of 12. `play/` has the verbs, the
+  checks and how each verb looks.
+
+The spikes of the painted-parts pipeline (sprites, motion, world3d, rig, home, concepts) left on 2026-12-22. They are in
+the tag `original-painted-pipeline`.

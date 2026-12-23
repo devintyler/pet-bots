@@ -1,0 +1,51 @@
+// What `draw/` offers and `home/` and `studio/` use: one stage with everybody and everything on it. Only types, so that
+// the page can be built with a simple stand-in while the real drawings are being made.
+//
+// The stage has no window, no camera and no clock of its own. Whoever uses it says what time it is, so a studio can draw
+// a minute of life in a second, and the same news always gives the same pictures.
+import type { Group, Raycaster, Vector3 } from 'three';
+import type { Act, CreatureNow, EggNow, ThingNow } from './messages.ts';
+import type { Place } from './place.ts';
+import type { FeelSettings } from './settings.ts';
+
+export type Stage = {
+  /** Add this to a three.js scene. */
+  readonly group: Group;
+
+  // ---- told by the news (see messages.ts) ----
+  place(place: Place): void; // for the heights of the ground
+  creature(now: CreatureNow): void; // new, or changed
+  thing(now: ThingNow): void;
+  egg(now: EggNow): void;
+  hatch(egg: string, creature: CreatureNow, when: number): void;
+  gone(id: string): void;
+  act(act: Act): void; // begins at `act.starts`, which may still be ahead. A page that comes late joins in the middle
+  feel(settings: FeelSettings): void;
+
+  /** Moves everything to this moment: milliseconds of the server's clock. A long gap (a hidden page) is skipped over. */
+  update(now: number): void;
+
+  // ---- for the camera, bubbles and touch ----
+  /** The middle of its body, or of the thing or egg, and how tall it is. Null if it is not here. */
+  where(id: string): { middle: Vector3; height: number } | null;
+  /** What lies under the finger. */
+  under(ray: Raycaster): string | null;
+  /** The owner holds it here; it dangles and looks about. Null lets go of it: it falls until the act `land` comes. */
+  carry(id: string, point: Vector3 | null): void;
+  /** Answers a touch at once, before the server has heard of it. */
+  touch(id: string, how: 'pet' | 'poke', point: Vector3): void;
+  /** Points of light, such as lanterns, and the hour of the day, 0 to 24. */
+  light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]): void;
+  /** A small picture for a bubble or a list. It may be null for a moment, until it has been drawn. */
+  portrait(id: string, pixels: number): string | null;
+
+  /** Set this to hear what makes a sound, at the moment it is seen. Voices are not here: they come from `act.words`. */
+  onSound: ((sound: Heard) => void) | null;
+  dispose(): void;
+};
+
+export type Heard = {
+  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens';
+  id: string;
+  strength: number; // 0 to 1
+};

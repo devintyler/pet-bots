@@ -1,0 +1,53 @@
+{
+  "id": "steepwell",
+  "record": {
+    "name": "Steepwell",
+    "note": "A teapot that pours only for people it has forgiven.",
+    "body": { "plan": "blob", "shape": "round", "tall": 0.88, "size": 1.02 },
+    "skin": "glaze",
+    "colors": { "main": "#8fb8d6", "second": "#f4ead6", "accent": "#d98a4e" },
+    "pattern": [{ "kind": "belly", "color": "#f4ead6" }],
+    "eyes": { "kind": "glossy", "size": 0.95, "spread": 1.05, "color": "#54402f", "sleepy": 0.2 },
+    "mouth": "tiny",
+    "cheeks": "blush",
+    "own": [
+      {
+        "on": "body",
+        "at": 78,
+        "len": 0.75,
+        "widths": [0.26, 0.18, 0.13, 0.17],
+        "curl": -58,
+        "color": "#8fb8d6",
+        "mat": "glaze",
+        "wobble": 0.1
+      },
+      {
+        "on": "body",
+        "at": -82,
+        "len": 1.35,
+        "widths": [0.09, 0.1, 0.1, 0.09],
+        "curl": 235,
+        "color": "#d98a4e",
+        "mat": "glaze",
+        "wobble": 0.1
+      },
+      {
+        "on": "head",
+        "at": 0,
+        "len": 0.16,
+        "widths": [0.34, 0.3],
+        "color": "#d98a4e",
+        "tip": "ball",
+        "tipSize": 0.11,
+        "tipColor": "#f4ead6",
+        "wobble": 0
+      }
+    ],
+    "arms": "nub",
+    "legs": "stub",
+    "legLength": 0.7,
+    "moves": { "weight": 0.7, "bounce": 0.25, "tempo": 0.35 },
+    "mind": { "bold": 0.5, "cheer": 0.5, "curious": 0.3 }
+  },
+  "looked": { "by": "owner", "at": 1797940800000 }
+}

@@ -1,0 +1,55 @@
+# shared: the formats
+
+What the parts say to each other and keep. If two folders need to know it, it is here; if only one does, it is not.
+
+| File | What it holds | Written by → read by |
+| --- | --- | --- |
+| `check.ts` | The kit the formats are made with: strict `check`, forgiving `mend` | everybody |
+| `creature.ts` | The creature record, and `CreatureFile`: a creature that has been looked at | studio → world, draw |
+| `item.ts` | The item record | mind → world, draw |
+| `place.ts` | Where one can walk, and the points with a name | home → world, draw |
+| `verbs.ts` | The verbs, feelings and marks; how long a walk takes | everybody |
+| `scene.ts` | The situation a scene starts from, the scene, and `readScene`: which beats are possible | world → mind → world |
+| `event.ts` | What happened: numbers, ids and fixed words | world → mind, home |
+| `messages.ts` | News from the server, words from the page, and a `Recording` of news | world ↔ home |
+| `settings.ts` | What the owner can adjust, with limits and texts for the admin panel | home → world, mind |
+| `drawing.ts` | What a stage of living drawings can do (types only) | draw → home, studio |
+
+## How a format is used
+
+```ts
+import { must } from '../shared/check.ts';
+import { CreatureFile } from '../shared/creature.ts';
+
+const creature = must(CreatureFile, JSON.parse(text), 'steepwell.json'); // stops with a clear message if it is wrong
+```
+
+- **`check`** refuses anything wrong: messages, settings, saved files. **`must`** is the same, for our own files.
+- **`mend`** repairs what a model wrote and lists every repair: `mendCreature`, `readScene`.
+- All of them fill in what was left out. So files can stay short, and code that gets a checked value can rely on it.
+- The type comes from the format: `type Act = Typed<typeof Act>`. Nothing is written down twice.
+
+## Which model does a job
+
+`settings.models` has one entry per job, with `use` and `backup`. Everyday scenes start with Haiku and fall back to
+DeepSeek when an answer does not come or cannot be played, and for an hour after a bad spell. The exact rule stands above
+`role` in `settings.ts`. When the budget is reached, nobody is asked, the backup included.
+
+## Examples
+
+`examples/` has files for every format; `formats.test.ts` checks them all. `recordings/star.json` is half a minute of
+news, planned by hand. The creatures are four that the owner liked in the creature test; the items come from the visual
+test.
+
+## Changing something here
+
+A small commit of its own: the format, an example that uses it, and a test if there is a new rule. Merge it into `main`
+right away, before the work that needs it, and tell the owner in your summary. Everyone else merges `main` first.
+- A new field that may be left out harms nobody. Renaming or removing one breaks saved files: do not, or say how old
+  files are read.
+- If an old page could no longer follow, raise `FORMAT` in `messages.ts`.
+
+## Not here yet
+
+Each comes with the session that needs it: outlines drawn as points and a creature's own poses (studio), baskets, wishes,
+the shop and dirt (round 3), growing and transforming (round 3), sending events home from the handheld (round 4).

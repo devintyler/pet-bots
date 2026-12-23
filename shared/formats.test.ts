@@ -1,0 +1,254 @@
+// Every format against its example files, and against things that must not get through.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+import { check, mend, must, object, list, text, number } from './check.ts';
+import type { Format } from './check.ts';
+import { CreatureFile, CreatureRecord, mendCreature } from './creature.ts';
+import { WorldEvent } from './event.ts';
+import { ItemRecord } from './item.ts';
+import { Act, Answer, Health, News, Recording, Word } from './messages.ts';
+import { Place, canStand } from './place.ts';
+import { Moment, Scene, Situation, readScene } from './scene.ts';
+import { Settings, changeSetting, startingSettings } from './settings.ts';
+import { VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
+
+const FOLDER = new URL('./examples/', import.meta.url);
+const read = (name: string) => JSON.parse(fs.readFileSync(new URL(`${name}.json`, FOLDER), 'utf8'));
+const all = (folder: string) => fs.readdirSync(new URL(`${folder}/`, FOLDER)).map((f) => `${folder}/${f.replace('.json', '')}`);
+/** The problems, or [] if there are none. */
+const problems = (format: Format<any>, data: unknown) => {
+  const r = check(format, data);
+  return r.ok ? [] : r.problems;
+};
+const refuses = (format: Format<any>, data: unknown, why: RegExp) => assert.match(problems(format, data).join('\n'), why);
+
+// ---- examples --------------------------------------------------------------------------------------------------------
+
+const EXAMPLES: Record<string, Format<any>> = {
+  creatures: CreatureFile,
+  items: ItemRecord,
+  places: Place,
+  scenes: object({ situation: Situation, scene: Scene }),
+  events: list(WorldEvent, { most: 1000 }),
+  settings: Settings,
+  recordings: Recording,
+};
+test('every example passes its checker, and passes again once it is filled in', () => {
+  assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');
+  for (const [folder, format] of Object.entries(EXAMPLES)) {
+    assert.ok(all(folder).length, `${folder} has examples`);
+    for (const name of all(folder)) {
+      const value = must(format, read(name), name);
+      assert.deepEqual(must(format, value, `${name}, filled in`), value);
+    }
+  }
+});
+test('all the creatures the owner liked are good records as they were written', () => {
+  const liked = JSON.parse(fs.readFileSync(new URL('../spikes/creature-test/favourites.json', import.meta.url), 'utf8'));
+  for (const { record } of liked) must(CreatureRecord, record, record.name);
+});
+
+// ---- the kit ---------------------------------------------------------------------------------------------------------
+
+test('strict refuses what mending repairs, and mending says what it did', () => {
+  const Thing = object({ name: text(5), size: number(0, 1, 0.5) });
+  const data = { name: 'A long name', size: '7', colour: 'red' };
+  assert.equal(problems(Thing, data).length, 3);
+  const r = mend(Thing, data);
+  assert.ok(r.ok);
+  assert.deepEqual(r.value, { name: 'A lon', size: 1 });
+  assert.equal(r.repairs.length, 3);
+});
+test('what is needed and missing is a problem, even when mending', () => {
+  assert.ok(!mend(object({ name: text(5) }), {}).ok);
+  for (const junk of [null, undefined, 3, 'text', [], [[]]]) assert.ok(!mend(CreatureRecord, junk).ok, JSON.stringify(junk));
+});
+
+// ---- creatures -------------------------------------------------------------------------------------------------------
+
+test('a record with the mistakes that models make is repaired', () => {
+  const r = mendCreature({
+    name: 'Mossy the Extraordinarily Long-Named',
+    body: { plan: 'Blob', shape: [0.5, 2, 1], size: 9 },
+    colors: { main: '8FB8D6', second: '#fff', accent: '#d98a4e' },
+    skin: 'velvet',
+    ears: 'bunny ears',
+    tail: { kind: 'propeller' },
+    top: 'none',
+    pattern: 'spots',
+    own: [{ on: 'body', widths: [0.1] }, { on: 'body', widths: [0.1, 0.2], len: '0.5' }],
+    hat: 'big',
+  });
+  assert.ok(r.ok);
+  const c = r.value;
+  assert.equal(c.name.length <= 24, true);
+  assert.deepEqual([c.body.plan, c.body.shape, c.body.size], ['blob', [0.5, 1.4, 1], 1.3]);
+  assert.deepEqual([c.colors.main, c.colors.second], ['#8fb8d6', '#ffffff']);
+  assert.deepEqual([c.skin, c.ears?.kind, c.tail, c.top, c.pattern[0].kind], ['smooth', 'bunny', undefined, undefined, 'spots']);
+  assert.equal(c.own.length, 1); // the first one had no usable widths
+  assert.ok(r.repairs.some((x) => x.includes('velvet')) && r.repairs.some((x) => x.includes('hat')));
+  must(CreatureRecord, c, 'a mended record');
+});
+test('every record has a voice, and a big heavy creature sounds lower than a small light one', () => {
+  const sized = (size: number, weight: number) => {
+    const colors = { main: '#aabbcc', second: '#aabbcc', accent: '#aabbcc' };
+    return must(CreatureRecord, { name: 'X', body: { size }, colors, moves: { weight } }, 'x').voice;
+  };
+  assert.ok(sized(1.3, 1).pitch < sized(0.72, 0).pitch);
+});
+test('no creature gets in that nobody has looked at', () => {
+  const { looked, ...unseen } = read('creatures/steepwell');
+  refuses(CreatureFile, unseen, /looked/);
+});
+
+// ---- places ----------------------------------------------------------------------------------------------------------
+
+test('a place is refused if a point is off the ground or a patch cannot be reached', () => {
+  const corner = read('places/corner');
+  corner.points[0].at.x = 9;
+  refuses(Place, corner, /tree is not on free ground/);
+  refuses(Place, { ...read('places/two-floors'), joins: [] }, /nobody can get to the patch hill/);
+});
+test('nobody can stand inside a block, or on another patch', () => {
+  const place = must(Place, read('places/two-floors'), 'place');
+  assert.ok(canStand(place, { patch: 'path', x: 0, z: 0 }));
+  assert.ok(!canStand(place, { patch: 'path', x: 1, z: 0 }));
+  assert.ok(canStand(place, { patch: 'tree-house', x: -3, z: 0 }));
+  assert.ok(!canStand(place, { patch: 'tree-house', x: 0, z: 0 }));
+});
+
+// ---- scenes ----------------------------------------------------------------------------------------------------------
+
+const star = () => {
+  const { situation, scene } = read('scenes/star');
+  return { situation: must(Situation, situation, 'situation'), scene };
+};
+const readBeats = (...beats: object[]) => readScene({ why: 'a test', beats }, star().situation);
+const good = { who: 'beware', do: 'laugh' };
+
+test('the example scene can be played as it is written', () => {
+  const { situation, scene } = star();
+  const r = readScene(scene, situation);
+  assert.ok(r.ok);
+  assert.equal(r.scene.beats.length, scene.beats.length);
+  assert.deepEqual([r.leftOut, r.repairs], [[], []]);
+  assert.equal(r.scene.leaves.length, 1);
+});
+test('beats that cannot happen are left out, with the reason', () => {
+  for (const [beat, why] of [
+    [{ who: 'beware', do: 'give', to: 'selvedge' }, /holds nothing/],
+    [{ who: 'selvedge', do: 'take', to: 'star' }, /hands full/],
+    [{ who: 'beware', do: 'take', to: 'egg' }, /stays where it is/],
+    [{ who: 'beware', do: 'hug', to: 'beware' }, /itself/],
+    [{ who: 'beware', do: 'hug', to: 'nest' }, /cannot hug nest/],
+    [{ who: 'beware', do: 'hide', to: 'nest' }, /hide at nest/],
+    [{ who: 'beware', do: 'say' }, /says nothing/],
+    [{ who: 'beware', do: 'think', about: 'dragon' }, /nothing here is called dragon/],
+    [{ who: 'nobody', do: 'laugh' }, /nobody here/],
+  ] as const) {
+    const r = readBeats(good, beat, good, good);
+    assert.ok(r.ok, String(why));
+    assert.equal(r.scene.beats.length, 3);
+    assert.match(r.leftOut.join(), why);
+  }
+});
+test('a scene that loses more than a quarter of its beats is refused, unreadable beats included', () => {
+  const bad = { who: 'beware', do: 'explode' };
+  assert.ok(readBeats(good, good, good, bad).ok);
+  assert.ok(!readBeats(good, good, bad).ok);
+  for (const junk of [null, 'text', {}, { why: 'x' }, { why: 'x', beats: [] }, { why: 'x', beats: {} }]) assert.ok(!readScene(junk, star().situation).ok);
+});
+test('words that mean nothing with a verb are taken off', () => {
+  const r = readBeats({ who: 'beware', do: 'laugh', to: 'selvedge', how: 'sneaky', words: 'ha' });
+  assert.ok(r.ok);
+  assert.deepEqual(r.scene.beats, [{ who: 'beware', do: 'laugh', with: false }]);
+  assert.equal(r.repairs.length, 3);
+});
+test('nobody does or undergoes two things at the same moment', () => {
+  const r = readBeats(good, { who: 'selvedge', do: 'laugh', with: true }, { who: 'beware', do: 'hug', to: 'selvedge', with: true });
+  assert.ok(r.ok);
+  assert.deepEqual(r.scene.beats.map((b) => b.with), [false, true, false]);
+});
+test('pulling works for the bolder one, and otherwise the thing stays', () => {
+  const { situation } = star();
+  const pull = (who: string) => ({ who, do: 'take', to: 'star', with: false }) as const;
+  const now = new Moment(situation);
+  now.apply(pull('beware'));
+  assert.equal(now.holder('star'), 'beware');
+  now.apply(pull('selvedge')); // timid
+  assert.equal(now.holder('star'), 'beware');
+});
+test('every verb has a time and a text, and walking slower takes longer', () => {
+  for (const verb of VERB_NAMES) assert.ok(rulesOf(verb).seconds > 0 && VERBS[verb].text);
+  const { record } = must(CreatureFile, read('creatures/beware'), 'beware');
+  assert.ok(walkSeconds(1, record, 0.7, 'sneaky') > walkSeconds(1, record, 0.7, 'hurried'));
+  assert.ok(Math.abs(walkSeconds(1, record, 0.35) - 2 * walkSeconds(1, record, 0.7)) < 1e-9);
+  assert.equal(walkSeconds(0, record, 0.7), 0);
+});
+
+// ---- events ----------------------------------------------------------------------------------------------------------
+
+test('an event holds no free text anywhere', () => {
+  const look = (format: Format<any>, where: string): void => {
+    assert.ok(format.is.kind !== 'text' && format.is.kind !== 'plain', `${where} is free text`);
+    if (format.is.kind === 'object') for (const [k, f] of Object.entries(format.is.fields)) look(f, `${where}.${k}`);
+    if (format.is.kind === 'list') look(format.is.of, `${where}[]`);
+  };
+  look(WorldEvent, 'event');
+});
+test('an event says what its kind needs, and its cause came first', () => {
+  const given = { number: 5, when: 0, kind: 'thing-given', from: 'scene', who: 'a', whom: 'b', thing: 'c' };
+  assert.deepEqual(problems(WorldEvent, given), []);
+  refuses(WorldEvent, { ...given, whom: undefined }, /needs whom/);
+  refuses(WorldEvent, { ...given, because: 5 }, /caused/);
+  refuses(WorldEvent, { ...given, note: 'hello' }, /not a field/);
+});
+
+// ---- settings --------------------------------------------------------------------------------------------------------
+
+test('the settings start as the owner decided', () => {
+  const s = startingSettings();
+  assert.deepEqual(s, read('settings/starting'));
+  assert.deepEqual([s.models.scenes.use, s.models.scenes.backup], ['haiku', 'deepseek']);
+  assert.deepEqual([s.money.perMonth, s.world.creatures, s.world.awayDays], [30, 3, 3]);
+  assert.deepEqual([s.feel.speed, s.feel.turn], [0.7, 'card']);
+});
+test('a setting is changed or refused, and the old settings stay as they were', () => {
+  const s = startingSettings();
+  const r = changeSetting(s, 'money.perMonth', 50);
+  assert.ok(r.ok && r.value.money.perMonth === 50 && s.money.perMonth === 30);
+  for (const [path, to] of [['money.perMonth', 5000], ['money.perMonth', '50'], ['money.nothing', 1], ['nothing.at.all', 1], ['money', 1], ['__proto__.x', 1], ['', 1], ['models.scenes.backup', 'haiku']] as const)
+    assert.ok(!changeSetting(s, path, to).ok, path);
+});
+
+// ---- messages --------------------------------------------------------------------------------------------------------
+
+test('words from a page are strict', () => {
+  assert.deepEqual(problems(Word, { kind: 'drop', page: 'page-1', who: 'beware', at: { patch: 'path', x: 1, z: 0 } }), []);
+  assert.deepEqual(problems(Word, { kind: 'change-setting', page: 'page-1', path: 'feel.speed', to: 0.8 }), []);
+  refuses(Word, { kind: 'drop', page: 'page-1', who: 'beware', at: { patch: 'path', x: 1e9, z: 0 } }, /at\.x/);
+  refuses(Word, { kind: 'pet', page: 'page-1', who: '<b>' }, /not an id/);
+  for (const junk of [null, 3, {}, { kind: 'constructor' }, { kind: 'reset' }]) assert.ok(problems(Word, junk).length);
+});
+test('an act runs in order, and stays in place if it has no path', () => {
+  const act = { act: 1, who: 'a', do: 'laugh', starts: 10, arrives: 10, ends: 20 };
+  assert.deepEqual(problems(Act, act), []);
+  refuses(Act, { ...act, ends: 5 }, /order/);
+  refuses(Act, { ...act, arrives: 15 }, /arrives at once/);
+});
+test('a recording is refused if it speaks of somebody who is not here, or runs backwards', () => {
+  const change = (f: (r: any) => void) => {
+    const r = read('recordings/star');
+    f(r);
+    return r;
+  };
+  refuses(Recording, change((r) => (r.news[1].act.who = 'gustav')), /gustav, who is not here/);
+  refuses(Recording, change((r) => (r.news[2].when = 0)), /out of order/);
+  refuses(Recording, change((r) => r.news.shift()), /welcome/);
+});
+test('the small answers', () => {
+  assert.deepEqual(problems(Answer, { ok: false, why: 'Beware is asleep' }), []);
+  assert.deepEqual(problems(Health, { now: 1, spentThisMonth: 2.5, spentToday: 0, modelErrorsToday: 0, resting: ['haiku'], eggsInReserve: 1 }), []);
+  assert.deepEqual(problems(News, { kind: 'gone', number: 3, when: 1, what: 'egg', id: 'egg' }), []);
+});
