@@ -44,6 +44,9 @@ export const LINES = {
   splash: ['splish', 'wet feet', 'the water jumped', 'again again'],
   leaves: ['leaf party', 'where are my feet', 'crunchy', 'they all fly'],
   peek: ['did you see me', 'I was not there', 'here I am', 'I was a bush'],
+  // ---- an egg, and who comes out of it ----
+  egg: ['who is in there', 'knock knock', 'it moved!', 'hello egg', 'come out, come out', 'I can hear it'],
+  welcome: ['welcome!', 'you are new', 'hello small one', 'this is home', 'be my friend', 'we waited for you'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;

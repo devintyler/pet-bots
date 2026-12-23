@@ -87,7 +87,10 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'visitors' } // somebody may come by
   | { kind: 'visitor'; who: string } // this one thinks about where to go next
   | { kind: 'startle'; who: string }
+  | { kind: 'egg' } // an egg is opening: how far is it?
 );
+/** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
+export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; hatched?: string; because?: number };
 export type Playing = { number: number; scene: Scene; next: number; cast: string[]; because?: number; tries: number };
 
 export type World = {
@@ -101,6 +104,7 @@ export type World = {
   things: Thing[];
   eggs: EggNow[]; // what the page may know
   nest?: Nest; // and who is in the egg: NEVER in any news. Missing in a world from before there were eggs
+  opening?: Opening;
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
