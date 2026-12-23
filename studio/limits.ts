@@ -1,0 +1,25 @@
+// The numbers that decide what is asked and what it may cost. What the owner can adjust is not here but in
+// shared/settings.ts: dollars a month, a day and for one creature.
+export const EFFORT = 'high'; // how long Opus may think
+export const MAX_TOKENS = 12_000; // the longest answer, thinking included
+export const LAST_TOKENS = 6_000; // the last look only chooses
+export const REVISIONS = 3; // how often a creature may be changed. After the last change there is always one more look
+export const TRIES = 2; // for one question, before the egg rests for a while
+export const BAD_ANSWERS = 5; // useless answers for one egg, before other dice are rolled
+
+/** Creatures for the first days, one a day. All are finished before the first egg is laid in the nest. */
+export const FIRST = 3;
+/** After that, so many finished eggs are kept back. */
+export const RESERVE = 1;
+
+/**
+ * Dollars per million tokens for the model of the creature test (spikes/creature-test/), from Anthropic's price page,
+ * read 2026-12-22. The locks count with these: whoever hands in another model checks its price first.
+ */
+export const PRICE = { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 };
+
+/** For making the first real eggs, all together, whatever the settings say. No switch raises it. */
+export const FIRST_EGGS_CAP = 3;
+
+export const KEY_FILE = '/home/devin/Friend/pet-bots/.env';
+export const KEY_NAME = 'PETS_CLAUDE_KEY';
