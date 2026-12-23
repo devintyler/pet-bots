@@ -63,6 +63,9 @@ export const rulesOf = (verb: Verb): VerbRules => VERBS[verb];
 /** What the one does to whom something is done. The world starts these by itself; a model cannot ask for them. */
 export const ANSWERS = ['attend', 'startled', 'pushed', 'hugged', 'patted', 'receive', 'tug', 'run-away', 'dance-along', 'land', 'wake'] as const;
 
+/** What somebody who sits can do without standing up. The world and the page must agree on it, so it stands here. */
+export const SEATED: readonly (Verb | (typeof ANSWERS)[number])[] = ['sit', 'look', 'think', 'say', 'nod', 'refuse', 'wave', 'laugh', 'show', 'toss', 'wait', 'attend', 'patted'];
+
 export const FEELS = ['calm', 'happy', 'joy', 'love', 'curious', 'surprised', 'proud', 'shy', 'sad', 'scared', 'cross', 'sleepy'] as const;
 export type Feel = (typeof FEELS)[number];
 

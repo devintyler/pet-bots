@@ -47,7 +47,12 @@ export type EggNow = Typed<typeof EggNow>;
  * `arrives` to `ends`. The page fills in the steps, springs, ears and glances, but it is always at the right spot in time.
  *
  * Whoever something is done to gets an act of its own, with a word from ANSWERS, and `because` pointing at the first act.
- * A new act for a creature ends the one it was busy with. With guard, hide, sulk and nap it stays that way after `ends`.
+ * A new act for a creature ends the one it was busy with. With guard, hide, sulk, sit and nap it stays that way after
+ * `ends`. Somebody who sits stays seated through the verbs in SEATED (verbs.ts), and stands up for any other.
+ *
+ * Along the path it moves at one even pace, so that everybody can work out where it is at any moment.
+ * Without `to`, three verbs still mean something: `go` is a stroll to an open spot, and `look` and `wave` are meant for
+ * the watcher: it looks out of the picture, at you.
  */
 export const Act = also(
   object({
