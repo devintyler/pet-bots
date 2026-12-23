@@ -6,8 +6,8 @@ import { test } from 'node:test';
 import { findFile, mayListenOn, sendFile } from './serve.ts';
 
 test('only our own folders and the few libraries are handed out', () => {
-  for (const ok of ['/shared/check.ts', '/shared/examples/items/paper-boat.json?x=1', '/lib/three.module.js', '/lib/delaunator.js', '/lib/robust-predicates/esm/util.js']) assert.ok(findFile(ok), ok);
-  for (const no of ['/.env', '/shared/../.env', '/shared/%2e%2e/package.json', '/shared/..%2fpackage.json', '/package.json', '/world/README.md', '/shared/README.md', '/node_modules/three/package.json', '/%', '/', '/shared/', '/shared/examples', '/lib/robust-predicates/esm/../../package.json', '/lib/robust-predicates/esm/nothing.js', `/shared/${'x'.repeat(5000)}.ts`, 'constructor', '__proto__', '', '/shared/%00.ts'])
+  for (const ok of ['/shared/check.ts', '/studio/page/sheet.ts', '/studio/size.ts', '/shared/examples/items/paper-boat.json?x=1', '/lib/three.module.js', '/lib/delaunator.js', '/lib/robust-predicates/esm/util.js']) assert.ok(findFile(ok), ok);
+  for (const no of ['/.env', '/studio/money.ts', '/studio/page/../money.ts', '/shared/../.env', '/shared/%2e%2e/package.json', '/shared/..%2fpackage.json', '/package.json', '/world/README.md', '/shared/README.md', '/node_modules/three/package.json', '/%', '/', '/shared/', '/shared/examples', '/lib/robust-predicates/esm/../../package.json', '/lib/robust-predicates/esm/nothing.js', `/shared/${'x'.repeat(5000)}.ts`, 'constructor', '__proto__', '', '/shared/%00.ts'])
     assert.equal(findFile(no), null, no);
 });
 test('a browser gets TypeScript as JavaScript, which still runs', async () => {

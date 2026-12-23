@@ -7,15 +7,22 @@ import { Word } from '../shared/messages.ts';
 import type { Answer, Health, News } from '../shared/messages.ts';
 import { changeSetting } from '../shared/settings.ts';
 import type { Settings } from '../shared/settings.ts';
+import type { Situation } from '../shared/scene.ts';
+import type { Mind } from '../mind/mind.ts';
+import { catchUp } from '../mind/ready.ts';
+import type { Incubator } from '../studio/incubator.ts';
+import type { Shelf } from '../studio/shelf.ts';
 import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { Door } from './door.ts';
+import { nestOf, openEgg, tendNest } from './eggs.ts';
 import { Life } from './life.ts';
 import { drop, giveThing, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
 import { advance } from './run.ts';
-import { DAY, MINUTE } from './state.ts';
+import { situationNow, startScene } from './scenes.ts';
+import { DAY, MINUTE, SECOND } from './state.ts';
 import type { World } from './state.ts';
 import type { Store } from './store.ts';
-import { linesFor } from './tell.ts';
+import { linesFor, sentence } from './tell.ts';
 import { welcome } from './welcome.ts';
 
 /** The world runs this much ahead of the clock, so that the news of an act is there before the act begins. */
@@ -24,7 +31,7 @@ const KEEP = 500; // news that a page can still ask for after its connection was
 const PAGES = 40;
 
 type Page = { id: string; may: 'act' | 'look'; visible: boolean; line: ServerResponse | null; since: number };
-export type Options = {
+export type ServerOptions = {
   port: number;
   address: string;
   names?: string[]; // other names this machine has, for instance in Tailscale
@@ -33,6 +40,10 @@ export type Options = {
   clock?: () => number;
   offset?: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   onScene?: (life: Life) => Life['onScene'];
+  mind?: Mind; // writes the scenes and looks back at night. Without one there are only habits
+  shelf?: Shelf; // finished eggs for the nest
+  incubator?: Incubator; // makes new ones. IT SPENDS MONEY, so it is there only if the owner asked for it
+  spending?: () => Omit<Health, 'now' | 'lastBackup' | 'eggsInReserve'>;
   patience?: number; // how long a page may be gone before it counts as gone, in ms
 };
 
@@ -41,17 +52,19 @@ export class WorldServer {
   door: Door;
   store: Store;
   http: http.Server;
-  options: Options;
+  options: ServerOptions;
   private pages = new Map<string, Page>();
   private sent: News[] = [];
   private timer: NodeJS.Timeout | undefined;
   private savedAt = 0;
   private lastPage = 0;
   private lastLine = 0;
+  private tendedAt = -Infinity;
+  private thinking = new Set<Promise<void>>(); // questions to a model that are still open
   private clock: () => number;
   private patience: number;
 
-  constructor(options: Options) {
+  constructor(options: ServerOptions) {
     const { address, store, world } = options;
     if (!mayListenOn(address)) throw new Error('the server listens on one address of this machine, not on all of them');
     this.options = options;
@@ -59,7 +72,7 @@ export class WorldServer {
     this.clock = options.clock ?? Date.now;
     this.patience = options.patience ?? 15_000;
     this.life = new Life(world);
-    this.life.onScene = options.onScene?.(this.life) ?? null;
+    this.life.onScene = options.mind ? (situation) => this.meanwhile(this.askMind(situation)) : (options.onScene?.(this.life) ?? null);
     this.door = new Door(store.folder, []);
     this.http = http.createServer((ask, answer) => {
       this.answer(ask, answer).catch((error) => {
@@ -103,15 +116,57 @@ export class WorldServer {
     this.forgetPages(now);
     this.life.world.offset = this.options.offset?.(now) ?? -new Date(now).getTimezoneOffset();
     advance(this.life, now + AHEAD);
+    this.tendEggs(now);
     this.send();
     if (now - this.lastLine > 20_000) {
       this.lastLine = now;
       for (const p of this.pages.values()) p.line?.write(': still here\n\n'); // so that nobody in between hangs up
     }
     if (now - this.savedAt > 10_000) this.save();
+    if (this.options.mind?.nightIsDue) this.meanwhile(this.lookBack());
     const wall = new Date(now + this.life.world.offset * MINUTE); // read with the UTC functions, it shows the wall clock
     if (wall.getUTCHours() >= 4 && !this.copied(wall.toISOString().slice(0, 10))) this.save();
   }
+
+  // ---- models and eggs: the world never waits for them ---------------------------------------------------------------
+
+  private meanwhile(work: Promise<void>): void {
+    const open = work.catch((error) => console.error('the world goes on without a model:', error)).finally(() => void this.thinking.delete(open));
+    this.thinking.add(open);
+  }
+  /** Habits go on while a model thinks. The scene comes when it comes, and is read again against that moment. */
+  private async askMind(asked: Situation): Promise<void> {
+    const scene = await this.options.mind!.scene(asked);
+    if (!scene || !this.http.listening) return;
+    this.tick();
+    const { life } = this;
+    if (!life.world.owner.watching || life.night) return;
+    // What a scene leaves in their heads is kept by the mind, with its reasons. The world needs no copy of it.
+    startScene(life, { ...catchUp(scene, asked, situationNow(life)), leaves: [] });
+    this.send();
+  }
+  /** Once a night. Everybody is part of it, sleepers too. */
+  private async lookBack(): Promise<void> {
+    this.save(); // so that the last events are in the log
+    const { life } = this, mind = this.options.mind!, { creatures, things, place } = life.world;
+    await mind.lookBack({
+      cast: creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: c.at, feel: 'calm', asleep: true, opinions: [] })),
+      things: things.map((t) => ({ id: t.id, name: t.record.name, fixed: false })),
+      points: place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
+      events: this.store.after(mind.lookedUntil(creatures.map((c) => c.id))),
+      say: (e) => sentence(e, (id) => life.nameOf(id)),
+    });
+  }
+  private tendEggs(now: number): void {
+    const { shelf, incubator } = this.options, { world } = this.life;
+    if (!shelf) return;
+    tendNest(this.life, () => shelf.ready(nestOf(world).given));
+    if (!incubator || now - this.tendedAt < MINUTE || world.settings.models.creatures.use !== 'opus') return; // only Opus is known there
+    this.tendedAt = now;
+    const { given, egg } = nestOf(world);
+    incubator.tend({ given, residents: [...world.creatures.map((c) => c.record), ...(egg ? [egg.creature.record] : [])] });
+  }
+
   private copiedDay = '';
   private copied(day: string): boolean {
     if (this.copiedDay === day) return true;
@@ -129,6 +184,11 @@ export class WorldServer {
     const events = life.events;
     this.store.save(life.world, events);
     life.events = []; // only now: if saving failed, they are tried again
+    try {
+      this.options.mind?.hear(events);
+    } catch (error) {
+      console.error('the mind could not take in what happened:', error);
+    }
   }
   async stop(): Promise<void> {
     clearTimeout(this.timer);
@@ -136,6 +196,11 @@ export class WorldServer {
     for (const p of this.pages.values()) p.line?.end();
     this.http.closeAllConnections();
     await new Promise((ok) => this.http.close(ok));
+    // An answer that is on its way is paid for: it is waited for, but not for ever. What has not come by then stays counted
+    // with the most it can cost.
+    let bell: NodeJS.Timeout | undefined;
+    await Promise.race([Promise.all([...this.thinking, this.options.incubator?.stop()]), new Promise((ok) => (bell = setTimeout(ok, 60 * SECOND)))]);
+    clearTimeout(bell);
     this.store.close();
   }
 
@@ -215,8 +280,11 @@ export class WorldServer {
     }
   }
   health(): Health {
-    // No model is asked yet, so nothing is spent and nobody is resting. `mind/` will fill these in.
-    return { now: Math.round(this.clock()), lastBackup: this.store.lastCopy(), spentThisMonth: 0, spentToday: 0, modelErrorsToday: 0, resting: [], eggsInReserve: 0 };
+    const { spending, shelf } = this.options;
+    return {
+      now: Math.round(this.clock()), lastBackup: this.store.lastCopy(), eggsInReserve: shelf?.ready(nestOf(this.life.world).given).length ?? 0,
+      ...(spending?.() ?? { spentThisMonth: 0, spentToday: 0, modelErrorsToday: 0, resting: [] }),
+    };
   }
   private async tell(ask: IncomingMessage, answer: ServerResponse): Promise<void> {
     if (!this.door.fromOurPage(ask)) return json(answer, 403, no('this word did not come from our own page'));
@@ -254,11 +322,16 @@ export class WorldServer {
       case 'poke': return poke(life, word.who);
       case 'move-thing': return moveThing(life, word.thing, word.at);
       case 'give-thing': return giveThing(life, word.thing, word.to);
-      case 'open-egg': return no('there is no egg that is ready');
+      case 'open-egg': return this.open(word.egg);
       case 'say-goodbye': return no('saying goodbye comes in a later round');
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }
+  }
+  private open(egg: string): Answer {
+    const { life } = this, answer = openEgg(life, egg), c = life.world.creatures.at(-1);
+    if (answer.ok && c) this.store.keepRecord(c.id, life.world.now, c.record);
+    return answer;
   }
   private whatHappened(who?: string): string[] {
     this.save(); // so that the last few seconds are in it

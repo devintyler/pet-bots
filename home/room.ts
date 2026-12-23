@@ -20,6 +20,7 @@ export class Room {
   creatures = new Map<string, CreatureNow>();
   things = new Map<string, ThingNow>();
   eggs = new Map<string, EggNow>();
+  hatched = new Set<string>(); // came out of an egg while this page was open
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
   #stage: Stage;
   #clock: Clock;
@@ -104,6 +105,7 @@ export class Room {
       case 'hatch':
         this.eggs.delete(news.egg);
         this.creatures.set(news.creature.id, news.creature);
+        this.hatched.add(news.creature.id);
         this.#stage.hatch(news.egg, news.creature, news.when);
         break;
       case 'gone':

@@ -12,6 +12,7 @@ import type { VisitorNow } from '../shared/visitor.ts';
 import { between, one, weighted } from './luck.ts';
 import type { Luck } from './luck.ts';
 import { freeSpot } from './walk.ts';
+import type { Nest } from '../studio/nest.ts';
 
 export const SECOND = 1000,
   MINUTE = 60 * SECOND,
@@ -63,6 +64,7 @@ export type Creature = {
   pokes: number[]; // when it was poked lately
   missed: { hours: number; because?: number } | null; // you are back after so many hours, and it has not greeted you yet
   strolls: number; // times it got up this night
+  hatches?: number; // until then it is busy coming out of its egg, and is left alone
 };
 export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string };
 
@@ -97,7 +99,8 @@ export type World = {
   settings: Settings;
   creatures: Creature[];
   things: Thing[];
-  eggs: EggNow[];
+  eggs: EggNow[]; // what the page may know
+  nest?: Nest; // and who is in the egg: NEVER in any news. Missing in a world from before there were eggs
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
