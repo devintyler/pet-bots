@@ -1,0 +1,40 @@
+// Keeps the picture smooth: when frames take too long it lowers the sharpness, and carefully raises it again later.
+// Only sums. Whoever changes the sharpness must draw again in the same moment, or one frame is blank.
+export class Pace {
+  sharpness: number; // pixels drawn for each pixel of the layout
+  #most: number;
+  #least: number;
+  #times: number[] = [];
+  #calm = 0; // seconds without trouble
+  #raised = false; // the last change was a try with more sharpness
+  #patience = 20; // seconds of calm before it tries more; longer after every failed try
+
+  constructor(most: number, least = 0.75) {
+    this.#most = most;
+    this.#least = Math.min(least, most);
+    this.sharpness = most;
+  }
+  /** Tell it how long each frame took, in seconds. True if the sharpness has changed. */
+  frame(seconds: number): boolean {
+    if (seconds > 0.25) return false; // a hidden page, or the browser was busy elsewhere
+    this.#times.push(seconds);
+    if (this.#times.length < 45) return false;
+    // The middle one: a single slow frame says nothing.
+    const usual = this.#times.sort((a, b) => a - b)[22];
+    const time = this.#times.reduce((a, b) => a + b, 0);
+    this.#times = [];
+    if (usual > 1 / 42 && this.sharpness > this.#least) {
+      if (this.#raised) this.#patience = Math.min(600, this.#patience * 2);
+      this.#raised = false;
+      this.#calm = 0;
+      this.sharpness = Math.max(this.#least, this.sharpness * 0.84);
+      return true;
+    }
+    this.#calm = usual < 1 / 52 ? this.#calm + time : 0;
+    if (this.#calm < this.#patience || this.sharpness >= this.#most) return false;
+    this.#calm = 0;
+    this.#raised = true;
+    this.sharpness = Math.min(this.#most, this.sharpness * 1.12);
+    return true;
+  }
+}

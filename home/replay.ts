@@ -1,0 +1,99 @@
+// Plays a `Recording` as if a server were sending it, and starts again at the end. It also pretends to answer touches, just
+// enough to try them out: the real answers come from `world/`.
+import type { Act, Answer, CreatureNow, News, Recording, ThingNow } from '../shared/messages.ts';
+import type { Spot } from '../shared/place.ts';
+import type { Link, Listener, Say } from './link.ts';
+
+type Timer = { set(run: () => void, ms: number): unknown; stop(timer: any): void };
+const real: Timer = { set: (run, ms) => setTimeout(run, ms), stop: clearTimeout };
+
+export function replay(recording: Recording, listener: Listener, { may, timer = real, pause = 3000 }: { may?: 'act' | 'look'; timer?: Timer; pause?: number } = {}): Link {
+  const { news } = recording;
+  const start = news[0].when;
+  const last = news[news.length - 1];
+  const end = Math.max(last.when, last.kind === 'act' ? last.act.ends : 0) + pause;
+  const creatures = new Map<string, CreatureNow>();
+  const things = new Map<string, ThingNow>();
+  const moved = new Map<string, Spot>(); // whom the owner put somewhere else: their next path begins there
+  const held = new Set<string>();
+  let began = performance.now();
+  let number = 0; // ours, because made-up news come in between
+  let next: unknown;
+  let owner = true;
+  const busy = new Map<string, number>(); // who is walking, and until when
+
+  const now = () => Math.round(start + performance.now() - began);
+  const send = (one: News) => listener.news({ ...one, number: ++number } as News);
+  const play = (i: number) => {
+    if (i === news.length) {
+      next = timer.set(() => play(0), end - now());
+      return;
+    }
+    if (i === 0) {
+      began = performance.now();
+      for (const store of [moved, held, creatures, things, busy]) store.clear();
+    }
+    const one = news[i];
+    next = timer.set(() => {
+      pass(one);
+      play(i + 1);
+    }, one.when - now());
+  };
+  const pass = (one: News) => {
+    if (one.kind === 'welcome') {
+      listener.away(false);
+      for (const c of one.creatures) creatures.set(c.id, c);
+      for (const t of one.things) things.set(t.id, t);
+      owner = (may ?? one.may) === 'act';
+      return send({ ...one, may: owner ? 'act' : 'look' });
+    }
+    if (one.kind === 'creature') creatures.set(one.creature.id, one.creature);
+    if (one.kind === 'thing') things.set(one.thing.id, one.thing);
+    if (one.kind !== 'act') return send(one);
+    const { act } = one;
+    if (held.has(act.who)) return; // it is dangling from a hand
+    if (!act.path.length) return send(one);
+    const from = moved.get(act.who);
+    moved.delete(act.who);
+    busy.set(act.who, act.arrives);
+    const known = creatures.get(act.who);
+    if (known) creatures.set(act.who, { ...known, at: act.path[act.path.length - 1] });
+    send(!from ? one : { ...one, act: { ...act, path: [from, ...act.path.slice(1)] } });
+  };
+  play(0);
+
+  const act = (who: string, what: Partial<Act> & Pick<Act, 'do'>, ms: number) => {
+    const at = now();
+    send({ kind: 'act', number: 0, when: at, act: { act: 1_000_000 + number, who, path: [], starts: at, arrives: at, ends: at + ms, works: true, ...what } });
+  };
+  const answer = (say: Say): Answer => {
+    const yes: Answer = { ok: true, lines: [] };
+    if (say.kind === 'watching') return yes;
+    if (!owner) return { ok: false, why: 'only the owner may do that', lines: [] };
+    const known = 'who' in say && say.who ? creatures.get(say.who) : undefined;
+    // The recording knows nothing of us: somebody who is walking walks on, or their next path would begin with a jump.
+    if ((say.kind === 'pet' || say.kind === 'poke') && known && (busy.get(known.id) ?? 0) > now()) return yes;
+    if (say.kind === 'pick-up' && known) {
+      held.add(known.id);
+      send({ kind: 'creature', number: 0, when: now(), creature: { ...known, carried: true } });
+    } else if (say.kind === 'drop' && known) {
+      held.delete(known.id);
+      moved.set(known.id, say.at);
+      const put: CreatureNow = { ...known, at: say.at, carried: false };
+      creatures.set(known.id, put);
+      send({ kind: 'creature', number: 0, when: now(), creature: put });
+      act(known.id, { do: 'land', feel: 'surprised' }, 900);
+    } else if (say.kind === 'pet' && known) act(known.id, { do: 'patted', feel: 'happy' }, 1500);
+    else if (say.kind === 'poke' && known) act(known.id, { do: 'startled', feel: 'surprised' }, 900);
+    else if (say.kind === 'move-thing' || say.kind === 'give-thing') {
+      const thing = things.get(say.thing);
+      if (!thing) return { ok: false, why: 'it is not here', lines: [] };
+      const put: ThingNow = { id: thing.id, record: thing.record, ...(say.kind === 'move-thing' ? { at: say.at } : { heldBy: say.to }) };
+      things.set(thing.id, put);
+      send({ kind: 'thing', number: 0, when: now(), thing: put });
+    } else if (say.kind === 'what-happened') return { ok: true, lines: [recording.about] };
+    else return { ok: false, why: 'a recording cannot do that', lines: [] };
+    return yes;
+  };
+  return { tell: async (say) => answer(say), close: () => timer.stop(next) };
+}

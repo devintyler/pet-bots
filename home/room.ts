@@ -1,0 +1,128 @@
+// What this page knows of the home: who and what is here. News go in, and the stage is told at the right moment.
+import type { Act, CreatureNow, EggNow, News, ThingNow } from '../shared/messages.ts';
+import type { Stage } from '../shared/drawing.ts';
+import type { Place } from '../shared/place.ts';
+import type { FeelSettings } from '../shared/settings.ts';
+import type { Clock } from './clock.ts';
+
+type Welcome = Extract<News, { kind: 'welcome' }>;
+export type RoomEvents = {
+  welcome(news: Welcome, first: boolean): void;
+  act(act: Act): void;
+  feel(feel: FeelSettings): void;
+  changed(): void; // somebody or something came, went, or changed
+};
+
+export class Room {
+  may: 'act' | 'look' = 'look';
+  place: Place | null = null;
+  creatures = new Map<string, CreatureNow>();
+  things = new Map<string, ThingNow>();
+  eggs = new Map<string, EggNow>();
+  #stage: Stage;
+  #clock: Clock;
+  #events: RoomEvents;
+  #later: News[] = [];
+
+  constructor(stage: Stage, clock: Clock, events: RoomEvents) {
+    this.#stage = stage;
+    this.#clock = clock;
+    this.#events = events;
+  }
+
+  hear(news: News): void {
+    if (news.kind === 'welcome') {
+      this.#later = [];
+      this.#clock.set(news.when, news.hour);
+      this.#welcome(news);
+      return;
+    }
+    // An act may be told long before it starts: the stage waits by itself. Anything else is shown at its own moment, for
+    // instance a plum that changes hands in the middle of an act.
+    this.#later.push(news);
+    this.#later.sort((a, b) => a.when - b.when || a.number - b.number);
+  }
+  /** Every frame: passes on whatever is due by now. */
+  update(now: number): void {
+    while (this.#later.length && this.#later[0].when <= now) this.#apply(this.#later.shift()!);
+  }
+  is(id: string): 'creature' | 'thing' | 'egg' | null {
+    return this.creatures.has(id) ? 'creature' : this.things.has(id) ? 'thing' : this.eggs.has(id) ? 'egg' : null;
+  }
+  /** The server said no, or nothing at all: shows it again as it was last known. */
+  putBack(id: string): void {
+    this.#stage.carry(id, null);
+    const creature = this.creatures.get(id);
+    const thing = this.things.get(id);
+    if (creature) this.#stage.creature({ ...creature, carried: false });
+    if (thing) this.#stage.thing(thing);
+  }
+
+  #welcome(news: Welcome): void {
+    const first = !this.place;
+    this.may = news.may;
+    this.place = news.place;
+    this.#stage.place(news.place);
+    this.#stage.feel(news.feel);
+    // After a break the same stage goes on, so that nobody flickers: take away who left, and update the rest.
+    const here = new Set([...news.creatures, ...news.things, ...news.eggs].map((x) => x.id));
+    for (const store of [this.creatures, this.things, this.eggs])
+      for (const id of [...store.keys()])
+        if (!here.has(id)) {
+          store.delete(id);
+          this.#stage.gone(id);
+        }
+    for (const c of news.creatures) this.#creature(c);
+    for (const t of news.things) this.#thing(t);
+    for (const e of news.eggs) this.#egg(e);
+    this.#events.welcome(news, first);
+    this.#events.feel(news.feel);
+    for (const act of news.acts) this.#act(act);
+    this.#events.changed();
+  }
+  #apply(news: News): void {
+    switch (news.kind) {
+      case 'act':
+        return this.#act(news.act);
+      case 'feel':
+        this.#stage.feel(news.feel);
+        return this.#events.feel(news.feel);
+      case 'creature':
+        this.#creature(news.creature);
+        break;
+      case 'thing':
+        this.#thing(news.thing);
+        break;
+      case 'egg':
+        this.#egg(news.egg);
+        break;
+      case 'hatch':
+        this.eggs.delete(news.egg);
+        this.creatures.set(news.creature.id, news.creature);
+        this.#stage.hatch(news.egg, news.creature, news.when);
+        break;
+      case 'gone':
+        for (const store of [this.creatures, this.things, this.eggs]) store.delete(news.id);
+        this.#stage.gone(news.id);
+        break;
+    }
+    this.#events.changed();
+  }
+  #act(act: Act): void {
+    if (!this.creatures.has(act.who)) return;
+    this.#stage.act(act);
+    this.#events.act(act);
+  }
+  #creature(c: CreatureNow): void {
+    this.creatures.set(c.id, c);
+    this.#stage.creature(c);
+  }
+  #thing(t: ThingNow): void {
+    this.things.set(t.id, t);
+    this.#stage.thing(t);
+  }
+  #egg(e: EggNow): void {
+    this.eggs.set(e.id, e);
+    this.#stage.egg(e);
+  }
+}
