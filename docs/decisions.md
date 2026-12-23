@@ -167,3 +167,5 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
 - Model-written scenes beat dice 10 of 12 (DeepSeek 5 of 6, Claude Haiku 5 of 6); luck gives that about 1 time in 52.
   The owner: some pairs were not even close. Both first tests of the architecture plan have passed.
 - Cost: $0.032 for 12 scenes, about $0.0018 a scene with Haiku and $0.0037 with DeepSeek (busy-hour price), with thinking.
+- Everyday scenes use **Claude Haiku**; DeepSeek stays as the backup, for when Haiku does not perform well or is down.
+- Build started: the formats session first, alone (`docs/architecture.md`, section 7).
