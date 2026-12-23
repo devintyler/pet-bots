@@ -38,7 +38,8 @@ DeepSeek when an answer does not come or cannot be played, and for an hour after
 ## Examples
 
 `examples/` has files for every format; `formats.test.ts` checks them all. `recordings/star.json` is half a minute of
-news, planned by hand. The creatures are four that the owner liked in the creature test; the items come from the visual
+news, planned by hand; `steepwell-alone.json` (ten minutes) and `two-together.json` (five) are real ones, saved with
+`world/tools/record.ts`. The creatures are four that the owner liked in the creature test; the items come from the visual
 test.
 
 ## Changing something here

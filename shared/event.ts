@@ -36,6 +36,7 @@ export const EVENTS = {
   'owner-petted': { needs: ['who'], text: 'stroked `who`' },
   'owner-poked': { needs: ['who'], text: 'poked `who`' },
   'owner-gave': { needs: ['whom', 'thing'], text: 'gave the thing to `whom`' },
+  'owner-moved': { needs: ['thing'], text: 'put the thing somewhere else, at `at`' },
   // the story
   'scene-began': { needs: ['who'], text: 'a scene began; `scene` says which' },
   'scene-ended': { needs: ['works'], text: 'it was played to the end, or (`works` false) broken off' },
