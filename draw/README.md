@@ -16,3 +16,42 @@ Turns records into creatures, items and eggs that move, and lights them. Built b
 - No window, page, camera or clock inside the drawing code, so that the studio can run it unseen and at any size. Pages
   for looking at drawings are fine, in `draw/look/`.
 - `spikes/`: read it, rebuild from it, do not import it.
+
+## The ink: drawing scenery with it
+
+Everything is imported from `draw/ink/index.ts`. A complete small example is `draw/look/ink.ts`
+(`node tools/serve.ts 8801`, then `/draw/look/ink.html?hour=20`): copy from it freely.
+
+**1. Outline → drawing.** An outline is a list of points. `closedCurve` draws a smooth one through a few corners (a third
+number, `[x, y, 1]`, makes a corner sharp). `strip` (a leaf, a stem), `oval` and `star` are ready-made, and `roughen` gives
+an edge `tufts`, `billows` or `facets`. `sketch` turns a list of them, back to front, into one inked drawing:
+
+```ts
+const bush = sketch([{ outline: roughen(oval(0, 0.3, 0.42, 0.34), 'billows', 0.06, 4), color: colourOf('#6f9a4e'), surface: 'leaf', big: true }]);
+```
+
+**2. Many drawings → one mesh.** `Still` copies drawings to their spots and makes one mesh of them. It sways by itself where
+`loose` is above 0. One mesh for everything near the creatures and one with `{ far: true }` behind them is a good start: far
+ones skip shadows and lamps, which is where the time goes.
+
+**3. Drawn once.** `DrawnOnce` makes a flat picture of what is far away or right in front, and shows that on a card. Call
+`changed()` when the light has changed.
+
+**4. The light.** `lightHour(19.5)` sets sun, sky and mist for everything, and returns the colours for a sky (`skyTop`,
+`skyLow`, `skyGlow`, `stars`) and for the whole picture (`warmth`, `exposure`). On a page with a `Stage`, call `stage.light`
+instead: it does this too, and puts the glow of creatures and eggs among the lamps. Then use `hourLook(hour)` for the sky.
+There is one light for the whole page. Set `LIGHT.uTime.value` (seconds) and `LIGHT.uWind.value` for whatever moves by itself.
+
+**5. A shader of your own** (ground, water) takes the same light: put `...LIGHT` in its uniforms and `LIGHT_CODE` in its
+text, and call `shadowAt`, `lampLight` and `misty`.
+
+**6. Shadows.** `SceneryShadow.update(renderer, meshes)` before the scene is drawn. It draws the shadow map again only when
+the sun has moved or you call `changed()`. Do not put creatures in it: the stage lays soft shadows under them itself.
+
+**7. To the screen.** All colours come out as light values, which go above 1 where something shines. So draw the scene into
+a `HalfFloatType` target, add blur and glow, and end with `onScreen` from `TONE_CODE`. `Finish` is the shortest way.
+
+**8. Too slow?** `Sharpness` says when to use fewer pixels. Changing the size empties the canvas: **resize and draw in the
+same go**, or one frame is blank. The top of `sharpness.ts` shows how.
+
+Sizes: 1 is about as tall as a middling creature. Things are cards that face the watcher, standing on y = 0.
