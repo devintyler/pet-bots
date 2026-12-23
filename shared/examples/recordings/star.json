@@ -5,7 +5,7 @@
       "number": 1,
       "when": 1797967800000,
       "kind": "welcome",
-      "format": 1,
+      "format": 2,
       "page": "page-1",
       "may": "act",
       "hour": 19.5,
@@ -185,6 +185,7 @@
           "heldBy": "selvedge"
         }
       ],
+      "visitors": [{ "id": "butterfly-1", "kind": "butterfly", "path": [{ "x": -1.5, "y": 0.9, "z": 0.2 }, { "x": 0.4, "y": 0.6, "z": 0.5 }], "starts": 1797967800000, "arrives": 1797967804000 }],
       "eggs": [
         {
           "id": "egg",

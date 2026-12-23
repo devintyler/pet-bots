@@ -96,6 +96,13 @@ export const dance = (beat: 0 | 1): Performance =>
     layer.plain();
     yield* hop(m, layer, 1, 0.6);
   };
+/** Up and down, for as long as there is time. */
+export const hops: Performance = function* ({ m, layer, to, left }) {
+  layer.looks({ ...HAPPY, open: 0.4 });
+  if (to()) layer.wants({ look: to, hands: 'up' });
+  while (left() > 1) yield* hop(m, layer, 1, 0.9);
+  yield left();
+};
 export const sit: Performance = function* ({ m, layer }) {
   yield* sitDown(m, layer);
 };

@@ -49,6 +49,13 @@
       "kind": "sleep",
       "at": { "patch": "tree-house", "x": -3, "z": 0 },
       "text": "a bed of moss up in the tree house, far left"
+    },
+    {
+      "id": "puddle",
+      "kind": "play",
+      "at": { "patch": "path", "x": -1, "z": 0.5 },
+      "text": "a shallow puddle on the path, good for splashing",
+      "gives": "splash"
     }
   ]
 }

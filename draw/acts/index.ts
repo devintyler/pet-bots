@@ -35,6 +35,7 @@ export const PERFORMANCES: Record<Act['do'], Performance> = {
   hug: together.hug,
   comfort: together.comfort,
   bow: together.bow,
+  hop: alone.hops,
   dance: alone.dance(0),
   laugh: alone.laugh,
   stomp: alone.stomp,

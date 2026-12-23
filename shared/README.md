@@ -8,6 +8,7 @@ What the parts say to each other and keep. If two folders need to know it, it is
 | `creature.ts` | The creature record, and `CreatureFile`: a creature that has been looked at | studio → world, draw |
 | `item.ts` | The item record | mind → world, draw |
 | `place.ts` | Where one can walk, and the points with a name | home → world, draw |
+| `visitor.ts` | Butterflies and other small visitors, and where they are at a moment | world → home, draw |
 | `verbs.ts` | The verbs, feelings and marks; how long a walk takes | everybody |
 | `scene.ts` | The situation a scene starts from, the scene, and `readScene`: which beats are possible | world → mind → world |
 | `event.ts` | What happened: numbers, ids and fixed words | world → mind, home |

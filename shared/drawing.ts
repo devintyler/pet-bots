@@ -7,6 +7,7 @@ import type { Group, Raycaster, Vector3 } from 'three';
 import type { Act, CreatureNow, EggNow, ThingNow } from './messages.ts';
 import type { Place } from './place.ts';
 import type { FeelSettings } from './settings.ts';
+import type { VisitorNow } from './visitor.ts';
 
 export type Stage = {
   /** Add this to a three.js scene. */
@@ -17,6 +18,7 @@ export type Stage = {
   creature(now: CreatureNow): void; // new, or changed
   thing(now: ThingNow): void;
   egg(now: EggNow): void;
+  visitor(now: VisitorNow): void; // has come, or flies on
   hatch(egg: string, creature: CreatureNow, when: number): void;
   gone(id: string): void;
   act(act: Act): void; // begins at `act.starts`, which may still be ahead. A page that comes late joins in the middle
@@ -26,7 +28,7 @@ export type Stage = {
   update(now: number): void;
 
   // ---- for the camera, bubbles and touch ----
-  /** The middle of its body, or of the thing or egg, and how tall it is. Null if it is not here. */
+  /** The middle of its body, or of the thing, egg or visitor, and how tall it is. Null if it is not here. */
   where(id: string): { middle: Vector3; height: number } | null;
   /** What lies under the finger. */
   under(ray: Raycaster): string | null;
@@ -45,7 +47,7 @@ export type Stage = {
 };
 
 export type Heard = {
-  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens';
+  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'splash' | 'leaves' | 'croak';
   id: string;
   strength: number; // 0 to 1
 };
