@@ -7,7 +7,7 @@ import { roll } from './dice.ts';
 import { soak } from './soak.ts';
 
 const dice = Number(process.argv[2] ?? 40);
-const liked = JSON.parse(fs.readFileSync(new URL('../../spikes/creature-test/favourites.json', import.meta.url), 'utf8')).map((f: { record: unknown }) => must(CreatureRecord, f.record, 'a favourite'));
+const liked = JSON.parse(fs.readFileSync(new URL('../look/favourites.json', import.meta.url), 'utf8')).map((f: { record: unknown }) => must(CreatureRecord, f.record, 'a favourite'));
 const all: CreatureRecord[] = [...liked, ...Array.from({ length: dice }, (_, i) => roll(1000 + i))];
 let acts = 0,
   frames = 0,

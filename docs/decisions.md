@@ -181,3 +181,19 @@ What now exists, and choices the builder made that the owner may overrule:
   reached, nobody is asked, the backup included.
 - **Looked at first:** a creature file without a note of who looked at it is refused by the checker.
 - Every creature has a voice in its record; where it is missing, code works one out from its size and weight.
+
+## Drawing session (2026-12-23, branch `build/drawing`)
+What now exists, and choices the builder made that the owner may overrule:
+- `draw/` is the rebuilt living drawings: a `Stage` that follows the news, every verb and answer, items, eggs, the ink for
+  `home/`, and a page to look at it all (`/draw/look/`). Parts are data now.
+- **Card flip:** the side with the face comes towards the watcher first; left to right mirrors right to left.
+- **Sleep:** blobs settle into a bun, bipeds lay their head on their arms, four-legged ones put their chin on the ground,
+  floaters hang asleep in the air.
+- **Four-legged creatures carry things on their back**, and slide them forward to give or show them.
+- **Shadows:** creatures no longer go into the shadow map, where a thin card has a shadow that vanishes when it turns.
+  Everything that moves gets a soft patch of its own. Scenery keeps real shadows, drawn again only when the light changes.
+- **Impossible colours:** a test that looks at every pixel found two more faults after the dust puffs, now fixed: a strong
+  blush, and highlights on glowing eyes.
+- The creature guide has the new house style. It has not been tried with a model.
+- Open: not measured on a phone. Nobody has watched the motion yet. A creature with `bounce` near 1 wobbles for about three
+  seconds after a hop (1 of 40 rolled with dice fails the soak test's rest check for it); left as it was, for the owner to judge.
