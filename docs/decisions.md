@@ -318,3 +318,24 @@ every prompt, the costs and the cap ($3 for the first three eggs), and waits for
 - Owner loves the first hatched friend, Rustlewhirl: its record is kept in `docs/keepers/`.
 - Gap found: the planned model-written happenings while the owner is away are not built. While away: habits, a nightly
   look back, and sleep after 3 days.
+
+## Away and goodbye session (2026-12-23, branch `build/away`, not merged)
+What now exists, and choices the builder made that the owner may overrule. No model was asked; nothing was spent.
+- **While the owner is away** (three hours or more, by day) a model writes a bigger story every 3.5 to 6 hours, until the away days
+  are over and everyone sleeps. At most three calls in any 24 hours, second tries and the backup included. It uses the models,
+  budget and pause switch of everyday scenes. The nightly look back is not among the three and goes on as before.
+- **It has a word of its own at the start:** `--paid scenes --paid away`, so merging and restarting spends nothing new. About 3 cents
+  a day away. The prompt is in `mind/PROMPTS.md`, "While nobody watches".
+- **A trace is left:** at least one thing has to lie somewhere else at the end, or the answer counts as bad. Habits leave it there until the
+  owner has been back for a quarter of an hour. Whoever was cross then still is. The one who began the story leads the owner to it.
+- **"What happened?"** tells these stories first, and for a day after the owner is back; also who hatched or left.
+- **Saying goodbye:** a button on the card, which asks once more. Everybody comes to the gate (sleepers are woken), a small party written
+  by code, last words, and it leaves. It takes about a minute or two and cannot be stopped or taken back.
+- **The others miss it** for one to three days, longer the more they liked it: less joy, sad visits to the gate or its favourite spot,
+  comforting each other. Then it passes.
+- **Nothing is lost:** the whole creature stays in the saved world, its record and history too. `/home/left/` ("Who has left", under
+  "Look") shows picture, name, days and last words.
+- **New eggs** (`--paid eggs`) are only bought when none is in reserve and there will be room; the egg in the nest has the next free place.
+  Before, one was bought for a full home too.
+- **Fault found and fixed:** starting values that swap two models could not reach a saved world, because neither change was
+  allowed alone. They are now changed together. What the owner has chosen still stays.

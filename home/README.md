@@ -27,7 +27,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &hour=21                             at another time of day
   /home/voices/                            every voice with every feeling, and three creatures for each kind
 node world/main.ts 8802 192.168.50.92 --place home/places/glade.json     the real thing
-  /home/   /home/admin/   /home/status/
+  /home/   /home/admin/   /home/status/   /home/left/
 ```
 
 ## How it works
@@ -51,6 +51,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts` |
+| `left/` | Who has left: everybody who was said goodbye to |
 | `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
 

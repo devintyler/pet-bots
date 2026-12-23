@@ -44,7 +44,7 @@ export function sayGoodbye(life: Life, who: string): Answer {
   others(life, c).forEach((o, i) => {
     if (asleep(o)) wake(life, o);
     o.owed = null;
-    o.plan = { idea: 'farewell', steps: [{ do: 'look', to: who, feel: 'surprised' }, { do: 'go', at: gate, how: 'hurried' }, { do: 'look', to: who, stay: 90 }] };
+    o.plan = { idea: 'farewell', steps: [{ do: 'look', to: who, feel: 'surprised' }, { do: 'go', at: behind(gate), how: 'hurried' }, { do: 'look', to: who, stay: 90 }] };
     o.freeAt = Math.max(w.now + 400 * (i + 1), o.stance === 'stand' && o.act?.do === 'wake' ? o.act.ends : 0);
   });
   life.later({ when: w.now, kind: 'farewell' });
@@ -56,6 +56,10 @@ const others = (life: Life, c: Creature) => life.world.creatures.filter((o) => o
 function gateOf({ world: { place } }: Life): Spot {
   return (place.points.find((p) => p.kind === 'farewell') ?? [...place.points].sort((a, b) => b.at.x - a.at.x)[0]).at;
 }
+/** The one who leaves stands nearer to the watcher, or its friends would hide it at its own party. */
+const inFront = (gate: Spot): Spot => ({ ...gate, z: gate.z + 0.5 });
+const behind = (gate: Spot): Spot => ({ ...gate, z: gate.z - 0.3 });
+
 /** The last spot of ground behind it, on the side that is nearer. */
 function wayOut(life: Life): Spot {
   const gate = gateOf(life), { place } = life.world, xs = place.patches.find((p) => p.id === gate.patch)!.corners.map((c) => c.x);
@@ -74,7 +78,7 @@ export function farewellGoesOn(life: Life): void {
   switch (f.stage) {
     case 'gather': {
       if (apart(at, gate) > NEAR || walking(c, w.now)) {
-        if (w.now - f.since < 3 * PATIENCE) return again(headFor(life, c, gate));
+        if (w.now - f.since < 3 * PATIENCE) return again(headFor(life, c, inFront(gate)));
       } else {
         const late = others(life, c).some((o) => walking(o, w.now) || apart(whereNow(o, w.now).at, gate) > NEAR);
         if (late && w.now - f.since < PATIENCE) return again(SECOND);

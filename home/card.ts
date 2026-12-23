@@ -24,16 +24,20 @@ export class Card {
     at('close').addEventListener('click', () => this.show(null));
     at('follow').addEventListener('click', () => eye.follow(eye.following === this.#id ? null : this.#id));
     at('what').addEventListener('click', () => this.#ask());
+    at('goodbye-ask').addEventListener('click', () => this.#goodbye(true));
+    at('goodbye-no').addEventListener('click', () => this.#goodbye(false));
+    at('goodbye-yes').addEventListener('click', () => this.#sayGoodbye());
   }
   show(id: string | null): void {
     const who = id ? this.#room.creatures.get(id) : undefined;
     this.#id = who ? id : null;
     at('card').hidden = !who;
     at('card-lines').hidden = true;
+    this.#goodbye(false);
     if (!who) return;
     at('card-name').textContent = who.record.name;
     at('card-note').textContent = who.record.note;
-    at('what').hidden = this.#room.may !== 'act';
+    at('what').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
   }
   /** Somebody came or went. */
   refresh(): void {
@@ -77,6 +81,25 @@ export class Card {
       button.hidden = false;
       button.replaceChildren(Object.assign(new Image(), { src: picture, alt: '' }));
     }
+  }
+  /** Asks once more, because it cannot be taken back. */
+  #goodbye(asking: boolean): void {
+    const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
+    at('goodbye').hidden = !asking;
+    at('card-buttons').hidden = asking;
+    if (!asking) return;
+    at('card-lines').hidden = true;
+    at('goodbye-text').textContent = `Say goodbye to ${name}? Everybody comes to a small party, and then ${name} leaves for good. The others will miss it for a few days.`;
+    at('goodbye-no').focus();
+  }
+  async #sayGoodbye(): Promise<void> {
+    const who = this.#id;
+    if (!who) return;
+    const { ok, why } = await this.#tell({ kind: 'say-goodbye', who });
+    if (ok) this.#eye.follow(who); // to the party
+    if (this.#id !== who) return;
+    if (ok) return this.show(null);
+    at('goodbye-text').textContent = why ?? 'That did not work.';
   }
   async #ask(): Promise<void> {
     const who = this.#id;

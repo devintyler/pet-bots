@@ -23,9 +23,17 @@
       <h2 id="card-name"></h2>
       <p id="card-note"></p>
       <ol id="card-lines" hidden></ol>
-      <div class="buttons">
+      <div id="goodbye" hidden>
+        <p id="goodbye-text"></p>
+        <div class="buttons">
+          <button type="button" id="goodbye-yes">Yes, goodbye</button>
+          <button type="button" id="goodbye-no">No, stay</button>
+        </div>
+      </div>
+      <div class="buttons" id="card-buttons">
         <button type="button" id="follow" aria-pressed="false">Follow</button>
         <button type="button" id="what" hidden>What happened?</button>
+        <button type="button" id="goodbye-ask" hidden>Say goodbye…</button>
         <button type="button" id="close" aria-label="Close">Close</button>
       </div>
     </section>
@@ -39,6 +47,7 @@
       <h2>Look and sound</h2>
       <div id="form"></div>
       <a class="button" href="./admin/">All settings</a>
+      <a class="button" href="./left/">Who has left</a>
     </aside>
   </body>
 </html>

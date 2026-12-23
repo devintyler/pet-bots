@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Who has left</title>
+    <link rel="icon" href="../icon.svg" />
+    <link rel="stylesheet" href="../paper.css" />
+    <script type="importmap">
+      { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
+    </script>
+    <script type="module" src="./left.ts"></script>
+  </head>
+  <body>
+    <main class="sheet" style="max-width: 700px">
+      <header><h1>Who has left</h1><a class="button" href="../">Back home</a></header>
+      <p class="note" id="note" role="status">Looking…</p>
+      <div class="groups" id="who"></div>
+    </main>
+  </body>
+</html>

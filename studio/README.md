@@ -52,7 +52,7 @@ The paid run is `first-eggs.ts --model NAME --paid`. It needs the owner's go.
 - An egg is given up, and other dice are rolled, if its dollar is used up, if five answers were no use, if nothing passed
   the soak test, or if Opus finds nothing fit to be seen. After two such eggs in a row it rests too.
 - In the running game the exact model behind "opus" comes from `mind/models.ts`, and what `mind/` spends counts against the same
-  limits (`world/models.ts`). There, new eggs are only made with `--paid eggs`.
+  limits (`world/models.ts`). There, new eggs are only made with `--paid eggs`, and only if there will be room at home.
 - If Opus's safety filter refuses an egg, that counts as an answer that is no use. No other model is asked instead.
 
 **Must not touch:** the other folders. If a drawing needs a change, that is work for `draw/`.

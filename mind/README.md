@@ -22,8 +22,9 @@ situation -> spark (dice) -> one question, three scenes -> readScene -> the one 
 
 | File | What it does |
 | --- | --- |
-| `mind.ts` | **The door for the world:** `scene`, `hear`, `lookBack`, `health`, `head`, `whyOf`. The place to read first |
+| `mind.ts` | **The door for the world:** `scene`, `happening`, `hear`, `lookBack`, `health`, `head`, `whyOf`. The place to read first |
 | `prompts/scene.ts`, `prompts/night.ts` | Every word that is sent. Fixed text first, the moment last, so that the start can be cached |
+| `prompts/away.ts` | The same for what happens while nobody watches: what is different then, and its 13 nudges |
 | `prompts/sparks.ts` | 28 nudges, picked by dice, against always the same story. **The place to add to** |
 | `memory.ts` | What is in their heads: opinions, a project, own words, games, a diary. Plain data |
 | `day.ts`, `night.ts` | Hundreds of events become about 30 lines; what a model makes of them is kept only if a line supports it |
@@ -43,6 +44,9 @@ situation -> spark (dice) -> one question, three scenes -> readScene -> the one 
   nothing speaks for is gone after about six nights. A scene that was broken off leaves nothing.
 - **Games cost nothing.** A scene that worked can get a name at night. It then comes back now and then without a model,
   also when the money is used up, and one new player can learn it.
+- **While nobody watches** at most three calls in any 24 hours, second tries and the backup included, counted in the spending log.
+  A story that leaves nothing lying about counts as a bad answer.
+- **Somebody who has left** can still be thought of: opinions stay and fade, and for five nights new ones are possible.
 - **Money:** the worst case is written down before each call and must fit under the day and the month (settings). The log
   only grows. If calls are paused or the budget is reached, nobody is asked, the backup included.
 - **One budget, two logs:** new creatures are written down by `studio/money.ts` in `data/studio/`. Each lock counts what the other
