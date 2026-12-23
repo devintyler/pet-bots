@@ -40,6 +40,12 @@ test('something let go of above a floor lands on that floor, and below it on the
   assert.equal(spotBelow(floors, { ...up, y: high.height + 0.5 }).patch, high.id);
   assert.equal(spotBelow(floors, { ...up, y: high.height - 0.5 }).patch, low.id);
 });
+test('let go of high above a bush, it lands beside the bush and not on something high farther away', () => {
+  const glade = must(Place, JSON.parse(fs.readFileSync(new URL('../places/glade.json', import.meta.url), 'utf8')), 'glade');
+  const spot = spotBelow(glade, { x: 1.25, y: 0.9, z: -0.58 });
+  assert.equal(spot.patch, 'glade');
+  assert.ok(Math.hypot(spot.x - 1.25, spot.z + 0.58) < 0.15);
+});
 
 test('the camera never leaves the place, however it is pushed', () => {
   for (const [w, h] of [[1920, 1080], [390, 844], [844, 390]]) {

@@ -22,9 +22,9 @@ export function spotBelow(place: Place, at: Point): Spot {
   let best: Spot = place.points[0].at; // always free ground: the checker of `Place` sees to that
   let far = Infinity;
   const candidates = below.length ? below : place.patches;
-  for (const { id: patch, height } of candidates)
+  for (const { id: patch } of candidates)
     for (const spot of nearby(place, patch, at)) {
-      const d = Math.hypot(spot.x - at.x, spot.z - at.z, height - at.y);
+      const d = Math.hypot(spot.x - at.x, spot.z - at.z); // height does not count: things fall down, not sideways
       if (d < far && canStand(place, spot)) [best, far] = [spot, d];
     }
   return best;
