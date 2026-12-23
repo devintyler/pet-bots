@@ -20,7 +20,7 @@ export const MODELS: Record<ModelName, Model> = {
   // The settings with which both everyday models beat the dice in the story test (spikes/story-test).
   haiku: { name: 'Claude Haiku', model: 'claude-haiku-5-5', key: 'PETS_CLAUDE_KEY', effort: 'medium', price: { input: 0.1, cacheRead: 0.01, cacheWrite: 0.125, output: 0.5 }, peak: 1, unsaid: 0 },
   // Its documentation does not say whether the longest answer includes thinking, so the worst case adds 64,000 tokens.
-  deepseek: { name: 'DeepSeek', model: 'deepseek-flash', key: 'DEEPSEEK_API_KEY', effort: 'high', price: { input: 0.15, cacheRead: 0.003, cacheWrite: 0.15, output: 0.6 }, peak: 2, unsaid: 64_000 },
+  deepseek: { name: 'DeepSeek', model: 'deepseek-flash', key: 'DEEPSEEK_API_KEY', effort: 'low', price: { input: 0.15, cacheRead: 0.003, cacheWrite: 0.15, output: 0.6 }, peak: 2, unsaid: 64_000 },
   // The one of the creature test. Asked by `studio/`, not from here; its price is kept with the others.
   opus: { name: 'Claude Opus', model: 'claude-opus-5-6', key: 'PETS_CLAUDE_KEY', effort: 'high', price: { input: 4, cacheRead: 0.2, cacheWrite: 5, output: 20 }, peak: 1, unsaid: 0 },
 };

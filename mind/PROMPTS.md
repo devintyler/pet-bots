@@ -36,7 +36,7 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 | | Model | Thinking | Longest answer |
 | --- | --- | --- | --- |
 | Asked first | `claude-haiku-5-5` | `medium`, as in the story test | scenes 20,000, nights 12,000 tokens |
-| Backup | `deepseek-flash` | `high`, as in the story test | the same |
+| Backup | `deepseek-flash` | `low`, as in the story test | the same |
 
 An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
 `(An earlier answer could not be used: ... Take care of that.)`
