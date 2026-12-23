@@ -285,3 +285,9 @@ every prompt, the costs and the cap ($3 for the first three eggs), and waits for
 - **An egg is given up** and other dice are rolled if it fails the soak test to the end, uses up its dollar, or Opus finds it
   not fit to be seen. The owner is not told.
 - Not wired into the running world: `studio/WIRING.md` says what to do, for whoever owns `world/`.
+
+## First real trials (2026-12-23)
+- Eggs: three made with Opus for $0.71 (cap $3); they are in `data/studio/`, unread.
+- Mind: two days of a three-day trial (stopped by a time limit), $0.19 (cap $1). No scene much like another in 28; about
+  $2.6 a month at that rate of watching. A Haiku scene took 36 s on average (70 s at most), so scenes must be asked for
+  ahead of time. 6 of 37 answers could not be used.
