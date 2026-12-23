@@ -241,6 +241,18 @@ test('they use every place to play, and hop there', () => {
   const played = new Set(life.events.flatMap((e) => (e.kind === 'did' && e.verb === 'hop' && e.point ? [e.point] : [])));
   assert.deepEqual([...played].sort(), life.world.place.points.filter((p) => p.gives).map((p) => p.id).sort());
 });
+test('a thing can be picked up again wherever it lies: in the hollow, on the jetty, on a stone in the pond', () => {
+  const { place } = make({ place: GLADE }).world;
+  for (const at of [...place.points.map((p) => p.at), ...place.joins.map((j) => j.to)]) {
+    const life = make({ place: GLADE }), c = life.world.creatures[0];
+    moveThing(life, 'plum', at);
+    for (let i = 0; i < 30 && c.act?.do !== 'take'; i++) {
+      c.plan = { idea: 'a test', steps: [{ do: 'take', to: 'plum' }] };
+      run(life, 2 * SECOND);
+    }
+    assert.equal(c.act?.do, 'take', JSON.stringify(at));
+  }
+});
 test('nobody stays behind the bush for long', () => {
   let long = 0, times = 0;
   for (let seed = 1; seed < 7; seed++) {

@@ -249,11 +249,13 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
 function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: number, partner?: Creature): Spot | null {
   const { place } = life.world, crowd = others(life, c, partner);
   const side = here.x < there.x ? -1 : 1;
-  for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
-    for (const s of [side, -side]) {
-      const spot = { patch: there.patch, x: Math.round((there.x + s * gap) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
-      if (canStand(place, spot) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
-    }
+  // On a small patch, such as the end of the jetty, there is no room for the whole gap: then closer, or half over it.
+  for (const share of [1, 0.6, 0.25])
+    for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
+      for (const s of [side, -side]) {
+        const spot = { patch: there.patch, x: Math.round((there.x + s * gap * share) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
+        if (canStand(place, spot) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
+      }
   return null;
 }
 function besideFeet(life: Life, c: Creature, at: Spot, facing: Creature['facing'], size: number): Spot {
