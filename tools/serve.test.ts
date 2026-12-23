@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
@@ -6,7 +7,7 @@ import { findFile, mayListenOn, sendFile } from './serve.ts';
 
 test('only our own folders and the few libraries are handed out', () => {
   for (const ok of ['/shared/check.ts', '/shared/examples/items/paper-boat.json?x=1', '/lib/three.module.js', '/lib/delaunator.js', '/lib/robust-predicates/esm/util.js']) assert.ok(findFile(ok), ok);
-  for (const no of ['/.env', '/shared/../.env', '/shared/%2e%2e/package.json', '/shared/..%2fpackage.json', '/package.json', '/world/README.md', '/shared/README.md', '/node_modules/three/package.json', '/%', '/', '/shared/', '/shared/examples', '/lib/robust-predicates/esm/../../package.json'])
+  for (const no of ['/.env', '/shared/../.env', '/shared/%2e%2e/package.json', '/shared/..%2fpackage.json', '/package.json', '/world/README.md', '/shared/README.md', '/node_modules/three/package.json', '/%', '/', '/shared/', '/shared/examples', '/lib/robust-predicates/esm/../../package.json', '/lib/robust-predicates/esm/nothing.js', `/shared/${'x'.repeat(5000)}.ts`, 'constructor', '__proto__', '', '/shared/%00.ts'])
     assert.equal(findFile(no), null, no);
 });
 test('a browser gets TypeScript as JavaScript, which still runs', async () => {
@@ -20,6 +21,25 @@ test('a browser gets TypeScript as JavaScript, which still runs', async () => {
   assert.ok(!code.includes('export type'));
   const kit = await import(`data:text/javascript,${encodeURIComponent(code)}`);
   assert.equal(kit.check(kit.number(0, 1), 0.5).value, 0.5);
+});
+test('a request that cannot be answered does not stop the server', async () => {
+  const broken = new URL('../shared/zz-broken.ts', import.meta.url);
+  fs.writeFileSync(broken, 'const = {{{');
+  const complain = console.error;
+  console.error = () => {};
+  const server = http.createServer((ask, answer) => sendFile(ask.url!, answer)).listen(0, '127.0.0.1');
+  try {
+    await new Promise((r) => server.once('listening', r));
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const status = async (address: string) => (await fetch(at + address)).status;
+    assert.equal(await status('/shared/zz-broken.ts'), 500);
+    assert.equal(await status('/lib/robust-predicates/esm/nothing.js'), 404);
+    assert.equal(await status('/shared/check.ts'), 200);
+  } finally {
+    console.error = complain;
+    server.close();
+    fs.rmSync(broken);
+  }
 });
 test('it does not listen on every address', () => {
   assert.ok(mayListenOn('127.0.0.1') && mayListenOn('192.168.50.92'));

@@ -13,12 +13,12 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 // Only these can be asked for: never `.env`, the saved world, or the code that spends money.
 const FOLDERS = ['shared', 'draw', 'home', 'studio'];
-const LIBRARIES: Record<string, string> = {
-  '/lib/three.module.js': 'three/build/three.module.js',
-  '/lib/three.core.js': 'three/build/three.core.js',
-  '/lib/delaunator.js': 'delaunator/index.js',
-  '/lib/robust-predicates/index.js': 'robust-predicates/index.js',
-};
+const LIBRARIES = new Map([
+  ['/lib/three.module.js', 'three/build/three.module.js'],
+  ['/lib/three.core.js', 'three/build/three.core.js'],
+  ['/lib/delaunator.js', 'delaunator/index.js'],
+  ['/lib/robust-predicates/index.js', 'robust-predicates/index.js'],
+]);
 const TYPES: Record<string, string> = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ts': 'text/javascript', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2',
@@ -33,20 +33,34 @@ export function findFile(address: string): string | null {
     return null; // a broken address
   }
   if (wanted.endsWith('/')) wanted += 'index.html';
-  const library = LIBRARIES[wanted] ?? (/^\/lib\/robust-predicates\/esm\/[\w-]+\.js$/.test(wanted) ? wanted.slice('/lib/'.length) : null);
-  if (library) return path.join(ROOT, 'node_modules', library);
+  const library = LIBRARIES.get(wanted) ?? (/^\/lib\/robust-predicates\/esm\/[\w-]+\.js$/.test(wanted) ? wanted.slice('/lib/'.length) : null);
+  if (library) return isFile(path.join(ROOT, 'node_modules', library));
   if (!FOLDERS.includes(wanted.split('/')[1]) || !TYPES[path.extname(wanted)] || /\/\.|\0/.test(wanted)) return null;
   const file = path.join(ROOT, wanted);
   // `..` and links must not lead out of the folder
-  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
+  if (!isFile(file)) return null;
   return FOLDERS.some((f) => fs.realpathSync(file).startsWith(path.join(fs.realpathSync(ROOT), f) + path.sep)) ? file : null;
 }
+function isFile(file: string): string | null {
+  try {
+    return fs.statSync(file).isFile() ? file : null;
+  } catch {
+    return null; // not there, or a name no disk can hold
+  }
+}
 
+/** Never throws: one bad address, or a file somebody is still typing in, must not stop the server. */
 export function sendFile(address: string, answer: ServerResponse): void {
   const file = findFile(address);
   if (!file) return void answer.writeHead(404, { 'content-type': 'text/plain' }).end('There is nothing here.');
   const kind = path.extname(file);
-  const body = kind === '.ts' ? stripTypeScriptTypes(fs.readFileSync(file, 'utf8')) : fs.readFileSync(file);
+  let body: string | Buffer;
+  try {
+    body = kind === '.ts' ? stripTypeScriptTypes(fs.readFileSync(file, 'utf8')) : fs.readFileSync(file);
+  } catch (error) {
+    console.error(`${address} cannot be sent:`, error);
+    return void answer.writeHead(500, { 'content-type': 'text/plain' }).end('This file cannot be read.');
+  }
   answer.writeHead(200, { 'content-type': `${TYPES[kind]}; charset=utf-8`, 'cache-control': 'no-cache' }).end(body);
 }
 
