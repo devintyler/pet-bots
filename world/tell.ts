@@ -19,6 +19,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
   const who = name(e.who) ?? 'Somebody', whom = name(e.whom), thing = e.thing ? `the ${name(e.thing)}` : 'something';
   switch (e.kind) {
     case 'did': {
+      if (e.verb === 'wait') return null;
       if (!e.verb || ['take', 'give', 'put', 'nap'].includes(e.verb) && e.works) return null; // their own events say it better
       if (e.works === false) return `${who} ${FAILED[e.verb] ?? `tried to ${e.verb}, and it did not work`}.`;
       return `${who} ${DID[e.verb](name(e.whom) ?? (e.thing ? thing : e.point ? `the ${e.point}` : 'you'), e.how ?? '')}.`;

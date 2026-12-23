@@ -32,7 +32,9 @@ export function takeTurn(life: Life, c: Creature): void {
       c.plan = null;
       if (metSomebody(life, c)) return;
       const slow = 1.5 - c.record.moves.tempo;
-      c.freeAt = now + seconds(between(luck, 1.5, 5) * slow + (chance(luck, 0.18) ? between(luck, 5, 12) : 0));
+      const breath = between(luck, 1.5, 5) * slow + (chance(luck, 0.18) ? between(luck, 5, 12) : 0);
+      // Nobody looks: longer pauses. It keeps the log short, and time away is quickly worked out.
+      c.freeAt = now + seconds(breath * (w.seen ? 1 : 12));
       return;
     }
     c.plan = newIdea(life, c);

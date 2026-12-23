@@ -19,6 +19,7 @@ export function ownerWatches(life: Life, watching: boolean): void {
   for (const c of w.creatures) timePasses(life, c);
   const away = (w.now - owner.since) / HOUR;
   Object.assign(owner, { watching, since: w.now });
+  somebodyLooks(life, watching);
   if (!watching) {
     life.note({ kind: 'owner-went', from: 'owner', because: owner.came });
     for (const c of w.creatures) if (c.carried) drop(life, c.id, c.at); // nobody is left hanging in the air
@@ -31,8 +32,18 @@ export function ownerWatches(life: Life, watching: boolean): void {
     if (c.stance === 'sleep' && !life.night) c.freeAt = Math.min(c.freeAt, w.now + 1500 + 2500 * w.creatures.indexOf(c));
     // After a long sleep into the night there is no alarm for the morning: now there is.
     if (c.stance === 'sleep' && life.night) c.freeAt = Math.min(c.freeAt, life.nextTime(w.settings.world.nightTo));
-    else if (away > 3 && !asleep(c)) c.plan = null;
+    else if (away > 3 && c.stance !== 'sleep') {
+      c.plan = null; // you are more interesting
+      if (c.stance === 'nap') c.freeAt = Math.min(c.freeAt, w.now + 5 * SECOND); // it has heard you in its sleep
+    }
   }
+}
+
+/** A page is open, the owner's or a guest's. A guest is no attention, but should not find a sleepy world either. */
+export function somebodyLooks(life: Life, seen: boolean): void {
+  const w = life.world;
+  if (seen && !w.seen) for (const c of w.creatures) if (!asleep(c) && !c.plan) c.freeAt = Math.min(c.freeAt, w.now + 2 * SECOND);
+  w.seen = seen;
 }
 
 export function pickUp(life: Life, who: string): Answer {

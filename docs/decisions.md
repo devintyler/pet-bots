@@ -181,3 +181,18 @@ What now exists, and choices the builder made that the owner may overrule:
   reached, nobody is asked, the backup included.
 - **Looked at first:** a creature file without a note of who looked at it is refused by the checker.
 - Every creature has a voice in its record; where it is missing, code works one out from its size and weight.
+
+## World session (2026-12-23, branch `build/world`)
+What the builder chose; the owner may overrule all of it:
+- **Habits** are small intentions with an end, about 35 of them, plus one running story per creature that lasts a day or so
+  (collecting, a rock as a friend, learning to juggle, the best seat, hiding something). Things that lie about at first:
+  plum, rock, paper boat, jar of evening.
+- **They mutter without a model:** a small phrase book, made imperfect by code. How often follows the setting "How much
+  they talk".
+- **When nobody has the page open** they take longer pauses, so the log stays short.
+- **Coming back:** after more than three hours they greet you; after about a day one may sulk first, and always comes
+  round. Stroking ends a sulk.
+- **Night walks:** up to two times a night one gets up for a look at the dark. Stroking lets a sleeper sleep, poking wakes.
+- **Owner's link:** the server prints it at every start. Opening it once makes a browser the owner's.
+- Nightly copies: after 4 in the morning, the last 14 are kept, on the same disk. A copy elsewhere is still open.
+- Not yet: eggs (the state has room for them), and saying goodbye (the server answers "in a later round").

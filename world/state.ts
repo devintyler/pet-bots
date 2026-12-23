@@ -90,6 +90,7 @@ export type World = {
   later: Later[];
   playing: Playing | null;
   owner: { watching: boolean; since: number; came?: number }; // since: when they came, or left. came: that event
+  seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
   count: { news: number; event: number; act: number; scene: number };
 };
@@ -101,7 +102,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], later: [], playing: null,
-    owner: { watching: false, since: now }, recent: [], count: { news: 0, event: 0, act: 0, scene: 0 },
+    owner: { watching: false, since: now }, seen: false, recent: [], count: { news: 0, event: 0, act: 0, scene: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);

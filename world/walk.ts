@@ -12,19 +12,22 @@ import type { Luck } from './luck.ts';
 export type Round = { patch: string; x: number; z: number; r: number; flat: number };
 
 export const apart = (a: { x: number; z: number }, b: { x: number; z: number }, flat = 1) => Math.hypot(a.x - b.x, (a.z - b.z) * flat);
-const round = (n: number) => Math.round(n * 1000) / 1000;
+const round = (n: number) => Math.round(n * 1000) / 1000 + 0; // + 0 turns -0 into 0, which is what a saved file makes of it
 const tidy = (s: Spot): Spot => ({ patch: s.patch, x: round(s.x), z: round(s.z) });
 
 /** Is the straight line free? */
 function open(place: Place, a: Spot, b: Spot, others: Round[]): boolean {
   if (a.patch !== b.patch) return false;
-  const steps = Math.ceil(apart(a, b) / 0.05);
-  for (let i = 0; i <= steps; i++) {
-    const k = steps ? i / steps : 0;
-    if (!canStand(place, { patch: a.patch, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k })) return false;
-  }
-  return others.every((o) => o.patch !== a.patch || nearest(a, b, o) >= o.r - 1e-6);
+  if (!others.every((o) => o.patch !== a.patch || nearest(a, b, o) >= o.r - 1e-6)) return false;
+  if (!place.blocks.every((o) => o.patch !== a.patch || nearest(a, b, { ...o, flat: 1 }) >= o.r)) return false;
+  // Both ends are on the patch, so the line stays on it unless it crosses the edge.
+  const { corners } = place.patches.find((p) => p.id === a.patch)!;
+  return corners.every((c, i) => !cross(a, b, c, corners[(i + 1) % corners.length]));
 }
+type Dot = { x: number; z: number };
+/** On which side of the line from a to b does c lie? */
+const side = (a: Dot, b: Dot, c: Dot) => Math.sign((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+const cross = (a: Dot, b: Dot, c: Dot, d: Dot) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
 /** How near the line from a to b comes to the middle of something round. */
 function nearest(a: Spot, b: Spot, o: Round): number {
   const dx = b.x - a.x, dz = (b.z - a.z) * o.flat, ox = o.x - a.x, oz = (o.z - a.z) * o.flat;
@@ -59,7 +62,8 @@ function corners(place: Place, others: Round[]): Spot[] {
 export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = []): Spot[] | null {
   from = tidy(from);
   to = tidy(to);
-  if (!canStand(place, from) || !canStand(place, to)) return null;
+  if (!canStand(place, from)) from = freeSpot(place, from, []); // stopped right at an edge: a hair's breadth back
+  if (!canStand(place, to)) return null;
   // Whoever starts or ends inside somebody's space may do that, as long as the way goes no deeper into it.
   others = others.map((o) => ({ ...o, r: Math.min(o.r, ...[from, to].filter((s) => s.patch === o.patch).map((s) => apart(s, o, o.flat))) }));
   if (open(place, from, to, others)) return [from, to];
@@ -113,7 +117,7 @@ export function freeSpot(place: Place, near: Spot, others: Round[], luck?: Luck)
   const patch = place.patches.some((p) => p.id === near.patch) ? near.patch : place.patches[0].id;
   const turn = luck ? roll(luck) * 6.28 : 0;
   let least: Spot | null = null; // stands on the ground, but in somebody's space
-  for (let r = 0; r < 8; r += 0.12)
+  for (let r = 0; r < 8; r += r < 0.1 ? 0.03 : 0.12)
     for (let i = 0, n = r ? 12 : 1; i < n; i++) {
       const angle = turn + (i / n) * 2 * Math.PI;
       const s = tidy({ patch, x: near.x + Math.cos(angle) * r, z: near.z + Math.sin(angle) * r });

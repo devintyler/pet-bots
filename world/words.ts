@@ -44,7 +44,7 @@ export function mutter(luck: Luck, topic: Topic, it: string | undefined, skill: 
 /** "Very good rock" is a rock, and "Jar of evening" a jar. */
 const shortName = (name: string) => name.toLowerCase().split(' of ')[0].split(' ').at(-1)!;
 
-const SMALL = /^(is|a|an|the|am|do|did|are|that|this|of|to|all)$/;
+const SMALL = /^(is|a|an|the|am|are|that|this|of|to|all)$/;
 export function blur(luck: Luck, line: string, skill: number): string {
   const miss = 1 - skill;
   const words = line.split(' ').flatMap((word, i, all) => {
