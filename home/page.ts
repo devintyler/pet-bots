@@ -193,7 +193,7 @@ function frame(time: number): void {
 
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
   stage.light(hour, scenery.lamps);
-  scenery.update(now, hour, lens.look, eye.is);
+  scenery.update(hour, lens.look, eye.is);
   const sharp = camera.position.z - (watched?.middle.z ?? 0.35);
   focus += (sharp - focus) * (1 - Math.exp(-short * 5));
   lens.look.focus = focus;

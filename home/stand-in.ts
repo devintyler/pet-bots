@@ -2,7 +2,7 @@
 // built and tested before (and without) `draw/`. Nothing else knows about it, so this file can simply be deleted.
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
 import type { Raycaster } from 'three';
-import { colourOf, lightHour, lightLamps } from '../draw/ink/index.ts';
+import { LIGHT, colourOf, lightHour, lightLamps } from '../draw/ink/index.ts';
 import type { Heard, Stage } from '../shared/drawing.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
@@ -74,6 +74,7 @@ export class StandIn implements Stage {
   update(now: number) {
     const seconds = Math.min(0.1, Math.max(0, (now - this.#last) / 1000));
     this.#last = now;
+    LIGHT.uTime.value = ((now % 3_600_000) / 1000) * 0.7;
     for (const [id, d] of this.#dolls) {
       if (d.kind === 'creature') this.#play(id, d, now);
       const holder = d.by ? this.#dolls.get(d.by) : undefined;
@@ -131,8 +132,8 @@ export class StandIn implements Stage {
     if (d) d.bump = how === 'poke' ? 1 : 0.5;
   }
   light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]) {
-    const { lamps: much } = lightHour(hour);
-    lightLamps(lamps.map(({ at, color, strength }) => ({ x: at.x, y: at.y, z: at.z, reach: 4.4, color: colourOf(color).map((c) => c * 1.5 * strength * much) })));
+    lightHour(hour);
+    lightLamps(lamps.map(({ at, color, strength }) => ({ x: at.x, y: at.y, z: at.z, reach: 4.4, color: colourOf(color).map((c) => c * 1.5 * strength) })));
   }
   portrait(id: string) {
     return this.#dolls.get(id)?.picture.toDataURL() ?? null;

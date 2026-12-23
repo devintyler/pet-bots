@@ -55,13 +55,12 @@ export class Scenery {
     this.#shadow.changed();
     this.#lastHour = -9;
   }
-  /** Every frame, after the light was set for the hour (`stage.light`) and before the scene is drawn. */
-  update(now: number, hour: number, look: Look, eye: { x: number; far: number }): void {
+  /** Every frame, after the stage has set the light and the time and before the scene is drawn. */
+  update(hour: number, look: Look, eye: { x: number; far: number }): void {
     const b = this.#built;
     if (!b) return;
-    const time = (now / 1000) % 10_000; // a small number, or the graphics card would lose its fine steps
+    const time = LIGHT.uTime.value; // the stage sets it, so that wind and water keep the pace of the creatures
     const h = hourLook(hour);
-    LIGHT.uTime.value = time;
     LIGHT.uWind.value = 0.75 + 0.35 * Math.sin(time * 0.21) + 0.2 * Math.sin(time * 0.57); // it freshens and drops
     [look.warmth, look.exposure] = [h.warmth, h.exposure];
     b.air.update(h, eye.x);
@@ -76,7 +75,7 @@ export class Scenery {
       ...this.#hanging.map(({ hook, mesh, color }) => ({ at: new THREE.Vector3(hook.position.x, hook.position.y - 0.6 * mesh.scale.x, hook.position.z + 0.35), color, strength: 0.95 })),
       ...b.lamps.map((l) => ({ at: new THREE.Vector3(l.x, l.y, l.z), color: l.color, strength: l.strength })),
     ]
-      .map((l) => ({ ...l, strength: l.strength * flicker * near(l.at.x) }))
+      .map((l) => ({ ...l, strength: l.strength * h.lamps * flicker * near(l.at.x) }))
       .filter((l) => l.strength > 0.01)
       .sort((p, q) => Math.abs(p.at.x - eye.x) - Math.abs(q.at.x - eye.x));
 
