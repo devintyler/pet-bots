@@ -252,3 +252,16 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - **Fault found in `world/`, there today:** things that lie in the hollow or at the end of the jetty can never be picked up
   again. The fix is in the patch.
 - `shared/`: a scene may set a thing down right there (`put` without `to`). Merged.
+
+## Studio and eggs session (2026-12-23, branch `build/studio`)
+What now exists, and choices the builder made that the owner may overrule. **No paid call was made;** `studio/PROMPTS.md` has
+every prompt, the costs and the cap ($3 for the first three eggs), and waits for the owner's go.
+- `studio/` makes creatures: dice, Opus writes, the studio draws and tests, Opus looks and changes (at most 3 times). Proven
+  with a pretend Opus: three creatures from an empty home to hatching on three days, a fourth egg that rests in a full home.
+- **The last look only chooses** which picture hatches, or none. In the creature test the last change was not looked at again.
+- **Dice:** a place, a thing everybody knows, a material, an odd word. None comes back until half of its list was used.
+- **The first egg waits until three are finished.** The next one comes on the morning after a hatching; after three, about every
+  `eggDays`. One egg lies in the nest at a time, and while it rests no other is found.
+- **An egg is given up** and other dice are rolled if it fails the soak test to the end, uses up its dollar, or Opus finds it
+  not fit to be seen. The owner is not told.
+- Not wired into the running world: `studio/WIRING.md` says what to do, for whoever owns `world/`.
