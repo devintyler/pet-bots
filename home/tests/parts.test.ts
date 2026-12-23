@@ -210,6 +210,8 @@ test('the status page speaks up about an old backup and a resting model', () => 
 
 test('our places and the recording are right', () => {
   must(Recording, read('recordings/star.json'), 'star');
+  const own = new URL('../recordings/', import.meta.url);
+  for (const file of fs.readdirSync(own)) must(Recording, JSON.parse(fs.readFileSync(new URL(file, own), 'utf8')), file);
   const dir = new URL('../places/', import.meta.url);
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) must(Place, JSON.parse(fs.readFileSync(new URL(file, dir), 'utf8')), file);
 });

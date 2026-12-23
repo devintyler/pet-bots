@@ -41,7 +41,7 @@ start and the same touches always give the same week.
 | `walk.ts` | Finding the way, around blocks and people |
 | `owner.ts` | What your touches mean |
 | `scenes.ts` | A situation goes out, a scene comes in and is played, beat by beat |
-| `eggs.ts` | An egg turns up, rests, hatches |
+| `eggs.ts` | An egg turns up, rests, and is tapped: everybody comes, it hatches, and they welcome the newcomer |
 | `models.ts` | Pretend or real models, one budget for all of them, the shelf with finished eggs |
 | `dice/roll.ts` | Writes scenes with dice |
 | `tell.ts` | Events as sentences, for "What happened?" |
@@ -81,6 +81,8 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   habits simply go on. The status page shows only real money.
 - **Stopping** waits up to a minute for an answer that is on its way, because it is paid for.
 - **Eggs:** finished ones are found in `data/studio/`, read at most once a minute. The nightly copy takes that folder along.
+- **While an egg opens** (`world.opening`) no scene is asked for or begun, and one that is being played is broken off. A scene that
+  was already on its way from a model is then lost.
 - **Scenes from a model** come in through `life.onScene` and `startScene`. The answer may take its time: it is read again
   against the moment in which it arrives.
 - Two creatures keep out of each other's way at all times. With three, a chase may in rare cases brush past somebody.
