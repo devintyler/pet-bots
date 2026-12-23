@@ -288,6 +288,7 @@ test('a goodbye makes room, is kept over a restart, and no model takes the party
   const mind = game.parts.mind!;
   await mind.scene(situationNow(game.server.life)); // written, and never played
   assert.ok((game.server as any).hear({ kind: 'say-goodbye', page: 'page-1', who: 'selvedge' }, {}).ok);
+  assert.match((game.server as any).hear({ kind: 'open-egg', page: 'page-1', egg: 'egg-1' }, {}).why, /first the goodbye/);
   await game.minutes(5);
   assert.deepEqual([game.world.creatures.map((c) => c.id), game.news.some((n) => n.kind === 'gone' && n.id === 'selvedge')], [['steepwell'], true]);
   assert.ok(!mind.state.played.some((p) => p.event === game.store.after(0).find((e) => e.kind === 'scene-began' && e.from === 'owner')!.number));

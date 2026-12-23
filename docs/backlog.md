@@ -23,6 +23,8 @@
 ## Gaps and later rounds
 - Built, waiting for the owner's go for paid calls: happenings while the owner is away (`--paid away`). Bought eggs (`--paid eggs`)
   work too, if there is room at home.
+- When `build/away` and `build/look` are both merged: `world/state.ts` and `world/words.ts` conflict (keep both sides), and
+  `sayGoodbye` in `world/farewell.ts` must say no while an egg is opening (`world.opening`). The other way round is done.
 - Leaving through the gate: the creature vanishes from one moment to the next at the end of the path. A soft way out (walking
   on, fading) is work for `draw/`: `gone` in `stage.ts`.
 - Items, gifting and requests; the shop; growing up and transforming; grooming and food; the handheld.

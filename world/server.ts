@@ -354,6 +354,7 @@ export class WorldServer {
     }
   }
   private open(egg: string): Answer {
+    if (this.life.world.farewell) return no('first the goodbye, then the egg'); // everybody is wanted at both
     const { life } = this, answer = openEgg(life, egg), c = life.world.creatures.at(-1);
     if (answer.ok && c) this.store.keepRecord(c.id, life.world.now, c.record);
     return answer;
