@@ -46,10 +46,11 @@ export class CreatureDrawing {
     g.scale.set(m.facing * m.growth, m.growth, m.growth);
     g.rotation.y = round ? 0 : angle;
     this.#layers(m);
-    // in the middle of the flip the layers of paper come apart a little
-    this.drawing.redraw(1 + 4 * Math.abs(Math.sin(angle)), m.pose.turnC, m.bones.torso.cx[4]);
+    this.drawing.redraw(CreatureDrawing.fan(m), m.pose.turnC, m.bones.torso.cx[4]);
     this.#face(m);
   }
+  /** How far the layers of paper come apart in the middle of a flip: 1 is not at all. */
+  static fan = (m: Mover): number => 1 + 2.5 * Math.abs(Math.sin(m.turn.angle()));
   /** Limbs that come to the front, or go back. */
   #layers(m: Mover): void {
     const quad = m.plan === 'quad';

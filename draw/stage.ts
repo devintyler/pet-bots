@@ -281,7 +281,7 @@ export class LivingStage implements Stage {
     }
     if (act.path.length) {
       const corners = act.path.map((spot, i): Corner => ({ ...this.#ground(spot), hop: i > 0 && this.#mustHop(act.path[i - 1], spot) }));
-      if (act.do === 'land') m.landAt(corners.at(-1)!);
+      if (act.do === 'land') m.landAt(corners.at(-1)!, ((act.arrives - this.#time) / 1000) * this.#settings.speed);
       else {
         const length = new Course(corners, 0, 0, { kind: 'walk' }).length;
         m.follow(new Course(corners, act.starts, act.arrives, gaitOf(m, act, length, this.#settings.speed)));
@@ -641,7 +641,7 @@ export class LivingStage implements Stage {
       // it belongs to the drawing of whoever holds it, so it turns round with them
       const { mover: m } = actor,
         onBack = m.plan === 'quad' && (m.ask.offer ?? 0) < 0.2,
-        fan = 1 + 4 * Math.abs(Math.sin(m.turn.angle()));
+        fan = CreatureDrawing.fan(m);
       if (mesh.parent !== actor.view.group) actor.view.group.add(mesh);
       mesh.position.set(hand.x, hand.y, (onBack ? 3 : 9.3) * LAYER * fan);
     } else {

@@ -26,10 +26,10 @@ export function holdPoint(b: Bones, size: number, { offer = 0, lift = 0 }: Pick<
     const back = T.at(-0.42 * b.half, b.height * 0.97),
       head = b.head!;
     const front = { x: head.ribbon.px[0] + head.half * 0.95 + size, y: Math.max(size, head.ribbon.py[0] - head.height * 0.05) };
-    const part = clamp(offer * 1.2, 0, 1);
+    const part = clamp(offer * 2, 0, 1); // halfway it would be in front of the face
     return { x: lerp(back.x, front.x, part), y: lerp(back.y + size * 0.85, front.y, part) + lift };
   }
-  return { x: T.cx[5] + b.half * 0.72 + size * 0.35 + offer * 0.17, y: T.cy[5] - (b.head ? 0 : 0.03) + lift };
+  return { x: T.cx[5] + b.half * 0.72 + size * 0.35 + offer * 0.17, y: (b.head ? T.cy[5] : T.cy[4] - 0.02) + lift }; // below the face
 }
 
 /** Sends the hands where they are wanted. The springs of the arms do the moving. */
@@ -47,7 +47,8 @@ export function moveHands(b: Bones, dt: number, want: Hands | undefined, s: { ti
       const m = face(0, f.mouthY - 0.1);
       to = { x: m.x + n * 0.085 + 0.03, y: 0.045 }; // under its chin
       pull = s.asleep;
-    } else if (want === 'hold' && s.held) {
+    } else if (want === 'hold' && s.held && n < 0 && (s.ask.lift ?? 0) > 0.15) to = null; // held up high with one hand: the other would hide the face
+    else if (want === 'hold' && s.held) {
       const h = holdPoint(b, s.held.size, s.ask);
       to = { x: h.x + n * s.held.size * 0.62, y: h.y - s.held.size * 0.35 };
     } else if (want === 'reach') to = { x: middle + b.half + 0.16, y: shoulder + 0.1 + n * 0.01 };

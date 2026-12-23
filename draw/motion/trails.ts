@@ -17,7 +17,7 @@ export const damping = (springiness: number, bounce: number): number => lerp(ler
 export function moveTrails(b: Bones, P: Pose, dt: number, ax: number, ay: number, springiness: number, floor: number, fresh: boolean): void {
   const { bounce } = b.record.moves,
     headUnit = b.head?.half ?? b.half * 0.92,
-    z = damping(springiness, bounce);
+    calm = damping(springiness, bounce);
   for (const p of b.trails) {
     const R = p.ribbon,
       K = R.joints,
@@ -34,6 +34,8 @@ export function moveTrails(b: Bones, P: Pose, dt: number, ax: number, ay: number
     py[0] = at.y;
     let angle = at.angle + p.angle,
       narrow = 1;
+    // every joint passes on a little more than it got, so the ones with many joints need a firmer hand
+    const z = calm * (1 + 0.14 * Math.max(0, K - 3) * (1 - springiness));
     if (p.drive === 'ear') angle += (p.side < 0 ? 1 : -1) * P.earUp * (p.soft ? 1.7 : 1) + (p.side < 0 ? -P.earL : P.earR);
     else if (p.drive === 'tail') angle = at.angle * 0.6 + p.angle + P.tail;
     else if (p.drive === 'wing') {

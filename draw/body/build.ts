@@ -142,7 +142,8 @@ export function build(record: CreatureRecord): Built {
       trails.push(trail);
       pieces.push({
         ...looks(part, trail.ribbon, unit, colours, side < 0), layer, planar,
-        ...(part.grows ? { inkLayer: host.layer - 1.3, rootColor: host.colour(x, y), sameSkin: skin } : {}),
+        // a tail lies far behind: with its line up here, the two would come apart in the middle of a card flip
+        ...(part.grows ? { inkLayer: layer < host.layer - 2 ? layer + 0.05 : host.layer - 1.3, rootColor: host.colour(x, y), sameSkin: skin } : {}),
       });
       for (const [i, child] of (part.then ?? []).entries()) {
         const onTop: Trail = {

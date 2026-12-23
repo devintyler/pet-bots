@@ -188,6 +188,7 @@ export class Mover {
     const from = course.corners[0];
     this.#slip = { x: this.root.x - from.x, y: 0, z: this.root.z - from.z };
     this.course = course;
+    this.#melts = 5;
     this.trip = null;
     this.#slides = true;
   }
@@ -201,9 +202,11 @@ export class Mover {
     this.#slip = { x: this.root.x - this.spot.x, y: 0, z: this.root.z - this.spot.z };
     this.#slides = false;
   }
+  #melts = 5; // how fast the difference goes, for every second
   #slides = true; // false: dropped, and nobody has said yet where it lands, so it falls straight down
-  /** Now it is known where it lands. */
-  landAt(spot: Ground): void {
+  /** Now it is known where it lands, and in how many seconds it should be there. */
+  landAt(spot: Ground, seconds = 0.6): void {
+    this.#melts = Math.max(5, 5 / Math.max(0.05, seconds));
     this.#slip = { x: this.root.x - spot.x, y: 0, z: this.root.z - spot.z };
     this.spot = { ...spot };
     this.course = null;
@@ -306,8 +309,8 @@ export class Mover {
       }
     }
     if (this.#slides) {
-      this.#slip.x *= 1 - closing(dt, 5);
-      this.#slip.z *= 1 - closing(dt, 5);
+      this.#slip.x *= 1 - closing(dt, this.#melts);
+      this.#slip.z *= 1 - closing(dt, this.#melts);
     }
     this.#lunge += (this.lungeTo - this.#lunge) * closing(dt, 18);
     return this.#y + this.#courseLift;
@@ -318,7 +321,7 @@ export class Mover {
       // hangs on the finger as on a rubber band
       const k = 0.16;
       this.root.x += (c.x - this.root.x) * k;
-      this.root.y += (c.y - this.tall * 0.72 - this.root.y) * k;
+      this.root.y = Math.max(this.spot.ground, this.root.y + (c.y - this.tall * 0.72 - this.root.y) * k);
       this.root.z += (c.z - this.root.z) * k;
       return;
     }
