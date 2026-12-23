@@ -162,3 +162,8 @@ The plan (`docs/architecture.md`, branch `plan/architecture`) is agreed with the
 
 ## Ongoing feedback on the look (fix in the rebuild)
 - 2026-12-22: the card flip always spins the same way; the spin direction should follow the way the creature is facing.
+
+## Story test result (owner's blind judging, 2026-12-22)
+- Model-written scenes beat dice 10 of 12 (DeepSeek 5 of 6, Claude Haiku 5 of 6); luck gives that about 1 time in 52.
+  The owner: some pairs were not even close. Both first tests of the architecture plan have passed.
+- Cost: $0.032 for 12 scenes, about $0.0018 a scene with Haiku and $0.0037 with DeepSeek (busy-hour price), with thinking.
