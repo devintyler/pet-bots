@@ -1,0 +1,263 @@
+// The owner's hand: one finger or the mouse, and two fingers for zooming.
+//
+//   on empty ground   drag: move the view
+//   on a creature     tap: poke.  Hold still, then stroke: pet.  Drag away at once: pick it up, carry, drop
+//   on a thing        drag: carry. Let go while moving: throw. Let go on a creature: give
+//   on an egg         tap
+//   two fingers, or the wheel: zoom
+//
+// The page answers every touch at once and then tells the server, which decides what it means.
+import { Raycaster, Vector2, Vector3 } from 'three';
+import type { PerspectiveCamera } from 'three';
+import type { Stage } from '../shared/drawing.ts';
+import type { Say } from './link.ts';
+import type { Eye } from './eye.ts';
+import { heightAt, spotBelow } from './ground.ts';
+import type { Room } from './room.ts';
+
+const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
+const HOLD = 320; // ms: longer than this without moving is petting
+const PET_AGAIN = 550; // ms between two strokes that can be seen
+const TELL_PETS = 2500; // ms between two strokes that the server hears of
+const GRAVITY = 9; // for a thrown thing, in lengths per second per second
+
+export type HandParts = {
+  canvas: HTMLElement;
+  camera: PerspectiveCamera;
+  eye: Eye;
+  stage: Stage;
+  room: Room;
+  tell: (say: Say) => Promise<{ ok: boolean }>;
+  chosen: (id: string | null) => void; // tapped somebody, or the ground
+  firstTouch: () => void; // sound may start now
+};
+type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
+type Holding = { id: string; kind: 'creature' | 'thing'; depth: number; at: Vector3; speed: Vector3; moved: number };
+type Flying = { id: string; at: Vector3; speed: Vector3; floor: number; done: () => void };
+
+export class Hand {
+  #p: HandParts;
+  #fingers = new Map<number, Finger>();
+  #under: string | null = null; // what the first finger came down on
+  #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'carry' | 'pinch' = 'none';
+  #holding: Holding | null = null;
+  #flying: Flying[] = [];
+  #petted = { seen: 0, told: 0 };
+
+  constructor(parts: HandParts) {
+    this.#p = parts;
+    const c = parts.canvas;
+    c.addEventListener('pointerdown', (e) => this.#down(e));
+    c.addEventListener('pointermove', (e) => this.#move(e));
+    c.addEventListener('pointerup', (e) => this.#up(e, false));
+    c.addEventListener('pointercancel', (e) => this.#up(e, true));
+    c.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press on a phone means petting here
+    c.addEventListener('wheel', (e) => this.#wheel(e), { passive: false });
+  }
+  get carrying(): string | null {
+    return this.#holding?.id ?? null;
+  }
+
+  #down(e: PointerEvent): void {
+    if (e.button > 0) return;
+    this.#p.firstTouch();
+    this.#p.canvas.setPointerCapture?.(e.pointerId);
+    this.#fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, fromX: e.clientX, fromY: e.clientY, since: performance.now() });
+    if (this.#fingers.size === 1) {
+      this.#under = this.#p.stage.under(this.#ray(e.clientX, e.clientY));
+      this.#mode = 'maybe-tap';
+    } else if (this.#mode !== 'carry') this.#mode = 'pinch'; // a second finger does not take anything out of the hand
+  }
+  #move(e: PointerEvent): void {
+    const f = this.#fingers.get(e.pointerId);
+    if (!f) return;
+    const [dx, dy] = [e.clientX - f.x, e.clientY - f.y];
+    if (this.#mode === 'pinch') return this.#pinch(f, e.clientX, e.clientY);
+    [f.x, f.y] = [e.clientX, e.clientY];
+    if (this.#mode === 'maybe-tap' && Math.hypot(f.x - f.fromX, f.y - f.fromY) > FAR_ENOUGH) {
+      const kind = this.#under && this.#p.room.is(this.#under);
+      if (this.#p.room.may === 'act' && (kind === 'creature' || kind === 'thing')) this.#pickUp(this.#under!, kind);
+      else this.#mode = 'pan';
+    }
+    const { eye, canvas } = this.#p;
+    if (this.#mode === 'pan') eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight);
+    if (this.#mode === 'carry') this.#carry(f);
+  }
+  #up(e: PointerEvent, cancelled: boolean): void {
+    const f = this.#fingers.get(e.pointerId);
+    if (!f) return;
+    this.#fingers.delete(e.pointerId);
+    if (this.#mode === 'pinch') {
+      if (this.#fingers.size === 1) this.#mode = 'pan'; // the finger that stays moves the view
+      if (this.#fingers.size === 0) this.#mode = 'none';
+      return;
+    }
+    if (this.#fingers.size) return;
+    if (this.#mode === 'maybe-tap' && !cancelled) this.#tap(f);
+    if (this.#mode === 'carry') this.#letGo(cancelled);
+    this.#mode = 'none';
+  }
+  #pinch(moved: Finger, x: number, y: number): void {
+    const [a, b] = [...this.#fingers.values()];
+    const { eye, canvas } = this.#p;
+    const [apart, midX, midY] = [Math.hypot(a.x - b.x, a.y - b.y), (a.x + b.x) / 2, (a.y + b.y) / 2];
+    [moved.x, moved.y] = [x, y];
+    if (moved !== a && moved !== b) return; // a third finger
+    const now = Math.hypot(a.x - b.x, a.y - b.y);
+    const [toX, toY] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+    if (!eye.following) eye.pan((toX - midX) / canvas.clientHeight, (toY - midY) / canvas.clientHeight);
+    if (apart > 10 && now > 10) eye.zoom(apart / now, this.#part(toX, toY));
+  }
+  #wheel(e: WheelEvent): void {
+    e.preventDefault();
+    const lines = e.deltaMode === 1 ? 30 : 1; // some mice count in lines, others in pixels
+    const by = Math.max(-150, Math.min(150, e.deltaY * lines));
+    this.#p.eye.zoom(Math.exp(by * (e.ctrlKey ? 0.008 : 0.0016)), this.#part(e.clientX, e.clientY)); // ctrl: a pinch on a touchpad
+  }
+
+  #tap(f: Finger): void {
+    const { room, stage, tell, chosen } = this.#p;
+    const id = this.#under;
+    const kind = id && room.is(id);
+    if (!id || !kind) return chosen(null);
+    if (kind === 'creature') chosen(id);
+    if (room.may !== 'act') return;
+    stage.touch(id, 'poke', this.#point(id, f));
+    if (kind === 'creature') tell({ kind: 'poke', who: id });
+    if (kind === 'egg' && room.eggs.get(id)!.ready) tell({ kind: 'open-egg', egg: id });
+  }
+  #pickUp(id: string, kind: 'creature' | 'thing'): void {
+    const { stage, eye, tell, room } = this.#p;
+    const where = stage.where(id);
+    if (!where) return void (this.#mode = 'pan');
+    if (eye.following === id) eye.follow(null); // or hand and camera would chase each other
+    this.#flying = this.#flying.filter((x) => x.id !== id); // caught in the air
+    // In front of the others, so that it is not hidden behind a bush while it is carried.
+    this.#holding = { id, kind, depth: where.middle.z + 0.25, at: where.middle.clone(), speed: new Vector3(), moved: performance.now() };
+    this.#mode = 'carry';
+    if (kind === 'creature') tell({ kind: 'pick-up', who: id }).then((a) => {
+      if (a.ok) return;
+      if (this.#holding?.id === id) [this.#holding, this.#mode] = [null, 'none'];
+      room.putBack(id);
+    });
+  }
+  #carry(f: Finger): void {
+    const h = this.#holding;
+    if (!h) return;
+    const now = performance.now();
+    const at = this.#onPlane(f.x, f.y, h.depth);
+    at.y = Math.max(at.y, 0.12);
+    const seconds = Math.max(0.004, (now - h.moved) / 1000);
+    // The speed of the last few moments, for a throw.
+    h.speed.lerp(at.clone().sub(h.at).divideScalar(seconds), Math.min(1, seconds * 18));
+    h.at.copy(at);
+    h.moved = now;
+    this.#p.stage.carry(h.id, at);
+  }
+  async #letGo(cancelled: boolean): Promise<void> {
+    const { stage, room, tell } = this.#p;
+    const h = this.#holding;
+    this.#holding = null;
+    if (!h || !room.place) return;
+    if (h.kind === 'creature') {
+      const height = stage.where(h.id)?.height ?? 1;
+      const at = spotBelow(room.place, { x: h.at.x, y: h.at.y - height * 0.5, z: h.at.z - 0.25 });
+      stage.carry(h.id, null);
+      if (!(await tell({ kind: 'drop', who: h.id, at })).ok) room.putBack(h.id);
+      return;
+    }
+    const taker = this.#near(h);
+    if (taker && !cancelled) {
+      stage.carry(h.id, null);
+      if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker })).ok) room.putBack(h.id);
+      return;
+    }
+    if (performance.now() - h.moved > 90 || cancelled) h.speed.set(0, 0, 0); // it was held still
+    h.speed.clampLength(0, 3.4).setZ(0);
+    // Work out where it will come down, and send it exactly there: the server only needs to know the end.
+    const guess = h.at.x + h.speed.x * fall(h.at.y, h.speed.y);
+    const spot = spotBelow(room.place, { x: guess, y: h.at.y + Math.max(0, h.speed.y) ** 2 / (2 * GRAVITY), z: h.at.z - 0.25 });
+    const floor = heightAt(room.place, spot);
+    const time = fall(h.at.y - floor, h.speed.y);
+    h.speed.set((spot.x - h.at.x) / time, h.speed.y, (spot.z - h.at.z) / time);
+    this.#flying.push({
+      id: h.id, at: h.at, speed: h.speed, floor,
+      done: async () => {
+        stage.carry(h.id, null);
+        if (!(await tell({ kind: 'move-thing', thing: h.id, at: spot })).ok) room.putBack(h.id);
+      },
+    });
+  }
+
+  /** Every frame. */
+  update(seconds: number): void {
+    const { stage, canvas, eye, tell } = this.#p;
+    const now = performance.now();
+    const f = [...this.#fingers.values()][0];
+    if (this.#mode === 'maybe-tap' && f && now - f.since > HOLD && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') this.#mode = 'pet';
+    if (this.#mode === 'pet' && f && now - this.#petted.seen > PET_AGAIN) {
+      this.#petted.seen = now;
+      stage.touch(this.#under!, 'pet', this.#point(this.#under!, f));
+      if (now - this.#petted.told > TELL_PETS) {
+        this.#petted.told = now;
+        tell({ kind: 'pet', who: this.#under! });
+      }
+    }
+    if (this.#mode === 'carry' && f) {
+      // Carried to the edge of the screen, the home moves along: it is wider than the screen.
+      const edge = f.x / canvas.clientWidth;
+      const push = edge < 0.1 ? 0.1 - edge : edge > 0.9 ? 0.9 - edge : 0;
+      if (push) eye.pan(push * seconds * 5, 0);
+      const h = this.#holding!;
+      const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
+      h.at.set(at.x, Math.max(at.y, 0.12), h.depth);
+      stage.carry(h.id, h.at);
+    }
+    for (const x of this.#flying) {
+      x.speed.y -= GRAVITY * seconds;
+      x.at.addScaledVector(x.speed, seconds);
+      if (x.at.y > x.floor) stage.carry(x.id, x.at);
+      else x.done();
+    }
+    this.#flying = this.#flying.filter((x) => x.at.y > x.floor);
+  }
+
+  // ---- from the screen into the home ----
+  #part(x: number, y: number): { x: number; y: number } {
+    const { left, top, width, height } = this.#p.canvas.getBoundingClientRect();
+    return { x: (x - left) / width - 0.5, y: 0.5 - (y - top) / height };
+  }
+  #ray(x: number, y: number): Raycaster {
+    const at = this.#part(x, y);
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(at.x * 2, at.y * 2), this.#p.camera);
+    return ray;
+  }
+  /** Where the finger points, on an upright sheet at this depth. */
+  #onPlane(x: number, y: number, z: number): Vector3 {
+    const { origin, direction } = this.#ray(x, y).ray;
+    return direction.clone().multiplyScalar((z - origin.z) / direction.z).add(origin);
+  }
+  #point(id: string, f: Finger): Vector3 {
+    return this.#onPlane(f.x, f.y, this.#p.stage.where(id)?.middle.z ?? 0);
+  }
+  /** The creature that a thing is held in front of, measured on the screen: depth cannot be judged by eye. */
+  #near(h: Holding): string | null {
+    const { stage, room, camera } = this.#p;
+    const look = (at: Vector3) => at.clone().project(camera);
+    const thing = look(h.at);
+    let best: string | null = null;
+    let close = 1;
+    for (const id of room.creatures.keys()) {
+      const w = stage.where(id);
+      if (!w) continue;
+      const a = look(w.middle);
+      const tall = look(w.middle.clone().setY(w.middle.y + w.height * 0.55)).y - a.y;
+      const d = Math.hypot((a.x - thing.x) * camera.aspect, a.y - thing.y) / tall;
+      if (d < close) [best, close] = [id, d];
+    }
+    return best;
+  }
+}
+/** Seconds until something thrown up with this speed has fallen this deep. */
+const fall = (height: number, up: number) => Math.max(0.08, (up + Math.sqrt(Math.max(0, up * up + 2 * GRAVITY * Math.max(0, height)))) / GRAVITY);

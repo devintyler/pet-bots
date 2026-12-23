@@ -1,0 +1,64 @@
+// What creatures mutter when no model writes for them. Short plain lines, which are then made imperfect: a creature that
+// has not learned much says less, and says it wrong. {it} is the thing it is busy with.
+import { chance, one, roll } from './luck.ts';
+import type { Luck } from './luck.ts';
+
+export const LINES = {
+  look: ['what is that', 'hm. {it}', 'oh. {it}', 'it is still there'],
+  study: ['who made you', 'why is it like that', 'it smells round', 'are you a friend', 'very interesting'],
+  verdict: ['good {it}', 'yes. a {it}', 'I understand now', 'I do not understand it'],
+  suspicious: ['I am watching you', 'no tricks, {it}', 'did it move'],
+  take: ['mine now', 'come here {it}', 'got you'],
+  place: ['here. stay', 'you live here now', 'perfect', 'a bit more left'],
+  gather: ['one more', 'they all go here', 'this one too', 'very tidy'],
+  gathered: ['look at them all', 'all of them. all mine', 'I did that'],
+  dropped: ['oops', 'nobody saw that', 'the {it} did it', 'again'],
+  managed: ['did you see', 'ha! I can do it', 'I am so good at this'],
+  friend: ['come, {it}', 'look, {it}', 'this is the best place, {it}', 'you are quiet today', 'are you cold, {it}'],
+  seat: ['no', 'too hard', 'too windy', 'not this one'],
+  seatFound: ['ahh. this one', 'here I stay', 'yes. yes'],
+  secret: ['nobody look', 'shh, {it}', 'it was not me'],
+  forgot: ['what did I want', 'where was I going', 'hm. gone'],
+  noise: ['who is there', 'hello?', 'what was that'],
+  nothing: ['nothing', 'it was only wind', 'I was not scared'],
+  watcher: ['hello you', 'you are big', 'are you still there', 'I see you'],
+  glad: ['you are back!', 'you! you!', 'I waited so long'],
+  sulk: ['hmpf', 'oh. now you come', 'I did not miss you'],
+  missing: ['where are you', 'nobody there', 'maybe tomorrow'],
+  landed: ['the ground is back', 'again!', 'where am I', 'I was flying'],
+  thanks: ['for me?', 'oh! {it}!', 'I will keep it'],
+  moved: ['who moved that', 'it was not there', '{it}! you walked!'],
+  evening: ['it gets dark', 'the light is going home', 'good night, {it}'],
+  song: ['la la laa', 'dum di dum', 'hmm hm hmm'],
+  hello: ['oh, hello', 'you again', 'hey hey'],
+  invite: ['come sit', 'look what I have', 'play?'],
+} as const;
+export type Topic = keyof typeof LINES;
+
+/** `skill` 0 has only just learned to speak; 1 speaks almost properly. */
+export function mutter(luck: Luck, topic: Topic, it: string | undefined, skill: number): string {
+  const lines = LINES[topic].filter((l) => it || !l.includes('{it}'));
+  const line = one(luck, lines.length ? lines : LINES.look).replaceAll('{it}', shortName(it ?? 'it'));
+  return blur(luck, line, skill);
+}
+/** "Very good rock" is a rock, and "Jar of evening" a jar. */
+const shortName = (name: string) => name.toLowerCase().split(' of ')[0].split(' ').at(-1)!;
+
+const SMALL = /^(is|a|an|the|am|are|that|this|of|to|all)$/;
+export function blur(luck: Luck, line: string, skill: number): string {
+  const miss = 1 - skill;
+  const words = line.split(' ').flatMap((word, i, all) => {
+    if (all.length > 2 && i && SMALL.test(word) && chance(luck, 0.55 * miss)) return []; // leaves out the small ones
+    let w = word;
+    if (chance(luck, 0.6 * miss)) w = w.replace(/^th/, 'd').replace(/th/g, 'f');
+    if (chance(luck, 0.35 * miss)) w = w.replace(/^s(?=[tpmn])/, '');
+    if (chance(luck, 0.3 * miss)) w = w.replace(/r(?=[aeiou])/g, 'w');
+    if (chance(luck, 0.25 * miss)) w = w.replace(/ing$/, 'in');
+    if (w.length > 2 && chance(luck, 0.12 * miss)) w = w.replace(/([aeiou])(?!.*[aeiou])/, '$1$1'); // draws out the last vowel
+    if (w.length > 2 && chance(luck, 0.06 * miss)) w = `${w.slice(0, 1)}-${w}`;
+    return [w];
+  });
+  const end = roll(luck);
+  const text = words.join(' ');
+  return /[.!?]$/.test(text) || end > 0.4 ? text : `${text}${end < 0.2 ? '..' : '.'}`;
+}

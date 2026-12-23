@@ -1,0 +1,48 @@
+/* The home itself: the picture fills the screen, and everything else lies lightly on top of it. */
+html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-behavior: none; }
+#picture { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; outline-offset: -4px; }
+#picture:active { cursor: grabbing; }
+
+/* ---- bubbles ---- */
+#bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.bubble { position: absolute; left: 0; top: 0; padding-bottom: 11px; --tail: 0px; will-change: transform; }
+.bubble > div { background: #fffdf5; border: var(--line); border-radius: 20px 23px 19px 24px / 21px 18px 23px 19px; padding: 6px 11px; display: grid; justify-items: center; gap: 1px; animation: pop .26s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 100%; transition: opacity .2s; }
+.bubble::before { /* the tail points at whoever talks */
+  content: ''; position: absolute; z-index: 1; left: calc(50% + var(--tail) - 6px); bottom: 5px; width: 11px; height: 11px;
+  background: #fffdf5; border: var(--line); border-top: 0; border-left: 0; transform: rotate(45deg) skew(8deg, 8deg);
+}
+.thinks::before { border: var(--line); border-radius: 50%; width: 8px; height: 8px; bottom: 1px; transform: none; }
+.thinks::after { content: ''; position: absolute; left: calc(50% + var(--tail) + 5px); bottom: -5px; width: 5px; height: 5px; background: #fffdf5; border: 1.2px solid var(--ink); border-radius: 50%; }
+.thinks > div { border-radius: 26px; }
+.bubble.leaving > div { opacity: 0; }
+.bubble.leaving::before, .bubble.leaving::after { opacity: 0; }
+.bubble p { margin: 0; font-size: 13px; line-height: 1.25; max-width: 190px; text-align: center; overflow-wrap: anywhere; }
+.picture { position: relative; padding: 0 4px; }
+.picture img { display: block; width: 50px; height: 50px; object-fit: contain; }
+.sign { position: absolute; right: -9px; top: -4px; width: 24px; height: 24px; }
+.crossed .sign { inset: 2px 6px; width: auto; height: auto; opacity: .85; }
+.sign svg { display: block; width: 100%; height: 100%; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+
+/* ---- who is here ---- */
+#who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 24px); }
+#who button { width: 54px; height: 54px; padding: 3px; border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: rgb(237 244 234 / .86); justify-content: center; overflow: hidden; font-size: 13px; }
+#who img { width: 100%; height: 100%; object-fit: contain; }
+#who [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
+
+/* ---- about one creature ---- */
+#card { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); max-height: 50vh; overflow: auto; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
+#card h2 { font-size: 21px; overflow-wrap: anywhere; }
+#card p { margin: 4px 0 12px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+#card ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- the corner ---- */
+#corner { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; }
+#corner button { background: rgb(237 244 234 / .86); }
+#corner [aria-pressed='true'], #corner [aria-expanded='true'] { background: var(--yolk); color: var(--ink); }
+#away { color: #fffdf5; font-size: 13px; text-shadow: 0 1px 3px #0008; }
+#sheet { position: fixed; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 50px); width: min(310px, calc(100vw - 24px)); max-height: calc(100dvh - 90px); overflow: auto; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 14px 16px 16px; }
+#sheet h2 { font-size: 20px; margin-bottom: 10px; }
+#sheet .button { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .bubble > div { animation: none; } }

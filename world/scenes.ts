@@ -1,0 +1,135 @@
+// Playing a scene: a situation goes out, a scene comes back (from the dice, or later from a model), and its beats become
+// acts one after the other. What cannot happen any more by the time it is due is left out, and the story goes on.
+import { Moment, readScene } from '../shared/scene.ts';
+import type { Beat, Situation } from '../shared/scene.ts';
+import { asleep, walking, whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import { begin, perform } from './acts.ts';
+import { linesFor } from './tell.ts';
+import { DAY, MINUTE, SECOND } from './state.ts';
+import type { Creature, Step } from './state.ts';
+
+export function situationNow(life: Life): Situation {
+  const w = life.world, at = (c: Creature) => whereNow(c, w.now).at;
+  const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep').slice(0, 6);
+  const name = (id?: string) => life.creature(id)?.record.name ?? life.thing(id)?.record.name ?? id;
+  const facts = here.flatMap((c) => {
+    const p = c.project, thing = life.held(c);
+    return [
+      thing ? `${c.record.name} is holding the ${thing.record.name}.` : '',
+      c.sore ? `${c.record.name} is cross with ${name(c.sore.who)}.` : '',
+      p && !p.finished && p.kind === 'gather' ? `${c.record.name} is collecting things.` : '',
+      p && !p.finished && p.kind === 'stash' ? `${c.record.name} is hiding the ${name(p.thing)} and hopes nobody noticed.` : '',
+    ].filter(Boolean);
+  });
+  return {
+    text: (facts.join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
+    hour: Math.min(24, life.hour()),
+    cast: here.map((c) => {
+      const p = c.project && !c.project.finished ? c.project : null;
+      const liked = Object.entries(c.bonds).filter(([o, much]) => much > 0.6 && here.some((x) => x.id === o)).sort((a, b) => b[1] - a[1])[0]?.[0];
+      return {
+        who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: at(c), feel: c.feel.until > w.now ? c.feel.is : 'calm', asleep: asleep(c),
+        ...(p?.thing || c.dear.thing ? { wants: p?.thing ?? c.dear.thing } : {}), ...(liked ? { likes: liked } : {}),
+        ...(c.sore && here.some((x) => x.id === c.sore!.who) ? { sore: c.sore.who } : {}),
+        ...(p ? { project: { gather: 'collecting things in one place', friend: `showing the world to the ${name(p.thing)}, its friend`, practise: `learning to throw and catch the ${name(p.thing)}`, seat: 'looking for the best place to sit', stash: `keeping the ${name(p.thing)} hidden` }[p.kind] } : {}),
+        opinions: c.opinions.map((o) => o.text),
+      };
+    }),
+    things: [
+      ...w.things.filter((t) => t.at || here.some((c) => c.id === t.heldBy)).slice(0, 11).map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
+      ...w.eggs.slice(0, 1).map((e) => ({ id: e.id, name: 'The egg', at: e.at, fixed: true })),
+    ],
+    points: w.place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
+    lately: linesFor(w.recent, name).slice(-12).map((l) => l.slice(0, 160)),
+  };
+}
+
+/** Comes round every few minutes. A scene is only asked for while you watch, and when somebody is up. */
+export function askForScene(life: Life): void {
+  const w = life.world;
+  life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
+  if (!life.onScene || !w.owner.watching || w.playing || life.night) return;
+  if (w.creatures.some((c) => !c.carried && !asleep(c) && !c.missed)) life.onScene(situationNow(life));
+}
+
+/** Takes what was written. It is read again against this very moment, because a model needs time to answer. */
+export function startScene(life: Life, written: unknown): { ok: true } | { ok: false; problems: string[] } {
+  const w = life.world;
+  if (w.playing) return { ok: false, problems: ['another scene is being played'] };
+  const situation = situationNow(life);
+  if (!situation.cast.length) return { ok: false, problems: ['nobody is there'] };
+  const read = readScene(written, situation);
+  if (!read.ok) return read;
+  const { scene } = read;
+  const isHere = (id?: string) => situation.cast.some((c) => c.who === id);
+  const cast = [...new Set(scene.beats.flatMap((b) => [b.who, b.to, w.things.find((t) => t.id === b.to)?.heldBy]))].filter((x) => x !== undefined && isHere(x)) as string[];
+  const number = ++w.count.scene;
+  const because = life.note({ kind: 'scene-began', from: 'world', who: scene.beats[0].who, scene: number });
+  w.playing = { number, scene, next: 0, cast, because, tries: 0 };
+  for (const id of cast) Object.assign(life.creature(id)!, { plan: null, owed: null });
+  life.later({ when: w.now, kind: 'beat' });
+  return { ok: true };
+}
+
+/** The next beat, together with those that happen at the same moment. */
+export function playBeat(life: Life): void {
+  const w = life.world, p = w.playing;
+  if (!p) return;
+  const again = (when: number) => life.later({ when: Math.max(when, w.now + 50), kind: 'beat' });
+  const { beats } = p.scene;
+  if (p.next >= beats.length) return endScene(life, true);
+
+  let end = p.next + 1;
+  while (end < beats.length && beats[end].with) end++;
+  const now = beats.slice(p.next, end);
+  // Everybody it takes finishes what they are doing first.
+  const involved = now.flatMap((b) => [life.creature(b.who), life.creature(b.to ?? undefined), life.creature(life.thing(b.to)?.heldBy)]).filter((c) => c !== undefined);
+  const busy = Math.max(...involved.map((c) => (c.act && w.now < c.act.ends ? c.act.ends : 0)));
+  if (busy > w.now) return again(busy + 50);
+
+  const moment = new Moment(situationNow(life));
+  let last = w.now;
+  for (const [i, beat] of now.entries()) {
+    const c = life.creature(beat.who)!;
+    if (moment.problem(beat)) continue; // it was possible when the scene was written, and is not any more
+    const went = perform(life, c, asStep(beat), 'scene', p.because);
+    if (went === 'later' && i === 0 && p.tries++ < 6) return again(c.act!.ends + 50);
+    if (went !== 'done') continue;
+    moment.apply(beat);
+    last = Math.max(last, c.act!.ends);
+  }
+  p.tries = 0;
+  p.next = end;
+  for (const id of p.cast) lookOn(life, life.creature(id)!, life.creature(now[0].who)!, last);
+  again(last + 250);
+}
+function asStep({ who, with: together, ...step }: Beat): Step {
+  void who, together;
+  return step;
+}
+/** Who is in the scene but has no part in this beat turns to the one who has. */
+function lookOn(life: Life, c: Creature, to: Creature, until: number): void {
+  const { now } = life.world;
+  if (c === to || asleep(c) || c.carried || walking(c, now) || (c.act && c.act.ends > now) || until - now < 1500 || (c.act && ['guard', 'hide', 'sulk'].includes(c.act.do))) return;
+  const x = whereNow(to, now).at.x - whereNow(c, now).at.x;
+  begin(life, c, { do: 'attend', to: to.id, takes: (until - now) / SECOND, faces: x < 0 ? 'left' : 'right' });
+}
+
+export function endScene(life: Life, works: boolean, because?: number): void {
+  const w = life.world, p = w.playing;
+  if (!p) return;
+  w.playing = null;
+  w.later = w.later.filter((l) => l.kind !== 'beat');
+  life.note({ kind: 'scene-ended', from: works ? 'scene' : 'owner', works, scene: p.number, because: because ?? p.because });
+  for (const id of p.cast) {
+    const c = life.creature(id);
+    if (c) c.freeAt = Math.max(w.now + 1500, (c.act?.ends ?? 0) + 800);
+  }
+  if (!works) return;
+  for (const l of p.scene.leaves) {
+    const c = life.creature(l.who);
+    if (!c) continue;
+    c.opinions = [...c.opinions.filter((o) => o.text !== l.opinion && w.now - o.since < 30 * DAY), { text: l.opinion, since: w.now }].slice(-10);
+  }
+}

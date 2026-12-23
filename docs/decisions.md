@@ -182,6 +182,35 @@ What now exists, and choices the builder made that the owner may overrule:
 - **Looked at first:** a creature file without a note of who looked at it is refused by the checker.
 - Every creature has a voice in its record; where it is missing, code works one out from its size and weight.
 
+## World session (2026-12-23, branch `build/world`)
+What the builder chose; the owner may overrule all of it:
+- **Habits** are small intentions with an end, about 35 of them, plus one running story per creature that lasts a day or so
+  (collecting, a rock as a friend, learning to juggle, the best seat, hiding something). Things that lie about at first:
+  plum, rock, paper boat, jar of evening.
+- **They mutter without a model:** a small phrase book, made imperfect by code. How often follows the setting "How much
+  they talk".
+- **When nobody has the page open** they take longer pauses, so the log stays short.
+- **Coming back:** after more than three hours they greet you; after about a day one may sulk first, and always comes
+  round. Stroking ends a sulk.
+- **Night walks:** up to two times a night one gets up for a look at the dark. Stroking lets a sleeper sleep, poking wakes.
+- **Owner's link:** the server prints it at every start. Opening it once makes a browser the owner's.
+- Nightly copies: after 4 in the morning, the last 14 are kept, on the same disk. A copy elsewhere is still open.
+- Not yet: eggs (the state has room for them), and saying goodbye (the server answers "in a later round").
+
+## Home page and sound session (2026-12-23, branch `build/home`)
+What now exists, and choices the builder made while the owner slept, which the owner may overrule:
+- **The place is "The lantern glade"** (`home/places/glade.json`), about three screens wide: pond with a waterfall and a
+  jetty, the old tree with a lit hollow, a small tree house with a ladder, a berry bush, a springy toadstool, a blossom tree
+  with the nest, a ring of stones, a ledge with crystals, a gate. Room is kept for later: shelf, gift stone, portal (the
+  ring), farewell (the gate), shop (the open spot by the lamp post).
+- **Touch:** a tap pokes, holding still strokes, dragging picks up. Tapping also opens a small card with the name, the note,
+  "Follow" and "What happened?". Small portraits at the bottom left go to a creature and follow it.
+- **Blur:** the middle of the slider is the strength of the visual test. The sliders for look and sound are also in the home
+  itself ("Look"), so that one sees the difference; everything else is on `/home/admin/`. Status: `/home/status/`.
+- **Sound** is on by default and starts with the first touch, as browsers demand. `/home/voices/` plays every voice.
+- **Small sounds without words** (a laugh, a yawn, "hmph") are babbled too.
+- **Not judged by anybody yet:** how it moves, how it sounds, and how fast it is on the owner's phone.
+
 ## Drawing session (2026-12-23, branch `build/drawing`)
 What now exists, and choices the builder made that the owner may overrule:
 - `draw/` is the rebuilt living drawings: a `Stage` that follows the news, every verb and answer, items, eggs, the ink for

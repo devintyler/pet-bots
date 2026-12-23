@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1e3b3a" />
+    <title>Home</title>
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./paper.css" />
+    <link rel="stylesheet" href="./page.css" />
+    <script type="importmap">
+      { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
+    </script>
+    <script type="module" src="./page.ts"></script>
+  </head>
+  <body>
+    <canvas id="picture" tabindex="0" aria-label="The home of the creatures. Drag to look around, use the wheel or two fingers to come closer."></canvas>
+    <div id="bubbles" aria-live="off"></div>
+
+    <nav id="who" aria-label="Who is here"></nav>
+
+    <section id="card" hidden aria-label="About this creature">
+      <h2 id="card-name"></h2>
+      <p id="card-note"></p>
+      <ol id="card-lines" hidden></ol>
+      <div class="buttons">
+        <button type="button" id="follow" aria-pressed="false">Follow</button>
+        <button type="button" id="what" hidden>What happened?</button>
+        <button type="button" id="close" aria-label="Close">Close</button>
+      </div>
+    </section>
+
+    <div id="corner">
+      <span id="away" role="status" hidden>Looking for the home…</span>
+      <button type="button" id="sound" aria-pressed="false">Sound</button>
+      <button type="button" id="look" aria-expanded="false" aria-controls="sheet" hidden>Look</button>
+    </div>
+    <aside id="sheet" hidden aria-label="Look and sound">
+      <h2>Look and sound</h2>
+      <div id="form"></div>
+      <a class="button" href="./admin/">All settings</a>
+    </aside>
+  </body>
+</html>
