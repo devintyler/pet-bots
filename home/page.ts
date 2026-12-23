@@ -1,0 +1,221 @@
+// The home as the owner sees it. This file only ties the parts together: news come in through the room, the stage and the
+// scenery are drawn through the lens, and the hand and the buttons send words back.
+//
+//   /home/                        the real home, from the server that sent this page
+//   /home/?recording=star         a recorded piece of life, without a server (`stroll` walks through the whole glade)
+//   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day
+import * as THREE from 'three';
+import { must } from '../shared/check.ts';
+import type { Stage } from '../shared/drawing.ts';
+import { Recording } from '../shared/messages.ts';
+import type { Act } from '../shared/messages.ts';
+import { FeelSettings, startingSettings } from '../shared/settings.ts';
+import { Bubbles } from './bubbles.ts';
+import { Card } from './card.ts';
+import { Clock } from './clock.ts';
+import { Eye } from './eye.ts';
+import { Hand } from './hand.ts';
+import { Lens } from './lens.ts';
+import { live } from './link.ts';
+import type { Link, Listener } from './link.ts';
+import { Pace } from './pace.ts';
+import { replay } from './replay.ts';
+import { Room } from './room.ts';
+import { Scenery } from './scenery/scenery.ts';
+import { settingsForm } from './settings-form.ts';
+import { Sounds } from './sounds.ts';
+import type { From } from './sounds.ts';
+
+const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = at<HTMLCanvasElement>('picture');
+const wishes = new URLSearchParams(location.search);
+const phone = matchMedia('(pointer: coarse)').matches;
+
+// ---- the picture ----
+const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step to the screen's colours itself
+const lens = new Lens(gl, phone ? { points: 38 } : {});
+const pace = new Pace(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
+lens.fine = !phone; // the pixels of a phone are too small to see the difference
+pace.giveUpFirst = () => lens.fine && !(lens.fine = false);
+const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
+const scene = new THREE.Scene();
+const eye = new Eye();
+const clock = new Clock();
+// The living drawings, or egg shapes as long as `draw/stage.ts` is not in `main`. Once it is, this becomes an ordinary
+// import and stand-in.ts can go. (The address is a variable so that the type check does not look for a missing file.)
+const drawings = '../draw/stage.ts';
+const stage: Stage = await import(drawings).then(
+  (draw) => draw.createStage({ renderer: gl }),
+  async () => new (await import('./stand-in.ts')).StandIn(),
+);
+const scenery = new Scenery(gl, phone ? { shadowPixels: 2048 } : {});
+scene.add(scenery.group, stage.group);
+
+// ---- who is here, and what they do ----
+const sounds = new Sounds();
+let feel: FeelSettings = startingSettings().feel;
+const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak);
+const room = new Room(stage, clock, {
+  welcome(news, first) {
+    bubbles.clear();
+    scenery.place(news.place);
+    eye.place(news.place);
+    if (first) eye.jump(news.creatures[0]?.at.x ?? 0);
+    at('look').hidden = news.may !== 'act';
+    if (news.may !== 'act') at('sheet').hidden = true;
+  },
+  act: (act) => bubbles.act(act),
+  feel(now) {
+    feel = now;
+    useFeel();
+    form.show(now);
+  },
+  changed: () => card.refresh(),
+});
+function useFeel(): void {
+  lens.look.blur = feel.blur * 2; // half the slider is the strength of the visual test
+  sounds.volume(feel.volume);
+}
+function speak(act: Act, words: string): void {
+  const who = room.creatures.get(act.who);
+  if (who) sounds.say(words, who.record.voice, act.feel ?? who.feel, from(act.who));
+}
+stage.onSound = (heard) => sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
+/** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */
+function from(id: string): From {
+  const where = stage.where(id);
+  if (!where) return { side: 0, near: 0.5 };
+  const { x } = where.middle.clone().project(camera);
+  const outside = Math.max(0, Math.abs(x) - 1);
+  return { side: x, near: Math.max(0.05, Math.min(1, 6 / eye.is.far) - outside * 0.6) };
+}
+
+// ---- the connection ----
+const listener: Listener = {
+  news: (news) => room.hear(news),
+  away: (away) => (at('away').hidden = !away),
+};
+let link: Link | null = null;
+const tell: Link['tell'] = async (say) => link?.tell(say) ?? { ok: false, lines: [] };
+const recording = wishes.get('recording');
+if (recording && /^[a-z0-9-]+$/.test(recording)) {
+  let file = await fetch(`./recordings/${recording}.json`); // ours, or one of the examples
+  if (!file.ok) file = await fetch(`/shared/examples/recordings/${recording}.json`);
+  link = replay(must(Recording, await file.json(), recording), listener, { may: wishes.has('look') ? 'look' : undefined });
+} else link = live(listener);
+
+// ---- hands and buttons ----
+const card = new Card({ room, eye, stage, tell });
+const hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen: (id) => card.show(id), firstTouch: () => soundOn && sounds.wake() });
+canvas.addEventListener('keydown', (e) => {
+  const step = 0.12;
+  if (e.key === 'ArrowLeft') eye.pan(step, 0);
+  else if (e.key === 'ArrowRight') eye.pan(-step, 0);
+  else if (e.key === 'ArrowUp') eye.pan(0, step);
+  else if (e.key === 'ArrowDown') eye.pan(0, -step);
+  else if (e.key === '+' || e.key === '=') eye.zoom(0.85);
+  else if (e.key === '-') eye.zoom(1.18);
+  else return;
+  e.preventDefault();
+});
+
+// Sound is on unless somebody switched it off here, but the browser keeps it silent until the first touch.
+let soundOn = localStorage.getItem('sound') !== 'off';
+const showSound = () => at('sound').setAttribute('aria-pressed', String(soundOn));
+showSound();
+at('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem('sound', soundOn ? 'on' : 'off');
+  if (soundOn) sounds.wake();
+  else sounds.sleep();
+  showSound();
+});
+
+const form = settingsForm(
+  FeelSettings,
+  'feel',
+  async (path, to) => {
+    const { ok, why } = await tell({ kind: 'change-setting', path, to });
+    if (ok) return null;
+    stage.feel(feel); // what was tried out goes back
+    useFeel();
+    return why ?? 'That could not be saved.';
+  },
+  (key, to) => {
+    const tried = { ...feel, [key]: to } as FeelSettings;
+    if (key === 'blur') lens.look.blur = tried.blur * 2;
+    else if (key === 'volume') sounds.volume(tried.volume);
+    else stage.feel(tried);
+  },
+);
+form.show(feel);
+at('form').append(form.box);
+at('look').addEventListener('click', () => {
+  const sheet = at('sheet');
+  sheet.hidden = !sheet.hidden;
+  at('look').setAttribute('aria-expanded', String(!sheet.hidden));
+});
+
+// ---- every frame ----
+function fit(): void {
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+  gl.setPixelRatio(pace.sharpness);
+  gl.setSize(w, h, false);
+  lens.size(canvas.width, canvas.height);
+  eye.shape(w, h);
+  camera.aspect = w / Math.max(1, h);
+  camera.fov = eye.fov;
+  camera.updateProjectionMatrix();
+}
+let resized = true;
+new ResizeObserver(() => (resized = true)).observe(canvas);
+
+const above = new THREE.Vector3();
+let focus = eye.is.far;
+let before = performance.now();
+function frame(time: number): void {
+  requestAnimationFrame(frame);
+  const seconds = Math.max(0, (time - before) / 1000);
+  before = time;
+  // Changing the size wipes the canvas. It happens here, just before drawing, so that no frame is ever blank.
+  if (pace.frame(seconds) || resized) {
+    resized = false;
+    fit();
+  }
+  const short = Math.min(seconds, 0.1);
+  const now = clock.now();
+  room.update(now);
+  hand.update(short);
+  stage.update(now);
+
+  const watched = eye.following ? stage.where(eye.following) : null;
+  eye.update(short, watched && { x: watched.middle.x, y: watched.middle.y, z: watched.middle.z, height: watched.height });
+  const { x, y, far } = eye.is;
+  camera.position.set(x, y + 0.1 * far, far); // a little from above, so that the ground can be seen
+  camera.lookAt(x, y, 0);
+  camera.updateMatrixWorld();
+
+  const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
+  stage.light(hour, scenery.lamps);
+  scenery.update(hour, lens.look, eye.is);
+  const sharp = camera.position.z - (watched?.middle.z ?? 0.35);
+  focus += (sharp - focus) * (1 - Math.exp(-short * 5));
+  lens.look.focus = focus;
+  lens.look.range = 1.1 + far * 0.06;
+  lens.draw(scene, camera);
+
+  bubbles.update(now, (who) => {
+    const w = stage.where(who);
+    if (!w) return null;
+    above.copy(w.middle);
+    above.y += w.height * 0.5 + 0.06;
+    above.project(camera);
+    return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.25 && Math.abs(above.y) < 1.4 };
+  }, canvas.clientWidth);
+  card.update();
+}
+requestAnimationFrame(frame);
+
+// For looking at the page from a script (home/tools), and for the curious.
+Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The voices</title>
+    <link rel="icon" href="../icon.svg" />
+    <link rel="stylesheet" href="../paper.css" />
+    <script type="module" src="./voices.ts"></script>
+  </head>
+  <body>
+    <main class="sheet">
+      <header><h1>The voices</h1><a class="button" href="../">Back home</a></header>
+      <p class="note">Tap a feeling to hear it. These are the four creatures you liked, and then the six kinds of voice there are.</p>
+      <p><label for="words">What they say</label><br /><input id="words" maxlength="60" value="me find rock! is good rock?" style="font: inherit; width: min(420px, 100%); padding: 8px 12px; border: var(--line); border-radius: var(--blob)" /></p>
+      <div class="groups" id="voices"></div>
+    </main>
+  </body>
+</html>
