@@ -51,7 +51,7 @@ export function moveHands(b: Bones, dt: number, want: Hands | undefined, s: { ti
     else if (want === 'hold' && s.held) {
       const h = holdPoint(b, s.held.size, s.ask);
       to = { x: h.x + n * s.held.size * 0.62, y: h.y - s.held.size * 0.35 };
-    } else if (want === 'reach') to = { x: middle + b.half + 0.16, y: shoulder + 0.1 + n * 0.01 };
+    } else if (want === 'reach') to = { x: middle + b.half + 0.16, y: (b.head ? shoulder + 0.1 : T.cy[4]) + n * 0.01 }; // below the face
     else if (want === 'up') to = { x: arm.x * 1.35, y: T.cy[9] + 0.3 + Math.sin(s.time * 13 + n) * 0.03 };
     else if (want === 'wave' && n > 0) to = { x: arm.x * 1.15 + Math.sin(s.time * 15) * 0.07, y: shoulder + 0.33 };
     else if (want === 'mouth') {

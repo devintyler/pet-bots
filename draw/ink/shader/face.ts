@@ -14,7 +14,8 @@ uniform float uCheekKind, uCheekX, uCheekY, uCheekSize, uBlush;
 uniform float uNoseKind, uNoseY, uNoseSize, uMuzzle;
 uniform vec3 uEyeColor, uEyeWhite, uCheekColor, uMouthColor, uNoseColor, uMuzzleColor, uLidColor;
 
-void paint(inout vec3 c, inout float glow, vec3 col, float a, float g){ c=mix(c,col,a); glow=mix(glow,g,a); }
+// a deep blush asks for more than all of the colour; without the limit, colours fall below zero, which is drawn black
+void paint(inout vec3 c, inout float glow, vec3 col, float a, float g){ a=clamp(a,0.,1.); c=mix(c,col,a); glow=mix(glow,g,a); }
 void drawEye(inout vec3 c, inout float selfLit, vec2 f, vec2 at, float r, float side, float px, vec3 skin){
   if(uEyeKind<.5||uEyeKind>2.5) at+=uPupil*r*.32; vec2 q=(f-at)/r; q.x*=side; q.y/=uEyeTall; float p=px/r;
   if(abs(q.x)>1.9||abs(q.y)>1.9) return;

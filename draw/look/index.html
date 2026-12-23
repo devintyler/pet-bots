@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Living drawings</title>
+<link rel="stylesheet" href="look.css" />
+<script type="importmap">
+  { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
+</script>
+<main id="view">
+  <canvas id="canvas" aria-label="Two creatures in a meadow. Drag to carry one, tap to stroke it."></canvas>
+  <p id="speed"></p>
+</main>
+<section id="panel">
+  <div class="row">
+    <label>First <select id="first"></select></label>
+    <label>Second <select id="second"></select></label>
+  </div>
+  <p id="note"></p>
+  <h2>Feelings</h2>
+  <div id="feelings" class="chips"></div>
+  <h2>What it does</h2>
+  <div id="verbs" class="chips"></div>
+  <h2>Moments</h2>
+  <div id="moments" class="chips"></div>
+  <h2>Feel</h2>
+  <div id="sliders"></div>
+  <p class="small">Drag one to carry it and let it drop. Tap to stroke it, tap twice quickly to poke it.</p>
+</section>
+<script type="module" src="look.ts"></script>
+</html>

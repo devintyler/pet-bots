@@ -43,7 +43,7 @@ export class Shadows {
           void main(){
             float w=size.x*(1.+size.z*.8), thin=1./(1.+size.z*3.2); // higher up: wider and paler
             vec2 v=(at-vec2(0.,.03))*vec2(1.,1.5)/w;
-            float touch=.62*exp(-dot(v,v)*1.5)+.3*exp(-dot(v,v)*6.);
+            float touch=.68*exp(-dot(v,v)*1.5)+.3*exp(-dot(v,v)*6.);
             // the wide one: how far are we from the line between its feet and where its head throws its shadow
             vec2 head=lean*2.; float t=clamp(dot(at,head)/max(dot(head,head),1e-4),0.,1.);
             vec2 d=(at-head*t)*vec2(1.,1.35)/(w*mix(1.,.75,t));

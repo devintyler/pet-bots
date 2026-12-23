@@ -133,7 +133,7 @@ ${SKINS_CODE}
     float al=atan(hd.x*flatN.y-hd.y*flatN.x,dot(hd,flatN))*.30*big, e0=.050*big, rr=.0165*big;
     float d1=length(vec2(max(abs(al)-.058*big,0.),edge-e0))-rr, d2=length(vec2(al-.112*big,edge-e0))-rr*.85;
     float hl=(1.-smoothstep(-.0035,.0035,min(d1,d2)))*smoothstep(.15,.3,length(N.xy));
-    o=mix(o,vec3(1.,1.,.97)*(.4+.7*(uSunColor*sh*.7+uSky)),hl*gloss*.8*(1.-selfLit));
+    o=mix(o,vec3(1.,1.,.97)*(.4+.7*(uSunColor*sh*.7+uSky)),hl*gloss*.8*max(0.,1.-selfLit)); // no highlight on what shines by itself
   }
   if(jel>.5) o+=c*uSunColor*.10*smoothstep(.25,-.5,nl)*sh; // light comes through
   if(sk==10) o=mix(o,c*1.25,selfLit*.35);
