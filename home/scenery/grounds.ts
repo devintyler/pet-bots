@@ -128,10 +128,14 @@ export function fall({ x, z, wide, high }: { x: number; z: number; wide: number;
   return mesh;
 }
 /** The top of something one can stand on, seen from a little above: planks, or moss. */
-export function floorOf(corners: { x: number; z: number }[], height: number, kind: 'planks' | 'moss'): THREE.Mesh {
+export function floorOf(corners: { x: number; z: number }[], height: number, kind: 'planks' | 'moss' | 'grass'): THREE.Mesh {
   const shape = new THREE.Shape(corners.map((c) => new THREE.Vector2(c.x, -c.z)));
   const colour = {
     planks: 'vec3 c=vec3(.42,.26,.14)*(.8+.35*vn(p*vec2(3.,40.))); float gap=abs(fract(p.x*2.5)-.5); c*=1.-.65*smoothstep(.47,.49,gap);',
+    // the colours of the ground, with a narrow trodden path along the middle of the bank (bank.ts)
+    grass: `float n=fbm(p*1.1); vec3 c=mix(vec3(.105,.205,.052),vec3(.235,.345,.085),smoothstep(.3,.62,n)); c=mix(c,vec3(.40,.44,.13),smoothstep(.56,.74,n+fbm(p*5.)*.16)*.7);
+      vec2 s=p*vec2(15.,30.); s.x+=vn(p*8.)*2.; float blades=vn(s); c*=.88+.26*smoothstep(.5,.72,blades); c*=1.-.2*smoothstep(.36,.22,blades);
+      c=mix(c,mix(vec3(.43,.285,.155),vec3(.62,.45,.27),fbm(p*2.7)),smoothstep(.34,.2,abs(p.y+3.75-.08*sin(p.x*1.3))+.12*fbm(p*3.))*.85);`,
     moss: 'vec3 c=mix(vec3(.15,.25,.06),vec3(.27,.36,.10),fbm(p*vec2(2.,5.)));',
   }[kind];
   const mesh = new THREE.Mesh(

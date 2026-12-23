@@ -19,7 +19,7 @@ import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
-export const FORMAT = 2; // 2: visitors, and the verb `hop`
+export const FORMAT = 3; // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -39,8 +39,11 @@ export const ThingNow = also(object({ id: id(), record: ItemRecord, at: maybe(Sp
 });
 export type ThingNow = Typed<typeof ThingNow>;
 
-/** An egg gives away its colours, and nothing else. */
-export const EggNow = object({ id: id(), at: Spot, main: colour(), accent: colour(), ready: yesNo(false) });
+/**
+ * An egg gives away its colours, and nothing else. `ready`: it can be tapped. `called`: it has been tapped, and waits until
+ * everybody has come running to watch.
+ */
+export const EggNow = object({ id: id(), at: Spot, main: colour(), accent: colour(), ready: yesNo(false), called: maybe(yesNo()) });
 export type EggNow = Typed<typeof EggNow>;
 
 /**

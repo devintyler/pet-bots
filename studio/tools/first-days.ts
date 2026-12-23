@@ -34,6 +34,7 @@ export async function firstDays({ incubator, time, log = () => {} }: { incubator
   const day = () => 1 + Math.floor((time.now + offset * MINUTE) / 86_400_000) - Math.floor((began + offset * MINUTE) / 86_400_000);
   const residents = () => [...w.creatures.map((c) => c.record), ...(nestOf(w).egg ? [nestOf(w).egg!.creature.record] : [])];
   let rested = false;
+  life.onHatched = (c) => void hatched.push({ id: c.id, name: c.record.name, day: day() });
 
   for (; day() <= 16 && !rested; time.now += 10 * MINUTE) {
     // ---- what the server will do ----
@@ -47,10 +48,8 @@ export async function firstDays({ incubator, time, log = () => {} }: { incubator
     if (egg?.ready && life.hour() >= 10) {
       const answer = openEgg(life, egg.id);
       if (!answer.ok) throw new Error(answer.why);
-      const c = w.creatures.at(-1)!;
-      hatched.push({ id: c.id, name: c.record.name, day: day() });
-      log(`day ${day()}: ${egg.id} hatches`);
-    } else if (egg && !egg.ready) {
+      log(`day ${day()}: ${egg.id} is tapped, and hatches when everybody has come`);
+    } else if (egg && !egg.ready && !egg.called) {
       log(`day ${day()}: ${egg.id} rests in the nest, because the home is full. Now there is room for one more`);
       w.settings.world.creatures++;
       tendNest(life, () => []);

@@ -21,6 +21,9 @@ export class Life {
   /** Called when it is time for a scene. Whoever writes them answers, now or later, with `startScene`. */
   onScene: ((situation: Situation) => void) | null = null;
 
+  /** Called when somebody has come out of an egg, so that its record can be kept. */
+  onHatched: ((c: Creature) => void) | null = null;
+
   constructor(world: World) {
     this.world = world;
   }

@@ -51,7 +51,7 @@ export function situationNow(life: Life): Situation {
 export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
-  if (!life.onScene || !w.owner.watching || w.playing || life.night) return;
+  if (!life.onScene || !w.owner.watching || w.playing || w.opening || life.night) return;
   if (w.creatures.some((c) => !c.carried && !asleep(c) && !c.missed)) life.onScene(situationNow(life));
 }
 
@@ -59,6 +59,7 @@ export function askForScene(life: Life): void {
 export function startScene(life: Life, written: unknown): { ok: true } | { ok: false; problems: string[] } {
   const w = life.world;
   if (w.playing) return { ok: false, problems: ['another scene is being played'] };
+  if (w.opening) return { ok: false, problems: ['an egg is opening, and everybody is watching'] };
   const situation = situationNow(life);
   if (!situation.cast.length) return { ok: false, problems: ['nobody is there'] };
   const read = readScene(written, situation);

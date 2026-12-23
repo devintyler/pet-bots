@@ -1,25 +1,44 @@
 // Eggs in the home: one turns up in the nest, rests there while the home is full, and hatches when you tap it. When it is
 // time for one is decided in studio/nest.ts. No model and no files are needed here: the creature moves in with its egg.
+//
+// Hatching is something they all share (`world.opening`):
+//   coming    you have tapped the egg. Everybody drops what they are doing, wakes up if need be, and comes running. The egg
+//             waits until all of them are there, but not for ever: somebody may be dangling from your hand.
+//   hatching  it opens, and they watch.
+//   welcome   the newcomer is out: each of them says hello, and then comes close, one after the other.
 import type { CreatureFile } from '../shared/creature.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
+import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { due, find, newNest, open, shown } from '../studio/nest.ts';
 import type { Nest } from '../studio/nest.ts';
-import { asNow, asleep, whereNow } from './life.ts';
+import { wake } from './acts.ts';
+import { asNow, asleep, half, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
-import { roll } from './luck.ts';
+import { between, chance, one, roll } from './luck.ts';
+import { endScene } from './scenes.ts';
 import { SECOND, addCreature } from './state.ts';
-import type { World } from './state.ts';
+import type { Creature, Plan, Step, World } from './state.ts';
 import { apart, freeSpot } from './walk.ts';
+import { mutter } from './words.ts';
+import type { Topic } from './words.ts';
 
 /** How long hatching takes on the page, at speed 1: HATCH_SECONDS in draw/things/hatching.ts. A test compares the two. */
 export const HATCHES = 9;
+/** When the shell breaks, in the same seconds. Until then they look on, and then they are surprised. */
+const BREAKS = 3.5;
+/** The longest an egg waits for everybody, at speed 1. Even a slow one gets there from the far end of the glade. */
+export const WAITS = 28;
+const NEAR = 3.8; // whoever stands this close to the nest is there
+const COMES = 'an egg is opening';
 
 /** A world that was saved before there were eggs has no nest yet. */
 export const nestOf = (w: World): Nest => (w.nest ??= newNest());
 
 const home = (w: World) => ({ creatures: w.creatures.length, most: w.settings.world.creatures });
 const nestSpot = (w: World): Spot => (w.place.points.find((p) => p.kind === 'nest') ?? w.place.points[0]).at;
+/** Seconds at speed 1, as milliseconds at the speed that you have chosen. */
+const long = (w: World, seconds: number) => Math.round((seconds / w.settings.feel.speed) * SECOND);
 
 /** Call it with every tick, after `advance`. `shelf`: the finished creatures that the incubator has. */
 export function tendNest(life: Life, shelf: () => readonly CreatureFile[]): void {
@@ -34,31 +53,141 @@ export function tendNest(life: Life, shelf: () => readonly CreatureFile[]): void
       life.note({ kind: 'egg-found', from: 'world', thing: next.egg!.id });
     }
   }
-  // Tells the page about a new egg, and also when it can be opened now, or not any more, or when the nest has moved.
-  const now = shown(nestOf(w), nestSpot(w), home(w)),
-    before: EggNow | undefined = w.eggs[0];
+  tellEgg(life);
+}
+/** Tells the page about a new egg, and also when it can be opened now, or not any more, or when the nest has moved. */
+function tellEgg(life: Life): void {
+  const w = life.world, before: EggNow | undefined = w.eggs[0];
+  let now = shown(nestOf(w), nestSpot(w), home(w));
+  if (now && w.opening?.egg === now.id) now = { ...now, ready: false, called: true };
   if (now && JSON.stringify(now) !== JSON.stringify(before)) {
     w.eggs = [now];
     life.tell({ kind: 'egg', egg: now });
   }
 }
 
-/** The owner tapped an egg: the word `open-egg`. */
+/** The owner tapped an egg: the word `open-egg`. It does not hatch yet: first everybody has to be there. */
 export function openEgg(life: Life, id: string): Answer {
-  const w = life.world,
-    opened = open(nestOf(w), id, home(w), w.now);
-  if ('why' in opened) return { ok: false, why: opened.why, lines: [] };
+  const w = life.world;
+  if (w.opening?.stage === 'coming' && w.opening.egg === id) return { ok: true, lines: [] }; // tapped again: they are on their way
+  const able = open(nestOf(w), id, home(w), w.now);
+  if ('why' in able) return { ok: false, why: able.why, lines: [] };
+  if (w.playing) endScene(life, false);
+  w.opening = { egg: id, stage: 'coming', until: w.now + long(w, WAITS) };
+  w.later = w.later.filter((l) => l.kind !== 'egg');
+  tellEgg(life);
+  eggGoesOn(life);
+  return { ok: true, lines: [] };
+}
+
+/** Called again and again while an egg opens (run.ts). It looks only at the world, so it can go on after a restart. */
+export function eggGoesOn(life: Life): void {
+  const w = life.world, o = w.opening;
+  if (!o) return;
+  const again = (when: number) => life.later({ when: Math.max(when, w.now + 1), kind: 'egg' });
+  if (o.stage === 'coming') {
+    const missing = w.creatures.filter((c) => !isThere(w, c));
+    if (missing.length && w.now < o.until) {
+      for (const c of missing) fetch(life, c);
+      return again(w.now + 400);
+    }
+    hatch(life);
+    return w.opening && again(w.opening.until);
+  }
+  const c = life.creature(o.hatched);
+  if (o.stage === 'hatching' && c) {
+    if (hatching(c, w.now)) return again(c.hatches!);
+    welcomeParty(life, c);
+    if (w.creatures.length > 1) return again(o.until);
+  } else if (w.now < o.until && c) return again(o.until);
+  delete w.opening;
+}
+
+// ---- everybody comes -------------------------------------------------------------------------------------------------
+
+const close = (w: World, c: Creature) => {
+  const { at } = whereNow(c, w.now), nest = nestSpot(w);
+  return at.patch === nest.patch && apart(at, nest) < NEAR;
+};
+const isThere = (w: World, c: Creature) => !c.carried && !asleep(c) && c.plan?.idea === COMES && c.plan.steps[0]?.do !== 'go' && !walking(c, w.now) && close(w, c);
+
+function fetch(life: Life, c: Creature): void {
+  const w = life.world;
+  if (c.carried || (c.plan?.idea === COMES && (walking(c, w.now) || c.plan.steps[0]?.do === 'go'))) return; // in your hand, or on its way
+  if (asleep(c)) wake(life, c);
+  c.plan = { idea: COMES, steps: [{ do: 'go', at: seatFor(life, c), how: 'hurried', feel: 'surprised' }, { do: 'look', to: w.opening!.egg, feel: 'curious', stay: 1 }] };
+  Object.assign(c, { owed: null, noticed: null, waited: 0 });
+  // Whoever is just waking up does that first. Anybody else drops what they are doing, but not all in the same moment.
+  c.freeAt = c.act?.do === 'wake' ? Math.max(w.now, c.act.ends) : Math.min(Math.max(c.freeAt, w.now), w.now + between(w.luck, 200, 1100));
+}
+/** To the left and right of the nest and a little in front, so that nobody hides the egg from you. Rather on its own side. */
+function seatFor(life: Life, c: Creature): Spot {
+  const w = life.world, nest = nestSpot(w), side = whereNow(c, w.now).at.x < nest.x ? -1 : 1;
+  const taken = w.creatures.filter((o) => o !== c && !o.carried).map((o) => ({ ...((o.plan?.idea === COMES && o.plan.steps.find((s) => s.do === 'go')?.at) || (o.act?.path.at(-1) ?? o.at)), r: half(c) + half(o) }));
+  for (const [far, dz] of [[1.15, 0.3], [2.1, 0.55], [2.1, 0.95], [3, 0.7]])
+    for (const s of [side, -side]) {
+      const spot = { patch: nest.patch, x: nest.x + s * far, z: nest.z + dz };
+      if (canStand(w.place, spot) && taken.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
+    }
+  return freeSpot(w.place, { ...nest, z: nest.z + 0.6 }, taken.map((o) => ({ ...o, flat: 2 })));
+}
+
+/** What somebody does at the nest whenever it has nothing else to do; null: it may go its own ways (habits.ts asks). */
+export function atTheNest(life: Life, c: Creature): Plan | null {
+  const w = life.world, o = w.opening;
+  if (!o || !close(w, c)) return null;
+  if (o.stage === 'welcome') {
+    // The newcomer stays until everybody has said hello.
+    const friends = w.creatures.filter((f) => f !== c && !asleep(f) && !f.carried);
+    if (c.id !== o.hatched || !friends.length) return null;
+    return { idea: 'new here', steps: [{ do: 'look', to: one(w.luck, friends).id, stay: between(w.luck, 0.5, 1.5), feel: 'happy' }] };
+  }
+  if (c.id === o.hatched) return null;
+  const to = o.hatched ?? o.egg;
+  const steps: Step[] = [{ do: 'look', to, stay: between(w.luck, 0.8, 2), feel: o.hatched ? 'happy' : 'curious' }];
+  if (o.stage === 'coming' && chance(w.luck, 0.6)) steps.unshift(chance(w.luck, 0.5) ? says(life, 'egg') : { do: 'think', about: to, mark: 'ask' });
+  return { idea: COMES, steps };
+}
+const says = (life: Life, topic: Topic, to?: string): Step => ({ do: 'say', to, words: mutter(life.world.luck, topic, undefined, 0.35) });
+
+// ---- out it comes ----------------------------------------------------------------------------------------------------
+
+function hatch(life: Life): void {
+  const w = life.world, o = w.opening!, opened = open(nestOf(w), o.egg, home(w), w.now);
+  if ('why' in opened) {
+    delete w.opening; // the home has become full meanwhile: the egg rests again
+    return tellEgg(life);
+  }
   w.nest = opened.nest;
   w.eggs = [];
   const c = addCreature(w, opened.creature);
-  const others = w.creatures.filter((o) => o !== c).map((o) => ({ ...o.at, r: 0.7, flat: 2 }));
-  c.at = freeSpot(w.place, { ...nestSpot(w), z: nestSpot(w).z + 0.35 }, others);
-  c.freeAt = c.hatches = Math.round(w.now + ((HATCHES + 2) / w.settings.feel.speed) * SECOND); // it comes out first, and then has a look around
-  const because = life.note({ kind: 'hatched', from: 'owner', who: c.id, thing: id });
-  life.tell({ kind: 'hatch', egg: id, creature: asNow(c, w.now) });
-  // Whoever is near and awake comes to see what is cracking there.
-  for (const o of w.creatures)
-    if (o !== c && !o.carried && !asleep(o) && !w.playing?.cast.includes(o.id) && apart(whereNow(o, w.now).at, c.at) < 6)
-      o.plan = { idea: 'somebody hatches', because, steps: [{ do: 'look', to: c.id, feel: 'curious', stay: 7, main: true }] };
-  return { ok: true, lines: [] };
+  const others = w.creatures.filter((x) => x !== c);
+  c.at = freeSpot(w.place, { ...nestSpot(w), z: nestSpot(w).z + 0.35 }, others.map((x) => ({ ...whereNow(x, w.now).at, r: 0.7, flat: 2 })));
+  c.freeAt = c.hatches = w.now + long(w, HATCHES + 2); // it comes out first, and then has a look around
+  const because = life.note({ kind: 'hatched', from: 'owner', who: c.id, thing: o.egg });
+  Object.assign(o, { stage: 'hatching', hatched: c.id, because, until: c.hatches });
+  life.tell({ kind: 'hatch', egg: o.egg, creature: asNow(c, w.now) });
+  life.onHatched?.(c);
+  for (const x of others) {
+    if (!isThere(w, x)) continue;
+    x.plan = { idea: COMES, because, steps: [{ do: 'look', to: c.id, feel: 'curious', stay: Math.max(0, long(w, BREAKS) / SECOND - 2) }, { do: 'look', to: c.id, feel: 'surprised', stay: 2, main: true }] };
+    x.freeAt = w.now + 50;
+  }
+}
+
+/** Each says hello at once, and then they come close one after the other, or they would stand in each other's way. */
+function welcomeParty(life: Life, c: Creature): void {
+  const w = life.world, o = w.opening!, { because } = o;
+  const friends = w.creatures.filter((f) => f !== c && !f.carried && !asleep(f)).sort((a, b) => apart(whereNow(a, w.now).at, c.at) - apart(whereNow(b, w.now).at, c.at));
+  const turn = 5;
+  Object.assign(o, { stage: 'welcome', until: w.now + long(w, 5 + turn * friends.length) });
+  friends.forEach((f, i) => {
+    const { bold, cheer } = f.record.mind;
+    const near: Step = { do: cheer > 0.6 ? 'hug' : bold < 0.45 ? 'bow' : 'dance', to: c.id, feel: 'love', main: true };
+    f.plan = { idea: 'a new friend', because, steps: [{ do: 'wave', to: c.id, feel: 'joy', main: true }, says(life, 'welcome', c.id), ...(i ? [{ do: 'look', to: c.id, stay: long(w, turn * i) / SECOND - 2 } as Step] : []), near, { do: 'laugh', feel: 'happy' }] };
+    Object.assign(f, { owed: null, freeAt: w.now + 50 + 500 * i });
+    f.bonds[c.id] = c.bonds[f.id] = 0.55; // a good beginning
+  });
+  // Nobody else is here: then you are the one it says hello to.
+  c.plan = { idea: 'new here', because, steps: friends.length ? [{ do: 'look', to: friends[0].id, feel: 'shy' }, { do: 'wave', to: friends[0].id, feel: 'happy' }] : [{ do: 'look', stay: 1.5, feel: 'curious' }, { do: 'wave', feel: 'happy', main: true }] };
 }

@@ -318,3 +318,19 @@ every prompt, the costs and the cap ($3 for the first three eggs), and waits for
 - Owner loves the first hatched friend, Rustlewhirl: its record is kept in `docs/keepers/`.
 - Gap found: the planned model-written happenings while the owner is away are not built. While away: habits, a nightly
   look back, and sleep after 3 days.
+
+## Look and feel session (2026-12-23, branch `build/look`, not merged)
+The owner's notes on the look, hatching and layers. No paid call was made. What the builder chose; the owner may overrule it:
+- **Zoom:** about twice as far out as before. The mist now begins behind the creatures wherever the camera is.
+- **The old tree** has a real door: whoever sleeps in the hollow lies inside the tree, behind its front. **The jetty** stands on
+  legs, 0.4 high, with a step and a lamp post. **The tree house** is 2.3 wide, with the ladder at the right, out of the way.
+- **Eggs** shine softly, in slow breaths; one that has to rest shines less.
+- **Hatching:** the tap calls everybody. They drop what they do (also a scene, and sleep) and run to seats left and right of the
+  nest. The egg waits at most 28 seconds at speed 1, so 40 at 0.7: then it hatches, also if somebody dangles from a hand. All of
+  them wave and say something, then come close one after the other for a hug, a bow or a dance. No scene is asked for meanwhile.
+- **Format 3:** an egg can be `called`. An open page loads itself again after the restart.
+- **Layers, an experiment:** "The deep glade" (`home/places/glade-deep.json`) is a place of its own where nobody lives. The low
+  ground goes on behind the trees, and behind it lies a grassy bank with eight places to hop up. In 30 tries of eight minutes with
+  three creatures they spent 22% of their time in the back. To decide: use it, change it, or leave it.
+- Open: nobody has watched the motion, and it was not measured on a phone (on the mini PC the deep glade costs about 14% of the
+  frames). A creature cannot be carried from the front to the bank by hand: the hand keeps its depth.

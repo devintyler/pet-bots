@@ -2,6 +2,7 @@
 // makes no difference whether a week goes by in one go or in a million small steps.
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
+import { eggGoesOn } from './eggs.ts';
 import { takeTurn } from './habits.ts';
 import type { Life } from './life.ts';
 import { drop } from './owner.ts';
@@ -13,6 +14,7 @@ export function advance(life: Life, until: number): void {
   const w = life.world;
   if (!w.later.some((l) => l.kind === 'ask-scene')) life.later({ when: w.now + w.settings.pace.sceneMinutes * 30_000, kind: 'ask-scene' });
   if (!w.later.some((l) => l.kind === 'visitors')) life.later({ when: w.now + 10_000, kind: 'visitors' });
+  if (w.opening && !w.later.some((l) => l.kind === 'egg')) life.later({ when: w.now, kind: 'egg' });
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
     for (const l of w.later) if (l.when < when) [next, when] = [l, l.when];
@@ -75,6 +77,7 @@ function happen(life: Life, l: Later): void {
     case 'ask-scene': return askForScene(life);
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);
+    case 'egg': return eggGoesOn(life);
     case 'startle': return startle(life, l.who);
   }
 }

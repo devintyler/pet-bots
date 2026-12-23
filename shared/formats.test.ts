@@ -265,6 +265,10 @@ test('the small answers', () => {
   assert.deepEqual(problems(Answer, { ok: false, why: 'Beware is asleep' }), []);
   assert.deepEqual(problems(Health, { now: 1, spentThisMonth: 2.5, spentToday: 0, modelErrorsToday: 0, resting: ['haiku'], eggsInReserve: 1 }), []);
   assert.deepEqual(problems(News, { kind: 'gone', number: 3, when: 1, what: 'egg', id: 'egg' }), []);
+  // An egg that has been tapped and waits for the others; `called` may also be left out.
+  const egg = { id: 'egg-1', at: { patch: 'ground', x: 0, z: 0 }, main: '#c9b6e4', accent: '#f6d98b' };
+  assert.deepEqual(problems(News, { kind: 'egg', number: 3, when: 1, egg: { ...egg, called: true } }), []);
+  assert.deepEqual(problems(News, { kind: 'egg', number: 3, when: 1, egg }), []);
 });
 test('what can be done sitting down are known words', () => {
   for (const verb of SEATED) assert.ok([...VERB_NAMES, ...ANSWERS].includes(verb), verb);
