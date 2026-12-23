@@ -34,7 +34,7 @@ export const VERBS = {
   take: { to: thing, needs: 'free', how: ['sneaky', 'hurried'], seconds: 4, text: "walk there and pick it up, or pull it out of somebody's hands" },
   give: { to: creature, needs: 'hold', seconds: 4, text: 'walk there and hand over what it holds' },
   show: { to: creature, needs: 'hold', seconds: 3, text: 'hold up what it has, without letting go' },
-  put: { to: { kinds: ['creature', 'place'] }, needs: 'hold', how: ['sneaky', 'hurried'], seconds: 3, text: 'walk there and set down what it holds' },
+  put: { to: { kinds: ['creature', 'place'], optional: true }, needs: 'hold', how: ['sneaky', 'hurried'], seconds: 3, text: 'walk there and set down what it holds; without `to` right where it stands' },
   toss: { needs: 'hold', seconds: 3, text: 'throw it up and catch it' },
   kick: { needs: 'hold', seconds: 6, text: 'kick it away, run after it and catch it' },
   inspect: { to: { kinds: ['creature', 'thing'] }, seconds: 4, text: 'go close, sniff and study it from both sides' },

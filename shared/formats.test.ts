@@ -154,6 +154,11 @@ test('beats that cannot happen are left out, with the reason', () => {
     assert.match(r.leftOut.join(), why);
   }
 });
+test('a thing can be set down right there, without naming a place', () => {
+  const { situation } = read('scenes/star') as { situation: Situation };
+  const r = readScene({ why: 'x', beats: [{ who: 'selvedge', do: 'put' }, { who: 'selvedge', do: 'take', to: 'star' }] }, must(Situation, situation, 'star'));
+  assert.ok(r.ok && !r.leftOut.length);
+});
 test('a scene that loses more than a quarter of its beats is refused, unreadable beats included', () => {
   const bad = { who: 'beware', do: 'explode' };
   assert.ok(readBeats(good, good, good, bad).ok);
