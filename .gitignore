@@ -1,5 +1,7 @@
 .claude/worktrees/
 node_modules/
+# The saved world: the database, its copies, and the owner's link.
+/data/
 # Left by the old build. build-web/ still holds the owner's test pages: keep it ignored, never clean it away.
 build/
 __pycache__/
