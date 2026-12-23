@@ -12,7 +12,7 @@ import * as big from './landmarks.ts';
 import { buildMeadow } from './meadow.ts';
 import { WARM_INK } from './plants.ts';
 
-const BUILDERS: Record<string, (place: Place) => Built> = { glade: buildGlade };
+const BUILDERS: Record<string, (place: Place) => Built> = { glade: buildGlade, 'glade-deep': buildGlade };
 
 export class Scenery {
   readonly group = new THREE.Group();

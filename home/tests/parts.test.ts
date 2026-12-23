@@ -60,8 +60,19 @@ test('the camera never leaves the place, however it is pushed', () => {
       for (let i = 0; i < 300; i++) eye.update(1 / 60, null);
       const xs = floors.patches.flatMap((p) => p.corners.map((c) => c.x));
       assert.ok(eye.is.x >= Math.min(...xs) - 1 && eye.is.x <= Math.max(...xs) + 1);
-      assert.ok(eye.is.far >= 3 && eye.is.far <= 13);
+      assert.ok(eye.is.far >= 3 && eye.is.far <= 22);
     }
+  }
+});
+test('from far away most of the glade is in the picture, on a phone too', () => {
+  const glade = must(Place, JSON.parse(fs.readFileSync(new URL('../places/glade.json', import.meta.url), 'utf8')), 'glade');
+  for (const [w, h, least] of [[1920, 1080, 16], [390, 844, 5.5]]) {
+    const eye = new Eye();
+    eye.shape(w, h);
+    eye.place(glade);
+    eye.zoom(100);
+    for (let i = 0; i < 300; i++) eye.update(1 / 60, null);
+    assert.ok((eye.tall() * w) / h > least, `${w}: ${(eye.tall() * w) / h}`);
   }
 });
 test('following keeps somebody in the middle and comes nearer; panning lets go', () => {

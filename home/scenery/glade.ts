@@ -8,6 +8,7 @@ import type { Drawing } from '../../draw/ink/index.ts';
 import * as THREE from 'three';
 import type { Place } from '../../shared/place.ts';
 import { Air } from './air.ts';
+import { bankOf, makeRoom, raiseBank } from './bank.ts';
 import { Garden } from './garden.ts';
 import { fall, floorOf, water } from './grounds.ts';
 import * as big from './landmarks.ts';
@@ -37,6 +38,7 @@ export function buildGlade(place: Place): Built {
   /** The floor of a patch. A page may for a moment be newer than its server, and then a patch can be missing. */
   const floor = (id: string, kind: 'planks' | 'moss') => place.patches.filter((p) => p.id === id).map((p) => floorOf(p.corners, p.height || 0.006, kind)); // never in the very same plane as the ground
   const area = { left: -15.5, right: 15.5 };
+  const deep = !!bankOf(place), room = makeRoom(place); // the experiment with more room behind; without a bank nothing changes
 
   // ---- the left meadow: a willow and a puddle ----
   g.put(big.willow(), -12.4, -1.05, { size: 1.05 });
@@ -115,19 +117,21 @@ export function buildGlade(place: Place): Built {
 
   // ---- the bank behind: bushes, stones, mushrooms, ferns ----
   for (const [x, z, size, k] of [[-14.4, -1.9, 1.6, 1], [-13.4, -2.9, 1.5, 2], [-11.2, -2.7, 1.4, 0], [-10.2, -2.3, 1.5, 1], [-4.9, -2.6, 1.25, 2], [-0.4, -3.3, 1.2, 2], [0.8, -2.9, 1.3, 0], [2.1, -2.7, 1.45, 1], [3.2, -3.4, 1.4, 2], [6.7, -2.8, 1.5, 0], [7.9, -2.4, 1.4, 2], [9.4, -2, 1.5, 1], [12, -2.6, 1.4, 0], [13.2, -2, 1.5, 2], [14.4, -1.5, 1.6, 1], [14.9, -0.4, 1.3, 0], [-14.9, -0.5, 1.4, 0]])
-    g.put(kit.bush[k], x, z, { size, loose: 0.02, y: -0.05, flip: luck() < 0.5 });
+    { const at = room(x, z, 'bush'); g.put(kit.bush[k], at.x, at.z, { size, loose: 0.02, y: at.y - 0.05, flip: luck() < 0.5 }); }
   for (const [x, z, size, k] of [[-1.25, -1.5, 1.2, 0], [-1.0, -1.42, 0.9, 2], [1.35, -1.75, 1.5, 1], [1.6, -1.68, 1.1, 0], [3.0, -1.4, 1.2, 2], [5.05, -1.25, 0.9, 1], [6.4, -1.6, 1.3, 0], [-4.45, -1.35, 1.3, 1], [0.35, -1.45, 1.1, 2], [9.15, -1.5, 1.2, 0], [-11.4, -1.6, 1.4, 1], [-10.4, -1.5, 1, 2], [12.6, -1.5, 1.2, 1]])
-    g.put(kit.mushroom[k], x, z, { size, flip: luck() < 0.5 });
+    g.put(kit.mushroom[k], x, room(x, z, 'plant').z, { size, flip: luck() < 0.5 });
   for (const [x, z, size] of [[-1.4, -1.9, 1], [-4.3, -1.7, 1.1], [0.2, -2.2, 1.1], [2.75, -1.9, 1.1], [3.9, -2.1, 1.2], [6.3, -2.1, 1.1], [9.0, -1.45, 1], [7.1, -1.75, 1.2], [-13.9, -1.5, 1.2], [-10.9, -1.7, 1.1], [11.5, -1.6, 1.1], [13.6, -1.5, 1.1]])
-    g.put(pick([...kit.fern, ...kit.fern, ...kit.broad]), x, z, { size, loose: 0.12, y: -0.03, flip: luck() < 0.5 });
+    g.put(pick([...kit.fern, ...kit.fern, ...kit.broad]), x, room(x, z, 'plant').z, { size, loose: 0.12, y: -0.03, flip: luck() < 0.5 });
 
   // ---- grass and flowers ----
   // Where creatures walk the grass stays low: it hides their feet and not their faces.
-  const walked = (z: number) => z > -1.25 && z < 1.6;
+  const walked = (z: number) => z > (deep ? -2.6 : -1.25) && z < 1.6;
   g.sow(1500, { ...area, back: -3.4, front: 2.7 }, (x, z) => [pick(kit.tuft), { size: between(0.7, 1.3) * (walked(z) ? 0.68 : z > 1 ? 0.8 : 1), loose: 0.4, tint: big.tinted(between(0.86, 1.06)) }]);
   g.sow(290, { ...area, back: 1.0, front: 2.9 }, () => [pick(kit.clover), { size: between(0.8, 1.3), loose: 0.1 }]);
   g.sow(100, { ...area, back: 1.3, front: 2.7 }, () => [pick([...kit.daisy, ...kit.poppy]), { size: between(0.5, 0.8), loose: 0.35 }]);
   g.sow(235, { ...area, back: -3, front: -0.3 }, (x, z) => (walked(z) && luck() < 0.75 ? null : [pick([...kit.daisy, ...kit.daisy, ...kit.bell, ...kit.poppy]), { size: between(0.8, 1.25), loose: 0.35 }]));
+
+  const bank = raiseBank(g, place, kit);
 
   // ---- right in front of the lens: only to be seen blurred ----
   const front = new Garden(place, 5);
@@ -141,12 +145,14 @@ export function buildGlade(place: Place): Built {
       fall({ x: -7.92, z: -4.85, wide: 0.75, high: 1.5 }),
       water(PUDDLE),
       ...['jetty', 'loft', 'hollow'].flatMap((id) => floor(id, 'planks')),
-      ...['ledge', 'log', 'island', 'stone-1', 'stone-2'].flatMap((id) => floor(id, 'moss')),
+      ...['ledge', 'log', 'island', 'stone-1', 'stone-2', 'stone-3', 'stone-4'].flatMap((id) => floor(id, 'moss')),
+      ...bank.floors,
     ],
     cards: farAway(kit),
     front: front.meshes(),
     air: new Air({ left: -13.5, right: 13.5 }, { blossomAt: 4.6, autumnAt: 10.6 }),
     lanterns: [
+      ...bank.lanterns,
       { x: 0.66, y: 2.98, z: -1.95, size: 0.95 }, // on the branch of the old tree
       { x: 8.38, y: 1.66, z: -0.3, size: 0.72 }, // on the post
       { x: -6, y: 1.63, z: -1.85, size: 0.62 }, // on its post at the end of the jetty
