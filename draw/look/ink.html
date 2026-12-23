@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>The ink: an example</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #dfeae0; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
+</script>
+<canvas id="canvas"></canvas>
+<script type="module" src="ink.ts"></script>
