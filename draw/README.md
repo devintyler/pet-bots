@@ -17,9 +17,50 @@ Turns records into creatures, items and eggs that move, and lights them. Built b
   for looking at drawings are fine, in `draw/look/`.
 - `spikes/`: read it, rebuild from it, do not import it.
 
+## The stage: using it
+
+```ts
+const stage = createStage({ renderer }); // the renderer is only for `portrait`
+scene.add(stage.group);
+stage.place(place); stage.feel(feel); stage.creature(now); // from `welcome`, and so on as the news comes
+stage.light(hour, lanterns);
+// for every picture, before the scene is drawn:
+stage.update(serverNow);
+```
+
+- **Tell it acts ahead of time if you can.** An act that is told late is joined in the middle. `thing` has no time of its
+  own, so call it at the news' `when`: hands wait for that moment.
+- `hatch` takes about `HATCH_SECONDS` (things/hatching.ts) divided by the speed, about 13 seconds at 0.7. An act that
+  comes earlier ends the hatching at once.
+- It lays the shadows of creatures, things and eggs on the ground itself, as see-through patches.
+- `portrait` knows creatures, things and eggs. For a point of the place it answers null: that is scenery.
+- Who is carried and let go lies where it fell until the act `land` comes.
+
+## Looking and testing
+
+| What | How |
+| --- | --- |
+| The page for the owner | `node tools/serve.ts 8801 192.168.50.92`, then `/draw/look/` |
+| Short soak test | part of `npm test` |
+| Long soak test, some minutes | `node draw/soak/run.ts 40` |
+| Every pixel | `node draw/look/firefox.ts "/draw/soak/pixels.html?dice=60"` |
+| Stills and film strips without a screen | `node draw/look/firefox.ts "/draw/look/sheet.html?film=turn&who=beware" out.png` |
+
+## Finding your way
+
+| Folder | What it does |
+| --- | --- |
+| `body/` | A record becomes ribbons (`bones.ts`) and shapes that hang on them. `parts/` is the catalogue, as data |
+| `motion/` | Works out everything that moves, as numbers. No three.js and nothing that draws, so the handheld could use it |
+| `acts/` | How each verb and answer looks, as little scripts |
+| `things/` | Items and eggs |
+| `paint/` | The numbers become uniforms, signs, shadows, portraits |
+| `ink/` | Outline, ink, light: for the creatures and for `home/` |
+| `stage.ts` | Follows the news and keeps the time |
+
 ## The ink: drawing scenery with it
 
-Everything is imported from `draw/ink/index.ts`. A complete small example is `draw/look/ink.ts`
+Everything is imported from `draw/ink/index.ts`. A complete small example is `draw/look/meadow.ts`, shown by `ink.ts`
 (`node tools/serve.ts 8801`, then `/draw/look/ink.html?hour=20`): copy from it freely.
 
 **1. Outline → drawing.** An outline is a list of points. `closedCurve` draws a smooth one through a few corners (a third
@@ -40,7 +81,8 @@ ones skip shadows and lamps, which is where the time goes.
 **4. The light.** `lightHour(19.5)` sets sun, sky and mist for everything, and returns the colours for a sky (`skyTop`,
 `skyLow`, `skyGlow`, `stars`) and for the whole picture (`warmth`, `exposure`). On a page with a `Stage`, call `stage.light`
 instead: it does this too, and puts the glow of creatures and eggs among the lamps. Then use `hourLook(hour)` for the sky.
-There is one light for the whole page. Set `LIGHT.uTime.value` (seconds) and `LIGHT.uWind.value` for whatever moves by itself.
+There is one light for the whole page. `LIGHT.uTime.value` (seconds) moves water and leaves: the stage sets it, and without
+a stage you do. `LIGHT.uWind.value` is yours.
 
 **5. A shader of your own** (ground, water) takes the same light: put `...LIGHT` in its uniforms and `LIGHT_CODE` in its
 text, and call `shadowAt`, `lampLight` and `misty`.

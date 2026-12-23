@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+import { Raycaster, Vector3 } from 'three';
+import { must } from '../shared/check.ts';
+import * as W from '../shared/creature.ts';
+import { CreatureFile, CreatureRecord } from '../shared/creature.ts';
+import type { Heard } from '../shared/drawing.ts';
+import { FORMS as FORM_WORDS } from '../shared/item.ts';
+import { Act, CreatureNow, Recording } from '../shared/messages.ts';
+import { build } from './body/build.ts';
+import { Course } from './motion/course.ts';
+import { Signs } from './motion/signs.ts';
+import { Turn } from './motion/turn.ts';
+import { png } from './paint/portrait.ts';
+import { createStage } from './stage.ts';
+import { FORMS } from './things/forms.ts';
+
+const T = 1_800_000_000_000;
+const json = (name: string) => JSON.parse(fs.readFileSync(new URL(`../shared/examples/${name}.json`, import.meta.url), 'utf8'));
+const beware = must(CreatureFile, json('creatures/beware'), 'beware').record;
+const spot = (x: number, z = 0) => ({ patch: 'path', x, z });
+const near = (a: number, b: number, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+
+/** Plays the recording as `home/` would, and calls `look` for every picture. */
+function play(frame: number, look: (stage: ReturnType<typeof createStage>, now: number) => void, sounds?: Heard[], ahead = 0, name = 'star') {
+  const { news } = must(Recording, json(`recordings/${name}`), name);
+  const stage = createStage();
+  if (sounds) stage.onSound = (s) => sounds.push(s);
+  const [first] = news;
+  assert.ok(first.kind === 'welcome');
+  stage.place(first.place);
+  stage.feel(first.feel);
+  first.creatures.forEach((c) => stage.creature(c));
+  first.things.forEach((t) => stage.thing(t));
+  first.eggs.forEach((e) => stage.egg(e));
+  let i = 1;
+  for (let now = first.when; now < news.at(-1)!.when + 4000; now += frame) {
+    for (; news[i]?.when <= now + ahead; i++) {
+      const n = news[i];
+      if (n.kind === 'act') stage.act(n.act);
+      if (n.kind === 'thing') stage.thing(n.thing);
+      if (n.kind === 'creature') stage.creature(n.creature);
+    }
+    stage.update(now);
+    look(stage, now);
+  }
+  return { stage, news };
+}
+
+test('in the recording everybody is at the right spot at the right time, and the star changes hands', () => {
+  const sounds: Heard[] = [];
+  const { news } = must(Recording, json('recordings/star'), 'star');
+  const acts = news.flatMap((n) => (n.kind === 'act' && n.act.path.length ? [n.act] : []));
+  let checked = 0;
+  const { stage } = play(
+    20,
+    (s, now) => {
+      for (const a of acts)
+        for (const [time, at] of [[a.arrives, a.path.at(-1)!], [a.ends, a.path.at(-1)!]] as const) {
+          if (now < time || now >= time + 20) continue;
+          const { middle } = s.where(a.who)!;
+          near(Math.hypot(middle.x - at.x, middle.z - at.z), 0, 0.03);
+          checked++;
+        }
+    },
+    sounds,
+  );
+  assert.equal(checked, acts.length * 2);
+  const star = stage.where('star')!.middle,
+    selvedge = stage.where('selvedge')!.middle;
+  assert.ok(star.distanceTo(selvedge) < 0.6, 'the star is with Selvedge again');
+  for (const what of ['step', 'hop', 'land', 'turn', 'thing-taken']) assert.ok(sounds.some((s) => s.what === what), what);
+});
+for (const name of ['steepwell-alone', 'two-together'])
+  test(`the recording ${name}, as the world made it: everybody arrives in time`, () => {
+    const { news } = must(Recording, json(`recordings/${name}`), name);
+    const acts = news.flatMap((n) => (n.kind === 'act' && n.act.path.length ? [n.act] : []));
+    // one that was broken off by a newer act never arrives
+    const whole = acts.filter((a) => !news.some((n) => n.kind === 'act' && n.act.who === a.who && n.act.act !== a.act && n.act.starts >= a.starts && n.act.starts < a.arrives + 40));
+    let late = 0,
+      checked = 0;
+    play(
+      40,
+      (s, now) => {
+        for (const a of whole) {
+          if (now < a.arrives || now >= a.arrives + 40) continue;
+          const { middle } = s.where(a.who)!,
+            at = a.path.at(-1)!;
+          checked++;
+          if (Math.hypot(middle.x - at.x, middle.z - at.z) > 0.05) late++;
+        }
+      },
+      undefined, 0, name,
+    );
+    assert.ok(checked > 3);
+    assert.equal(late, 0);
+  });
+test('the same news gives the same picture, on a fast screen and on a slow one', () => {
+  // told a little ahead, as an act may be; up to just before the first thing changes hands, which is told on the moment
+  const at = T_OF_RECORDING + 10_800;
+  const seen = [10, 40].map((frame) => {
+    let picture = '';
+    play(frame, (s, now) => {
+      if (now === at) picture = JSON.stringify(s.parts().actors.map((a) => Array.from(a.view.drawing.positions.slice(0, 600))));
+    }, undefined, 200);
+    return picture;
+  });
+  assert.ok(seen[0].length > 1000);
+  assert.ok(seen[0] === seen[1], 'the pictures differ');
+});
+const T_OF_RECORDING = json('recordings/star').news[0].when as number;
+
+test('turning from left to right is the mirror image of turning from right to left', () => {
+  const [a, b] = [new Turn(1), new Turn(-1)];
+  a.to(-1);
+  b.to(1);
+  let first = 0;
+  for (let i = 0; i < 60; i++) {
+    a.step(1 / 120, 0.4);
+    b.step(1 / 120, 0.4);
+    near(a.angle(), -b.angle());
+    if (a.busy) {
+      // the side with the face, at x = facing, is nearer to the watcher (z > 0) all the time
+      first ||= a.angle();
+      for (const t of [a, b]) assert.ok(-t.facing * Math.sin(t.angle()) >= -1e-9);
+    }
+  }
+  assert.ok(first !== 0 && !a.busy && a.facing === -1 && b.facing === 1);
+});
+test('whoever changes its mind in the middle of a turn turns back without a jump', () => {
+  const t = new Turn(1);
+  t.to(-1);
+  for (let i = 0; i < 15; i++) t.step(1 / 120, 0.4);
+  const before = [t.angle(), t.facing];
+  assert.ok(t.to(1));
+  near(t.angle(), before[0] as number);
+  t.step(1e-9, 0.4);
+  assert.equal(t.facing, before[1]);
+  for (let i = 0; i < 30; i++) t.step(1 / 120, 0.4);
+  assert.equal(t.facing, 1);
+});
+test('a course keeps an even pace, and hops end on the ground', () => {
+  const corners = [{ x: 0, z: 0, ground: 0 }, { x: 2, z: 0, ground: 0 }, { x: 2, z: 1, ground: 0.8, hop: true }];
+  const walk = new Course(corners, 0, 3000, { kind: 'walk' });
+  near(walk.at(0).x, 0);
+  near(walk.at(1500).x, 1.5, 0.02);
+  assert.ok(walk.at(2500).lift > 0.1 && walk.at(2500).flying);
+  assert.deepEqual([walk.at(3000).x, walk.at(3000).z, walk.at(3000).ground, walk.at(3000).lift], [2, 1, 0.8, 0]);
+  const hops = new Course(corners.slice(0, 2), 0, 3000, { kind: 'hops', count: 4, height: 0.2 });
+  assert.ok(Array.from({ length: 300 }, (_, i) => hops.at(i * 10)).every((w) => w.lift >= 0 && w.lift <= 0.2001));
+  near(hops.at(3000).x, 2);
+});
+test('a puff past the end of its life can still be drawn', () => {
+  const signs = new Signs();
+  signs.add('puff', { x: 0, y: 0, z: 0 }, { life: 0.1 });
+  const look = Signs.look({ ...signs.list[0], age: 0.13 });
+  assert.ok(look && look.opacity >= 0 && look.opacity <= 1);
+});
+test('every word that a record may use can be drawn', () => {
+  const lists = { ears: W.EARS, top: W.TOPS, back: W.BACKS, tail: W.TAILS, neck: W.NECKS, heart: W.HEARTS };
+  const colors = { main: '#88aacc', second: '#ccaa88', accent: '#aacc88' };
+  const longest = Math.max(...Object.values(lists).map((l) => l.length));
+  const seen = new Set<string>();
+  for (let i = 0; i < longest; i++) {
+    const words = Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l[i % l.length]]));
+    for (const w of Object.values(words)) seen.add(w);
+    const plan = W.PLANS[i % W.PLANS.length];
+    const { pieces, bones } = build(must(CreatureRecord, { name: `n${i}`, body: { plan, shape: W.SHAPES[i % W.SHAPES.length] }, head: {}, skin: W.SKINS[i % W.SKINS.length], colors, eyes: {}, moves: {}, mind: {}, arms: W.ARMS[i % W.ARMS.length], legs: W.LEGS[i % W.LEGS.length], ...words, heart: { kind: words.heart } }, 'a record'));
+    assert.equal(new Set(pieces.map((p) => p.ribbon)).size, pieces.length, 'each piece has a ribbon of its own');
+    assert.ok(bones.trails.length > 3);
+  }
+  for (const l of Object.values(lists)) for (const w of l) assert.ok(seen.has(w), w);
+  assert.deepEqual(Object.keys(FORMS).sort(), [...FORM_WORDS].sort());
+});
+test('a finger finds the creature, the thing in its hands, and nobody beside them', () => {
+  const stage = createStage();
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: spot(1) }, 'beware'));
+  stage.update(T);
+  const ray = (x: number, y: number) => new Raycaster(new Vector3(x, y, 5), new Vector3(0, 0, -1));
+  const { middle } = stage.where('beware')!;
+  assert.equal(stage.under(ray(middle.x, 0.35)), 'beware');
+  assert.equal(stage.under(ray(-1, 0.35)), null);
+  assert.equal(stage.portrait('beware', 32), null, 'no portrait without a renderer');
+});
+test('the owner drops it, and it waits on the ground until the server says where it belongs', () => {
+  const stage = createStage();
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: spot(0) }, 'beware'));
+  let now = T;
+  const run = (ms: number) => {
+    for (const end = now + ms; now < end; now += 16) stage.update(now);
+  };
+  run(200);
+  stage.carry('beware', new Vector3(1.2, 1.8, 0.4));
+  run(1200);
+  near(stage.where('beware')!.middle.x, 1.2, 0.05);
+  stage.carry('beware', null);
+  run(1500);
+  near(stage.where('beware')!.middle.x, 1.2, 0.05);
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'land', path: [spot(1.2, 0.4), spot(1, 0.2)], starts: now + 10, arrives: now + 400, ends: now + 1500 }, 'land'));
+  run(1600);
+  near(stage.where('beware')!.middle.x, 1, 0.02);
+});
+test('the picture file that is put together by hand is a real one', async () => {
+  const { inflateSync } = await import('node:zlib');
+  const size = 40,
+    rgba = Uint8Array.from({ length: size * size * 4 }, (_, i) => i % 251);
+  const file = Buffer.from(png(rgba, size));
+  assert.equal(file.toString('latin1', 1, 4), 'PNG');
+  const at = file.indexOf('IDAT'),
+    raw = inflateSync(file.subarray(at + 4, at + 4 + file.readUInt32BE(at - 4)));
+  assert.equal(raw.length, (size * 4 + 1) * size);
+  assert.deepEqual(raw.subarray(1, 1 + size * 4), Buffer.from(rgba.subarray((size - 1) * size * 4)), 'the last row comes first');
+});

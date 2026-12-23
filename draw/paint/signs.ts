@@ -1,0 +1,91 @@
+// Draws the little signs (hearts, dust, Zs) in one go: one small square for each, with its form worked out in the shader.
+import { InstancedBufferAttribute, InstancedBufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three';
+import { MOST_SIGNS, SIGNS, Signs } from '../motion/signs.ts';
+
+const FRAGMENT = /* glsl */ `
+varying vec2 q; varying vec3 vLook; varying vec3 vColor;
+float seg(vec2 p, vec2 a, vec2 b){ p-=a; b-=a; return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.)); }
+float heart(vec2 p){
+  p.x=abs(p.x); p.y+=.55;
+  if(p.y+p.x>1.) return length(p-vec2(.25,.75))-.3535;
+  vec2 a=p-vec2(0.,1.), b=p-.5*max(p.x+p.y,0.);
+  return sqrt(min(dot(a,a),dot(b,b)))*sign(p.x-p.y);
+}
+#define IS(name) (k==name)
+void main(){
+  int k=int(vLook.x+.5); vec2 p=q; float d;
+  if(IS(PUFF)||IS(STEAM)) d=min(length(p+vec2(.25,.1))-.55,min(length(p-vec2(.35,.0))-.45,length(p-vec2(.0,.3))-.4));
+  else if(IS(HEART)) d=heart(p*.62)/.62;
+  else if(IS(STAR)){ vec2 e=abs(p); d=(e.x*e.y*7.+max(e.x,e.y)-.85)*.4; }
+  else if(IS(TEAR)||IS(DROP)){
+    d=p.y>-.3? (abs(p.x)-.52*smoothstep(1.,-.35,p.y))*.75 : length(p+vec2(0.,.3))-.52;
+    if(p.y>.95) d=.3;
+  }
+  else if(IS(Z)) d=min(seg(p,vec2(-.5,.6),vec2(.5,.6)),min(seg(p,vec2(.5,.6),vec2(-.5,-.6)),seg(p,vec2(-.5,-.6),vec2(.5,-.6))))-.17;
+  else if(IS(NOTE)) d=min(length((p+vec2(.25,.55))*vec2(.85,1.1))-.27,min(seg(p,vec2(.02,-.5),vec2(.02,.7))-.08,seg(p,vec2(.02,.7),vec2(.5,.4))-.12));
+  else if(IS(BANG)) d=min(seg(p,vec2(.05,.75),vec2(0.,-.1))-.2,length(p+vec2(0.,.68))-.21);
+  else if(IS(ASK)){
+    vec2 e=p-vec2(0.,.35);
+    float r=abs(length(e)-.36)-.14;
+    if(e.x<.0&&e.y<.0) r=.5;
+    d=min(r,min(seg(p,vec2(.0,.0),vec2(0.,-.2))-.14,length(p+vec2(0.,.68))-.19));
+  }
+  else d=length(p)-.5;
+  float w=fwidth(p.x)*1.1, all=1.-smoothstep(-w,w,d-.13), within=1.-smoothstep(-w,w,d);
+  vec3 c=mix(vColor*.22+vec3(.0,.01,.05),vColor*(1.05+.2*smoothstep(-.4,.8,p.y)),within);
+  if(IS(PUFF)||IS(STEAM)||IS(CRUMB)) c=mix(vColor*.72,vColor,within); // soft: no ink
+  if(IS(TEAR)||IS(DROP)) c=mix(c,vec3(1.),1.-smoothstep(.1,.16,length(p-vec2(-.15,-.3))));
+  float a=all*vLook.y; if(a<.01) discard;
+  gl_FragColor=vec4(c,a);
+}`;
+
+export class SignsDrawing {
+  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
+  /** The numbers that go to the shader. The soak test checks that all of them can be drawn. */
+  readonly numbers: { at: InstancedBufferAttribute; look: InstancedBufferAttribute; color: InstancedBufferAttribute };
+
+  constructor() {
+    const g = new InstancedBufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const list = (n: number) => new InstancedBufferAttribute(new Float32Array(MOST_SIGNS * n), n);
+    this.numbers = { at: list(4), look: list(3), color: list(3) };
+    g.setAttribute('iAt', this.numbers.at); // x, y, z, size
+    g.setAttribute('iLook', this.numbers.look); // which sign, opacity, turned
+    g.setAttribute('iColor', this.numbers.color);
+    g.instanceCount = 0;
+    this.mesh = new Mesh(
+      g,
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        defines: Object.fromEntries(SIGNS.map((name, i) => [name.toUpperCase(), i])),
+        vertexShader: /* glsl */ `attribute vec4 iAt; attribute vec3 iLook, iColor; varying vec2 q; varying vec3 vLook, vColor;
+          void main(){ q=position.xy*1.25; vLook=iLook; vColor=iColor; float c=cos(iLook.z), s=sin(iLook.z);
+            vec4 p=modelViewMatrix*vec4(iAt.xyz,1.); p.xy+=mat2(c,s,-s,c)*q*iAt.w; gl_Position=projectionMatrix*p; }`,
+        fragmentShader: FRAGMENT,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 10;
+  }
+  show(signs: Signs): void {
+    const { at, look, color } = this.numbers;
+    let n = 0;
+    for (const sign of signs.list) {
+      const s = Signs.look(sign);
+      if (!s || n >= MOST_SIGNS) continue;
+      at.setXYZW(n, s.x, s.y, s.z, s.size);
+      look.setXYZ(n, SIGNS.indexOf(s.name), s.opacity, s.turned);
+      color.setXYZ(n++, ...s.color);
+    }
+    this.mesh.geometry.instanceCount = n;
+    this.mesh.visible = n > 0;
+    at.needsUpdate = look.needsUpdate = color.needsUpdate = true;
+  }
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.mesh.removeFromParent();
+  }
+}

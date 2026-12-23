@@ -1,0 +1,672 @@
+// The stage: everybody and everything, following the news. It is what `home/` and the studio use (shared/drawing.ts).
+//
+// Time goes in small equal ticks, whatever the speed of the screen. That makes the same news give the same pictures, on a
+// slow phone as well as in a studio that draws a minute in a second.
+import { Group, Vector3 } from 'three';
+import type { WebGLRenderer } from 'three';
+import type { Heard, Stage } from '../shared/drawing.ts';
+import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
+import type { Place, Spot } from '../shared/place.ts';
+import { canStand } from '../shared/place.ts';
+import { FeelSettings } from '../shared/settings.ts';
+import { must } from '../shared/check.ts';
+import { GOES_ON, announce, perform, touched } from './acts/index.ts';
+import type { Cast } from './acts/play.ts';
+import { gaitOf } from './acts/ways.ts';
+import { build } from './body/build.ts';
+import type { Built } from './body/build.ts';
+import { LAYER, colourOf } from './ink/index.ts';
+import { LIGHT, lightHour, lightLamps } from './ink/light.ts';
+import type { Lamp } from './ink/light.ts';
+import { clamp, lerp } from './ink/maths.ts';
+import { Course } from './motion/course.ts';
+import type { Corner } from './motion/course.ts';
+import { idle } from './motion/idle.ts';
+import { Mover } from './motion/mover.ts';
+import { slumber } from './motion/moves.ts';
+import type { Vec } from './motion/pose.ts';
+import { Signs } from './motion/signs.ts';
+import { CreatureDrawing } from './paint/creature.ts';
+import { drawPortrait } from './paint/portrait.ts';
+import { Shadows } from './paint/shadows.ts';
+import type { Shadow } from './paint/shadows.ts';
+import { SignsDrawing } from './paint/signs.ts';
+import { EGG, Egg } from './things/egg.ts';
+import { finishHatching, hatching } from './things/hatching.ts';
+import { ItemDrawing } from './things/item.ts';
+import { Thing } from './things/thing.ts';
+
+type Actor = {
+  id: string;
+  now: CreatureNow;
+  built: Built;
+  mover: Mover;
+  view: CreatureDrawing;
+  act: Act | null; // the one it is busy with, or the last one
+  over: boolean; // that one has ended
+  next: Act[]; // known already, but they begin later
+  egg: Egg | null; // it is hatching out of this one
+};
+type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing };
+
+/** After a longer pause than this (a hidden page), it does not play back what was missed. Milliseconds. */
+const PAUSE = 1500;
+/** Who comes late to an act sees it from the middle. No more than this much is made up for. */
+const CATCH_UP = 5000;
+const TICKS = 120; // for every second at speed 1
+
+/**
+ * `renderer` is only needed for portraits. Without it, `portrait` always answers null.
+ * The stage sets the light of the whole page (`light`) and `LIGHT.uTime`.
+ */
+export function createStage({ renderer }: { renderer?: WebGLRenderer } = {}): LivingStage {
+  return new LivingStage(renderer);
+}
+
+export class LivingStage implements Stage {
+  readonly group = new Group();
+  onSound: ((sound: Heard) => void) | null = null;
+  readonly #renderer: WebGLRenderer | undefined;
+  readonly #actors = new Map<string, Actor>();
+  readonly #props = new Map<string, Prop>();
+  readonly #eggs = new Map<string, Egg>();
+  readonly #signs = new Signs();
+  readonly #signsView = new SignsDrawing();
+  readonly #shadows = new Shadows();
+  readonly #portraits = new Map<string, string>();
+  #settings: FeelSettings = must(FeelSettings, {}, 'the starting settings');
+  #place: Place | null = null;
+  #time = 0; // the server's clock, as far as it has been played
+  #muted = false; // while making up for lost time
+  #lamps: Lamp[] = [];
+  #lampsWanted = 0.5; // how bright lights burn at this hour
+  /** What is worth looking at right now. */
+  #interest: { who: string; at: () => Vec | null; until: number } | null = null;
+
+  constructor(renderer?: WebGLRenderer) {
+    this.#renderer = renderer;
+    this.group.add(this.#shadows.mesh, this.#signsView.mesh);
+  }
+
+  // ---- told by the news ------------------------------------------------------------------------------------------------
+
+  place(place: Place): void {
+    this.#place = place;
+  }
+  creature(now: CreatureNow): void {
+    const actor = this.#actors.get(now.id);
+    if (!actor) return void this.#enter(now);
+    if (JSON.stringify(actor.now.record) !== JSON.stringify(now.record)) return this.#change(actor, now);
+    const m = actor.mover,
+      was = actor.now;
+    actor.now = now;
+    if (now.feel !== m.feel) {
+      m.feel = now.feel;
+      announce(m, now.feel);
+    }
+    const busy = !!actor.next.length || (actor.act && this.#time < actor.act.ends);
+    if (now.carried !== was.carried) this.#lift(actor, now.carried ? this.#overSpot(now) : null);
+    if (busy || actor.egg) return; // then the act says where it is
+    const at = this.#ground(now.at);
+    if (Math.hypot(at.x - m.spot.x, at.z - m.spot.z) > 0.01 && !now.carried) m.waitsForGround ? m.landAt(at) : m.standAt(at);
+    if (now.facing !== was.facing) m.turn.to(now.facing === 'left' ? -1 : 1);
+    if (now.stance !== was.stance) this.#settle(actor);
+  }
+  thing(now: ThingNow): void {
+    const known = this.#props.get(now.id),
+      holder = now.heldBy ? (this.#actors.get(now.heldBy)?.mover ?? null) : null;
+    if (known && JSON.stringify(known.now.record) === JSON.stringify(now.record)) {
+      const same = known.now.heldBy === now.heldBy && JSON.stringify(known.now.at) === JSON.stringify(now.at) && known.thing.holder === holder;
+      known.now = now;
+      if (!same) known.thing.give(holder, now.at ? this.#ground(now.at) : null);
+      return;
+    }
+    if (known) this.#removeProp(known);
+    const view = new ItemDrawing(now.record),
+      thing = new Thing(now.record, now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }, view.low);
+    thing.sound = (what, strength) => this.#sound({ what, id: now.id, strength });
+    if (holder) thing.give(holder, null, true);
+    this.#props.set(now.id, { id: now.id, now, thing, view });
+    this.group.add(view.drawing.mesh);
+  }
+  egg(now: EggNow): void {
+    let egg = this.#eggs.get(now.id);
+    if (egg && (egg.now.main !== now.main || egg.now.accent !== now.accent)) {
+      egg.dispose();
+      egg = undefined;
+    }
+    if (!egg) {
+      this.#eggs.set(now.id, (egg = new Egg(now)));
+      this.group.add(egg.group);
+    }
+    egg.now = now;
+    egg.spot = this.#ground(now.at);
+  }
+  hatch(id: string, creature: CreatureNow, when: number): void {
+    const egg = this.#eggs.get(id);
+    if (!egg || this.#actors.has(creature.id) || this.#time > when + 15_000) {
+      // it is long over
+      if (egg) this.gone(id);
+      return this.creature(creature);
+    }
+    const actor = this.#enter(creature);
+    actor.egg = egg;
+    actor.view.group.visible = false;
+    const stage = this;
+    const around = {
+      now: () => this.#time,
+      sound: (what: 'egg-moves' | 'egg-cracks' | 'egg-opens', strength: number) => this.#sound({ what, id, strength }),
+      reveal: (from: number | null) => {
+        actor.view.group.visible = true;
+        actor.view.look.uClip.value = from ?? -99;
+      },
+    };
+    actor.mover.layers.idle.start(null);
+    actor.mover.layers.act.start(
+      (function* () {
+        while (stage.#time < when) yield;
+        yield* hatching(egg, actor.mover, actor.mover.layers.act, around);
+        stage.#endHatching(actor);
+      })(),
+    );
+    this.#look(creature.id, () => ({ x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.6, z: egg.spot.z }), 9000);
+  }
+  gone(id: string): void {
+    const actor = this.#actors.get(id),
+      prop = this.#props.get(id),
+      egg = this.#eggs.get(id);
+    if (actor) {
+      for (const p of this.#props.values()) if (p.thing.holder === actor.mover) p.thing.give(null, { ...actor.mover.spot });
+      this.#releaseMeshes(actor);
+      actor.view.dispose();
+      if (actor.egg) this.#removeEgg(actor.egg);
+      this.#actors.delete(id);
+      this.#forgetPortraits(id);
+    }
+    if (prop) this.#removeProp(prop);
+    if (egg) this.#removeEgg(egg);
+  }
+  act(act: Act): void {
+    const actor = this.#actors.get(act.who);
+    // after a new connection the same act may be told again
+    if (!actor || actor.act?.act === act.act || actor.next.some((a) => a.act === act.act)) return;
+    actor.next.push(act);
+    actor.next.sort((a, b) => a.starts - b.starts);
+  }
+  feel(settings: FeelSettings): void {
+    this.#settings = settings;
+    for (const { mover } of this.#actors.values()) mover.around.settings = settings;
+  }
+
+  // ---- time --------------------------------------------------------------------------------------------------------------
+
+  update(now: number): void {
+    const { speed } = this.#settings,
+      tick = 1000 / TICKS / speed;
+    if (now - this.#time > PAUSE) this.#skipTo(Math.floor((now - 300) / tick) * tick, tick);
+    // play a little further than `now`, and draw in between the last two ticks: that is smoother than waiting for one
+    while (this.#time < now) this.#tick((this.#time += tick), 1 / TICKS);
+    this.#draw(clamp(1 - (this.#time - now) / tick, 0, 1));
+    LIGHT.uTime.value = ((now % 3_600_000) / 1000) * speed;
+  }
+  #skipTo(time: number, tick: number): void {
+    this.#time = time;
+    this.#signs.list = [];
+    for (const actor of this.#actors.values()) {
+      const missed = actor.next.filter((a) => a.starts <= time);
+      if (missed.length > 1) actor.next = actor.next.slice(missed.length - 1); // only the last of them still matters
+      const at = missed.length ? missed.at(-1)!.path[0] : null;
+      if (at) actor.mover.standAt(this.#ground(at), true);
+    }
+    // everybody has had time to come to rest
+    this.#quietly(() => {
+      for (let i = 0; i < 60; i++) for (const a of this.#actors.values()) if (!a.egg) a.mover.tick(1 / TICKS, time - (60 - i) * tick);
+    });
+  }
+  #tick(time: number, dt: number): void {
+    for (const actor of this.#actors.values()) {
+      while (actor.next.length && actor.next[0].starts <= time) this.#begin(actor, actor.next.shift()!);
+      const { act, mover } = actor;
+      if (act && !actor.over && !actor.egg && time >= act.ends) {
+        actor.over = true;
+        mover.lungeTo = 0;
+        const { act: layer } = mover.layers;
+        if (!GOES_ON.includes(act.do)) layer.start(mover.stance === 'nap' ? slumber(mover, layer) : null);
+      }
+      mover.tick(dt, time);
+    }
+    for (const p of this.#props.values()) {
+      // whoever holds it may have come later than the thing
+      if (p.now.heldBy && !p.thing.holder) {
+        const holder = this.#actors.get(p.now.heldBy);
+        if (holder) p.thing.give(holder.mover, null, true);
+      }
+      p.thing.tick(dt, time);
+    }
+    for (const egg of this.#eggs.values()) this.#keepEgg(egg, dt);
+    this.#signs.step(dt);
+  }
+  /** An egg stirs now and then; one that is ready stirs more, and glows a little. */
+  #keepEgg(egg: Egg, dt: number): void {
+    if (!egg.open && !egg.crack) {
+      const beat = this.#time / (egg.now.ready ? 1700 : 5200) + egg.spot.x * 3.7,
+        before = beat - (dt * 1000) / this.#settings.speed / (egg.now.ready ? 1700 : 5200);
+      if (Math.floor(beat) !== Math.floor(before)) {
+        egg.nudge((Math.sin(Math.floor(beat) * 12.9) > 0 ? 1 : -1) * (egg.now.ready ? 1.9 : 0.8));
+        if (egg.now.ready) this.#sound({ what: 'egg-moves', id: egg.now.id, strength: 0.2 });
+      }
+      egg.glow = lerp(egg.glow, egg.now.ready ? 0.1 : 0, 0.02);
+    }
+    egg.tick(dt);
+  }
+
+  #begin(actor: Actor, act: Act): void {
+    if (actor.egg) {
+      finishHatching(actor.egg, actor.mover, { reveal: (from) => (actor.view.look.uClip.value = from ?? -99) });
+      actor.mover.standAt(this.#ground(actor.now.at), true);
+      this.#endHatching(actor);
+    }
+    actor.act = act;
+    actor.over = false;
+    const m = actor.mover,
+      layer = m.layers.act,
+      late = this.#time - act.starts;
+    if (m.carried && act.do === 'land') this.#lift(actor, null);
+    m.trip = null;
+    m.lungeTo = 0;
+    layer.start(null);
+    if (act.feel && act.feel !== m.feel) {
+      m.feel = act.feel;
+      if (late < 1000) announce(m, act.feel);
+    }
+    if (act.path.length) {
+      const corners = act.path.map((spot, i): Corner => ({ ...this.#ground(spot), hop: i > 0 && this.#mustHop(act.path[i - 1], spot) }));
+      if (act.do === 'land') m.landAt(corners.at(-1)!, ((act.arrives - this.#time) / 1000) * this.#settings.speed);
+      else {
+        const length = new Course(corners, 0, 0, { kind: 'walk' }).length;
+        m.follow(new Course(corners, act.starts, act.arrives, gaitOf(m, act, length, this.#settings.speed)));
+      }
+    } else if (act.do === 'land') m.landAt(m.spot);
+    const cast = this.#cast();
+    layer.start(
+      perform({
+        m, layer, act, cast,
+        left: () => Math.max(0, ((act.ends - this.#time) / 1000) * this.#settings.speed),
+        to: () => cast.point(act.to),
+      }),
+    );
+    this.#look(actor.id, () => m.headPoint(), 2600);
+    if (late > 50) this.#catchUp(actor, act);
+  }
+  /** Somebody opened the page in the middle of an act: play it quietly up to now. */
+  #catchUp(actor: Actor, act: Act): void {
+    const m = actor.mover,
+      now = this.#time,
+      tick = 1000 / TICKS / this.#settings.speed;
+    if (now - act.arrives > CATCH_UP && GOES_ON.includes(act.do)) {
+      m.stance = act.do === 'nap' ? 'nap' : act.do === 'sit' || act.do === 'sulk' ? 'sit' : 'stand';
+      m.sitting = m.stance === 'sit' ? 1 : 0;
+      m.asleep = m.stance === 'nap' ? 1 : 0;
+    }
+    this.#quietly(() => {
+      for (let t = Math.max(act.starts, now - CATCH_UP); t < now; t += tick) {
+        this.#time = t;
+        m.tick(1 / TICKS, t);
+      }
+    });
+    this.#time = now;
+  }
+  #quietly(what: () => void): void {
+    const kept = this.#signs.list.slice();
+    this.#muted = true;
+    what();
+    this.#muted = false;
+    this.#signs.list = kept;
+  }
+
+  // ---- who is here -------------------------------------------------------------------------------------------------------
+
+  #enter(now: CreatureNow): Actor {
+    const built = build(now.record),
+      facing = now.facing === 'left' ? -1 : 1;
+    const mover = new Mover(
+      built.bones,
+      { signs: this.#signs, settings: this.#settings, sound: (what, strength) => this.#sound({ what, id: now.id, strength }) },
+      this.#ground(now.at),
+      facing,
+    );
+    const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null };
+    mover.feel = now.feel;
+    mover.sees = () => {
+      const i = this.#interest;
+      if (!i || i.who === now.id || this.#time > i.until) return null;
+      const p = i.at();
+      return p && Math.hypot(p.x - mover.root.x, p.z - mover.root.z) < 3.5 ? p : null;
+    };
+    mover.layers.idle.start(idle(mover, mover.layers.idle));
+    this.#actors.set(now.id, actor);
+    this.group.add(actor.view.group);
+    this.#settle(actor);
+    mover.sitting = mover.stance === 'sit' ? 1 : 0;
+    mover.asleep = mover.stance === 'nap' ? 1 : 0;
+    if (now.carried) this.#lift(actor, this.#overSpot(now));
+    this.#quietly(() => {
+      for (let i = 0; i < 70; i++) mover.tick(1 / TICKS, this.#time);
+    });
+    return actor;
+  }
+  /** Sits, sleeps or stands, as the news has it and without an act. */
+  #settle({ now, mover }: Actor): void {
+    const asleep = now.stance === 'nap' || now.stance === 'sleep';
+    mover.stance = asleep ? 'nap' : now.stance === 'sit' ? 'sit' : 'stand';
+    mover.layers.act.start(asleep ? slumber(mover, mover.layers.act) : null);
+  }
+  /** It has grown or is somebody new: drawn anew, on the same spot, doing the same. */
+  #change(actor: Actor, now: CreatureNow): void {
+    const { act, next } = actor,
+      held = [...this.#props.values()].filter((p) => p.thing.holder === actor.mover);
+    const seen = actor.mover.spot,
+      facing = actor.mover.turn.towards;
+    this.#releaseMeshes(actor);
+    actor.view.dispose();
+    if (actor.egg) this.#removeEgg(actor.egg);
+    this.#actors.delete(now.id);
+    this.#forgetPortraits(now.id);
+    const fresh = this.#enter({ ...now, facing: facing < 0 ? 'left' : 'right' });
+    fresh.next = next;
+    if (act && (this.#time < act.ends || GOES_ON.includes(act.do))) {
+      fresh.mover.standAt(seen, true);
+      this.#begin(fresh, act);
+    }
+    for (const p of held) p.thing.give(fresh.mover, null, true);
+    fresh.mover.sign('star', 6, { spread: 1 });
+  }
+  #endHatching(actor: Actor): void {
+    if (actor.egg) this.#removeEgg(actor.egg);
+    actor.egg = null;
+    actor.view.group.visible = true;
+    actor.mover.layers.idle.start(idle(actor.mover, actor.mover.layers.idle));
+  }
+  #removeEgg(egg: Egg): void {
+    this.#eggs.delete(egg.now.id);
+    this.#forgetPortraits(egg.now.id);
+    egg.dispose();
+  }
+  #removeProp(p: Prop): void {
+    if (p.thing.holder) p.thing.holder.held = null;
+    p.view.drawing.dispose();
+    this.#props.delete(p.id);
+    this.#forgetPortraits(p.id);
+  }
+  /** What it holds is drawn inside its own group, and must not go away with it. */
+  #releaseMeshes(actor: Actor): void {
+    for (const p of this.#props.values()) if (p.view.drawing.mesh.parent === actor.view.group) this.group.add(p.view.drawing.mesh);
+  }
+
+  // ---- the place ---------------------------------------------------------------------------------------------------------
+
+  #ground({ patch, x, z }: Spot): { x: number; z: number; ground: number } {
+    return { x, z, ground: this.#place?.patches.find((p) => p.id === patch)?.height ?? 0 };
+  }
+  #mustHop(from: Spot, to: Spot): boolean {
+    if (from.patch === to.patch) return false;
+    const near = (a: Spot, b: Spot) => a.patch === b.patch && Math.hypot(a.x - b.x, a.z - b.z) < 0.3;
+    return !!this.#place?.joins.some((j) => j.by === 'hop' && ((near(j.from, from) && near(j.to, to)) || (near(j.from, to) && near(j.to, from))));
+  }
+  #cast(): Cast {
+    const creature = (id: string | undefined) => (id ? (this.#actors.get(id)?.mover ?? null) : null),
+      thing = (id: string | undefined) => (id ? (this.#props.get(id)?.thing ?? null) : null);
+    return {
+      mover: creature,
+      thing,
+      point: (id) => {
+        if (!id) return null;
+        const egg = this.#eggs.get(id),
+          spot = this.#place?.points.find((p) => p.id === id)?.at;
+        return (
+          creature(id)?.headPoint() ??
+          thing(id)?.point() ??
+          (egg ? { x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.5, z: egg.spot.z } : spot ? { x: spot.x, y: this.#ground(spot).ground + 0.4, z: spot.z } : null)
+        );
+      },
+      nearest: (m) => {
+        const others = [...this.#actors.values()].map((a) => a.mover).filter((o) => o !== m);
+        const far = (o: Mover) => Math.hypot(o.root.x - m.root.x, o.root.z - m.root.z);
+        return others.sort((a, b) => far(a) - far(b))[0] ?? null;
+      },
+      heldBy: (m) => [...this.#props.values()].find((p) => p.thing.holder === m)?.thing ?? null,
+      free: (m, x, z) => {
+        if (!this.#place) return true;
+        const patch = this.#place.patches.find((p) => p.height === m.spot.ground && canStand(this.#place!, { patch: p.id, x: m.spot.x, z: m.spot.z }))?.id;
+        return !!patch && canStand(this.#place, { patch, x, z });
+      },
+      watcher: (m) => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }),
+      now: () => this.#time,
+    };
+  }
+
+  // ---- for the camera, bubbles and touch ---------------------------------------------------------------------------------
+
+  where(id: string): { middle: Vector3; height: number } | null {
+    const actor = this.#actors.get(id),
+      prop = this.#props.get(id),
+      egg = this.#eggs.get(id);
+    if (actor && !(actor.egg && !actor.view.group.visible)) {
+      const { root, hover, tall } = actor.mover;
+      return { middle: new Vector3(root.x, root.y + hover + tall / 2, root.z), height: tall };
+    }
+    if (prop) return { middle: new Vector3(prop.thing.at.x, prop.thing.at.y, prop.thing.at.z), height: prop.now.record.size * 2 };
+    const shell = egg ?? actor?.egg;
+    return shell ? { middle: new Vector3(shell.spot.x, shell.spot.ground + EGG.tall / 2, shell.spot.z), height: EGG.tall } : null;
+  }
+  under({ ray }: Parameters<Stage['under']>[0]): string | null {
+    const best = { id: null as string | null, far: Infinity };
+    // everything is a card that faces the watcher, so look where the ray goes through that card
+    const through = (z: number) => {
+      const far = (z - ray.origin.z) / ray.direction.z;
+      return Number.isFinite(far) && far > 0 ? { far, x: ray.origin.x + ray.direction.x * far, y: ray.origin.y + ray.direction.y * far } : null;
+    };
+    const hit = (id: string, z: number, blobs: { x: number; y: number; rx: number; ry: number }[]) => {
+      const p = through(z);
+      if (p && p.far < best.far && blobs.some((b) => ((p.x - b.x) / b.rx) ** 2 + ((p.y - b.y) / b.ry) ** 2 <= 1)) Object.assign(best, { id, far: p.far });
+    };
+    const FINGER = 0.05; // fingers are not that exact
+    for (const { id, mover: m, egg } of this.#actors.values()) {
+      if (egg) continue;
+      const { bones } = m,
+        mid = bones.torso.at(0, bones.height / 2),
+        at = m.toWorld(mid.x, mid.y);
+      const blobs = [{ x: at.x, y: at.y - bones.legs * 0.3, rx: bones.half * bones.torso.wide[6] + FINGER, ry: bones.height / 2 + bones.legs * 0.5 + FINGER }];
+      if (bones.head) {
+        const h = bones.head.ribbon.at(0, bones.head.height / 2),
+          w = m.toWorld(h.x, h.y);
+        blobs.push({ x: w.x, y: w.y, rx: bones.head.half + FINGER, ry: bones.head.height / 2 + FINGER });
+      }
+      hit(id, m.root.z, blobs);
+    }
+    for (const { id, thing, now } of this.#props.values()) {
+      const r = now.record.size + (thing.holder ? 0 : FINGER);
+      hit(id, thing.at.z + 0.02, [{ x: thing.at.x, y: thing.at.y, rx: r, ry: r }]);
+    }
+    for (const [id, { spot }] of this.#eggs) hit(id, spot.z, [{ x: spot.x, y: spot.ground + EGG.tall / 2, rx: EGG.half + FINGER, ry: EGG.tall / 2 + FINGER }]);
+    return best.id;
+  }
+  carry(id: string, point: Vector3 | null): void {
+    const actor = this.#actors.get(id),
+      prop = this.#props.get(id);
+    const at = point && { x: point.x, y: point.y, z: point.z };
+    if (actor && !actor.egg) {
+      this.#lift(actor, at);
+      if (at) this.#look(id, () => actor.mover.headPoint(), 1500);
+    }
+    if (prop) {
+      if (at) prop.thing.carried = at;
+      else if (prop.thing.carried) {
+        prop.thing.drop();
+        // until the server says where it lies, it lies right below
+        if (!prop.thing.holder) prop.thing.spot = { ...prop.thing.spot, x: prop.thing.at.x, z: prop.thing.at.z };
+      }
+      this.#look(id, prop.thing.point, 1500);
+    }
+  }
+  #lift(actor: Actor, at: Vec | null): void {
+    const m = actor.mover;
+    if (!at) return m.drop();
+    if (!m.carried) {
+      m.layers.act.start(null);
+      m.layers.idle.ask = {};
+      if (!actor.next.length) actor.act = null;
+      m.stance = 'stand';
+      m.course = m.trip = null;
+      m.jolt(-0.6);
+    }
+    m.carried = at;
+  }
+  /** Another page has picked it up: we only know that, and not where the finger is. */
+  #overSpot(now: CreatureNow): Vec {
+    const { x, z, ground } = this.#ground(now.at);
+    return { x, y: ground + 1.3, z };
+  }
+  touch(id: string, how: 'pet' | 'poke', point: Vector3): void {
+    const at = { x: point.x, y: point.y, z: point.z };
+    const actor = this.#actors.get(id);
+    if (actor && !actor.egg) {
+      const layer = actor.mover.layers.reflex;
+      if (!layer.busy || how === 'poke') layer.start(touched(actor.mover, layer, how, () => at));
+    }
+    const prop = this.#props.get(id);
+    if (prop) prop.thing.jolt(how === 'poke' ? -6 : -3);
+    const egg = this.#eggs.get(id);
+    if (egg && !egg.open) {
+      egg.nudge(how === 'poke' ? 2.4 : 1.2);
+      this.#sound({ what: 'egg-moves', id, strength: how === 'poke' ? 0.6 : 0.3 });
+    }
+    this.#look(id, () => at, 1500);
+  }
+
+  light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]): void {
+    this.#lampsWanted = lightHour(hour).lamps;
+    this.#lamps = [...lamps]
+      .sort((a, b) => b.strength - a.strength)
+      .map(({ at, color, strength }) => ({ x: at.x, y: at.y, z: at.z, reach: 1.2 + 3 * Math.sqrt(strength), color: colourOf(color).map((c) => c * 1.5 * strength) }));
+  }
+  /** Eggs, things and hearts that shine take up to three of the places; the lanterns of the page get the rest. */
+  #shine(): void {
+    const own: Lamp[] = [],
+      k = clamp(this.#lampsWanted, 0.15, 1.6);
+    for (const { spot, glow, light, faded } of this.#eggs.values())
+      if (glow > 0.12 && !faded) own.push({ x: spot.x, y: spot.ground + EGG.tall * 0.6, z: spot.z + 0.3, reach: 2.4, color: light.map((c) => c * glow * 2) });
+    for (const { thing, now } of this.#props.values())
+      if (now.record.light) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
+    for (const { mover, view, now } of this.#actors.values()) {
+      if (!now.record.heart || !view.group.visible) continue;
+      const p = mover.toWorld(0.1, mover.bones.legs + mover.bones.height * 0.45);
+      own.push({ x: p.x, y: p.y, z: p.z + 0.3, reach: 1.7, color: view.palette.heart.map((c) => c * 0.42 * k) });
+    }
+    lightLamps([...own.slice(0, 3), ...this.#lamps, ...own.slice(3)]);
+  }
+
+  /** The head of a creature, a whole thing, a whole egg. Points of the place have no picture here: they are scenery. */
+  portrait(id: string, pixels: number): string | null {
+    const key = `${id}/${pixels}`,
+      ready = this.#portraits.get(key);
+    if (ready || !this.#renderer) return ready ?? null;
+    const actor = this.#actors.get(id),
+      prop = this.#props.get(id),
+      egg = this.#eggs.get(id);
+    let picture: string | null = null;
+    if (actor && !actor.egg) {
+      // a second copy of it that stands still, or it would be caught in the middle of a blink
+      const built = build(actor.now.record),
+        { bones } = built,
+        view = new CreatureDrawing(built),
+        settings = { ...this.#settings, turn: 'card' as const };
+      const m = new Mover(bones, { signs: new Signs(), settings, sound: () => {} }, { x: 0, z: 0, ground: 0 }, 1);
+      for (let i = 0; i < 40; i++) m.tick(1 / TICKS, 0);
+      view.show(m);
+      const f = bones.face,
+        at = m.toWorld(0, 0),
+        mid = (bones.head?.ribbon ?? bones.torso).at(0, f.y + f.ry * 0.15);
+      picture = drawPortrait(this.#renderer, view.group, { x: at.x + mid.x, y: at.y + mid.y, half: Math.max(f.rx, f.ry) * 1.6 }, pixels);
+      view.dispose();
+    } else if (prop) {
+      const view = new ItemDrawing(prop.now.record);
+      picture = drawPortrait(this.#renderer, view.drawing.mesh, { x: 0, y: 0, half: prop.now.record.size * 1.35 }, pixels);
+      view.drawing.dispose();
+    } else if (egg) {
+      const view = new Egg(egg.now);
+      view.show();
+      picture = drawPortrait(this.#renderer, view.group, { x: 0, y: EGG.tall / 2, half: EGG.tall * 0.56 }, pixels);
+      view.dispose();
+    }
+    if (picture) this.#portraits.set(key, picture);
+    return picture;
+  }
+  #forgetPortraits(id: string): void {
+    for (const key of this.#portraits.keys()) if (key.startsWith(`${id}/`)) this.#portraits.delete(key);
+  }
+
+  // ---- drawing -----------------------------------------------------------------------------------------------------------
+
+  #draw(part: number): void {
+    const shadows: Shadow[] = [];
+    for (const { mover: m, view, egg } of this.#actors.values()) {
+      if (!view.group.visible) continue;
+      view.show(m, part);
+      if (egg && m.raised !== null) continue; // still in its shell
+      const { half, head } = m.bones,
+        p = view.group.position;
+      shadows.push({ x: p.x, z: p.z, ground: m.spot.ground, half: Math.max(half, (head?.half ?? 0) * 0.8) * m.growth * (1.15 + m.asleep * 0.25), tall: m.tall, up: p.y - m.spot.ground });
+    }
+    for (const { thing, view } of this.#props.values()) {
+      this.#drawProp(thing, view, part);
+      if (thing.inHand) continue;
+      const { x, y, z } = thing.at,
+        ground = thing.holder?.spot.ground ?? thing.spot.ground;
+      shadows.push({ x, z, ground, half: thing.record.size * 0.95, tall: thing.record.size * 1.6, up: y - thing.low - ground });
+    }
+    for (const egg of this.#eggs.values()) {
+      egg.show();
+      shadows.push({ x: egg.spot.x, z: egg.spot.z, ground: egg.spot.ground, half: EGG.half * (1 - egg.faded), tall: egg.open ? EGG.tall * 0.5 : EGG.tall, up: 0 });
+    }
+    this.#shadows.show(shadows);
+    this.#signsView.show(this.#signs);
+    this.#shine();
+  }
+  #drawProp(thing: Thing, view: ItemDrawing, part: number): void {
+    const { mesh } = view.drawing,
+      hand = thing.inHand,
+      actor = hand && [...this.#actors.values()].find((a) => a.mover === thing.holder);
+    if (hand && actor) {
+      // it belongs to the drawing of whoever holds it, so it turns round with them
+      const { mover: m } = actor,
+        onBack = m.plan === 'quad' && (m.ask.offer ?? 0) < 0.2,
+        fan = CreatureDrawing.fan(m);
+      if (mesh.parent !== actor.view.group) actor.view.group.add(mesh);
+      mesh.position.set(hand.x, hand.y, (onBack ? 3 : 9.3) * LAYER * fan);
+    } else {
+      if (mesh.parent !== this.group) this.group.add(mesh);
+      const { before: a, at: b } = thing;
+      mesh.position.set(lerp(a.x, b.x, part), lerp(a.y, b.y, part), lerp(a.z, b.z, part) + 0.02);
+    }
+    mesh.rotation.z = thing.turned;
+    view.show(thing.stretch);
+  }
+
+  #look(who: string, at: () => Vec | null, ms: number): void {
+    this.#interest = { who, at, until: this.#time + ms };
+  }
+  #sound(sound: Heard): void {
+    if (!this.#muted) this.onSound?.(sound);
+  }
+  /** For the tests: the moving parts, to look for impossible numbers. */
+  parts() {
+    return { actors: [...this.#actors.values()].map(({ id, mover, view, egg }) => ({ id, mover, view, egg })), props: [...this.#props.values()], eggs: [...this.#eggs.values()], signs: this.#signsView.numbers, signsShown: this.#signsView.mesh.geometry.instanceCount };
+  }
+  dispose(): void {
+    for (const id of [...this.#actors.keys(), ...this.#props.keys(), ...this.#eggs.keys()]) this.gone(id);
+    this.#signsView.dispose();
+    this.#shadows.dispose();
+    this.group.removeFromParent();
+  }
+}

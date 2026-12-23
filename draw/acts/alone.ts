@@ -1,0 +1,141 @@
+// What a creature does by itself, or says to somebody without touching them.
+import { bob, giggle, hop, sitDown, slumber, talk, turnTo, turnToSee, yawn, HAPPY } from '../motion/moves.ts';
+import type { Performance } from './play.ts';
+
+export const go: Performance = function* ({ layer, to }) {
+  if (to()) layer.wants({ look: to });
+  yield 0.6;
+};
+export const look: Performance = function* ({ m, layer, act, cast, to, left }) {
+  const at = to() ? to : () => cast.watcher(m); // without `to` it looks out of the picture, at you
+  if (act.how === 'secretly') {
+    layer.wants({ look: at, headA: 0.08, stretch: 0.93, earUp: -0.3 });
+    layer.looks({ up: 0.62, low: 0.8 });
+    yield 0.6;
+    layer.wants({ look: () => m.toWorld(0.6, 1.4) }); // "who, me?"
+    yield 0.45;
+    layer.wants({ look: at });
+    yield left();
+  }
+  layer.wants({ look: at });
+  if (act.how === 'hard') {
+    layer.wants({ lean: 0.16, headX: 0.1, stretch: 0.96 });
+    layer.looks({ up: 0.6, low: 0.75, brow: 1, tilt: 0.35 });
+  } else layer.wants({ headX: 0.05, earUp: 0.25 });
+  yield left();
+};
+export const think: Performance = function* ({ m, layer, left }) {
+  layer.wants({ look: () => m.toWorld(0.5, m.tall + 0.7), headA: -0.14 });
+  if (!m.held) layer.wants({ hands: 'mouth' });
+  yield left();
+};
+export const say: Performance = function* ({ m, layer, act, to, left }) {
+  if (to()) layer.wants({ look: to });
+  yield* talk(m, layer, Math.min(Math.max(0.8, (act.words?.length ?? 14) * 0.075), Math.max(0.3, left() - 0.2)));
+  yield left();
+};
+export const nod: Performance = function* ({ layer, to }) {
+  if (to()) layer.wants({ look: to });
+  for (let i = 0; i < 3; i++) {
+    layer.wants({ headA: 0.24, headY: -0.05, stretch: 0.94 });
+    yield 0.16;
+    layer.wants({ headA: -0.08, headY: 0.02, stretch: 1.03 });
+    yield 0.16;
+  }
+};
+export const refuse: Performance = function* ({ m, layer }) {
+  layer.looks({ up: 0, low: 0, arc: -1, mouth: -0.6, brow: 1, tilt: 0.3 });
+  for (let i = 0; i < 6; i++) {
+    const s = i % 2 ? 1 : -1;
+    layer.wants({ look: () => m.toWorld(0.6 + s * 1.3, m.tall * 0.8), headA: 0.1 * s, lean: 0.05 * s });
+    yield 0.19;
+  }
+};
+export const wave: Performance = function* ({ m, layer, cast, to, left }) {
+  layer.wants({ look: to() ? to : () => cast.watcher(m), hands: 'wave' });
+  layer.looks({ ...HAPPY, open: 0.4 });
+  // four-legged ones have no free hand: they wag with everything they have
+  if (m.plan === 'quad') while (left() > 0.2) yield* wag();
+  else if (m.stance === 'stand') yield* hop(m, layer, 1, 0.4);
+  yield left();
+  function* wag() {
+    layer.wants({ tail: 0.7, headA: 0.16, headY: 0.08 });
+    yield 0.13;
+    layer.wants({ tail: -0.5, headA: -0.1 });
+    yield 0.13;
+  }
+};
+export const laugh: Performance = function* ({ m, layer, left }) {
+  yield* giggle(m, layer, Math.max(4, Math.floor(left() / 0.13) - 1));
+};
+export const stomp: Performance = function* ({ m, layer, left }) {
+  for (let i = 0; i < 3 || left() > 0.5; i++) {
+    layer.wants({ stomp: 0.09, stretch: 1.05 });
+    yield 0.13;
+    layer.wants({ stomp: 0, stretch: 0.9 });
+    m.jolt(0.7);
+    m.around.sound('step', 1);
+    m.around.signs.add('puff', m.toWorld(-0.1, 0.03), { vx: -0.4 * m.facing, vy: 0.2, size: 0.05 });
+    yield 0.18;
+  }
+  m.sign('steam', 2);
+};
+export const dance = (beat: 0 | 1): Performance =>
+  function* ({ m, layer, to, left }) {
+    if (to()) yield* turnToSee(m, layer, to);
+    for (let i = 0; left() > 0.9; i++) {
+      const s = (i + beat) % 2 ? 1 : -1;
+      layer.wants({ lean: 0.14 * s, headA: -0.2 * s, stretch: 0.92, armOut: 1.2 });
+      layer.looks({ ...HAPPY, open: i % 3 ? 0.45 : 0.1 });
+      if (i % 3 === beat) m.sign('note', 1, { size: 0.1 });
+      yield 0.17;
+      layer.wants({ stretch: 1.07 });
+      yield 0.17;
+      if (i % 6 === 3 || i % 6 === 5) m.turn.to(m.turn.towards < 0 ? 1 : -1); // away, and back again
+    }
+    layer.plain();
+    yield* hop(m, layer, 1, 0.6);
+  };
+export const sit: Performance = function* ({ m, layer }) {
+  yield* sitDown(m, layer);
+};
+export const nap: Performance = function* ({ m, layer }) {
+  if (m.stance !== 'nap') {
+    yield* yawn(m, layer);
+    m.stance = 'nap';
+    yield 1.4;
+  }
+  yield* slumber(m, layer);
+};
+export const sulk: Performance = function* ({ m, layer, cast, act }) {
+  const from = cast.mover(act.to) ?? cast.nearest(m);
+  if (from && !act.faces) yield* turnTo(m, layer, -(Math.sign(from.root.x - m.root.x) || 1)); // its back to them
+  yield* sitDown(m, layer);
+  m.sign('steam', 1, { spread: 0.2 });
+  for (;;) {
+    layer.wants({ bend: 0.22, headA: 0.2, earUp: -0.7, look: () => m.toWorld(1, 0.1) });
+    layer.looks({ up: 0.6, mouth: -1.1, brow: 1, tilt: 0.25, blush: 1.4 });
+    yield 2.6 + m.random() * 2;
+    layer.wants({ stretch: 1.08 });
+    yield 0.4;
+    layer.wants({ stretch: 0.92 }); // a sigh
+    m.around.signs.add('puff', m.toWorld(0.35, m.tall * 0.6), { vx: 0.3 * m.facing, size: 0.04, life: 0.7 });
+    yield 0.4;
+    layer.drop('stretch');
+  }
+};
+export const wait: Performance = function* ({ m, layer, left }) {
+  if (left() > 2 && m.record.mind.cheer > 0.6) yield* bob(m, layer, 2);
+};
+/** Crouches where one can hide and peeks out now and then, until its next act. */
+export const hide: Performance = function* ({ m, layer, cast }) {
+  for (;;) {
+    layer.wants({ stretch: 0.62, leg: 0.3, wide: 1.06, earUp: -0.9 });
+    layer.drop('look');
+    yield 0.9 + m.random() * 0.7;
+    layer.wants({ stretch: 1.02, leg: 0.9, earUp: 0.2 }); // a peek
+    const other = cast.nearest(m);
+    if (other) layer.wants({ look: () => other.headPoint() });
+    yield 0.9;
+  }
+};

@@ -1,0 +1,192 @@
+// A thing in motion: it lies, is held, flies from hand to hand, bounces. Who has it is decided by the server; everything
+// in between is worked out here. Nothing here draws.
+import type { ItemRecord } from '../../shared/item.ts';
+import { clamp, closing, lerp } from '../ink/maths.ts';
+import type { Course } from '../motion/course.ts';
+import type { Mover } from '../motion/mover.ts';
+import type { Vec } from '../motion/pose.ts';
+
+type Ground = { x: number; z: number; ground: number };
+type Flight = { from: Vec; part: number; seconds: number; high: number };
+
+export class Thing {
+  readonly record: ItemRecord;
+  readonly low: number;
+  at: Vec;
+  before: Vec;
+  turned = 0;
+  stretch = 1;
+  /** Who has it, or null: then it is at its spot. */
+  holder: Mover | null = null;
+  spot: Ground;
+  /** The owner has it on their finger. */
+  carried: Vec | null = null;
+  /** It was kicked, and rolls along here. */
+  rolls: Course | null = null;
+  /** For the painter: it is in somebody's hands and is drawn with them, here in their frame. */
+  inHand: { x: number; y: number; vx: number; vy: number } | null = null;
+  sound: (what: 'thing-hits' | 'thing-taken', strength: number) => void = () => {};
+  #flight: Flight | null = null;
+  #toss: { v: number; y: number } | null = null;
+  #vy = 0;
+  #squash = 0;
+  #spin = 0;
+
+  constructor(record: ItemRecord, spot: Ground, low: number) {
+    this.record = record;
+    this.spot = spot;
+    this.low = low;
+    this.at = { x: spot.x, y: spot.ground + low, z: spot.z };
+    this.before = { ...this.at };
+  }
+  get tossed(): boolean {
+    return !!this.#toss;
+  }
+  /** Its middle, wherever it is. */
+  point = (): Vec => this.at;
+
+  /** Whose it is from now on. `quietly`: it was so all along, so nothing is seen to happen. */
+  give(holder: Mover | null, spot: Ground | null, quietly = false): void {
+    if (spot) this.spot = spot;
+    if (holder === this.holder && !spot) return;
+    if (this.holder) this.holder.held = null;
+    this.holder = holder;
+    if (holder) holder.held = { size: this.record.size };
+    this.inHand = this.#toss = this.rolls = null;
+    if (quietly) {
+      this.#flight = null;
+      if (holder) this.#take();
+      else this.at = { x: this.spot.x, y: this.spot.ground + this.low, z: this.spot.z };
+      this.before = { ...this.at };
+      return;
+    }
+    const to = this.#goal(),
+      far = Math.hypot(to.x - this.at.x, to.z - this.at.z, to.y - this.at.y);
+    // dropped by the owner: it falls. Everything else is passed on in a small arc
+    this.#flight = { from: { ...this.at }, part: 0, seconds: clamp(0.16 + far * 0.3, 0.16, 0.8), high: clamp(far * 0.35, 0.03, 0.6) };
+    this.jolt(3);
+  }
+  /** Throws it up, to be caught again by whoever holds it. */
+  toss(speed: number): void {
+    if (!this.holder || this.#toss) return;
+    this.#toss = { v: speed, y: 0 };
+    this.#spin = -(5 + speed) * this.holder.facing;
+    this.jolt(4);
+  }
+  jolt(strength: number): void {
+    this.#squash += strength;
+  }
+  drop(): void {
+    this.carried = null;
+    this.#vy = 0;
+    if (this.holder) this.#flight = { from: { ...this.at }, part: 0, seconds: 0.35, high: 0.1 }; // back into the hands it came from
+  }
+
+  #goal(): Vec {
+    if (!this.holder) return { x: this.spot.x, y: this.spot.ground + this.low, z: this.spot.z };
+    const p = this.holder.holdPoint(this.record.size);
+    return this.holder.toWorld(p.x, p.y);
+  }
+  #take(): void {
+    this.#flight = null;
+    const p = this.holder!.holdPoint(this.record.size);
+    this.inHand = { x: p.x, y: p.y, vx: 0, vy: 0 };
+    this.at = this.holder!.toWorld(p.x, p.y);
+    this.turned = 0;
+  }
+
+  tick(dt: number, now: number): void {
+    this.before = { ...this.at };
+    this.#squash += ((1 - this.stretch) * 900 - this.#squash * 14) * dt;
+    this.stretch = clamp(this.stretch + this.#squash * dt, 0.6, 1.4);
+    if (this.carried) {
+      this.inHand = null;
+      for (const k of ['x', 'y', 'z'] as const) this.at[k] += (this.carried[k] - this.at[k]) * 0.25;
+      this.turned *= 1 - closing(dt, 6);
+      return;
+    }
+    if (this.rolls) return this.#roll(now);
+    if (this.#flight) return this.#fly(dt);
+    if (this.#toss) return this.#up(dt);
+    if (this.holder) return this.#held(dt);
+    this.#lie(dt);
+  }
+  #fly(dt: number): void {
+    const f = this.#flight!;
+    f.part = Math.min(1, f.part + dt / f.seconds);
+    const to = this.#goal(),
+      t = f.part;
+    this.at = { x: lerp(f.from.x, to.x, t), y: lerp(f.from.y, to.y, t) + f.high * 4 * t * (1 - t), z: lerp(f.from.z, to.z, t) };
+    this.turned = this.turned * (1 - closing(dt, 10));
+    if (t < 1) return;
+    if (this.holder) {
+      this.#take();
+      this.holder.jolt(0.4);
+      this.sound('thing-taken', 0.5);
+    } else {
+      this.#flight = null;
+      this.#hits((f.high * 8) / f.seconds / 2);
+    }
+    this.jolt(-3);
+  }
+  #hits(speed: number): void {
+    if (speed > 0.35) {
+      this.jolt(-Math.min(9, speed * 3.4));
+      this.sound('thing-hits', clamp(speed / 4, 0.1, 1));
+      this.#vy = Math.min(speed, 3) * this.record.bounce;
+    } else this.#vy = 0;
+  }
+  #lie(dt: number): void {
+    const low = this.spot.ground + this.low,
+      light = this.record.floats ? 0.35 : 1;
+    if (this.at.y > low || this.#vy > 0) {
+      this.#vy -= 9.5 * light * dt;
+      this.at.y += this.#vy * dt;
+      if (this.at.y <= low) {
+        this.at.y = low;
+        this.#hits(-this.#vy);
+      }
+    }
+    // it may have been let go beside its spot
+    this.at.x += (this.spot.x - this.at.x) * closing(dt, 6);
+    this.at.z += (this.spot.z - this.at.z) * closing(dt, 6);
+    this.turned -= Math.sin(this.turned) * closing(dt, 6); // upright again, by the shorter way
+  }
+  #held(dt: number): void {
+    const m = this.holder!;
+    if (!this.inHand) this.#take();
+    const h = this.inHand!,
+      to = m.holdPoint(this.record.size),
+      f = 2 * Math.PI * 7;
+    h.vx += ((to.x - h.x) * f * f - h.vx * f * 1.1) * dt;
+    h.vy += ((to.y - h.y) * f * f - h.vy * f * 1.1) * dt;
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+    this.turned = h.vx * 0.18;
+    this.at = m.toWorld(h.x, h.y);
+  }
+  #up(dt: number): void {
+    const t = this.#toss!;
+    t.v -= 9.5 * (this.record.floats ? 0.5 : 1) * dt;
+    t.y += t.v * dt;
+    this.inHand = null;
+    const to = this.#goal();
+    this.at = { x: this.at.x + (to.x - this.at.x) * 0.05, y: to.y + Math.max(0, t.y), z: to.z + 0.02 };
+    this.turned += this.#spin * dt;
+    if (t.y > 0) return;
+    this.#toss = null;
+    this.#take();
+    this.jolt(-4);
+    this.sound('thing-taken', 0.4);
+  }
+  #roll(now: number): void {
+    const w = this.rolls!.at(now);
+    this.inHand = null;
+    const x = this.at.x;
+    this.at = { x: w.x, y: w.ground + this.low + w.lift, z: w.z };
+    this.turned -= (this.at.x - x) / this.record.size;
+    if (now < this.rolls!.arrives) return;
+    this.rolls = null;
+    if (this.holder) this.#flight = { from: { ...this.at }, part: 0, seconds: 0.2, high: 0.1 };
+  }
+}
