@@ -302,3 +302,15 @@ every prompt, the costs and the cap ($3 for the first three eggs), and waits for
 - The owner's saved world lives in the small corner. `--place home/places/glade.json` moves it into the glade, with everybody in it.
 - **Fault found and fixed:** with three creatures, two could stand inside each other while giving or hugging, since the fix for
   picking things up from small spots.
+
+## First real trials (2026-12-23)
+- Eggs: three made with Opus for $0.71 (cap $3); they are in `data/studio/`, unread.
+- Mind: two days of a three-day trial (stopped by a time limit), $0.19 (cap $1). No scene much like another in 28; about
+  $2.6 a month at that rate of watching. A Haiku scene took 36 s on average (70 s at most), so scenes must be asked for
+  ahead of time. 6 of 37 answers could not be used.
+- Owner, 2026-12-23: loved a butterfly landing on Steepwell's head ("i a flower now"). More of this: things in the world
+  that act on a creature and that it answers to (visitors, weather, leaves and the like), not only items it picks up.
+- Speed on the mind's real scene prompt (2026-12-23): DeepSeek with much thinking ran out of room in 3 of 4 answers (80 s);
+  with `low`, 4 of 4 were good (30 s), so the backup now thinks at `low`, for nights too. Haiku: medium 53 s for three scenes
+  and 20 s for one; low 23 s and 12 s. **The owner has not chosen for Haiku yet:** still medium and three. Both are changed at the
+  top of `mind/models.ts` (`THINKING`, `SCENES`), then `node mind/tools/prompts-file.ts`, and a restart.
