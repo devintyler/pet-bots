@@ -1,0 +1,376 @@
+// Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
+// hands in the middle, the other one is startled. Habits and scenes both come through here.
+import { SEATED, walkSeconds } from '../shared/verbs.ts';
+import type { ANSWERS, Feel, How, Verb } from '../shared/verbs.ts';
+import type { Act } from '../shared/messages.ts';
+import { canStand } from '../shared/place.ts';
+import type { Spot } from '../shared/place.ts';
+import { canPull } from '../shared/scene.ts';
+import { asleep, half, walking, whereNow, whereTo } from './life.ts';
+import type { Life } from './life.ts';
+import { between, chance } from './luck.ts';
+import { MINUTE, SECOND, nearThings } from './state.ts';
+import type { Creature, Later, Step } from './state.ts';
+import { along, apart, findPath, freeSpot, pathLength } from './walk.ts';
+import type { Round } from './walk.ts';
+
+type Answer = (typeof ANSWERS)[number];
+
+/** How long the verb itself takes once it is there, in seconds at speed 0.7. The walk comes on top. */
+const TAKES: Record<Verb, number> = {
+  go: 0.4, look: 2, think: 2.8, say: 2.6, nod: 1.8, refuse: 2, wave: 2.2, take: 1.8, give: 3, show: 2.8, put: 1.6, toss: 3.2, kick: 5,
+  inspect: 3.2, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
+  stomp: 2, sulk: 3, sit: 2, nap: 3.6, wait: 1.6,
+};
+/** Verbs that happen right beside somebody: how much air is left between the two. The other one stands still for it. */
+const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1, take: 0.1, scare: 0.12, bump: 0.12, bow: 0.25, dance: 0.25, show: 0.35, inspect: 0.15, put: 0.1, go: 0.35 };
+/** Verbs that somebody awake answers by turning towards the one who does them. */
+const NOTICED: readonly Verb[] = ['say', 'wave', 'give', 'show', 'hug', 'comfort', 'bow', 'inspect', 'dance'];
+const LIVELY: Partial<Record<Verb, number>> = { kick: 0.35, chase: 0.6, flee: 0.4, dance: 0.4, toss: 0.15, scare: 0.3, stomp: 0.1, bump: 0.2 };
+
+/** done: it has begun. later: something had to come first (waking up, letting somebody pass); try again when it is free. */
+export type Outcome = 'done' | 'later' | 'cannot';
+
+const scale = (life: Life, secs: number) => (secs * 0.7) / life.world.settings.feel.speed;
+
+/** Everybody else, as something round to walk around: where they stand, or are going to. `stops` is about to stand still. */
+export const others = (life: Life, c: Creature, but?: Creature, stops?: Creature): Round[] =>
+  life.world.creatures.filter((o) => o !== c && o !== but && !o.carried).map((o) => ({ ...(o === stops ? whereNow(o, life.world.now).at : whereTo(o)), r: half(c) + half(o) - 0.06, flat: 2 }));
+const hasRoom = (spot: Spot, crowd: Round[]) => crowd.every((o) => o.patch !== spot.patch || apart(spot, o, o.flat) >= o.r * 0.85);
+const lyingAbout = (life: Life, but?: string): Round[] =>
+  life.world.things.flatMap((t) => (t.at && t.id !== but ? [{ ...t.at, r: t.record.size + 0.12, flat: 2 }] : []));
+
+/** Things are walked around if possible, creatures always. */
+export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: string, stops?: Creature): Spot[] | null {
+  const people = others(life, c, undefined, stops);
+  return findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);
+}
+
+/** Starts an act: tells the page, and settles where the creature has got to by now. */
+export function begin(life: Life, c: Creature, act: Omit<Act, 'act' | 'who' | 'starts' | 'arrives' | 'ends' | 'works' | 'path'> & { path?: Spot[] | null; walk?: number; takes: number; works?: boolean }): Act {
+  const w = life.world, now = Math.round(w.now);
+  Object.assign(c, whereNow(c, now));
+  const { takes, walk = 0, path, ...rest } = act;
+  const way = path && path.length > 1 && pathLength(path) > 0.04 ? path : [];
+  const arrives = now + Math.round((way.length ? Math.max(0.2, walk) : 0) * SECOND);
+  const whole: Act = {
+    act: ++w.count.act, who: c.id, works: true, feel: c.feel.until > now ? c.feel.is : 'calm', ...rest,
+    path: way, faces: rest.faces ?? c.facing, starts: now, arrives, ends: arrives + Math.round(takes * SECOND),
+  };
+  for (const key of Object.keys(whole) as (keyof Act)[]) if (whole[key] === undefined) delete whole[key];
+  c.act = whole;
+  c.stance = whole.do === 'nap' ? 'nap' : ['sit', 'sulk'].includes(whole.do) || (c.stance === 'sit' && !way.length && SEATED.includes(whole.do)) ? 'sit' : 'stand';
+  c.freeAt = whole.ends;
+  life.tell({ kind: 'act', act: whole });
+  return whole;
+}
+
+export function wake(life: Life, c: Creature, because?: number): void {
+  begin(life, c, { do: 'wake', takes: scale(life, 2.4), feel: 'sleepy' });
+  life.note({ kind: 'woke', from: 'habit', who: c.id, because });
+}
+
+const facingTo = (from: Spot, to: Spot | undefined, or: Creature['facing']) => (!to || Math.abs(to.x - from.x) < 0.05 ? or : to.x > from.x ? 'right' : 'left');
+
+/** Does one step. */
+export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'scene', because?: number): Outcome {
+  const w = life.world, { now } = w;
+  if (asleep(c)) {
+    wake(life, c, because);
+    return 'later';
+  }
+  const here = whereNow(c, now).at;
+  const holding = life.held(c);
+  const o = life.creature(step.to), thing = life.thing(step.to);
+  if (step.do === 'take') {
+    if (!thing || thing.heldBy === c.id) return 'cannot';
+    if (holding) {
+      // Hands full: first it sets down what it has.
+      return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
+    }
+  }
+  if (['give', 'show', 'put', 'toss', 'kick'].includes(step.do) && !holding) return 'cannot';
+  if (step.do === 'give' && o && life.held(o)) return 'cannot';
+  if (o?.carried || (o && step.do !== 'go' && step.do !== 'look' && asleep(o) && ['give', 'show', 'bow', 'dance', 'chase'].includes(step.do))) return 'cannot';
+  if (step.do === 'chase') return chase(life, c, o!, step, from, because);
+
+  const robbed = thing?.heldBy ? life.creature(thing.heldBy)! : undefined;
+  if (robbed?.carried) return 'cannot';
+  const partner = o ?? robbed;
+  const aim = target(life, c, here, step, partner);
+  if (!aim || (aim.stand && !hasRoom(aim.stand, others(life, c, partner)))) return 'cannot';
+  const mustStay = partner && step.do in CLOSE && step.do !== 'go'; // it will stand still for this
+  const path = aim.stand && apart(here, aim.stand) > 0.08 ? wayTo(life, c, here, aim.stand, thing?.id, mustStay ? partner : undefined) : [];
+  if (!path) return 'cannot';
+  if (step.do === 'go' && !path.length && from === 'habit') {
+    c.freeAt = now + 50; // it is there already
+    return 'done';
+  }
+  // Somebody on the way somewhere is not stopped for a chat: that could leave them standing in a third one's way.
+  if (partner && walking(partner, now) && (mustStay || NOTICED.includes(step.do))) return letPass(life, c, partner);
+  const speed = w.settings.feel.speed;
+  const walk = walkSeconds(pathLength(path), c.record, speed, step.how);
+  if (path.length && inTheWay(life, c, path, walk, mustStay ? partner : undefined)) return letPass(life, c);
+  c.waited = 0;
+
+  if (step.feel) life.feels(c, step.feel, from, because);
+  let works = !step.fails;
+  if (step.do === 'take' && robbed) works = canPull(c.record.mind.bold, robbed.record.mind.bold, asleep(robbed));
+  const stand = path.at(-1) ?? here;
+  let faces = facingTo(stand, aim.look, whereNow(c, now).facing);
+  if (step.do === 'sulk') faces = partner ? (faces === 'left' ? 'right' : 'left') : faces;
+  const { do: verb, to, about, mark, words, how } = step;
+  const act = begin(life, c, { do: verb, to, about, mark, words, how, works, path, walk, takes: scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
+  c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
+  c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));
+  c.mood.energy = Math.max(0, c.mood.energy - (LIVELY[verb] ?? 0) * 0.02);
+
+  const by = { who: c.id, act: act.act }, middle = (share: number) => act.arrives + Math.round((act.ends - act.arrives) * share);
+  if (step.main || from === 'scene' || !works) life.later({ when: act.arrives, by, kind: 'did', who: c.id, step, works, from, because });
+  if (verb === 'take' && works) life.later({ when: middle(0.4), by, kind: 'hold', thing: thing!.id, who: c.id, from: thing!.heldBy, gift: false });
+  if (verb === 'give' && o) life.later({ when: middle(0.5), by, kind: 'hold', thing: holding!.id, who: o.id, from: c.id, gift: true });
+  if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop! });
+  if (verb === 'toss' && !works) life.later({ when: middle(0.75), by, kind: 'put', thing: holding!.id, who: c.id, at: besideFeet(life, c, stand, faces, holding!.record.size) });
+  if (verb === 'nap') life.note({ kind: 'slept', from, who: c.id, because });
+  if (partner && verb !== 'look' && verb !== 'go' && verb !== 'sulk') partnerAnswers(life, c, partner, step, act, works, from);
+  return 'done';
+}
+
+/** What the other one does while something is done to it. */
+function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: Act, works: boolean, from: 'habit' | 'scene'): void {
+  const w = life.world, by = { who: c.id, act: act.act };
+  const middle = (share: number) => act.arrives + Math.round((act.ends - act.arrives) * share);
+  const { bold, cheer } = o.record.mind;
+  const answer = (at: number, what: Extract<Later, { kind: 'answer' }>['do'], ends: number, feel?: Feel, push?: number) =>
+    life.later({ when: at, by, kind: 'answer', who: o.id, to: c.id, do: what, ends, feel, push });
+  const verb = step.do;
+  const robs = verb === 'take';
+  const wakes = ['hug', 'bump', 'scare'].includes(verb) || (robs && works);
+  if (asleep(o) && !wakes) return; // it sleeps on, and never knows
+  // It turns to whoever comes, and stands still so that the other one gets to it. Not when somebody creeps up.
+  const sees = NOTICED.includes(verb) || (robs && step.how !== 'sneaky');
+  if (sees && !asleep(o)) turnTo(life, o, c, act);
+  else if (walking(o, w.now) && verb in CLOSE) turnTo(life, o, undefined, act); // stops for a reason of its own
+  const end = act.ends + 300;
+  if (robs) answer(act.arrives, works ? 'startled' : 'tug', end, works ? (bold > 0.5 ? 'cross' : 'sad') : 'cross');
+  if (verb === 'give') answer(act.arrives, 'receive', end, 'happy');
+  if (verb === 'hug') answer(act.arrives, 'hugged', end, cheer > 0.45 ? 'love' : 'shy');
+  if (verb === 'comfort') answer(act.arrives, 'patted', end, 'calm');
+  if (verb === 'bump') answer(middle(0.3), 'pushed', end, step.how === 'rough' ? 'cross' : 'surprised', step.how === 'rough' ? 0.45 : 0.22);
+  if (verb === 'scare') answer(middle(0.3), 'startled', end, bold < 0.55 ? 'scared' : 'surprised', 0.18);
+  if (verb === 'dance') answer(act.arrives, 'dance-along', act.ends, 'happy');
+  o.bonds[c.id] = Math.min(1, Math.max(0, (o.bonds[c.id] ?? 0.4) + ({ give: 0.12, hug: 0.08, comfort: 0.1, dance: 0.05, show: 0.03, wave: 0.02, bow: 0.1, take: -0.1, bump: step.how === 'rough' ? -0.1 : 0.01, scare: -0.03 }[verb as string] ?? 0)));
+  if ((robs && works) || (verb === 'bump' && step.how === 'rough')) o.sore = { who: c.id, until: w.now + between(w.luck, 6, 25) * MINUTE };
+  if (verb === 'bow' || verb === 'give') o.sore = o.sore?.who === c.id ? null : o.sore;
+  if (from === 'habit') o.owed = { to: robs ? (works ? 'robbed' : 'kept') : verb, by: c.id, until: act.ends + 6 * SECOND };
+}
+
+/** `attend`: it stands still and faces the one who is coming, until that is over. */
+function turnTo(life: Life, o: Creature, c: Creature | undefined, act: Act): void {
+  const { at, facing } = whereNow(o, life.world.now);
+  begin(life, o, { do: 'attend', to: c?.id, takes: (act.ends - life.world.now) / SECOND, faces: c ? facingTo(at, act.path.at(-1) ?? whereNow(c, life.world.now).at, facing) : facing, because: act.act });
+}
+
+/** Called at its moment by the world: the answer that `partnerAnswers` planned. */
+export function giveAnswer(life: Life, l: Extract<Later, { kind: 'answer' }>): void {
+  const w = life.world, o = life.creature(l.who), c = life.creature(l.to);
+  if (!o || !c || o.carried) return;
+  if (asleep(o)) life.note({ kind: 'woke', from: 'world', who: o.id });
+  const at = whereNow(o, w.now).at, from = whereNow(c, w.now).at;
+  let path: Spot[] = [];
+  if (l.push) {
+    const away = at.x >= from.x ? 1 : -1, to = { ...at, x: Math.round((at.x + away * l.push) * 1000) / 1000 };
+    if (canStand(w.place, to) && hasRoom(to, others(life, o, c))) path = findPath(w.place, at, to, others(life, o, c)) ?? [];
+    if (path.length > 2 || (path.length && inTheWay(life, o, path, 0.45 / w.settings.feel.speed, c))) path = []; // a push goes straight, or nowhere
+  }
+  if (l.feel) life.feels(o, l.feel, w.playing ? 'scene' : 'habit');
+  const walk = l.push ? 0.45 / w.settings.feel.speed : 0;
+  begin(life, o, { do: l.do, to: c.id, path, walk, takes: Math.max(0.8, (l.ends - w.now) / SECOND - (path.length ? walk : 0)), faces: facingTo(path.at(-1) ?? at, from, 'right'), because: l.by?.act });
+  if (l.do !== 'patted' && l.do !== 'receive') o.plan = null; // after something big it thinks of something new
+}
+
+// ---- where to stand --------------------------------------------------------------------------------------------------
+
+type Aim = { stand?: Spot; look?: Spot; drop?: Spot };
+
+/** Where it has to be for this step, and what it then looks at. */
+function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creature): Aim | null {
+  const w = life.world, { do: verb, to } = step;
+  const crowd = others(life, c);
+  if (verb === 'hide') {
+    const point = w.place.points.filter((p) => p.kind === 'hide' && (!to || p.id === to)).sort((a, b) => apart(a.at, here) - apart(b.at, here))[0];
+    return point ? { stand: freeSpot(w.place, point.at, crowd) } : null;
+  }
+  if (verb === 'flee' && partner) return { stand: farFrom(life, c, whereTo(partner)), look: whereTo(partner) };
+  if (verb === 'go' && step.at) return { stand: freeSpot(w.place, step.at, crowd) };
+  if (verb === 'put') {
+    const center = to ? life.spotOf(to) : undefined;
+    const { size } = life.held(c)!.record;
+    if (!center) return { drop: besideFeet(life, c, here, whereNow(c, w.now).facing, size) };
+    const drop = freeSpot(w.place, center, [...nearThings(w), ...crowd]);
+    return { drop, look: drop, stand: standBeside(life, c, here, drop, half(c) + size + 0.05) ?? here };
+  }
+  const goes = verb in CLOSE || verb === 'guard';
+  const spot = life.spotOf(to);
+  if (to && !spot) return null;
+  if (!goes || !spot) return { look: spot };
+  if (partner) {
+    // If the other one is on its way, `go` heads for where it will be; for anything else it is made to stop.
+    const there = verb === 'go' ? whereTo(partner) : whereNow(partner, w.now).at;
+    const stand = standBeside(life, c, here, there, half(c) + half(partner) + CLOSE[verb]!, partner);
+    return stand && { stand, look: there };
+  }
+  const thing = life.thing(to);
+  const size = thing?.record.size ?? 0.2;
+  if (thing || w.eggs.some((e) => e.id === to)) {
+    if (verb === 'guard') return { stand: freeSpot(w.place, { ...spot, z: spot.z + 0.24 }, crowd), look: undefined };
+    const stand = standBeside(life, c, here, spot, half(c) + size + (verb === 'take' ? 0.02 : 0.1));
+    return stand && { stand, look: spot };
+  }
+  return { stand: freeSpot(w.place, spot, [...crowd, ...lyingAbout(life)]), look: undefined };
+}
+/** Beside something: on the side it comes from if there is room, and otherwise around it. */
+function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: number, partner?: Creature): Spot | null {
+  const { place } = life.world, crowd = others(life, c, partner);
+  const side = here.x < there.x ? -1 : 1;
+  for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
+    for (const s of [side, -side]) {
+      const spot = { patch: there.patch, x: Math.round((there.x + s * gap) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
+      if (canStand(place, spot) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
+    }
+  return null;
+}
+function besideFeet(life: Life, c: Creature, at: Spot, facing: Creature['facing'], size: number): Spot {
+  const ahead = { ...at, x: at.x + (facing === 'right' ? 1 : -1) * (half(c) + size + 0.02), z: at.z + 0.04 };
+  return freeSpot(life.world.place, ahead, nearThings(life.world));
+}
+function farFrom(life: Life, c: Creature, from: Spot): Spot | undefined {
+  const { luck, place } = life.world, here = whereNow(c, life.world.now).at;
+  let best: Spot | undefined, far = apart(here, from);
+  for (let i = 0; i < 10; i++) {
+    const spot = freeSpot(place, { patch: here.patch, x: here.x + between(luck, -3, 3), z: here.z + between(luck, -1, 1) }, others(life, c), luck);
+    if (apart(spot, from) > far) [best, far] = [spot, apart(spot, from)];
+  }
+  return best;
+}
+
+// ---- nobody walks through anybody ------------------------------------------------------------------------------------
+
+/** Would it run into somebody who is walking too? Compares where both are, several times a second. */
+function inTheWay(life: Life, c: Creature, path: Spot[], walk: number, stops?: Creature): boolean {
+  const { now } = life.world;
+  const start = path[0];
+  return life.world.creatures.some((o) => {
+    if (o === c || o === stops || o.carried || !walking(o, now)) return false;
+    const until = Math.max(now + walk * SECOND, o.act!.arrives);
+    const space = (half(c) + half(o)) * 0.8;
+    const before = apart(start, whereNow(o, now).at, 2);
+    for (let t = now; t <= until; t += 150) {
+      const me = along(path, (t - now) / (walk * SECOND)).at, there = whereNow(o, t).at;
+      if (me.patch === there.patch && apart(me, there, 2) < Math.min(space, before - 0.02)) return true;
+    }
+    return false;
+  });
+}
+/** Somebody is crossing: it stops, watches them go by, and then goes on with what it wanted. */
+function letPass(life: Life, c: Creature, whom?: Creature): Outcome {
+  const { now, creatures } = life.world;
+  if (++c.waited > 5) {
+    c.waited = 0;
+    return 'cannot';
+  }
+  const o = whom ?? creatures.filter((x) => x !== c && walking(x, now)).sort((a, b) => a.act!.arrives - b.act!.arrives)[0];
+  const { at, facing } = whereNow(c, now);
+  const takes = Math.min(4, Math.max(0.6, (o.act!.arrives - now) / SECOND + 0.15));
+  begin(life, c, { do: 'attend', to: o.id, takes, faces: facingTo(at, whereTo(o), facing) });
+  return 'later';
+}
+
+/**
+ * You have put somebody down, or stopped them, right in the way of somebody who is walking: that one finds a new way to
+ * where it was going. What it wanted to do there happens as much later as the new way takes.
+ */
+export function makeWay(life: Life, c: Creature): void {
+  const w = life.world, { now } = w, here = whereNow(c, now).at;
+  for (const o of w.creatures) {
+    const a = o.act;
+    if (o === c || o.carried || !a || !walking(o, now) || a.do === 'chase' || a.do === 'run-away') continue;
+    const space = (half(c) + half(o)) * 0.8;
+    let blocked = false;
+    for (let t = now; t <= a.arrives; t += 150) blocked ||= whereNow(o, t).at.patch === here.patch && apart(whereNow(o, t).at, here, 2) < space;
+    if (!blocked) continue;
+    const path = wayTo(life, o, whereNow(o, now).at, whereTo(o));
+    const { act: old, who, starts, arrives, ends, path: oldPath, ...rest } = a;
+    if (!path) {
+      begin(life, o, { do: 'attend', to: c.id, takes: 1.5 });
+      o.plan = null;
+      continue;
+    }
+    const free = o.freeAt;
+    const next = begin(life, o, { ...rest, path, walk: walkSeconds(pathLength(path), o.record, w.settings.feel.speed, a.how), takes: (ends - arrives) / SECOND });
+    const later = next.arrives - arrives;
+    o.freeAt = free + later;
+    for (const l of w.later) if (l.by?.who === who && l.by.act === old) Object.assign(l, { when: l.when + later, by: { who, act: next.act } });
+    void starts, oldPath;
+  }
+}
+
+// ---- running after each other ----------------------------------------------------------------------------------------
+
+/**
+ * Both get an act that starts at the same moment. The one who is chased picks two or three far spots; the other one
+ * follows on exactly the same way, a little behind, so they cannot run through each other.
+ */
+function chase(life: Life, c: Creature, o: Creature, step: Step, from: 'habit' | 'scene', because?: number): Outcome {
+  const w = life.world, { now, place, luck } = w, speed = w.settings.feel.speed;
+  const mine = whereNow(c, now).at, theirs = whereNow(o, now).at;
+  const crowd = others(life, c, o), touch = half(c) + half(o) + 0.1;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const run = [theirs];
+    for (let leg = 0; leg < 3; leg++) {
+      const last = run.at(-1)!;
+      const goal = freeSpot(place, { patch: last.patch, x: last.x + between(luck, -3.5, 3.5), z: last.z + between(luck, -0.9, 0.9) }, crowd, luck);
+      // The first leg has to lead away from the one who comes running.
+      if (!hasRoom(goal, crowd)) continue;
+      const way = findPath(place, last, goal, leg ? crowd : [...crowd, { ...mine, r: Math.min(touch, apart(mine, theirs, 2)), flat: 2 }]);
+      if (way && pathLength(way) > 0.9) run.push(...way.slice(1));
+    }
+    const long = pathLength(run);
+    const there = findPath(place, mine, theirs, crowd);
+    if (long < 1.6 || !there) continue;
+    const share = (long - touch) / long; // the chaser stops a little short of the end
+    const cut: Spot[] = [];
+    for (let i = 0, gone = 0; i < run.length; i++) {
+      if (i) gone += apart(run[i], run[i - 1]);
+      if (gone < long * share) cut.push(run[i]);
+    }
+    const last = along(run, share).at;
+    if (last.patch !== run.at(-1)!.patch) continue;
+    const after = [...there, ...cut.slice(1), last];
+    const flight = walkSeconds(long, o.record, speed, 'hurried');
+    const hunt = Math.max(walkSeconds(pathLength(after), c.record, speed, 'hurried'), flight + 0.3);
+    if (after.length > 40 || run.length > 40) continue;
+    const clear = (t: number) => {
+      const a = along(after, t / hunt).at, b = along(run, t / flight).at;
+      return a.patch !== b.patch || apart(a, b, 2) >= Math.min(touch, apart(mine, theirs, 2)) * 0.7;
+    };
+    let free = !inTheWay(life, c, after, hunt, o) && !inTheWay(life, o, run, flight, c);
+    for (let t = 0; free && t <= hunt; t += 0.1) free = clear(t);
+    if (!free) continue;
+
+    const caught = chance(luck, 0.35 + 0.4 * (c.record.moves.tempo - o.record.moves.tempo) + 0.15);
+    const end = run.at(-1)!;
+    const act = begin(life, c, { do: 'chase', to: o.id, works: caught, path: after, walk: hunt, takes: scale(life, TAKES.chase), faces: facingTo(last, end, 'right') });
+    if (asleep(o)) life.note({ kind: 'woke', from: 'world', who: o.id });
+    life.feels(o, o.record.mind.bold + o.record.mind.cheer > 0.8 ? 'happy' : 'scared', from);
+    const flees = begin(life, o, { do: 'run-away', to: c.id, path: run, walk: flight, takes: hunt - flight + scale(life, 1.2), faces: facingTo(end, last, 'left'), because: act.act });
+    c.freeAt = act.ends + 400;
+    o.freeAt = flees.ends + 400;
+    c.stirred = o.stirred = 1;
+    o.plan = null;
+    if (from === 'habit') o.owed = { to: caught ? 'caught' : 'chase', by: c.id, until: flees.ends + 6 * SECOND };
+    life.later({ when: act.arrives, by: { who: c.id, act: act.act }, kind: 'did', who: c.id, step, works: caught, from, because });
+    return 'done';
+  }
+  return 'cannot';
+}

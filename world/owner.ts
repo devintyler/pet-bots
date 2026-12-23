@@ -1,0 +1,165 @@
+// What the owner does, and what it means. The page has already shown the touch; here it becomes part of the world.
+import type { Answer } from '../shared/messages.ts';
+import type { Spot } from '../shared/place.ts';
+import { asleep, half, whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import { begin, makeWay, others, wake } from './acts.ts';
+import { endScene } from './scenes.ts';
+import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
+import { timePasses } from './habits.ts';
+import { freeSpot } from './walk.ts';
+
+const yes: Answer = { ok: true, lines: [] };
+const no = (why: string): Answer => ({ ok: false, why, lines: [] });
+
+/** An open and visible page is attention. Called when the first page opens and when the last one is gone. */
+export function ownerWatches(life: Life, watching: boolean): void {
+  const w = life.world, { owner } = w;
+  if (owner.watching === watching) return;
+  for (const c of w.creatures) timePasses(life, c);
+  const away = (w.now - owner.since) / HOUR;
+  Object.assign(owner, { watching, since: w.now });
+  somebodyLooks(life, watching);
+  if (!watching) {
+    life.note({ kind: 'owner-went', from: 'owner', because: owner.came });
+    for (const c of w.creatures) if (c.carried) drop(life, c.id, c.at); // nobody is left hanging in the air
+    return;
+  }
+  owner.came = life.note({ kind: 'owner-came', from: 'owner' });
+  for (const c of w.creatures) {
+    if (away > 3) c.missed = { hours: away, because: owner.came };
+    // From the long sleep everybody wakes when you come, unless it is night anyway. One after the other looks better.
+    if (c.stance === 'sleep' && !life.night) c.freeAt = Math.min(c.freeAt, w.now + 1500 + 2500 * w.creatures.indexOf(c));
+    // After a long sleep into the night there is no alarm for the morning: now there is.
+    if (c.stance === 'sleep' && life.night) c.freeAt = Math.min(c.freeAt, life.nextTime(w.settings.world.nightTo));
+    else if (away > 3 && c.stance !== 'sleep') {
+      c.plan = null; // you are more interesting
+      if (c.stance === 'nap') c.freeAt = Math.min(c.freeAt, w.now + 5 * SECOND); // it has heard you in its sleep
+    }
+  }
+}
+
+/** A page is open, the owner's or a guest's. A guest is no attention, but should not find a sleepy world either. */
+export function somebodyLooks(life: Life, seen: boolean): void {
+  const w = life.world;
+  if (seen && !w.seen) for (const c of w.creatures) if (!asleep(c) && !c.plan) c.freeAt = Math.min(c.freeAt, w.now + 2 * SECOND);
+  w.seen = seen;
+}
+
+export function pickUp(life: Life, who: string): Answer {
+  const c = life.creature(who), w = life.world;
+  if (!c) return no('nobody here is called that');
+  if (c.carried) return yes;
+  if (asleep(c)) life.note({ kind: 'woke', from: 'owner', who });
+  const because = life.note({ kind: 'owner-picked-up', from: 'owner', who });
+  if (w.playing?.cast.includes(who)) endScene(life, false, because);
+  timePasses(life, c);
+  Object.assign(c, whereNow(c, w.now), { act: null, plan: null, owed: null, carried: true, stance: 'stand' });
+  life.feels(c, c.mood.affection > 0.5 ? 'happy' : 'surprised', 'owner', because);
+  // Whoever came to do something with it is left standing there, and looks after it.
+  for (const o of w.creatures)
+    if (o !== c && o.act?.to === who && o.act.ends > w.now) {
+      begin(life, o, { do: 'attend', to: who, takes: 2 });
+      o.plan = null;
+    }
+  life.tellCreature(c);
+  life.later({ when: w.now + 3 * MINUTE, kind: 'let-down', who }); // a page that never let go
+  return yes;
+}
+
+export function drop(life: Life, who: string, at: Spot): Answer {
+  const c = life.creature(who), w = life.world;
+  if (!c?.carried) return no('it is not in your hand');
+  // Not on top of anybody: neither where they are now, nor where they are going.
+  const crowd = others(life, c);
+  for (const o of w.creatures) if (o !== c && !o.carried) crowd.push({ ...whereNow(o, w.now).at, r: half(c) + half(o) - 0.06, flat: 2 });
+  c.at = freeSpot(w.place, at, crowd);
+  Object.assign(c, { carried: false, stance: 'stand' });
+  const because = life.note({ kind: 'owner-put-down', from: 'owner', who, at: c.at });
+  w.later = w.later.filter((l) => !(l.kind === 'let-down' && l.who === who));
+  life.tellCreature(c);
+  begin(life, c, { do: 'land', takes: 1.4 });
+  makeWay(life, c);
+  c.mood.curiosity = Math.min(1, c.mood.curiosity + 0.3);
+  c.owed = { to: 'landed', because, until: w.now + 10 * SECOND };
+  return yes;
+}
+
+export function pet(life: Life, who: string): Answer {
+  const c = life.creature(who), w = life.world;
+  if (!c || c.carried) return c ? yes : no('nobody here is called that');
+  timePasses(life, c);
+  const because = life.note({ kind: 'owner-petted', from: 'owner', who });
+  c.mood.affection = Math.min(1, c.mood.affection + 0.06);
+  c.mood.joy = Math.min(1, c.mood.joy + 0.05);
+  if (asleep(c)) return yes; // it sleeps on, and dreams well
+  life.feels(c, 'love', 'owner', because);
+  if (w.playing?.cast.includes(who)) return yes; // it is in the middle of something; the page shows that it liked it
+  // Being stroked ends a sulk. Anything else it goes on with afterwards.
+  if (c.act?.do === 'sulk') c.plan = null;
+  begin(life, c, { do: 'patted', takes: 1.8 });
+  makeWay(life, c);
+  return yes;
+}
+
+export function poke(life: Life, who: string): Answer {
+  const c = life.creature(who), w = life.world;
+  if (!c || c.carried) return c ? yes : no('nobody here is called that');
+  timePasses(life, c);
+  const because = life.note({ kind: 'owner-poked', from: 'owner', who });
+  if (w.playing?.cast.includes(who)) return yes;
+  c.pokes.push(w.now);
+  const tooMuch = c.pokes.length > 3;
+  if (asleep(c)) wake(life, c, because);
+  else begin(life, c, { do: 'startled', takes: 1.1, feel: tooMuch ? 'cross' : 'surprised' });
+  makeWay(life, c);
+  c.plan = null;
+  c.owed = { to: tooMuch ? 'poked too much' : 'poked', because, until: w.now + 10 * SECOND };
+  if (tooMuch) c.pokes = [];
+  return yes;
+}
+
+export function moveThing(life: Life, id: string, at: Spot): Answer {
+  const t = life.thing(id), w = life.world;
+  if (!t) return no('there is no such thing here');
+  delete t.heldBy;
+  t.at = freeSpot(w.place, at, nearThings(w, id));
+  life.note({ kind: 'owner-moved', from: 'owner', thing: id, at: t.at });
+  life.tellThing(t);
+  for (const c of w.creatures) if (!asleep(c)) c.noticed = id;
+  return yes;
+}
+
+export function giveThing(life: Life, id: string, to: string): Answer {
+  const t = life.thing(id), c = life.creature(to), w = life.world;
+  if (!t || !c) return no('there is no such thing here');
+  if (c.carried) return no('it has to stand on its feet for that');
+  if (t.heldBy === to) return yes;
+  const has = life.held(c), at = whereNow(c, w.now).at;
+  const feet: Spot = { ...at, x: at.x + half(c) + 0.2 };
+  if (has) {
+    delete has.heldBy;
+    has.at = freeSpot(w.place, feet, nearThings(w));
+    life.tellThing(has);
+  }
+  const because = life.note({ kind: 'owner-gave', from: 'owner', whom: to, thing: id });
+  if (asleep(c)) {
+    // It finds the present beside it when it wakes up.
+    delete t.heldBy;
+    t.at = freeSpot(w.place, feet, nearThings(w, id));
+    c.noticed = id;
+    life.tellThing(t);
+    return yes;
+  }
+  delete t.at;
+  t.heldBy = to;
+  life.tellThing(t);
+  life.feels(c, 'joy', 'owner', because);
+  c.mood.affection = Math.min(1, c.mood.affection + 0.1);
+  if (w.playing?.cast.includes(to)) return yes;
+  begin(life, c, { do: 'receive', about: id, takes: 2 });
+  makeWay(life, c);
+  c.plan = null;
+  c.owed = { to: 'gift', because, until: w.now + 10 * SECOND };
+  return yes;
+}

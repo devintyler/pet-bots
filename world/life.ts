@@ -1,0 +1,112 @@
+// What every part of the world works with: the world itself, the news and events that come out of it, and a few small
+// questions that everybody asks. No clock, no network and no files in here: whoever runs the world says what time it is.
+import type { WorldEvent } from '../shared/event.ts';
+import type { Act, CreatureNow, News, ThingNow } from '../shared/messages.ts';
+import type { Spot } from '../shared/place.ts';
+import type { Situation } from '../shared/scene.ts';
+import type { Feel } from '../shared/verbs.ts';
+import { between } from './luck.ts';
+import { HOUR, MINUTE, SECOND } from './state.ts';
+import type { Creature, Later, Thing, World } from './state.ts';
+import { along } from './walk.ts';
+
+type Told = News extends infer N ? (N extends News ? Omit<N, 'number' | 'when'> : never) : never;
+
+export class Life {
+  world: World;
+  news: News[] = []; // for the page; whoever runs the world takes them out
+  events: WorldEvent[] = []; // for the log
+  /** Called when it is time for a scene. Whoever writes them answers, now or later, with `startScene`. */
+  onScene: ((situation: Situation) => void) | null = null;
+
+  constructor(world: World) {
+    this.world = world;
+  }
+  tell(news: Told): void {
+    this.news.push({ number: ++this.world.count.news, when: Math.round(this.world.now), ...news } as News);
+  }
+  /** Writes an event down and gives its number, so that what follows from it can point back. */
+  note(event: Omit<WorldEvent, 'number' | 'when'>): number {
+    const w = this.world;
+    const whole = { number: ++w.count.event, when: Math.round(w.now), ...event };
+    for (const key of Object.keys(whole) as (keyof typeof whole)[]) if (whole[key] === undefined) delete whole[key];
+    this.events.push(whole);
+    w.recent.push(whole);
+    if (w.recent.length > 60) w.recent.shift();
+    return whole.number;
+  }
+  later(later: Later): void {
+    this.world.later.push(later);
+  }
+  creature(id: string | undefined): Creature | undefined {
+    return this.world.creatures.find((c) => c.id === id);
+  }
+  thing(id: string | undefined): Thing | undefined {
+    return this.world.things.find((t) => t.id === id);
+  }
+  held(c: Creature): Thing | undefined {
+    return this.world.things.find((t) => t.heldBy === c.id);
+  }
+  /** Where somebody, something, an egg or a point is right now. */
+  spotOf(id: string | undefined): Spot | undefined {
+    const c = this.creature(id);
+    if (c) return whereNow(c, this.world.now).at;
+    const t = this.thing(id);
+    if (t) return t.at ?? this.spotOf(t.heldBy);
+    return (this.world.eggs.find((e) => e.id === id) ?? this.world.place.points.find((p) => p.id === id))?.at;
+  }
+  tellCreature(c: Creature): void {
+    this.tell({ kind: 'creature', creature: asNow(c, this.world.now) });
+  }
+  tellThing(t: Thing): void {
+    this.tell({ kind: 'thing', thing: { ...t } as ThingNow });
+  }
+  /** The hour in the home, 0 to 24. */
+  hour(at = this.world.now): number {
+    return hourAt(at, this.world.offset);
+  }
+  get night(): boolean {
+    return isNight(this.hour(), this.world.settings.world);
+  }
+  /** The moment when the clock next shows this hour. */
+  nextTime(hour: number): number {
+    return this.world.now + ((hour - this.hour() + 24) % 24) * HOUR;
+  }
+  /** A feeling begins. It has a cause and wears off by itself: a fright in seconds, being cross takes longer. */
+  feels(c: Creature, is: Feel, from: WorldEvent['from'], because?: number): void {
+    const { now, luck } = this.world;
+    const wasSame = c.feel.is === is && c.feel.until > now;
+    c.feel = { is, until: now + LASTS[is] * between(luck, 0.7, 1.4) * SECOND, because };
+    if (!wasSame && is !== 'calm') c.feel.because = this.note({ kind: 'felt', from, who: c.id, feel: is, because });
+  }
+}
+
+/** How many seconds a feeling lasts, about. */
+const LASTS: Record<Feel, number> = { calm: 0, happy: 40, joy: 45, love: 40, curious: 14, surprised: 7, proud: 25, shy: 14, sad: 90, scared: 18, cross: 28, sleepy: 40 };
+
+export const hourAt = (at: number, offset: number) => (((at + offset * MINUTE) / HOUR) % 24 + 24) % 24;
+export const isNight = (hour: number, { nightFrom, nightTo }: { nightFrom: number; nightTo: number }) =>
+  nightFrom < nightTo ? hour >= nightFrom && hour < nightTo : hour >= nightFrom || hour < nightTo;
+
+/** Verbs that hold on after they end, until the creature does something else. */
+export const HOLDS: readonly string[] = ['guard', 'hide', 'sulk', 'sit', 'nap'];
+
+export function whereNow(c: Creature, now: number): { at: Spot; facing: Creature['facing'] } {
+  const a = c.act;
+  if (!a) return { at: c.at, facing: c.facing };
+  if (now >= a.arrives) return { at: a.path.at(-1) ?? c.at, facing: a.faces ?? c.facing };
+  if (!a.path.length) return { at: c.at, facing: c.facing };
+  const { at, dx } = along(a.path, (now - a.starts) / (a.arrives - a.starts));
+  return { at, facing: Math.abs(dx) < 0.02 ? c.facing : dx > 0 ? 'right' : 'left' };
+}
+/** Where it will be when it has finished walking. */
+export const whereTo = (c: Creature): Spot => c.act?.path.at(-1) ?? c.at;
+export const walking = (c: Creature, now: number) => !!c.act?.path.length && now < c.act.arrives;
+export const asleep = (c: Creature) => c.stance === 'nap' || c.stance === 'sleep';
+export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act && !c.carried && (w.now < c.act.ends || HOLDS.includes(c.act.do)) ? [c.act] : []));
+export const asNow = (c: Creature, now: number): CreatureNow => ({
+  id: c.id, record: c.record, ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
+});
+/** Half of how wide a creature stands. The world knows no drawings, so this is a rule of thumb. */
+export const half = (c: Creature) => 0.3 * c.record.body.size;
+export const seconds = (n: number) => n * SECOND;
