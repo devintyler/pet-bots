@@ -1,0 +1,33 @@
+{
+  "id": "thunderpuff",
+  "record": {
+    "name": "Thunderpuff",
+    "note": "All bark, no lightning. It is working on the lightning.",
+    "body": { "plan": "float", "shape": "wide", "tall": 0.8, "size": 1.05 },
+    "skin": "cloud",
+    "colors": { "main": "#8d93ad", "second": "#c9cfe2", "accent": "#ffd84a" },
+    "eyes": { "kind": "glossy", "size": 1.05, "spread": 1.15, "color": "#c08a1e" },
+    "mouth": "fang",
+    "cheeks": "none",
+    "top": { "kind": "cloudlet", "size": 1, "color": "#c9cfe2" },
+    "own": [
+      {
+        "on": "body",
+        "at": 180,
+        "len": 0.6,
+        "widths": [0.05, 0.08, 0.04, 0],
+        "curl": 20,
+        "count": 3,
+        "spread": 60,
+        "color": "#ffd84a",
+        "tip": "point",
+        "mat": "glow",
+        "wobble": 0.3
+      }
+    ],
+    "arms": "nub",
+    "moves": { "weight": 0.25, "bounce": 0.7, "tempo": 0.85 },
+    "mind": { "bold": 0.95, "cheer": 0.3, "curious": 0.4 }
+  },
+  "looked": { "by": "owner", "at": 1797940800000 }
+}

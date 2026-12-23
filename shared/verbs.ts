@@ -1,0 +1,83 @@
+// The verbs a scene is made of. One table with five readers: the prompt, the checks, the dice, the world that plays a
+// scene, and the page that shows it. It comes from the story test, where the owner preferred scenes made with it.
+//
+// to:      what the verb points at. A trailing ? means it may be left out.
+// needs:   'hold' = must be holding something, 'free' = must have empty hands
+// how:     words that change the motion. A word that would change nothing on screen is not offered.
+// seconds: about how long it takes on screen at speed 0.7, a short walk there included
+// text:    what a model is told
+export const WALKS = ['sneaky', 'hurried', 'heavy', 'proud', 'bouncy'] as const;
+export const HOWS = [...WALKS, 'secretly', 'hard', 'playful', 'rough'] as const;
+export type How = (typeof HOWS)[number];
+type Target = 'creature' | 'thing' | 'place';
+export type VerbRules = {
+  to?: { kinds: readonly Target[]; optional?: true };
+  about?: 'needed' | 'optional'; // the picture in a bubble
+  needs?: 'hold' | 'free';
+  how?: readonly How[];
+  seconds: number;
+  text: string;
+};
+const creature = { kinds: ['creature'] } as const,
+  creatureMaybe = { kinds: ['creature'], optional: true } as const,
+  thing = { kinds: ['thing'] } as const,
+  anything = { kinds: ['creature', 'thing', 'place'] } as const;
+
+export const VERBS = {
+  go: { to: anything, how: WALKS, seconds: 3, text: 'walk up to somebody, something or a place' },
+  look: { to: anything, how: ['secretly', 'hard'], seconds: 2, text: 'turn and look; secretly = only the eyes move, hard = a long stare' },
+  think: { about: 'needed', seconds: 3, text: 'a thought bubble with a picture of `about`' },
+  say: { to: creatureMaybe, about: 'optional', seconds: 3, text: 'talk, said to `to`: a picture of `about` in a speech bubble, or a few `words`, or both' },
+  nod: { to: creatureMaybe, seconds: 2, text: 'yes' },
+  refuse: { to: creatureMaybe, seconds: 2, text: 'no: shakes its head' },
+  wave: { to: creatureMaybe, seconds: 2, text: 'hello, or goodbye' },
+  take: { to: thing, needs: 'free', how: ['sneaky', 'hurried'], seconds: 4, text: "walk there and pick it up, or pull it out of somebody's hands" },
+  give: { to: creature, needs: 'hold', seconds: 4, text: 'walk there and hand over what it holds' },
+  show: { to: creature, needs: 'hold', seconds: 3, text: 'hold up what it has, without letting go' },
+  put: { to: { kinds: ['creature', 'place'] }, needs: 'hold', how: ['sneaky', 'hurried'], seconds: 3, text: 'walk there and set down what it holds' },
+  toss: { needs: 'hold', seconds: 3, text: 'throw it up and catch it' },
+  kick: { needs: 'hold', seconds: 6, text: 'kick it away, run after it and catch it' },
+  inspect: { to: { kinds: ['creature', 'thing'] }, seconds: 4, text: 'go close, sniff and study it from both sides' },
+  guard: { to: thing, seconds: 4, text: 'stand in front of it, hands on hips, until its next beat' },
+  chase: { to: creature, seconds: 4, text: 'run after somebody, who runs away' },
+  flee: { to: creature, seconds: 4, text: 'run away from somebody' },
+  hide: { to: { kinds: ['place'], optional: true }, how: ['sneaky', 'hurried'], seconds: 3, text: 'crouch where one can hide and peek out, until its next beat' },
+  scare: { to: creature, seconds: 4, text: 'creep up and jump out, to startle somebody' },
+  bump: { to: creature, how: ['playful', 'rough'], seconds: 3, text: 'shove somebody' },
+  hug: { to: creature, seconds: 3, text: 'go and hold somebody tight' },
+  comfort: { to: creature, seconds: 4, text: 'go and pat somebody' },
+  bow: { to: creature, seconds: 4, text: 'go and say sorry' },
+  dance: { to: creatureMaybe, seconds: 5, text: 'dance; with `to` they dance together' },
+  laugh: { seconds: 2, text: 'laugh, holding its belly' },
+  stomp: { seconds: 2, text: 'stamp its feet' },
+  sulk: { to: creatureMaybe, seconds: 3, text: 'turn its back, sit down and pout, until its next beat' },
+  sit: { seconds: 2, text: 'sit down' },
+  nap: { seconds: 4, text: 'yawn and fall asleep where it is, until its next beat' },
+  wait: { seconds: 2, text: 'do nothing for a moment' },
+} as const satisfies Record<string, VerbRules>;
+export type Verb = keyof typeof VERBS;
+export const VERB_NAMES = Object.keys(VERBS) as Verb[];
+/** The same table, for code that asks any verb the same questions. */
+export const rulesOf = (verb: Verb): VerbRules => VERBS[verb];
+
+/** What the one does to whom something is done. The world starts these by itself; a model cannot ask for them. */
+export const ANSWERS = ['attend', 'startled', 'pushed', 'hugged', 'patted', 'receive', 'tug', 'run-away', 'dance-along', 'land', 'wake'] as const;
+
+export const FEELS = ['calm', 'happy', 'joy', 'love', 'curious', 'surprised', 'proud', 'shy', 'sad', 'scared', 'cross', 'sleepy'] as const;
+export type Feel = (typeof FEELS)[number];
+
+/** Added to the picture in a bubble. Without one the bubble shows just the picture: "that one", "I want that". */
+export const MARKS = { love: 'a heart', ask: 'a question mark', wow: 'an exclamation mark', no: 'a red cross through it', sad: 'a tear' } as const;
+export const MARK_NAMES = Object.keys(MARKS) as (keyof typeof MARKS)[];
+
+// ---- walking: the world plans with it and the page draws it, so it exists once ---------------------------------------
+
+/** How much faster or slower each way of walking is. */
+export const WALK_SPEED: Record<(typeof WALKS)[number], number> = { sneaky: 0.62, hurried: 1.9, heavy: 0.55, proud: 0.85, bouncy: 1 };
+
+/** Seconds on the watcher's clock. `speed` is the owner's setting (0.7): at half speed everything takes twice as long. */
+export function walkSeconds(distance: number, record: { body: { size: number }; moves: { tempo: number } }, speed: number, how?: How): number {
+  const pace = (0.42 + 0.53 * record.moves.tempo) * record.body.size; // measured in the visual test, per second at speed 1
+  const style = how && how in WALK_SPEED ? WALK_SPEED[how as keyof typeof WALK_SPEED] : 1.15;
+  return distance <= 0 ? 0 : (distance / (pace * style) + 0.4) / speed; // 0.4: setting off and coming to a stop
+}

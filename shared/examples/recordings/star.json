@@ -1,0 +1,408 @@
+{
+  "about": "About half a minute, planned by hand: Beware takes the star from Selvedge, and gives it back.",
+  "news": [
+    {
+      "number": 1,
+      "when": 1797967800000,
+      "kind": "welcome",
+      "format": 1,
+      "page": "page-1",
+      "may": "act",
+      "hour": 19.5,
+      "place": {
+        "id": "corner",
+        "name": "The corner of the wood",
+        "patches": [
+          {
+            "id": "path",
+            "height": 0,
+            "corners": [{ "x": -2.1, "z": -0.35 }, { "x": 2.1, "z": -0.35 }, { "x": 2.1, "z": 1 }, { "x": -2.1, "z": 1 }]
+          }
+        ],
+        "joins": [],
+        "blocks": [{ "patch": "path", "x": -0.85, "z": -0.3, "r": 0.2 }],
+        "points": [
+          {
+            "id": "tree",
+            "kind": "open",
+            "at": { "patch": "path", "x": -1.5, "z": -0.3 },
+            "text": "the round door in the old tree, far left"
+          },
+          {
+            "id": "bush",
+            "kind": "hide",
+            "at": { "patch": "path", "x": -0.55, "z": -0.3 },
+            "text": "a leafy bush left of the middle; a place to hide"
+          },
+          {
+            "id": "middle",
+            "kind": "open",
+            "at": { "patch": "path", "x": 0.1, "z": 0.35 },
+            "text": "the open middle of the path"
+          },
+          {
+            "id": "nest",
+            "kind": "nest",
+            "at": { "patch": "path", "x": 1.35, "z": -0.25 },
+            "text": "the nest on the right, where an egg lies"
+          },
+          {
+            "id": "edge",
+            "kind": "view",
+            "at": { "patch": "path", "x": 2, "z": 0.55 },
+            "text": "the far right, by the flowers"
+          }
+        ]
+      },
+      "creatures": [
+        {
+          "id": "selvedge",
+          "record": {
+            "name": "Selvedge",
+            "note": "It nibbled one small hole in the coat lining, and the moon came in. It has carried that bit of light about ever since, in case anybody else's pocket is dark.",
+            "body": { "plan": "float", "shape": "drop", "tall": 0.95, "size": 0.92 },
+            "head": { "shape": "round", "size": 1.08 },
+            "skin": "fuzz",
+            "colors": {
+              "main": "#EFE4D2",
+              "second": "#B08A7C",
+              "accent": "#FFD877",
+              "fade": "#D9C0AC",
+              "hands": "#B08A7C",
+              "paws": "#B08A7C"
+            },
+            "eyes": { "kind": "glossy", "size": 1.3, "spread": 1.15, "height": -0.1, "color": "#4A3540", "sleepy": 0.2 },
+            "mouth": "tiny",
+            "cheeks": "blush",
+            "ears": { "kind": "feather", "size": 1.1, "color": "#B08A7C" },
+            "heart": { "kind": "moon", "color": "#FFD877", "size": 1.15 },
+            "own": [
+              {
+                "on": "body",
+                "at": 64,
+                "len": 1.9,
+                "widths": [0.18, 0.42, 0.66, 0.78, 0.7, 0.4],
+                "curl": 28,
+                "both": true,
+                "behind": true,
+                "color": "#B08A7C",
+                "mat": "petal",
+                "tip": "round",
+                "wobble": 0.35
+              },
+              {
+                "on": "body",
+                "at": 114,
+                "len": 1.25,
+                "widths": [0.16, 0.36, 0.52, 0.5, 0.28],
+                "curl": 20,
+                "both": true,
+                "behind": true,
+                "color": "#E3BFA6",
+                "mat": "petal",
+                "tip": "round",
+                "wobble": 0.5
+              }
+            ],
+            "arms": "nub",
+            "armLength": 0.9,
+            "legs": "stub",
+            "legLength": 0.7,
+            "moves": { "weight": 0.1, "bounce": 0.45, "tempo": 0.3 },
+            "mind": { "bold": 0.25, "cheer": 0.6, "curious": 0.9 }
+          },
+          "at": { "patch": "path", "x": 0.9, "z": 0.3 },
+          "facing": "left",
+          "feel": "happy"
+        },
+        {
+          "id": "beware",
+          "record": {
+            "name": "Beware",
+            "note": "It hatched with two truly fearsome horns, but the attic was so hot that evening that one of them went soft. It still charges at everybody, and it tickles.",
+            "body": { "plan": "quad", "shape": "loaf", "tall": 0.95, "size": 1.12 },
+            "head": { "shape": "cheeky", "size": 1.1 },
+            "skin": "smooth",
+            "colors": { "main": "#3F86A0", "second": "#A8D5D8", "accent": "#FFB27A", "fade": "#62A6B8", "paws": "#A8D5D8" },
+            "eyes": { "kind": "glossy", "size": 1, "spread": 1.1, "height": -0.1, "tall": 0.95, "color": "#23344F" },
+            "mouth": "fang",
+            "nose": "none",
+            "muzzle": true,
+            "cheeks": "blush",
+            "tail": { "kind": "long", "size": 0.9, "color": "#3F86A0" },
+            "own": [
+              {
+                "on": "head",
+                "at": -34,
+                "len": 1,
+                "widths": [0.23, 0.21, 0.17, 0.12, 0.05],
+                "curl": 40,
+                "behind": false,
+                "color": "#FFF0D2",
+                "mat": "horn",
+                "tip": "point",
+                "tipColor": "#FFB27A",
+                "wobble": 0
+              },
+              {
+                "on": "head",
+                "at": 38,
+                "len": 1.6,
+                "widths": [0.23, 0.22, 0.2, 0.17, 0.13, 0.1, 0.06],
+                "curl": 155,
+                "behind": false,
+                "color": "#FFF0D2",
+                "mat": "horn",
+                "tip": "round",
+                "tipSize": 0.6,
+                "tipColor": "#FFB27A",
+                "wobble": 0.6
+              }
+            ],
+            "arms": "paw",
+            "legs": "stub",
+            "legLength": 0.85,
+            "moves": { "weight": 0.8, "bounce": 0.35, "tempo": 0.65, "gait": "step" },
+            "mind": { "bold": 0.95, "cheer": 0.7, "curious": 0.5 }
+          },
+          "at": { "patch": "path", "x": -1.2, "z": 0.6 },
+          "facing": "right",
+          "feel": "curious"
+        }
+      ],
+      "things": [
+        {
+          "id": "star",
+          "record": {
+            "name": "Borrowed star",
+            "note": "It has to go back by morning.",
+            "size": 0.14,
+            "layers": [{ "form": "star", "color": "#ffd35e", "surface": "glow" }],
+            "bounce": 0.75,
+            "light": "#ffd873",
+            "sound": "ring"
+          },
+          "heldBy": "selvedge"
+        }
+      ],
+      "eggs": [
+        {
+          "id": "egg",
+          "at": { "patch": "path", "x": 1.95, "z": -0.3 },
+          "main": "#8fb8d6",
+          "accent": "#d98a4e",
+          "ready": false
+        }
+      ],
+      "acts": [],
+      "feel": { "speed": 0.7 }
+    },
+    {
+      "number": 2,
+      "when": 1797967801000,
+      "kind": "act",
+      "act": {
+        "act": 1,
+        "who": "beware",
+        "do": "look",
+        "to": "star",
+        "how": "secretly",
+        "path": [],
+        "starts": 1797967801000,
+        "arrives": 1797967801000,
+        "ends": 1797967803000
+      }
+    },
+    {
+      "number": 3,
+      "when": 1797967803300,
+      "kind": "act",
+      "act": {
+        "act": 2,
+        "who": "beware",
+        "do": "think",
+        "about": "star",
+        "mark": "love",
+        "path": [],
+        "starts": 1797967803300,
+        "arrives": 1797967803300,
+        "ends": 1797967806000
+      }
+    },
+    {
+      "number": 4,
+      "when": 1797967806300,
+      "kind": "act",
+      "act": {
+        "act": 3,
+        "who": "beware",
+        "do": "take",
+        "to": "star",
+        "how": "sneaky",
+        "feel": "proud",
+        "faces": "right",
+        "path": [{ "patch": "path", "x": -1.2, "z": 0.6 }, { "patch": "path", "x": 0.2, "z": 0.33 }],
+        "starts": 1797967806300,
+        "arrives": 1797967810708,
+        "ends": 1797967812708
+      }
+    },
+    {
+      "number": 5,
+      "when": 1797967811108,
+      "kind": "thing",
+      "thing": {
+        "id": "star",
+        "record": {
+          "name": "Borrowed star",
+          "note": "It has to go back by morning.",
+          "size": 0.14,
+          "layers": [{ "form": "star", "color": "#ffd35e", "surface": "glow" }],
+          "bounce": 0.75,
+          "light": "#ffd873",
+          "sound": "ring"
+        },
+        "heldBy": "beware"
+      }
+    },
+    {
+      "number": 6,
+      "when": 1797967811108,
+      "kind": "act",
+      "act": {
+        "act": 4,
+        "who": "selvedge",
+        "do": "startled",
+        "to": "beware",
+        "feel": "surprised",
+        "faces": "left",
+        "path": [{ "patch": "path", "x": 0.9, "z": 0.3 }, { "patch": "path", "x": 1.05, "z": 0.3 }],
+        "starts": 1797967811108,
+        "arrives": 1797967812029,
+        "ends": 1797967813429,
+        "because": 3
+      }
+    },
+    {
+      "number": 7,
+      "when": 1797967813008,
+      "kind": "act",
+      "act": {
+        "act": 5,
+        "who": "selvedge",
+        "do": "say",
+        "to": "beware",
+        "about": "star",
+        "mark": "sad",
+        "words": "my lil light?",
+        "feel": "sad",
+        "path": [],
+        "starts": 1797967813008,
+        "arrives": 1797967813008,
+        "ends": 1797967815608
+      }
+    },
+    {
+      "number": 8,
+      "when": 1797967815908,
+      "kind": "act",
+      "act": {
+        "act": 6,
+        "who": "beware",
+        "do": "give",
+        "to": "selvedge",
+        "feel": "shy",
+        "faces": "right",
+        "path": [{ "patch": "path", "x": 0.2, "z": 0.33 }, { "patch": "path", "x": 0.35, "z": 0.3 }],
+        "starts": 1797967815908,
+        "arrives": 1797967816702,
+        "ends": 1797967819702
+      }
+    },
+    {
+      "number": 9,
+      "when": 1797967816702,
+      "kind": "act",
+      "act": {
+        "act": 7,
+        "who": "selvedge",
+        "do": "receive",
+        "to": "beware",
+        "about": "star",
+        "feel": "joy",
+        "path": [],
+        "starts": 1797967816702,
+        "arrives": 1797967816702,
+        "ends": 1797967819702,
+        "because": 6
+      }
+    },
+    {
+      "number": 10,
+      "when": 1797967818302,
+      "kind": "thing",
+      "thing": {
+        "id": "star",
+        "record": {
+          "name": "Borrowed star",
+          "note": "It has to go back by morning.",
+          "size": 0.14,
+          "layers": [{ "form": "star", "color": "#ffd35e", "surface": "glow" }],
+          "bounce": 0.75,
+          "light": "#ffd873",
+          "sound": "ring"
+        },
+        "heldBy": "selvedge"
+      }
+    },
+    {
+      "number": 11,
+      "when": 1797967820002,
+      "kind": "act",
+      "act": {
+        "act": 8,
+        "who": "selvedge",
+        "do": "dance",
+        "to": "beware",
+        "path": [],
+        "starts": 1797967820002,
+        "arrives": 1797967820002,
+        "ends": 1797967825002
+      }
+    },
+    {
+      "number": 12,
+      "when": 1797967820002,
+      "kind": "act",
+      "act": {
+        "act": 9,
+        "who": "beware",
+        "do": "dance-along",
+        "to": "selvedge",
+        "feel": "happy",
+        "path": [],
+        "starts": 1797967820002,
+        "arrives": 1797967820002,
+        "ends": 1797967825002,
+        "because": 8
+      }
+    },
+    {
+      "number": 13,
+      "when": 1797967825502,
+      "kind": "act",
+      "act": {
+        "act": 10,
+        "who": "beware",
+        "do": "go",
+        "to": "edge",
+        "how": "bouncy",
+        "faces": "left",
+        "path": [{ "patch": "path", "x": 0.35, "z": 0.3 }, { "patch": "path", "x": 1.95, "z": 0.75 }],
+        "starts": 1797967825502,
+        "arrives": 1797967828846,
+        "ends": 1797967829346
+      }
+    }
+  ]
+}

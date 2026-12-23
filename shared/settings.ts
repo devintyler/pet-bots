@@ -1,0 +1,104 @@
+// The adjustable settings, with their limits, what they start at, and a line for the admin panel. The panel can be built
+// from this file: every setting carries its kind, its limits (`is`) and its text (`about`).
+//
+// Not here, on purpose: keys, exact model names and prices (they are in `mind/`), and the limits that protect the drawing
+// and the saved data.
+import { about, also, check, number, object, oneOf, whole, yesNo } from './check.ts';
+import type { Result, Typed } from './check.ts';
+
+/** Short names. Which exact version is meant, and what it costs, is known in one place: `mind/`. */
+export const MODELS = ['haiku', 'deepseek', 'opus'] as const;
+export type ModelName = (typeof MODELS)[number];
+
+/**
+ * Which model does a job, and who takes over when it cannot.
+ *
+ * "Haiku, with DeepSeek as the backup" is written: { "use": "haiku", "backup": "deepseek" }. It works in two steps.
+ *
+ * 1. One job. Ask `use`. An answer counts as bad if it does not come (down, too slow, refused) or if the checker refuses
+ *    it (for a scene: `readScene` says no). After `tries` bad answers the job goes to `backup`, which also gets `tries`.
+ *    If that fails too, nothing is made: habits carry on, and nobody watching sees an error.
+ * 2. A bad spell. If `badJobs` of the last `ofLast` jobs had to go to the backup, `use` rests: for `restMinutes` every
+ *    job goes straight to the backup. Then `use` is asked again, with a clean slate.
+ *
+ * Money is not a reason to switch. If the budget is reached or calls are paused, nobody is asked, the backup included.
+ * Code cannot tell a dull scene from a good one: if a model writes dull ones, the owner swaps `use` and `backup` here.
+ */
+const role = (use: ModelName, backup: ModelName | 'nobody') =>
+  also(
+    object({
+      use: about('Asked first', oneOf(MODELS, use)),
+      backup: about('Takes over when the first fails', oneOf([...MODELS, 'nobody'], backup)),
+      tries: about('Bad answers before the job moves on', whole(1, 3, 2)),
+      badJobs: about('A bad spell is this many jobs passed on…', whole(1, 20, 3)),
+      ofLast: about('…out of this many', whole(1, 50, 10)),
+      restMinutes: about('How long it then rests', whole(5, 1440, 60)),
+    }),
+    (r, problem) => {
+      if (r.use === r.backup) problem('the backup is the same model');
+      if (r.badJobs > r.ofLast) problem('badJobs cannot be more than ofLast');
+    },
+  );
+
+/** How it all moves and sounds. This is the part that every open page gets. */
+export const FeelSettings = object({
+  speed: about('Speed of everything that moves', number(0.4, 1.3, 0.7)),
+  turn: about('Turning around: a card flip, or the face rolls round', oneOf(['card', 'round'], 'card')),
+  follow: about('What follows what they look at; "record" = as each creature is made', oneOf(['record', 'face', 'pupils', 'nothing'], 'record')),
+  softness: about('Softness of bodies', number(0, 1.6, 1)),
+  springiness: about('Springiness of ears and tails', number(0, 1, 0.35)),
+  blur: about('Blur of near and far', number(0, 1, 0.5)),
+  volume: about('Sound volume', number(0, 1, 0.6)),
+});
+export type FeelSettings = Typed<typeof FeelSettings>;
+
+export const Settings = also(
+  object({
+    money: object({
+      perMonth: about('Dollars a month for all models together', number(0, 100, 30)),
+      perDay: about('Dollars a day', number(0, 20, 3)),
+      perCreature: about('Dollars for one new creature', number(0, 5, 1)),
+      paused: about('Pause all model calls', yesNo(false)),
+    }),
+    models: object({
+      scenes: about('Everyday scenes', role('haiku', 'deepseek')),
+      nights: about('Looking back at night', role('haiku', 'deepseek')),
+      creatures: about('New creatures and transformations', role('opus', 'nobody')), // must be able to look at pictures
+    }),
+    world: object({
+      creatures: about('Creatures at home', whole(1, 12, 3)),
+      awayDays: about('Days it goes on without you before everyone sleeps', whole(0, 14, 3)),
+      nightFrom: about('Night begins (hour)', number(0, 24, 23)),
+      nightTo: about('Night ends (hour)', number(0, 24, 7)),
+      eggDays: about('Days between found eggs, about', number(1, 60, 7)),
+    }),
+    pace: object({
+      sceneMinutes: about('Minutes between scenes', number(0.5, 60, 3)),
+      talk: about('How much they talk', number(0, 1, 0.5)),
+    }),
+    feel: FeelSettings,
+  }),
+  (s, problem) => {
+    if (s.money.perDay > s.money.perMonth) problem('money.perDay is more than money.perMonth');
+    if (s.world.nightFrom === s.world.nightTo) problem('the night begins and ends at the same hour');
+  },
+);
+export type Settings = Typed<typeof Settings>;
+
+export function startingSettings(): Settings {
+  const r = check(Settings, {});
+  if (!r.ok) throw new Error(r.problems.join('\n'));
+  return r.value;
+}
+
+/** Gives new settings with one of them changed, such as `money.perMonth`; or says why that is not possible. */
+export function changeSetting(settings: Settings, path: string, to: unknown): Result<Settings> {
+  const next = structuredClone(settings);
+  const keys = path.split('.');
+  const last = keys.pop()!;
+  let group: any = next;
+  for (const key of keys) group = group && Object.hasOwn(group, key) ? group[key] : undefined;
+  if (typeof group !== 'object' || !Object.hasOwn(group, last)) return { ok: false, problems: [`there is no setting ${path}`] };
+  group[last] = to;
+  return check(Settings, next);
+}

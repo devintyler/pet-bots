@@ -1,0 +1,11 @@
+{
+  "name": "Paper boat",
+  "note": "Sails best on carpets.",
+  "size": 0.16,
+  "layers": [
+    { "form": "boat", "color": "#f4efe2", "surface": "smooth" },
+    { "form": "heart", "w": 0.17, "y": -0.32, "color": "#e2697a" }
+  ],
+  "bounce": 0.35,
+  "floats": true
+}

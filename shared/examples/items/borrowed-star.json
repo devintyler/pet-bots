@@ -1,0 +1,9 @@
+{
+  "name": "Borrowed star",
+  "note": "It has to go back by morning.",
+  "size": 0.14,
+  "layers": [{ "form": "star", "color": "#ffd35e", "surface": "glow" }],
+  "bounce": 0.75,
+  "light": "#ffd873",
+  "sound": "ring"
+}

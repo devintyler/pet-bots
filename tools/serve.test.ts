@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { test } from 'node:test';
+import { findFile, mayListenOn, sendFile } from './serve.ts';
+
+test('only our own folders and the few libraries are handed out', () => {
+  for (const ok of ['/shared/check.ts', '/shared/examples/items/paper-boat.json?x=1', '/lib/three.module.js', '/lib/delaunator.js', '/lib/robust-predicates/esm/util.js']) assert.ok(findFile(ok), ok);
+  for (const no of ['/.env', '/shared/../.env', '/shared/%2e%2e/package.json', '/shared/..%2fpackage.json', '/package.json', '/world/README.md', '/shared/README.md', '/node_modules/three/package.json', '/%', '/', '/shared/', '/shared/examples', '/lib/robust-predicates/esm/../../package.json'])
+    assert.equal(findFile(no), null, no);
+});
+test('a browser gets TypeScript as JavaScript, which still runs', async () => {
+  const server = http.createServer((ask, answer) => sendFile(ask.url!, answer)).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  const { port } = server.address() as AddressInfo;
+  const answer = await fetch(`http://127.0.0.1:${port}/shared/check.ts`);
+  const code = await answer.text();
+  server.close();
+  assert.match(answer.headers.get('content-type')!, /javascript/);
+  assert.ok(!code.includes('export type'));
+  const kit = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  assert.equal(kit.check(kit.number(0, 1), 0.5).value, 0.5);
+});
+test('it does not listen on every address', () => {
+  assert.ok(mayListenOn('127.0.0.1') && mayListenOn('192.168.50.92'));
+  for (const all of ['0.0.0.0', '::', '[::]', '*', '']) assert.ok(!mayListenOn(all));
+});

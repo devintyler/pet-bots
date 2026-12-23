@@ -1,0 +1,174 @@
+// What the server and the page say to each other. The server decides what happens, where and when; the page decides how
+// it looks. Every open page shows the same world.
+//
+// How they are connected (all of it on the home network and Tailscale only):
+//   GET  /news      a stream of News, one after the other. The browser reconnects by itself and names the last number it
+//                   got (Last-Event-ID). The server then sends what was missed, or a new `welcome` if that is too long ago.
+//   POST /tell      one Word from the page. The reply is an Answer.
+//   GET  /settings  all Settings, for the admin panel.
+//   GET  /health    Health, for the status page.
+//
+// Times are the server's clock. The page works out the difference from `welcome` and keeps to it.
+import { also, colour, id, kinds, list, maybe, moment, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
+import type { Typed } from './check.ts';
+import { CreatureRecord } from './creature.ts';
+import { ItemRecord } from './item.ts';
+import { Place, Spot, canStand } from './place.ts';
+import { FeelSettings, MODELS } from './settings.ts';
+import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
+
+/** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
+export const FORMAT = 1;
+
+// ---- what there is ---------------------------------------------------------------------------------------------------
+
+export const CreatureNow = object({
+  id: id(),
+  record: CreatureRecord,
+  at: Spot,
+  facing: oneOf(['left', 'right'], 'right'),
+  feel: oneOf(FEELS, 'calm'),
+  stance: oneOf(['stand', 'sit', 'nap', 'sleep'], 'stand'), // nap: its own choice, wakes easily. sleep: night or absence
+  carried: yesNo(false), // the owner is holding it up
+});
+export type CreatureNow = Typed<typeof CreatureNow>;
+
+export const ThingNow = also(object({ id: id(), record: ItemRecord, at: maybe(Spot), heldBy: maybe(id()) }), (t, problem) => {
+  if (!t.at === !t.heldBy) problem('a thing lies somewhere or is held by somebody: exactly one of the two');
+});
+export type ThingNow = Typed<typeof ThingNow>;
+
+/** An egg gives away its colours, and nothing else. */
+export const EggNow = object({ id: id(), at: Spot, main: colour(), accent: colour(), ready: yesNo(false) });
+export type EggNow = Typed<typeof EggNow>;
+
+/**
+ * Somebody starts doing something. It first follows `path`, from `starts` to `arrives`, and then does the verb there, from
+ * `arrives` to `ends`. The page fills in the steps, springs, ears and glances, but it is always at the right spot in time.
+ *
+ * Whoever something is done to gets an act of its own, with a word from ANSWERS, and `because` pointing at the first act.
+ * A new act for a creature ends the one it was busy with. With guard, hide, sulk and nap it stays that way after `ends`.
+ */
+export const Act = also(
+  object({
+    act: whole(1, Number.MAX_SAFE_INTEGER),
+    who: id(),
+    do: oneOf([...VERB_NAMES, ...ANSWERS]),
+    to: maybe(id()),
+    about: maybe(id()),
+    mark: maybe(oneOf(MARK_NAMES)),
+    words: maybe(text(60)), // already made imperfect by the server: say it as it is
+    how: maybe(oneOf(HOWS)),
+    feel: maybe(oneOf(FEELS)),
+    path: list(Spot, { most: 40 }), // corner points, the first one where it stands now; empty = stays where it is
+    faces: maybe(oneOf(['left', 'right'])), // which way it ends up looking
+    starts: moment(),
+    arrives: moment(),
+    ends: moment(),
+    works: yesNo(true), // false: it tries and fails, such as a tug of war that is lost
+    because: maybe(whole(1, Number.MAX_SAFE_INTEGER)),
+  }),
+  (a, problem) => {
+    if (a.starts > a.arrives || a.arrives > a.ends) problem('starts, arrives and ends are not in that order');
+    if (a.path.length === 1) problem('a path needs at least two spots, or none');
+    if (!a.path.length && a.arrives !== a.starts) problem('without a path it arrives at once');
+  },
+);
+export type Act = Typed<typeof Act>;
+
+// ---- from the server to the page -------------------------------------------------------------------------------------
+
+const head = { number: whole(1, Number.MAX_SAFE_INTEGER), when: moment() };
+
+export const News = kinds({
+  /** Everything as it is now. Always the first news on a new connection. */
+  welcome: {
+    ...head,
+    format: whole(1, 1_000_000),
+    page: id(), // the name of this open page; it goes along with every Word
+    may: oneOf(['act', 'look'], 'look'), // only the owner may do things; others may look
+    hour: number(0, 24), // the time of day in the home; it runs on with the clock
+    place: Place,
+    creatures: list(CreatureNow, { most: 12 }),
+    things: list(ThingNow, { most: 200 }),
+    eggs: list(EggNow, { most: 12 }),
+    acts: list(Act, { most: 24 }), // what is going on at this moment
+    feel: FeelSettings,
+  },
+  act: { ...head, act: Act },
+  /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
+  creature: { ...head, creature: CreatureNow },
+  /** A thing is new, was set down or changed hands. `when` is the moment it should be seen, in the middle of an act. */
+  thing: { ...head, thing: ThingNow },
+  egg: { ...head, egg: EggNow },
+  /** The egg opens now, and this creature comes out. */
+  hatch: { ...head, egg: id(), creature: CreatureNow },
+  gone: { ...head, what: oneOf(['creature', 'thing', 'egg']), id: id() },
+  feel: { ...head, feel: FeelSettings }, // the owner changed the settings
+});
+export type News = Typed<typeof News>;
+
+// ---- from the page to the server -------------------------------------------------------------------------------------
+
+const from = { page: id() };
+
+/** The page reacts at once and then tells. The server decides what it means, and may say no. */
+export const Word = kinds({
+  watching: { ...from, visible: yesNo() }, // an open, visible page counts as attention; the only word a looker may send
+  'pick-up': { ...from, who: id() },
+  drop: { ...from, who: id(), at: Spot }, // the server answers with the act `land`, on free ground nearby
+  pet: { ...from, who: id() },
+  poke: { ...from, who: id() },
+  'move-thing': { ...from, thing: id(), at: Spot },
+  'give-thing': { ...from, thing: id(), to: id() },
+  'open-egg': { ...from, egg: id() }, // tapped a ready egg
+  'say-goodbye': { ...from, who: id() },
+  'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
+  'change-setting': { ...from, path: text(60), to: plain() },
+});
+export type Word = Typed<typeof Word>;
+
+export const Answer = object({ ok: yesNo(), why: maybe(text(200)), lines: list(text(300), { most: 20 }) });
+export type Answer = Typed<typeof Answer>;
+
+/** For the small status page. */
+export const Health = object({
+  now: moment(),
+  lastBackup: maybe(moment()),
+  spentThisMonth: number(0, 10_000),
+  spentToday: number(0, 10_000),
+  modelErrorsToday: whole(0, 1_000_000),
+  resting: list(oneOf(MODELS), { most: MODELS.length }), // models in a bad spell (see settings.ts)
+  eggsInReserve: whole(0, 100),
+});
+export type Health = Typed<typeof Health>;
+
+// ---- a recorded piece of life ----------------------------------------------------------------------------------------
+
+/** News kept in a file. The page can be built and tested with it before there is a server. */
+export const Recording = also(object({ about: text(200), news: list(News, { least: 1, most: 100_000 }) }), ({ news }, problem) => {
+  const first = news[0];
+  if (first.kind !== 'welcome') return problem('the first news must be a welcome');
+  const here = new Set([...first.creatures, ...first.things, ...first.eggs].map((x) => x.id));
+  const know = (i: number, name: string | undefined) => name === undefined || here.has(name) || first.place.points.some((p) => p.id === name) || problem(`news.${i} speaks of ${name}, who is not here`);
+  news.forEach((n, i) => {
+    if (i && (n.number <= news[i - 1].number || n.when < news[i - 1].when)) problem(`news.${i} is out of order`);
+    if (n.kind === 'creature') here.add(n.creature.id);
+    if (n.kind === 'thing') here.add(n.thing.id);
+    if (n.kind === 'egg') here.add(n.egg.id);
+    if (n.kind === 'hatch') {
+      know(i, n.egg);
+      here.delete(n.egg);
+      here.add(n.creature.id);
+    }
+    if (n.kind === 'gone') here.delete(n.id);
+    if (n.kind === 'act') {
+      know(i, n.act.who);
+      know(i, n.act.to);
+      know(i, n.act.about);
+      if (n.act.starts < n.when) problem(`news.${i} tells of an act that has already started`);
+      for (const spot of n.act.path) if (!canStand(first.place, spot)) problem(`news.${i} walks where nobody can stand`);
+    }
+  });
+});
+export type Recording = Typed<typeof Recording>;

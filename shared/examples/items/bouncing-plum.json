@@ -1,0 +1,13 @@
+{
+  "name": "Bouncing plum",
+  "note": "Not ripe until it has hit three things.",
+  "size": 0.135,
+  "layers": [
+    { "form": "round", "color": "#a8559e", "surface": "jelly" },
+    { "form": "leaf", "w": 0.42, "h": 0.5, "x": 0.3, "y": 1.05, "rot": 60, "color": "#7cbb5e", "surface": "leaf" },
+    { "form": "stick", "w": 0.45, "h": 0.24, "y": 1.05, "color": "#7a5238" }
+  ],
+  "bounce": 0.9,
+  "rolls": true,
+  "sound": "plop"
+}

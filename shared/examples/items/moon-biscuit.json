@@ -1,0 +1,12 @@
+{
+  "name": "Moon biscuit",
+  "note": "Bitten once, politely.",
+  "size": 0.15,
+  "layers": [
+    { "form": "moon", "color": "#e8c078", "surface": "smooth" },
+    { "form": "round", "w": 0.09, "x": -0.62, "y": 0.2, "color": "#9a5f3a" },
+    { "form": "round", "w": 0.08, "x": -0.5, "y": -0.35, "color": "#9a5f3a" },
+    { "form": "round", "w": 0.07, "x": -0.2, "y": 0.62, "color": "#9a5f3a" }
+  ],
+  "bounce": 0.3
+}

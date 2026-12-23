@@ -1,0 +1,20 @@
+{
+  "name": "Very good rock",
+  "note": "The best one. Checked them all.",
+  "size": 0.13,
+  "layers": [
+    { "form": "pebble", "color": "#a7a3a8", "surface": "stone" },
+    {
+      "form": "oval",
+      "w": 0.5,
+      "h": 0.24,
+      "x": -0.25,
+      "y": 0.45,
+      "rot": -14,
+      "color": "#7fae5b",
+      "surface": "fuzz"
+    }
+  ],
+  "bounce": 0.1,
+  "rolls": true
+}

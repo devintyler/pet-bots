@@ -1,0 +1,20 @@
+{
+  // Only for checking. Node and the browser run the .ts files as they are, with the types taken out, so nothing is built.
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    // Allow only TypeScript that disappears when the types are taken out: no `enum`, no `constructor(private x)`.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  },
+  "include": ["shared", "draw", "home", "world", "mind", "studio", "tools"]
+}

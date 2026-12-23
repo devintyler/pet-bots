@@ -1,0 +1,23 @@
+{
+  "name": "pet-bots",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "npm run types && npm run try",
+    "types": "tsc",
+    "try": "node --test \"{shared,draw,home,world,mind,studio,tools}/**/*.test.ts\""
+  },
+  "dependencies": {
+    "delaunator": "5.1.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/delaunator": "5.1.0",
+    "@types/node": "22.20.8",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
+  }
+}
