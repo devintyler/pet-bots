@@ -2,6 +2,7 @@
 // built and tested before (and without) `draw/`. Nothing else knows about it, so this file can simply be deleted.
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
 import type { Raycaster } from 'three';
+import { colourOf, lightHour, lightLamps } from '../draw/ink/index.ts';
 import type { Heard, Stage } from '../shared/drawing.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
@@ -129,7 +130,10 @@ export class StandIn implements Stage {
     const d = this.#dolls.get(id);
     if (d) d.bump = how === 'poke' ? 1 : 0.5;
   }
-  light() {}
+  light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]) {
+    const { lamps: much } = lightHour(hour);
+    lightLamps(lamps.map(({ at, color, strength }) => ({ x: at.x, y: at.y, z: at.z, reach: 4.4, color: colourOf(color).map((c) => c * 1.5 * strength * much) })));
+  }
   portrait(id: string) {
     return this.#dolls.get(id)?.picture.toDataURL() ?? null;
   }

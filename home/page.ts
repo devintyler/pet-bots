@@ -2,8 +2,8 @@
 // scenery are drawn through the lens, and the hand and the buttons send words back.
 //
 //   /home/                        the real home, from the server that sent this page
-//   /home/?recording=star         a recorded piece of life, without a server
-//   /home/?recording=star&look    the same, as somebody who may only look
+//   /home/?recording=star         a recorded piece of life, without a server (`stroll` walks through the whole glade)
+//   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
 import type { Stage } from '../shared/drawing.ts';
@@ -21,7 +21,7 @@ import type { Link, Listener } from './link.ts';
 import { Pace } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
-import { Scenery } from './scenery.ts';
+import { Scenery } from './scenery/scenery.ts';
 import { settingsForm } from './settings-form.ts';
 import { Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
@@ -42,7 +42,7 @@ const scene = new THREE.Scene();
 const eye = new Eye();
 const clock = new Clock();
 const stage: Stage = new StandIn();
-const scenery = new Scenery(gl);
+const scenery = new Scenery(gl, phone ? { shadowPixels: 2048 } : {});
 scene.add(scenery.group, stage.group);
 
 // ---- who is here, and what they do ----
@@ -93,7 +93,8 @@ let link: Link | null = null;
 const tell: Link['tell'] = async (say) => link?.tell(say) ?? { ok: false, lines: [] };
 const recording = wishes.get('recording');
 if (recording && /^[a-z0-9-]+$/.test(recording)) {
-  const file = await fetch(`/shared/examples/recordings/${recording}.json`);
+  let file = await fetch(`./recordings/${recording}.json`); // ours, or one of the examples
+  if (!file.ok) file = await fetch(`/shared/examples/recordings/${recording}.json`);
   link = replay(must(Recording, await file.json(), recording), listener, { may: wishes.has('look') ? 'look' : undefined });
 } else link = live(listener);
 
@@ -189,8 +190,8 @@ function frame(time: number): void {
   camera.updateMatrixWorld();
 
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
-  scenery.update(short, now, hour, lens, camera);
   stage.light(hour, scenery.lamps);
+  scenery.update(now, hour, lens.look, eye.is);
   const sharp = camera.position.z - (watched?.middle.z ?? 0.35);
   focus += (sharp - focus) * (1 - Math.exp(-short * 5));
   lens.look.focus = focus;
@@ -210,4 +211,4 @@ function frame(time: number): void {
 requestAnimationFrame(frame);
 
 // For looking at the page from a script (home/tools), and for the curious.
-Object.assign(window, { pets: { room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });
+Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });

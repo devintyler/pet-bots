@@ -1,0 +1,183 @@
+// The big things one remembers a place by. Like the plants, each is one drawing that stands on y = 0.
+import { closedCurve, colourOf, openCurve, oval, randomFrom, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
+import type { Colour, Corner, Drawing, Point, Shape } from '../../draw/ink/index.ts';
+import { CREAM, STONE, WARM_INK, moss } from './plants.ts';
+
+const BARK = colourOf('#7a5a45');
+const PALE_BARK = colourOf('#9a7557');
+const PLANK = colourOf('#a97f58');
+const IRON = colourOf('#6b4a3a');
+const stroke = (width: number, ...points: Point[]) => ({ points: openCurve(points), width });
+const warm = (shapes: Shape[], line = 1): Drawing => sketch(shapes, { ink: WARM_INK, line });
+
+/** The old tree with a lit hollow, wide enough for somebody to stand in the door. */
+export function oldTree(): Drawing {
+  const trunk: Corner[] = [
+    [-1.75, -0.02], [-1.25, 0.16], [-0.98, 0.52], [-0.82, 1.15], [-0.86, 1.9], [-1.12, 2.7], [-1.5, 3.5], [-1, 3.5], [-0.62, 3], [-0.3, 3.4], [0, 3.6], [0.4, 3.5], [0.52, 2.9], [0.95, 2.75],
+    [1.7, 2.92], [2.6, 2.86], [2.62, 2.66], [1.8, 2.6], [1.15, 2.34], [0.82, 1.9], [0.72, 1.2], [0.86, 0.6], [1.12, 0.24], [1.62, 0.05], [1.7, -0.03], [0.9, -0.05], [0, -0.06], [-0.9, -0.05],
+  ];
+  const grain: Point[][] = [
+    [[-0.62, 0.4], [-0.52, 1.1], [-0.6, 2], [-0.95, 2.9]], [[-0.36, 1.75], [-0.3, 2.3], [-0.42, 2.8]], [[0.5, 0.62], [0.42, 1.3], [0.5, 2], [0.78, 2.45], [1.5, 2.72]],
+    [[0.12, 1.85], [0.18, 2.4], [0.08, 3.1]], [[-1.2, 0.12], [-0.9, 0.3], [-0.76, 0.66]], [[1.25, 0.12], [0.95, 0.3], [0.68, 0.56]], [[0.28, 2.05], [0.36, 2.5], [0.3, 2.8]],
+  ];
+  return warm([
+    { big: true, outline: closedCurve(trunk, 0.05), length: 3.6, color: shade(BARK, -0.09), tip: shade(BARK, 0.03), surface: 'wood', lines: grain.map((g) => stroke(1.5, ...g)) },
+    { big: true, outline: closedCurve([[-0.56, 0, 1], [-0.62, 0.55], [-0.46, 1.18], [0, 1.54], [0.46, 1.2], [0.62, 0.57], [0.58, 0, 1]], 0.04), length: 1.5, color: PALE_BARK, tip: shade(PALE_BARK, 0.04), surface: 'wood' },
+    { big: true, outline: closedCurve([[-0.42, 0.03, 1], [-0.48, 0.55], [-0.34, 1.08], [0, 1.38], [0.34, 1.1], [0.48, 0.57], [0.44, 0.03, 1]], 0.035), length: 1.4, color: colourOf('#ffb964'), tip: colourOf('#7a4530') },
+    // inside: a shelf with two pots, high enough to be seen over whoever stands there
+    { outline: closedCurve([[-0.25, 0.98, 1], [0.25, 0.98, 1], [0.25, 1.01, 1], [-0.25, 1.01, 1]]), color: BARK },
+    { outline: closedCurve([[-0.17, 1.01], [-0.18, 1.1], [-0.08, 1.1], [-0.09, 1.01]], 0.02), color: colourOf('#8fa7d8'), surface: 'glaze' },
+    { outline: closedCurve([[0.04, 1.01], [0.02, 1.08], [0.07, 1.14], [0.12, 1.08], [0.1, 1.01]], 0.02), color: colourOf('#c85f5a'), surface: 'glaze' },
+    moss([[-0.66, 1.24], [-0.36, 1.56], [0, 1.68], [0.38, 1.56], [0.7, 1.22], [0.54, 1.16], [0.32, 1.38], [0.08, 1.46], [-0.1, 1.44], [-0.32, 1.36], [-0.52, 1.12]], 3.6, 5),
+    moss([[-1.62, 0], [-1.2, 0.2], [-0.98, 0.48], [-0.78, 0.42], [-0.84, 0.18], [-1.1, 0.02]], 3.6, 8),
+    moss([[0.98, 2.78], [1.7, 2.95], [2.3, 2.92], [2.2, 2.82], [1.7, 2.8], [1.2, 2.66]], 3.6, 11),
+    moss([[0.86, 0.5], [1.1, 0.28], [1.56, 0.08], [1.3, 0], [0.94, 0.12], [0.78, 0.34]], 3.6, 12),
+  ], 1.7);
+}
+/** A slender leaning tree; its blossom is added by the place. */
+export function blossomTree(): Drawing {
+  return warm([
+    {
+      big: true, length: 3.2, surface: 'wood', color: shade(BARK, -0.05), tip: shade(BARK, 0.08),
+      outline: closedCurve([[-0.5, -0.02], [-0.2, 0.14], [-0.13, 0.7], [-0.3, 1.5], [-0.62, 2.1], [-1.2, 2.5], [-1.18, 2.64], [-0.6, 2.4], [-0.22, 2.1], [-0.2, 2.9], [-0.02, 3.1], [0.06, 2.3], [0.5, 2.8], [1.1, 3], [1.12, 2.86], [0.62, 2.5], [0.16, 1.8], [0.14, 0.8], [0.26, 0.16], [0.6, -0.02], [0, -0.05]], 0.045),
+      lines: [stroke(1.2, [-0.03, 0.2], [0, 0.9], [-0.08, 1.6]), stroke(1, [0.08, 0.5], [0.07, 1.2], [0.12, 1.7])],
+    },
+  ], 1.4);
+}
+export function farTrunk(): Drawing {
+  return warm([{ big: true, outline: strip([0.24, 0.15, 0.13, 0.15], 5, { step: 0.08 }), length: 5, color: shade(BARK, -0.05), tip: BARK, surface: 'wood', lines: [stroke(1.2, [-0.05, 0.3], [-0.02, 2], [-0.06, 4]), stroke(1.2, [0.07, 1], [0.05, 3])] }], 1.4);
+}
+
+/** The front edge of a wooden floor, `wide` long, with its top at y = 0. */
+export function plankEdge(wide: number, thick = 0.09): Drawing {
+  const h = wide / 2;
+  const joints = Array.from({ length: Math.max(1, Math.round(wide / 0.4)) - 1 }, (_, i): number => -h + ((i + 1) * wide) / Math.round(wide / 0.4));
+  return warm([
+    { big: true, outline: closedCurve([[-h, 0.012, 1], [h, 0.012, 1], [h + 0.02, -thick, 1], [-h - 0.02, -thick, 1]], 0.05), color: shade(PLANK, -0.05), tip: PLANK, length: 0.2, surface: 'wood', lines: joints.map((x) => stroke(0.8, [x, 0], [x + 0.005, -thick])) },
+    moss([[-h - 0.03, 0.02], [-h * 0.55, 0.035], [-h * 0.5, -0.03], [-h * 0.8, -0.09], [-h - 0.02, -0.05]], 0.5, 6),
+  ]);
+}
+export function ladder(high: number): Drawing {
+  const rail = (x: number): Shape => ({ outline: strip([0.03, 0.026, 0.026], high + 0.14), x, length: high, color: shade(PLANK, -0.12), tip: shade(PLANK, -0.04), surface: 'wood', layer: 5 });
+  const rungs = Array.from({ length: Math.floor(high / 0.2) }, (_, i): Shape => ({ outline: closedCurve([[-0.17, -0.018], [0.17, -0.018], [0.17, 0.018], [-0.17, 0.018]], 0.04), y: 0.14 + i * 0.2, lean: i % 2 ? 2 : -2, color: PLANK, surface: 'wood', layer: i * 0.1 }));
+  return warm([...rungs, rail(-0.16), rail(0.16)], 0.9);
+}
+export function post(high: number): Drawing {
+  return warm([{ outline: strip([0.06, 0.045, 0.045], high), length: high, color: shade(BARK, -0.06), tip: PALE_BARK, surface: 'wood', lines: [stroke(0.7, [0.01, high * 0.15], [-0.01, high * 0.6])] }]);
+}
+
+/** A toadstool with a flat cap to stand and bounce on. The top of the cap is at `high`. */
+export function toadstool(high: number, wide: number): Drawing {
+  const cap = colourOf('#cf5f55');
+  const w = wide / 2;
+  return warm([
+    { big: true, outline: strip([w * 0.5, w * 0.38, w * 0.42], high * 0.85, { base: 'round' }), length: high, color: shade(CREAM, -0.14), tip: CREAM, lines: [stroke(0.6, [-0.06, 0.08], [-0.05, high * 0.5]), stroke(0.6, [0.07, 0.12], [0.06, high * 0.55])] },
+    { outline: closedCurve([[-w * 0.94, high * 0.74], [0, high * 0.64], [w * 0.94, high * 0.74], [0, high * 0.86]], 0.04), color: shade(CREAM, -0.06), lines: [-0.6, -0.3, 0, 0.3, 0.6].map((x) => stroke(0.5, [x * w, high * 0.68], [x * w * 1.15, high * 0.78])) },
+    {
+      big: true, length: high, color: shade(cap, -0.06), tip: shade(cap, 0.06),
+      outline: closedCurve([[-w, high * 0.76], [-w * 1.02, high * 0.9], [-w * 0.8, high * 1.0], [0, high * 1.03], [w * 0.8, high * 1.0], [w * 1.02, high * 0.9], [w, high * 0.76], [w * 0.5, high * 0.8], [-w * 0.5, high * 0.8]], 0.035),
+      over: [[-0.62, 0.9, 0.1], [-0.15, 0.93, 0.13], [0.36, 0.9, 0.1], [0.8, 0.92, 0.07]].map(([x, y, r]) => ({ outline: oval(x * w, y * high, r * w * 1.3, r * w * 0.62, 0.02), color: CREAM })),
+    },
+  ], 1.1);
+}
+export function nest(): Drawing {
+  const straw = colourOf('#a9824f');
+  const luck = randomFrom(5);
+  return warm([
+    { outline: closedCurve([[-0.44, 0.14], [-0.36, 0], [0, -0.03], [0.36, 0], [0.44, 0.14], [0.36, 0.2], [0, 0.13], [-0.36, 0.2]], 0.03), length: 0.3, color: shade(straw, -0.1), tip: straw, surface: 'wood' },
+    ...Array.from({ length: 13 }, (_, i): Shape => ({
+      x: -0.36 + (i / 12) * 0.72, y: 0.03 + luck() * 0.1, lean: (luck() - 0.5) * 70 + (i % 2 ? 80 : -80), curl: 40 * (luck() - 0.5), joints: 2, length: 0.22,
+      outline: strip([0.011, 0.013, 0.006], 0.22), color: shade(straw, -0.04 + luck() * 0.1), tip: shade(straw, 0.08),
+    })),
+  ], 0.7);
+}
+/** Hangs from a hook at y = 0.82. */
+export function lantern(paper = '#ffc766'): Drawing {
+  const glass = colourOf(paper);
+  return warm([
+    { outline: strip([0.012, 0.012, 0.012], 0.42), length: 0.42, y: 0.4, color: IRON },
+    {
+      outline: closedCurve([[-0.13, 0.05, 1], [-0.17, 0.22], [-0.12, 0.38, 1], [0.12, 0.38, 1], [0.17, 0.22], [0.13, 0.05, 1]], 0.025), length: 0.4, color: glass, tip: shade(glass, 0.08), surface: 'glow',
+      lines: [stroke(1.1, [0, 0.05], [0, 0.38]), stroke(0.9, [-0.08, 0.05], [-0.1, 0.22], [-0.07, 0.38]), stroke(0.9, [0.08, 0.05], [0.1, 0.22], [0.07, 0.38])],
+    },
+    { outline: closedCurve([[-0.19, 0.37, 1], [-0.1, 0.47], [0, 0.52], [0.1, 0.47], [0.19, 0.37, 1]], 0.025), length: 0.5, color: IRON, tip: shade(IRON, 0.08), surface: 'metal' },
+    { outline: closedCurve([[-0.16, 0.06, 1], [-0.12, 0], [0.12, 0], [0.16, 0.06, 1]], 0.025), length: 0.1, color: IRON, tip: shade(IRON, 0.05), surface: 'metal' },
+  ]);
+}
+/** A post with a bent arm; a lantern hangs from its end, at x = 0.42, y = 1.62. */
+export function lanternPost(): Drawing {
+  return warm([
+    { outline: strip([0.055, 0.042, 0.036, 0.03], 1.55), length: 1.55, color: shade(BARK, -0.08), tip: PALE_BARK, surface: 'wood', lines: [stroke(0.7, [0.01, 0.2], [-0.012, 0.9])] },
+    { outline: strip([0.03, 0.026, 0.018], 0.58), y: 1.42, joints: 4, lean: 18, curl: 100, length: 0.58, color: PALE_BARK, surface: 'wood' },
+    moss([[-0.09, 0], [-0.05, 0.16], [0.05, 0.11], [0.1, 0]], 0.4, 3),
+  ]);
+}
+
+/** A rocky ledge, `wide` long and flat on top at `high`, with a round burrow in it. */
+export function ledge(wide: number, high: number): Drawing {
+  const w = wide / 2;
+  const grey = shade(STONE, -0.02);
+  return warm([
+    {
+      big: true, length: high * 1.4, color: shade(grey, -0.12), tip: shade(grey, 0.05), surface: 'stone',
+      outline: closedCurve([[-w - 0.24, -0.03], [-w - 0.1, high * 0.55], [-w + 0.05, high, 1], [-w * 0.3, high + 0.015], [w * 0.4, high], [w - 0.03, high, 1], [w + 0.12, high * 0.5], [w + 0.28, -0.03]], 0.04),
+      lines: [stroke(0.9, [-w * 0.86, high * 0.8], [-w * 0.72, high * 0.45], [-w * 0.8, high * 0.2]), stroke(0.8, [w * 0.62, high * 0.88], [w * 0.7, high * 0.5], [w * 0.6, high * 0.3]), stroke(0.7, [-w * 0.1, high * 0.9], [0, high * 0.75], [w * 0.16, high * 0.78])],
+    },
+    { big: true, outline: closedCurve([[-0.28, 0, 1], [-0.27, 0.22], [0, 0.4], [0.27, 0.22], [0.28, 0, 1]], 0.03), x: -w * 0.12, length: 0.5, color: colourOf('#4a3540'), tip: colourOf('#2e2230') },
+    moss([[-w - 0.02, high - 0.03], [-w * 0.6, high + 0.035], [w * 0.1, high + 0.03], [w * 0.5, high + 0.03], [w * 0.42, high - 0.08], [w * 0.1, high - 0.05], [-w * 0.3, high - 0.13], [-w * 0.7, high - 0.07]], 2, 7),
+  ], 1.2);
+}
+/** Glowing crystals, for beside the ledge. */
+export function crystals(color = '#8fd8e8'): Drawing {
+  const c = colourOf(color);
+  const one = (x: number, lean: number, high: number, w: number): Shape => ({
+    x, lean, length: high, outline: closedCurve([[-w, 0, 1], [-w * 1.15, high * 0.7, 1], [0, high, 1], [w * 1.15, high * 0.74, 1], [w, 0, 1]], 0.03), color: shade(c, -0.08), tip: shade(c, 0.06), surface: 'glow',
+    lines: [stroke(0.7, [w * 0.2, 0.03], [w * 0.25, high * 0.72])],
+  });
+  return sketch([one(-0.1, -20, 0.28, 0.045), one(0.12, 22, 0.24, 0.04), one(0, 2, 0.42, 0.06), one(0.05, 12, 0.16, 0.035)], { line: 0.8 });
+}
+/** An old ring of stone, half overgrown. Nothing happens in it yet: the portal comes later. */
+export function stoneRing(): Drawing {
+  const grey = shade(STONE, 0.02);
+  const blocks = Array.from({ length: 11 }, (_, i): Shape => {
+    const from = -112 + i * 20.4;
+    const bent = (r: number, d: number): Corner => [Math.sin((d * Math.PI) / 180) * r, Math.cos((d * Math.PI) / 180) * r, 1];
+    const outline = closedCurve([bent(0.62, from + 1), bent(0.62, from + 19), bent(0.86 + 0.03 * (i % 3), from + 18.5), bent(0.86 + 0.02 * (i % 2), from + 1.5)], 0.04);
+    return { y: 0.6, outline: roughen(outline, 'facets', 0.014, i + 2), length: 1, color: shade(grey, -0.08 + 0.03 * (i % 3)), tip: shade(grey, 0.03), surface: 'stone' };
+  });
+  return warm([...blocks, moss([[-0.88, 0.9], [-0.5, 1.4], [0, 1.52], [0.3, 1.46], [0.1, 1.36], [-0.3, 1.24], [-0.6, 1.02], [-0.72, 0.8]], 2, 21), moss([[-0.86, 0], [-0.8, 0.26], [-0.52, 0.2], [-0.4, 0]], 1.2, 22), moss([[0.86, 0], [0.84, 0.36], [0.62, 0.24], [0.46, 0]], 1.2, 23)], 1.1);
+}
+/** A low flat stone, where things can be laid out. The top is at 0.2. */
+export function flatStone(wide = 0.9): Drawing {
+  const w = wide / 2;
+  return warm([
+    { big: true, outline: closedCurve([[-w, 0], [-w * 1.02, 0.12], [-w * 0.86, 0.2, 1], [w * 0.88, 0.2, 1], [w * 1.03, 0.11], [w, 0]], 0.035), length: 0.3, color: shade(STONE, -0.08), tip: shade(STONE, 0.07), surface: 'stone', lines: [stroke(0.7, [w * 0.3, 0.19], [w * 0.38, 0.1], [w * 0.34, 0.03])] },
+    moss([[-w, 0.01], [-w * 0.98, 0.13], [-w * 0.7, 0.1], [-w * 0.55, 0.01]], 0.5, 14),
+  ]);
+}
+/** An empty shelf between two small posts. */
+export function shelf(): Drawing {
+  const board = (y: number): Shape => ({ outline: closedCurve([[-0.5, 0, 1], [0.5, 0, 1], [0.5, 0.045, 1], [-0.5, 0.045, 1]], 0.05), y, color: PLANK, tip: shade(PLANK, 0.05), surface: 'wood' });
+  const side = (x: number, lean: number): Shape => ({ outline: strip([0.04, 0.034, 0.034], 0.86), x, lean, length: 0.86, color: shade(BARK, -0.05), tip: PALE_BARK, surface: 'wood' });
+  const roof: Shape = { outline: closedCurve([[-0.62, 0, 1], [-0.52, 0.12], [0, 0.22], [0.52, 0.12], [0.62, 0, 1], [0, 0.07]], 0.04), y: 0.82, length: 0.2, color: colourOf('#b5564f'), tip: colourOf('#cf7a66'), surface: 'wood', lines: [-0.35, -0.1, 0.15, 0.38].map((x) => stroke(0.6, [x, 0.05], [x * 0.9, 0.17])) };
+  return warm([side(-0.46, 1), side(0.46, -1), board(0.26), board(0.55), roof]);
+}
+/** A garden gate that stands open: here the path leaves the glade. */
+export function gate(): Drawing {
+  const color = shade(CREAM, -0.08);
+  const slat = (x: number, high: number): Shape => ({ x, outline: strip([0.045, 0.045, 0.045, 0.02], high), length: high, color: shade(color, -0.06), tip: color, surface: 'wood' });
+  const rail = (y: number, lean: number): Shape => ({ y, lean, x: -0.36, length: 0.72, outline: strip([0.024, 0.024, 0.024], 0.72), color: shade(color, -0.1), surface: 'wood' });
+  return warm([rail(0.18, 88), rail(0.48, 92), slat(-0.36, 0.72), slat(-0.18, 0.62), slat(0, 0.58), slat(0.18, 0.62), slat(0.36, 0.72), moss([[-0.46, 0], [-0.42, 0.14], [-0.3, 0.1], [-0.24, 0]], 0.4, 2)], 0.9);
+}
+/** Rocks with a lip, from which water runs. The water itself moves: see water.ts. */
+export function spring(high = 1.3): Drawing {
+  const rock = (corners: Corner[], light: number, seed: number): Shape => ({ big: true, outline: roughen(closedCurve(corners, 0.04), 'facets', 0.03, seed), length: high, color: shade(STONE, light - 0.1), tip: shade(STONE, light), surface: 'stone' });
+  return warm([
+    rock([[-1.1, 0], [-1, 0.7], [-0.5, high], [0.1, high + 0.1], [0.55, high * 0.86], [1, 0.6], [1.15, 0]], -0.05, 3),
+    rock([[-1.25, 0], [-1.2, 0.35], [-0.8, 0.62], [-0.38, 0.42], [-0.3, 0]], 0.02, 5),
+    rock([[0.3, 0], [0.34, 0.34], [0.7, 0.55], [1.2, 0.36], [1.3, 0]], 0, 6),
+    moss([[-1, 0.72], [-0.6, high * 0.98], [-0.2, high * 1.06], [-0.24, high * 0.92], [-0.6, 0.8], [-0.86, 0.6]], 1.5, 15),
+    moss([[0.24, high * 1.02], [0.58, high * 0.86], [0.94, 0.66], [0.8, 0.58], [0.46, high * 0.74]], 1.5, 16),
+  ], 1.1);
+}
+export const tinted = (light: number): Colour => [light, light, light];
