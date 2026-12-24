@@ -355,3 +355,12 @@ What now exists, and choices the builder made that the owner may overrule. No mo
   Before, one was bought for a full home too.
 - **Fault found and fixed:** starting values that swap two models could not reach a saved world, because neither change was
   allowed alone. They are now changed together. What the owner has chosen still stays.
+
+## After the hatching and the layers (owner, 2026-12-23)
+- The deep glade is the owner's place now (`--place home/places/glade-deep.json`).
+- Liked: the hatching ceremony and the welcomes. Wanted: more fanfare and a welcoming sound at the hatch; diving into the
+  pond; a much taller main tree with branches on several levels; a clearer goodbye confirmation; no fast-forward when
+  returning to the tab. (Sent to the look session, branch `build/look2`.)
+- Away stories: wanted, but what they should do to creatures and the world is to be talked through first; 3 calls a day may
+  be too few. Still off.
+- A goodbye may be tried and then undone by restoring the world from a copy made just before.
