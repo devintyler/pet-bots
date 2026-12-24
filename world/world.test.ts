@@ -76,7 +76,7 @@ test('everything that comes out passes the formats, and every walk stays on the 
     const life = make({ creatures: [...both, 'beware'], place, seed: 3 });
     withDice(life);
     ownerWatches(life, true);
-    const first = welcome(life.world, 'page-1', 'act');
+    const first = welcome(life, 'page-1', 'act');
     const news: News[] = [{ ...first, number: life.world.count.news + 1 }];
     life.world.count.news++;
     life.news = [];
@@ -91,7 +91,7 @@ test('a page that comes in the middle gets a welcome it can start from', () => {
   const life = make({ creatures: both });
   for (let i = 0; i < 200; i++) {
     run(life, 7 * SECOND);
-    must(Recording, { about: 'a test', news: [welcome(life.world, 'page-1', 'look')] }, 'a welcome');
+    must(Recording, { about: 'a test', news: [welcome(life, 'page-1', 'look')] }, 'a welcome');
   }
 });
 test('a creature is always somewhere: each act begins where the last one had got to', () => {
@@ -128,7 +128,7 @@ test('nobody walks through anybody', () => {
     assert.ok(near <= (creatures.length === 2 ? 0 : looks * 0.0005), `${near} of ${looks}`);
   }
 });
-test('a thing is in one pair of hands or on the ground, and nobody holds two', () => {
+test('a thing is in one pair of hands, in one basket or on the ground, and nobody holds two', () => {
   const life = make({ creatures: both, seed: 9 });
   withDice(life);
   ownerWatches(life, true);
@@ -136,7 +136,7 @@ test('a thing is in one pair of hands or on the ground, and nobody holds two', (
     run(life, 3 * SECOND);
     const holders = life.world.things.flatMap((t) => t.heldBy ?? []);
     assert.equal(new Set(holders).size, holders.length);
-    for (const t of life.world.things) assert.ok(!t.at !== !t.heldBy && (!t.at || canStand(life.world.place, t.at)));
+    for (const t of life.world.things) assert.ok([t.at, t.heldBy, t.in].filter(Boolean).length === 1 && (!t.at || canStand(life.world.place, t.at)));
   }
 });
 
@@ -194,7 +194,7 @@ test('butterflies come by day and fireflies in the evening, and creatures have s
   const kinds = (hour: number) => {
     const life = make({ place: GLADE, now: Date.UTC(2027, 0, 1, hour) });
     ownerWatches(life, true);
-    const first = { ...welcome(life.world, 'page-1', 'act'), number: ++life.world.count.news };
+    const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
     life.news = [];
     run(life, 2 * HOUR);
     must(Recording, { about: 'a test', news: [first, ...life.news] }, `from ${hour} o'clock`);
@@ -452,7 +452,7 @@ test('whatever you do, and whenever, the world goes on and stays possible', () =
     withDice(life);
     ownerWatches(life, true);
     const hand = { at: seed }; // dice of our own
-    const first = { ...welcome(world, 'page-1', 'act'), number: ++world.count.news };
+    const first = { ...welcome(life, 'page-1', 'act'), number: ++world.count.news };
     life.news = [];
     for (let i = 0; i < 150; i++) {
       run(life, between(hand, 50, 9000));
@@ -546,7 +546,7 @@ test('in the deep glade they use all of the room and nobody gets stuck', () => {
   const life = make({ place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'], seed: 5 });
   withDice(life);
   ownerWatches(life, true);
-  const first = { ...welcome(life.world, 'page-1', 'act'), number: ++life.world.count.news };
+  const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
   life.news = [];
   run(life, HOUR);
   must(Recording, { about: 'a test', news: [first, ...life.news] }, 'the deep glade');

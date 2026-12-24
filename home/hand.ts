@@ -3,7 +3,8 @@
 //   on empty ground   drag: move the view
 //   on a creature     tap: poke.  Hold still, then stroke: pet.  Drag away at once: pick it up, carry, drop
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
-//   on a thing        drag: carry. Let go while moving: throw. Let go on a creature: give
+//   on a thing        tap: its card, and a present opens. Let go over the basket button: into the basket
+//                     drag: carry. Let go while moving: throw. Let go on a creature: give
 //   on an egg         tap
 //   two fingers, or the wheel: zoom
 //
@@ -31,7 +32,8 @@ export type HandParts = {
   stage: Stage;
   room: Room;
   tell: (say: Say) => Promise<{ ok: boolean }>;
-  chosen: (id: string | null) => void; // tapped somebody, or the ground
+  chosen: (id: string | null) => void; // tapped somebody, something, or the ground
+  basket?: (x: number, y: number) => boolean; // is this spot of the screen over the owner's basket?
   firstTouch: () => void; // sound may start now
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
@@ -98,7 +100,7 @@ export class Hand {
     }
     if (this.#fingers.size) return;
     if (this.#mode === 'maybe-tap' && !cancelled) this.#tap(f);
-    if (this.#mode === 'carry') this.#letGo(cancelled);
+    if (this.#mode === 'carry') this.#letGo(cancelled, f);
     this.#mode = 'none';
   }
   #pinch(moved: Finger, x: number, y: number): void {
@@ -124,7 +126,7 @@ export class Hand {
     const id = this.#under;
     const kind = id && room.is(id);
     if (!id || !kind) return chosen(null);
-    if (kind === 'creature') chosen(id);
+    if (kind === 'creature' || kind === 'thing') chosen(id);
     if (room.may !== 'act') return;
     stage.touch(id, 'poke', this.#point(id, f));
     if (kind === 'creature') tell({ kind: 'poke', who: id });
@@ -159,7 +161,7 @@ export class Hand {
     h.moved = now;
     this.#p.stage.carry(h.id, at, this.#landsAt);
   }
-  async #letGo(cancelled: boolean): Promise<void> {
+  async #letGo(cancelled: boolean, f: Finger): Promise<void> {
     const { stage, room, tell } = this.#p;
     const h = this.#holding;
     this.#holding = null;
@@ -169,6 +171,12 @@ export class Hand {
       const at = this.#underHeld(h) ?? spotBelow(room.place, { x: h.at.x, y: h.at.y - height * 0.5, z: h.at.z - IN_FRONT });
       stage.carry(h.id, null);
       if (!(await tell({ kind: 'drop', who: h.id, at })).ok) room.putBack(h.id);
+      return;
+    }
+    if (!cancelled && this.#p.basket?.(f.x, f.y)) {
+      const { ok } = await tell({ kind: 'keep-thing', thing: h.id });
+      stage.carry(h.id, null);
+      if (!ok) room.putBack(h.id);
       return;
     }
     const taker = this.#near(h);

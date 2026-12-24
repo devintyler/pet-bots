@@ -126,7 +126,7 @@ test('what comes out passes the formats, also with a restart or a rebuilt place 
   for (const again of ['no', 'restart', 'rebuilt'])
     for (const after of [3, 20, 45]) {
       let life = withEgg({ seed: 8 });
-      const first = { ...welcome(life.world, 'page-1', 'act'), number: ++life.world.count.news };
+      const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
       life.news = [];
       openEgg(life, 'egg-1');
       run(life, after * SECOND);

@@ -10,6 +10,8 @@ import type { Answer, LeftHome } from '../shared/messages.ts';
 import type { Spot } from '../shared/place.ts';
 import type { Beat } from '../shared/scene.ts';
 import { perform, wake } from './acts.ts';
+import { basketOf, dropWish } from './baskets.ts';
+import { bondOf } from './bonds.ts';
 import { View } from './ideas.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -110,7 +112,7 @@ export function farewellGoesOn(life: Life): void {
       const out = wayOut(life);
       if (c.act && c.act.ends > w.now) return again(c.act.ends - w.now + 50);
       // Slowly to the gate, a last look back, a wave, and only then through it.
-      const friend = others(life, c).filter((o) => !asleep(o)).sort((a, b) => (b.bonds[c.id] ?? 0.4) - (a.bonds[c.id] ?? 0.4))[0]?.id;
+      const friend = others(life, c).filter((o) => !asleep(o)).sort((a, b) => bondOf(b, c.id) - bondOf(a, c.id))[0]?.id;
       const slowly: Step[] = [{ do: 'go', at: inFront(gateOf(life)), how: 'heavy', feel: 'sad' }, { do: 'look', to: friend, feel: 'love' }, { do: 'wave', to: friend, feel: 'love' }];
       const next = slowly[f.steps ?? 0];
       if (next) {
@@ -137,7 +139,7 @@ function party(life: Life, c: Creature, words: string): Beat[] {
   const { luck } = life.world, me = c.id;
   const beat = (who: string, what: Verb, more: Partial<Beat> = {}): Beat => ({ who, do: what, with: false, ...more });
   type Verb = Beat['do'];
-  const friends = others(life, c).sort((a, b) => (b.bonds[me] ?? 0.4) - (a.bonds[me] ?? 0.4)).slice(0, 5);
+  const friends = others(life, c).sort((a, b) => bondOf(b, me) - bondOf(a, me)).slice(0, 5);
   const [first] = friends, near = friends.slice(0, 3);
   return [
     ...(life.held(c) ? [beat(me, 'put')] : []), // what it holds stays here
@@ -163,6 +165,13 @@ function leave(life: Life, c: Creature, f: Farewell): void {
     held.at = freeSpot(w.place, at, nearThings(w));
     life.tellThing(held);
   }
+  // What is in its basket stays with the others. A wish goes along with it.
+  for (const t of basketOf(w, c.id)) {
+    delete t.in;
+    t.at = freeSpot(w.place, at, nearThings(w));
+    life.tellThing(t);
+  }
+  dropWish(life, c);
   shooOff(life, c);
   const because = life.note({ kind: 'left', from: 'owner', who: c.id });
   w.farewell = null;
@@ -173,7 +182,7 @@ function leave(life: Life, c: Creature, f: Farewell): void {
   w.creatures.forEach((o, i) => {
     if (o.sore?.who === c.id) o.sore = null;
     if (o.owed?.by === c.id) o.owed = null;
-    const share = 0.4 + 0.6 * (o.bonds[c.id] ?? 0.4);
+    const share = 0.4 + 0.6 * bondOf(o, c.id);
     o.misses.push({ who: c.id, since: w.now, until: w.now + share * between(luck, 2, 3) * DAY, share, point: c.dear.point });
     if (o.carried || asleep(o)) return;
     const v = new View(life, o);

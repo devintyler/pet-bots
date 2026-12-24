@@ -3,6 +3,7 @@ import type { Act, CreatureNow, EggNow, News, ThingNow } from '../shared/message
 import type { Stage } from '../shared/drawing.ts';
 import type { Place } from '../shared/place.ts';
 import type { FeelSettings } from '../shared/settings.ts';
+import type { Together } from '../shared/together.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Clock } from './clock.ts';
 
@@ -11,6 +12,7 @@ export type RoomEvents = {
   welcome(news: Welcome, first: boolean): void;
   act(act: Act): void;
   feel(feel: FeelSettings): void;
+  together(): void; // hearts, wishes, or what is new
   farewell(who: CreatureNow): void; // it sets off for good
   left(who: CreatureNow): void; // and now it is gone
   changed(): void; // somebody or something came, went, or changed
@@ -23,6 +25,7 @@ export class Room {
   things = new Map<string, ThingNow>();
   eggs = new Map<string, EggNow>();
   hatched = new Set<string>(); // came out of an egg while this page was open
+  together: Together | null = null;
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
   #stage: Stage;
   #clock: Clock;
@@ -93,6 +96,7 @@ export class Room {
     for (const t of news.things) this.#thing(t);
     for (const e of news.eggs) this.#egg(e);
     for (const v of news.visitors) this.#visitor(v);
+    this.together = news.together ?? null;
     this.#events.welcome(news, first);
     this.#events.feel(news.feel);
     for (const act of news.acts) this.#act(act);
@@ -105,6 +109,9 @@ export class Room {
       case 'feel':
         this.#stage.feel(news.feel);
         return this.#events.feel(news.feel);
+      case 'together':
+        this.together = news.together;
+        return this.#events.together();
       case 'creature':
         this.#creature(news.creature);
         break;

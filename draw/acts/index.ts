@@ -26,6 +26,7 @@ export const PERFORMANCES: Record<Act['do'], Performance> = {
   toss: withThings.toss,
   kick: withThings.kick,
   inspect: withThings.inspect,
+  make: withThings.make,
   guard: withThings.guard,
   chase: together.chase,
   flee: together.flee,
@@ -59,7 +60,7 @@ export const PERFORMANCES: Record<Act['do'], Performance> = {
 /** These go on after `ends`, until the next act. */
 export const GOES_ON: readonly Act['do'][] = ['guard', 'hide', 'sulk', 'sit', 'nap'];
 /** These look away from the one they are about, or do not care. */
-const FACES_NOBODY: readonly Act['do'][] = ['sulk', 'hide', 'nap', 'sit', 'wait', 'laugh', 'stomp', 'land', 'wake', 'tug', 'guard', 'kick', 'toss', 'think'];
+const FACES_NOBODY: readonly Act['do'][] = ['sulk', 'hide', 'nap', 'sit', 'wait', 'laugh', 'stomp', 'land', 'wake', 'tug', 'guard', 'kick', 'toss', 'think', 'make'];
 
 /** The whole act: get up, go there, turn the right way, do it. */
 export function* perform(p: Play): Script {

@@ -55,6 +55,22 @@ export const LINES = {
   // ---- the pond ----
   dive: ['is it cold', 'one. two. three', 'watch me', 'I am a fish now', 'here I go'],
   swim: ['I float!', 'my feet are gone', 'so wet', 'blub', 'the water holds me', 'come in, come in'],
+  // ---- friends, presents and wishes ----
+  stranger: ['who are you', 'do you live here', 'hello.. you', 'you smell new', 'I am only looking'],
+  closeFriend: ['you! you!', 'there you are', 'I looked for you', 'my favourite', 'sit here. it is warm'],
+  soothe: ['I am here', 'it is over now', 'you can have half of my spot', 'shh. shh', 'do you want my stone'],
+  shyComfort: ['um. hello', 'are you all right', 'I sit here. all right?'],
+  make: ['first the big one', 'hold still', 'nobody look yet', 'a bit more', 'where is the rest'],
+  made: ['I made this', 'look! done', 'it is finished', 'nobody has one like it', 'this came out of my hands'],
+  forYou: ['this is for you', 'do not peek', 'you open it later', 'I made it. for you'],
+  opened: ['do you like it', 'I made that!', 'it is good, yes?', 'you found it'],
+  basket: ['still there', 'all mine', 'hello again, {it}', 'one. two. more'],
+  full: ['too many things', 'no more room', 'you have to go, {it}'],
+  wish: ['I want one', 'can I have {it}', 'I dream of {it}', 'one {it}. please'],
+  wishCame: ['{it}!! for me!', 'you knew it', 'I will never let go', 'it is real'],
+  noWish: ['oh', 'maybe later', 'I did not want it. much', 'all right'],
+  lonely: ['my head is cold', 'nobody strokes me', 'do you see me', 'I was good today', 'one stroke? small one', 'are your hands busy'],
+  cheered: ['that is better', 'warm again', 'more? no. yes', 'I knew you would come'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;
@@ -65,8 +81,8 @@ export function mutter(luck: Luck, topic: Topic, it: string | undefined, skill: 
   const line = one(luck, lines.length ? lines : LINES.look).replaceAll('{it}', shortName(it ?? 'it'));
   return blur(luck, line, skill);
 }
-/** "Very good rock" is a rock, and "Jar of evening" a jar. */
-const shortName = (name: string) => name.toLowerCase().split(' of ')[0].split(' ').at(-1)!;
+/** "Very good rock" is a rock, "Jar of evening" a jar, and "Hat for a stone" a hat. */
+const shortName = (name: string) => name.toLowerCase().split(/ (?:of|for|to|with|without) /)[0].split(' ').at(-1)!;
 
 const SMALL = /^(is|a|an|the|am|are|that|this|of|to|all)$/;
 export function blur(luck: Luck, line: string, skill: number): string {

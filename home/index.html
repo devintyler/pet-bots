@@ -35,6 +35,16 @@
     <section id="card" hidden aria-label="About this creature">
       <h2 id="card-name"></h2>
       <p id="card-note"></p>
+      <p id="card-bond"></p>
+      <div id="card-wish" hidden>
+        <span id="card-wish-picture"></span>
+        <p id="card-wish-text"></p>
+        <div class="buttons" id="card-wish-buttons">
+          <button type="button" id="wish-yes">Yes, you get it</button>
+          <button type="button" id="wish-no">Not this time</button>
+        </div>
+      </div>
+      <div id="card-basket" hidden aria-label="In its basket"></div>
       <ol id="card-lines" hidden></ol>
       <div id="goodbye" hidden>
         <p id="goodbye-text"></p>
@@ -53,11 +63,46 @@
       </div>
     </section>
 
+    <section id="thing" hidden aria-label="About this thing">
+      <span id="thing-picture"></span>
+      <h2 id="thing-name"></h2>
+      <p id="thing-note"></p>
+      <p id="thing-from"></p>
+      <div id="thing-give" hidden>
+        <span>Give it to</span>
+        <div id="thing-to"></div>
+      </div>
+      <p id="thing-why" role="status"></p>
+      <div class="buttons">
+        <button type="button" id="thing-keep">Into my basket</button>
+        <button type="button" id="thing-out">Put it in the home</button>
+        <button type="button" id="thing-toss">Throw away</button>
+        <button type="button" id="thing-close">Close</button>
+      </div>
+    </section>
+
+    <div id="found" role="group" aria-label="New since you were here"></div>
+
     <div id="corner">
       <span id="away" role="status" hidden>Looking for the home…</span>
+      <button type="button" id="friends" aria-expanded="false" aria-controls="hearts" hidden>Hearts</button>
+      <button type="button" id="basket-open" aria-expanded="false" aria-controls="basket" hidden>Basket<span id="basket-count"></span></button>
       <button type="button" id="sound" aria-pressed="false">Sound</button>
       <button type="button" id="look" aria-expanded="false" aria-controls="sheet" hidden>Look</button>
     </div>
+    <aside id="hearts" class="panel" hidden aria-label="Who likes whom">
+      <h2>You and them</h2>
+      <ul id="hearts-you"></ul>
+      <div id="hearts-each">
+        <h2>With each other</h2>
+        <ul id="hearts-them"></ul>
+      </div>
+    </aside>
+    <aside id="basket" class="panel" hidden aria-label="Your basket">
+      <h2>Your basket</h2>
+      <p id="basket-empty">Nothing in it yet. Drop a thing here, or tap one and put it in.</p>
+      <div id="basket-things"></div>
+    </aside>
     <aside id="sheet" hidden aria-label="Look and sound">
       <h2>Look and sound</h2>
       <div id="form"></div>

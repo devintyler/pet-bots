@@ -3,6 +3,7 @@
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
+import { hasMade, keep, throwAway, wrap } from './baskets.ts';
 import { eggGoesOn } from './eggs.ts';
 import { takeTurn } from './habits.ts';
 import type { Life } from './life.ts';
@@ -43,10 +44,12 @@ function happen(life: Life, l: Later): void {
   switch (l.kind) {
     case 'hold': {
       const t = life.thing(l.thing), c = life.creature(l.who);
-      if (!t || !c || c.carried || t.heldBy !== l.from || life.held(c)) return;
+      if (!t || !c || c.carried || t.heldBy !== l.from || (t.in && t.in !== c.id) || t.wrapped || life.held(c)) return;
       const at = t.at;
       delete t.at;
+      delete t.in;
       t.heldBy = c.id;
+      if (l.gift) Object.assign(t, { from: l.from, for: c.id });
       const from = w.playing ? 'scene' : 'habit';
       if (l.gift) life.note({ kind: 'thing-given', from, who: l.from!, whom: c.id, thing: t.id });
       else life.note({ kind: 'thing-taken', from, who: c.id, whom: l.from, thing: t.id, at });
@@ -55,18 +58,25 @@ function happen(life: Life, l: Later): void {
     case 'put': {
       const t = life.thing(l.thing);
       if (!t || t.heldBy !== l.who) return;
+      if (l.keep) return keep(life, life.creature(l.who)!, t);
       delete t.heldBy;
       t.at = l.at;
       if (w.playing?.cast.includes(l.who)) w.playing.away?.moved.push(t.id);
       life.note({ kind: 'thing-put', from: w.playing ? 'scene' : 'habit', who: l.who, thing: t.id, at: l.at });
+      if (l.present) wrap(life, life.creature(l.who)!, t);
       return life.tellThing(t);
+    }
+    case 'made': return hasMade(life, life.creature(l.who)!, l.about, l.meant);
+    case 'thrown-away': {
+      const t = life.thing(l.thing);
+      return t && throwAway(life, life.creature(l.who)!, t);
     }
     case 'did': {
       const { to, do: verb, how } = l.step, c = life.creature(l.who)!;
       const target = life.creature(to) ? { whom: to } : life.thing(to) || w.eggs.some((e) => e.id === to) || visitorKind(to) ? { thing: to } : { point: to ?? (l.step.at && isWater(w.place, l.step.at.patch) ? l.step.at.patch : undefined) };
       life.note({ kind: 'did', from: l.from, who: l.who, ...target, verb, how, works: l.works, scene: l.from === 'scene' ? w.playing?.number : undefined, because: l.because });
       if (verb === 'toss') c.skill = Math.min(0.95, c.skill + (l.works ? 0.005 : 0.01)); // practice helps, failing most of all
-      const joy = { toss: l.works ? 0.03 : -0.02, dance: 0.05, hop: 0.05, laugh: 0.04, kick: 0.04, hug: 0.06, stomp: -0.01 }[verb as string] ?? 0.01;
+      const joy = { toss: l.works ? 0.03 : -0.02, dance: 0.05, make: 0.08, hop: 0.05, laugh: 0.04, kick: 0.04, hug: 0.06, stomp: -0.01 }[verb as string] ?? 0.01;
       c.mood.joy = Math.min(1, Math.max(0, c.mood.joy + joy));
       if (verb === 'inspect') c.mood.curiosity = Math.max(0, c.mood.curiosity - 0.08);
       return;

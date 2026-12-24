@@ -70,7 +70,7 @@ export class Bubbles {
   }
   #box(act: Act): HTMLElement {
     const box = document.createElement('div');
-    box.className = `bubble ${act.do === 'think' ? 'thinks' : 'says'}`;
+    box.className = `bubble ${act.do === 'think' || act.do === 'make' ? 'thinks' : 'says'}`;
     const inside = box.appendChild(document.createElement('div'));
     if (act.about) {
       const row = inside.appendChild(document.createElement('div'));

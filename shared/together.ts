@@ -1,0 +1,27 @@
+// How everybody stands with each other, and what the owner should notice: hearts, a wish, somebody who feels left alone, and
+// what is new since the last visit. It is kept short on purpose: things and signs to look at, not a report to read.
+import { id, list, maybe, number, object, oneOf, text, whole, yesNo } from './check.ts';
+import type { Typed } from './check.ts';
+
+/** The owner, wherever a creature could stand too: one half of a pair, the holder of a basket, the giver of a thing. */
+export const OWNER = 'owner';
+/** A thing that is only wished for. It is `in` this until the owner says yes. */
+export const DREAM = 'dream';
+export const MOST_HEARTS = 5;
+
+export const Together = object({
+  /** Everybody with everybody, and with the owner (then `b` is OWNER). `hearts` in halves. */
+  pairs: list(object({ a: id(), b: id(), hearts: number(0, MOST_HEARTS), text: text(80), cross: yesNo(false) }), { most: 100 }),
+  each: list(
+    object({
+      who: id(),
+      lonely: yesNo(false), // nobody has stroked it or played with it for too long. A few strokes help
+      wish: maybe(id()), // a thing `in` DREAM
+      full: yesNo(false), // its basket
+    }),
+    { most: 12 },
+  ),
+  /** New since the owner was last here, until it has been looked at. `closer`: the two in `who` have one more heart. */
+  found: list(object({ number: whole(1, Number.MAX_SAFE_INTEGER), kind: oneOf(['present', 'made', 'closer']), thing: maybe(id()), who: list(id(), { most: 2 }) }), { most: 12 }),
+});
+export type Together = Typed<typeof Together>;

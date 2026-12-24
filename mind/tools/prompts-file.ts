@@ -8,7 +8,7 @@ import { startingSettings } from '../../shared/settings.ts';
 import { wholeText } from '../ask/question.ts';
 import type { Question } from '../ask/question.ts';
 import type { Line } from '../day.ts';
-import { AWAY_CALLS, Mind } from '../mind.ts';
+import { AWAY_CALLS, Mind, WISH_CALLS } from '../mind.ts';
 import { MODELS, costOf, worstCase } from '../models.ts';
 import { AWAY } from '../prompts/away.ts';
 import { SPARKS } from '../prompts/sparks.ts';
@@ -28,7 +28,7 @@ export function example(): { mind: Mind; situation: Situation; night: Pick<Situa
     return { who, name: r.name, note: r.note, mind: r.mind, at: { patch: 'glade', x, z: 0.3 }, feel: 'calm' as const, asleep: false, opinions: [], ...more };
   };
   const situation: Situation = {
-    text: 'Beware is holding the Paper boat. Steepwell is cross with Beware.', hour: 19.2,
+    text: 'Beware is holding the Paper boat. Steepwell is cross with Beware. Beware feels left alone, because you have not stroked it for a long time. Steepwell and Beware are close friends.', hour: 19.2,
     cast: [creature('steepwell', -1.2, { feel: 'cross', wants: 'plum', sore: 'beware', project: 'looking for the best place to sit' }), creature('beware', 0.4, { feel: 'proud', wants: 'boat', likes: 'steepwell' })],
     things: [{ id: 'plum', name: 'Bouncing plum', at: { patch: 'glade', x: 2, z: 0.4 }, fixed: false }, { id: 'boat', name: 'Paper boat', heldBy: 'beware', fixed: false }, { id: 'rock', name: 'Very good rock', at: { patch: 'glade', x: -3, z: 0.5 }, fixed: false }],
     points: glade.points.map((p: { id: string; text: string; kind: string }) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
@@ -61,6 +61,8 @@ export function everyPrompt(): string {
     return costOf(who, { input: rest + (cached || who === 'haiku' ? 0 : start), cacheRead: cached ? start : 0, cacheWrite: !cached && who === 'haiku' ? start : 0, output: out }, true);
   };
   const one = price('haiku', scene, OUT.haiku + OUT.more, true), first = price('haiku', scene, OUT.haiku + OUT.more, false), back = price('deepseek', scene, OUT.deepseek + OUT.more, true), night1 = price('haiku', look, OUT.haiku, true);
+  const wishes = mind.wishQuestion({ who: 'steepwell', name: situation.cast[0].name, note: situation.cast[0].note, mind: situation.cast[0].mind }, ['Bouncing plum', 'Paper boat', 'Very good rock', 'Bunch of flowers']);
+  const wish1 = price('deepseek', wishes, OUT.deepseek, false), wish2 = price('haiku', wishes, OUT.haiku, false);
   const away1 = price('deepseek', happens, OUT.deepseek, false), away2 = price('haiku', happens, OUT.haiku, false);
   const run = (scenes: number, nights: number) => `$${(scenes * one + nights * night1).toFixed(2)}`;
   const box = (s: string) => `~~~text\n${s}\n~~~`;
@@ -132,7 +134,36 @@ ${box(happens.moment)}
 
 ${sparkList(AWAY)}
 
+## A thing to wish for (new, not tried yet)
+
+Now and then, at most about twice a day each, a creature wishes for something that nobody there can make. You say yes, and it
+has it. Without this, wishes come from a list of ten things in \`world/making.ts\`, for free. With it a model thinks up a new one
+and says how it is drawn. It is asked ahead of time, so nobody waits, and code checks and repairs the drawing. **Nobody looks at
+it before it is shown,** so now and then one may look odd: you can say "not this time".
+
+| | Usually | The most that is set aside |
+| --- | --- | --- |
+| One thing, DeepSeek, busy hours | ${cents(wish1)} | ${cents(worstCase('deepseek', wholeText(wishes), wishes.longest))} |
+| The same from Claude Haiku, if you make it the first for scenes | ${cents(wish2)} | ${cents(worstCase('haiku', wholeText(wishes), wishes.longest))} |
+
+- **At most ${WISH_CALLS} calls in any 24 hours,** no second try and no backup: about $${(wish1 * WISH_CALLS * 30).toFixed(2)} a month at the very most.
+- **It is off until you say so:** \`--paid scenes --paid wishes\`. It uses the model for everyday scenes, the same budget and the pause switch.
+- The guess for how long it thinks is the same as for a scene.
+
+### 1. The rules: always the same
+
+${box(wishes.rules)}
+
+### 2. Who wishes: an example
+
+${box(wishes.moment)}
+
 ## Scenes
+
+**Changed for "bonds and making", and not tried with a model since:** the verb \`make\`, two lines about making and presents under
+"What the code decides", the sparks "made it", "for you" and (away) "made", and one sentence about the trace while away. The moment
+may now say who is close friends, who hardly knows whom, who feels left alone and who has a wish. That is about ${Math.round(1100 / PER_TOKEN / 10) * 10} tokens more
+for each scene, or about a hundredth of a cent; most of it is reread from the cache.
 
 Sent in three parts. The first two stay the same from scene to scene, so rereading them costs a tenth.
 

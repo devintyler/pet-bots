@@ -16,11 +16,14 @@ import { CreatureRecord } from './creature.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
+import { Together } from './together.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
-export const FORMAT = 5; // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off for good
+// 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
+// for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other
+export const FORMAT = 6;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -35,9 +38,23 @@ export const CreatureNow = object({
 });
 export type CreatureNow = Typed<typeof CreatureNow>;
 
-export const ThingNow = also(object({ id: id(), record: ItemRecord, at: maybe(Spot), heldBy: maybe(id()) }), (t, problem) => {
-  if (!t.at === !t.heldBy) problem('a thing lies somewhere or is held by somebody: exactly one of the two');
-});
+/**
+ * A thing lies somewhere (`at`), is held (`heldBy`), or is put away in somebody's basket (`in`): a creature's, OWNER's, or
+ * DREAM if it is only wished for. What is put away is not seen in the home, but the page may show its picture.
+ * A present that is still `wrapped` comes with the record of its paper: nobody is told what is inside.
+ */
+export const ThingNow = also(
+  object({
+    id: id(), record: ItemRecord, at: maybe(Spot), heldBy: maybe(id()), in: maybe(id()),
+    by: maybe(id()), // who made it
+    from: maybe(id()), // who gave it away last; OWNER is possible
+    for: maybe(id()), // whom it is meant for; OWNER is possible
+    wrapped: maybe(yesNo()),
+  }),
+  (t, problem) => {
+    if ([t.at, t.heldBy, t.in].filter(Boolean).length !== 1) problem('a thing lies somewhere, is held by somebody or is in a basket: exactly one of the three');
+  },
+);
 export type ThingNow = Typed<typeof ThingNow>;
 
 /**
@@ -106,6 +123,7 @@ export const News = kinds({
     visitors: list(VisitorNow, { most: 12 }),
     acts: list(Act, { most: 24 }), // what is going on at this moment
     feel: FeelSettings,
+    together: maybe(Together),
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -121,6 +139,8 @@ export const News = kinds({
   farewell: { ...head, who: id() },
   gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor']), id: id() },
   feel: { ...head, feel: FeelSettings }, // the owner changed the settings
+  /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
+  together: { ...head, together: Together },
 });
 export type News = Typed<typeof News>;
 
@@ -138,6 +158,11 @@ export const Word = kinds({
   'move-thing': { ...from, thing: id(), at: Spot },
   'give-thing': { ...from, thing: id(), to: id() },
   'open-egg': { ...from, egg: id() }, // tapped a ready egg
+  'open-present': { ...from, thing: id() }, // tapped a wrapped one
+  'keep-thing': { ...from, thing: id() }, // into the owner's basket. `move-thing` and `give-thing` take it out again
+  'toss-thing': { ...from, thing: id() }, // out of the basket and away for good
+  'answer-wish': { ...from, who: id(), yes: yesNo() }, // yes: it gets what it wished for
+  seen: { ...from, number: whole(1, Number.MAX_SAFE_INTEGER) }, // one of `found` has been looked at
   'say-goodbye': { ...from, who: id() },
   'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
   'change-setting': { ...from, path: text(60), to: plain() },

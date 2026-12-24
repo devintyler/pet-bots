@@ -127,7 +127,7 @@ test('a goodbye: everybody comes, a party, it leaves by the gate, and is kept', 
       const life = make(three, place, seed), w = life.world;
       ownerWatches(life, true);
       run(life, 20 * MINUTE);
-      const news: News[] = [{ ...welcome(w, 'page-1', 'act'), number: ++w.count.news }];
+      const news: News[] = [{ ...welcome(life, 'page-1', 'act'), number: ++w.count.news }];
       life.news = [];
       life.events = [];
       assert.ok(sayGoodbye(life, 'beware').ok);
@@ -148,7 +148,7 @@ test('a goodbye: everybody comes, a party, it leaves by the gate, and is kept', 
       must(Recording, { about: 'a test', news: [...news, ...life.news] }, `${place} ${seed}`);
       for (const e of life.events) assert.ok(check(WorldEvent, e).ok);
       assert.ok(linesFor(life.events, (id) => life.nameOf(id)).includes('Beware said goodbye and left.'));
-      assert.ok(w.things.every((t) => t.at || w.creatures.some((c) => c.id === t.heldBy)));
+      assert.ok(w.things.every((t) => t.at || w.creatures.some((c) => c.id === (t.heldBy ?? t.in))));
     }
 });
 test('they miss it for a day or more, say so, and it passes', () => {
@@ -157,7 +157,7 @@ test('they miss it for a day or more, say so, and it passes', () => {
   sayGoodbye(life, 'beware');
   until(life, () => !w.farewell);
   const [a] = w.creatures;
-  assert.ok(missing(a, w.now) > 0.5);
+  assert.ok(missing(a, w.now) > 0.4); // they hardly knew each other
   assert.match(situationNow(life).text, /misses Beware, who said goodbye/);
   life.events = [];
   run(life, 8 * HOUR);

@@ -8,6 +8,8 @@ import { ItemRecord } from '../shared/item.ts';
 import { Place, canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { Settings, changeSetting, startingSettings } from '../shared/settings.ts';
+import { OWNER } from '../shared/together.ts';
+import { countHearts } from './bonds.ts';
 import { Life } from './life.ts';
 import { behindCover, nearThings, newWorld } from './state.ts';
 import type { World } from './state.ts';
@@ -41,7 +43,23 @@ export function fillIn(world: World): World {
   world.nextHappening ??= 0;
   world.farewell ??= null;
   world.left ??= [];
-  for (const c of world.creatures) c.misses ??= [];
+  world.reached ??= {};
+  world.before ??= {};
+  world.found ??= [];
+  world.names ??= {};
+  world.count.thing ??= 0;
+  world.count.found ??= 0;
+  for (const c of world.creatures) {
+    c.misses ??= [];
+    if (c.longing !== undefined) continue;
+    // From before there were hearts. Bonds went up fast then, and stopped at 1: now there is room to grow again.
+    for (const [who, much] of Object.entries(c.bonds)) c.bonds[who] = 0.1 + 0.45 * much;
+    Object.assign(c, { longing: 0, lately: {}, past: {}, wish: null });
+    c.bonds[OWNER] = 0.12 + 0.3 * c.mood.affection;
+    // Whatever is put down at the stone for presents becomes one, so nobody collects things there any more.
+    if (world.place.points.some((p) => p.id === c.project?.point && p.kind === 'gifts')) c.project = null;
+  }
+  countHearts(new Life(world));
   return world;
 }
 /** Our own places live in home/places/. If this one has been rebuilt since the world was saved, here is the new one. */

@@ -1,0 +1,15 @@
+{
+  "pairs": [
+    { "a": "beware", "b": "selvedge", "hearts": 2.5, "text": "like each other", "cross": true },
+    { "a": "beware", "b": "owner", "hearts": 1, "text": "is getting used to you" },
+    { "a": "selvedge", "b": "owner", "hearts": 4, "text": "loves you" }
+  ],
+  "each": [
+    { "who": "beware", "lonely": true },
+    { "who": "selvedge", "wish": "wish-7", "full": true }
+  ],
+  "found": [
+    { "number": 41, "kind": "present", "thing": "made-3", "who": ["selvedge"] },
+    { "number": 42, "kind": "closer", "who": ["beware", "selvedge"] }
+  ]
+}

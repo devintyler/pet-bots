@@ -37,6 +37,9 @@ start and the same touches always give the same week.
 | `habits.ts` | A creature's turn: go on with the plan, answer, greet, sleep, or think of something new |
 | `ideas.ts` | **What they may take into their heads.** The place to read first, and to add to |
 | `visitors.ts` | Butterflies, fireflies, a frog: who comes by, where it flies, when it lands on somebody |
+| `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
+| `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for |
+| `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts` |
 | `words.ts` | What they mutter without a model, and how it is made imperfect |
 | `acts.ts` | One step becomes an act: the way there, the times, what changes hands, what the other one does |
 | `walk.ts` | Finding the way, around blocks and people |
@@ -63,6 +66,7 @@ node world/main.ts 8802 192.168.50.92 --with selvedge --place home/places/corner
 node world/main.ts 8802 192.168.50.92 --paid scenes    REAL MODELS for scenes and nights; needs the owner's go
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid away    also what happens while you are away: at most three calls a day
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys a new egg from Opus when none is in reserve and there is room
+node world/main.ts 8802 192.168.50.92 --paid scenes --paid wishes    also things to wish for, thought up by a model: at most three calls a day
 node world/tools/day.ts                         ten minutes as text
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
@@ -88,6 +92,15 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   story. It is played like any scene. Things that lie somewhere else afterwards are its *trace*: habits do not pick them up
   until you have been back for a quarter of an hour. Whoever began the latest story leads you there. "What happened?" tells
   the stories first, for a day.
+- **Bonds** are numbers from 0 to 1 in `creature.bonds`, one for each side; you are in there as `OWNER`. Everything that changes one goes
+  through `grow` in `bonds.ts`. The same thing again soon after counts for less. Being away never lowers one: it raises `longing`,
+  which a few strokes, a present or a game take away again.
+- **For growing up, later:** `creature.past` counts for good what was done to it and by whom (`owner pet`, `beware hug`), and the hours you
+  watched (`watched`). Nothing reads it yet. The plan: your bond shapes temperament and expressions, friendships shape habits and looks.
+- **A thing** lies somewhere (`at`), is held (`heldBy`) or is in a basket (`in`: a creature, `OWNER`, or `DREAM` if it is only wished for).
+  What a creature puts down at the point of the kind `gifts` is wrapped and is yours. What is in it never goes into any news:
+  `thingNow` sends the paper instead.
+- **Whoever plays in a scene is left alone** by the habits of the others. Before, a "hello" could make it drop what the story was about.
 - **A goodbye** goes on by itself (`farewell.ts`) and finds its end whatever you do meanwhile. The party is a scene written by
   code, with `from: owner`, so that `mind/` does not take it for one of its own. `/left` is the list for `home/left/`.
 - **Eggs are bought** only if there will be room: the egg in the nest has the next free place.

@@ -1,0 +1,259 @@
+// What the owner sees of friendships and belongings: the panel with the hearts, their own basket, the card about a thing,
+// and the row of what is new. Pictures first, and only a few words. Names and notes are only ever set as plain text.
+import type { Stage } from '../shared/drawing.ts';
+import type { ThingNow } from '../shared/messages.ts';
+import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
+import type { Together } from '../shared/together.ts';
+import type { Eye } from './eye.ts';
+import type { Link } from './link.ts';
+import type { Room } from './room.ts';
+
+const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text) e.textContent = text;
+  return e;
+}
+const HEART = 'M12 20.500C5 15 2.5 11.5 2.5 8a4.7 4.7 0 0 1 9.5-1.500A4.7 4.7 0 0 1 21.5 8c0 3.5-2.5 7-9.5 12.500z';
+const EYES = '<circle cx="24" cy="29" r="3.2"/><circle cx="40" cy="29" r="3.2"/><path d="M25 39c4 4 10 4 14 0" fill="none" stroke="#1e3b3a" stroke-width="2.5" stroke-linecap="round"/>';
+
+/** Five hearts, of which so many are filled; half ones too. */
+export function hearts(has: number): HTMLElement {
+  const row = make('span', 'hearts');
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', `${has} of ${MOST_HEARTS} hearts`);
+  // Our own drawing and numbers, so this may be HTML.
+  row.innerHTML = Array.from({ length: MOST_HEARTS }, (_, i) => {
+    const part = Math.max(0, Math.min(1, has - i));
+    return `<svg viewBox="0 0 24 24"><path d="${HEART}" class="empty"/>${part ? `<path d="${HEART}" class="filled"${part < 1 ? ' style="clip-path: inset(0 50% 0 0)"' : ''}/>` : ''}<path d="${HEART}" class="line"/></svg>`;
+  }).join('');
+  return row;
+}
+
+/** Pictures come from the stage, which may need a moment: until then the first letter stands there. */
+export class Pictures {
+  #stage: Pick<Stage, 'portrait'>;
+  #open: { box: HTMLElement; id: string }[] = [];
+  #asked = 0;
+  constructor(stage: Pick<Stage, 'portrait'>) {
+    this.#stage = stage;
+  }
+  of(id: string, name: string): HTMLElement {
+    const box = make('span', 'portrait');
+    if (id === OWNER) {
+      box.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="23" fill="#f8dc9c" stroke="#1e3b3a" stroke-width="2.5"/>${EYES}</svg>`; // you, as they would draw you
+      return box;
+    }
+    box.textContent = name.slice(0, 1);
+    this.#open.push({ box, id });
+    return box;
+  }
+  /** Every frame. */
+  update(): void {
+    if (!this.#open.length || performance.now() - this.#asked < 150) return;
+    this.#asked = performance.now();
+    this.#open = this.#open.filter(({ box, id }) => {
+      if (!box.isConnected) return false;
+      const src = this.#stage.portrait(id, 128);
+      if (src) box.replaceChildren(Object.assign(new Image(), { src, alt: '' }));
+      return !src;
+    });
+  }
+}
+
+type Parts = { room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void };
+
+export class Belongings {
+  #p: Parts;
+  #thing: string | null = null; // whose card is open
+  #sure = false; // asked once whether it should really be thrown away
+  #drawn = { hearts: '', basket: '', thing: '', found: '' };
+
+  constructor(parts: Parts) {
+    this.#p = parts;
+    for (const [button, panel] of [['friends', 'hearts'], ['basket-open', 'basket']]) at(button).addEventListener('click', () => this.#toggle(panel));
+    at('thing-close').addEventListener('click', () => this.show(null));
+    at('thing-keep').addEventListener('click', () => this.#act({ kind: 'keep-thing', thing: this.#thing! }));
+    at('thing-out').addEventListener('click', () => this.#putDown());
+    at('thing-toss').addEventListener('click', () => {
+      if (this.#sure) return void this.#act({ kind: 'toss-thing', thing: this.#thing! });
+      this.#sure = true;
+      this.refresh();
+    });
+    at('thing-to').addEventListener('click', (e) => {
+      const to = (e.target as HTMLElement).closest('button')?.dataset.who;
+      if (to && this.#thing) this.#act({ kind: 'give-thing', thing: this.#thing, to });
+    });
+  }
+  #name(id: string): string {
+    const { room } = this.#p;
+    return id === OWNER ? 'You' : (room.creatures.get(id)?.record.name ?? room.things.get(id)?.record.name ?? 'somebody who has left');
+  }
+  get #mine(): ThingNow[] {
+    return [...this.#p.room.things.values()].filter((t) => t.in === OWNER);
+  }
+
+  /** Somebody or something has changed. It is called often, so only what looks different is drawn again. */
+  refresh(): void {
+    const { room } = this.#p, { together } = room, owner = room.may === 'act';
+    at('friends').hidden = !together;
+    at('basket-open').hidden = !owner;
+    if (!owner) at('basket').hidden = true;
+    const mine = this.#mine;
+    at('basket-count').textContent = mine.length ? String(mine.length) : '';
+    if (!at('hearts').hidden && together) this.#fresh('hearts', [together.pairs, together.each, [...room.creatures.keys()]], () => this.#hearts(together));
+    if (!at('basket').hidden) this.#fresh('basket', mine.map((t) => t.id), () => this.#basket(mine));
+    this.#fresh('found', [together?.found ?? [], owner], () => this.#found(owner ? (together?.found ?? []) : []));
+    const t = room.things.get(this.#thing ?? '');
+    if (this.#thing && !t) return this.show(null);
+    if (t) this.#fresh('thing', [t, this.#sure, [...room.creatures.keys()]], () => this.#card(t));
+  }
+  #fresh(what: 'hearts' | 'basket' | 'thing' | 'found', from: unknown, draw: () => void): void {
+    const now = JSON.stringify(from);
+    if (this.#drawn[what] === now) return;
+    this.#drawn[what] = now;
+    draw();
+  }
+  #toggle(panel: string): void {
+    const open = at(panel).hidden;
+    for (const [button, other] of [['friends', 'hearts'], ['basket-open', 'basket']]) {
+      at(other).hidden = !(open && other === panel);
+      at(button).setAttribute('aria-expanded', String(!at(other).hidden));
+    }
+    if (open) at('sheet').hidden = true;
+    this.#drawn.hearts = this.#drawn.basket = '';
+    this.refresh();
+  }
+  closePanels(): void {
+    if (!at('hearts').hidden) this.#toggle('hearts');
+    if (!at('basket').hidden) this.#toggle('basket');
+  }
+
+  // ---- hearts --------------------------------------------------------------------------------------------------------
+
+  #hearts({ pairs, each }: Together): void {
+    const { pictures } = this.#p;
+    const row = (p: Together['pairs'][number]) => {
+      const li = make('li', p.cross ? 'cross' : ''), says = make('span', 'says'), who = make('span', 'two'), mine = p.b === OWNER;
+      const lonely = mine && each.some((e) => e.who === p.a && e.lonely);
+      who.append(pictures.of(p.a, this.#name(p.a)), pictures.of(p.b, this.#name(p.b)));
+      says.append(make('b', '', mine ? this.#name(p.a) : `${this.#name(p.a)} & ${this.#name(p.b)}`), hearts(p.hearts), make('span', lonely ? 'text lonely' : 'text', p.text));
+      li.append(who, says);
+      return li;
+    };
+    at('hearts-you').replaceChildren(...pairs.filter((p) => p.b === OWNER).map(row));
+    const others = pairs.filter((p) => p.b !== OWNER);
+    at('hearts-them').replaceChildren(...others.map(row));
+    at('hearts-each').hidden = !others.length;
+  }
+
+  // ---- what is new ----------------------------------------------------------------------------------------------------
+
+  /** A few round pictures. A tap leads there, and then it is not new any more. */
+  #found(found: Together['found']): void {
+    const { pictures } = this.#p;
+    at('found').replaceChildren(...found.map((f) => {
+      const button = make('button', `new ${f.kind}`), names = f.who.map((id) => this.#name(id)), thing = f.thing && this.#p.room.things.get(f.thing);
+      button.type = 'button';
+      button.title = f.kind === 'closer' ? `${names.join(' and ')}${names.length < 2 ? ' and you' : ''}: closer than before` : f.kind === 'present' ? `A present from ${names[0] ?? 'somebody'}` : `${thing ? thing.record.name : 'Something'}, made by ${names[0] ?? 'somebody'}`;
+      button.setAttribute('aria-label', button.title);
+      if (f.kind === 'closer') {
+        const heart = make('span', 'heart');
+        heart.innerHTML = `<svg viewBox="0 0 24 24"><path d="${HEART}" class="filled"/><path d="${HEART}" class="line"/></svg>`;
+        button.append(pictures.of(f.who[0], names[0]), heart, pictures.of(f.who[1] ?? OWNER, names[1] ?? 'You'));
+      } else if (f.thing) button.append(pictures.of(f.thing, '?'));
+      button.addEventListener('click', () => {
+        this.#goTo(f.thing ?? f.who[0]);
+        if (f.kind === 'made') this.show(f.thing!);
+        if (f.kind === 'closer' && at('hearts').hidden) this.#toggle('hearts');
+        if (f.kind !== 'present') this.#p.tell({ kind: 'seen', number: f.number }); // a present is new until it has been opened
+      });
+      return button;
+    }));
+  }
+  #goTo(id: string): void {
+    const { stage, eye } = this.#p, where = stage.where(id);
+    if (where) eye.show(where.middle.x, where.middle.y + 0.35, 5);
+  }
+
+  // ---- basket and things ----------------------------------------------------------------------------------------------
+
+  #basket(mine: ThingNow[]): void {
+    at('basket-empty').hidden = mine.length > 0;
+    at('basket-things').replaceChildren(...mine.map((t) => {
+      const button = make('button');
+      button.type = 'button';
+      button.title = t.record.name;
+      button.setAttribute('aria-label', t.record.name);
+      button.append(this.#p.pictures.of(t.id, t.record.name));
+      button.addEventListener('click', () => this.show(t.id));
+      return button;
+    }));
+  }
+  /** A thing was tapped, here or in the home. A present opens at once. */
+  tapped(id: string): void {
+    const t = this.#p.room.things.get(id);
+    if (t?.wrapped && this.#p.room.may === 'act') {
+      this.#p.sound(id);
+      this.#p.tell({ kind: 'open-present', thing: id });
+    }
+    this.show(id);
+  }
+  show(id: string | null): void {
+    const t = id ? this.#p.room.things.get(id) : undefined;
+    this.#thing = t && t.in !== DREAM ? id : null;
+    this.#sure = false;
+    this.#drawn.thing = '';
+    at('thing').hidden = !this.#thing;
+    if (!this.#thing) return;
+    this.#p.closeCard();
+    this.refresh();
+  }
+  #card(t: ThingNow): void {
+    const { room, pictures } = this.#p, owner = room.may === 'act' && !t.wrapped, mine = t.in === OWNER;
+    at('thing-picture').replaceChildren(pictures.of(t.id, t.record.name));
+    at('thing-name').textContent = t.record.name;
+    at('thing-note').textContent = t.record.note;
+    const from = t.from && t.from !== t.by ? `${t.from === OWNER ? 'From you' : `From ${this.#name(t.from)}`}${t.for && t.for !== t.from ? `, for ${t.for === OWNER ? 'you' : this.#name(t.for)}` : ''}.` : '';
+    at('thing-from').textContent = [t.by ? `Made by ${this.#name(t.by)}${t.for === OWNER && t.from === t.by ? ', for you' : ''}.` : '', from].filter(Boolean).join(' ');
+    at('thing-why').textContent = '';
+    at('thing-keep').hidden = !owner || mine || !t.at;
+    at('thing-out').hidden = at('thing-toss').hidden = !owner || !mine;
+    at('thing-toss').textContent = this.#sure ? 'Really? It is gone then' : 'Throw away';
+    const give = owner && (mine || !!t.at);
+    at('thing-give').hidden = !give;
+    at('thing-to').replaceChildren(...(give ? [...room.creatures.values()] : []).map((c) => {
+      const button = make('button');
+      button.type = 'button';
+      button.dataset.who = c.id;
+      button.title = `Give it to ${c.record.name}`;
+      button.setAttribute('aria-label', button.title);
+      button.append(pictures.of(c.id, c.record.name));
+      return button;
+    }));
+  }
+  /** Out of the basket, into the middle of what is being looked at. */
+  #putDown(): void {
+    const { room, eye } = this.#p, ground = room.place?.patches[0];
+    if (!this.#thing || !ground) return;
+    this.#act({ kind: 'move-thing', thing: this.#thing, at: { patch: ground.id, x: Math.round(eye.is.x * 100) / 100, z: 0.7 } });
+  }
+  async #act(say: Parameters<Link['tell']>[0]): Promise<void> {
+    const id = this.#thing, { ok, why } = await this.#p.tell(say);
+    if (this.#thing !== id) return;
+    if (!ok) return void (at('thing-why').textContent = why ?? 'That did not work.');
+    if (say.kind === 'give-thing') this.#goTo(say.to);
+    this.show(null);
+  }
+  /** Is this spot on the screen over the basket? Something may be let go of there. */
+  overBasket = (x: number, y: number): boolean => {
+    const button = at('basket-open');
+    if (button.hidden) return false;
+    const reach = 14; // fingers are not that exact
+    return [button, at('basket')].some((e) => {
+      const box = e.getBoundingClientRect();
+      return box.width > 0 && x > box.left - reach && x < box.right + reach && y > box.top - reach && y < box.bottom + reach;
+    });
+  };
+}

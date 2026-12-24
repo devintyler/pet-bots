@@ -1,6 +1,9 @@
 // What a creature does when nobody tells it to. Called whenever a creature is free: it goes on with its plan, or it
 // takes a breath and then thinks of something new.
 import { isWater } from '../shared/place.ts';
+import { OWNER } from '../shared/together.ts';
+import { beingWatched, bondOf, grow, isClose, isLonely, longs } from './bonds.ts';
+import { dropWish } from './baskets.ts';
 import { asleep, hatching, seconds, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
@@ -97,14 +100,14 @@ function startProject(life: Life, c: Creature): void {
   const { now, luck, things, place } = life.world, old = c.project;
   if (old && !old.finished && now - old.since < 1.5 * DAY) return;
   if (old?.finished && now - old.finished < c.record.moves.tempo * HOUR + 20 * MINUTE) return;
-  const loose = things.filter((t) => t.at), t = loose.length ? one(luck, loose).id : undefined;
+  const loose = things.filter((t) => t.at && !t.wrapped), t = loose.length ? one(luck, loose).id : undefined;
   const hide = place.points.find((p) => p.kind === 'hide')?.id;
   const { bold, curious, cheer } = c.record.mind;
   const kind = weighted<Project['kind']>(luck, ([
     ['gather', loose.length > 1 ? 0.6 + curious : 0], ['friend', t ? 0.5 + cheer : 0], ['practise', t && c.skill < 0.85 ? 0.5 + bold : 0], ['seat', 1.2 - c.record.moves.tempo], ['stash', t && hide ? 1.2 - bold : 0],
   ] as [Project['kind'], number][]).filter(([k]) => k !== old?.kind))!;
   if (!kind) return;
-  const point = kind === 'stash' ? hide! : kind === 'gather' ? one(luck, place.points.filter((p) => p.kind !== 'hide' && p.kind !== 'nest' && !p.gives).concat(place.points[0])).id : c.dear.point;
+  const point = kind === 'stash' ? hide! : kind === 'gather' ? one(luck, place.points.filter((p) => p.kind !== 'hide' && p.kind !== 'nest' && p.kind !== 'gifts' && !p.gives).concat(place.points[0])).id : c.dear.point;
   c.project = { kind, thing: kind === 'friend' ? (life.thing(c.dear.thing)?.at ? c.dear.thing : t) : t, point, done: 0, since: now };
 }
 
@@ -115,6 +118,9 @@ function metSomebody(life: Life, c: Creature): boolean {
   if (!o) return false;
   c.metAt[o.id] = o.metAt[c.id] = now;
   life.note({ kind: 'met', from: 'habit', who: c.id, whom: o.id, at });
+  grow(life, c, o.id, 'meet');
+  grow(life, o, c.id, 'meet');
+  if (isClose(c, o) && !c.sore) c.plan = { idea: 'glad to see it', steps: [{ do: 'wave', to: o.id, feel: 'happy' }] };
   return perform(life, c, { do: 'look', to: o.id }, 'habit') === 'done';
 }
 
@@ -200,9 +206,13 @@ export function timePasses(life: Life, c: Creature): void {
   const { cheer, curious } = c.record.mind, m = c.mood;
   const lonely = !owner.watching && now - owner.since > 12 * HOUR ? 0.25 : 0;
   c.misses = c.misses.filter((x) => x.until > now);
-  m.joy = toward(m.joy, 0.35 + 0.45 * cheer - Math.max(lonely, 0.35 * missing(c, now)), 0.7);
+  m.joy = toward(m.joy, 0.35 + 0.45 * cheer - Math.max(lonely, 0.35 * missing(c, now), isLonely(c) ? 0.3 * c.longing : 0), 0.7);
   m.curiosity = toward(m.curiosity, 0.4 + 0.5 * curious, 1);
-  m.affection = toward(m.affection, owner.watching ? 0.75 : 0.35, owner.watching ? 0.8 : 20);
+  const you = bondOf(c, OWNER);
+  m.affection = toward(m.affection, owner.watching ? 0.5 + 0.45 * you : 0.15 + 0.45 * you, owner.watching ? 0.8 : 20);
+  if (owner.watching && !asleep(c)) beingWatched(c, Math.min(hours, 1));
+  longs(c, hours, owner.watching);
+  if (c.wish && now - c.wish.since > 2 * DAY) dropWish(life, c); // it has long forgotten
   if (asleep(c)) m.energy = Math.min(1, m.energy + hours * 0.25);
   else m.energy = Math.max(0, m.energy - hours * 0.07);
   c.stirred *= 0.5 ** (hours * 40); // calms down within a few minutes

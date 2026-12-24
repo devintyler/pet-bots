@@ -4,6 +4,7 @@ import http from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { check } from '../shared/check.ts';
 import type { EventKind, WorldEvent } from '../shared/event.ts';
+import { DREAM } from '../shared/together.ts';
 import { Word } from '../shared/messages.ts';
 import type { Answer, Health, News } from '../shared/messages.ts';
 import { changeSetting } from '../shared/settings.ts';
@@ -15,6 +16,8 @@ import type { Incubator } from '../studio/incubator.ts';
 import type { Shelf } from '../studio/shelf.ts';
 import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { happeningDue, storiesToTell, storyLine } from './away.ts';
+import { answerWish, keepThing, openPresent, tossThing } from './baskets.ts';
+import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { nestOf, openEgg, tendNest } from './eggs.ts';
 import { sayGoodbye, whoLeft } from './farewell.ts';
@@ -48,6 +51,7 @@ export type ServerOptions = {
   onScene?: (life: Life) => Life['onScene'];
   mind?: Mind; // writes the scenes and looks back at night. Without one there are only habits
   away?: boolean; // it may also write what happens while nobody watches
+  wishes?: boolean; // it may think up things to wish for
   shelf?: Shelf; // finished eggs for the nest
   incubator?: Incubator; // makes new ones. IT SPENDS MONEY, so it is there only if the owner asked for it
   spending?: () => Omit<Health, 'now' | 'lastBackup' | 'eggsInReserve'>;
@@ -125,6 +129,7 @@ export class WorldServer {
     this.life.world.offset = this.options.offset?.(now) ?? -new Date(now).getTimezoneOffset();
     advance(this.life, now + AHEAD);
     this.tendEggs(now);
+    if (now - this.toldTogether > SECOND) this.tellTogether(now);
     this.send();
     if (now - this.lastLine > 20_000) {
       this.lastLine = now;
@@ -133,8 +138,20 @@ export class WorldServer {
     if (now - this.savedAt > 10_000) this.save();
     if (this.options.mind?.nightIsDue) this.meanwhile(this.lookBack());
     if (this.options.mind && this.options.away && this.http.listening && happeningDue(this.life)) this.meanwhile(this.askAway());
+    if (this.options.mind && this.options.wishes && this.http.listening && now >= this.wishAt) this.meanwhile(this.askWish(now));
     const wall = new Date(now + this.life.world.offset * MINUTE); // read with the UTC functions, it shows the wall clock
     if (wall.getUTCHours() >= 4 && !this.copied(wall.toISOString().slice(0, 10))) this.save();
+  }
+
+  private toldTogether = -Infinity;
+  private together = '';
+  /** Hearts, wishes and what is new, whenever any of it has changed. */
+  private tellTogether(now: number): void {
+    this.toldTogether = now;
+    const together = togetherNow(this.life), text = JSON.stringify(together);
+    if (text === this.together) return;
+    this.together = text;
+    this.life.tell({ kind: 'together', together });
   }
 
   // ---- models and eggs: the world never waits for them ---------------------------------------------------------------
@@ -167,13 +184,24 @@ export class WorldServer {
     startScene(life, { ...catchUp(scene, asked, situationNow(life)), leaves: [] }, { away: !w.owner.watching });
     this.send();
   }
+  private wishAt = 0; // not before this
+  /** Whoever may soon have a wish gets one thought up for it, ahead of time. It waits in `dream` until it is wished for. */
+  private async askWish(now: number): Promise<void> {
+    this.wishAt = now + 10 * MINUTE;
+    const { world: w } = this.life, c = w.creatures.find((x) => !x.wish && !x.dream);
+    if (!c || !w.owner.watching) return;
+    const dream = await this.options.mind!.wish({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind } }, w.things.map((t) => t.record.name));
+    if (!dream) return; // the model is busy with a scene, or had nothing: in ten minutes again, and `mind/` counts the calls
+    this.wishAt = now + HOUR;
+    c.dream = dream;
+  }
   /** Once a night. Everybody is part of it, sleepers too. */
   private async lookBack(): Promise<void> {
     this.save(); // so that the last events are in the log
     const { life } = this, mind = this.options.mind!, { creatures, things, place, left, now } = life.world;
     await mind.lookBack({
       cast: creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: c.at, feel: 'calm', asleep: true, opinions: [] })),
-      things: things.map((t) => ({ id: t.id, name: t.record.name, fixed: false })),
+      things: things.filter((t) => t.in !== DREAM).map((t) => ({ id: t.id, name: life.nameOf(t.id)!, fixed: false })),
       points: place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
       events: this.store.after(mind.lookedUntil(creatures.map((c) => c.id))),
       gone: left.filter((l) => now - l.when < 5 * DAY).map(({ creature: c }) => ({ who: c.id, name: c.record.name })),
@@ -257,7 +285,7 @@ export class WorldServer {
     this.pages.set(page.id, page);
     answer.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' });
     answer.write('retry: 2000\n\n');
-    answer.write((missed || [welcome(this.life.world, page.id, may, this.clock())]).map((n) => say(n, page)).join(''));
+    answer.write((missed || [welcome(this.life, page.id, may, this.clock())]).map((n) => say(n, page)).join(''));
     answer.on('close', () => {
       if (page.line !== answer) return;
       page.line = null;
@@ -331,6 +359,7 @@ export class WorldServer {
     if (word.value.kind !== 'watching' && !(page.may === 'act' && this.door.isOwner(ask))) return json(answer, 403, no('only the owner may do things here'));
     this.tick();
     const reply = this.hear(word.value, page);
+    this.tellTogether(this.clock());
     this.send();
     this.save();
     return json(answer, 200, reply);
@@ -349,6 +378,13 @@ export class WorldServer {
       case 'move-thing': return moveThing(life, word.thing, word.at);
       case 'give-thing': return giveThing(life, word.thing, word.to);
       case 'open-egg': return openEgg(life, word.egg);
+      case 'open-present': return openPresent(life, word.thing);
+      case 'keep-thing': return keepThing(life, word.thing);
+      case 'toss-thing': return tossThing(life, word.thing);
+      case 'answer-wish': return answerWish(life, word.who, word.yes);
+      case 'seen':
+        seen(life.world, word.number);
+        return yes;
       case 'say-goodbye': return sayGoodbye(life, word.who);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);

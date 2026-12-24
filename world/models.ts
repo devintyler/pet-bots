@@ -18,8 +18,8 @@ import type { World } from './state.ts';
 import type { Store } from './store.ts';
 
 /** What the server may pay for. `scenes`: everyday scenes and the look back at night. `away`: what happens
- * while nobody watches; it goes with `scenes`. `eggs`: new creatures by Opus. */
-export const PAYABLE = ['scenes', 'away', 'eggs'] as const;
+ * while nobody watches; `wishes`: things to wish for, thought up by a model. Both go with `scenes`. `eggs`: new creatures by Opus. */
+export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs'] as const;
 export type Payable = (typeof PAYABLE)[number];
 
 export type Choice = {
@@ -33,7 +33,7 @@ export type Choice = {
 };
 export const wallOffset = (at: number) => -new Date(at).getTimezoneOffset();
 
-export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'shelf' | 'incubator' | 'spending'> & { purse: FilePurse }> {
+export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'wishes' | 'shelf' | 'incubator' | 'spending'> & { purse: FilePurse }> {
   const settings = (): Settings => world.settings;
   const folder = path.join(store.folder, 'studio');
 
@@ -70,6 +70,7 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
   return {
     mind,
     away: paid.includes('away') || !paid.includes('scenes'), // a real model needs a word of its own for this; the pretend one is free
+    wishes: paid.includes('wishes'), // the pretend model has none: then they come from the list in making.ts
     purse,
     shelf: new Shelf(folder, clock),
     incubator,

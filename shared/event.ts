@@ -18,6 +18,7 @@ export const EVENTS = {
   left: { needs: ['who'], text: '`who` was said goodbye to' },
   // what creatures do
   did: { needs: ['who', 'verb', 'works'], text: 'a beat was played; `works` says whether it turned out as meant' },
+  closer: { needs: ['who'], text: 'one more heart between `who` and `whom`, or the owner if `whom` is missing' },
   met: { needs: ['who', 'whom'], text: 'the two came near each other and noticed' },
   felt: { needs: ['who', 'feel'], text: 'a feeling began' },
   slept: { needs: ['who'], text: 'fell asleep' },
@@ -27,7 +28,9 @@ export const EVENTS = {
   'thing-taken': { needs: ['who', 'thing'], text: 'now holds it; `whom` had it before, if anybody did' },
   'thing-given': { needs: ['who', 'whom', 'thing'], text: '`who` gave it to `whom`' },
   'thing-put': { needs: ['who', 'thing'], text: 'set it down' },
-  'thing-gone': { needs: ['thing'], text: 'it is not here any more' },
+  'thing-gone': { needs: ['thing'], text: 'it is not here any more; `who` threw it away, if anybody did' },
+  'thing-kept': { needs: ['who', 'thing'], text: 'put it into its basket' },
+  wished: { needs: ['who', 'thing'], text: 'wishes it had this' },
   // the owner
   'owner-came': { needs: [], text: 'the page is open and visible: this counts as attention' },
   'owner-went': { needs: [], text: 'nobody is watching any more' },
@@ -36,6 +39,9 @@ export const EVENTS = {
   'owner-petted': { needs: ['who'], text: 'stroked `who`' },
   'owner-poked': { needs: ['who'], text: 'poked `who`' },
   'owner-gave': { needs: ['whom', 'thing'], text: 'gave the thing to `whom`' },
+  'owner-opened': { needs: ['thing'], text: 'unwrapped a present from `who`' },
+  'owner-kept': { needs: ['thing'], text: 'put it into their basket' },
+  'owner-tossed': { needs: ['thing'], text: 'threw it away' },
   'owner-moved': { needs: ['thing'], text: 'put the thing somewhere else, at `at`' },
   // the story
   'scene-began': { needs: ['who'], text: 'a scene began; `scene` says which' },

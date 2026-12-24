@@ -56,6 +56,8 @@ ${Object.entries(VERBS).map(verbLine).join('\n')}
 
 **What the code decides**
 - A creature holds one thing at a time. Things stay where they are put.
+- What somebody makes with \`make\` it holds afterwards, and can then give away, show or set down like anything else. A drawing shows whatever \`about\` names.
+- A thing set down at the flat stone for presents (\`gift-stone\`, if it is among the places) is wrapped up and is for the one who watches. Nobody else touches it. Presents are special: not in every scene.
 - Pulling a thing out of somebody's hands only works if you are at least as bold, or if the other is asleep. Otherwise there is a short tug of war and the owner keeps it. The moment tells you who can pull from whom.
 - The one something is done to reacts for a second by itself (it is startled, hugs back, is pushed aside). What it does about it is up to you.
 - Creatures without a beat stand and watch. A sleeping creature sleeps until its next beat, or until somebody hugs, bumps, scares or robs it.

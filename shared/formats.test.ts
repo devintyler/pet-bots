@@ -7,10 +7,11 @@ import type { Format } from './check.ts';
 import { CreatureFile, CreatureRecord, mendCreature } from './creature.ts';
 import { WorldEvent } from './event.ts';
 import { ItemRecord } from './item.ts';
-import { Act, Answer, Health, LeftHome, News, Recording, Word } from './messages.ts';
+import { Act, Answer, Health, LeftHome, News, Recording, ThingNow, Word } from './messages.ts';
 import { Place, canStand, isWater } from './place.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
+import { Together } from './together.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
 
@@ -35,6 +36,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   settings: Settings,
   recordings: Recording,
   left: LeftHome,
+  together: Together,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');
@@ -275,6 +277,24 @@ test('the small answers', () => {
   const egg = { id: 'egg-1', at: { patch: 'ground', x: 0, z: 0 }, main: '#c9b6e4', accent: '#f6d98b' };
   assert.deepEqual(problems(News, { kind: 'egg', number: 3, when: 1, egg: { ...egg, called: true } }), []);
   assert.deepEqual(problems(News, { kind: 'egg', number: 3, when: 1, egg }), []);
+});
+test('hearts, wishes and what is new are told as a whole', () => {
+  const together = read('together/evening');
+  assert.deepEqual(problems(News, { kind: 'together', number: 3, when: 1, together }), []);
+  refuses(Together, { ...together, pairs: [{ a: 'beware', b: 'owner', hearts: 9, text: 'x' }] }, /hearts/);
+});
+test('a thing is in exactly one place: on the ground, in somebody\'s hands, or in a basket', () => {
+  const thing = { id: 'made-1', record: read('items/paper-boat') };
+  for (const where of [{ at: { patch: 'path', x: 0, z: 0 } }, { heldBy: 'beware' }, { in: 'owner', by: 'beware', from: 'beware' }]) assert.deepEqual(problems(ThingNow, { ...thing, ...where }), []);
+  for (const where of [{}, { heldBy: 'beware', in: 'beware' }]) refuses(ThingNow, { ...thing, ...where }, /exactly one/);
+});
+test('whoever makes something needs free hands, and can give it away afterwards', () => {
+  const make = { who: 'beware', do: 'make', about: 'selvedge' }, put = { who: 'beware', do: 'put', to: 'nest' };
+  const r = readBeats(make, put, good, make, good);
+  assert.ok(r.ok && !r.leftOut.length, JSON.stringify(r));
+  const full = readBeats(make, make, good, good);
+  assert.ok(full.ok);
+  assert.match(full.leftOut.join(), /hands full/);
 });
 test('what can be done sitting down are known words', () => {
   for (const verb of SEATED) assert.ok([...VERB_NAMES, ...ANSWERS].includes(verb), verb);
