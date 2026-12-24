@@ -22,7 +22,8 @@
     {"id": "branch-long", "height": 3.75, "corners": [{"x": -1.9, "z": -2.0}, {"x": 1.1, "z": -2.0}, {"x": 1.1, "z": -1.68}, {"x": -1.9, "z": -1.68}]},
     {"id": "step-3", "height": 4.5, "corners": [{"x": -3.1, "z": -2.0}, {"x": -2.5, "z": -2.0}, {"x": -2.5, "z": -1.68}, {"x": -3.1, "z": -1.68}]},
     {"id": "branch-high", "height": 5.1, "corners": [{"x": -5.0, "z": -2.0}, {"x": -3.5, "z": -2.0}, {"x": -3.5, "z": -1.68}, {"x": -5.0, "z": -1.68}]},
-    {"id": "tree-top", "height": 6.05, "corners": [{"x": -3.3, "z": -2.0}, {"x": -2.3, "z": -2.0}, {"x": -2.3, "z": -1.68}, {"x": -3.3, "z": -1.68}]}
+    {"id": "tree-top", "height": 6.05, "corners": [{"x": -3.3, "z": -2.0}, {"x": -2.3, "z": -2.0}, {"x": -2.3, "z": -1.68}, {"x": -3.3, "z": -1.68}]},
+    {"id": "pool", "height": 0, "water": true, "corners": [{"x": 1.35, "z": 2.5}, {"x": 1.8, "z": 2.22}, {"x": 3.6, "z": 2.22}, {"x": 4.05, "z": 2.5}, {"x": 3.6, "z": 2.86}, {"x": 1.8, "z": 2.86}]}
   ],
   "joins": [
     {"from": {"patch": "glade", "x": -6.75, "z": -0.35}, "to": {"patch": "jetty", "x": -6.75, "z": -0.75}, "by": "hop"},
@@ -56,7 +57,9 @@
     {"from": {"patch": "step-2", "x": -2.65, "z": -1.84}, "to": {"patch": "branch-long", "x": -1.75, "z": -1.84}, "by": "hop"},
     {"from": {"patch": "branch-long", "x": -1.75, "z": -1.84}, "to": {"patch": "step-3", "x": -2.62, "z": -1.84}, "by": "hop"},
     {"from": {"patch": "step-3", "x": -2.98, "z": -1.84}, "to": {"patch": "branch-high", "x": -3.65, "z": -1.84}, "by": "hop"},
-    {"from": {"patch": "branch-high", "x": -3.65, "z": -1.84}, "to": {"patch": "tree-top", "x": -3.05, "z": -1.84}, "by": "hop"}
+    {"from": {"patch": "branch-high", "x": -3.65, "z": -1.84}, "to": {"patch": "tree-top", "x": -3.05, "z": -1.84}, "by": "hop"},
+    {"from": {"patch": "glade", "x": 2.0, "z": 1.46}, "to": {"patch": "pool", "x": 2.15, "z": 2.35}, "by": "hop"},
+    {"from": {"patch": "glade", "x": 3.45, "z": 1.46}, "to": {"patch": "pool", "x": 3.3, "z": 2.35}, "by": "hop"}
   ],
   "blocks": [
     {"patch": "glade", "x": -4.1, "z": -0.5, "r": 0.3},
@@ -107,6 +110,7 @@
     {"id": "low-branch", "kind": "view", "at": {"patch": "branch-low", "x": -4.9, "z": -1.84}, "text": "the lowest branch of the old tree, on the left, near the water"},
     {"id": "long-branch", "kind": "view", "at": {"patch": "branch-long", "x": 0.1, "z": -1.84}, "text": "the long branch of the old tree, high above the tree house"},
     {"id": "high-branch", "kind": "view", "at": {"patch": "branch-high", "x": -4.5, "z": -1.84}, "text": "the high branch of the old tree, among the leaves"},
-    {"id": "tree-top", "kind": "view", "at": {"patch": "tree-top", "x": -2.7, "z": -1.84}, "text": "the lookout at the very top of the old tree, from where everything can be seen"}
+    {"id": "tree-top", "kind": "view", "at": {"patch": "tree-top", "x": -2.7, "z": -1.84}, "text": "the lookout at the very top of the old tree, from where everything can be seen"},
+    {"id": "mushroom-ring", "kind": "open", "at": {"patch": "glade", "x": -4.6, "z": 1.12}, "text": "inside the ring of small mushrooms at the front, left of the middle"}
   ]
 }

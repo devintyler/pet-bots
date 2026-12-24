@@ -119,7 +119,7 @@ export type Story = {
   shown?: boolean; // somebody has led you to it
 };
 /** A goodbye that is going on. See farewell.ts. */
-export type Farewell = { who: string; since: number; stage: 'gather' | 'party' | 'go'; words?: string };
+export type Farewell = { who: string; since: number; stage: 'gather' | 'party' | 'go'; words?: string; steps?: number };
 /** Somebody who does not live here any more, just as it was. Nothing is ever taken out of this list. */
 export type Left = { creature: Creature; when: number; words?: string };
 

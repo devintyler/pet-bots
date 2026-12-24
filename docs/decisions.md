@@ -393,3 +393,25 @@ chose; the owner may overrule it:
 - Open: nobody has heard the new sounds or watched the motion, and the speed on a phone is not measured.
 - Growth (owner agreed, 2026-12-23): the owner's bond shapes temperament and expressions; friendships shape habits and
   looks. **Bonds also change how two creatures act together:** close friends greet and play differently from newcomers.
+
+## Third look round (2026-12-23, branch `build/look2`, not merged)
+The owner's notes after the second play. No paid call was made. What the builder chose; the owner may overrule it:
+- **Carrying into the depth,** creatures and things, with one finger or the mouse: up is back, down is forward. A ring on the ground
+  shows where it would land.
+- **Night light:** only six lamps could shine at once, so they were swapped while the camera moved. Now the light of all lanterns is
+  worked out once for the whole place, and none is ever switched off.
+- **Pulled like a fast forward:** the page's clock ran ahead of the server's, so every act came late. The clock now keeps in step, and
+  whoever has to catch up runs there. Not the same fault as the rush after a hidden tab, but a relative of it.
+- **Jumps** take their natural time: slow creatures no longer sail through the air. In the water nobody hops along.
+- **Water:** a jump goes right under, with a splash, and comes up again; rings show where the water touches.
+- **The front:** a small pool to swim in, seven flower beds, a ring of mushrooms. The camera can look a little further down.
+- **Loading screen:** the creatures at home (pictures from the last visit), a line about them or the place, floating lights, and a bar
+  that counts the files. Nothing about eggs.
+- **Goodbye:** the party is two lengths in from the gate. Then it walks slowly to the gate, looks back, waves, and goes out of the
+  picture; the camera stays with the friends. A music box plays about half a minute, sad and ending on a high note (`home/music.ts`),
+  the edges darken, "… has left for good" stands there for a moment, and its button fades. No butterflies meanwhile.
+- **Coming back to the tab:** no veil after a short absence; the last picture stays for a fraction of a second, then all goes on.
+  After more than half an hour, or if the answer takes over 1.5 seconds, the loading screen comes back instead of a blank one. It
+  was triggered by any hidden tab of more than three seconds, not by losing the focus.
+- **Format 5:** the page is told when somebody sets off for good.
+- Open: motion and sounds are not judged, and the speed on a phone is not measured.

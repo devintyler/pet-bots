@@ -377,7 +377,7 @@ const ALONE: Record<string, Idea> = {
   },
   // ---- the pond ----
   swim: {
-    only: (v) => !!pond(v), rest: 20, wants: (v) => (v.life.night || v.dusk ? 0 : 0.4 + v.mind.bold + 0.8 * v.mood.joy * v.mind.cheer),
+    only: (v) => v.w.place.patches.some((p) => p.water), rest: 20, wants: (v) => (v.life.night || v.dusk ? 0 : 0.4 + v.mind.bold + 0.8 * v.mood.joy * v.mind.cheer),
     steps: (v) => {
       const { patch, from } = pond(v)!, edge = v.one(...from.slice(0, 2)); // from up high: the jetty, or the bank
       const somewhere = (): Spot => ({ patch: patch.id, x: v.between(Math.min(...patch.corners.map((c) => c.x)), Math.max(...patch.corners.map((c) => c.x))), z: v.between(Math.min(...patch.corners.map((c) => c.z)), Math.max(...patch.corners.map((c) => c.z))) });
@@ -387,7 +387,7 @@ const ALONE: Record<string, Idea> = {
         ...v.maybe(0.35 * (1 - v.mind.bold), { do: 'refuse' }, { do: 'wait', stay: 1 }), // is it cold?
         dive(), { do: 'laugh', ...v.feel('joy') }, { do: 'go', at: somewhere() }, ...v.say('swim', undefined, 1.4), { do: 'look', to: v.point(), stay: v.between(2, 6) },
         ...v.maybe(0.6, { do: 'go', at: somewhere() }, { do: 'hop', ...v.feel('happy') }), ...v.maybe(0.5, { do: 'go', at: somewhere() }, { do: 'look', stay: v.between(2, 5) }),
-        ...outOfWater(v), ...v.maybe(0.3 + 0.4 * v.mind.bold, { do: 'go', at: edge.dry, how: 'hurried' }, dive(), { do: 'laugh' }, ...outOfWater(v)), // again!
+        ...outOfWater(v, patch.id), ...v.maybe(0.3 + 0.4 * v.mind.bold, { do: 'go', at: edge.dry, how: 'hurried' }, dive(), { do: 'laugh' }, ...outOfWater(v, patch.id)), // again!
         v.sit(4, 10),
       ];
     },
@@ -410,15 +410,16 @@ const ALONE: Record<string, Idea> = {
 const mine = (v: View, t: Thing) => (t.for ?? t.by) === v.me.id && (!!t.made || t.from === OWNER) && !(t.at && apart(t.at, v.at) > 14);
 
 /** The water, if there is any, and the ways into it: the highest first. */
-function pond(v: View) {
-  const { place } = v.w, patch = place.patches.find((p) => p.water), high = (id: string) => place.patches.find((p) => p.id === id)!.height;
+function pond(v: View, which?: string) {
+  // The one it is in, or one of them: the large one more often, where one can jump from high up.
+  const { place } = v.w, waters = place.patches.filter((p) => p.water), patch = waters.find((p) => p.id === (which ?? v.at.patch)) ?? (v.chance(0.62) ? waters[0] : waters.at(-1)), high = (id: string) => place.patches.find((p) => p.id === id)!.height;
   if (!patch) return null;
   const from = place.joins.flatMap((j) => (j.to.patch === patch.id ? [{ dry: j.from, in: j.to }] : j.from.patch === patch.id ? [{ dry: j.to, in: j.from }] : []));
   return { patch, from: from.sort((a, b) => high(b.dry.patch) - high(a.dry.patch)) };
 }
 /** Up the bank, and it shakes the drops off. */
-export function outOfWater(v: View): Step[] {
-  const all = pond(v)?.from ?? [], banks = all.filter((f) => f.dry.patch === v.w.place.patches[0].id), ways = banks.length ? banks : all;
+export function outOfWater(v: View, which?: string): Step[] {
+  const all = pond(v, which)?.from ?? [], banks = all.filter((f) => f.dry.patch === v.w.place.patches[0].id), ways = banks.length ? banks : all;
   return ways.length ? [{ do: 'go', at: v.one(...ways).dry }, { do: 'stomp', ...v.feel('happy') }] : [];
 }
 /** A few throws. How they end depends on practice; the last word is always a good one, or a cross one. */

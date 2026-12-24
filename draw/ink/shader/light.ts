@@ -1,5 +1,5 @@
 // How everything is lit: the sun with its shadow, sky and ground, lamps, and mist far away.
-export const LAMPS = 6; // lamps that can shine at the same time
+export const LAMPS = 6; // lamps that move and can shine at the same time: eggs, glowing hearts, a jar of light
 
 export const LIGHT_CODE = /* glsl */ `
 uniform vec3 uSun, uSunColor, uSky, uGround, uMistColor; // uSun points towards the sun
@@ -7,6 +7,11 @@ uniform float uFill, uRim, uShadowOn, uTime;
 uniform vec2 uMist;                        // where the mist begins, and where it hides everything
 uniform vec4 uLamp[${LAMPS}];              // x, y, z, how far it reaches
 uniform vec3 uLampColor[${LAMPS}];
+// The lamps that stand still, all of them, worked out once (bakeLamps in light.ts): how much light there is at a point, and
+// from where. So none has to be switched off to make room for another.
+uniform highp sampler3D uGlowMap, uGlowAim;
+uniform vec3 uGlowFrom, uGlowSize;
+uniform float uGlow;
 uniform highp sampler2DShadow uShadowMap;
 uniform mat4 uShadowMatrix;
 // Four looks at the shadow map in a fixed little square. The graphics card smooths each of them, so this gives a soft edge
@@ -21,7 +26,9 @@ float shadowAt(vec3 at, float spread){
   return mix(1., sum*.25, smoothstep(0., .05, min(rim.x, rim.y))); // fades out at the rim of the map: no hard edge
 }
 vec3 lampLight(vec3 at, vec3 n, float wrap){
-  vec3 sum = vec3(0.);
+  vec3 sum = vec3(0.), g = (at-uGlowFrom)/uGlowSize;
+  if(uGlow>0. && all(greaterThan(g,vec3(0.))) && all(lessThan(g,vec3(1.))))
+    sum = uGlow*texture(uGlowMap,g).rgb*max(dot(n,texture(uGlowAim,g).xyz)*(1.-wrap)+wrap,0.);
   for(int i=0;i<${LAMPS};i++){
     vec3 d = uLamp[i].xyz-at;
     float l = length(d)+1e-4;

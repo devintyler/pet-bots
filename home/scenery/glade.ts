@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { Place } from '../../shared/place.ts';
 import { Air } from './air.ts';
 import { bankOf, makeRoom, raiseBank } from './bank.ts';
+import { POOL, hasPool, plantFront } from './front.ts';
 import { Garden } from './garden.ts';
 import { fall, floorOf, water } from './grounds.ts';
 import * as big from './landmarks.ts';
@@ -29,7 +30,7 @@ export type Built = {
 
 const POND = { x: -7, z: -2.95, wide: 2.35, deep: 2.2 };
 const PUDDLE = { x: -11, z: 0.95, wide: 0.8, deep: 0.34 };
-const inPond = (x: number, z: number) => [POND, PUDDLE].some((w) => Math.hypot((x - w.x) / (w.wide + 0.1), (z - w.z) / (w.deep + 0.05)) < 1);
+const inPond = (x: number, z: number) => [POND, PUDDLE, POOL].some((w) => Math.hypot((x - w.x) / (w.wide + 0.1), (z - w.z) / (w.deep + 0.05)) < 1);
 
 export function buildGlade(place: Place): Built {
   const g = new Garden(place, 11, inPond);
@@ -139,17 +140,18 @@ export function buildGlade(place: Place): Built {
   // ---- grass and flowers ----
   // Where creatures walk the grass stays low: it hides their feet and not their faces.
   const walked = (z: number) => z > (deep ? -2.6 : -1.25) && z < 1.6;
-  g.sow(1500, { ...area, back: -3.4, front: 2.7 }, (x, z) => [pick(kit.tuft), { size: between(0.7, 1.3) * (walked(z) ? 0.68 : z > 1 ? 0.8 : 1), loose: 0.4, tint: big.tinted(between(0.86, 1.06)) }]);
-  g.sow(290, { ...area, back: 1.0, front: 2.9 }, () => [pick(kit.clover), { size: between(0.8, 1.3), loose: 0.1 }]);
+  g.sow(1750, { ...area, back: -3.4, front: 3.7 }, (x, z) => [pick(kit.tuft), { size: between(0.7, 1.3) * (walked(z) ? 0.68 : z > 1 ? 0.8 : 1), loose: 0.4, tint: big.tinted(between(0.86, 1.06)) }]);
+  g.sow(380, { ...area, back: 1.0, front: 3.9 }, () => [pick(kit.clover), { size: between(0.8, 1.3), loose: 0.1 }]);
   g.sow(100, { ...area, back: 1.3, front: 2.7 }, () => [pick([...kit.daisy, ...kit.poppy]), { size: between(0.5, 0.8), loose: 0.35 }]);
   g.sow(235, { ...area, back: -3, front: -0.3 }, (x, z) => (walked(z) && luck() < 0.75 ? null : [pick([...kit.daisy, ...kit.daisy, ...kit.bell, ...kit.poppy]), { size: between(0.8, 1.25), loose: 0.35 }]));
 
+  plantFront(g, place, kit);
   const bank = raiseBank(g, place, kit);
 
   // ---- right in front of the lens: only to be seen blurred ----
   const front = new Garden(place, 5);
   for (const [x, what, size] of [[-13.2, 'broad', 1.2], [-12.8, 'daisy', 1.5], [-10.9, 'fern', 1.2], [10.6, 'bell', 1.3], [10.95, 'fern', 1.2], [13, 'poppy', 1.4], [13.4, 'broad', 1.15], [-8.7, 'fern', 1.3], [-8.2, 'bell', 1.2], [-5.6, 'daisy', 1.5], [-5.3, 'fern', 1.15], [-2.2, 'poppy', 1.2], [-1.9, 'broad', 1.1], [1.4, 'fern', 1.2], [1.75, 'daisy', 1.5], [4.2, 'bell', 1.3], [4.5, 'broad', 1.1], [7.6, 'poppy', 1.3], [8.1, 'fern', 1.3]] as const)
-    front.put(kit[what][0], x, 3.7 + front.luck() * 0.4, { y: -0.12, size, loose: 0.12, tint: big.tinted(0.62), flip: front.luck() < 0.5 });
+    if (!hasPool(place) || Math.abs(x - POOL.x) > 2.6) front.put(kit[what][0], x, 3.7 + front.luck() * 0.4, { y: -0.12, size, loose: 0.12, tint: big.tinted(0.62), flip: front.luck() < 0.5 });
 
   return {
     still: g.meshes(),
@@ -157,6 +159,7 @@ export function buildGlade(place: Place): Built {
       water(POND),
       fall({ x: -7.92, z: -4.85, wide: 0.75, high: 1.5 }),
       water(PUDDLE),
+      ...(hasPool(place) ? [water(POOL)] : []),
       ...['jetty', 'loft', 'hollow', 'tree-top'].flatMap((id) => floor(id, 'planks')),
       ...['ledge', 'log', 'island', 'stone-1', 'stone-2', 'stone-3', 'stone-4', 'branch-low', 'branch-long', 'branch-high'].flatMap((id) => floor(id, 'moss')),
       ...bank.floors,

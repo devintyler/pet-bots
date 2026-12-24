@@ -27,6 +27,7 @@ import { Course } from './motion/course.ts';
 import type { Corner } from './motion/course.ts';
 import { idle } from './motion/idle.ts';
 import { Mover } from './motion/mover.ts';
+import { hoverHeight } from './motion/rest.ts';
 import { slumber } from './motion/moves.ts';
 import type { Vec } from './motion/pose.ts';
 import { Signs } from './motion/signs.ts';
@@ -35,6 +36,7 @@ import { drawPortrait } from './paint/portrait.ts';
 import { Shadows } from './paint/shadows.ts';
 import type { Shadow } from './paint/shadows.ts';
 import { Ripples } from './paint/ripples.ts';
+import type { Ring } from './paint/ripples.ts';
 import { SignsDrawing } from './paint/signs.ts';
 import { EGG, Egg } from './things/egg.ts';
 import { finishHatching, hatching } from './things/hatching.ts';
@@ -52,11 +54,15 @@ type Actor = {
   over: boolean; // that one has ended
   next: Act[]; // known already, but they begin later
   egg: Egg | null; // it is hatching out of this one
-  wet: { is: boolean; ring: number }; // in the water; when the next ring goes out from it
+  since: number; // when it was first shown
+  below: Under | null; // where it would land, while you hold it
+  wet: { is: boolean; ring: number; sinks: number; last: number }; // in the water; when the next ring goes out from it
 };
 /** Somebody who has gone: it walks on for a moment and fades. The news know nothing of it any more. */
 type Leaving = { actor: Actor; since: number };
-type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing };
+type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing; over: Under | null };
+/** Where on the ground something would land that is held in the air. */
+type Under = { x: number; z: number; ground: number };
 
 const isWater = (place: Place | null, patch: string) => !!place && water(place, patch);
 
@@ -68,7 +74,7 @@ const CATCH_UP = 5000;
 const FADES = 3.2,
   WALKS_ON = 1.9;
 /** How deep somebody sinks into the water, as a part of its height: the head and the arms stay above. */
-const SINKS = 0.28;
+const SINKS = 0.34;
 const TICKS = 120; // for every second at speed 1
 
 /**
@@ -152,7 +158,7 @@ export class LivingStage implements Stage {
       thing = new Thing(now.record, now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }, view.low);
     thing.sound = (what, strength) => this.#sound({ what, id: now.id, strength });
     if (holder) thing.give(holder, null, true);
-    this.#props.set(now.id, { id: now.id, now, thing, view });
+    this.#props.set(now.id, { id: now.id, now, thing, view, over: null });
     this.group.add(view.drawing.mesh);
   }
   /** Into a basket with it. */
@@ -299,6 +305,7 @@ export class LivingStage implements Stage {
     this.#time = time;
     this.#signs.list = [];
     for (const actor of this.#actors.values()) {
+      actor.since = time; // nobody has seen it in between, so it may be anywhere now
       const missed = actor.next.filter((a) => a.starts <= time);
       if (missed.length > 1) actor.next = actor.next.slice(missed.length - 1); // only the last of them still matters
       const at = missed.length ? missed.at(-1)!.path[0] : null;
@@ -352,8 +359,18 @@ export class LivingStage implements Stage {
     const { mover: m, wet } = actor,
       over = m.spot.ground < -0.03; // over the water, or in it
     if (over) m.dusty = false;
-    const is = over && !m.carried && m.root.y < m.tall * 0.02;
-    if (is && !wet.is) this.#splash(m);
+    const is = over && !m.carried && m.root.y < m.tall * 0.02 + 0.02;
+    if (is && !wet.is) {
+      // The first jump goes right under. Whoever hops about in the water only splashes a little.
+      const again = this.#time - wet.last < 1500;
+      this.#splash(m, again ? 0.45 : 1);
+      if (!again) wet.sinks = m.tall * 3.1;
+      wet.last = this.#time;
+    }
+    // Down it goes, and the water pushes it up again: a little too far, and then it floats.
+    wet.sinks += (-m.dip * 26 - wet.sinks * 4.2) * dt;
+    m.dip = is || Math.abs(m.dip) > 0.002 ? Math.min(m.tall * 0.6, m.dip + wet.sinks * dt) : 0;
+    if (!over) m.dip = wet.sinks = 0;
     if (!is && wet.is) for (let i = 0; i < 9; i++) this.#signs.add('drop', m.toWorld((m.random() - 0.5) * m.bones.half * 2, m.tall * 0.4 * m.random()), { vx: (m.random() - 0.5) * 0.8, vy: 0.3, fall: 5, size: 0.025, life: 0.8, delay: i * 0.07 });
     wet.is = is;
     if (!m.floats) {
@@ -366,13 +383,13 @@ export class LivingStage implements Stage {
     wet.ring = 1.3;
     if (!this.#muted) this.#ripples.add(m.root.x, 0.014, m.root.z, m.bones.half * 2.1);
   }
-  #splash(m: Mover): void {
-    this.#sound({ what: 'splash', id: [...this.#actors.values()].find((a) => a.mover === m)!.id, strength: 1 });
+  #splash(m: Mover, much: number): void {
+    this.#sound({ what: 'splash', id: [...this.#actors.values()].find((a) => a.mover === m)!.id, strength: much });
     if (this.#muted) return;
     for (let i = 0; i < 3; i++) this.#ripples.add(m.root.x, 0.014, m.root.z, m.bones.half * (2 + i * 0.9), 1.4 + i * 0.5);
-    for (let k = 0; k < 22; k++) {
-      const side = (k / 21) * 2 - 1;
-      this.#signs.add('drop', { x: m.root.x + side * m.bones.half * 1.1, y: 0.03, z: m.root.z + 0.05 }, { vx: side * (0.6 + m.random() * 0.9), vy: 1.5 + (1 - side * side) * 1.3 * m.random() + m.random() * 0.7, fall: 6.5, size: 0.035 + m.random() * 0.035, life: 1.4, floor: 0 });
+    for (let k = 0, n = Math.round(26 * much); k < n; k++) {
+      const side = (k / (n - 1)) * 2 - 1;
+      this.#signs.add('drop', { x: m.root.x + side * m.bones.half * 1.1, y: 0.03, z: m.root.z + 0.05 }, { vx: side * (0.6 + m.random() * 0.9), vy: (1.6 + (1 - side * side) * 1.6 * m.random() + m.random() * 0.7) * (0.4 + 0.6 * much), fall: 6.5, size: 0.035 + m.random() * 0.035, life: 1.4, floor: 0 });
     }
   }
   /**
@@ -404,7 +421,8 @@ export class LivingStage implements Stage {
     actor.over = false;
     const m = actor.mover,
       layer = m.layers.act,
-      late = this.#time - act.starts;
+      late = this.#time - act.starts,
+      seen = { ...m.root };
     if (m.carried && act.do === 'land') this.#lift(actor, null);
     m.trip = null;
     m.lungeTo = 0;
@@ -415,7 +433,7 @@ export class LivingStage implements Stage {
       if (late < 1000) announce(m, act.feel);
     }
     if (act.path.length) {
-      const corners = act.path.map((spot, i): Corner => ({ ...this.#ground(spot, m), hop: i > 0 && this.#mustHop(act.path[i - 1], spot) }));
+      const corners = act.path.map((spot, i): Corner => ({ ...this.#ground(spot, m), wet: isWater(this.#place, spot.patch), hop: i > 0 && this.#mustHop(act.path[i - 1], spot) }));
       if (act.do === 'land') m.landAt(corners.at(-1)!, ((act.arrives - this.#time) / 1000) * this.#settings.speed);
       else {
         const length = new Course(corners, 0, 0, { kind: 'walk' }).length;
@@ -431,7 +449,10 @@ export class LivingStage implements Stage {
       }),
     );
     this.#look(actor.id, () => m.headPoint(), 2600);
-    if (late > 50) this.#catchUp(actor, act);
+    if (late <= 50) return;
+    this.#catchUp(actor, act);
+    // The news came late, or our clock is ahead: whoever is already in the picture runs after it instead of being there at once.
+    if (act.starts > actor.since && act.do !== 'land' && Math.hypot(seen.x - m.root.x, seen.z - m.root.z) > 0.02) m.seenAt(seen);
   }
   /** Somebody opened the page in the middle of an act: play it quietly up to now. */
   #catchUp(actor: Actor, act: Act): void {
@@ -472,7 +493,7 @@ export class LivingStage implements Stage {
       this.#ground(now.at, built),
       facing,
     );
-    const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null, wet: { is: isWater(this.#place, now.at.patch), ring: 0 } };
+    const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null, wet: { is: isWater(this.#place, now.at.patch), ring: 0, sinks: 0, last: 0 }, since: this.#time, below: null };
     mover.feel = now.feel;
     mover.sees = () => {
       const i = this.#interest;
@@ -545,7 +566,7 @@ export class LivingStage implements Stage {
   /** `who` sinks a little into water; anything else floats on it. */
   #ground({ patch, x, z }: Spot, who?: { bones: Bones }): { x: number; z: number; ground: number } {
     const p = this.#place?.patches.find((q) => q.id === patch),
-      deep = p?.water && who ? standing(who.bones) * SINKS : 0;
+      deep = p?.water && who ? standing(who.bones) * SINKS + (who.bones.record.body.plan === 'float' ? hoverHeight(0, 0) : 0) : 0;
     return { x, z, ground: (p?.height ?? 0) - deep };
   }
   #mustHop(from: Spot, to: Spot): boolean {
@@ -635,11 +656,14 @@ export class LivingStage implements Stage {
     for (const [id, { spot }] of this.#eggs) hit(id, spot.z, [{ x: spot.x, y: spot.ground + EGG.tall / 2, rx: EGG.half + FINGER, ry: EGG.tall / 2 + FINGER }]);
     return best.id;
   }
-  carry(id: string, point: Vector3 | null): void {
+  carry(id: string, point: Vector3 | null, over: Spot | null = null): void {
     const actor = this.#actors.get(id),
       prop = this.#props.get(id);
     const at = point && { x: point.x, y: point.y, z: point.z };
+    const under = over && this.#ground(over);
+    if (prop) prop.over = under;
     if (actor && !actor.egg) {
+      actor.below = under;
       this.#lift(actor, at);
       if (at) this.#look(id, () => actor.mover.headPoint(), 1500);
     }
@@ -761,7 +785,13 @@ export class LivingStage implements Stage {
 
   #draw(part: number): void {
     const shadows: Shadow[] = [];
-    this.#ripples.show();
+    const lines: Ring[] = [];
+    for (const { mover: m, wet } of this.#actors.values())
+      if (wet.is && m.dip < m.tall * 0.45) lines.push({ x: m.root.x, y: 0.016, z: m.root.z + 0.02, size: m.bones.half * (1.28 + 0.05 * Math.sin(m.time * 2.6)), pale: 0.6 }); // where the water touches it
+    // a ring on the ground says where something would land that is held in the air
+    const held = [...[...this.#actors.values()].flatMap((a) => (a.mover.carried && a.below ? [a.below] : [])), ...[...this.#props.values()].flatMap((p) => (p.thing.carried && p.over ? [p.over] : []))];
+    for (const { x, z, ground } of held) lines.push({ x, y: ground + 0.03, z, size: 0.34, pale: 0.95 });
+    this.#ripples.show(lines);
     for (const { actor } of this.#leaving) {
       const { mover: m, view } = actor,
         { x, y, z } = view.group.position,
@@ -769,18 +799,27 @@ export class LivingStage implements Stage {
       view.show(m, part);
       if (left > 0.05) shadows.push({ x, z, ground: m.spot.ground, half: m.bones.half * 1.15 * left, tall: m.tall * left, up: y - m.spot.ground });
     }
-    for (const { mover: m, view, egg } of this.#actors.values()) {
+    for (const actor of this.#actors.values()) {
+      const { mover: m, view, egg } = actor;
       if (!view.group.visible) continue;
       view.show(m, part);
       if (egg && m.raised !== null) continue; // still in its shell
+      if (m.carried && actor.below) {
+        shadows.push({ ...actor.below, half: m.bones.half, tall: m.tall * 0.5, up: 0.25 });
+        continue;
+      }
       if (m.spot.ground < 0) continue; // over the water: rings instead of a shadow
       const { half, head } = m.bones,
         p = view.group.position;
       shadows.push({ x: p.x, z: p.z, ground: m.spot.ground, half: Math.max(half, (head?.half ?? 0) * 0.8) * m.growth * (1.15 + m.asleep * 0.25), tall: m.tall, up: p.y - m.spot.ground });
     }
-    for (const { thing, view } of this.#props.values()) {
+    for (const { thing, view, over } of this.#props.values()) {
       this.#drawProp(thing, view, part);
       if (thing.inHand) continue;
+      if (thing.carried && over) {
+        shadows.push({ ...over, half: thing.record.size * 0.9, tall: thing.record.size, up: 0.1 });
+        continue;
+      }
       const { x, y, z } = thing.at,
         ground = thing.holder?.spot.ground ?? thing.spot.ground;
       shadows.push({ x, z, ground, half: thing.record.size * 0.95, tall: thing.record.size * 1.6, up: y - thing.low - ground });

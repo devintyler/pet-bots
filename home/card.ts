@@ -52,7 +52,9 @@ export class Card {
     const row = at('who');
     for (const [id, button] of this.#faces)
       if (!this.#room.creatures.has(id)) {
-        button.remove();
+        button.classList.add('leaves'); // slowly
+        button.tabIndex = -1;
+        setTimeout(() => button.remove(), 6200);
         this.#faces.delete(id);
         if (this.#eye.following === id) this.#eye.follow(null);
         if (this.#id === id) this.show(null);

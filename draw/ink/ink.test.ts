@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SHAPES, SURFACES } from '../../shared/creature.ts';
-import { LIGHT, SURFACE_LOOK, Sharpness, Still, area, closedCurve, colourOf, house, hourLook, inside, inStudioLight, lch, lightHour, lightLamps, oval, roughen, sketch, star, strip, toLch } from './index.ts';
+import { LIGHT, bakeLamps, SURFACE_LOOK, Sharpness, Still, area, closedCurve, colourOf, house, hourLook, inside, inStudioLight, lch, lightHour, lightLamps, oval, roughen, sketch, star, strip, toLch } from './index.ts';
 import { Ribbon } from './ribbon.ts';
 import { toSurface } from './surface.ts';
 
@@ -72,4 +72,13 @@ test('a slow machine gets fewer pixels, but never too few', () => {
   assert.equal(s.now, 0.75);
   const quick = new Sharpness(2);
   for (let i = 0; i < 3000; i++) assert.ok(!quick.watch(1 / 60));
+});
+
+test('lamps that stand still: any number of them, bright near by and dark far away', () => {
+  bakeLamps(Array.from({ length: 20 }, (_, i) => ({ x: -9.5 + i, y: 2, z: 0, reach: 3, color: [1, 0.5, 0.2] })));
+  const { data, width, height } = LIGHT.uGlowMap.value!.image as { data: Uint16Array; width: number; height: number };
+  const red = (x: number, y: number, z: number) => data[4 * (Math.floor(((x + 17) / 34) * width) + width * (Math.floor(((y + 0.5) / 9) * height) + height * Math.floor(((z + 6.5) / 11) * 40)))];
+  assert.ok(red(0, 2, 0) > red(0, 0.4, 0) && red(0, 0.4, 0) > 0 && red(16, 2, 0) === 0);
+  bakeLamps([]);
+  assert.equal(LIGHT.uGlowMap.value, null);
 });

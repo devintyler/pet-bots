@@ -21,9 +21,9 @@ import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
-// 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: baskets, presents,
-// the verb `make`, and how everybody stands with each other
-export const FORMAT = 5;
+// 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
+// for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other
+export const FORMAT = 6;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -135,6 +135,8 @@ export const News = kinds({
   visitor: { ...head, visitor: VisitorNow },
   /** The egg opens now, and this creature comes out. */
   hatch: { ...head, egg: id(), creature: CreatureNow },
+  /** The party is over: this creature sets off through the gate for good. `gone` comes when it is through. */
+  farewell: { ...head, who: id() },
   gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor']), id: id() },
   feel: { ...head, feel: FeelSettings }, // the owner changed the settings
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
@@ -210,6 +212,7 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
       here.delete(n.egg);
       here.add(n.creature.id);
     }
+    if (n.kind === 'farewell') know(i, n.who);
     if (n.kind === 'gone') here.delete(n.id);
     if (n.kind === 'act') {
       know(i, n.act.who);

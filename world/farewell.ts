@@ -2,7 +2,7 @@
 //
 //   1. everybody comes to the gate (sleepers are woken for it), the one who leaves too
 //   2. a small party, played like a scene but written here: dancing, a hug from its best friends, last words
-//   3. it walks out through the gate, and the others look after it
+//   3. it walks slowly to the gate, looks back once more, waves, and goes out; the others look after it
 //   4. they miss it for one to three days, less and less
 //
 // It is not deleted: the whole creature, as it was, moves from `world.creatures` to `world.left`.
@@ -43,7 +43,7 @@ export function sayGoodbye(life: Life, who: string): Answer {
   w.farewell = { who, since: w.now, stage: 'gather' };
   c.plan = null;
   if (asleep(c)) wake(life, c);
-  const gate = gateOf(life);
+  const gate = partyAt(life);
   others(life, c).forEach((o, i) => {
     if (asleep(o)) wake(life, o);
     o.owed = null;
@@ -58,6 +58,12 @@ const others = (life: Life, c: Creature) => life.world.creatures.filter((o) => o
 /** The gate; a place without one has its goodbyes at the point farthest to the right. */
 function gateOf({ world: { place } }: Life): Spot {
   return (place.points.find((p) => p.kind === 'farewell') ?? [...place.points].sort((a, b) => b.at.x - a.at.x)[0]).at;
+}
+/** The party is some way in from the gate: at the very edge of the place one would see only half of it. */
+function partyAt(life: Life): Spot {
+  const gate = gateOf(life), { place } = life.world, xs = place.patches.find((p) => p.id === gate.patch)!.corners.map((c) => c.x), [low, high] = [Math.min(...xs), Math.max(...xs)];
+  const inwards = Math.min(2.1, (high - low) * 0.16) * (high - gate.x <= gate.x - low ? -1 : 1);
+  return freeSpot(place, { ...gate, x: gate.x + inwards }, []);
 }
 /** The one who leaves stands nearer to the watcher, or its friends would hide it at its own party. */
 const inFront = (gate: Spot): Spot => ({ ...gate, z: gate.z + 0.5 });
@@ -75,7 +81,7 @@ export function farewellGoesOn(life: Life): void {
   const w = life.world, f = w.farewell, c = life.creature(f?.who);
   if (!f || !c) return void (w.farewell = null);
   const again = (ms: number) => life.later({ when: w.now + ms, kind: 'farewell' });
-  const at = whereNow(c, w.now).at, gate = gateOf(life);
+  const at = whereNow(c, w.now).at, gate = partyAt(life);
   if (c.carried) return again(SECOND); // you hold it a moment longer
   if (w.now - f.since > AT_MOST) return leave(life, c, f);
   switch (f.stage) {
@@ -99,10 +105,21 @@ export function farewellGoesOn(life: Life): void {
         o.plan = { idea: 'farewell', steps: [{ do: 'look', to: c.id, feel: 'sad', stay: 30 }] };
         o.freeAt = w.now + 300;
       }
-      return again(100);
+      life.tell({ kind: 'farewell', who: c.id });
+      return again(900);
     }
     case 'go': {
       const out = wayOut(life);
+      if (c.act && c.act.ends > w.now) return again(c.act.ends - w.now + 50);
+      // Slowly to the gate, a last look back, a wave, and only then through it.
+      const friend = others(life, c).filter((o) => !asleep(o)).sort((a, b) => bondOf(b, c.id) - bondOf(a, c.id))[0]?.id;
+      const slowly: Step[] = [{ do: 'go', at: inFront(gateOf(life)), how: 'heavy', feel: 'sad' }, { do: 'look', to: friend, feel: 'love' }, { do: 'wave', to: friend, feel: 'love' }];
+      const next = slowly[f.steps ?? 0];
+      if (next) {
+        const went = perform(life, c, next, 'habit');
+        if (went !== 'later') f.steps = (f.steps ?? 0) + 1;
+        return again(went === 'cannot' ? 200 : Math.max(200, c.freeAt - w.now + (next.do === 'look' ? 900 : 100)));
+      }
       if (apart(at, out) < 0.1 && !walking(c, w.now)) return leave(life, c, f);
       const wait = headFor(life, c, out);
       // Somebody stands right in the gate: near enough counts too, rather than waiting for minutes.
@@ -114,7 +131,7 @@ export function farewellGoesOn(life: Life): void {
 function headFor(life: Life, c: Creature, to: Spot): number {
   const { now } = life.world;
   if (c.act && c.act.ends > now) return c.act.ends - now + 50;
-  if (perform(life, c, { do: 'go', at: to }, 'habit') === 'cannot') return BLOCKED;
+  if (perform(life, c, { do: 'go', at: to, ...(life.world.farewell?.stage === 'go' && { how: 'heavy' as const }) }, 'habit') === 'cannot') return BLOCKED;
   return Math.max(200, c.freeAt - now + 50);
 }
 
