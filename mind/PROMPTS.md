@@ -24,8 +24,8 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| Three scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0027) | $0.0115 |
-| The same from DeepSeek, only as the backup, busy hours | $0.0090 | $0.1044 |
+| Three scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0028) | $0.0116 |
+| The same from DeepSeek, only as the backup, busy hours | $0.0091 | $0.1047 |
 | One creature's look back at night, Claude Haiku | $0.0015 | $0.0069 |
 
 - An hour of watching, 20 scenes: about 5 cents. An hour and a half a day and three nights' looks: about $2.2 a month.
@@ -49,11 +49,11 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| One happening, DeepSeek, busy hours | $0.0084 | $0.1047 |
-| The same from Claude Haiku, the backup | $0.0020 | $0.0116 |
+| One happening, DeepSeek, busy hours | $0.0085 | $0.1050 |
+| The same from Claude Haiku, the backup | $0.0020 | $0.0118 |
 
 - **At most 5 calls in any 24 hours,** second tries and the backup included. So a day away costs about 4 cents, and three
-  days about 13 cents. If you were gone for long stretches of every single day: about $1.25 a month.
+  days about 13 cents. If you were gone for long stretches of every single day: about $1.27 a month.
 - **It is off until you say so:** the game asks for it only when started with `--paid scenes --paid away`.
 - It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
 - The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.
@@ -75,7 +75,7 @@ Parts 1 and 2 are those of the scenes below, word for word. The third part, an e
 - The one who watches stroked Beware.
 
 **The moment**
-Beware is holding the Paper boat. Steepwell is cross with Beware. It is around noon.
+Beware is holding the Paper boat. Steepwell is cross with Beware. Beware feels left alone, because the one who watches have not stroked it for a long time. Steepwell and Beware are close friends. It is around noon.
 
 **Right now**
 - `steepwell` is cross with `beware`, and has its eye on `plum`; `beware` is proud, and has its eye on `boat`.
@@ -87,7 +87,7 @@ Beware is holding the Paper boat. Steepwell is cross with Beware. It is around n
 **Nobody is watching**
 The one who watches has been gone for about 5 hours, and sees nothing of this. When they come back they find what is left of it, and can read your `why`. So this once:
 - Something bigger happens than in an everyday scene: about 14 to 20 beats, also for one alone.
-- **It leaves a trace.** At the end at least one thing lies somewhere else than before, set down with `put` at a place, and not picked up again. Somebody who finds it there should wonder how it got there.
+- **It leaves a trace.** At the end at least one thing lies somewhere else than before, set down with `put` at a place, and not picked up again. Somebody who finds it there should wonder how it got there. Something they have made (`make`) is the best trace of all: a drawing, or a present on the flat stone.
 - It need not end well. Somebody may still be cross or sad about it hours later. By and by it passes.
 - Nobody talks to the one who watches, waves at them or shows them anything: they are not there. The creatures may miss them.
 - `why` is the story itself, as one would tell it afterwards to the one who watches, who is "you" there: past tense, one or two plain sentences, at most 180 characters. Only what the beats show, with names, and without saying what it means.
@@ -102,6 +102,7 @@ Write the scene, as the only one in "scenes".
 
 - **pile**: Things are brought to one place, for a reason that made sense at the time.
 - **present**: Something is laid out for the one who watches, to be found later. Choosing it was not easy.
+- **made**: Something is made with great care, for somebody. It does not look as planned, and is given or laid out all the same.
 - **wrong place**: A thing ends up in the last place where anybody would put it.
 - **expedition**: A long way to the far end of the place, with a thing that had to come along. It is left there as proof.
 - **waiting**: Somebody misses the one who watches, does something about it, and is a little sad all the same.
@@ -114,7 +115,58 @@ Write the scene, as the only one in "scenes".
 - **game** (for two or more): A game with rules that change on the way. The thing that was played with is left where it ended.
 - **keeper** (for two or more): One is made the keeper of a thing, and takes that far too seriously.
 
+## A thing to wish for (new, not tried yet)
+
+Now and then, at most about twice a day each, a creature wishes for something that nobody there can make. You say yes, and it
+has it. Without this, wishes come from a list of ten things in `world/making.ts`, for free. With it a model thinks up a new one
+and says how it is drawn. It is asked ahead of time, so nobody waits, and code checks and repairs the drawing. **Nobody looks at
+it before it is shown,** so now and then one may look odd: you can say "not this time".
+
+| | Usually | The most that is set aside |
+| --- | --- | --- |
+| One thing, DeepSeek, busy hours | $0.0073 | $0.0850 |
+| The same from Claude Haiku, if you make it the first for scenes | $0.0016 | $0.0034 |
+
+- **At most 3 calls in any 24 hours,** no second try and no backup: about $0.66 a month at the very most.
+- **It is off until you say so:** `--paid scenes --paid wishes`. It uses the model for everyday scenes, the same budget and the pause switch.
+- The guess for how long it thinks is the same as for a scene.
+
+### 1. The rules: always the same
+
+~~~text
+Small creatures live in a quiet place outdoors, and one person watches over them. Now and then one of them wishes for a thing that nobody there could make. You think up that thing, and say how it is drawn.
+
+**The thing**
+- It fits in two small hands. It is a thing, not somebody, and it needs no words to be understood.
+- One clear idea that this creature in particular would want: something everybody knows, with one thing about it that is not so in our world. "A bell that rings when it wants to", "a cup of cloud".
+- No brands, no weapons, no writing on it, nothing for grown-ups.
+- `name`: at most 24 characters, plain words. `note`: one short dry sentence about it, at most 90 characters.
+
+**How it is drawn**
+- Two to eight `layers`, simple forms on top of each other, the first one at the back. It has to be recognised at the size of a thumbnail: a large main form first, then the few parts that say what it is.
+- Every form fills a box from -1 to 1 and is then sized: `w` and `h` (0.03 to 1.5; without `h` it is as high as wide), moved by `x` (to the right) and `y` (up), and turned by `rot` degrees. The whole should stay within -1 and 1, and stand on -1 or lie a little above it.
+- `form`: round, oval, drop, star, heart, moon, box, gem, leaf, pebble, jar, cup, boat, cap, stick. `surface`: smooth, fuzz, jelly, stone, cloud, gem, wood, knit, glaze, leaf, petal, horn, glow, metal, night. `color`: "#rrggbb", soft and warm, with enough contrast between neighbours.
+- `size` 0.12 to 0.2. `bounce` 0 to 1. `rolls` and `floats`: true or false. `light`: a colour, only if it glows. `sound` when it is shaken: none, ring, squeak, rattle, hum, plop.
+
+Answer with one JSON object and nothing else, like this one:
+
+`{"name": "Very small lantern", "note": "Enough light for one.", "size": 0.15, "bounce": 0.2, "rolls": false, "floats": false, "light": "#ffc46b", "sound": "none", "layers": [{"form": "jar", "w": 0.7, "h": 0.8, "y": -0.12, "color": "#ffd9a0", "surface": "smooth"}, {"form": "drop", "w": 0.26, "h": 0.4, "y": -0.16, "color": "#ff9a45", "surface": "glow"}, {"form": "cap", "w": 0.6, "h": 0.3, "y": 0.76, "color": "#7a5a48", "surface": "wood"}]}`
+~~~
+
+### 2. Who wishes: an example
+
+~~~text
+**Who wishes:** Steepwell. A teapot that pours only for people it has forgiven. (not very curious)
+
+**There already, so something else:** Bouncing plum, Paper boat, Very good rock, Bunch of flowers.
+~~~
+
 ## Scenes
+
+**Changed for "bonds and making", and not tried with a model since:** the verb `make`, two lines about making and presents under
+"What the code decides", the sparks "made it", "for you" and (away) "made", and one sentence about the trace while away. The moment
+may now say who is close friends, who hardly knows whom, who feels left alone and who has a wish. That is about 410 tokens more
+for each scene, or about a hundredth of a cent; most of it is reread from the cache.
 
 Sent in three parts. The first two stay the same from scene to scene, so rereading them costs a tenth.
 
@@ -154,6 +206,7 @@ Only `who` and `do` are always needed. Use the short names from the moment.
 - `toss` (3 s): throw it up and catch it. [only while holding something]
 - `kick` (6 s): kick it away, run after it and catch it. [only while holding something]
 - `inspect` (4 s): go close, sniff and study it from both sides. [to: creature or thing]
+- `make` (9 s): sit down to it and make something, which it then holds: a drawing of `about`, or without `about` some small thing, such as a stack of pebbles or a bunch of flowers. [about: creature or thing, optional; mark optional; only with empty hands]
 - `guard` (4 s): stand in front of it, hands on hips, until its next beat. [to: thing]
 - `chase` (4 s): run after somebody, who runs away. [to: creature]
 - `flee` (4 s): run away from somebody. [to: creature]
@@ -188,6 +241,8 @@ Only `who` and `do` are always needed. Use the short names from the moment.
 
 **What the code decides**
 - A creature holds one thing at a time. Things stay where they are put.
+- What somebody makes with `make` it holds afterwards, and can then give away, show or set down like anything else. A drawing shows whatever `about` names.
+- A thing set down at the flat stone for presents (`gift-stone`, if it is among the places) is wrapped up and is for the one who watches. Nobody else touches it. Presents are special: not in every scene.
 - Pulling a thing out of somebody's hands only works if you are at least as bold, or if the other is asleep. Otherwise there is a short tug of war and the owner keeps it. The moment tells you who can pull from whom.
 - The one something is done to reacts for a second by itself (it is startled, hugs back, is pushed aside). What it does about it is up to you.
 - Creatures without a beat stand and watch. A sleeping creature sleeps until its next beat, or until somebody hugs, bumps, scares or robs it.
@@ -255,7 +310,7 @@ An example, made up. What stands under "The spark" is picked by dice.
 - The one who watches stroked Beware.
 
 **The moment**
-Beware is holding the Paper boat. Steepwell is cross with Beware. It is the evening.
+Beware is holding the Paper boat. Steepwell is cross with Beware. Beware feels left alone, because the one who watches have not stroked it for a long time. Steepwell and Beware are close friends. It is the evening.
 
 **Right now**
 - `steepwell` is cross with `beware`, and has its eye on `plum`; `beware` is proud, and has its eye on `boat`.
@@ -278,6 +333,7 @@ Write the scene, as the only one in "scenes".
 - **lost and found**: Somebody looks for a thing in the wrong places first.
 - **best place**: A thing has to be put in its one right place. Which place that is changes on the way.
 - **show**: Somebody gives a show for the one who watches. It does not go as practised.
+- **made it**: Somebody makes something with its own hands, and has an opinion about it afterwards.
 - **weather**: Somebody feels or hears something that nobody else would have noticed, and takes it seriously.
 - **small and important**: Something very small is treated as very important.
 - **evening**: It gets late, and somebody does not want the day to be over.
@@ -293,6 +349,7 @@ Write the scene, as the only one in "scenes".
 - **secret** (for two or more): One hides something from another, badly.
 - **teacher** (for two or more): One teaches another something it cannot really do itself.
 - **left out** (for two or more): Somebody feels left out, and shows it in its own way.
+- **for you** (for two or more): One makes something for another, who does not quite understand what it is.
 - **trade** (for two or more): A trade, in which one of the two believes to have been very clever.
 - **dare** (for two or more): One dares another to do something.
 - **sorry** (for two or more): Saying sorry, by somebody who is bad at it.

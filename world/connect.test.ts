@@ -25,6 +25,7 @@ import { connect } from './models.ts';
 import type { Payable } from './models.ts';
 import { situationNow } from './scenes.ts';
 import { WorldServer } from './server.ts';
+import { answerWish, startWish } from './baskets.ts';
 import { HOUR, MINUTE, addCreature } from './state.ts';
 import { Store } from './store.ts';
 
@@ -173,7 +174,7 @@ test('the program refuses an unknown thing to pay for, and does not start paid w
   const run = (...more: string[]) => spawnSync(process.execPath, [path.resolve(import.meta.dirname, 'main.ts'), '0', '--data', data, ...more], { encoding: 'utf8', timeout: 20_000 });
   assert.equal(run('--paid', 'everything').status, 2);
   assert.equal(run('--paid', 'scenes', '--dice').status, 2);
-  assert.equal(run('--paid', 'away').status, 2, 'it goes with scenes');
+  for (const what of ['away', 'wishes']) assert.equal(run('--paid', what).status, 2, 'it goes with scenes');
   for (const what of ['scenes', 'eggs']) assert.equal(run('--paid', what, '--keys', NO_KEYS).status, 1);
 });
 
@@ -266,6 +267,33 @@ test('away for five days: something happens on the first three, at most five cal
   const { lines } = (server as any).hear({ kind: 'what-happened', page: 'page-1', who: 'steepwell' }, {});
   assert.match(lines[0], /^[2-5] days ago, .*: Steepwell /);
   assert.ok(lines.length <= 20 && lines.at(-1) !== undefined);
+});
+test('a model thinks up things to wish for only with a word of its own, ahead of time, and three times a day at most', async (t) => {
+  const usage = { input: 900, cacheRead: 0, cacheWrite: 0, output: 900 }, real = pretend(5, { mishaps: 0 });
+  const thing = { name: 'Umbrella for a snail', note: 'It rains a lot down there.', size: 0.5, layers: [{ form: 'cap', color: '#c94f6d' }, { form: 'stick', w: 0.4, y: -0.5, color: '#7a5a48', surface: 'velvet' }] };
+  for (const paid of [['scenes'], ['scenes', 'wishes']] as Payable[][]) {
+    let asked = 0;
+    const game = await open(t, { paid, asker: async (q) => (q.what.startsWith('wish') ? (asked++, { text: JSON.stringify(asked === 1 ? thing : { name: 'Blob', layers: [{ color: '#ffffff' }] }), finished: true, usage }) : real(q)) });
+    const [c] = game.world.creatures;
+    game.watch();
+    await game.minutes(2);
+    if (!paid.includes('wishes')) {
+      assert.equal(asked, 0);
+      await game.stop();
+      continue;
+    }
+    if (!c.wish) assert.equal(c.dream?.name, thing.name);
+    if (!c.wish) startWish(game.server.life, c);
+    const wished = game.server.life.thing(c.wish!.thing)!;
+    assert.deepEqual([wished.record.name, wished.record.size, wished.record.layers.length], [thing.name, 0.2, 2]); // and what was wrong is repaired
+    for (let i = 0; i < 6; i++) {
+      answerWish(game.server.life, c.id, false);
+      game.clock.now += HOUR;
+      await game.minutes(12); // when a scene is being written it waits, and asks again after ten minutes
+    }
+    assert.ok(asked >= 2 && asked <= 3, `${asked} calls`);
+    assert.equal(c.dream, undefined, 'one plain blob is refused');
+  }
 });
 test('while you are away a model that writes nonsense is asked five times a day, a paused one never', async (t) => {
   const clock = { now: MORNING };

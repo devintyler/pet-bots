@@ -65,6 +65,7 @@ export type Creature = {
   lately: Record<string, { times: number; at: number }>; // what was done to it, by whom, and how fresh that is
   past: Record<string, number>; // the same, counted for good. For growing up, later
   wish: { thing: string; since: number } | null;
+  dream?: ItemRecord; // what it will wish for next, if a model has thought something up
   sore: { who: string; until: number; because?: number } | null;
   metAt: Record<string, number>;
   opinions: { text: string; since: number }[];

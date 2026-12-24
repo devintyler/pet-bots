@@ -32,7 +32,7 @@ export function dayOf(who: string, events: WorldEvent[], played: Played[], say: 
     const text = tell(e);
     if (!text) continue;
     if (e.kind.startsWith('owner-')) often(text, e, touched);
-    else if (e.kind === 'thing-given' || (e.kind === 'thing-taken' && e.whom)) often(text, e, touched);
+    else if (e.kind === 'thing-made' || e.kind === 'closer' || e.kind === 'thing-given' || (e.kind === 'thing-taken' && e.whom)) often(text, e, touched);
     else if (e.kind === 'did' || (e.kind === 'felt' && ['sad', 'scared', 'cross', 'love', 'proud'].includes(e.feel!))) often(text, e);
   }
   const rest = [...small.values()].sort((a, b) => b.events.length - a.events.length);

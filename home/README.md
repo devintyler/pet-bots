@@ -54,6 +54,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
 | `eye.ts` | The camera, as plain sums |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
+| `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
 | `music.ts` | The music for a goodbye, as notes |
@@ -67,6 +68,9 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 
 **A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
 builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what belongs to it moves in `glade.ts`.
+
+**Things:** a tap on a thing opens its card, and a present opens at once. A thing let go of over the basket button goes into the basket.
+Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish.
 
 **Touch:** a tap pokes; holding still strokes; dragging picks up. A thing let go of in motion flies, and on a creature it is
 given. Dragging the ground moves the view.

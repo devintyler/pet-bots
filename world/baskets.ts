@@ -83,7 +83,8 @@ export function wrap(life: Life, c: Creature, t: Thing): void {
 export function startWish(life: Life, c: Creature): Thing {
   const { world: w } = life;
   if (c.wish) dropWish(life, c);
-  const t = add(life, dreamUp(w.luck, w.things.map((x) => x.record.name)), { id: `wish-${++w.count.thing}`, in: DREAM });
+  const t = add(life, c.dream ?? dreamUp(w.luck, w.things.map((x) => x.record.name)), { id: `wish-${++w.count.thing}`, in: DREAM });
+  delete c.dream;
   c.wish = { thing: t.id, since: w.now };
   life.note({ kind: 'wished', from: 'habit', who: c.id, thing: t.id });
   life.tellThing(t);

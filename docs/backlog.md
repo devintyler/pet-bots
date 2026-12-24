@@ -8,14 +8,15 @@
 - The cave, as a second place. To decide then: everybody moves together, or a portal they travel through alone. It
   can have depth and levels from the start, like the deep glade.
 
-## Next round: bonds and making
-- Relationships panel; bonds grown by petting, play and gifts; neglected creatures say so.
-- Creations to find (piles, drawings, gifts), made at home and while away; statuses instead of text.
+## Bonds and making: left for later
+- Growing up from bonds (`creature.past` is counted already): your bond shapes temperament and expressions, friendships habits and looks.
+- Things a model has made up in a scene get no name of their own yet: code draws and names them.
+- A real basket that stands in the home, instead of a button; the shelf in the glade is still empty.
 
 ## Gaps and later rounds
 - Built, waiting for the owner's go for paid calls: happenings while the owner is away (`--paid away`). Bought eggs (`--paid eggs`)
   work too, if there is room at home.
-- Items, gifting and requests; the shop; growing up and transforming; grooming and food; the handheld.
+- The shop; growing up and transforming; grooming and food; the handheld.
 
 ## At the very end
 - **Reset the world to the first egg.** The owner taps and hatches it; the second pet comes the next day, the third the

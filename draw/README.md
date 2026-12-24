@@ -33,6 +33,7 @@ stage.update(serverNow);
 - `hatch` takes about `HATCH_SECONDS` (things/hatching.ts) divided by the speed, about 13 seconds at 0.7. An act that
   comes earlier ends the hatching at once.
 - It lays the shadows of creatures, things and eggs on the ground itself, as see-through patches.
+- A thing that is `in` a basket is not drawn, but `portrait` still knows it.
 - `portrait` knows creatures, things and eggs. For a point of the place it answers null: that is scenery.
 - `gone` is soft for creatures: they walk on, out of the place, and fade. `afresh` takes everybody away at once.
 - In a patch with `water` a creature sinks in a little; splash, rings and drops come by themselves.

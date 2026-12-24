@@ -3,7 +3,7 @@
 //
 // Nothing here changes the world, and nothing here throws because of a model: at worst the answer is null.
 import type { DatabaseSync } from 'node:sqlite';
-import { check, must } from '../shared/check.ts';
+import { check, mend, must } from '../shared/check.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import type { Health } from '../shared/messages.ts';
 import { Moment, Scene, readScene } from '../shared/scene.ts';
@@ -27,6 +27,9 @@ import { NIGHT_RULES, nightHome, nightMoment } from './prompts/night.ts';
 import { SCENE_RULES, home, moment } from './prompts/scene.ts';
 import { AWAY } from './prompts/away.ts';
 import { pickSpark } from './prompts/sparks.ts';
+import { WISH_RULES, wishMoment } from './prompts/wish.ts';
+import type { Wisher } from './prompts/wish.ts';
+import { ItemRecord } from '../shared/item.ts';
 import { childlike } from './words.ts';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -38,6 +41,9 @@ const GAME_CHANCE = 0.15;
 const LEAST = { alone: 4, together: 6 };
 /** Calls for what happens while nobody watches: at most so many in any 24 hours, second tries and the backup included. */
 export const AWAY_CALLS = 5;
+/** Things to wish for: one call each, never a second try. */
+export const WISH_CALLS = 3;
+const WISH_NAME = 'wish: ';
 const AWAY_NAME = 'away: '; // how they begin in the spending log
 
 export type Options = {
@@ -123,6 +129,24 @@ export class Mind {
       this.busy = false;
       this.save();
     }
+  }
+  /** A thing this creature could wish for, thought up by a model; null if none came. The world has a list of its own then. */
+  async wish(who: Wisher, known: string[]): Promise<ItemRecord | null> {
+    if (this.busy || this.ledger.callsSince(WISH_NAME, this.wall(this.o.clock() - DAY)) >= WISH_CALLS) return null;
+    this.busy = true;
+    try {
+      // One try only, so a thing that cannot be drawn never makes the model of the scenes rest.
+      return (await this.desk.ask(this.wishQuestion(who, known), (written) => readWish(written, known), 1))?.value ?? null;
+    } catch (error) {
+      console.error('no wish, because of a fault in mind/:', error);
+      return null;
+    } finally {
+      this.busy = false;
+      this.save();
+    }
+  }
+  wishQuestion(who: Wisher, known: string[]): Question {
+    return { job: 'scenes', what: `${WISH_NAME}${who.who}`, rules: WISH_RULES, home: '', moment: wishMoment(who, known), longest: 6000, patience: 180, keep: 'no', facts: { who, known } };
   }
   happeningQuestion(situation: Situation, spark: string, hours: number): Question {
     return { ...this.sceneQuestion(situation, spark, hours), what: `${AWAY_NAME}${spark}`, keep: 'no', patience: 240 }; // hours apart: nothing to keep, and no hurry
@@ -291,6 +315,16 @@ export function leavesTrace(scene: Scene, situation: Situation): boolean {
     for (const t of now.holds.values()) lies.delete(t);
   }
   return lies.size > 0;
+}
+
+/** Small faults are repaired. What would be one plain blob, or is there already, is refused. */
+export function readWish(written: unknown, known: string[]): Read<ItemRecord> {
+  const read = mend(ItemRecord, written);
+  if (!read.ok) return read;
+  const { value } = read;
+  if (value.layers.length < 2) return { ok: false, problems: ['a thing needs at least two layers to be recognised'] };
+  if (known.some((k) => k.toLowerCase() === value.name.toLowerCase())) return { ok: false, problems: [`there is a ${value.name} already`] };
+  return { ok: true, value: { ...value, size: Math.min(0.2, Math.max(0.12, value.size)) } };
 }
 
 /** Every scene in the answer that can be played here. One good one is enough. `fault`: what else may be wrong with one. */

@@ -25,6 +25,7 @@ situation -> spark (dice) -> one question, three scenes -> readScene -> the one 
 | `mind.ts` | **The door for the world:** `scene`, `happening`, `hear`, `lookBack`, `health`, `head`, `whyOf`. The place to read first |
 | `prompts/scene.ts`, `prompts/night.ts` | Every word that is sent. Fixed text first, the moment last, so that the start can be cached |
 | `prompts/away.ts` | The same for what happens while nobody watches: what is different then, and its 13 nudges |
+| `prompts/wish.ts` | A thing that somebody may wish for, and how it is drawn. Only with `--paid wishes` |
 | `prompts/sparks.ts` | 28 nudges, picked by dice, against always the same story. **The place to add to** |
 | `memory.ts` | What is in their heads: opinions, a project, own words, games, a diary. Plain data |
 | `day.ts`, `night.ts` | Hundreds of events become about 30 lines; what a model makes of them is kept only if a line supports it |

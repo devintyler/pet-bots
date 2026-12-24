@@ -415,3 +415,27 @@ The owner's notes after the second play. No paid call was made. What the builder
   was triggered by any hidden tab of more than three seconds, not by losing the focus.
 - **Format 5:** the page is told when somebody sets off for good.
 - Open: motion and sounds are not judged, and the speed on a phone is not measured.
+
+## Bonds and making session (2026-12-23, branch `build/bonds`, not merged)
+What now exists, and choices the builder made that the owner may overrule. No model was asked; nothing was spent.
+- **Bonds** between creatures and with the owner grow by stroking, play, presents, hugs and time together, less when repeated at once.
+  Some pairs get on better than others: rolled once. In a trial of ten days, stroking a lot every day led to five hearts after a week, and
+  creatures among each other to three. **Being away never costs a heart.**
+- **Hearts** (button at the top right): one line for each pair, the owner included, with five hearts and a few words.
+- **Closeness shows:** strangers keep their distance and look twice, close friends come running and hug. Comfort, play and gifts differ too.
+- **They make things,** about three a day each: drawings of each other, of you and of what they see, stacks of pebbles, flowers, crowns.
+  For themselves, for a friend, or for the owner: that is **wrapped and laid out by the flat stone**, and a tap opens it.
+- **Baskets:** four places for a creature, no real limit for the owner (drag a thing onto the button). A full one gives something away or
+  throws it away; never anything the owner gave, nor the things that were there from the beginning.
+- **Coming back:** a row of small pictures at the top left shows presents, new things and new hearts. A tap leads there.
+- **Wishes:** now and then one asks for something that nobody there can make. Yes or no is on its card; no costs nothing.
+- **Feeling left alone:** after about a day and a half, or some hours of being watched without a touch, it comes, looks sad and says so, and
+  its portrait has a tear. A few strokes, a present or a game, and it is glad again.
+- **Models:** scenes and away stories may now let somebody make something (`make`), so **the prompt of the paid scenes changes with this merge**;
+  the cost stays about the same. A new word at the start, `--paid wishes`, lets a model think up what they wish for (three calls a day at
+  most, about $0.66 a month at the very most). It is off. Both are in `mind/PROMPTS.md`; neither has been tried with a real model.
+- **The saved world loads.** Bonds between creatures used to reach the top within days, so they are scaled down once, to three hearts at most.
+- **For growing up** everything done to a creature is counted (`creature.past`). Nothing uses it yet.
+- **Fault found and fixed:** the habit of a bystander could interrupt whoever was playing a scene, which then lost its main part.
+- **Format 6.** Open pages load themselves again after the restart.
+- Open: nobody has watched the motion of making, or used the panels on a real phone.
