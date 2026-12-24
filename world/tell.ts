@@ -48,7 +48,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'owner-came': return 'You came.';
     case 'owner-went': return 'You left.';
     case 'owner-picked-up': return `You picked up ${who}.`;
-    case 'owner-put-down': return `You put ${who} down.`;
+    case 'owner-put-down': return whom ? `You brought ${who} to ${whom}.` : `You put ${who} down.`;
     case 'owner-petted': return `You stroked ${who}.`;
     case 'owner-poked': return `You poked ${who}.`;
     case 'owner-gave': return `You gave ${thing} to ${whom}.`;

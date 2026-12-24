@@ -16,6 +16,7 @@ import type { Creature, Plan, Project, Step } from './state.ts';
 import { apart } from './walk.ts';
 
 const OUT = 'climbs out';
+const BROUGHT = 'answers: brought together';
 
 export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
@@ -31,7 +32,10 @@ export function takeTurn(life: Life, c: Creature): void {
   if (c.stance === 'nap' && !c.plan && life.night) return sleepOn(life, c, untilItStirs(life, c)); // it has lain down for the night
 
   // What was just done to it comes before what it had in mind.
-  const urgent = answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : atTheNest(life, c));
+  // You have brought it to somebody: it sees that through, and does not answer every little thing on the way.
+  const seesItThrough = c.plan?.idea === BROUGHT && c.plan.steps.length > 0 && (!c.owed || !!c.owed.by);
+  if (seesItThrough) c.owed = null;
+  const urgent = seesItThrough ? null : answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : atTheNest(life, c));
   if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
   else if (!c.plan?.steps.length) {
@@ -63,6 +67,13 @@ function nextStep(life: Life, c: Creature): void {
   const went = perform(life, c, step, 'habit', plan.because);
   if (went === 'done') plan.steps.shift();
   if (went !== 'cannot') return;
+  if (plan.idea === BROUGHT && step.do !== 'wave') {
+    // You put them there, so something comes of it, also where there is no room for a hug, such as inside the tree.
+    plan.steps.shift();
+    if (step.main) plan.steps.unshift({ do: 'wave', to: step.to, main: true, feel: 'happy' }, { do: 'laugh' });
+    c.freeAt = life.world.now + 50;
+    return;
+  }
   // It cannot be done any more: the plum is gone, the way is blocked. It looks after it for a moment, and lets go.
   c.plan = { idea: plan.idea, steps: [] };
   const seen = step.to && life.spotOf(step.to) && step.to !== c.id;
@@ -131,9 +142,10 @@ function answerTo(life: Life, c: Creature): Plan | null {
   c.owed = null;
   if (!owed || owed.until < life.world.now || !REPLIES[owed.to]) return null;
   const o = life.creature(owed.by);
-  if (owed.by && (!o || o.carried || asleep(o))) return null;
+  const brought = owed.to === 'brought together'; // by your own hand: that always leads to something, also beside a sleeper
+  if (owed.by && (!o || o.carried || (asleep(o) && !brought))) return null;
   // Not everything needs an answer, or two creatures would never get away from each other.
-  if (owed.by && !chance(life.world.luck, ['robbed', 'kept', 'scare', 'give'].includes(owed.to) ? 0.95 : 0.6)) return null;
+  if (owed.by && !brought && !chance(life.world.luck, ['robbed', 'kept', 'scare', 'give'].includes(owed.to) ? 0.95 : 0.6)) return null;
   const steps = weighted(life.world.luck, REPLIES[owed.to](new View(life, c), o).map(([weight, does]) => [does, does.length ? weight : 0] as const));
   return steps?.length ? { idea: `answers: ${owed.to}`, steps, because: owed.because } : null;
 }
@@ -210,7 +222,7 @@ export function timePasses(life: Life, c: Creature): void {
   m.curiosity = toward(m.curiosity, 0.4 + 0.5 * curious, 1);
   const you = bondOf(c, OWNER);
   m.affection = toward(m.affection, owner.watching ? 0.5 + 0.45 * you : 0.15 + 0.45 * you, owner.watching ? 0.8 : 20);
-  if (owner.watching && !asleep(c)) beingWatched(c, Math.min(hours, 1));
+  if (owner.watching && !asleep(c)) beingWatched(life, c, Math.min(hours, 1));
   longs(c, hours, owner.watching);
   if (c.wish && now - c.wish.since > 2 * DAY) dropWish(life, c); // it has long forgotten
   if (asleep(c)) m.energy = Math.min(1, m.energy + hours * 0.25);

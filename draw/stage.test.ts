@@ -318,3 +318,30 @@ test('a slow one waits at the edge and jumps in its own time, and in the water n
   const wet = new Course([{ x: 0, z: 0, ground: -0.3, wet: true }, { x: 2, z: 0, ground: -0.3, wet: true }], 0, 3000, { kind: 'hops', count: 5, height: 0.2 });
   assert.ok(Array.from({ length: 300 }, (_, i) => wet.at(i * 10)).every((w) => !w.lift));
 });
+
+test('a thing the owner lets go of falls at an even gain, bounces as much as it is bouncy, and rests at its spot', () => {
+  const file = (name: string) => JSON.parse(fs.readFileSync(new URL(`../shared/examples/items/${name}.json`, import.meta.url), 'utf8'));
+  const fall = (name: string, answers: boolean) => {
+    const stage = createStage(), record = file(name), at = { patch: 'path', x: 0.6, z: 0.2 };
+    stage.place(JSON.parse(fs.readFileSync(new URL('../shared/examples/places/corner.json', import.meta.url), 'utf8')));
+    stage.thing({ id: 'it', record, at: { patch: 'path', x: 0, z: 0 } });
+    stage.update(1_000_000);
+    for (let t = 1; t < 40; t++) (stage.carry('it', new Vector3(0.6, 1.8, 0.2)), stage.update(1_000_000 + t * 16));
+    stage.release('it', new Vector3(), at);
+    const ys: number[] = [];
+    for (let t = 40; t < 400; t++) {
+      if (answers && t === 46) stage.thing({ id: 'it', record, at: { ...at, x: 0.61 } }); // the server, a moment later
+      stage.update(1_000_000 + t * 16);
+      ys.push(stage.where('it')!.middle.y);
+    }
+    const low = ys.at(-1)!, hit = ys.findIndex((y) => y < low + 0.03), steps = ys.slice(0, hit).map((y, i) => (i ? ys[i - 1] - y : 0));
+    for (let i = 3; i < steps.length - 1; i++) assert.ok(steps[i] > steps[i - 1] - 1e-3, `${name} slows down before it lands`);
+    assert.ok(Math.abs(stage.where('it')!.middle.x - 0.6) < 0.03);
+    return { up: Math.max(...ys.slice(hit)) - low, high: ys[0] - low };
+  };
+  for (const answers of [false, true]) {
+    const plum = fall('bouncing-plum', answers), rock = fall('very-good-rock', answers);
+    assert.ok(plum.up > plum.high * 0.3, `the plum: ${plum.up} of ${plum.high}`);
+    assert.ok(rock.up < rock.high * 0.08, `the rock: ${rock.up} of ${rock.high}`);
+  }
+});

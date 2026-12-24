@@ -439,3 +439,15 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - **Fault found and fixed:** the habit of a bystander could interrupt whoever was playing a scene, which then lost its main part.
 - **Format 6.** Open pages load themselves again after the restart.
 - Open: nobody has watched the motion of making, or used the panels on a real phone.
+
+## Slower bonds, and bringing two together (2026-12-24, branch `build/bonds2`, not merged)
+- **Five hearts take three to four weeks** of regular care or company, for the owner and among creatures alike. A day has room for only so
+  much, so a very busy day does not make it faster. With a little care now and then it takes longer. In a trial with three creatures the
+  owner's favourite had five hearts after about 28 days, the creatures among each other after about 23.
+- **The saved world begins again once at one heart for every pair.** The old numbers are kept in the saved world (`bondsBefore`).
+- **At one heart they are no strangers any more.** Only below it they keep their distance, which is where a newcomer begins.
+- **Carrying one onto another:** held still over somebody for a moment, a sign appears, and that one stops and looks up. Letting go starts
+  something that fits: strangers sniff and ask who that is, friends dance, chase or show things, close friends hug. Whoever is cross
+  makes up. A sleeper is not woken. Moving the hand away cancels it. Mouse and touch.
+- After the merge the server has to be restarted: until then the new page's drop onto somebody is refused, and the creature goes back.
+- Open: not tried on a real phone.

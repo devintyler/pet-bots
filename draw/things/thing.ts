@@ -7,6 +7,9 @@ import type { Mover } from '../motion/mover.ts';
 import type { Vec } from '../motion/pose.ts';
 
 type Ground = { x: number; z: number; ground: number };
+/** Gravity when the owner lets go of something. It feels right to a hand, which knows how things fall; the creatures' own throws are softer. */
+const FALLS = 18;
+const SOFT = 9.5;
 type Flight = { from: Vec; part: number; seconds: number; high: number };
 
 export class Thing {
@@ -29,6 +32,9 @@ export class Thing {
   #flight: Flight | null = null;
   #toss: { v: number; y: number } | null = null;
   #vy = 0;
+  #gravity = SOFT;
+  /** Until it hits the ground for the first time it keeps its speed to the side. */
+  #aside: { x: number; z: number } | null = null;
   #squash = 0;
   #spin = 0;
 
@@ -48,6 +54,8 @@ export class Thing {
   /** Whose it is from now on. `quietly`: it was so all along, so nothing is seen to happen. */
   give(holder: Mover | null, spot: Ground | null, quietly = false): void {
     if (spot) this.spot = spot;
+    if (this.falls && !holder && !this.holder && !quietly) return; // the server agrees to where it is falling already
+    this.#rest();
     if (holder === this.holder && !spot) return;
     if (this.holder) this.holder.held = null;
     this.holder = holder;
@@ -66,6 +74,31 @@ export class Thing {
     this.#flight = { from: { ...this.at }, part: 0, seconds: clamp(0.16 + far * 0.3, 0.16, 0.8), high: clamp(far * 0.35, 0.03, 0.6) };
     this.jolt(3);
   }
+  /** The owner has let go of it: it is on its way to its spot by itself, and still bouncing. */
+  get falls(): boolean {
+    return this.#gravity === FALLS;
+  }
+  #rest(): void {
+    this.#gravity = SOFT;
+    this.#aside = null;
+  }
+  /** Out of the owner's hand. The speeds are for one second of its own time. */
+  release(vx: number, vy: number, spot: Ground): void {
+    if (this.holder) this.holder.held = null;
+    this.holder = this.carried = this.rolls = this.inHand = this.#flight = this.#toss = null;
+    this.spot = spot;
+    this.#gravity = FALLS;
+    this.#vy = vy;
+    const g = FALLS * this.#light, high = Math.max(0, this.at.y - spot.ground - this.low);
+    const time = Math.max(0.06, (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * high))) / g);
+    // Something thrown comes down a little short of its spot, and gets there with its bounces.
+    const share = Math.abs(vx) > 0.4 ? 1 - 0.3 * this.record.bounce : 1;
+    this.#aside = { x: ((spot.x - this.at.x) * share) / time, z: ((spot.z - this.at.z) * share) / time };
+    this.#spin = -vx * 2;
+  }
+  get #light(): number {
+    return this.record.floats ? 0.35 : 1;
+  }
   /** Throws it up, to be caught again by whoever holds it. */
   toss(speed: number): void {
     if (!this.holder || this.#toss) return;
@@ -77,6 +110,7 @@ export class Thing {
     this.#squash += strength;
   }
   drop(): void {
+    this.#rest();
     this.carried = null;
     this.#vy = 0;
     if (this.holder) this.#flight = { from: { ...this.at }, part: 0, seconds: 0.35, high: 0.1 }; // back into the hands it came from
@@ -136,16 +170,37 @@ export class Thing {
       this.#vy = Math.min(speed, 3) * this.record.bounce;
     } else this.#vy = 0;
   }
+  /** Against the ground after a fall: a rock thuds, a ball comes up nearly as high as it was. */
+  #bounces(speed: number): void {
+    this.#aside = null;
+    if (speed > 0.3) {
+      this.jolt(-Math.min(11, speed * 1.9));
+      this.sound('thing-hits', clamp(speed / 7, 0.06, 1));
+    }
+    this.#vy = speed * (0.12 + 0.72 * this.record.bounce);
+    this.#spin *= 0.5;
+    if (this.#vy < 0.55) {
+      this.#vy = 0;
+      this.#rest();
+    }
+  }
   #lie(dt: number): void {
     const low = this.spot.ground + this.low,
-      light = this.record.floats ? 0.35 : 1;
+      light = this.#light;
     if (this.at.y > low || this.#vy > 0) {
-      this.#vy -= 9.5 * light * dt;
+      this.#vy -= this.#gravity * light * dt;
       this.at.y += this.#vy * dt;
       if (this.at.y <= low) {
         this.at.y = low;
-        this.#hits(-this.#vy);
+        if (this.falls) this.#bounces(-this.#vy);
+        else this.#hits(-this.#vy);
       }
+    } else if (this.falls) this.#rest();
+    if (this.#aside) {
+      this.at.x += this.#aside.x * dt;
+      this.at.z += this.#aside.z * dt;
+      this.turned += this.#spin * dt;
+      return;
     }
     // it may have been let go beside its spot
     this.at.x += (this.spot.x - this.at.x) * closing(dt, 6);

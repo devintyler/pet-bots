@@ -315,7 +315,7 @@ const ALONE: Record<string, Idea> = {
   },
   /** It asks for something that nobody here can make. Your answer is on its card. */
   wish: {
-    only: (v) => v.watched && !v.me.wish && !isLonely(v.me) && bondOf(v.me, OWNER) > 0.2, rest: 14 * 60, wants: (v) => 0.5 + 0.5 * v.mind.curious,
+    only: (v) => v.watched && !v.me.wish && !isLonely(v.me) && bondOf(v.me, OWNER) > 0.15, rest: 14 * 60, wants: (v) => 0.5 + 0.5 * v.mind.curious,
     steps: (v) => {
       const t = startWish(v.life, v.me);
       return [v.think(t.id, 'love'), v.go(front(v)), { do: 'look', stay: 1 }, { do: 'say', about: t.id, mark: 'love', words: mutter(v.luck, 'wish', t.record.name, 0.45), main: true, ...v.feel('shy') }, { do: 'look', stay: 5 }];
@@ -676,6 +676,32 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
   opened: (v) => [[1, [v.go(front(v), 'hurried'), { do: 'look', stay: 1.5, ...v.feel('proud') }, ...v.say('opened', undefined, 2), { do: 'dance', ...v.feel('joy') }]], [1, [{ do: 'look', stay: 1, ...v.feel('shy') }, ...v.say('opened', undefined, 1.8), { do: 'wave', ...v.feel('happy') }]]],
   /** It had felt alone, and now it does not any more. */
   cheered: (v) => [[1, [{ do: 'look', stay: 1.5, ...v.feel('love') }, ...v.say('cheered', undefined, 2), v.one<Step>({ do: 'dance', ...v.feel('joy') }, { do: 'hop', ...v.feel('happy') }), { do: 'look', stay: 4, ...v.feel('love') }]]],
+  /** You have carried it to somebody and let go. What comes of it depends on how close they are. */
+  'brought together': (v, o) => {
+    if (!o) return [];
+    const to = o.id, t = v.hand, say = (topic: Topic): Step => ({ do: 'say', to, words: mutter(v.luck, topic, undefined, 0.35) });
+    if (asleep(o)) return isClose(v.me, o)
+      ? [[1, [{ do: 'look', to, ...v.feel('love') }, { do: 'comfort', to, main: true }, { do: 'sit', stay: 14 }]]]
+      : [[1, [{ do: 'look', to, how: 'secretly', main: true }, { do: 'say', words: mutter(v.luck, 'hush', undefined, 0.35) }, { do: 'sit', stay: 5 }, v.go(v.point()!, 'sneaky')]]];
+    if (o.sore?.who === v.me.id) return [[1, [{ do: 'look', to, ...v.feel('shy') }, { do: 'bow', to, main: true }, { do: 'look', to, stay: 2 }]]]; // you wanted them to make up
+    if (v.me.sore?.who === to) return [[1, [{ do: 'look', to, how: 'hard', ...v.feel('cross') }, { do: 'stomp' }, { do: 'comfort', to, main: true, ...v.feel('shy') }, { do: 'nod', to, ...v.feel('calm') }]]];
+    if (isNew(v.me, o)) return [
+      [1, [{ do: 'look', to, ...v.feel('shy') }, say('stranger'), { do: 'inspect', to, main: true, ...v.feel('curious') }, { do: 'nod', to }]],
+      [v.mind.bold, [{ do: 'look', to, ...v.feel('curious') }, { do: 'inspect', to, main: true }, say('stranger'), { do: 'wave', to }]],
+      [1 - v.mind.bold, [{ do: 'look', to, how: 'secretly', ...v.feel('shy') }, { do: 'bow', to, main: true }, say('stranger')]],
+    ];
+    if (isClose(v.me, o)) return [
+      [2, [{ do: 'hug', to, main: true, ...v.feel('love') }, say('closeFriend'), { do: 'dance', to, ...v.feel('joy') }, { do: 'sit', stay: 8 }]],
+      [2 * v.mood.energy, [{ do: 'hug', to, main: true, ...v.feel('joy') }, { do: 'chase', to }, { do: 'laugh' }]],
+      [t && !v.life.held(o) ? 2 : 0, [{ do: 'give', to, main: true, ...v.feel('love') }, { do: 'hug', to }]],
+    ];
+    return [
+      [1, [{ do: 'wave', to, ...v.feel('happy') }, say('hello'), { do: 'dance', to, main: true }, { do: 'laugh' }]],
+      [0.5 + v.mind.bold, [{ do: 'bump', to, how: 'playful', ...v.feel('happy') }, { do: 'chase', to, main: true }, { do: 'laugh' }]],
+      [0.7, [say('hello'), { do: 'comfort', to, main: true, ...v.feel('happy') }, { do: 'sit', stay: 8 }]],
+      [t ? 1 : 0, [{ do: 'show', to, main: true, ...v.feel('proud') }, { do: 'nod', to }]],
+    ];
+  },
   // ---- from the others ----
   say: (v, o) => [[0.6 + v.mind.cheer, [{ do: 'nod', to: o?.id }]], [0.9 - v.mind.cheer, [{ do: 'refuse', to: o?.id }]], [0.8, v.say('hello', undefined, 2, { to: o?.id })], [0.6, [{ do: 'sit', stay: 8 }]]],
   wave: (v, o) => [[2, [{ do: 'wave', to: o?.id, ...v.feel('happy') }]], [v.mind.cheer, [v.go(o!.id), { do: 'look', to: o?.id }]]],

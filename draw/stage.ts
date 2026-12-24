@@ -141,7 +141,10 @@ export class LivingStage implements Stage {
   }
   thing(now: ThingNow): void {
     if (now.in) return this.#stow(now);
-    this.#stowed.delete(now.id);
+    if (this.#stowed.delete(now.id) && now.at) {
+      const { x, z, ground } = this.#ground(now.at);
+      this.#twinkle({ x, y: ground + 0.3, z }); // out of a basket
+    }
     const known = this.#props.get(now.id),
       holder = now.heldBy ? (this.#actors.get(now.heldBy)?.mover ?? null) : null;
     if (known && JSON.stringify(known.now.record) === JSON.stringify(now.record)) {
@@ -676,6 +679,18 @@ export class LivingStage implements Stage {
       }
       this.#look(id, prop.thing.point, 1500);
     }
+  }
+  release(id: string, speed: Vector3, at: Spot): void {
+    const prop = this.#props.get(id);
+    if (!prop) return;
+    prop.over = null;
+    // The news that will say so is the same as what we do already; if it is refused, the old news puts it back.
+    const { heldBy, in: basket, ...now } = prop.now;
+    void heldBy, basket;
+    prop.now = { ...now, at };
+    const k = 1 / this.#settings.speed; // a second of the watcher is less than one of its own
+    prop.thing.release(speed.x * k, speed.y * k, this.#ground(at));
+    this.#look(id, prop.thing.point, 1500);
   }
   #lift(actor: Actor, at: Vec | null): void {
     const m = actor.mover;

@@ -62,7 +62,7 @@ export class Pictures {
   }
 }
 
-type Parts = { room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void };
+type Parts = { room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void };
 
 export class Belongings {
   #p: Parts;
@@ -188,8 +188,29 @@ export class Belongings {
       button.setAttribute('aria-label', t.record.name);
       button.append(this.#p.pictures.of(t.id, t.record.name));
       button.addEventListener('click', () => this.show(t.id));
+      this.#canBeDragged(button, t.id);
       return button;
     }));
+    // A full basket can be scrolled with a finger up and down; then things are pulled out to the side.
+    const box = at('basket');
+    box.classList.toggle('scrolls', box.scrollHeight > box.clientHeight + 2);
+  }
+  #canBeDragged(button: HTMLElement, id: string): void {
+    let from: { x: number; y: number } | null = null;
+    const end = () => (from = null);
+    button.addEventListener('dragstart', (e) => e.preventDefault()); // the browser's own dragging of pictures
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button === 0) from = { x: e.clientX, y: e.clientY };
+    });
+    button.addEventListener('pointermove', (e) => {
+      if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9) return;
+      end();
+      this.show(null);
+      button.classList.add('out');
+      this.#p.take(id, e, () => button.classList.remove('out'));
+    });
+    button.addEventListener('pointerup', end);
+    button.addEventListener('pointercancel', end);
   }
   /** A thing was tapped, here or in the home. A present opens at once. */
   tapped(id: string): void {

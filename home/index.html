@@ -29,6 +29,7 @@
     <div id="dusk"></div>
     <p id="last-words" role="status"></p>
     <div id="bubbles" aria-live="off"></div>
+    <div id="over" aria-hidden="true" hidden>!</div>
 
     <nav id="who" aria-label="Who is here"></nav>
 
@@ -90,6 +91,11 @@
       <button type="button" id="sound" aria-pressed="false">Sound</button>
       <button type="button" id="look" aria-expanded="false" aria-controls="sheet" hidden>Look</button>
     </div>
+    <details id="looker" hidden>
+      <summary>Only looking</summary>
+      <p>You are a visitor here: you can watch, but not touch, give or keep anything. If this is your home, open your owner’s link once on this device.</p>
+    </details>
+    <img id="carried" alt="" hidden />
     <aside id="hearts" class="panel" hidden aria-label="Who likes whom">
       <h2>You and them</h2>
       <ul id="hearts-you"></ul>

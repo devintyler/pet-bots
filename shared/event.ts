@@ -35,7 +35,7 @@ export const EVENTS = {
   'owner-came': { needs: [], text: 'the page is open and visible: this counts as attention' },
   'owner-went': { needs: [], text: 'nobody is watching any more' },
   'owner-picked-up': { needs: ['who'], text: 'lifted `who`' },
-  'owner-put-down': { needs: ['who'], text: 'set `who` down, at `at`' },
+  'owner-put-down': { needs: ['who'], text: 'set `who` down, at `at`; right beside `whom`, if that was meant' },
   'owner-petted': { needs: ['who'], text: 'stroked `who`' },
   'owner-poked': { needs: ['who'], text: 'poked `who`' },
   'owner-gave': { needs: ['whom', 'thing'], text: 'gave the thing to `whom`' },

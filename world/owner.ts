@@ -1,7 +1,7 @@
 // What the owner does, and what it means. The page has already shown the touch; here it becomes part of the world.
 import type { Answer } from '../shared/messages.ts';
 import type { Spot } from '../shared/place.ts';
-import { asleep, half, whereNow } from './life.ts';
+import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { foundThem } from './away.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
@@ -77,21 +77,43 @@ export function pickUp(life: Life, who: string): Answer {
   return yes;
 }
 
-export function drop(life: Life, who: string, at: Spot): Answer {
+/** Somebody hangs in the air right over it: it stops and looks up, for as long as the page goes on saying so. */
+export function heldOver(life: Life, who: string, over: string): Answer {
+  const c = life.creature(who), o = life.creature(over), w = life.world;
+  if (!c?.carried || !o || o === c || o.carried || hatching(o, w.now)) return no('nobody is held over anybody');
+  if (asleep(o) || w.farewell || w.opening || w.playing?.cast.includes(over)) return yes; // it is busy, and does not look up
+  o.plan = null;
+  begin(life, o, { do: 'attend', to: who, takes: 3 });
+  makeWay(life, o);
+  return yes;
+}
+/** `onto`: it was held over somebody until that one noticed. Then the two do something with each other. */
+export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   const c = life.creature(who), w = life.world;
   if (!c?.carried) return no('it is not in your hand');
+  const o = life.creature(onto), meets = o && o !== c && !o.carried && !hatching(o, w.now) && !w.farewell && !w.opening ? o : undefined;
+  if (meets) {
+    if (w.playing?.cast.includes(meets.id)) endScene(life, false);
+    at = whereNow(meets, w.now).at;
+  }
   // Not on top of anybody: neither where they are now, nor where they are going.
   const crowd = others(life, c);
   for (const o of w.creatures) if (o !== c && !o.carried) crowd.push({ ...whereNow(o, w.now).at, r: half(c) + half(o) - 0.06, flat: 2 });
   c.at = freeSpot(w.place, at, crowd);
   Object.assign(c, { carried: false, stance: 'stand' });
-  const because = life.note({ kind: 'owner-put-down', from: 'owner', who, at: c.at });
+  const because = life.note({ kind: 'owner-put-down', from: 'owner', who, whom: meets?.id, at: c.at });
   w.later = w.later.filter((l) => !(l.kind === 'let-down' && l.who === who));
   life.tellCreature(c);
   begin(life, c, { do: 'land', takes: 1.4 });
   makeWay(life, c);
   c.mood.curiosity = Math.min(1, c.mood.curiosity + 0.3);
   c.owed = { to: 'landed', because, until: w.now + 10 * SECOND };
+  if (!meets) return yes;
+  c.owed = { to: 'brought together', by: meets.id, because, until: w.now + 30 * SECOND };
+  if (asleep(meets)) return yes; // it is not woken for this
+  // The other one stops, turns to it, and waits until it has landed and had time to do something.
+  Object.assign(meets, { plan: null, owed: null });
+  begin(life, meets, { do: 'attend', to: c.id, takes: 4, feel: 'surprised', faces: c.at.x < whereNow(meets, w.now).at.x ? 'left' : 'right' });
   return yes;
 }
 
