@@ -12,6 +12,7 @@ import type { Beat } from '../shared/scene.ts';
 import { perform, wake } from './acts.ts';
 import { basketOf, dropWish } from './baskets.ts';
 import { bondOf } from './bonds.ts';
+import { heard } from './called.ts';
 import { View } from './ideas.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -93,7 +94,7 @@ export function farewellGoesOn(life: Life): void {
         if (late && w.now - f.since < PATIENCE) return again(SECOND);
       }
       f.stage = 'party';
-      f.words = mutter(w.luck, 'goodbye', undefined, 0.35, w.settings.world.callsYou);
+      f.words = mutter(w.luck, 'goodbye', undefined, 0.35, !!w.settings.world.callsYou);
       startScene(life, { why: `Everybody says goodbye to ${c.record.name}.`, beats: party(life, c, f.words), leaves: [] }, { from: 'owner' });
       return again(SECOND);
     }
@@ -200,5 +201,5 @@ const gatePoint = ({ world: { place } }: Life) => (place.points.find((p) => p.ki
 
 /** For the page about who left. `came`: when somebody was first seen here. */
 export const whoLeft = (life: Life, came: (id: string) => number | undefined): LeftHome => ({
-  who: life.world.left.slice(-500).map(({ creature: c, when, words }) => ({ id: c.id, record: c.record, left: Math.round(when), ...(words && { words }), ...(came(c.id) !== undefined && { came: came(c.id) }) })),
+  who: life.world.left.slice(-500).map(({ creature: c, when, words }) => ({ id: c.id, record: c.record, left: Math.round(when), ...(words && { words: heard(words, life.world.settings.world.callsYou) }), ...(came(c.id) !== undefined && { came: came(c.id) }) })),
 });

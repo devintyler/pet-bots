@@ -607,9 +607,9 @@ test('with a name for the owner they use it now and then, never to each other, a
     }
     return acts(life).filter((a) => a.words);
   };
-  const lines = said('Quillon'), named = lines.filter((a) => a.words!.includes('Quillon'));
+  const lines = said('Quillon'), named = lines.filter((a) => a.words!.includes('¤'));
   assert.ok(named.length >= 3 && named.length < lines.length * 0.2, `${named.length} of ${lines.length}`);
   assert.ok(named.every((a) => !a.to));
-  assert.ok(lines.every((a) => a.words!.length <= 60 && !/[§{}]/.test(a.words!)));
-  assert.ok(said('').every((a) => !/[§{}]|Quillon/.test(a.words!)));
+  assert.ok(lines.every((a) => a.words!.length <= 60 && !/[§{}]|Quillon/.test(a.words!)), 'the name itself is nowhere in the world\'s news');
+  assert.ok(said('').every((a) => !/[§¤{}]|Quillon/.test(a.words!)));
 });

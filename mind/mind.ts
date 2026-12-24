@@ -53,6 +53,7 @@ export type Options = {
   offset: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   models: Partial<Record<ModelName, Asker>>;
   seed?: number;
+  called?: () => readonly string[]; // every name they have had for the owner. In what is said a sign stands for it (world/called.ts)
   elsewhere?: () => Spent; // what `studio/` has spent: one budget for everything
   purse?: { db: DatabaseSync; cap?: number }; // the spending log in a file of its own; for trials also the most it may ever hold
   // For trials, where a week goes by in minutes:
@@ -170,7 +171,7 @@ export class Mind {
       ...scene,
       beats: scene.beats.map((b) => {
         if (!b.words) return b;
-        const { words, ...rest } = b, said = childlike(words, own(b.who), this.luck, this.o.settings().world.callsYou);
+        const { words, ...rest } = b, said = childlike(words, own(b.who), this.luck, this.o.called?.() ?? [this.o.settings().world.callsYou]);
         return said ? { ...rest, words: said } : rest.about ? rest : { who: b.who, do: 'wait', with: b.with };
       }),
     };

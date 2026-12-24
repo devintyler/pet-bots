@@ -124,7 +124,8 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   What a creature puts down at the point of the kind `gifts` is wrapped and is yours. What is in it never goes into any news:
   `thingNow` sends the paper instead.
 - **What they call the owner** (`settings.world.callsYou`) is private. Lines with it are `NAMED` in `words.ts`, for topics meant for the owner.
-  `visit.ts` takes it out of what a visitor's page gets: whatever new text could hold it has to go through there. Never log it.
+  In what is said only a sign stands for it; `called.ts` fills it in when news are written, for the owner's own pages alone, and
+  "you" for everybody else. Any new text that could hold it has to go through there. Never log it.
 - **What is made** is chosen by `notLately` in `making.ts`: rather something that is not in `world.madeLately`. The place to add to is
   `SMALL`, `VIEWS` and `WISHES` there. Look at every new thing before it goes in.
 - **A granted wish** is a wrapped thing that is `for` the wisher (`arrive` in `baskets.ts`, `itsPresent` in `ideas.ts`). `isYours` tells the

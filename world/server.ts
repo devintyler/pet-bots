@@ -33,7 +33,7 @@ import type { World } from './state.ts';
 import { Refused } from './store.ts';
 import type { Store } from './store.ts';
 import { linesFor, sentence } from './tell.ts';
-import { withoutName } from './visit.ts';
+import { newsFor } from './called.ts';
 import { welcome } from './welcome.ts';
 
 /** The world runs this much ahead of the clock, so that the news of an act is there before the act begins. */
@@ -304,9 +304,10 @@ export class WorldServer {
 
   // ---- news ----------------------------------------------------------------------------------------------------------
 
-  /** What the creatures call the owner is nobody else's business: a visitor hears "you" instead. */
+  /** What the creatures call the owner is nobody else's business: a visitor hears "you" instead (called.ts). */
   private say(news: News, page: Page): string {
-    return written(page.may === 'act' ? news : withoutName(news, this.life.world.settings.world.callsYou), page);
+    const { world: w } = this.life;
+    return written(newsFor(news, page.may === 'act' ? w.settings.world.callsYou : '', w.called), page);
   }
   private send(): void {
     const { news } = this.life;
@@ -462,6 +463,8 @@ export class WorldServer {
     if (!next.ok) return no(next.problems.join('; ').slice(0, 200));
     const was = at(world.settings, path);
     world.settings = next.value;
+    const { callsYou } = next.value.world;
+    if (callsYou && !world.called.includes(callsYou)) world.called = [...world.called, callsYou];
     this.store.settingChanged(this.clock(), path, was, to);
     if (path.startsWith('feel.')) this.life.tell({ kind: 'feel', feel: next.value.feel });
     if (path === 'world.growing') showGrowth(this.life);

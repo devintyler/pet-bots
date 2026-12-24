@@ -116,7 +116,7 @@ export function text(most: number, or?: string): Format<string> {
 export function nameOrNothing(most: number): Format<string> {
   return simple({ kind: 'name', most }, '', `is not a name of at most ${most} letters (spaces, ' and - are fine)`, (data) => {
     if (typeof data !== 'string') return undefined;
-    const name = data.replace(/\s+/g, ' ').trim();
+    const name = data.normalize('NFC').replace(/\s+/g, ' ').trim();
     return name.length <= most && /^(?:[\p{L}\p{N}][\p{L}\p{M}\p{N}' -]*)?$/u.test(name) ? name : undefined;
   });
 }

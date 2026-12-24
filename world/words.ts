@@ -2,6 +2,7 @@
 // has not learned much says less, and says it wrong. {it} is the thing it is busy with.
 import { chance, one, roll } from './luck.ts';
 import type { Luck } from './luck.ts';
+import { SIGN } from './called.ts';
 
 export const LINES = {
   look: ['what is that', 'hm. {it}', 'oh. {it}', 'it is still there'],
@@ -98,11 +99,11 @@ const NAMED: Partial<Record<Topic, readonly string[]>> = {
 };
 const NOW_AND_THEN = 0.35;
 
-/** `skill` 0 has only just learned to speak; 1 speaks almost properly. */
-export function mutter(luck: Luck, topic: Topic, it: string | undefined, skill: number, you = ''): string {
-  const named = you && NAMED[topic];
-  // The name is hidden behind a sign that no rule of `blur` touches: a name is said right.
-  if (named && chance(luck, NOW_AND_THEN)) return blur(luck, one(luck, named).replaceAll('{you}', '§'), skill).replaceAll('§', you);
+/** `skill` 0 has only just learned to speak; 1 speaks almost properly. `named`: they have a name for the owner. */
+export function mutter(luck: Luck, topic: Topic, it: string | undefined, skill: number, named = false): string {
+  const own = named && NAMED[topic];
+  // Only a sign stands for the name (called.ts), and no rule of `blur` touches it: a name is said right.
+  if (own && chance(luck, NOW_AND_THEN)) return blur(luck, one(luck, own).replaceAll('{you}', SIGN), skill);
   const lines = LINES[topic].filter((l) => it || !l.includes('{it}'));
   const line = one(luck, lines.length ? lines : LINES.look).replaceAll('{it}', shortName(it ?? 'it'));
   return blur(luck, line, skill);

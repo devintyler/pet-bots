@@ -1,6 +1,7 @@
 // How they speak. The owner likes it a little wrong and full of wonder, and that must not depend on which model writes or
 // on its mood. So a model writes the *thought*, in short plain words, and code makes it wrong: with the same rules as for
 // what they mutter without a model (world/words.ts), so that a creature has one voice and not two.
+import { SIGN, hide } from '../world/called.ts';
 import { blur } from '../world/words.ts';
 import type { Luck } from '../world/luck.ts';
 
@@ -13,10 +14,9 @@ const GROWN = /\b(however|although|because of|therefore|perhaps|actually|indeed|
  * Makes a line sound like somebody who has been in the world for a few days. `own` are words this creature made up: those
  * it says right, always the same way, because they are its own.
  */
-export function childlike(line: string, own: string[], luck: Luck, called = ''): string {
-  let plain = line
-    .replace(/[^\p{L}\p{N}\s'?!.,-]/gu, '') // no quotes, emoji, stage directions in stars
-    .replace(called ? wordOf(called) : /$^/, '¤') // the name of the owner: one word that nothing below touches or cuts
+export function childlike(line: string, own: string[], luck: Luck, called: readonly string[] = []): string {
+  let plain = hide(line.replaceAll(SIGN, ''), called) // the name of the owner: one sign that nothing below touches or cuts
+    .replace(/[^\p{L}\p{M}\p{N}\s'?!.,¤-]/gu, '') // no quotes, emoji, stage directions in stars
     .replace(/[;:,–—]|\.{2,}/g, '.')
     .replace(GROWN, '')
     .replace(/\s+/g, ' ')
@@ -38,8 +38,5 @@ export function childlike(line: string, own: string[], luck: Luck, called = ''):
   // Own words are hidden from the rules behind a sign that no rule touches.
   const hidden: string[] = [];
   for (const word of [...own].sort((a, b) => b.length - a.length)) plain = plain.replace(new RegExp(`(?<![\\p{L}])${word.replace(/[^\p{L}\p{N} -]/gu, '')}(?![\\p{L}])`, 'giu'), () => `§${hidden.push(word) - 1}`);
-  const said = blur(luck, plain, SPEAKS).replace(/§(\d)/g, (_, i) => hidden[Number(i)]);
-  const whole = said.replaceAll('¤', called);
-  return (whole.length > 60 ? said.replaceAll('¤', 'you') : whole).slice(0, 60).trim();
+  return blur(luck, plain, SPEAKS).replace(/§(\d)/g, (_, i) => hidden[Number(i)]).slice(0, 60).trim();
 }
-const wordOf = (word: string) => new RegExp(`(?<![\\p{L}])${word}(?![\\p{L}])`, 'giu');

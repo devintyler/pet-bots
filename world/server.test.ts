@@ -127,17 +127,27 @@ test('the name they have for the owner reaches the owner and nobody else', async
   const change = async (to: string) => (await tell({ kind: 'change-setting', page: hello.page, path: 'world.callsYou', to })).answer.ok;
   assert.equal(await change('<b>'), false);
   assert.equal(await change('a name that is far too long'), false);
-  assert.ok(await change('Aunt Quillon'));
+  assert.ok(await change('Mo Quillon'));
   const [c] = life.world.creatures;
-  Object.assign(c, { owed: null, plan: { idea: 'a test', steps: [{ do: 'say', words: 'hello Aunt Quillon' }, { do: 'say', words: 'where is quillon?' }] }, freeAt: life.world.now });
-  for (let i = 0; i < 8; i++) (clock.now += 1000, server.tick());
+  const say = (...lines: string[]) => {
+    Object.assign(c, { owed: null, plan: { idea: 'a test', steps: lines.map((words) => ({ do: 'say', words })) }, freeAt: life.world.now });
+    for (let i = 0; i < 4 * lines.length; i++) (clock.now += 1000, server.tick());
+  };
+  say('hello ¤', 'where is mo?'); // as they say it here, and as a world might hold it that is older than the sign
+  await new Promise((ok) => setTimeout(ok, 100));
+  const heard = (page: typeof mine) => JSON.stringify(page.all);
+  assert.match(heard(mine), /hello Mo Quillon.*where is Mo Quillon\?/);
+  assert.match(heard(theirs), /hello you.*where is you\?/);
+  // The name is changed while old words are still on their way, and then there is none.
+  assert.ok(await change('Pim'));
+  say('mo quillon is late');
+  assert.ok(await change(''));
+  say('pim? ¤?');
   const late = await listen(at); // whoever comes in the middle of it
   await late.next('welcome');
   await new Promise((ok) => setTimeout(ok, 100));
-  const heard = (page: typeof mine) => JSON.stringify(page.all);
-  assert.match(heard(mine), /hello Aunt Quillon/);
-  for (const page of [theirs, late]) assert.doesNotMatch(heard(page), /quillon|aunt/i);
-  assert.match(heard(theirs), /hello you.*where is you\?/);
+  for (const page of [theirs, late]) assert.doesNotMatch(heard(page), /quillon|\bmo\b|\bpim\b|¤/i);
+  assert.match(heard(mine), /Pim is late.*you\? you\?/);
   for (const page of [mine, theirs, late]) page.close();
 });
 test('the link with the key makes an owner, once; another key does not', async (t) => {

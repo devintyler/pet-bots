@@ -72,6 +72,7 @@ export function fillIn(world: World): World {
   world.before ??= {};
   world.found ??= [];
   world.names ??= {};
+  world.called ??= [world.settings.world.callsYou].filter(Boolean);
   world.madeLately ??= world.things.filter((t) => t.made).map((t) => t.record.name);
   world.count.thing ??= 0;
   world.count.found ??= 0;

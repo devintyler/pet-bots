@@ -582,5 +582,6 @@ No paid call was made. What the builder chose; the owner may overrule it:
   goodbye), and never when they talk to each other. A name is always said right, though everything around it may come out wrong.
 - **The models** are told it in one short paragraph, for scenes, away stories and nights. So the name goes to the companies whose models
   are asked (`mind/PROMPTS.md`, "If they have a name for you"). Not for wishes or new creatures.
-- **It is private:** it stands only in the saved world and its copies. A visitor's page gets "you" where it was said (`world/visit.ts`).
+- **It is private:** it stands only in the saved world and its copies. Inside the world only a sign stands for it. The name
+  is filled in when something is sent to the owner's own page; a visitor's page gets "you" (`world/called.ts`), also for earlier names.
 - At most 20 letters. If it is changed or emptied, a thought or diary line from before may hold the old one for about a week.

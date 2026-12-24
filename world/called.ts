@@ -1,0 +1,30 @@
+// The name that the creatures have for the owner. It is private, so inside the world nobody says it: where it belongs, the
+// words hold a SIGN. Only when news are written to a page is it filled in, and only for the owner's own pages. So a page of
+// a visitor cannot get it, whatever has happened to the words on the way, and also not an old one after it was changed.
+import type { Act, News } from '../shared/messages.ts';
+
+export const SIGN = '¤';
+const MOST = 60; // letters that an act may say (shared/messages.ts)
+/** Parts of a name that say nothing about anybody. */
+const PLAIN = new Set(['the', 'a', 'an', 'of', 'and', 'my', 'our', 'old', 'big', 'little', 'great', 'mr', 'mrs', 'ms', 'dr']);
+
+/** Puts the sign where one of these names stands, or a part of one, however short. A model may have written it. */
+export function hide(text: string, names: readonly string[]): string {
+  const all = names.flatMap((name) => [name, ...name.split(/[ '-]/).filter((p) => p && !PLAIN.has(p.toLowerCase()))]).filter(Boolean);
+  if (!all.length) return text;
+  const one = [...new Set(all.map((n) => n.normalize('NFC')))].sort((a, b) => b.length - a.length).join('|'); // the longest first
+  return text.normalize('NFC').replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${one})(?![\\p{L}\\p{M}\\p{N}])`, 'giu'), SIGN);
+}
+/** What is heard: the name, or "you" if there is none, if it is not to be known, or if it would be too long to say. */
+export function heard(words: string, name: string): string {
+  const said = words.replaceAll(SIGN, name || 'you');
+  return said.length <= MOST ? said : words.replaceAll(SIGN, 'you');
+}
+/** The news as one page may have them. `name`: '' for a visitor. `names`: every name there has ever been. */
+export function newsFor(news: News, name: string, names: readonly string[]): News {
+  // Words from a world that was saved before there was a sign may still hold a name: so they are looked through once more.
+  const say = (act: Act): Act => (act.words ? { ...act, words: heard(hide(act.words, names), name) } : act);
+  if (news.kind === 'act') return { ...news, act: say(news.act) };
+  if (news.kind === 'welcome') return { ...news, acts: news.acts.map(say) };
+  return news;
+}

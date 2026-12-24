@@ -122,7 +122,7 @@ export class View {
     return [{ do: 'say', words: extra.to ? mutter(this.luck, topic, name, 0.35) : this.mutter(topic, name, 0.35), about, ...extra }];
   }
   /** Words for nobody in particular, or for you: then your name may be in them, if you have told them one. */
-  mutter(topic: Topic, about: string | undefined, skill: number): string { return mutter(this.luck, topic, about, skill, this.w.settings.world.callsYou); }
+  mutter(topic: Topic, about: string | undefined, skill: number): string { return mutter(this.luck, topic, about, skill, !!this.w.settings.world.callsYou); }
   think(about: string, mark?: keyof typeof MARKS): Step { return { do: 'think', about, mark }; }
   sit(least = 6, most = 18): Step { return { do: 'sit', stay: this.between(least, most) }; }
   feel(feel: Feel): { feel: Feel } { return { feel }; }

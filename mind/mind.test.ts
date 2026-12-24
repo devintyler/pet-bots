@@ -204,8 +204,8 @@ test('the name they have for the owner is told to the models only if there is on
   assert.doesNotMatch(JSON.stringify(mind.wishQuestion({ who: 'a', name: 'A', note: '', mind: { bold: 0, cheer: 0, curious: 0 } }, [])), /Quillon/);
   const luck = { at: 3 };
   for (let i = 0; i < 300; i++) {
-    assert.match(childlike('is QUILLON there with the string', [], luck, 'Quillon'), /Quillon/);
-    assert.ok(childlike('the thing that is there is for old great aunt quillon, I think so', [], luck, 'Great-Aunt Quillon').length <= 60);
+    assert.match(childlike('is QUILLON there with the string', [], luck, ['Quillon']), /¤/);
+    assert.doesNotMatch(childlike('mo, look. aunt li has a string', [], luck, ['Quillon', 'Mo Li']), /quillon|\bmo\b|\bli\b/i, 'also an old one, and every part of it');
   }
 });
 test('PROMPTS.md holds every prompt, and the names in the fixed rules belong to nobody here', (t) => {
