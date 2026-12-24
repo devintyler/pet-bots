@@ -1,6 +1,6 @@
 # What Opus would be asked for the transformation ideas
 
-Made by `make.ts` from `ideas.ts`. Model: claude-opus-5-6, effort high, at most 12000 tokens an answer. At most $3 in all, counted in
+Made by `make.ts` from `ideas.ts`. Model: Opus, as named in `mind/models.ts`, effort high, at most 12000 tokens an answer. At most $3 in all, counted in
 `spending.jsonl`. The fixed text in front of everything is the creature guide, `draw/creature-guide.md`, below its line.
 
 ## second-egg

@@ -42,7 +42,7 @@ const partnerOf = (job: Job): CreatureRecord | undefined => (job.after && fs.exi
 const words = JOBS.map((job) => `## ${job.id}\n\nWith a picture of the creature as it is now.\n\n\`\`\`\n${firstMessage(job, old(job), partnerOf(job))}\n\`\`\``);
 fs.writeFileSync(path.join(HERE, 'PROMPTS.md'), `# What Opus would be asked for the transformation ideas
 
-Made by \`make.ts\` from \`ideas.ts\`. Model: ${MODELS.opus.model}, effort high, at most ${MAX_TOKENS} tokens an answer. At most $${CAP} in all, counted in
+Made by \`make.ts\` from \`ideas.ts\`. Model: Opus, as named in \`mind/models.ts\`, effort high, at most ${MAX_TOKENS} tokens an answer. At most $${CAP} in all, counted in
 \`spending.jsonl\`. The fixed text in front of everything is the creature guide, \`draw/creature-guide.md\`, below its line.
 
 ${words.join('\n\n')}
