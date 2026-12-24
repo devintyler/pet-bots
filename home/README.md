@@ -28,6 +28,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=goodbye                 a party at the gate, and somebody leaves
   /home/?recording=cave                    eight ordinary minutes in the crystal cave
   /home/?recording=forms                   a second egg (a day of it in half a minute), the question, a wardrobe, and two that match
+  /home/?recording=pair                    two friends whirl round each other until they match; with &area=cave, the sign that says so
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
@@ -62,9 +63,11 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
+| `notices.ts`, `notices-words.ts` | The sign at the top: what happens elsewhere, and the way there |
+| `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
-| `music.ts` | The music for a goodbye, as notes |
+| `music.ts` | The music for a goodbye and for two who whirl, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |

@@ -12,14 +12,14 @@ in a few lines at the end, under "Newest session notes"; how it works belongs in
 - **The game runs** on the mini PC, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories and wishes.
 - **Off:** growing up (a switch in the admin panel), new eggs by themselves (`--paid eggs`).
 - **Being built:** the shop and care (`build/shop`).
-- **Built and not merged:** transformations and the wardrobe (`build/forms`). They wait for the owner to look at the preview.
+- **Built, off:** transformations and the wardrobe. The owner's notes on the preview are done on `build/forms2`, not merged.
 - **Ready and not installed:** starting by itself after a reboot (`deploy/README.md`).
 
 **Order agreed (owner, 2026-12-24):** 1. shop and care, 2. the smaller items, 3. housekeeping. All ideas go in before the owner lives with it for a while. Then the reset to
 the first egg; the handheld later.
 
 ## Waiting for the owner
-- **Look at the transformation preview.** Then `--paid forms` and `--paid eggs` are switched on together: the owner has said yes to both, within $30 a month.
+- **Look at the pair preview** (`build/forms2`). Then `--paid forms` and `--paid eggs` are switched on together: the owner has said yes to both, within $30 a month.
 - **Judge by eye and ear:** most of the newer motion and sounds, and the speed on a phone. No session can do this.
 - Install the autostart. Correct the PC's hardware clock, which is hours slow.
 - Talk about: whether the world should be larger, or whether the cave is enough.
@@ -44,11 +44,14 @@ the first egg; the handheld later.
 - **Speech that improves as a creature grows** is a future idea, not for now.
 
 ### Transformations (owner, 2026-12-24)
-- **Second egg:** wanted, but the original form stays recognizable: colour changes and something added, little taken away. The owner can decline the new
-  form and go back.
-- **Two change together:** now and then, from whatever forms they have then. It can end on a new friend, a fight or time. Perhaps a form they can choose to wear again.
-- **Wardrobe:** every earned form is kept. The creature chooses what to wear, and the owner can override it for a while.
-- **Designs:** a mix of hand-written ones and Opus's; find out by trying.
+- **Second egg:** the original form stays recognizable: colour changes and something added, little taken away. The owner can decline the new form and go
+  back; **a declined form is never put on again by the creature itself.**
+- **How often:** the first after at least one week and with **three** hearts; three days between two for the whole home, about ten for the same creature; pairs
+  accordingly more often. All of it is in the admin panel, "Transformations".
+- **Only while the owner is really watching,** with a sign that shows in both parts of the place, for hatchings too.
+- **Two change together:** from whatever forms they have then, with music, a build-up and a whirlwind. It ends on a new friend, a fight or time.
+- **Wardrobe:** every earned form is kept. The creature chooses what to wear; the owner's choice holds for one day and can be changed at any time.
+- **Things may be taken away** from a creature, out of its hands or its basket. It may pout, and nothing of that lasts.
 
 ## Look, sound and feel
 - **Living drawings,** drawn by code from a short record. The painted art was set aside; the tag `original-painted-pipeline` keeps it.
@@ -118,38 +121,24 @@ The owner's notes on the cave. No paid call was made. What the builder chose; th
   is filled in when something is sent to the owner's own page; a visitor's page gets "you" (`world/called.ts`), also for earlier names.
 - At most 20 letters. If it is changed or emptied, a thought or diary line from before may hold the old one for about a week.
 
-## Transformations and wardrobe session (2026-12-24, branch `build/forms`, not merged)
-What now exists, and choices the builder made that the owner may overrule. **No paid call was made,** and the running game was not touched.
-- **Off until `--paid forms`** is written at the start. Without it nobody transforms; what has already begun, and every wardrobe, goes on.
-- **A second egg:** at the earliest after three weeks at home and with three hearts for you, again after 45 days, and at most one in ten days for all
-  together. Opus draws the form first. Then the creature feels it coming for some hours, goes to the nest, wraps itself up in leaves, and lies there as
-  an egg in its own colours for 18 to 28 hours. It waits for your tap, also for days. Everybody comes, as for any egg, and they know who it is.
-- **Recognizable by rule, not by hope:** the code keeps name, face, body, skin, arms, legs, voice, temperament and way of moving. Opus chooses colours and
-  what grows on it; at least one thing must be added, and at most one old part may go. It always starts from the original, also for a third form.
-- **Shaped by its life:** Opus gets a few lines counted by code: what was done with it most, its best friend, what it loves, has made and keeps.
-- **Keep it, go back, or decide later.** No answer for three days counts as keeping. A form you went back from stays in the wardrobe, and it never puts that
-  one on by itself; if you put it on, it counts as wanted again.
-- **Pairs:** two who are each other's best friend, close, and two weeks after the last pair at the earliest. Only additions, on whatever they wear. It ends
-  after four to eight days, with a new best friend, or often (one in three) with a quarrel. Afterwards only you can put the look on again.
-- **Wardrobe:** on the card, once there is more than the original. In the morning it changes its mind about one day in three, but wears a new form for five
-  days first. Your choice holds for three days.
-- **To try one now:** "Try a transformation" in the admin panel. It asks once more, because it costs money. The egg can then be tapped after ten minutes.
-- **Cost:** about 30 cents for a second egg and 40 for a pair (the six forms of the ideas page cost 16 to 28 cents each), never more than "Dollars for one
-  new creature or transformation". Every prompt is in `studio/PROMPTS-FORMS.md`. These words have not been tried with Opus.
-- **Preview:** `/home/?recording=forms`. The storm form in it was drawn by Opus for the ideas page; the pair was written by the session.
-- **To know:** with growing up on, another form shows only its numbers (size, voice, moves), and no scarf or colour from a friend: it is worn as it was looked at.
-- **Format 9** (8 is taken by `build/cave3`). Open pages load themselves again after the restart. The saved world loads.
-- Open: nobody has judged the motion or heard it. The second egg looks like any egg, in the creature's colours.
-- Owner on the transformation preview: start only while watching; a world notification; pair changes with music, build-up and
-  a whirlwind; a chosen form holds one day; far more frequent; after these changes switch on `--paid forms` and `--paid eggs`.
-  Also: an item being given must be drawn in front; show what a creature is setting out to do.
-- Second egg timing: at least one week and **three** hearts. Agreed: a declined form is never put on by the creature itself.
-- New notes: the cave's echo hole reads like a portal (make it clear, move it in); the owner wants to take items from a
-  creature (hands or basket) and give them to another or put them out.
-
-## The game's own service (2026-12-24)
-The mini PC ran out of memory and Linux took down the whole Remote Control service, the game with it. The game now runs as a
-transient user unit of its own: `systemd-run --user --unit=pets-game --collect --working-directory=<main checkout>
--p Restart=on-failure ... node world/main.ts <the usual options>`, log appended to `data/server.log`. Restart after a merge:
-`systemctl --user restart pets-game`. It does not survive a reboot (`deploy/` still not installed). Do not start the game
-from inside a Claude session's own processes.
+### Transformations and wardrobe (2026-12-24, branches `build/forms` and `build/forms2`, the second not merged)
+No paid call was made. What the builder chose; the owner may overrule it:
+- **Off until `--paid forms`** is written at the start. What has already begun, and every wardrobe, goes on without it.
+- **A second egg:** Opus draws the form first. Then the creature feels it coming for some hours, goes to the nest, wraps itself up in leaves, and lies there as an egg
+  in its own colours for 18 to 28 hours. It waits for a tap, also for days. The page then asks: keep it, go back, or decide later (after three days: kept).
+- **Recognizable by rule:** the code keeps name, face, body, skin, arms, legs, voice, temperament and way of moving. At least one thing must be added, and at most one
+  old part may go. It always starts from the original.
+- **"Really watching"** means: the page is open, and the mouse was moved or something touched in the last four minutes. Whoever looks at the other part of
+  the place is waited for, about 20 seconds.
+- **Two that match** walk to an open spot half way between them. About 13 seconds of rising wind, darkness round them, and spinning; a flash; 5 seconds to come to rest.
+  The music is written to those times. They match for two to four days. Nobody can pick them up, and no egg or goodbye can begin meanwhile.
+- **The sign at the top** also says when an egg is ready to hatch, to the owner only. It can be closed, and is not there if one sees the place already.
+- **What somebody is setting out for** is a small thought on ways that take more than a few steps: whom or what it goes to, the kind of place, or what it will do there.
+  At most every 18 seconds for each, and once more half way on very long ways. No model is asked for it.
+- **Taking something away** works with a drag out of its hands or its basket on the card: into the home, to somebody else, or into your basket.
+- **Cost:** about 30 cents for a second egg and 40 for a pair. A home of three: about $4 to $5 a month at the pace it starts with. `studio/PROMPTS-FORMS.md`.
+- **Previews:** `/home/?recording=pair` and `/home/?recording=forms`; with `&area=cave` one sees the sign.
+- **Tests used 2.6 GB** in one file, because they kept weeks of news in memory. Fixed: 0.3 GB. The game itself does not grow: 20 days stay at 15 MB.
+- **Format 11** (10 is left for `build/shop`). Open pages load themselves again after the restart. The saved world loads.
+- Open: motion and music are not judged by eye and ear, and nothing was tried on a real phone. Opus has not been asked with these words yet.
+- New note, not done here: the cave's echo hole reads like a portal; make it clear and move it in.
