@@ -15,8 +15,8 @@ export type Spot = Typed<typeof Spot>;
 
 export const POINT_KINDS = ['open', 'hide', 'sleep', 'nest', 'water', 'play', 'shelf', 'gifts', 'shop', 'portal', 'farewell', 'view'] as const;
 
-/** What happens to somebody who hops there: it is thrown up high, water splashes, or leaves fly about. */
-export const GIVES = ['spring', 'splash', 'leaves'] as const;
+/** What happens to somebody who hops there: it is thrown up high, water splashes, leaves fly about, or crystals ring. */
+export const GIVES = ['spring', 'splash', 'leaves', 'chime'] as const;
 
 /**
  * A step longer than this is no step: it leads through a portal. No area is wider, and two of them lie farther apart than

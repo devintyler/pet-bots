@@ -30,19 +30,21 @@ export const WAYS: Record<VisitorKind, Ways> = {
   ladybird: { night: false, often: 1.5, most: 1, speed: 0.07, rest: [1, 5], high: [0.02, 0.02], far: 0.5 },
   frog: { night: false, often: 1.5, most: 1, speed: 0.8, rest: [4, 11], high: [0, 0], far: 0.7 },
   firefly: { night: true, often: 5, most: 5, speed: 0.28, rest: [0.2, 2.5], high: [0.3, 1.15], far: 1.6 },
+  bat: { night: true, often: 5, most: 3, speed: 1.15, rest: [0, 0], high: [0.9, 1.9], far: 3.2 },
 };
 const WALKS: readonly VisitorKind[] = ['ladybird', 'frog'];
-const MOST = 4;
+const MOST = 4, MOST_IN_CAVE = 7; // so many at a time
 const AGAIN = 10 * MINUTE; // so long after a butterfly has sat on somebody, none lands there by chance: it should stay special
 
 /** The lanterns burn. This is earlier than the hour at which creatures go to bed, so they do meet the fireflies. */
 export const isDark = (hour: number) => hour >= 19.5 || hour < 5.5;
 /**
- * Does this kind come to the area around x at this moment? In the cave it is always dark. In winter frogs and dragonflies are down
- * there too; butterflies do not mind the snow, and are white then (draw/things/visitor.ts).
+ * Does this kind come to the area around x at this moment? The cave has fireflies, bats and a frog at any hour, and in winter the dragonflies too; butterflies do not mind the snow, and are white then (draw/things/visitor.ts).
  */
 function comes(life: Life, kind: VisitorKind, x: number): boolean {
   const w = life.world, roof = !!areaAt(w.place, x)?.roof, winter = seasonNow(w.settings.feel.season, w.now) === 'winter';
+  if (kind === 'bat') return roof;
+  if (kind === 'frog' && roof) return true;
   if (WAYS[kind].night) return roof || isDark(life.hour());
   if (roof) return winter && kind !== 'ladybird';
   return !isDark(life.hour()) && (!winter || kind === 'butterfly');
@@ -66,9 +68,11 @@ const heightOf = (w: World, patch: string) => w.place.patches.find((p) => p.id =
 /** Comes round every now and then. While nobody looks, nobody comes: that keeps days away short. */
 export function maybeSomebodyComes(life: Life): void {
   const w = life.world, { luck, visitors } = w;
-  life.later({ when: w.now + (w.seen ? between(luck, 20, 65) * SECOND : 30 * MINUTE), kind: 'visitors' });
-  if (!w.seen || visitors.length >= MOST) return;
-  const spot = goesTo(life), water = around(w.place, spot.x).points.filter((p) => p.kind === 'water');
+  const spot = goesTo(life), roof = !!areaAt(w.place, spot.x)?.roof, here = visitors.filter((v) => together(w.place, v.path.at(-1)!, spot)).length;
+  // The first two come quickly. In the cave there are always some about.
+  life.later({ when: w.now + (w.seen ? (here < 2 ? between(luck, 6, 25) : roof ? between(luck, 12, 35) : between(luck, 20, 65)) * SECOND : 30 * MINUTE), kind: 'visitors' });
+  if (!w.seen || here >= (roof ? MOST_IN_CAVE : MOST)) return;
+  const water = around(w.place, spot.x).points.filter((p) => p.kind === 'water');
   const kind = weighted(luck, (Object.entries(WAYS) as [VisitorKind, Ways][]).map(([k, a]) => {
     const fits = comes(life, k, spot.x) && visitors.filter((v) => v.kind === k).length < a.most && (water.length || (k !== 'frog' && k !== 'dragonfly'));
     return [k, fits ? a.often : 0] as const;
@@ -95,16 +99,25 @@ const onGround = (w: World, at: Spot): AirPoint => point(at.x, heightOf(w, at.pa
 
 /** Somewhere to go next: not far from here, over ground where creatures can get to, and rather near one of them. */
 function nextSpot(life: Life, kind: VisitorKind, from: AirPoint | null, start: { x: number; z: number } = life.world.place.points[0].at): AirPoint {
-  const w = life.world, { luck } = w, a = WAYS[kind], middle = from ?? start, place = around(w.place, middle.x), ground = groundAt(place, middle.x);
+  const w = life.world, { luck } = w, a = WAYS[kind], middle = from ?? start, place = around(w.place, middle.x), roof = !!areaAt(place, middle.x)?.roof;
+  // A frog stays on the level where it sits. In the cave whatever flies gets about on all of them, and otherwise over the main ground.
+  const dry = place.patches.filter((p) => !p.water), level = kind === 'frog' && from ? dry.filter((p) => Math.abs(p.height - from.y) < 0.2) : [];
+  const grounds = level.length ? level : roof && !WALKS.includes(kind) ? dry : [groundAt(place, middle.x)];
   const close = w.creatures.map((c) => whereNow(c, w.now).at).filter((at) => together(w.place, at, middle));
   const near = from && !WALKS.includes(kind) && close.length && chance(luck, 0.35) ? one(luck, close) : middle;
   const water = kind === 'dragonfly' ? weighted(luck, place.points.filter((p) => p.kind === 'water').map((p) => [p.at, 1])) : undefined;
+  if (kind === 'bat' && chance(luck, 0.45)) return perch(life, middle);
   for (let i = 0; i < 12; i++) {
-    const m = water ?? near;
-    const spot = { patch: ground.id, x: m.x + between(luck, -a.far, a.far), z: Math.min(1.4, m.z + between(luck, -a.far, a.far) * 0.5) };
+    const m = water ?? near, ground = grounds.length > 1 ? one(luck, grounds) : grounds[0];
+    const spot = { patch: ground.id, x: m.x + between(luck, -a.far, a.far), z: Math.min(roof ? 2.4 : 1.4, m.z + between(luck, -a.far, a.far) * 0.5) };
     if (water ? Math.abs(spot.z) < 3 : canStand(place, spot) && !behindCover(place, spot)) return point(spot.x, ground.height + between(luck, ...a.high), spot.z);
   }
   return from ?? onGround(w, place.points[0].at);
+}
+/** Where a bat hangs: under the front edge of a ledge. */
+function perch({ world: w }: Life, near: { x: number }): AirPoint {
+  const { luck } = w, ledges = around(w.place, near.x).patches.filter((p) => p.height > 1), l = one(luck, ledges.length ? ledges : [groundAt(w.place, near.x)]), xs = l.corners.map((c) => c.x);
+  return point(between(luck, Math.min(...xs) + 0.2, Math.max(...xs) - 0.2), l.height - 0.16, Math.max(...l.corners.map((c) => c.z)) + 0.08);
 }
 /** Off it goes, not in a straight line, and it thinks again when it has been there for a while. */
 function fly(life: Life, v: Visitor, to: AirPoint, speed = WAYS[v.kind].speed, rest = between(life.world.luck, ...WAYS[v.kind].rest)): void {
@@ -117,6 +130,7 @@ function fly(life: Life, v: Visitor, to: AirPoint, speed = WAYS[v.kind].speed, r
     }
   }
   path.push(to);
+  if (v.kind === 'bat' && isPerch(w, to)) rest = between(luck, 7, 22);
   let long = 0;
   for (let i = 1; i < path.length; i++) long += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y, path[i].z - path[i - 1].z);
   const starts = Math.round(w.now);
@@ -125,6 +139,7 @@ function fly(life: Life, v: Visitor, to: AirPoint, speed = WAYS[v.kind].speed, r
   w.later = w.later.filter((l) => !(l.kind === 'visitor' && l.who === v.id));
   life.later({ when: v.arrives + rest * SECOND, kind: 'visitor', who: v.id });
 }
+const isPerch = (w: World, at: AirPoint) => around(w.place, at.x).patches.some((p) => p.height > 1 && Math.abs(p.height - 0.16 - at.y) < 0.002 && Math.abs(Math.max(...p.corners.map((c) => c.z)) + 0.08 - at.z) < 0.002);
 /** Where it is now, also while it sits on somebody. */
 export function where(life: Life, v: Visitor): AirPoint {
   const c = v.sits ? life.creature(v.on) : undefined;

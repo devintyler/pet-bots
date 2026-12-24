@@ -3,7 +3,7 @@
 import { id, list, maybe, moment, number, object, oneOf } from './check.ts';
 import type { Typed } from './check.ts';
 
-export const VISITOR_KINDS = ['butterfly', 'dragonfly', 'firefly', 'ladybird', 'frog'] as const;
+export const VISITOR_KINDS = ['butterfly', 'dragonfly', 'firefly', 'ladybird', 'frog', 'bat'] as const;
 export type VisitorKind = (typeof VISITOR_KINDS)[number];
 
 /** A point in the air or on the ground. Unlike a `Spot` it has a height of its own, and needs no ground below it. */

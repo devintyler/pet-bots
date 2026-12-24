@@ -43,6 +43,18 @@ export class Sounds {
     if (!this.awake) return;
     speak(this.#audio!, this.#place(from, 0.5), voice, babble(words, voice, feel, who), this.#audio!.currentTime + 0.02);
   }
+  /** The dark hole in the cave says it again, twice, from farther and farther away. */
+  echo(words: string, voice: Voice, feel: Feel, from: From, who: string): void {
+    if (!this.awake) return;
+    const audio = this.#audio!;
+    [[0.95, 0.2, 700], [1.75, 0.1, 420]].forEach(([wait, loud, hz]) => {
+      const soft = audio.createBiquadFilter();
+      Object.assign(soft, { type: 'lowpass' });
+      soft.frequency.value = hz * 2;
+      soft.connect(this.#place(from, loud));
+      speak(audio, soft, { ...voice, pitch: Math.max(0, voice.pitch - 0.12) }, babble(words, voice, feel, who), audio.currentTime + wait);
+    });
+  }
   /** Music for somebody who leaves for good. */
   farewell(): void {
     if (!this.awake) return;
@@ -85,6 +97,11 @@ export class Sounds {
       case 'leaves':
         for (let i = 0; i < 6; i++) puff(audio, out, now + i * 0.035 + Math.random() * 0.02, { long: 0.05, hz: 2600 + Math.random() * 2600, loud: 0.3 });
         return;
+      case 'chime': {
+        // five crystals in a row, tuned to a scale in which nothing sounds wrong; the strength says which
+        const hz = [523, 587, 698, 784, 1047][Math.min(4, Math.floor(strength * 5))];
+        return [[1, 0.3, 1.5], [2.01, 0.1, 1.1], [3.9, 0.05, 0.6], [1.5, 0.07, 1.8]].forEach(([k, loud, long]) => note(hz * k, hz * k, long, loud));
+      }
       case 'portal':
         // a breath of air, and three notes that float upwards
         soft(900, 0.5, 0.25);

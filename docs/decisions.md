@@ -543,3 +543,20 @@ The owner's notes after the first look. No paid call was made. What the builder 
   Remote Control holds 32 sessions; archive finished ones when a launch stays pending.
 - Open: transformations (above); systemd autostart not installed (`deploy/`); RTC clock fix is the owner's to run; reset to
   the first egg at the very end (`docs/backlog.md`); world size to be talked about.
+
+## Cave, third round (2026-12-24, branch `build/cave3`, not merged)
+The owner's notes on the cave. No paid call was made. What the builder chose; the owner may overrule it:
+- **More going on:** small bats that flutter about and hang upside down under the ledges, a frog at the pool, and fireflies, at any hour. Up to
+  seven at a time in the cave, and the first come within seconds when one looks there. Creatures watch, talk about and draw them.
+- **They stay:** whoever comes into the cave stays about a quarter of an hour at least, and about six minutes in the glade before going again.
+  Only something it needs over there, or feeling left alone, brings it back sooner. In trials: 16 to 18 minutes, before that often two or three.
+  The share of time in the cave is now about a third, from a quarter.
+- **Going together:** if nobody is over there, it asks somebody along three times out of five. The other one comes in about three of four cases.
+- **Only in the cave:** five **singing crystals** (each landing beside them rings the next note; also a small concert with a bow), and a **deep dark
+  hole that answers:** they call into it, and the word comes back twice, fainter each time.
+- **Nothing floats:** crystals on the walls sit in nests of rock on the pillars, those above grow out of rock that comes down from the ceiling,
+  and the mushroom shelves grow out of moss.
+- **The front** has beds of mushrooms and crystals, mossy stones, a second small pool and a forgotten cart full of crystals.
+- **The burrows** have walls all round now, like the hollow of the old tree.
+- **Format 8.** Open pages load themselves again after the restart.
+- Open: the sound of the crystals and the echo, and the flight of the bats, are not judged.
