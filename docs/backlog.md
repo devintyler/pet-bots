@@ -8,6 +8,9 @@
 - The cave, as a second place. To decide then: everybody moves together, or a portal they travel through alone. It
   can have depth and levels from the start, like the deep glade.
 
+- **To talk about (owner, 2026-12-24), no decision yet:** the world should probably be a little larger, or it will feel
+  crammed with more creatures. The cave as a second place may be the answer.
+
 ## Bonds and making: left for later
 - Growing up from bonds (`creature.past` is counted already): your bond shapes temperament and expressions, friendships habits and looks.
 - Things a model has made up in a scene get no name of their own yet: code draws and names them.

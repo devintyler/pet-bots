@@ -444,3 +444,8 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - Full hearts should take weeks; reset current bonds to about one heart.
 - Wishes are invented by a model (`--paid wishes`, on).
 - Dropping a creature on another, after holding it over them a moment with a visible sign, starts an interaction.
+
+## Overnight 2026-12-24 (owner approved)
+- Sessions: cave then seasons; growing up (base only, off by default; transformations are to be **talked through** with a
+  page of ideas first; at most **$5** of Opus tonight); a checkup of the whole game; bonds round two with basket fixes.
+- The owner link is needed only once per browser; a visitor should be told they are only looking.
