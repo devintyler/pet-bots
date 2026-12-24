@@ -133,7 +133,9 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #thing .buttons { margin-top: 10px; clear: both; }
 #basket-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
 #basket-things button { padding: 6px; justify-content: center; }
-#basket-count { margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* a round badge on the corner of the button, so that it reads as a number of things and not as the name of a basket */
+#basket-open { position: relative; }
+#basket-count { position: absolute; right: -7px; bottom: -8px; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center; border-radius: 11px; background: var(--berry); color: #fff; border: var(--line); font-size: 12px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 #basket-count:empty { display: none; }
 #basket-empty { margin: 0; font-size: 14px; }
 

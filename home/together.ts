@@ -68,6 +68,7 @@ type Parts = { room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures:
 export class Belongings {
   #p: Parts;
   #thing: string | null = null; // whose card is open
+  #wrapped = new Set<string>();
   #sure = false; // asked once whether it should really be thrown away
   #drawn = { hearts: '', basket: '', thing: '', found: '' };
 
@@ -103,12 +104,20 @@ export class Belongings {
     if (!owner) at('basket').hidden = true;
     const mine = this.#mine;
     at('basket-count').textContent = mine.length ? String(mine.length) : '';
+    at('basket-open').setAttribute('aria-label', `Your basket: ${mine.length || 'no'} thing${mine.length === 1 ? '' : 's'} in it`);
+    this.#listen();
     if (!at('hearts').hidden && together) this.#fresh('hearts', [together.pairs, together.each, [...room.creatures.keys()]], () => this.#hearts(together));
     if (!at('basket').hidden) this.#fresh('basket', mine.map((t) => t.id), () => this.#basket(mine));
     this.#fresh('found', [together?.found ?? [], owner], () => this.#found(owner ? (together?.found ?? []) : []));
     const t = room.things.get(this.#thing ?? '');
     if (this.#thing && !t) return this.show(null);
     if (t) this.#fresh('thing', [t, this.#sure, [...room.creatures.keys()]], () => this.#card(t));
+  }
+  /** The tune of an opened present, whoever opens it: you, or the one who wished for it. */
+  #listen(): void {
+    const { room, sound } = this.#p, now = new Set([...room.things.values()].filter((t) => t.wrapped).map((t) => t.id));
+    for (const id of this.#wrapped) if (!now.has(id) && room.things.get(id)?.at) sound(id);
+    this.#wrapped = now;
   }
   #fresh(what: 'hearts' | 'basket' | 'thing' | 'found', from: unknown, draw: () => void): void {
     const now = JSON.stringify(from);
@@ -216,10 +225,7 @@ export class Belongings {
   /** A thing was tapped, here or in the home. A present opens at once. */
   tapped(id: string): void {
     const t = this.#p.room.things.get(id);
-    if (t?.wrapped && this.#p.room.may === 'act') {
-      this.#p.sound(id);
-      this.#p.tell({ kind: 'open-present', thing: id });
-    }
+    if (t?.wrapped && t.for === OWNER && this.#p.room.may === 'act') this.#p.tell({ kind: 'open-present', thing: id });
     this.show(id);
   }
   show(id: string | null): void {

@@ -15,9 +15,10 @@ import { between, chance, one, weighted } from './luck.ts';
 import { behindCover, somewhere } from './state.ts';
 import { missing } from './habits.ts';
 import { OWNER } from '../shared/together.ts';
-import { LYING_ABOUT, PRESENTS, basketOf, full, isScrap, lyingAbout, startWish } from './baskets.ts';
+import { VIEW } from './making.ts';
+import { LYING_ABOUT, PRESENTS, UNPACKS, basketOf, full, isScrap, isYours, lyingAbout, startWish } from './baskets.ts';
 import { bondOf, isClose, isLonely, isNew } from './bonds.ts';
-import type { Creature, Step, Thing, Visitor } from './state.ts';
+import type { Creature, Plan, Step, Thing, Visitor } from './state.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
 
@@ -86,7 +87,7 @@ export class View {
   get basket(): Thing[] { return basketOf(this.w, this.me.id); }
   /** Where presents for you are laid out, as long as there is room. */
   get giftStone(): string | undefined {
-    return this.w.things.filter((t) => t.wrapped).length < PRESENTS ? this.w.place.points.find((p) => p.kind === 'gifts')?.id : undefined;
+    return this.w.things.filter(isYours).length < PRESENTS ? this.w.place.points.find((p) => p.kind === 'gifts')?.id : undefined;
   }
   /** The point where the portal is, on this side. */
   get ring(): string | undefined { return this.place.points.find((p) => p.kind === 'portal')?.id; }
@@ -348,7 +349,8 @@ const ALONE: Record<string, Idea> = {
     steps: (v) => {
       const best = v.others.filter((o) => !isNew(v.me, o)).sort((a, b) => bondOf(v.me, b.id) - bondOf(v.me, a.id))[0], stone = v.giftStone;
       const who = weighted(v.luck, [[OWNER, stone ? 0.5 + 1.2 * bondOf(v.me, OWNER) + v.me.longing : 0], [best?.id ?? '', best ? 0.9 * bondOf(v.me, best.id) + (isClose(v.me, best) ? 0.4 : 0) : 0], ['', 0.6]] as const)!;
-      const seen = v.visitor()?.id, about = v.one(undefined, undefined, who || undefined, who || undefined, v.one(...v.others.map((o) => o.id), OWNER), seen ?? v.w.eggs[0]?.id);
+      // Mostly things, now and then a drawing.
+      const seen = v.visitor()?.id, about = v.one(undefined, undefined, undefined, undefined, VIEW, who || undefined, v.one(...v.others.map((o) => o.id), OWNER), seen ?? v.w.eggs[0]?.id);
       const work: Step[] = [
         ...(v.hand ? [{ do: 'put' } as Step] : []), ...(about && about !== OWNER && v.life.spotOf(about) ? [{ do: 'look', to: about, how: 'hard', stay: 1 } as Step] : []),
         v.go(v.point('water', 'open', 'play', 'view') ?? somewhere(v.w, v.at.x)), ...v.say('make', undefined, 1.3), { do: 'make', about, meant: who || undefined, main: true, ...v.feel('curious') }, ...v.say('made', undefined, 1.4, v.feel('proud')),
@@ -436,6 +438,24 @@ const ALONE: Record<string, Idea> = {
   },
 };
 
+/**
+ * What it wished for has fallen from above, or still lies there wrapped because something came in between: that comes before
+ * anything else it could think of. Not again and again, if there is no way to get there.
+ */
+export function itsPresent(life: Life, c: Creature): Plan | null {
+  const { now, things, place } = life.world, t = things.find((x) => x.wrapped && x.for === c.id && x.at && together(place, x.at, whereNow(c, now).at));
+  if (!t || now - (c.lastTime[UNPACKS] ?? -Infinity) < 8000) return null;
+  c.lastTime[UNPACKS] = now;
+  return { idea: UNPACKS, steps: openIt(new View(life, c), t) };
+}
+/** It runs to its present, tears it open, cannot believe it, and plays with what was inside. */
+function openIt(v: View, t: Thing): Step[] {
+  return [
+    ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'look', to: t.id, ...v.feel('surprised') }, { do: 'go', to: t.id, how: 'hurried' }, { do: 'inspect', to: t.id, opens: true, main: true, ...v.feel('curious') },
+    { do: 'look', to: t.id, stay: 0.6, ...v.feel('joy') }, { do: 'say', words: mutter(v.luck, 'wishCame', t.record.name, 0.45), ...v.feel('joy') }, { do: 'hop', ...v.feel('joy') }, { do: 'take', to: t.id, ...v.feel('love') }, { do: 'dance', ...v.feel('joy') },
+    ...juggle(v, t, 2), { do: 'look', stay: 2.5, ...v.feel('love') }, { do: 'wave' }, v.chance(0.7) ? { do: 'put', keep: true } : { do: 'put' },
+  ];
+}
 /** Made by it, or given to it, and nobody has told it to leave it there. */
 const mine = (v: View, t: Thing) => (t.for ?? t.by) === v.me.id && (!!t.made || t.from === OWNER) && !(t.at && apart(t.at, v.at) > 14);
 
@@ -715,8 +735,6 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
       [v.mind.curious, [{ do: 'wave', ...v.feel('happy') }, { do: 'put' }, ...(t ? [{ do: 'inspect', to: t.id } as Step, { do: 'nod' } as Step] : [])]],
     ];
   },
-  /** What it has wished for, and you said yes. */
-  wish: (v) => [[1, [{ do: 'look', to: v.hand?.id, stay: 1, ...v.feel('surprised') }, { do: 'say', words: mutter(v.luck, 'wishCame', v.hand?.record.name, 0.45), ...v.feel('love') }, { do: 'dance', ...v.feel('joy') }, ...(v.hand ? juggle(v, v.hand, 1) : []), { do: 'put', keep: true }, { do: 'look', stay: 4, ...v.feel('love') }]]],
   'no wish': (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('sad') }, ...v.say('noWish', undefined, 2), { do: 'sit', stay: 6 }, { do: 'nod', ...v.feel('calm') }]]],
   'no matter': (v) => [[1, [{ do: 'look', stay: 1 }, ...v.say('noWish', undefined, 1.6), { do: 'nod' }]]],
   opened: (v) => [[1, [v.go(front(v), 'hurried'), { do: 'look', stay: 1.5, ...v.feel('proud') }, ...v.say('opened', undefined, 2), { do: 'dance', ...v.feel('joy') }]], [1, [{ do: 'look', stay: 1, ...v.feel('shy') }, ...v.say('opened', undefined, 1.8), { do: 'wave', ...v.feel('happy') }]]],

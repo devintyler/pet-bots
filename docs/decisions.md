@@ -543,3 +543,16 @@ The owner's notes after the first look. No paid call was made. What the builder 
   Remote Control holds 32 sessions; archive finished ones when a launch stays pending.
 - Open: transformations (above); systemd autostart not installed (`deploy/`); RTC clock fix is the owner's to run; reset to
   the first egg at the very end (`docs/backlog.md`); world size to be talked about.
+
+## Gifts, wishes and the basket button (2026-12-24, branch `build/bonds3`, not merged)
+No paid call was made. What the builder chose; the owner may overrule it:
+- **More to make:** 26 kinds of small things instead of 6 (a drum, a pine cone hedgehog, a mud cake, a bed in a nutshell ...), three of them
+  only in winter or spring; four ways to draw each other and you, and eight views. Wishes: 18 instead of 10.
+- **Not again so soon:** the world remembers the last 40 names, and takes something else, or what is longest ago (`madeLately`).
+- **The count** is a round badge on the corner of the basket button.
+- **Pictures of things** are framed by their real outline, so nothing is cut off, in bubbles and everywhere else.
+- **A wish that is granted** falls from above as a present, a few steps from the wisher, and bounces. The wisher drops everything, also a
+  scene, runs there, opens it to the tune that your own presents have, and plays with it. Usually after about ten seconds. Nobody else
+  can open or take it, and passers-by make way. If the wisher sleeps, the present waits.
+- **The tune** is heard at the moment a present is opened, whoever opens it.
+- `world/server.ts` and `world/store.ts` were not changed. In `world/acts.ts`, `inTheWay` now says who is in the way.

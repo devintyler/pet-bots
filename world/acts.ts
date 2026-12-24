@@ -7,8 +7,9 @@ import { canStand } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
 import { OWNER } from '../shared/together.ts';
+import { VIEW } from './making.ts';
 import { isTrace } from './away.ts';
-import { full, isScrap } from './baskets.ts';
+import { full, isScrap, unpacks } from './baskets.ts';
 import { DEED_OF, bondOf, grow } from './bonds.ts';
 import { asleep, below, half, walking, whereNow, whereTo } from './life.ts';
 import type { Life } from './life.ts';
@@ -91,6 +92,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const o = life.creature(step.to), thing = life.thing(step.to);
   if (step.do === 'take') {
     if (!thing || thing.heldBy === c.id || thing.wrapped || (thing.in && thing.in !== c.id)) return 'cannot';
+    if (from === 'habit' && thing.from === OWNER && thing.for !== c.id && thing.at && now - (thing.made ?? -Infinity) < 3 * MINUTE) return 'cannot'; // just arrived for somebody else
     if (from === 'habit' && isTrace(life, thing.id)) return 'cannot'; // you should find it as it was left
     if (holding) {
       // Hands full: first it sets down what it has.
@@ -118,7 +120,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (o?.carried || (o && step.do !== 'go' && step.do !== 'look' && asleep(o) && ['give', 'show', 'bow', 'dance', 'chase'].includes(step.do))) return 'cannot';
   // Whoever plays in a scene is not to be disturbed by those who do not: it would let go of what the story is about.
   const plays = (who: string | undefined) => !!who && !!w.playing?.cast.includes(who);
-  if (from === 'habit' && !plays(c.id) && !['go', 'look'].includes(step.do) && plays(o?.id ?? thing?.heldBy)) return 'cannot';
+  if (from === 'habit' && !plays(c.id) && !['go', 'look'].includes(step.do) && (plays(o?.id ?? thing?.heldBy) || (o && o !== c && unpacks(o)))) return 'cannot';
   if (step.do === 'chase') return chase(life, c, o!, step, from, because);
 
   const robbed = thing?.heldBy ? life.creature(thing.heldBy)! : undefined;
@@ -139,6 +141,11 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   // Nobody creeps or trudges all the way through the glade: it would take half a minute.
   if (long > 3 && from === 'habit' && (step.how === 'sneaky' || step.how === 'heavy')) step = { ...step, how: undefined };
   const walk = walkSeconds(long, c.record, speed, step.how);
+  // Whoever has a present to open goes first: the others stop, and watch.
+  for (let i = 0, o; path.length && unpacks(c) && i < 4 && (o = inTheWay(life, c, path, walk)) && !['chase', 'run-away'].includes(o.act!.do); i++) {
+    begin(life, o, { do: 'attend', to: c.id, takes: 3 });
+    o.plan = null;
+  }
   if (path.length && inTheWay(life, c, path, walk, mustStay ? partner : undefined)) return letPass(life, c);
   c.waited = 0;
 
@@ -151,7 +158,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (step.away && !isScrap(holding!)) step = { ...step, away: undefined };
   const { do: verb, to, mark, words, how } = step;
   // It has flown away meanwhile, or it is you: then there is no picture of it.
-  const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER ? undefined : step.about;
+  const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
   if (verb === 'think' && !about) return 'cannot';
   const act = begin(life, c, { do: verb, to, about, mark, words, how, works, path, walk, takes: scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
@@ -163,6 +170,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (verb === 'take' && works) life.later({ when: middle(0.4), by, kind: 'hold', thing: thing!.id, who: c.id, from: thing!.heldBy, gift: false });
   if (verb === 'give' && o) life.later({ when: middle(0.5), by, kind: 'hold', thing: holding!.id, who: o.id, from: c.id, gift: true });
   if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop!, ...(step.keep && !full(w, c.id) && { keep: true }), ...(w.place.points.some((p) => p.id === to && p.kind === 'gifts') && { present: true }) });
+  if (step.opens && thing) life.later({ when: middle(0.7), by, kind: 'unwrapped', who: c.id, thing: thing.id });
   if (verb === 'make') life.later({ when: middle(0.78), by, kind: 'made', who: c.id, about: step.about, meant: step.meant });
   if (verb === 'toss' && step.away) life.later({ when: middle(0.6), by, kind: 'thrown-away', who: c.id, thing: holding!.id });
   if (verb === 'toss' && !works) life.later({ when: middle(0.75), by, kind: 'put', thing: holding!.id, who: c.id, at: besideFeet(life, c, stand, faces, holding!.record.size) });
@@ -311,10 +319,10 @@ function farFrom(life: Life, c: Creature, from: Spot): Spot | undefined {
 // ---- nobody walks through anybody ------------------------------------------------------------------------------------
 
 /** Would it run into somebody who is walking too? Compares where both are, several times a second. */
-function inTheWay(life: Life, c: Creature, path: Spot[], walk: number, stops?: Creature): boolean {
+function inTheWay(life: Life, c: Creature, path: Spot[], walk: number, stops?: Creature): Creature | undefined {
   const { now } = life.world;
   const start = path[0];
-  return life.world.creatures.some((o) => {
+  return life.world.creatures.find((o) => {
     if (o === c || o === stops || o.carried || !walking(o, now)) return false;
     const until = Math.max(now + walk * SECOND, o.act!.arrives);
     const space = (half(c) + half(o)) * 0.8;

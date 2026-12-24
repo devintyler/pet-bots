@@ -171,6 +171,11 @@ function leave(life: Life, c: Creature, f: Farewell): void {
     t.at = freeSpot(w.place, at, nearThings(w));
     life.tellThing(t);
   }
+  // And a present that it never opened is opened by nobody else: then it is simply a thing.
+  for (const t of w.things) if (t.wrapped && t.for === c.id) {
+    delete t.wrapped;
+    life.tellThing(t);
+  }
   dropWish(life, c);
   shooOff(life, c);
   const because = life.note({ kind: 'left', from: 'owner', who: c.id });

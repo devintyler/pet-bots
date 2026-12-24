@@ -12,7 +12,7 @@ import { fillIn, loadCreature, makeLife } from './begin.ts';
 import { ONE_HEART, bondOf, grow, isLonely, seen, togetherNow } from './bonds.ts';
 import { sayGoodbye } from './farewell.ts';
 import { IDEAS, View } from './ideas.ts';
-import { Life, thingNow, whereNow } from './life.ts';
+import { Life, asleep, thingNow, whereNow } from './life.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeSmall, modelOf } from './making.ts';
 import { drop, giveThing, heldOver, moveThing, ownerWatches, pet, pickUp } from './owner.ts';
 import { advance } from './run.ts';
@@ -176,9 +176,9 @@ test('nothing lasting comes of a week without you', () => {
 
 test('everything they make or wish for is a proper thing, and a drawing shows whoever is on it', () => {
   const luck = { at: 5 }, m = modelOf(loadCreature('steepwell').record);
-  for (let i = 0; i < 300; i++) for (const r of [makeSmall(luck, m), dreamUp(luck, []), drawYou(luck, m), drawSomebody(luck, m), drawThing(luck, ['frog-1', 'egg-2', undefined][i % 3], undefined), drawThing(luck, 'plum', { ...m, name: 'Bouncing plum' })]) must(ItemRecord, r, r.name);
-  assert.ok(drawSomebody(luck, m).layers.some((l) => l.color === m.colors.main) && drawSomebody(luck, m).name === 'Drawing of Steepwell');
-  assert.ok(drawSomebody(luck, { ...m, name: 'Somebody Extraordinary' }).name.length <= 24);
+  for (let i = 0; i < 300; i++) for (const r of [makeSmall(luck, m), dreamUp(luck, []), drawYou(luck, m), drawSomebody(luck, m, m), drawThing(luck, ['frog-1', 'egg-2', undefined][i % 3], undefined), drawThing(luck, 'plum', { ...m, name: 'Bouncing plum' })]) must(ItemRecord, r, r.name);
+  assert.ok(drawSomebody(luck, m, m).layers.some((l) => l.color === m.colors.main) && /Steepwell/.test(drawSomebody(luck, m, m).name));
+  assert.ok(drawSomebody(luck, { ...m, name: 'Somebody Extraordinary' }, m).name.length <= 24);
 });
 test('it makes something, and what is laid on the stone for presents is a secret until you open it', () => {
   const life = make(), w = life.world;
@@ -187,13 +187,13 @@ test('it makes something, and what is laid on the stone for presents is a secret
   const t = w.things.find((x) => x.by === 'steepwell')!;
   assert.ok(t?.wrapped && t.at && t.for === OWNER, JSON.stringify(t));
   const told = JSON.stringify([thingNow(life, t), welcome(life, 'page-1', 'act').things, situationNow(life)]);
-  assert.ok(!told.includes('Drawing') && told.includes('Present'), 'nobody is told what is inside');
+  assert.ok(!told.includes(`"name":"${t.record.name}`) && told.includes('Present'), 'nobody is told what is inside');
   assert.deepEqual(togetherNow(life).found.map((f) => [f.kind, f.thing]), [['present', t.id]]);
   does(life, 'selvedge', [{ do: 'take', to: t.id }]);
   assert.ok(t.at, 'nobody else takes it');
   life.news = [];
   assert.ok(openPresent(life, t.id).ok);
-  assert.match(JSON.stringify(life.news), /Drawing of Selvedge/);
+  assert.match(JSON.stringify(life.news), /"name":"[^"]*Selvedge/);
   assert.equal(togetherNow(life).found.length, 0);
   assert.equal(openPresent(life, t.id).ok, false);
 });
@@ -283,18 +283,62 @@ test('whoever leaves leaves its things here', () => {
 
 // ---- wishes ----------------------------------------------------------------------------------------------------------
 
-test('a wish is seen but not there; yes brings it, and no is soon forgotten', () => {
-  const life = make(), w = life.world, [a, b] = w.creatures;
-  ownerWatches(life, true);
-  const t = startWish(life, a), hearts = bondOf(a, OWNER);
-  assert.equal(togetherNow(life).each[0].wish, t.id);
-  for (const no of [giveThing(life, t.id, b.id), moveThing(life, t.id, a.at), keepThing(life, t.id)]) assert.equal(no.ok, false);
-  assert.ok(answerWish(life, a.id, true).ok);
-  assert.ok(t.heldBy === a.id && !t.in && !a.wish && bondOf(a, OWNER) > hearts);
+test('a wish is seen but not there; yes lets it fall beside the wisher as a present, which runs there, opens it and plays; no is soon forgotten', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const life = make(undefined, seed), w = life.world, [a, b] = w.creatures;
+    ownerWatches(life, true);
+    run(life, MINUTE);
+    if (w.playing || asleep(a)) continue;
+    const t = startWish(life, a), hearts = bondOf(a, OWNER);
+    assert.equal(togetherNow(life).each[0].wish, t.id);
+    for (const no of [giveThing(life, t.id, b.id), moveThing(life, t.id, a.at), keepThing(life, t.id)]) assert.equal(no.ok, false);
+    life.news = [];
+    assert.ok(answerWish(life, a.id, true).ok);
+    assert.ok(t.at && t.wrapped && t.for === a.id && !t.in && !a.wish && bondOf(a, OWNER) > hearts);
+    assert.match(thingNow(life, t).record.note, new RegExp(a.record.name));
+    assert.ok(!JSON.stringify(life.news).includes(t.record.name), 'nobody is told what is inside');
+    assert.equal(togetherNow(life).found.some((f) => f.thing === t.id), false, 'it is not a present for you');
+    for (const no of [openPresent(life, t.id), keepThing(life, t.id), giveThing(life, t.id, b.id)]) assert.equal(no.ok, false);
+    const story = { why: 'x', beats: Array.from({ length: 6 }, () => ({ who: a.id, do: 'laugh' })) };
+    assert.equal(startScene(life, story).ok, false, 'no scene takes it away from its present');
+    let opened = 0;
+    for (let i = 0; i < 60; i++) {
+      run(life, SECOND);
+      if (!t.wrapped) opened ||= i;
+    }
+    assert.ok(opened > 1 && opened < 40, `seed ${seed}: opened after ${opened} seconds`);
+    assert.ok(life.news.some((n) => n.kind === 'act' && n.act.who === a.id && n.act.do === 'take' && n.act.to === t.id), 'and it plays with it');
+  }
+  const life = make(), w = life.world, [, b] = w.creatures;
   const other = startWish(life, b), had = bondOf(b, OWNER);
   assert.ok(answerWish(life, b.id, false).ok);
   assert.ok(!w.things.includes(other) && !b.wish && bondOf(b, OWNER) === had);
   assert.equal(answerWish(life, b.id, true).ok, false);
+});
+test('a wish that comes true while the wisher sleeps waits until it is up', () => {
+  const life = make(['steepwell']), w = life.world, [c] = w.creatures;
+  ownerWatches(life, true);
+  run(life, MINUTE);
+  const t = startWish(life, c);
+  Object.assign(c, { stance: 'nap', act: null, plan: null, owed: null, freeAt: w.now + 10 * MINUTE });
+  assert.ok(answerWish(life, c.id, true).ok);
+  run(life, 9 * MINUTE);
+  assert.ok(t.wrapped);
+  run(life, 8 * MINUTE);
+  assert.ok(!t.wrapped);
+});
+test('what is made is something else every time, for a good while', () => {
+  const life = make(['steepwell']), w = life.world, [c] = w.creatures, made: string[] = [];
+  for (let i = 0; i < 80; i++) {
+    hasMade(life, c, [undefined, undefined, 'view', OWNER][i % 4]);
+    const t = life.held(c)!;
+    made.push(t.record.name);
+    w.things = w.things.filter((x) => x !== t);
+  }
+  const small = made.filter((_, i) => i % 4 < 2);
+  assert.ok(new Set(small.slice(0, 15)).size === 15, small.slice(0, 15).join());
+  assert.ok(new Set(made).size >= 30, `${new Set(made).size} different things`);
+  assert.ok(made.every((name, i) => !made.slice(Math.max(0, i - 4), i).includes(name)), 'never the same shortly after');
 });
 
 // ---- the whole -------------------------------------------------------------------------------------------------------

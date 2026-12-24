@@ -172,13 +172,13 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   return yes;
 }
 
-/** `wished`: it had asked for this. */
-export function giveThing(life: Life, id: string, to: string, { wished = false } = {}): Answer {
+export function giveThing(life: Life, id: string, to: string): Answer {
   const t = life.thing(id), c = life.creature(to), w = life.world;
-  if (!t || !c || (t.in === DREAM && !wished)) return no('there is no such thing here');
+  if (!t || !c || t.in === DREAM) return no('there is no such thing here');
   if (c.carried) return no('it has to stand on its feet for that');
   if (t.heldBy === to || t.in === to) return yes;
-  if (t.in && t.in !== OWNER && !wished) return no('that is in somebody else’s basket');
+  if (t.in && t.in !== OWNER) return no('that is in somebody else’s basket');
+  if (t.wrapped && t.for !== OWNER && t.for !== to) return no(`that one is for ${life.nameOf(t.for)}`);
   const has = life.held(c), at = whereNow(c, w.now).at;
   const feet: Spot = { ...at, x: at.x + half(c) + 0.2 };
   if (has) {
@@ -188,7 +188,7 @@ export function giveThing(life: Life, id: string, to: string, { wished = false }
   }
   const because = life.note({ kind: 'owner-gave', from: 'owner', whom: to, thing: id });
   // Its own present back is no present, and the same thing twice is only half of one.
-  if (t.by !== to && t.from !== OWNER && !wished) grow(life, c, OWNER, 'gift');
+  if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, 'gift');
   Object.assign(t, { from: OWNER, for: to });
   delete t.wrapped;
   delete t.in;
@@ -209,6 +209,6 @@ export function giveThing(life: Life, id: string, to: string, { wished = false }
   begin(life, c, { do: 'receive', about: id, takes: 2 });
   makeWay(life, c);
   c.plan = null;
-  c.owed = { to: wished ? 'wish' : 'gift', because, until: w.now + 10 * SECOND };
+  c.owed = { to: 'gift', because, until: w.now + 10 * SECOND };
   return yes;
 }
