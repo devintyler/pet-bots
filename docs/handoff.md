@@ -50,14 +50,18 @@ sessions, review, merge, and keep the game running. Do not build large things yo
 - Sparks can be switched off (count kept, all free). Speech that improves with growth is a future idea only.
 
 ## In flight
-- `build/forms3` (session "transformations and wardrobe"): notice 15 s before, no forced camera, four takes of the music
-  at `http://<mini pc>:8799/music/` for the owner to pick.
-- `build/shop2` (session "shop and care"): a better, animated snail shopkeeper; creatures hold still while brushed or
-  petted; a sign that one is clean.
+Nothing. Everything built so far is merged and live (2026-12-24). The owner has not yet tried the newest changes: the snail
+shopkeeper, holding still while stroked or brushed, the clean shine, the transformation notice.
+
+## First job
+**Phone performance.** The owner, on their phone, says it does not run well; it got worse with the latest additions (cave,
+seasons with snow and petals, more lamps, bigger trees). Measure first (speed on a phone is unknown: nothing was measured
+on a real one), then give it to one session. `docs/reviews/2026-12-24-checkup.md` section 5 has the earlier findings (page
+sent whole and uncompressed on every visit; how to read the page's sharpness).
 
 ## Open with the owner
+- Pick the transformation music at port 8799 `/music/` (four takes); is 15 seconds of notice enough on a phone?
 - Keep one spare egg in reserve for the shop (up to $1 each)? Recommended: yes.
-- Phone performance is now poor: a session of its own, measured on the real phone (recommended next).
 - Then the smaller items (basket and shelf that stand in the home, names for made things, more things that act on
   creatures, leaving by the gate). Then they live with it for a while, then the reset to the first egg (an `--empty`
   start and three fresh eggs: see `backlog.md`). Handheld later.
