@@ -75,7 +75,7 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
         .map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
       // One present that waits for you: they may look at it, and nobody opens it.
       ...w.things.filter((t) => t.wrapped && inside(t.at)).slice(-1).map((t) => ({ id: t.id, name: 'A present', at: t.at!, fixed: true })),
-      ...w.eggs.filter((e) => inside(e.at)).slice(0, 1).map((e) => ({ id: e.id, name: 'The egg', at: e.at, fixed: true })),
+      ...w.eggs.filter((e) => inside(e.at)).slice(0, 2).map((e) => ({ id: e.id, name: e.of ? `The second egg, in which ${e.of.name} sleeps and changes` : 'The egg', at: e.at, fixed: true })),
       // Whoever writes the scene may let them look at a butterfly, but nobody can put one in their pocket.
       ...w.visitors.filter((v) => !v.going && inside(life.spotOf(v.id))).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
     ],

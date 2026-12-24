@@ -192,7 +192,7 @@ export class Hand {
     const kind = id && room.is(id);
     if ((!id || !kind) && this.#p.scenery?.(f.x, f.y)) return;
     if (!id || !kind) return chosen(null);
-    if (kind === 'creature' || kind === 'thing') chosen(id);
+    if (kind === 'creature' || kind === 'thing' || room.eggs.get(id)?.of) chosen(id);
     if (room.may !== 'act') return;
     if (kind === 'spark') {
       room.takeSpark(id);

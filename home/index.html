@@ -47,6 +47,18 @@
           <button type="button" id="wish-no">Not this time</button>
         </div>
       </div>
+      <div id="card-forms" hidden>
+        <h3>Its wardrobe</h3>
+        <div id="forms-row" role="group" aria-label="Its forms"></div>
+        <p id="form-name"></p>
+        <p id="form-note"></p>
+        <p id="form-says" role="status"></p>
+        <div class="buttons">
+          <button type="button" id="form-wear">Put this on</button>
+          <button type="button" id="form-itself">Let it choose again</button>
+          <button type="button" id="form-ask">Keep it, or go back?</button>
+        </div>
+      </div>
       <div id="card-basket" hidden aria-label="In its basket"></div>
       <ol id="card-lines" hidden></ol>
       <div id="goodbye" hidden>
@@ -64,6 +76,28 @@
         <button type="button" id="what" hidden>What happened?</button>
         <button type="button" id="goodbye-ask" hidden>Say goodbye…</button>
         <button type="button" id="close" aria-label="Close">Close</button>
+      </div>
+    </section>
+
+    <section id="egg" hidden aria-label="About this second egg">
+      <h2 id="egg-name"></h2>
+      <p id="egg-text"></p>
+      <div class="buttons"><button type="button" id="egg-close">Close</button></div>
+    </section>
+
+    <section id="changed" hidden role="dialog" aria-labelledby="changed-text">
+      <div id="changed-two">
+        <figure><span id="changed-before"></span><figcaption>before</figcaption></figure>
+        <span aria-hidden="true">→</span>
+        <figure class="now"><span id="changed-now"></span><figcaption>now</figcaption></figure>
+      </div>
+      <p id="changed-text"></p>
+      <p id="changed-note"></p>
+      <p id="changed-why" role="status"></p>
+      <div class="buttons">
+        <button type="button" id="changed-keep">Keep it</button>
+        <button type="button" id="changed-back">Go back</button>
+        <button type="button" id="changed-later">Decide later</button>
       </div>
     </section>
 

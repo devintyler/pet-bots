@@ -12,6 +12,8 @@ import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { atTheNest } from './eggs.ts';
+import { comingOn, planIsThrough } from './forms.ts';
+import { dressesInTheMorning, matchingLook } from './wardrobe.ts';
 import { IDEAS, REPLIES, View, itsPresent, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
@@ -34,11 +36,13 @@ export function takeTurn(life: Life, c: Creature): void {
 
   if (c.stance === 'nap' && !c.plan && life.night) return sleepOn(life, c, untilItStirs(life, c)); // it has lain down for the night
 
+  if (c.plan && !c.plan.steps.length && planIsThrough(life, c)) return;
+
   // What was just done to it comes before what it had in mind.
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
   const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
   if (seesItThrough) c.owed = null;
-  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : atTheNest(life, c));
+  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c)));
   if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
   else if (!c.plan?.steps.length) {
@@ -200,7 +204,8 @@ function nightTurn(life: Life, c: Creature): void {
     c.strolls = 0;
     c.mood.energy = 1;
     c.mood.curiosity = Math.max(c.mood.curiosity, 0.7);
-    c.plan = { idea: 'morning', steps: [{ do: 'wait', stay: 1.5 }, { do: 'look', to: v.point() }, ...(w.owner.watching ? [{ do: 'look' } as Step, { do: 'wave', feel: 'happy' } as Step] : []), v.go(v.point()!, 'heavy')] };
+    const dressed = dressesInTheMorning(life, c, matchingLook(life, c));
+    c.plan = { idea: 'morning', steps: [{ do: 'wait', stay: 1.5 }, ...dressed, { do: 'look', to: v.point() }, ...(w.owner.watching ? [{ do: 'look' } as Step, { do: 'wave', feel: 'happy' } as Step] : []), v.go(v.point()!, 'heavy')] };
     return;
   }
   c.strolls++;

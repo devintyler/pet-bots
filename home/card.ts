@@ -33,11 +33,13 @@ export class Card {
 
   #pictures: Pictures;
   #showThing: (id: string) => void;
+  #forms: { forCard(id: string | null): void };
   #opens: () => void; // whatever else is open there goes away
   #shown = ''; // what the lower part of the card was drawn from
 
-  constructor({ room, eye, stage, tell, pictures, showThing, opens, brush }: { brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, brush }: { brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void } }) {
     this.#opens = opens;
+    this.#forms = forms;
     this.#pictures = pictures;
     this.#showThing = showThing;
     this.#room = room;
@@ -60,13 +62,14 @@ export class Card {
     at('card').hidden = !who;
     at('card-lines').hidden = true;
     this.#goodbye(false);
-    if (!who) return;
+    if (!who) return this.#forms.forCard(null);
     this.#opens();
     at('card-name').textContent = who.record.name;
     at('card-note').textContent = who.record.note;
     this.#shown = '';
     this.together();
     at('what').hidden = at('brush').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
+    this.#forms.forCard(id);
   }
   /** How it stands with you, what it wishes for, and what is in its basket; and small signs on the round portraits. */
   together(): void {
@@ -109,12 +112,24 @@ export class Card {
     if (ok && yes) this.#eye.follow(who); // to see its face
     if (this.#id === who && !ok) at('card-wish-text').textContent = why ?? 'That did not work.';
   }
+  /** Its look has changed: another picture, and another note. */
+  #looks = new Map<string, string>();
+  #sameLook(id: string, button: HTMLButtonElement): void {
+    const { record } = this.#room.creatures.get(id)!, look = JSON.stringify(record);
+    if (this.#looks.get(id) !== look && button.firstElementChild) {
+      button.replaceChildren(record.name.slice(0, 1));
+      if (this.#id === id) at('card-note').textContent = record.note;
+    }
+    this.#looks.set(id, look);
+  }
   /** Somebody came or went. */
   refresh(): void {
     const row = at('who');
     for (const [id, button] of this.#faces)
       if (!this.#room.creatures.has(id)) {
-        button.classList.add('leaves'); // slowly
+        const inEgg = [...this.#room.eggs.values()].some((e) => e.of?.who === id); // then its egg is there instead
+        if (inEgg) button.remove();
+        else button.classList.add('leaves'); // slowly
         button.tabIndex = -1;
         setTimeout(() => button.remove(), 6200);
         this.#faces.delete(id);
@@ -122,7 +137,9 @@ export class Card {
         if (this.#id === id) this.show(null);
       }
     for (const [id, { record }] of this.#room.creatures) {
-      if (this.#faces.has(id)) continue;
+      const known = this.#faces.get(id);
+      if (known) this.#sameLook(id, known);
+      if (known) continue;
       const button = row.appendChild(document.createElement('button'));
       button.type = 'button';
       button.hidden = this.#room.hatched.has(id); // it would give the name away while the egg still cracks
@@ -162,7 +179,7 @@ export class Card {
     const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
     at('goodbye').hidden = !asking;
     at('card-buttons').hidden = at('card-note').hidden = at('card-bond').hidden = at('card-dirt').hidden = asking;
-    if (asking) at('card-wish').hidden = at('card-basket').hidden = true;
+    if (asking) at('card-wish').hidden = at('card-basket').hidden = at('card-forms').hidden = true;
     else {
       this.#shown = '';
       this.together();

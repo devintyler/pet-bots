@@ -477,3 +477,36 @@ test('it eats bite by bite until the thing is gone, and in the tub there are bub
   tub.run(4000);
   assert.ok(tub.sounds.some((s) => s.what === 'foam'));
 });
+test('somebody wraps itself up: it shrinks away, the egg grows in its place, and it can hatch out of it again', () => {
+  const stage = createStage(), sounds: Heard[] = [];
+  stage.onSound = (s) => sounds.push(s);
+  stage.place(must(Place, json('places/corner'), 'corner'));
+  const me = must(CreatureNow, { id: 'beware', record: beware, at: spot(0.4) }, 'beware');
+  const egg = { id: 'second', at: spot(0.4), main: '#aabbcc', accent: '#ffcc00', ready: false };
+  let now = T;
+  const run = (ms: number, look = () => {}) => { for (const end = now + ms; now < end; look()) stage.update((now += 20)); };
+  stage.creature(me);
+  run(1000);
+  stage.wrap('beware', egg, now);
+  const sizes: number[] = [];
+  run(6000, () => {
+    const { actors, eggs } = stage.parts();
+    assert.equal(actors.length, 0, 'it is one of them no more');
+    sizes.push(eggs[0].size);
+    assert.ok(stage.where('second') && !stage.where('beware'));
+  });
+  assert.equal(sizes[0], 0);
+  assert.equal(sizes.at(-1), 1);
+  assert.ok(sizes.every((s) => Number.isFinite(s) && s >= 0 && s < 1.5));
+  assert.ok(sounds.some((s) => s.what === 'egg-moves'));
+  stage.hatch('second', me, now);
+  run(16_000);
+  assert.ok(stage.where('beware') && !stage.where('second'));
+  near(stage.parts().actors[0].mover.growth, 1, 0.01);
+  // Told late, for instance to a page that has just come back: no show, and the egg is simply there.
+  stage.wrap('beware', egg, now - 60_000);
+  run(40);
+  assert.equal(stage.parts().eggs[0].size, 1);
+  stage.afresh();
+  stage.dispose();
+});

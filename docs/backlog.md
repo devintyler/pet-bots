@@ -18,7 +18,8 @@
 ## Gaps and later rounds
 - Built, waiting for the owner's go for paid calls: happenings while the owner is away (`--paid away`). Bought eggs (`--paid eggs`)
   work too, if there is room at home.
-- The shop; growing up and transforming; grooming and food; the handheld.
+- The handheld.
+- Shop and care, left for later: creatures that buy something themselves; a towel; food that two share.
 
 ## At the very end
 - **Reset the world to the first egg.** The owner taps and hatches it; the second pet comes the next day, the third the

@@ -58,6 +58,10 @@ export class StandIn implements Stage {
     this.creature(creature);
     this.onSound?.({ what: 'egg-opens', id: egg, strength: 1 });
   }
+  wrap(id: string, egg: EggNow) {
+    this.gone(id);
+    this.egg(egg);
+  }
   gone(id: string) {
     const doll = this.#dolls.get(id);
     if (!doll) return;
@@ -145,6 +149,9 @@ export class StandIn implements Stage {
   }
   portrait(id: string) {
     return this.#dolls.get(id)?.picture.toDataURL() ?? null;
+  }
+  figure() {
+    return null;
   }
   dispose() {
     for (const id of [...this.#dolls.keys()]) this.gone(id);

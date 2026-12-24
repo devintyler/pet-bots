@@ -541,7 +541,7 @@ The owner's notes after the first look. No paid call was made. What the builder 
   try it on a scratch port with a copy of `data/`, push, then update the main checkout and restart. Check the push worked.
 - Sessions cannot be answered by approval while the owner sleeps: launch before then, and tell them not to message back.
   Remote Control holds 32 sessions; archive finished ones when a launch stays pending.
-- Open: transformations (above); systemd autostart not installed (`deploy/`); RTC clock fix is the owner's to run; reset to
+- Open: systemd autostart not installed (`deploy/`); RTC clock fix is the owner's to run; reset to
   the first egg at the very end (`docs/backlog.md`); world size to be talked about.
 
 ## Checkup fixes (2026-12-24, branch `build/fixes`, not merged)
@@ -608,3 +608,57 @@ The owner's notes on the cave. No paid call was made. What the builder chose; th
 - At most 20 letters. If it is changed or emptied, a thought or diary line from before may hold the old one for about a week.
 - Shop and care next, then the smaller items and housekeeping. **Sparks**: try them, with a quick switch to turn them off,
   which keeps the current count and makes everything in the shop free. Speech that grows up: a future idea only.
+
+## Transformations and wardrobe session (2026-12-24, branch `build/forms`, not merged)
+What now exists, and choices the builder made that the owner may overrule. **No paid call was made,** and the running game was not touched.
+- **Off until `--paid forms`** is written at the start. Without it nobody transforms; what has already begun, and every wardrobe, goes on.
+- **A second egg:** at the earliest after three weeks at home and with three hearts for you, again after 45 days, and at most one in ten days for all
+  together. Opus draws the form first. Then the creature feels it coming for some hours, goes to the nest, wraps itself up in leaves, and lies there as
+  an egg in its own colours for 18 to 28 hours. It waits for your tap, also for days. Everybody comes, as for any egg, and they know who it is.
+- **Recognizable by rule, not by hope:** the code keeps name, face, body, skin, arms, legs, voice, temperament and way of moving. Opus chooses colours and
+  what grows on it; at least one thing must be added, and at most one old part may go. It always starts from the original, also for a third form.
+- **Shaped by its life:** Opus gets a few lines counted by code: what was done with it most, its best friend, what it loves, has made and keeps.
+- **Keep it, go back, or decide later.** No answer for three days counts as keeping. A form you went back from stays in the wardrobe, and it never puts that
+  one on by itself; if you put it on, it counts as wanted again.
+- **Pairs:** two who are each other's best friend, close, and two weeks after the last pair at the earliest. Only additions, on whatever they wear. It ends
+  after four to eight days, with a new best friend, or often (one in three) with a quarrel. Afterwards only you can put the look on again.
+- **Wardrobe:** on the card, once there is more than the original. In the morning it changes its mind about one day in three, but wears a new form for five
+  days first. Your choice holds for three days.
+- **To try one now:** "Try a transformation" in the admin panel. It asks once more, because it costs money. The egg can then be tapped after ten minutes.
+- **Cost:** about 30 cents for a second egg and 40 for a pair (the six forms of the ideas page cost 16 to 28 cents each), never more than "Dollars for one
+  new creature or transformation". Every prompt is in `studio/PROMPTS-FORMS.md`. These words have not been tried with Opus.
+- **Preview:** `/home/?recording=forms`. The storm form in it was drawn by Opus for the ideas page; the pair was written by the session.
+- **To know:** with growing up on, another form shows only its numbers (size, voice, moves), and no scarf or colour from a friend: it is worn as it was looked at.
+- **Format 9** (8 is taken by `build/cave3`). Open pages load themselves again after the restart. The saved world loads.
+- Open: nobody has judged the motion or heard it. The second egg looks like any egg, in the creature's colours.
+- Owner on the transformation preview: start only while watching; a world notification; pair changes with music, build-up and
+  a whirlwind; a chosen form holds one day; far more frequent; after these changes switch on `--paid forms` and `--paid eggs`.
+  Also: an item being given must be drawn in front; show what a creature is setting out to do.
+- Second egg timing: at least one week and **three** hearts. Agreed: a declined form is never put on by the creature itself.
+- New notes: the cave's echo hole reads like a portal (make it clear, move it in); the owner wants to take items from a
+  creature (hands or basket) and give them to another or put them out.
+
+## Shop and care session (2026-12-24, branch `build/shop`, not merged)
+What now exists, and choices the builder made that the owner may overrule. **No paid call was made,** and the running game was not touched.
+- **The snail's shop** stands right of the lamp post: four places on the counter, two for food, one for something odd, and one more, now and then an egg. New
+  every morning; in the afternoon only the empty places are filled. 19 kinds of food and 15 odd things, some only in their season. Tap the stall, or the star at
+  the top. What you take goes into your basket, and its card asks at once whom it is for.
+- **An egg** (30 sparks, on about one morning in four, for a day and a half) is one of the finished ones, so there is one only if some are in reserve. The nest
+  comes first, the first three are never for sale, and with an egg in the nest there is none in the shop. **Buying one can lead to a new paid egg**, but only
+  as before: with `--paid eggs`, room at home, and within the budget.
+- **Surprises by the model:** when nobody needs a new wish, one of the three calls a day of `--paid wishes` thinks up something for the counter. Same prompt,
+  no new kind of call.
+- **Sparks:** little stars that content creatures leave behind; a tap takes them. In trials about three a day if you only look in, and six to ten with some care.
+  Food costs 2 to 4, odd things 4 to 9. At most eight lie about. You begin with five.
+- **The switch** "Pay with sparks" is in the shop and in the admin panel. Off: everything is free, no new ones come, and those you have and those that
+  lie about are kept.
+- **Dirt** comes by itself, and quicker from puddles, leaves and handicraft: after two or three days without care one sees it well. It is only to be seen, and
+  a clean one leaves a few more sparks. Nobody asks for a bath, except whoever has just had half a one by itself.
+- **Washing:** the brush (on the card, then rub), the bathtub between puddle and pond (hold somebody in front of it), or the pond. In the tub it splashes, sings
+  and comes out shining. By themselves they only get the worst off.
+- **Food** is a present, and nobody gets hungry. Each has a taste it loves and one it finds odd, to be found out. After three helpings it keeps the next for later.
+  They also eat berries, petal soup and moon biscuits that they made or wished for.
+- **What it had looked at in the shop** it cannot forget: given that, it is as glad as over a granted wish.
+- **Format 10.** Open pages load themselves again after the restart. The saved world loads; everybody begins a little dusty.
+- The points of the place that a scene model is told changed by two lines (the shop and the tub).
+- Open: motion and sounds are not judged, and nothing was tried on a real phone.

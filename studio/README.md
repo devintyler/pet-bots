@@ -19,6 +19,10 @@ dice.ts -> Opus writes a record -> studio.ts draws it and runs the soak test -> 
 | `maker.ts` | **Makes one creature, step by step. The place to read first** |
 | `studio.ts`, `page/` | A Firefox without a window: draws twelve tiles, puts the creature through everything, looks at every pixel |
 | `page/clip.ts` | The same browser films creatures side by side: a sheet of pictures that ffmpeg cuts apart (used by `spikes/transform-ideas/`) |
+| `tailor.ts` | **New forms for somebody who lives here already:** a second egg, or matching looks for two. The same loop as `maker.ts` |
+| `forms.ts` | What a new form may change. The code keeps the face and the body, whatever Opus writes |
+| `form-prompts.ts` | Every word for that: [PROMPTS-FORMS.md](PROMPTS-FORMS.md) |
+| `talk.ts` | Asking and paying, shared by `maker.ts` and `tailor.ts` |
 | `alike.ts` | Is it too much like somebody who is here already? Opus is told, and decides |
 | `money.ts` | The locks: month, day and creature (settings), "pause", and a hard cap for the first eggs |
 | `model.ts`, `pretend.ts` | Opus, and a pretend one that rolls dice and makes mistakes |
@@ -42,11 +46,15 @@ dice.ts -> Opus writes a record -> studio.ts draws it and runs the soak test -> 
 node studio/tools/practice.ts         the first days with real drawings and a pretend Opus; about three minutes
 node studio/tools/first-eggs.ts       says what the paid run would do, and stops
 node studio/tools/prompts-page.ts     makes PROMPTS.md again after a change to a prompt
+node studio/tools/form-prompts-page.ts    the same for PROMPTS-FORMS.md
 ```
 
 The paid run is `first-eggs.ts --model NAME --paid`. It needs the owner's go.
 
 ## Good to know
+
+- **Forms** are files in `data/studio/forms/`, one for each order, and their money is in the same `spending.jsonl` as the eggs'. What the pretend model
+  makes (`pretend-forms.ts`) is marked, and the real tailor never hands it out.
 
 - Eggs, pictures and the spending are files in `data/studio/` (not in git). **Looking there spoils the surprise.**
 - A stopped run goes on where it was. If something fails, it rests for an hour, then two, four, and at most a day.

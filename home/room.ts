@@ -5,6 +5,7 @@ import type { Place } from '../shared/place.ts';
 import type { ShopNow, SparkNow } from '../shared/shop.ts';
 import type { FeelSettings } from '../shared/settings.ts';
 import type { Together } from '../shared/together.ts';
+import type { Wardrobe } from '../shared/forms.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Clock } from './clock.ts';
 
@@ -25,6 +26,7 @@ export class Room {
   creatures = new Map<string, CreatureNow>();
   things = new Map<string, ThingNow>();
   eggs = new Map<string, EggNow>();
+  wardrobes = new Map<string, Wardrobe>(); // of those who have more than their original form
   hatched = new Set<string>(); // came out of an egg while this page was open
   together: Together | null = null;
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
@@ -97,7 +99,9 @@ export class Room {
       for (const id of [...store.keys()])
         if (!here.has(id)) {
           store.delete(id);
-          this.#stage.gone(id);
+          const inside = news.eggs.find((e) => e.of?.who === id); // it has wrapped itself up meanwhile
+          if (inside) this.#stage.wrap(id, inside, 0);
+          else this.#stage.gone(id);
         }
     for (const c of news.creatures) this.#creature(c);
     for (const t of news.things) this.#thing(t);
@@ -106,6 +110,7 @@ export class Room {
     for (const s of news.sparks ?? []) this.#spark(s);
     this.shop = news.shop ?? null;
     this.together = news.together ?? null;
+    this.wardrobes = new Map((news.wardrobes ?? []).map((w) => [w.who, w]));
     this.#events.welcome(news, first);
     this.#events.feel(news.feel);
     for (const act of news.acts) this.#act(act);
@@ -134,6 +139,15 @@ export class Room {
         return this.#spark(news.spark);
       case 'shop':
         this.shop = news.shop;
+        break;
+      case 'wardrobe':
+        this.wardrobes.set(news.wardrobe.who, news.wardrobe);
+        break;
+      case 'wrap':
+        // It is not gone: its egg says who is in there.
+        this.creatures.delete(news.who);
+        this.eggs.set(news.egg.id, news.egg);
+        this.#stage.wrap(news.who, news.egg, news.when);
         break;
       case 'visitor':
         return this.#visitor(news.visitor); // comes often, and changes nothing in the lists on the page

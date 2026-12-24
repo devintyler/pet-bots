@@ -16,6 +16,7 @@ import type { Mind } from '../mind/mind.ts';
 import { catchUp } from '../mind/ready.ts';
 import type { Incubator } from '../studio/incubator.ts';
 import type { Shelf } from '../studio/shelf.ts';
+import type { Tailor } from '../studio/tailor.ts';
 import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { happeningDue, storiesToTell, storyLine } from './away.ts';
 import { brush } from './care.ts';
@@ -23,7 +24,9 @@ import { buy, hasShop, sparksSwitched, takeSpark, tendShop } from './shop.ts';
 import { answerWish, keepThing, openPresent, tossThing } from './baskets.ts';
 import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
-import { nestOf, openEgg, tendNest } from './eggs.ts';
+import { atHome, nestOf, openEgg, tellEgg, tendNest } from './eggs.ts';
+import { formsNow, tendForms, tryForm } from './forms.ts';
+import { answerForm, wear } from './wardrobe.ts';
 import { sayGoodbye, whoLeft } from './farewell.ts';
 import { showGrowth } from './growth.ts';
 import { Life } from './life.ts';
@@ -45,7 +48,7 @@ const KEEP = 500; // news that a page can still ask for after its connection was
 const PAGES = { act: 20, look: 30 }; // open at once. Counted apart, so that guests can never lock the owner out
 const PIECE = 40; // ms: missed time is worked out in pieces of this length, and between them pages get their files
 /** Concerns everybody, whoever's card you have opened. */
-const BIG: EventKind[] = ['hatched', 'left'];
+const BIG: EventKind[] = ['hatched', 'left', 'wrapped', 'turned', 'matched', 'unmatched'];
 
 type Page = { id: string; may: 'act' | 'look'; visible: boolean; area?: string; line: ServerResponse | null; since: number; said?: number; waits?: boolean }; // area: which one it shows. said: when it told so. waits: for its welcome
 export type ServerOptions = {
@@ -62,6 +65,7 @@ export type ServerOptions = {
   wishes?: boolean; // it may think up things to wish for
   shelf?: Shelf; // finished eggs for the nest
   incubator?: Incubator; // makes new ones. IT SPENDS MONEY, so it is there only if the owner asked for it
+  tailor?: Tailor; // draws new forms. IT SPENDS MONEY too, and without it nobody transforms
   spending?: () => Omit<Health, 'now' | 'lastBackup' | 'eggsInReserve'>;
   patience?: number; // how long a page may be gone before it counts as gone, in ms
 };
@@ -108,7 +112,10 @@ export class WorldServer {
     // Whoever was watching when the server stopped is not watching any more. The last save is the best guess for when.
     if (world.owner.watching) ownerWatches(this.life, false);
     somebodyLooks(this.life, false);
-    for (const c of world.creatures) store.keepRecord(c.id, world.now, c.record);
+    for (const c of world.creatures) {
+      store.keepRecord(c.id, world.now, c.record);
+      c.came ??= store.firstSeen(c.id) ?? world.now; // older worlds do not know
+    }
   }
 
   async start(): Promise<number> {
@@ -162,6 +169,7 @@ export class WorldServer {
     this.life.world.offset = this.offset(now);
     advance(this.life, now + AHEAD);
     this.tendEggs(now);
+    if (this.ready) tendForms(this.life, this.tailor);
     if (now - this.toldTogether > SECOND) this.tellTogether(now);
     this.send();
     if (now - this.lastLine > 20_000) {
@@ -239,7 +247,8 @@ export class WorldServer {
   /** Once a night. Everybody is part of it, sleepers too. */
   private async lookBack(): Promise<void> {
     this.save(); // so that the last events are in the log
-    const { life } = this, mind = this.options.mind!, { creatures, things, place, left, now } = life.world;
+    const { life } = this, mind = this.options.mind!, { things, place, left, now, forms } = life.world;
+    const creatures = [...life.world.creatures, ...(forms?.wrapped ? [forms.wrapped.creature] : [])]; // in its second egg it dreams of the day too
     await mind.lookBack({
       cast: creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: c.at, feel: 'calm', asleep: true, opinions: [] })),
       things: things.filter((t) => t.in !== DREAM && t.in !== SHOP).map((t) => ({ id: t.id, name: life.nameOf(t.id)!, fixed: false })),
@@ -249,18 +258,22 @@ export class WorldServer {
       say: (e) => sentence(e, (id) => life.nameOf(id)),
     });
   }
+  /** Only Opus is known there. */
+  private get tailor(): Tailor | undefined {
+    return this.life.world.settings.models.creatures.use === 'opus' ? this.options.tailor : undefined;
+  }
   private tendEggs(now: number): void {
     const { shelf, incubator } = this.options, { world } = this.life;
-    if (!shelf) return;
+    if (!shelf) return tellEgg(this.life);
     // The nest takes the oldest egg and the shop the newest, so the two want the same one only if it is the last.
     tendNest(this.life, () => shelf.ready(nestOf(world).given));
     tendShop(this.life, () => shelf.ready(nestOf(world).given));
     // A new one is only bought if there will be room for it: the egg in the nest has the next free place.
-    if (world.creatures.length + (nestOf(world).egg ? 1 : 0) >= world.settings.world.creatures) return;
+    if (atHome(world) + (nestOf(world).egg ? 1 : 0) >= world.settings.world.creatures) return;
     if (!incubator || now - this.tendedAt < MINUTE || world.settings.models.creatures.use !== 'opus') return; // only Opus is known there
     this.tendedAt = now;
     const { given, egg } = nestOf(world);
-    incubator.tend({ given, residents: [...world.creatures.map((c) => c.record), ...(egg ? [egg.creature.record] : [])] });
+    incubator.tend({ given, residents: [...world.creatures.map((c) => c.record), ...(world.forms?.wrapped ? [world.forms.wrapped.creature.record] : []), ...(egg ? [egg.creature.record] : [])] });
   }
 
   private copiedDay = '';
@@ -306,7 +319,7 @@ export class WorldServer {
     // An answer that is on its way is paid for: it is waited for, but not for ever. What has not come by then stays counted
     // with the most it can cost.
     let bell: NodeJS.Timeout | undefined;
-    await Promise.race([Promise.all([...this.thinking, this.options.incubator?.stop()]), new Promise((ok) => (bell = setTimeout(ok, 60 * SECOND)))]);
+    await Promise.race([Promise.all([...this.thinking, this.options.incubator?.stop(), this.options.tailor?.stop()]), new Promise((ok) => (bell = setTimeout(ok, 60 * SECOND)))]);
     clearTimeout(bell);
     this.store.close();
   }
@@ -394,6 +407,7 @@ export class WorldServer {
       case '/news': return ask.method === 'GET' ? this.connect(ask, answer) : void answer.writeHead(405).end();
       case '/settings': return this.door.isOwner(ask) ? json(answer, 200, this.life.world.settings) : json(answer, 403, no('only the owner sees the settings'));
       case '/left': return this.door.isOwner(ask) ? json(answer, 200, whoLeft(this.life, (id) => this.store.firstSeen(id))) : json(answer, 403, no('only the owner sees this'));
+      case '/forms': return this.door.isOwner(ask) ? json(answer, 200, formsNow(this.life, !!this.tailor, this.tailor?.mistakes.at(-1)?.what)) : json(answer, 403, no('only the owner sees this'));
       case '/health': return this.door.isOwner(ask) ? json(answer, 200, this.health()) : json(answer, 403, no('only the owner sees this'));
       default: return sendFile(ask.url ?? '/', answer);
     }
@@ -457,6 +471,9 @@ export class WorldServer {
         seen(life.world, word.number);
         return yes;
       case 'say-goodbye': return sayGoodbye(life, word.who);
+      case 'answer-form': return answerForm(life, word.who, word.keep);
+      case 'wear': return wear(life, word.who, word.form);
+      case 'try-form': return tryForm(life, word.who, word.with, !!this.tailor);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }

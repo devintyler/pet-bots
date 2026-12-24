@@ -10,6 +10,7 @@ import { Place, canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { Settings, changeSetting, startingSettings } from '../shared/settings.ts';
 import { beginAgain, countHearts } from './bonds.ts';
+import { moveEgg } from './forms.ts';
 import { Life } from './life.ts';
 import { DAY, HOUR, behindCover, nearThings, newShop, newWorld } from './state.ts';
 import type { World } from './state.ts';
@@ -111,6 +112,8 @@ export function moveInto(world: World, place: Place): void {
     if (!dear || behindCover(place, dear.at)) c.dear.point = place.points.find((p) => p.kind === 'view' || p.kind === 'open')?.id ?? place.points[0].id;
   }
   for (const t of world.things) if (t.at) t.at = stay(t.at, nearThings(world, t.id));
+  moveEgg(world, (at) => stay(at, nearThings(world)));
+  if (world.opening) delete world.opening.at; // it is looked up again
   Object.assign(world, { playing: null, later: [], visitors: [] });
 }
 /**

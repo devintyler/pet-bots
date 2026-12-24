@@ -62,7 +62,8 @@ export class Life {
   }
   /** For sentences. Whoever has said goodbye keeps the name, and a visitor that has long left is still called what it was. */
   nameOf(id: string | undefined): string | undefined {
-    return this.creature(id)?.record.name ?? this.world.left.find((l) => l.creature.id === id)?.creature.record.name ?? (this.thing(id)?.wrapped ? 'Present' : this.thing(id)?.record.name) ?? this.world.names[id ?? ''] ?? visitorKind(id) ?? id;
+    const wrapped = this.world.forms?.wrapped?.creature;
+    return this.creature(id)?.record.name ?? (wrapped && wrapped.id === id ? wrapped.record.name : undefined) ?? this.world.left.find((l) => l.creature.id === id)?.creature.record.name ?? (this.thing(id)?.wrapped ? 'Present' : this.thing(id)?.record.name) ?? this.world.names[id ?? ''] ?? visitorKind(id) ?? id;
   }
   held(c: Creature): Thing | undefined {
     return this.world.things.find((t) => t.heldBy === c.id);
