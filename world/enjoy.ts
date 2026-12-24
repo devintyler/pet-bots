@@ -16,7 +16,7 @@ const ONE_ACT = 14;
 
 export const enjoying = (c: Creature): boolean => !!c.enjoys && c.act?.do === 'patted';
 
-/** A goodbye does not wait, nor does somebody who is about to change (forms.ts): it enjoys a stroke in passing. */
+/** A goodbye does not wait, nor does somebody who is on the way to change, or sits there while the page counts down (forms.ts). */
 function hasToGo(w: World, c: Creature): boolean {
   const { turning, matching } = w.forms ?? {};
   return !!w.farewell || (turning?.who === c.id && turning.tries > 0) || (!!matching?.spots && matching.who.includes(c.id));
@@ -25,7 +25,7 @@ function hasToGo(w: World, c: Creature): boolean {
 export function enjoys(life: Life, c: Creature): void {
   const w = life.world, { now } = w;
   if (asleep(c)) return;
-  if (hasToGo(w, c)) return void begin(life, c, { do: 'patted', takes: 1.8 });
+  if (hasToGo(w, c)) return; // no act of its own: the page shows that it likes it, and it does not lose a step
   if (!enjoying(c)) {
     if (w.playing?.cast.includes(c.id)) {
       if (!sceneWaits(life, c)) return; // it stands there anyway, and is busy with its hands

@@ -23,6 +23,7 @@ import { AHEAD, TRIED_READY, WHIRL, formsNow, tendForms, tryForm, whirling } fro
 import type { Drawer } from './forms.ts';
 import { showGrowth } from './growth.ts';
 import { hatching } from './life.ts';
+import { brush } from './care.ts';
 import { Life } from './life.ts';
 import { lifeOf } from './lives.ts';
 import { connect } from './models.ts';
@@ -382,6 +383,22 @@ test('a scene, a hand, a sleeper: nothing of it can get stuck', () => {
     if (seed % 2) tryForm(life, 'beware', undefined, true);
     else tryForm(life, 'beware', 'selvedge', true);
     until(life, () => { if (w.now % 7000 < 1000 && life.creature('beware')) pet(life, 'beware'); return w.forms!.wrapped || w.forms!.pair; }, tailor, 40 * MINUTE);
+  }
+});
+test('your hand never delays what has been announced: with it or without it, the change comes at the same moment', () => {
+  for (const pair of [false, true]) for (const how of [pet, brush]) {
+    const begins = [false, true].map((strokes) => {
+      const life = make(undefined, 3), w = life.world, tailor = new Quick();
+      tryForm(life, 'beware', pair ? 'selvedge' : undefined, true);
+      until(life, () => w.forms!.turning?.tries || w.forms!.matching?.spots, tailor);
+      const from = w.now, hand = () => { if (strokes) for (const id of ['beware', 'selvedge']) if (life.creature(id)) how(life, id); };
+      until(life, () => (hand(), w.forms!.turning?.begins ?? w.forms!.matching?.begins), tailor);
+      const at = (w.forms!.turning ?? w.forms!.matching)!.begins!;
+      until(life, () => (hand(), w.forms!.wrapped || w.forms!.matching?.whirl), tailor);
+      assert.ok(w.now - at < 3 * SECOND, `${(w.now - at) / SECOND} seconds after the countdown`);
+      return at - from;
+    });
+    assert.ok(Math.abs(begins[0] - begins[1]) < 2 * SECOND, `${begins.join(' and ')}`);
   }
 });
 test('if nothing comes of it, everybody stays as they are, and the panel says so', () => {

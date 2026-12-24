@@ -230,8 +230,8 @@ The owner's notes on shop and care. No paid call was made. What the builder chos
 - **The snail** is drawn anew: a round face with shut eyes and a smile, a small paper hat above them, and an apron with a star and a pocket. It breathes, its head
   sinks and comes up with a start, a bubble grows at its nose and bursts, and when you buy something it opens one eye.
 - **Stroked or brushed, a creature stays where it is** for as long as you go on, and is alive meanwhile. Then it looks at you once and goes on with what it was
-  doing, also to the place it was walking to. In a scene the others wait. When the brush pauses, it waits four seconds. Only a goodbye and somebody
-  about to change do not wait for a stroke.
+  doing, also to the place it was walking to. In a scene the others wait. When the brush pauses, it waits four seconds. A goodbye, and somebody
+  about to change, are never held up by it: they show that they like it and go on.
 - **Fault found and fixed:** whoever was stopped on its way was drawn walking on to its old goal, although the world had long stopped it. That was so for every
   interruption, not only for stroking, and may be why some of them seemed to slide back.
 - **Clean:** the brush makes soap bubbles. With the last speck a light runs over the creature, stars and bubbles fly, it rings, the bar says so, and the creature jumps
