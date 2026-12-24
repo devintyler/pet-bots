@@ -12,6 +12,7 @@ Then the README of the folder you work in (`world/`, `home/`, `draw/`, `mind/`, 
 | File | What it is |
 | --- | --- |
 | [backlog.md](backlog.md) | What is left to do, in order |
+| [handoff.md](handoff.md) | For a new design session: how to work, merge and run the game, what is in flight |
 | [reviews/2026-12-24-checkup.md](reviews/2026-12-24-checkup.md) | The checkup of the whole game: risks, speed, code that is hard to read |
 | [parts.md](parts.md) | A first purchase list for the handheld. Not verified |
 | [borrowing-from-xfriend-bot.md](borrowing-from-xfriend-bot.md) | Patterns from the other bot. Written when a C++ core and a Python server were planned: the patterns hold, the technology does not |
