@@ -8,12 +8,13 @@ import type { Stage } from '../../shared/drawing.ts';
 import { Recording } from '../../shared/messages.ts';
 import type { News } from '../../shared/messages.ts';
 import { Place } from '../../shared/place.ts';
-import { dirtWords } from '../card.ts';
+import { brushWords, dirtWords } from '../card.ts';
 import { Clock } from '../clock.ts';
 import { spotSeen } from '../ground.ts';
 import { Room } from '../room.ts';
 import { Garden } from '../scenery/garden.ts';
 import { plantsFor } from '../scenery/glade.ts';
+import { peek, snail } from '../scenery/snail.ts';
 import { putStallAndTub } from '../scenery/stall.ts';
 import { plural, whenNew } from '../shop.ts';
 
@@ -48,8 +49,8 @@ test('the words of the shop and of the card', () => {
   assert.match(whenNew(at(1, 8), at(1, 3)), /this morning/);
   assert.equal(whenNew(undefined, at(1, 3)), '');
   assert.deepEqual([plural(1), plural(0)], ['1 spark', '0 sparks']);
-  assert.equal(dirtWords(0), '');
-  for (const dirt of [0.2, 0.5, 1]) assert.ok(dirtWords(dirt) && !/must|should|please|need/i.test(dirtWords(dirt)), 'never a chore');
+  assert.match(dirtWords(0), /clean/i);
+  for (const dirt of [0, 0.05, 0.2, 0.5, 1]) assert.ok(dirtWords(dirt) && !/must|should|please|need/i.test(dirtWords(dirt)), 'never a chore');
 });
 test('the stall and the tub can be built, and leave the counter and whoever bathes to be seen', () => {
   const g = new Garden(place, 3);
@@ -59,4 +60,22 @@ test('the stall and the tub can be built, and leave the counter and whoever bath
   // Somebody whose feet are seen in the tub lands in it, too.
   const tub = place.points.find((p) => p.id === 'tub')!.at, spot = spotSeen(place, { x: tub.x, y: 1.4, z: 6 }, { x: tub.x, y: 0.17, z: tub.z }, true);
   assert.ok(spot && Math.hypot(spot.x - tub.x, spot.z - tub.z) < 0.6);
+});
+test('the bar of the brush says when somebody is clean, and the snail breathes in its sleep and peeks when something is bought', () => {
+  assert.match(brushWords('Pim', 0, 0.8), /Pim is clean and shining/);
+  assert.match(brushWords('Pim', 0, 0), /already/);
+  assert.match(brushWords(undefined, 0, 0), /Rub somebody/);
+  const { group, move } = snail(9, 1.7, -0.9), face = group.children[2], eye = face.children[3], heights = new Set<string>();
+  for (let t = 1; t < 30; t += 0.25) {
+    move(t);
+    heights.add(face.position.y.toFixed(3));
+    assert.ok(!eye.visible && face.position.toArray().every(Number.isFinite));
+  }
+  assert.ok(heights.size > 10);
+  peek();
+  move(30);
+  move(31);
+  assert.ok(eye.visible);
+  move(34);
+  assert.ok(!eye.visible, 'and it sleeps on');
 });

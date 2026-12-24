@@ -235,6 +235,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .brushes #picture { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg stroke='%231e3b3a' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M24 18L37 5a3.500 3.500 0 0 1 4 4L28 22z' fill='%23c98a48'/%3E%3Cpath d='M12 18l16 12-4 5L7 23z' fill='%23dca45c'/%3E%3Cpath d='M7 23l17 12-5 6L2 30z' fill='%23fbf0dc'/%3E%3C/g%3E%3Cpath d='M8 27l-3 4M12 30l-3 4M16 33l-3 4' stroke='%231e3b3a' stroke-width='1.500'/%3E%3C/svg%3E") 12 32, grab; }
 #brushing { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); padding: 7px 8px 7px 16px; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); font-size: 14px; }
 #brushing button { background: var(--yolk); }
+#brushing.shines { background: #fff8d8; animation: more .6s cubic-bezier(.3, 1.6, .5, 1); translate: -50% 0; transform: none; }
 
 /* ---- for whoever may only look ---- */
 #looker { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px); max-width: min(290px, calc(100vw - 24px)); background: rgb(237 244 234 / .92); border: var(--line); border-radius: var(--blob); padding: 7px 14px; font-size: 14px; }

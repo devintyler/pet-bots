@@ -220,3 +220,16 @@ What now exists, and choices the builder made that the owner may overrule. **No 
   the transformation music at port 8799 `/music/`; the owner picks).
 - Open for the owner: should one spare egg always be kept for the shop (up to $1 each)? Performance on the phone. Then the
   smaller items. At most two building sessions at once.
+
+### The snail, holding still, and being clean (2026-12-24, branch `build/shop2`, not merged)
+The owner's notes on shop and care. No paid call was made. What the builder chose; the owner may overrule it:
+- **The snail** is drawn anew: a round face with shut eyes and a smile, a small paper hat above them, and an apron with a star and a pocket. It breathes, its head
+  sinks and comes up with a start, a bubble grows at its nose and bursts, and when you buy something it opens one eye.
+- **Stroked or brushed, a creature stays where it is** for as long as you go on, and is alive meanwhile. Then it looks at you once and goes on with what it was
+  doing, also to the place it was walking to. In a scene the others wait. When the brush pauses, it waits four seconds.
+- **Fault found and fixed:** whoever was stopped on its way was drawn walking on to its old goal, although the world had long stopped it. That was so for every
+  interruption, not only for stroking, and may be why some of them seemed to slide back.
+- **Clean:** the brush makes soap bubbles. With the last speck a light runs over the creature, stars and bubbles fly, it rings, the bar says so, and the creature jumps
+  and says it. Whoever is quite clean gleams for a moment now and then, and the card says "Clean and shining."
+- **No new format number:** the new word `let-be` is only sent by new pages. Reload an open page after the restart.
+- Open: motion and the new sound are not judged.

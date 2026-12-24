@@ -63,7 +63,7 @@ export type Stage = {
 };
 
 export type Heard = {
-  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark';
+  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark' | 'clean';
   id: string;
   strength: number; // 0 to 1
 };

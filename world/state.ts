@@ -89,6 +89,9 @@ export type Creature = {
   meals: number[]; // when it last ate something
   taste?: { loves: Taste; odd: Taste };
   glow: number; // from 1 on it leaves a spark behind: see shop.ts
+  enjoys?: true; // it is being stroked or brushed: see enjoy.ts
+  doing?: { act: number; step: Step }; // the step of its plan that this act is
+  shinesAt?: number; // when it last became clean by your hand
   fancies?: string; // something in the shop that it cannot forget
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
@@ -118,6 +121,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'did'; who: string; step: Step; works: boolean; from: 'habit' | 'scene'; because?: number }
   | { kind: 'answer'; who: string; do: 'startled' | 'pushed' | 'hugged' | 'patted' | 'receive' | 'tug' | 'dance-along'; to: string; ends: number; feel?: Feel; push?: number }
   | { kind: 'let-down'; who: string }
+  | { kind: 'let-be'; who: string } // nobody strokes it any more
   | { kind: 'beat' }
   | { kind: 'ask-scene' }
   | { kind: 'farewell' } // the goodbye goes on
@@ -131,7 +135,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
-export type Playing = { number: number; scene: Scene; next: number; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] } }; // away: nobody watches, so it becomes a story
+export type Playing = { number: number; scene: Scene; next: number; last?: number; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] } }; // away: nobody watches, so it becomes a story
 
 /** Something that happened while you were away. See away.ts. */
 export type Story = {

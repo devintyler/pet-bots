@@ -108,11 +108,19 @@ export const hugged: Performance = function* ({ m, layer, left }) {
   layer.looks(glad ? { ...HAPPY, blush: 1.7 } : { pupil: 0.8, open: 0.3, brow: 1, browUp: 0.25, blush: 1.7 });
   yield left();
 };
+/** Stroked by you, or patted by a friend. It may go on for a while, so it keeps finding new ways to enjoy it, and never stands like a picture. */
 export const patted: Performance = function* ({ m, layer, to, left }) {
   if (m.stance !== 'nap') layer.wants({ look: to });
   for (let i = 0; i < 2 || left() > 0.9; i++) {
     m.jolt(0.25);
     if (i === 2) layer.looks(HAPPY);
+    if (i > 2 && m.stance !== 'nap') {
+      const side = i % 4 < 2 ? 1 : -1;
+      layer.wants({ lean: 0.05 * side, headA: 0.09 * side, stretch: i % 2 ? 0.97 : 1.02, earUp: -0.15 });
+      if (i % 11 === 6) layer.looks({ up: 0.7, low: 0.6, arc: 0.4, shine: 1.3, open: 0.15, blush: 1.7 }); // a look at you
+      if (i % 11 === 9) layer.looks({ ...HAPPY, open: 0.35, wide: 1.2, blush: 1.7 });
+      if (i % 9 === 7) m.sign('heart', 1, { size: 0.09 });
+    }
     yield 0.38;
   }
   m.sign('heart', 1, { size: 0.1 });

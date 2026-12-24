@@ -7,7 +7,7 @@ import type { WebGLRenderer } from 'three';
 import type { Heard, Stage } from '../shared/drawing.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
-import { areaAt, areasOf, canStand, isWater as water } from '../shared/place.ts';
+import { areaAt, areasOf, canStand, isWater as water, stepLength } from '../shared/place.ts';
 import { seasonNow } from '../shared/season.ts';
 import { FeelSettings } from '../shared/settings.ts';
 import { SHOP, onCounter } from '../shared/shop.ts';
@@ -68,6 +68,21 @@ type Actor = {
 /** Somebody who has gone: it walks on for a moment and fades, or shrinks away `into` its second egg. The news know nothing of it any more. */
 type Leaving = { actor: Actor; since: number; into?: Egg };
 type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing; over: Under | null; fresh: boolean };
+/** How far somebody had got on its way at this moment. On a jump from one patch to another it is on the one that is nearer, as in the world. */
+function stoppedAt({ path, starts, arrives }: Act, when: number): Spot {
+  const long = path.slice(1).reduce((sum, b, i) => sum + stepLength(path[i], b), 0);
+  let left = clamp((when - starts) / Math.max(1, arrives - starts), 0, 1) * long;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], d = stepLength(a, b);
+    if (left > d) {
+      left -= d;
+      continue;
+    }
+    const k = d ? left / d : 1;
+    return a.patch !== b.patch ? (k < 0.5 ? a : b) : { patch: a.patch, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+  }
+  return path.at(-1)!;
+}
 /** Where on the ground something would land that is held in the air. */
 type Under = { x: number; z: number; ground: number };
 
@@ -87,6 +102,8 @@ const WRAPS = 2.6,
   EGG_GROWS = 1.3;
 /** How deep somebody sinks into the water, as a part of its height: the head and the arms stay above. */
 const SINKS = 0.34;
+/** Somebody clean gleams this often, in seconds of its own time. */
+const GLEAMS = 11;
 const TICKS = 120; // for every second at speed 1
 
 /**
@@ -142,7 +159,7 @@ export class LivingStage implements Stage {
     const m = actor.mover,
       was = actor.now;
     actor.now = now;
-    if ((was.dirt ?? 0) > 0.04 && !now.dirt && !this.#muted) m.sign('star', 6, { spread: 1 }); // it shines
+    if ((was.dirt ?? 0) > 0.04 && !now.dirt) this.#shines(actor);
     if (now.feel !== m.feel) {
       m.feel = now.feel;
       announce(m, now.feel);
@@ -456,9 +473,27 @@ export class LivingStage implements Stage {
     }
     this.#signs.step(dt);
   }
+  /** The last speck is off: a light runs over it, stars and bubbles fly from it on all sides, and it rings. */
+  #shines({ id, mover: m }: Actor): void {
+    m.gleam = 0;
+    m.jolt(-0.8);
+    this.#sound({ what: 'clean', id, strength: 0.9 });
+    if (this.#muted) return;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2, out = m.bones.half * 1.15, at = m.toWorld(Math.cos(a) * out, m.tall * (0.5 + 0.5 * Math.sin(a)));
+      this.#signs.add(i % 2 ? 'bubble' : 'star', at, { vx: Math.cos(a) * 0.75, vy: 0.25 + Math.sin(a) * 0.6, size: i % 2 ? 0.04 + (i % 3) * 0.015 : 0.075 + (i % 4) * 0.015, life: 1.1 + (i % 5) * 0.16, delay: (i % 4) * 0.09 });
+    }
+  }
   /** Dirt comes and goes softly. Whoever is full of it leaves a little dust behind; in the bath there are bubbles. */
   #dirt({ mover: m, now }: Actor, dt: number): void {
     m.dirt += ((now.dirt ?? 0) - m.dirt) * Math.min(1, dt * 1.6);
+    // Whoever is quite clean gleams now and then, so that one sees it also later.
+    if (m.gleam >= 0) m.gleam = m.gleam > 1 ? -1 : m.gleam + dt * 0.9;
+    else if (!now.dirt && m.dirt < 0.02 && !m.asleep && Math.floor(m.time / GLEAMS) !== Math.floor((m.time - dt) / GLEAMS)) {
+      m.gleam = 0;
+      const p = m.topPoint();
+      this.#signs.add('star', { x: p.x + 0.16 * m.facing, y: p.y - 0.04, z: p.z }, { vy: 0.05, size: 0.09, life: 0.7, delay: 0.7 });
+    }
     const moves = Math.hypot(m.root.x - m.before.x, m.root.z - m.before.z) > 0.001;
     if (m.dirt > 0.5 && moves && !m.carried && m.spot.ground >= 0 && m.random() < dt * 5 * m.dirt) this.#signs.add('puff', m.toWorld(-0.15, 0.05), { vx: -0.25 * m.facing, vy: 0.2, size: 0.05, color: [0.7, 0.57, 0.42] });
     const tub = this.#place?.points.find((p) => p.gives === 'foam')?.at;
@@ -545,6 +580,7 @@ export class LivingStage implements Stage {
       actor.mover.standAt(this.#ground(actor.now.at, actor.mover), true);
       this.#endHatching(actor);
     }
+    const before = actor.act;
     actor.act = act;
     actor.over = false;
     const m = actor.mover,
@@ -568,6 +604,8 @@ export class LivingStage implements Stage {
         m.follow(new Course(corners, act.starts, act.arrives, gaitOf(m, act, length, this.#settings.speed)));
       }
     } else if (act.do === 'land') m.landAt(m.spot);
+    // It was on its way, and is stopped: there it stands now. Without this it would walk on to its old goal.
+    else if (m.course && before?.path.length) m.standAt(this.#ground(stoppedAt(before, act.starts), m));
     const cast = this.#cast();
     layer.start(
       perform({

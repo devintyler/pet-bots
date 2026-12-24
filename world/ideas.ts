@@ -544,6 +544,9 @@ export function dine(v: View, t: Thing): Step[] {
   if (food === odd) return [eat, { do: 'wait', ...v.feel('surprised') }, { do: 'say', words: v.mutter('strangeFood', name, 0.35) }, { do: 'refuse' }, { do: 'laugh', ...v.feel('happy') }];
   return [eat, ...v.say('tasty', undefined, 1.8, v.feel('happy')), { do: 'nod', ...v.feel('happy') }];
 }
+/** The last speck is off: that has to be shown. */
+const shining = (v: View): Step[] => [{ do: 'hop', ...v.feel('joy') }, { do: 'say', words: v.mutter('clean', undefined, 0.35), ...v.feel('proud') }, ...v.maybe(0.5, { do: 'dance', ...v.feel('joy') }), { do: 'look', stay: 1.5, ...v.feel('love') }];
+export const howItShines = (life: Life, c: Creature): Step[] => shining(new View(life, c));
 /** You have put it into the tub. */
 export function bathTime(life: Life, c: Creature): Plan | null {
   const v = new View(life, c), t = tubOf(v.place);
@@ -852,8 +855,8 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
       [v.mind.curious, [{ do: 'wave', ...v.feel('happy') }, { do: 'put' }, ...(t ? [{ do: 'inspect', to: t.id } as Step, { do: 'nod' } as Step] : [])]],
     ];
   },
-  /** The last speck is off. */
-  clean: (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('proud') }, ...v.say('clean', undefined, 2.2), v.one<Step>({ do: 'dance', ...v.feel('joy') }, { do: 'hop', ...v.feel('joy') }), { do: 'look', stay: 2, ...v.feel('love') }]]],
+  /** The last speck came off in the pond. */
+  clean: (v) => [[1, shining(v)]],
   /** You took something away from it. It minds a little, and only for a moment. */
   'taken away': (v) => [
     [1.4 - v.mind.cheer, [{ do: 'look', how: 'hard', ...v.feel('sad') }, ...v.say('takenAway', undefined, 1.6), { do: 'sulk', stay: 5 }, { do: 'look', stay: 1 }, { do: 'nod', ...v.feel('calm') }]],

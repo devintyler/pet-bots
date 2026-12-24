@@ -6,6 +6,7 @@ import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { bathTime } from './ideas.ts';
 import { bathes, besideTub, hasBath, tubAt, tubOf } from './care.ts';
+import { enjoys, letBe } from './enjoy.ts';
 import { foundThem } from './away.ts';
 import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
@@ -143,12 +144,15 @@ export function pet(life: Life, who: string): Answer {
   grow(life, c, OWNER, 'pet');
   if (asleep(c)) return yes; // it sleeps on, and dreams well
   life.feels(c, 'love', 'owner', because);
-  if (w.playing?.cast.includes(who)) return yes; // it is in the middle of something; the page shows that it liked it
-  // Being stroked ends a sulk. Anything else it goes on with afterwards.
-  if (c.act?.do === 'sulk') c.plan = null;
-  begin(life, c, { do: 'patted', takes: 1.8 });
-  makeWay(life, c);
+  enjoys(life, c);
   return yes;
+}
+
+/** Your hand, or the brush, is gone. */
+export function letGoOf(life: Life, who: string): Answer {
+  const c = life.creature(who);
+  if (c?.enjoys) letBe(life, c);
+  return c ? yes : no('nobody here is called that');
 }
 
 export function poke(life: Life, who: string): Answer {

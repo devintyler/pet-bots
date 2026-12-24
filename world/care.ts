@@ -9,7 +9,8 @@ import { TASTES } from '../shared/item.ts';
 import type { Answer } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
-import { begin, makeWay } from './acts.ts';
+import { enjoys, stops } from './enjoy.ts';
+import { howItShines } from './ideas.ts';
 import { takeAway } from './baskets.ts';
 import { grow } from './bonds.ts';
 import { asleep, hatching, whereNow } from './life.ts';
@@ -25,6 +26,7 @@ export const FROM = { splash: 0.05, leaves: 0.035, make: 0.02 } as const;
 /** What a swim or a bath of their own takes off, and cleaner than `to` they never get by it. */
 const BY_THEMSELVES = { pond: { much: 0.08, to: 0.55 }, tub: { much: 0.4, to: 0.35 } };
 const BRUSH = 0.13, TUB = 0.5, POND = 0.6;
+const REJOICES = 9 * SECOND;
 const BRUSH_AGAIN = 350; // ms: quicker strokes count as one
 
 /** What the page is told, in steps, so that it does not hear of every speck. */
@@ -67,11 +69,17 @@ export function brush(life: Life, who: string): Answer {
   c.washing = Math.max(c.washing, c.dirt);
   c.mood.affection = Math.min(1, c.mood.affection + 0.02);
   const shines = wash(life, c, BRUSH);
-  if (asleep(c) || w.playing?.cast.includes(who)) return { ok: true, lines: [] };
-  if (c.act?.do === 'sulk') c.plan = null;
-  begin(life, c, { do: 'patted', takes: 1.6, ...(shines && { feel: 'joy' }) });
-  makeWay(life, c);
-  if (shines) c.owed = { to: 'clean', until: w.now + 10 * SECOND };
+  if (shines) c.shinesAt = w.now;
+  if (asleep(c)) return { ok: true, lines: [] };
+  // It has just become clean and is glad about it: that is not held up by whoever goes on brushing.
+  if (!shines && w.now - (c.shinesAt ?? -Infinity) < REJOICES) return { ok: true, lines: [] };
+  enjoys(life, c);
+  if (shines && c.enjoys && !hasBath(c) && !w.opening && !w.playing?.cast.includes(who)) {
+    stops(life, c);
+    // Then it goes on with what it had in mind.
+    c.plan = { ...(c.plan ?? { idea: 'shines' }), steps: [...howItShines(life, c), ...(c.plan?.steps ?? [])] };
+    Object.assign(c, { owed: null, freeAt: w.now + 50 });
+  }
   return { ok: true, lines: [] };
 }
 /** You have put it into the tub: it sees that through, whoever waves or pokes meanwhile. */

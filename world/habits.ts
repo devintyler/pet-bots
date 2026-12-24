@@ -11,6 +11,7 @@ import { habitOf } from './growth.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
+import { begins } from './enjoy.ts';
 import { atTheNest } from './eggs.ts';
 import { comingOn, planIsThrough } from './forms.ts';
 import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
@@ -72,7 +73,8 @@ export function takeTurn(life: Life, c: Creature): void {
 
 function nextStep(life: Life, c: Creature): void {
   const plan = c.plan!, step = plan.steps[0];
-  const went = perform(life, c, step, 'habit', plan.because);
+  const before = c.act?.act, went = perform(life, c, step, 'habit', plan.because);
+  if (went === 'done') begins(c, before, step);
   if (went === 'done') plan.steps.shift();
   if (went !== 'cannot') return;
   if (plan.idea === BROUGHT && step.do !== 'wave') {

@@ -150,6 +150,10 @@ export class Sounds {
         return soft(1500, 0.3, 0.45);
       case 'brush':
         return puff(audio, out, now, { long: 0.13, hz: 2300 + Math.random() * 700, loud: 0.3 });
+      case 'clean':
+        // bright and quick, up the scale, with a small ring at the end
+        [784, 988, 1175, 1568, 1976].forEach((hz, i) => note(hz, hz * 1.005, 0.35, 0.13, i * 0.055));
+        return [[2637, 0.32], [3136, 0.4]].forEach(([hz, wait]) => note(hz, hz, 0.8, 0.09, wait));
       case 'spark':
         return [[1047, 0], [1568, 0.07], [2093, 0.15]].forEach(([hz, wait]) => (note(hz, hz, 0.45, 0.16, wait), note(hz * 2.01, hz * 2.01, 0.2, 0.03, wait)));
       case 'egg-moves':

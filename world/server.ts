@@ -31,7 +31,7 @@ import { sayGoodbye, whoLeft } from './farewell.ts';
 import { showGrowth } from './growth.ts';
 import { Life } from './life.ts';
 import { between, one } from './luck.ts';
-import { drop, giveThing, heldOver, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
+import { drop, giveThing, heldOver, letGoOf, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
@@ -470,6 +470,7 @@ export class WorldServer {
       case 'buy': return buy(life, word.thing);
       case 'take-spark': return takeSpark(life, word.spark);
       case 'brush': return brush(life, word.who);
+      case 'let-be': return letGoOf(life, word.who);
       case 'seen':
         seen(life.world, word.number);
         return yes;

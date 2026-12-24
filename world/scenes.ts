@@ -147,6 +147,7 @@ export function playBeat(life: Life): void {
     last = Math.max(last, c.act!.ends);
   }
   p.tries = 0;
+  p.last = p.next; // if you hold somebody up, this is where it goes on
   p.next = end;
   for (const id of p.cast) lookOn(life, life.creature(id)!, life.creature(now[0].who)!, last);
   again(last + 250);

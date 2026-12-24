@@ -549,3 +549,21 @@ test('two whirl round each other: off the ground, new looks in the middle of it,
     stage.dispose();
   }
 });
+test('stopped on its way it stands where it is, and does not walk on to its old goal', () => {
+  const { stage, run, now } = inGlade({ patch: 'glade', x: -1, z: 0.6 }), start = now();
+  const spot = (x: number) => ({ patch: 'glade', x, z: 0.6 });
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'go', path: [spot(-1), spot(4)], starts: start, arrives: start + 10_000, ends: start + 10_400 }, 'go'));
+  run(3000);
+  const at = now(), here = -1 + 5 * 0.3;
+  for (const [i, act] of ['patted', 'attend'].entries()) {
+    stage.act(must(Act, { act: 2 + i, who: 'beware', do: act, path: [], starts: at + i * 2000, arrives: at + i * 2000, ends: at + 2000 + i * 2000 }, act));
+    let far = 0;
+    run(2000, () => (far = Math.max(far, Math.abs(stage.where('beware')!.middle.x - here))));
+    assert.ok(far < 0.12, `${act}: ${far}`);
+  }
+  // And then on from there.
+  const again = now();
+  stage.act(must(Act, { act: 9, who: 'beware', do: 'go', path: [spot(here), spot(4)], starts: again, arrives: again + 7000, ends: again + 7400 }, 'go'));
+  run(7500);
+  near(stage.where('beware')!.middle.x, 4, 0.05);
+});
