@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music for two who match</title>
+<style>
+  :root { --paper: #dbe6dc; --wash: #edf4ea; --ink: #1e3b3a; --soft: #48655f; --yolk: #f3bf4b; --berry: #a83a5b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 500 16px/1.5 'Zen Maru Gothic', ui-rounded, system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 0 0 6px; }
+  p { margin: 0 0 8px; }
+  section { background: var(--wash); border: 1.6px solid var(--ink); border-radius: 15px 18px 14px 19px; padding: 16px 18px; margin: 18px 0; }
+  section.plays { border-color: var(--berry); box-shadow: 0 0 0 2px var(--berry); }
+  audio { width: 100%; margin: 10px 0; }
+  button { font: inherit; color: var(--ink); background: var(--yolk); border: 1.6px solid var(--ink); border-radius: 14px; min-height: 44px; padding: 6px 16px; }
+  .line { position: relative; height: 12px; margin: 14px 0 0; border: 1.6px solid var(--ink); border-radius: 6px; background: #fff; }
+  .line i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--yolk); border-radius: 4px; }
+  .line span { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--berry); }
+  .line .ends { background: var(--soft); }
+  .key b { display: inline-block; width: 4px; height: 16px; vertical-align: -3px; margin-right: 4px; background: var(--berry); }
+  .key b + b, .key .e { background: var(--soft); }
+  footer { border-top: 1.6px dashed var(--soft); margin-top: 32px; padding-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Music for two who match</h1>
+  <p>Four takes for the moment when two friends whirl round each other. They all fit what one sees. Which one should it be? A mix is possible too, such as the beginning of one and the ending of another.</p>
+  <p class="key"><b></b>they match &nbsp; <b class="e"></b>they stand still again</p>
+  <!-- takes -->
+  <footer><!-- today --></footer>
+</main>
+<script>
+  // Works from a folder too: no other files, and nothing is loaded from anywhere else.
+  const all = [...document.querySelectorAll('section')];
+  for (const box of all) {
+    const audio = box.querySelector('audio'), { swaps, ends } = box.dataset;
+    const mark = () => { for (const name of ['swaps', 'ends']) box.querySelector('.' + name).style.left = Math.min(100, (box.dataset[name] / audio.duration) * 100) + '%'; };
+    audio.addEventListener('loadedmetadata', mark);
+    const bytes = Uint8Array.from(atob(box.querySelector('script').textContent.trim()), (c) => c.charCodeAt(0));
+    audio.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+    audio.addEventListener('timeupdate', () => (box.querySelector('i').style.width = (audio.currentTime / audio.duration) * 100 + '%'));
+    audio.addEventListener('play', () => { for (const other of all) if (other !== box) other.querySelector('audio').pause(); box.classList.add('plays'); });
+    for (const stop of ['pause', 'ended']) audio.addEventListener(stop, () => box.classList.remove('plays'));
+    box.querySelector('button').addEventListener('click', () => { audio.currentTime = swaps - 2; audio.play(); });
+  }
+</script>
+</body>
+</html>

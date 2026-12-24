@@ -47,7 +47,8 @@ the first egg; the handheld later.
   back; **a declined form is never put on again by the creature itself.**
 - **How often:** the first after at least one week and with **three** hearts; three days between two for the whole home, about ten for the same creature; pairs
   accordingly more often. All of it is in the admin panel, "Transformations".
-- **Only while the owner is really watching,** with a sign that shows in both parts of the place, for hatchings too.
+- **Only while the owner is really watching,** with a sign that shows in both parts of the place, for hatchings too. The sign comes about **15 seconds ahead**; the
+  owner chooses whether to go there. **The camera is never taken there by itself.**
 - **Two change together:** from whatever forms they have then, with music, a build-up and a whirlwind. It ends on a new friend, a fight or time.
 - **Wardrobe:** every earned form is kept. The creature chooses what to wear; the owner's choice holds for one day and can be changed at any time.
 - **Things may be taken away** from a creature, out of its hands or its basket. It may pout, and nothing of that lasts.
@@ -173,8 +174,9 @@ No paid call was made. What the builder chose; the owner may overrule it:
   in its own colours for 18 to 28 hours. It waits for a tap, also for days. The page then asks: keep it, go back, or decide later (after three days: kept).
 - **Recognizable by rule:** the code keeps name, face, body, skin, arms, legs, voice, temperament and way of moving. At least one thing must be added, and at most one
   old part may go. It always starts from the original.
-- **"Really watching"** means: the page is open, and the mouse was moved or something touched in the last four minutes. Whoever looks at the other part of
-  the place is waited for, about 20 seconds.
+- **"Really watching"** means: the page is open, and the mouse was moved or something touched in the last four minutes.
+- **Ahead of time:** they meet, or it goes to the nest, before anything is said. Then the sign counts down from 15, also if one looks at the spot already. If one is
+  carried away meanwhile the sign goes, and a new one comes later. When it is over there is none. Darkness and music only for whoever has it in the picture.
 - **Two that match** walk to an open spot half way between them. About 13 seconds of rising wind, darkness round them, and spinning; a flash; 5 seconds to come to rest.
   The music is written to those times. They match for two to four days. Nobody can pick them up, and no egg or goodbye can begin meanwhile.
 - **The sign at the top** also says when an egg is ready to hatch, to the owner only. It can be closed, and is not there if one sees the place already.
@@ -184,7 +186,9 @@ No paid call was made. What the builder chose; the owner may overrule it:
 - **Cost:** about 30 cents for a second egg and 40 for a pair. A home of three: about $4 to $5 a month at the pace it starts with. `studio/PROMPTS-FORMS.md`.
 - **Previews:** `/home/?recording=pair` and `/home/?recording=forms`; with `&area=cave` one sees the sign.
 - **Tests used 2.6 GB** in one file, because they kept weeks of news in memory. Fixed: 0.3 GB. The game itself does not grow: 20 days stay at 15 MB.
-- **Format 11** (10 is left for `build/shop`). Open pages load themselves again after the restart. The saved world loads.
+- **Format 12** (`build/forms3`; 10 is the shop, 11 the whirl). Open pages load themselves again after the restart. The saved world loads.
 - Open: motion and music are not judged by eye and ear, and nothing was tried on a real phone. Opus has not been asked with these words yet.
 - New note, not done here: the cave's echo hole reads like a portal; make it clear and move it in.
 - Owner, 2026-12-24: the sleeping snail shopkeeper is liked. **Performance on the phone is now poor**: to be worked on.
+- **Music for two who match:** four takes to choose from at http://192.168.50.92:8799/music/ (also opens as a file; made by `node home/tools/takes/render.ts FOLDER`).
+  The game keeps the old one until the owner picks. Nobody has heard them yet: the tuning and the timing are checked by numbers.

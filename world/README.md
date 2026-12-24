@@ -129,7 +129,7 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **A form is finished before anything of it can be seen.** `tendForms` hands an order to the tailor (`studio/tailor.ts`); only when that comes back
   with a drawing that was looked at does the creature begin to wrap itself up. So nobody in the home ever waits for a model.
 - **Nothing of it begins unless the owner is really there** (`canBegin` in `forms.ts`): `owner.active` comes from the page, which knows when something was last
-  touched. `announce` tells of it (`world.ceremony`), and `isWatched` lets them wait a little for whoever looks at the other part of the place.
+  touched. When they are in their places, `announce` tells of it (`world.ceremony`), `AHEAD` before it begins; `callOff` takes that back.
 - **Two that whirl** (`c.whirls`) are left alone like somebody in its egg: `hatching` in `life.ts` answers for both. The server only gives the three times; the
   drawing (`draw/things/whirl.ts`) and the music (`home/music.ts`) keep to them.
 - **A long trial** has to throw the news away now and then (`life.news = []`), as the server does. A week of them fills hundreds of megabytes.
