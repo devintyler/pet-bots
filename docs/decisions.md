@@ -648,11 +648,11 @@ What now exists, and choices the builder made that the owner may overrule. **No 
   as before: with `--paid eggs`, room at home, and within the budget.
 - **Surprises by the model:** when nobody needs a new wish, one of the three calls a day of `--paid wishes` thinks up something for the counter. Same prompt,
   no new kind of call.
-- **Sparks:** little stars that content creatures leave behind; a tap takes them. In trials about three a day if you only look in, and six to ten with some care.
+- **Sparks:** little stars that content creatures leave behind; a tap takes them. In trials with three creatures and an hour and a half of watching a day: about three a day if you only watch, 12 to 14 if you also brush and stroke them.
   Food costs 2 to 4, odd things 4 to 9. At most eight lie about. You begin with five.
 - **The switch** "Pay with sparks" is in the shop and in the admin panel. Off: everything is free, no new ones come, and those you have and those that
   lie about are kept.
-- **Dirt** comes by itself, and quicker from puddles, leaves and handicraft: after two or three days without care one sees it well. It is only to be seen, and
+- **Dirt** comes by itself, and quicker from puddles, leaves and handicraft: after a day or two without care one sees it well. It is only to be seen, and
   a clean one leaves a few more sparks. Nobody asks for a bath, except whoever has just had half a one by itself.
 - **Washing:** the brush (on the card, then rub), the bathtub between puddle and pond (hold somebody in front of it), or the pond. In the tub it splashes, sings
   and comes out shining. By themselves they only get the worst off.
