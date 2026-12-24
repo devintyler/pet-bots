@@ -171,7 +171,7 @@ export function wardrobeNow(life: Life, c: Creature): Shown | null {
   // As many as the format takes: the original, and the newest.
   const forms = w.forms.slice(-39);
   return {
-    who: c.id, wears: w.wears, by: w.until ? 'owner' : 'itself', ...(w.until && { until: Math.round(w.until) }), ...(w.asks && !hatching(c, now) && { asks: w.asks, before: w.before }),
+    who: c.id, wears: w.wears, by: w.until ? 'owner' : 'itself', ...(w.until && { until: Math.round(w.until) }), ...(w.asks && life.world.opening?.hatched !== c.id && { asks: w.asks, before: w.before }),
     forms: [
       { id: ORIGINAL, kind: 'original', record: wornRecord(life, c, ORIGINAL), ended: false, declined: false },
       ...forms.map((f) => ({ id: f.id, kind: f.kind, record: f.record, since: Math.round(f.since), ...(f.friend && { friend: (life.nameOf(f.friend) ?? f.friend).slice(0, 24) }), ended: !!f.ended, declined: !!f.declined })),

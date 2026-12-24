@@ -111,6 +111,7 @@ export function eggGoesOn(life: Life): void {
     if (w.creatures.length > 1) return again(o.until);
   } else if (w.now < o.until && c) return again(o.until);
   delete w.opening;
+  if (o.second && c) tellWardrobe(life, c); // you have seen it, and they have welcomed it: now the page may ask whether it should stay like that
 }
 
 // ---- everybody comes -------------------------------------------------------------------------------------------------
@@ -208,8 +209,6 @@ function welcomeParty(life: Life, c: Creature): void {
     f.bonds[c.id] = c.bonds[f.id] = 0.14; // a good beginning, and strangers all the same
   });
   if (o.second) {
-    // Now it stands there, and the page may ask whether it should stay like that.
-    tellWardrobe(life, c);
     c.plan = { idea: 'new here', because, steps: [{ do: 'look', stay: 1.5, feel: 'surprised' }, says(life, 'newMe'), { do: 'dance', feel: 'joy', main: true }] };
     return;
   }

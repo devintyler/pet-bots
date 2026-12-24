@@ -28,6 +28,8 @@ pocket device. Code runs the world and language models write what happens. Caref
 - Carefree: no death and no lasting harm. Negative emotions are wanted, including sadness when the owner is away.
   Watching counts as attention.
 - Voice: invented babble synthesized from the text; English text deliberately imperfect, improving with development.
+- Transformations keep a creature recognizable: code keeps the face and the body, and every form stays in its wardrobe, the
+  original too. They need `--paid forms`; no form is shown that was not looked at.
 - No breeding. One owner; others may only look.
 - The browser page stays on the home network and Tailscale. Only the handheld will get its own narrow way in.
 

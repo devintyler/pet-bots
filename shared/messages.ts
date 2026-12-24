@@ -25,8 +25,8 @@ import { VisitorNow } from './visitor.ts';
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
 // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
-// portal between them, and seasons. 8: second eggs, and wardrobes
-export const FORMAT = 8;
+// portal between them, and seasons. 9: second eggs, and wardrobes (8 belongs to build/cave3)
+export const FORMAT = 9;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

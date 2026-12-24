@@ -28,6 +28,6 @@ export function formName({ kind, friend, ended }: Form): string {
 export function whoChose({ by, until, wears, forms }: Wardrobe, now: number): string {
   if (by === 'owner') return until && until > now ? `You chose this. It chooses for itself again ${inAbout(until - now)}.` : 'You chose this. In the morning it chooses for itself again.';
   const worn = forms.find((f) => f.id === wears);
-  return worn?.kind === 'pair' && !worn.ended ? `It wears this for as long as it matches ${worn.friend ?? 'its friend'}.` : 'It chose this by itself.';
+  return worn?.kind === 'pair' && !worn.ended ? `It wears this for as long as it matches ${worn.friend ?? 'its friend'}.` : 'It chooses for itself what to wear.';
 }
 export const asksToKeep = (name: string): string => `${name} has changed. Do you want it to stay like this? The other form stays in its wardrobe either way.`;

@@ -39,6 +39,9 @@ start and the same touches always give the same week.
 | `ideas.ts` | **What they may take into their heads.** The place to read first, and to add to |
 | `visitors.ts` | Butterflies, fireflies, a frog: who comes by, where it flies, when it lands on somebody |
 | `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
+| `forms.ts` | **Transformations:** when it is time for a second egg or a matching pair, and how each goes on. Nothing begins without `--paid forms` |
+| `wardrobe.ts` | Every form a creature has earned, and what it wears: its own choice, or yours for some days |
+| `lives.ts` | A life in a few lines, counted by code, for whoever draws a new form |
 | `growth.ts` | Growing up: small steps every night, from your bond and a close friend. Off at the start |
 | `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for |
 | `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts` |
@@ -69,6 +72,8 @@ node world/main.ts 8802 192.168.50.92 --with selvedge --place home/places/corner
 node world/main.ts 8802 192.168.50.92 --paid scenes    REAL MODELS for scenes and nights; needs the owner's go
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid away    also what happens while you are away: at most five calls a day
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys a new egg from Opus when none is in reserve and there is room
+node world/main.ts 8802 192.168.50.92 --paid forms     Opus draws new forms for those who live here: rarely, about 30 to 40 cents each
+node world/main.ts 8814 --data /tmp/try --practice-forms    the same with a pretend model, for free, in a home of its own
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid wishes    also things to wish for, thought up by a model: at most three calls a day
 node world/tools/day.ts                         ten minutes as text
 node world/tools/day.ts --with selvedge --minutes 5 --dice
@@ -120,6 +125,12 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   numbers, so switching it off shows everybody as they hatched, and on again as far as they were. It reads `creature.past`, which counts for good
   what was done to it and by whom (`owner pet`, `beware hug`), and the hours you watched (`watched`).
 - **A grown record was not looked at** by anybody before it is shown. That is why growing may only touch what cannot hide a face.
+- **A form is finished before anything of it can be seen.** `tendForms` hands an order to the tailor (`studio/tailor.ts`); only when that comes back
+  with a drawing that was looked at does the creature begin to wrap itself up. So nobody in the home ever waits for a model.
+- **While somebody is in its second egg** it is in `world.forms.wrapped` and not in `world.creatures`, so nothing can happen to it. Count those at
+  home with `atHome` (`eggs.ts`). It goes on without `--paid forms` too: an egg that is there always hatches.
+- **What it looks like** is always worked out by `wornRecord` (`wardrobe.ts`): the original with growing up on it, or another form exactly as it was
+  looked at, with only the numbers of growing. Ask `originalOf` for how it hatched, never `record`.
 - **A thing** lies somewhere (`at`), is held (`heldBy`) or is in a basket (`in`: a creature, `OWNER`, or `DREAM` if it is only wished for).
   What a creature puts down at the point of the kind `gifts` is wrapped and is yours. What is in it never goes into any news:
   `thingNow` sends the paper instead.
