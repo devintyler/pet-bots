@@ -12,7 +12,9 @@ import type { Luck } from './luck.ts';
 /** Something round in the way. `flat` 2 means that depth counts double: creatures are cards, wide but thin. */
 export type Round = { patch: string; x: number; z: number; r: number; flat: number };
 
-export const apart = (a: { x: number; z: number }, b: { x: number; z: number }, flat = 1) => Math.hypot(a.x - b.x, (a.z - b.z) * flat);
+export const apart = (a: { x: number; z: number }, b: { x: number; z: number }, flat = 1) => length(a.x - b.x, (a.z - b.z) * flat);
+/** Math.hypot does the same, only much slower, and this is asked millions of times. */
+const length = (x: number, z: number) => Math.sqrt(x * x + z * z);
 /** The area around this x, as a place of its own; the whole place if it has no areas. Kept, because it is asked for all the time. */
 export function around(place: Place, x: number): Place {
   const area = place.areas && areaAt(place, x);
@@ -58,7 +60,7 @@ function nearest(a: Spot, b: Spot, o: Round): number {
   const dx = b.x - a.x, dz = (b.z - a.z) * o.flat, ox = o.x - a.x, oz = (o.z - a.z) * o.flat;
   const long = dx * dx + dz * dz;
   const k = long ? Math.min(1, Math.max(0, (ox * dx + oz * dz) / long)) : 0;
-  return Math.hypot(ox - dx * k, oz - dz * k);
+  return length(ox - dx * k, oz - dz * k);
 }
 
 const RING = 10;
@@ -142,13 +144,16 @@ export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = [
   const passing = (at: Spot): Corner => ({ at, fixed: -1 });
   const free = ({ at }: Corner) => others.every((o) => o.patch !== at.patch || apart(at, o, o.flat) >= o.r);
   const aroundOthers = others.flatMap(ring).filter((s) => canStand(place, s)).map(passing);
+  // First the two ends, then the joins, then everything else: the numbers below count on that.
   const spots: Corner[] = [passing(from), passing(to), ...joins.map((j) => j.from), ...[...ground.aroundBlocks, ...aroundOthers, ...ground.atEdges].filter(free)];
   const far = spots.map(() => Infinity), via = spots.map(() => -1), done = spots.map(() => false);
   far[0] = 0;
+  // Whoever could be on the shortest way comes first: what is walked so far and the straight line from there to the end.
+  const left = spots.map((s) => apart(s.at, to));
   const room = (s: Spot) => others.every((o) => o.patch !== s.patch || apart(s, o, o.flat) >= o.r * 0.9); // nobody stands on the last step
   for (;;) {
     let i = -1;
-    for (let k = 0; k < spots.length; k++) if (!done[k] && far[k] < Infinity && (i < 0 || far[k] < far[i])) i = k;
+    for (let k = 0; k < spots.length; k++) if (!done[k] && far[k] < Infinity && (i < 0 || far[k] + left[k] < far[i] + left[i])) i = k;
     if (i < 0) return null;
     if (i === 1) break;
     done[i] = true;
