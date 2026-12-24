@@ -162,7 +162,7 @@ export function visitorThinks(life: Life, id: string): void {
   if (w.now > v.leaves || !comes(life, v.kind, from.x)) return leave(life, v, from);
   if (v.kind === 'butterfly') {
     const hopes = (x: Creature) => x.plan?.idea === 'sit still';
-    const able = w.creatures.filter((x) => keepsStill(life, x) && apart(whereNow(x, w.now).at, from) < 4 && !w.visitors.some((o) => o.on === x.id) && (hopes(x) || w.now - (x.lastTime['something landed'] ?? -Infinity) > AGAIN));
+    const able = w.creatures.filter((x) => keepsStill(life, x) && !behindCover(w.place, whereNow(x, w.now).at) && /* there nobody would see it */ apart(whereNow(x, w.now).at, from) < 4 && !w.visitors.some((o) => o.on === x.id) && (hopes(x) || w.now - (x.lastTime['something landed'] ?? -Infinity) > AGAIN));
     const c = able.find(hopes) ?? (able.length ? one(luck, able) : undefined);
     if (c && chance(luck, hopes(c) ? 0.6 : 0.12)) {
       v.on = c.id;
