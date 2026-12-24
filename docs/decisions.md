@@ -213,3 +213,10 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 - The points of the place that a scene model is told changed by two lines (the shop and the tub).
 - Open: motion and sounds are not judged, and nothing was tried on a real phone.
 - For whoever works on the speed on a phone: this adds a stall and a tub to the glade, and some more work in the shader for a dirty creature. Not measured.
+
+## Where things stand (design session, 2026-12-24 afternoon)
+- Merged and live: shop with sparks and care, transformations and wardrobe, cave echo stone, eggs and forms on.
+- Running: `pet-bots build: transformations and wardrobe` on `build/forms3` (notice 15 s ahead, no forced camera, four takes of
+  the transformation music at port 8799 `/music/`; the owner picks).
+- Open for the owner: should one spare egg always be kept for the shop (up to $1 each)? Performance on the phone. Then the
+  smaller items. At most two building sessions at once.
