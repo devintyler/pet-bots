@@ -4,7 +4,7 @@ import { SEATED, walkSeconds } from '../shared/verbs.ts';
 import type { ANSWERS, Feel, How, Verb } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
-import type { Spot } from '../shared/place.ts';
+import type { Place, Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
 import { OWNER } from '../shared/together.ts';
 import { isTrace } from './away.ts';
@@ -233,7 +233,7 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
   if (verb === 'flee' && partner) return { stand: farFrom(life, c, whereTo(partner)), look: whereTo(partner) };
   if (verb === 'go' && step.at) return { stand: freeSpot(w.place, step.at, crowd) };
   if (verb === 'put') {
-    const center = to ? life.spotOf(to) : undefined;
+    const point = w.place.points.find((p) => p.id === to), center = point?.kind === 'gifts' ? inFrontOf(w.place, point.at) : to ? life.spotOf(to) : undefined;
     const { size } = life.held(c)!.record;
     if (!center) return { drop: besideFeet(life, c, here, whereNow(c, w.now).facing, size) };
     const drop = freeSpot(w.place, dry(w.place, center), [...nearThings(w), ...crowd]);
@@ -264,6 +264,12 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
     return stand && { stand, look: spot };
   }
   return { stand: freeSpot(w.place, spot, [...crowd, ...lyingAbout(life)]), look: undefined };
+}
+/** Presents lie a step nearer to the watcher than the stone itself, which stands between a bush and a toadstool. */
+function inFrontOf(place: Place, at: Spot): Spot {
+  let best = at;
+  for (let z = 0.15; z <= 0.9; z += 0.15) if (canStand(place, { ...at, z: at.z + z })) best = { ...at, z: at.z + z };
+  return best;
 }
 /** Beside something: on the side it comes from if there is room, and otherwise around it. */
 function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: number, partner?: Creature): Spot | null {

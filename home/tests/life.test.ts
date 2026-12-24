@@ -23,7 +23,7 @@ function room() {
   const { stage, notes } = notingStage();
   const clock = new Clock(() => 0);
   const events: string[] = [];
-  return { notes, events, clock, room: new Room(stage, clock, { welcome: () => events.push('welcome'), farewell: (c) => events.push(`farewell ${c.id}`), left: (c) => events.push(`left ${c.id}`), act: (a) => events.push(a.do), feel: () => {}, changed: () => {} }) };
+  return { notes, events, clock, room: new Room(stage, clock, { together: () => {}, welcome: () => events.push('welcome'), farewell: (c) => events.push(`farewell ${c.id}`), left: (c) => events.push(`left ${c.id}`), act: (a) => events.push(a.do), feel: () => {}, changed: () => {} }) };
 }
 
 test('news waits for its moment, whatever the order it came in', () => {

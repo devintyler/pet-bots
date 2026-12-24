@@ -11,6 +11,7 @@ import { Recording } from '../shared/messages.ts';
 import type { Act } from '../shared/messages.ts';
 import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
+import { Belongings, Pictures } from './together.ts';
 import { Card } from './card.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
@@ -94,7 +95,14 @@ const room = new Room(stage, clock, {
       at('dusk').classList.remove('falls');
     }, 9000);
   },
-  changed: () => card.refresh(),
+  changed() {
+    card.refresh();
+    belongings.refresh();
+  },
+  together() {
+    card.together();
+    belongings.refresh();
+  },
 });
 let blur = feel.blur; // the setting, or what is just being tried out with the slider
 function useFeel(): void {
@@ -165,8 +173,15 @@ function isBack(): void {
 }
 
 // ---- hands and buttons ----
-const card = new Card({ room, eye, stage, tell });
-const hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen: (id) => card.show(id), firstTouch: () => soundOn && sounds.wake() });
+const pictures = new Pictures(stage);
+const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)) });
+const card: Card = new Card({ room, eye, stage, tell, pictures, showThing: (id) => belongings.show(id), opens: () => belongings.show(null) });
+function chosen(id: string | null): void {
+  if (id && room.is(id) === 'thing') return belongings.tapped(id);
+  belongings.show(null);
+  card.show(id);
+}
+const hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, firstTouch: () => soundOn && sounds.wake() });
 canvas.addEventListener('keydown', (e) => {
   const step = 0.12;
   if (e.key === 'ArrowLeft') eye.pan(step, 0);
@@ -290,6 +305,7 @@ function frame(time: number): void {
     return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.25 && Math.abs(above.y) < 1.4 };
   }, canvas.clientWidth);
   card.update();
+  pictures.update();
 }
 requestAnimationFrame(frame);
 

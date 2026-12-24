@@ -4,6 +4,9 @@ import type { Stage } from '../shared/drawing.ts';
 import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
 import type { Room } from './room.ts';
+import { OWNER } from '../shared/together.ts';
+import { hearts } from './together.ts';
+import type { Pictures } from './together.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -24,7 +27,15 @@ export class Card {
   #faces = new Map<string, HTMLButtonElement>();
   #asked = 0;
 
-  constructor({ room, eye, stage, tell }: { room: Room; eye: Eye; stage: Stage; tell: Link['tell'] }) {
+  #pictures: Pictures;
+  #showThing: (id: string) => void;
+  #opens: () => void; // whatever else is open there goes away
+  #shown = ''; // what the lower part of the card was drawn from
+
+  constructor({ room, eye, stage, tell, pictures, showThing, opens }: { room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void }) {
+    this.#opens = opens;
+    this.#pictures = pictures;
+    this.#showThing = showThing;
     this.#room = room;
     this.#eye = eye;
     this.#stage = stage;
@@ -35,6 +46,8 @@ export class Card {
     at('goodbye-ask').addEventListener('click', () => this.#goodbye(true));
     at('goodbye-no').addEventListener('click', () => this.#goodbye(false));
     at('goodbye-yes').addEventListener('click', () => this.#sayGoodbye());
+    at('wish-yes').addEventListener('click', () => this.#wish(true));
+    at('wish-no').addEventListener('click', () => this.#wish(false));
   }
   show(id: string | null): void {
     const who = id ? this.#room.creatures.get(id) : undefined;
@@ -43,9 +56,51 @@ export class Card {
     at('card-lines').hidden = true;
     this.#goodbye(false);
     if (!who) return;
+    this.#opens();
     at('card-name').textContent = who.record.name;
     at('card-note').textContent = who.record.note;
+    this.#shown = '';
+    this.together();
     at('what').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
+  }
+  /** How it stands with you, what it wishes for, and what is in its basket; and small signs on the round portraits. */
+  together(): void {
+    const { together, creatures, things, may } = this.#room;
+    for (const [id, button] of this.#faces) {
+      const e = together?.each.find((x) => x.who === id);
+      button.classList.toggle('lonely', !!e?.lonely);
+      button.classList.toggle('wishes', !!e?.wish && !e.lonely);
+    }
+    const id = this.#id, who = id && creatures.get(id);
+    if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
+    const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), inside = [...things.values()].filter((t) => t.in === id);
+    const now = JSON.stringify([id, pair, wish?.id, may, inside.map((t) => t.id)]);
+    if (now === this.#shown) return;
+    this.#shown = now;
+    at('card-bond').replaceChildren(...(pair ? [hearts(pair.hearts), Object.assign(document.createElement('span'), { textContent: pair.text })] : []));
+    at('card-wish').hidden = !wish;
+    if (wish) {
+      at('card-wish-picture').replaceChildren(this.#pictures.of(wish.id, '?'));
+      at('card-wish-text').textContent = `It wishes for this: ${wish.record.name}.`;
+      at('card-wish-buttons').hidden = may !== 'act';
+    }
+    at('card-basket').hidden = !inside.length;
+    at('card-basket').replaceChildren(...inside.map((t) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = t.record.name;
+      button.setAttribute('aria-label', `In its basket: ${t.record.name}`);
+      button.append(this.#pictures.of(t.id, t.record.name));
+      button.addEventListener('click', () => this.#showThing(t.id));
+      return button;
+    }));
+  }
+  async #wish(yes: boolean): Promise<void> {
+    const who = this.#id;
+    if (!who) return;
+    const { ok, why } = await this.#tell({ kind: 'answer-wish', who, yes });
+    if (ok && yes) this.#eye.follow(who); // to see its face
+    if (this.#id === who && !ok) at('card-wish-text').textContent = why ?? 'That did not work.';
   }
   /** Somebody came or went. */
   refresh(): void {
@@ -74,6 +129,7 @@ export class Card {
       });
       this.#faces.set(id, button);
     }
+    this.together();
   }
   /** Every frame: which button is pressed, and portraits that have been drawn by now. */
   update(): void {
@@ -96,7 +152,12 @@ export class Card {
   #goodbye(asking: boolean): void {
     const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
     at('goodbye').hidden = !asking;
-    at('card-buttons').hidden = at('card-note').hidden = asking;
+    at('card-buttons').hidden = at('card-note').hidden = at('card-bond').hidden = asking;
+    if (asking) at('card-wish').hidden = at('card-basket').hidden = true;
+    else {
+      this.#shown = '';
+      this.together();
+    }
     if (!asking) return;
     at('card-lines').hidden = true;
     at('goodbye-text').textContent = `Say goodbye to ${name}? This is what will happen:`;
