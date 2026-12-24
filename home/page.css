@@ -67,9 +67,13 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #over::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--yolk); border: var(--line); border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; }
 #over { width: 40px; height: 40px; display: grid; place-items: center; font: 700 26px/1 'Zen Maru Gothic', system-ui, sans-serif; color: var(--ink); z-index: 1; }
 
-/* what comes back out of the dark hole in the cave */
-.echo { position: absolute; margin: 0; color: #e9deff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 6px #2a1d4a, 0 0 12px #8f7fe0; white-space: nowrap; animation: echo 1.8s ease-out both; }
-@keyframes echo { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 25% { opacity: var(--faint); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1.25); } }
+/* what the stone in the cave says again: rings out of its mouth, and the words over it */
+.echo { position: absolute; }
+.echo i { position: absolute; width: var(--wide); height: var(--wide); margin: calc(var(--wide) / -2); border: 3px solid #fff3cf; border-radius: 50%; box-shadow: 0 0 8px #2a1d4a80, inset 0 0 8px #2a1d4a60; opacity: 0; animation: echo-ring 1.3s ease-out both; }
+.echo i:nth-of-type(2) { animation-delay: .18s; } .echo i:nth-of-type(3) { animation-delay: .36s; }
+.echo p { position: absolute; left: 0; top: calc(var(--wide) * -.62); margin: 0; color: #fff3cf; font-size: 17px; font-weight: 700; text-shadow: 0 1px 3px #2a1d4a, 0 0 9px #2a1d4a; white-space: nowrap; animation: echo-word 2s ease-out both; }
+@keyframes echo-ring { 0% { opacity: 0; transform: scale(.12); } 20% { opacity: var(--faint); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes echo-word { 0% { opacity: 0; transform: translate(-50%, 40%) scale(.6); } 25% { opacity: var(--faint); } 70% { opacity: var(--faint); } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1.1); } }
 
 /* ---- who is here ---- */
 #who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }

@@ -287,13 +287,14 @@ const ALONE: Record<string, Idea> = {
     },
   },
   // ---- only in the cave ----
-  /** It calls into the dark hole, and somebody in there says the same. The page answers (home/page.ts). */
+  /** It calls to the stone with the open mouth, and the stone says the same. The page answers (home/page.ts). */
   echo: {
     only: (v) => v.place.points.some((p) => p.id === ECHO), rest: 16, wants: (v) => 0.7 + 0.8 * v.mind.curious,
     steps: (v) => {
+      const at = v.life.spotOf(ECHO)!; // it stands beside the stone and faces it, so that one sees the open mouth
       const call = (): Step[] => [{ do: 'say', words: v.one('hallo?', 'hoo!', 'who is it', 'me!', 'la la', 'boo!'), ...v.feel('curious') }, { do: 'look', to: ECHO, how: 'hard', stay: 2.5, ...v.feel('surprised') }];
       return [
-        ...(v.hand ? [{ do: 'put' } as Step] : []), v.go(ECHO, v.one('sneaky', undefined)), { do: 'look', to: ECHO, main: true, stay: 1 }, ...call(), ...v.maybe(0.8, ...call()), ...v.maybe(0.35, ...call()),
+        ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'go', at: { ...at, x: at.x + 0.95, z: at.z + 0.15 }, how: v.one('sneaky', undefined) }, { do: 'look', to: ECHO, main: true, stay: 1 }, ...call(), ...v.maybe(0.8, ...call()), ...v.maybe(0.35, ...call()),
         ...v.one<Step[]>([{ do: 'laugh', ...v.feel('happy') }], [{ do: 'wave', ...v.feel('happy') }], v.mind.bold < 0.5 ? [{ do: 'go', at: somewhere(v.w, v.at.x), how: 'hurried', ...v.feel('scared') }, { do: 'look', to: ECHO, how: 'secretly' }] : [{ do: 'nod', ...v.feel('proud') }]),
       ];
     },
@@ -532,8 +533,8 @@ export function outOfWater(v: View, which?: string): Step[] {
   const all = pond(v, which)?.from ?? [], banks = all.filter((f) => f.dry.patch === v.place.patches[0].id), ways = banks.length ? banks : all;
   return ways.length ? [{ do: 'go', at: v.one(...ways).dry }, { do: 'stomp', ...v.feel('happy') }] : [];
 }
-/** The hole in the wall of the cave that answers. */
-const ECHO = 'echo-hole';
+/** The stone in the cave that answers. */
+const ECHO = 'echo-stone';
 /** A few throws. How they end depends on practice; the last word is always a good one, or a cross one. */
 function juggle(v: View, t: Thing, throws = 1 + Math.floor(v.between(0, 2.6))): Step[] {
   const out: Step[] = [];

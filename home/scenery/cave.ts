@@ -131,9 +131,11 @@ export function* buildCave(place: Place): Generator<void, Built> {
   up(crystals.violet, 3.78, -0.42, { size: 0.42 });
 
   yield;
-  // ---- the crystals that ring, and the hole that answers ----
+  // ---- the crystals that ring, and the stone that answers ----
   up(rock.chimes(), 6.3, -1.12);
-  up(rock.deepHole(), 11.05, -1.5);
+  up(rock.echoStone(), -3.05, -1.42, { size: 1.08 });
+  up(boulders[2], 11.1, -1.5, { size: 1.15 });
+  up(crystals.violet, 10.45, -1.35, { size: 1.05 });
 
   yield;
   // ---- the edge of the path, and the way down ----
@@ -152,7 +154,7 @@ export function* buildCave(place: Place): Generator<void, Built> {
   for (const [x, z, k, size] of [[-8.2, 1.25, 0, 1.25], [-7.7, 1.1, 1, 1.1], [-6.3, 1.12, 0, 1], [-5.95, 1.08, 4, 1.1], [-8.35, 2.35, 1, 1.1], [-5.75, 2.5, 3, 0.8], [-3.4, 1.1, 2, 1.1], [-1.4, 1.1, 0, 1.15], [-1.05, 1.06, 4, 1.2], [0.2, 1.05, 3, 0.9], [4.75, 1.08, 2, 1.25], [5.1, 1.04, 4, 1.2], [7.2, 1.08, 2, 1], [9.6, 1.2, 0, 1.1], [9.9, 1.5, 3, 1]] as const) put(caps[k], x, z, { size, flip: flip() });
   for (const [x, z, c, size] of [[-9.1, 1.5, 'blue', 1.6], [-9.5, 2.3, 'violet', 1.1], [-3.0, 2.85, 'amber', 0.6], [0.95, 2.75, 'mint', 0.65], [4.4, 2.75, 'blue', 0.8], [10.2, 2.1, 'blue', 1.6], [10.7, 1.4, 'rose', 1.2], [6.9, 2.95, 'violet', 0.6]] as const) put(crystals[c], x, z, { size, flip: flip() });
   for (const [x, z, k, size] of [[-10.3, 1.7, 2, 1.3], [-11.6, 2.4, 2, 1.7], [-8.9, 2.9, 0, 1.1], [1.0, 1.25, 0, 0.8], [1.25, 2.65, 0, 0.9], [4.2, 2.6, 0, 0.9], [4.35, 1.3, 0, 0.75], [11.2, 2.2, 2, 1.6], [9.9, 2.85, 1, 1], [12.4, 1.6, 2, 1.8], [-12.6, 1.3, 2, 1.6]] as const) put(boulders[k], x, z, { size, flip: flip() });
-  for (const [x, z, k] of [[-10.7, -1.35, 1], [-2.5, -1.4, 0], [-11.4, 0.2, 2], [11.3, 0.1, 2]] as const) up(spikes[k], x, z, { flip: flip() });
+  for (const [x, z, k] of [[-10.7, -1.35, 1], [11.75, -1.3, 1], [-11.4, 0.2, 2], [11.3, 0.1, 2]] as const) up(spikes[k], x, z, { flip: flip() });
   for (const [x, z, size] of [[5.2, 1.45, 1.1], [6.45, 1.35, 1], [4.9, 2.4, 0.9], [6.6, 2.7, 0.9], [-0.6, 2.75, 0.9], [-2.2, 2.8, 1], [8.9, 2.75, 0.9], [-6.6, 2.85, 1]] as const) put(pick([...kit.fern, ...kit.broad]), x, z, { size, loose: 0.08, flip: flip() });
   for (const [dx, dz, size] of [[-0.85, 0.12, 0.7], [0.82, 0.15, 0.75], [-0.4, 0.3, 0.6], [0.45, 0.32, 0.55]]) put(kit.stone[2], 8 + dx, 1.75 + dz, { size, flip: flip() });
   put(kit.lily[0], 3.5, 2.35, { y: 0.012, size: 0.7 });

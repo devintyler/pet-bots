@@ -637,3 +637,8 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 - Second egg timing: at least one week and **three** hearts. Agreed: a declined form is never put on by the creature itself.
 - New notes: the cave's echo hole reads like a portal (make it clear, move it in); the owner wants to take items from a
   creature (hands or basket) and give them to another or put them out.
+
+## The echo stone (2026-12-24, branch `build/cave4`, not merged)
+- The dark round hole at the far right of the cave was meant for the echo and looked like a second portal. It is gone. Now an **old mossy stone
+  with a face, shut eyes and an open mouth** stands left of the great crystal. Whoever calls to it stands beside it; the stone says the words
+  again, twice, and rings go out from its mouth.

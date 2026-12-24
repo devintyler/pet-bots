@@ -145,20 +145,23 @@ function speak(act: Act, words: string): void {
   const who = room.creatures.get(act.who);
   if (!who || !isNear(act.who)) return;
   sounds.say(words, who.record.voice, act.feel ?? who.feel, from(act.who), act.who);
-  // Whoever calls into the dark hole in the cave gets an answer.
-  const hole = act.words && room.place?.points.find((p) => p.id === 'echo-hole')?.at, where = stage.where(act.who)?.middle;
-  if (!hole || !where || Math.hypot(where.x - hole.x, where.z - hole.z) > 0.8) return;
+  // The stone with the open mouth in the cave says it again, twice. One sees where it comes from: rings go out from its mouth.
+  const stone = act.words && room.place?.points.find((p) => p.id === 'echo-stone')?.at, where = stage.where(act.who)?.middle;
+  if (!stone || !where || Math.hypot(where.x - stone.x, where.z - stone.z) > 1.5) return;
   sounds.echo(words, who.record.voice, act.feel ?? who.feel, from(act.who), act.who);
-  [0, 1].forEach((i) => setTimeout(() => {
-    const at3 = new THREE.Vector3(hole.x + 0.55, 1.75 + i * 0.22, hole.z - 0.9).project(camera), word = document.createElement('p');
-    if (isLeap(hole, eye.is) || Math.abs(at3.x) > 1) return;
-    Object.assign(word, { className: 'echo', textContent: words });
-    word.style.left = `${(at3.x * 0.5 + 0.5) * canvas.clientWidth}px`;
-    word.style.top = `${(0.5 - at3.y * 0.5) * canvas.clientHeight}px`;
-    word.style.setProperty('--faint', String(0.8 - i * 0.35));
-    at('bubbles').append(word);
-    setTimeout(() => word.remove(), 1900);
-  }, 950 + i * 800));
+  const mouth = new THREE.Vector3(stone.x, groundAt(room.place!, stone.x).height + 0.36, stone.z - 0.6);
+  for (const i of [0, 1]) setTimeout(() => {
+    const p = mouth.clone().project(camera);
+    if (isLeap(stone, eye.is) || Math.abs(p.x) > 1) return;
+    const again = document.createElement('div');
+    again.className = 'echo';
+    again.style.setProperty('--faint', String(0.95 - i * 0.4));
+    again.style.setProperty('--wide', `${((1.5 - i * 0.35) / eye.tall()) * canvas.clientHeight}px`);
+    again.append(...[0, 1, 2].map(() => document.createElement('i')), Object.assign(document.createElement('p'), { textContent: words }));
+    Object.assign(again.style, { left: `${(p.x * 0.5 + 0.5) * canvas.clientWidth}px`, top: `${(0.5 - p.y * 0.5) * canvas.clientHeight}px` });
+    at('bubbles').append(again);
+    setTimeout(() => again.remove(), 2200);
+  }, 950 + i * 800);
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
 /** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */
