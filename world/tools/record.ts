@@ -4,15 +4,20 @@
 //   ... --egg thunderpuff        an egg lies in the nest, and is tapped after eight seconds
 //   ... --goodbye beware         you say goodbye to somebody after four seconds
 //   ... --area cave              everybody begins in the cave, and that is where you look
+//   ... --forms                 thunderpuff goes through a second egg (a day of it in half a minute), and then steepwell and selvedge match.
+//                               The looks are the ones in shared/examples/wardrobes/
 //   ... --after 300              begins five minutes into its life
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
 import { must } from '../../shared/check.ts';
+import { Wardrobe } from '../../shared/forms.ts';
 import { Recording } from '../../shared/messages.ts';
 import { loadCreature, makeLife } from '../begin.ts';
 import { rollScene } from '../dice/roll.ts';
 import { openEgg, tendNest } from '../eggs.ts';
 import { sayGoodbye } from '../farewell.ts';
+import { tendForms, tryForm } from '../forms.ts';
+import type { Drawer } from '../forms.ts';
 import { ownerWatches } from '../owner.ts';
 import { advance } from '../run.ts';
 import { startScene } from '../scenes.ts';
@@ -23,7 +28,7 @@ import { welcome } from '../welcome.ts';
 
 const { values: ask, positionals: [file] } = parseArgs({
   allowPositionals: true,
-  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' } },
+  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, forms: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' } },
 });
 if (!file || !ask.about) {
   console.error('usage: node world/tools/record.ts FILE --about "What it shows"');
@@ -55,7 +60,33 @@ if (ask.goodbye) {
   advance(life, w.now + 4 * SECOND);
   sayGoodbye(life, ask.goodbye);
 }
-advance(life, until);
+if (ask.forms) {
+  // Looks that were drawn and looked at long ago, instead of a model.
+  const drawer: Drawer = {
+    tend: ({ who }) => ({ state: 'ready', forms: who.map((name) => {
+      const { id, record } = must(Wardrobe, JSON.parse(fs.readFileSync(new URL(`../../shared/examples/wardrobes/${name}.json`, import.meta.url), 'utf8')), name).forms.at(-1)!;
+      return { id, record, looked: { by: 'session' as const, at: 1_797_940_800_000 } };
+    }) }),
+  };
+  const goOn = (done: () => unknown) => {
+    for (const end = w.now + 5 * MINUTE; !done(); tendForms(life, drawer)) {
+      if (w.now > end) throw new Error('it does not go on');
+      advance(life, w.now + 250);
+    }
+  };
+  tryForm(life, 'thunderpuff', undefined, true);
+  goOn(() => w.forms?.wrapped);
+  w.forms!.wrapped!.ready = w.now + 25 * SECOND;
+  w.later = w.later.filter((l) => l.kind !== 'forms'); // it is planned anew, for that moment
+  goOn(() => w.now > w.forms!.wrapped!.ready + 6 * SECOND);
+  openEgg(life, w.forms!.wrapped!.egg);
+  goOn(() => life.creature('thunderpuff') && !w.opening);
+  advance(life, w.now + 20 * SECOND);
+  for (const [a, b] of [['steepwell', 'selvedge'], ['selvedge', 'steepwell']]) life.creature(a)!.bonds[b] = 0.85;
+  tryForm(life, 'steepwell', 'selvedge', true);
+  goOn(() => w.forms?.pair);
+}
+advance(life, ask.forms ? w.now + Number(ask.minutes) * MINUTE : until);
 const recording = must(Recording, JSON.parse(JSON.stringify({ about: ask.about, news: [first, ...life.news] })), file);
 // One line for each news: short, and still possible to read and compare.
 fs.writeFileSync(file, `{\n"about": ${JSON.stringify(recording.about)},\n"news": [\n${recording.news.map((n) => JSON.stringify(n)).join(',\n')}\n]\n}\n`);

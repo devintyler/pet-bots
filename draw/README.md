@@ -35,6 +35,8 @@ stage.update(serverNow);
 - It lays the shadows of creatures, things and eggs on the ground itself, as see-through patches.
 - A thing that is `in` a basket is not drawn, but `portrait` still knows it.
 - `portrait` knows creatures, things and eggs. For a point of the place it answers null: that is scenery.
+- `wrap` lets somebody shrink away among leaves while its second egg grows in its place; `hatch` brings it back. `figure` is a picture of a whole
+  creature from its record, also of one that is not here.
 - `gone` is soft for creatures: they walk on, out of the place, and fade. `afresh` takes everybody away at once.
 - A step of a path from one area to another leads through a portal: it fades on one side and comes out on the other (`gone` in motion/course.ts).
 - `carry` with `over` shows where it would land (`paint/landing.ts`): on any level, and through whatever stands in front.

@@ -20,6 +20,12 @@ export const EVENTS = {
   did: { needs: ['who', 'verb', 'works'], text: 'a beat was played; `works` says whether it turned out as meant' },
   closer: { needs: ['who'], text: 'one more heart between `who` and `whom`, or the owner if `whom` is missing' },
   grew: { needs: ['who'], text: 'has changed a little by growing up; with `whom`, it has taken something over from this friend' },
+  // forms: which one it is, is in its wardrobe
+  wrapped: { needs: ['who'], text: 'has wrapped itself up, like in a second egg' },
+  turned: { needs: ['who'], text: 'came out of its second egg in a new form' },
+  dressed: { needs: ['who'], text: 'wears another one of its own forms' },
+  matched: { needs: ['who', 'whom'], text: 'the two have changed a little, and match now' },
+  unmatched: { needs: ['who', 'whom'], text: 'the two do not match any more' },
   met: { needs: ['who', 'whom'], text: 'the two came near each other and noticed' },
   felt: { needs: ['who', 'feel'], text: 'a feeling began' },
   slept: { needs: ['who'], text: 'fell asleep' },

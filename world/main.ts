@@ -9,7 +9,10 @@
 //     --paid away         the same models also write what happens while you are away, at most five calls a day; goes with scenes
 //     --paid wishes       the same models think up things that a creature may wish for, at most three calls a day; goes with scenes
 //     --paid eggs         Opus makes a new creature whenever no finished egg is left in reserve; about a dollar each at most.
+//     --paid forms        Opus draws new forms for those who live here: a second egg or a matching pair, rarely, about 30 cents each and
+//                         a dollar at most. Without it nobody transforms.
 //                         Several can be given. The limits and the pause switch are in the settings.
+//     --practice-forms    forms by a pretend model, for free, to try them out. Only with a --data FOLDER of its own
 //     --keys FILE         where the two keys are (.env of this checkout); read only with --paid
 //     --dice              scenes rolled with dice instead of a model
 //     --data FOLDER       where the world is saved (data/). Finished eggs are taken from FOLDER/studio
@@ -30,14 +33,20 @@ import { WorldServer } from './server.ts';
 import { addCreature } from './state.ts';
 import { Refused, Store } from './store.ts';
 
+const HOME = path.resolve(import.meta.dirname, '../data');
 const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
   allowPositionals: true,
-  options: { name: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, 'clock-is-right': { type: 'boolean', default: false },
-    paid: { type: 'string', multiple: true, default: [] }, keys: { type: 'string', default: path.resolve(import.meta.dirname, '../.env') }, data: { type: 'string', default: path.resolve(import.meta.dirname, '../data') } },
+  options: { name: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, 'clock-is-right': { type: 'boolean', default: false }, 'practice-forms': { type: 'boolean', default: false },
+    paid: { type: 'string', multiple: true, default: [] }, keys: { type: 'string', default: path.resolve(import.meta.dirname, '../.env') }, data: { type: 'string', default: HOME } },
 });
 const wrong = ask.paid!.find((p) => !PAYABLE.includes(p as Payable));
 if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || wrong || (ask.dice && ask.paid!.includes('scenes')) || ((ask.paid!.includes('away') || ask.paid!.includes('wishes')) && !ask.paid!.includes('scenes'))) {
-  console.error('usage: node world/main.ts PORT [ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs]   (one address of this machine, not 0.0.0.0)');
+  console.error('usage: node world/main.ts PORT [ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs] [--paid forms]   (one address of this machine, not 0.0.0.0)');
+  process.exit(2);
+}
+// What a pretend model draws is not fit for the real home, and would hang in the wardrobes there for good.
+if (ask['practice-forms'] && (ask.paid!.length || path.resolve(ask.data!) === HOME)) {
+  console.error('--practice-forms needs a --data FOLDER of its own, and nothing that is paid for.');
   process.exit(2);
 }
 /** The order matters: nothing is changed before it is sure that the world is ours, that the clock is right, and that there is a copy. */
@@ -61,7 +70,7 @@ async function run(): Promise<void> {
   }
 
   const paid = ask.paid as Payable[];
-  const { mind, away, wishes, ...eggs } = await connect({ paid, keys: ask.keys!, store, world });
+  const { mind, away, wishes, ...eggs } = await connect({ paid, keys: ask.keys!, store, world, practice: ask['practice-forms'] });
   const dice = (life: Life) => (situation: Situation) => void startScene(life, rollScene(situation, life.world.count.scene + 1));
   const server = new WorldServer({ port: Number(port), address, names: ask.name, store, world, ...eggs, ...(ask.dice ? { onScene: dice } : { mind, away, wishes }) });
   for (const signal of ['SIGINT', 'SIGTERM'] as const)

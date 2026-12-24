@@ -10,6 +10,9 @@ import { MODELS } from '../mind/models.ts';
 import { Ledger, carryOver } from '../mind/money.ts';
 import { pretend } from '../mind/pretend/model.ts';
 import type { Incubator } from '../studio/incubator.ts';
+import type { Model } from '../studio/model.ts';
+import type { Studio } from '../studio/studio.ts';
+import type { Tailor } from '../studio/tailor.ts';
 import { FilePurse } from '../studio/money.ts';
 import { Shelf } from '../studio/shelf.ts';
 import type { ServerOptions } from './server.ts';
@@ -18,8 +21,9 @@ import type { World } from './state.ts';
 import type { Store } from './store.ts';
 
 /** What the server may pay for. `scenes`: everyday scenes and the look back at night. `away`: what happens
- * while nobody watches; `wishes`: things to wish for, thought up by a model. Both go with `scenes`. `eggs`: new creatures by Opus. */
-export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs'] as const;
+ * while nobody watches; `wishes`: things to wish for, thought up by a model. Both go with `scenes`. `eggs`: new creatures by Opus.
+ * `forms`: new forms by Opus for those who live here. */
+export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs', 'forms'] as const;
 export type Payable = (typeof PAYABLE)[number];
 
 export type Choice = {
@@ -30,10 +34,12 @@ export type Choice = {
   clock?: () => number;
   offset?: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   models?: Partial<Record<ModelName, Asker>>; // for tests: instead of the real ones
+  practice?: boolean; // forms by a pretend model: free, and only for a home of its own, never the owner's (main.ts sees to that)
+  drawing?: { model: Model; studio: Studio }; // for tests: who designs forms, and draws them
 };
 export const wallOffset = (at: number) => -new Date(at).getTimezoneOffset();
 
-export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'wishes' | 'shelf' | 'incubator' | 'spending'> & { purse: FilePurse }> {
+export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models, practice = false, drawing }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'wishes' | 'shelf' | 'incubator' | 'tailor' | 'spending'> & { purse: FilePurse }> {
   const settings = (): Settings => world.settings;
   const folder = path.join(store.folder, 'studio');
 
@@ -64,9 +70,22 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
     const [{ Incubator }, { Opus, readKey }, { firefoxStudio }] = await Promise.all([import('../studio/incubator.ts'), import('../studio/model.ts'), import('../studio/studio.ts')]);
     incubator = new Incubator({ folder, purse, studio: firefoxStudio, model: new Opus(MODELS.opus.model, readKey(keys)), clock, log: (line) => console.log(line) });
   }
+  let tailor: Tailor | undefined;
+  if (paid.includes('forms') || practice) {
+    const [{ Tailor }, { firefoxStudio }] = await Promise.all([import('../studio/tailor.ts'), import('../studio/studio.ts')]);
+    let model = drawing?.model;
+    if (!model && practice) model = new (await import('../studio/pretend-forms.ts')).PretendTailor({ seed });
+    if (!model) {
+      const { Opus, readKey } = await import('../studio/model.ts');
+      model = new Opus(MODELS.opus.model, readKey(keys));
+    }
+    // What a pretend model "costs" is not written down beside the real money.
+    const own = practice ? new FilePurse(path.join(folder, 'practice.jsonl'), () => ({ ...settings().money, perDay: 1000, perMonth: 1000 }), { clock }) : purse;
+    tailor = new Tailor({ folder, purse: own, studio: drawing?.studio ?? firefoxStudio, model, clock, log: (line) => console.log(line) });
+  }
   const eggErrors = () => {
     const day = (at: number) => new Date(at + offset(at) * MINUTE).toISOString().slice(0, 10);
-    return incubator?.mistakes.filter((m) => day(m.at) === day(clock())).length ?? 0;
+    return [...(incubator?.mistakes ?? []), ...(tailor?.mistakes ?? [])].filter((m) => day(m.at) === day(clock())).length;
   };
   return {
     mind,
@@ -75,6 +94,7 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
     purse,
     shelf: new Shelf(folder, clock),
     incubator,
+    tailor,
     // Only real money, also while the pretend model plays.
     spending: () => ({ spentToday: ledger.today, spentThisMonth: ledger.thisMonth, modelErrorsToday: ledger.errorsToday + eggErrors(), resting: paid.includes('scenes') ? mind.health().resting : [] }),
   };

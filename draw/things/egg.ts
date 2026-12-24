@@ -65,6 +65,8 @@ export class Egg {
   open = false;
   /** 1: the shells are gone. */
   faded = 0;
+  /** Below 1 while it grows round somebody who wraps itself up. */
+  size = 1;
   spot = { x: 0, z: 0, ground: 0 };
   #lean = 0;
   #leanSpeed = 0;
@@ -166,6 +168,8 @@ export class Egg {
   }
   show(): void {
     this.group.position.set(this.spot.x, this.spot.ground, this.spot.z);
+    this.group.visible = this.size > 0;
+    this.group.scale.setScalar(Math.max(0.001, this.size));
     const breath = this.open ? 0 : this.breath;
     this.#glow.value = this.glow * (0.7 + 0.3 * Math.sin(this.#time * 9)) + breath * 0.3;
     const { flash } = this,

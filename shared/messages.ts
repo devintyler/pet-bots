@@ -8,11 +8,13 @@
 //   GET  /settings  all Settings, for the admin panel.
 //   GET  /health    Health, for the status page.
 //   GET  /left      LeftHome: everybody who was said goodbye to.
+//   GET  /forms     FormsNow: whether a transformation can be tried, for the admin panel.
 //
 // Times are the server's clock. The page works out the difference from `welcome` and keeps to it.
 import { also, colour, id, kinds, list, maybe, moment, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 import { CreatureRecord } from './creature.ts';
+import { Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
@@ -23,8 +25,8 @@ import { VisitorNow } from './visitor.ts';
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
 // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
-// portal between them, and seasons. 8: bats, and crystals that ring
-export const FORMAT = 8;
+// portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes
+export const FORMAT = 9;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -61,8 +63,12 @@ export type ThingNow = Typed<typeof ThingNow>;
 /**
  * An egg gives away its colours, and nothing else. `ready`: it can be tapped. `called`: it has been tapped, and waits until
  * everybody has come running to watch.
+ * `of`: a second egg. Somebody who lives here has wrapped itself up in it, since then, and comes out changed; ready at about `about`.
  */
-export const EggNow = object({ id: id(), at: Spot, main: colour(), accent: colour(), ready: yesNo(false), called: maybe(yesNo()) });
+export const EggNow = object({
+  id: id(), at: Spot, main: colour(), accent: colour(), ready: yesNo(false), called: maybe(yesNo()),
+  of: maybe(object({ who: id(), name: text(24), since: moment(), about: moment() })),
+});
 export type EggNow = Typed<typeof EggNow>;
 
 /**
@@ -125,6 +131,7 @@ export const News = kinds({
     acts: list(Act, { most: 24 }), // what is going on at this moment
     feel: FeelSettings,
     together: maybe(Together),
+    wardrobes: maybe(list(Wardrobe, { most: 12 })), // of those who have more than their original form
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -136,6 +143,10 @@ export const News = kinds({
   visitor: { ...head, visitor: VisitorNow },
   /** The egg opens now, and this creature comes out. */
   hatch: { ...head, egg: id(), creature: CreatureNow },
+  /** This creature wraps itself up: it is gone, and the second egg is there. It comes back with `hatch`. */
+  wrap: { ...head, who: id(), egg: EggNow },
+  /** What hangs in somebody's wardrobe has changed, or what it wears. Always the whole of it. */
+  wardrobe: { ...head, wardrobe: Wardrobe },
   /** The party is over: this creature sets off through the gate for good. `gone` comes when it is through. */
   farewell: { ...head, who: id() },
   gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor']), id: id() },
@@ -166,6 +177,9 @@ export const Word = kinds({
   'answer-wish': { ...from, who: id(), yes: yesNo() }, // yes: it gets what it wished for
   seen: { ...from, number: whole(1, Number.MAX_SAFE_INTEGER) }, // one of `found` has been looked at
   'say-goodbye': { ...from, who: id() },
+  'answer-form': { ...from, who: id(), keep: yesNo() }, // out of its second egg: keep the new form, or go back to the one before
+  wear: { ...from, who: id(), form: maybe(id()) }, // from its wardrobe, for a while. Without `form` it chooses for itself again
+  'try-form': { ...from, who: id(), with: maybe(id()) }, // COSTS MONEY: begin a second egg now, or a matching look for two. Only with `--paid forms`
   'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
   'change-setting': { ...from, path: text(60), to: plain() },
 });
@@ -215,6 +229,12 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
       here.delete(n.egg);
       here.add(n.creature.id);
     }
+    if (n.kind === 'wrap') {
+      know(i, n.who);
+      here.delete(n.who);
+      here.add(n.egg.id);
+    }
+    if (n.kind === 'wardrobe') know(i, n.wardrobe.who);
     if (n.kind === 'farewell') know(i, n.who);
     if (n.kind === 'gone') here.delete(n.id);
     if (n.kind === 'act') {

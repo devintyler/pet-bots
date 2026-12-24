@@ -58,6 +58,16 @@ export const LINES = {
   // ---- an egg, and who comes out of it ----
   egg: ['who is in there', 'knock knock', 'it moved!', 'hello egg', 'come out, come out', 'I can hear it'],
   welcome: ['welcome!', 'you are new', 'hello small one', 'this is home', 'be my friend', 'we waited for you'],
+  // ---- a second egg, and matching ----
+  changing: ['I itch everywhere', 'something grows in me', 'I am so full', 'it tickles inside', 'I feel round', 'soon. I think soon'],
+  wrapping: ['I go in now', 'do not peek', 'wake me when I am new', 'back soon. different', 'good night, everybody'],
+  waitFor: ['are you done', 'knock knock. still me', 'I keep it warm', 'I can hear you snore', 'what are you now', 'I wait here'],
+  changed: ['is it you', 'it is you!', 'so many new bits', 'turn round. again', 'you smell the same', 'can I touch that'],
+  newMe: ['me, but more', 'I have a new bit', 'still me', 'I like it in here'],
+  oldMe: ['this fits', 'old me is good', 'my own skin', 'I keep the other one'],
+  dressed: ['this one today', 'I felt like this', 'look at me', 'it still fits'],
+  alike: ['we match!', 'same same', 'you and me', 'two of us', 'who is who'],
+  unlike: ['just me again', 'that was nice', 'I keep it. for later'],
   // ---- the pond ----
   dive: ['is it cold', 'one. two. three', 'watch me', 'I am a fish now', 'here I go'],
   swim: ['I float!', 'my feet are gone', 'so wet', 'blub', 'the water holds me', 'come in, come in'],

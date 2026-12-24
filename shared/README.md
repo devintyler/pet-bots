@@ -14,6 +14,7 @@ What the parts say to each other and keep. If two folders need to know it, it is
 | `event.ts` | What happened: numbers, ids and fixed words | world → mind, home |
 | `messages.ts` | News from the server, words from the page, and a `Recording` of news | world ↔ home |
 | `together.ts` | How everybody stands with each other: hearts, wishes, and what is new for the owner | world → home |
+| `forms.ts` | Wardrobes: the forms a creature has earned, and which one it wears | world → home |
 | `settings.ts` | What the owner can adjust, with limits and texts for the admin panel | home → world, mind |
 | `season.ts` | Which season it is outside | home, world |
 | `drawing.ts` | What a stage of living drawings can do (types only) | draw → home, studio |
@@ -56,4 +57,4 @@ right away, before the work that needs it, and tell the owner in your summary. E
 ## Not here yet
 
 Each comes with the session that needs it: outlines drawn as points and a creature's own poses (studio),
-the shop and dirt (round 3), growing and transforming (round 3), sending events home from the handheld (round 4).
+the shop and dirt (round 3), sending events home from the handheld (round 4).

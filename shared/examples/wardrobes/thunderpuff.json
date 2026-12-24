@@ -1,0 +1,188 @@
+{
+ "who": "thunderpuff",
+ "wears": "form-storm",
+ "by": "itself",
+ "forms": [
+  {
+   "id": "original",
+   "kind": "original",
+   "record": {
+    "name": "Thunderpuff",
+    "note": "All bark, no lightning. It is working on the lightning.",
+    "body": {
+     "plan": "float",
+     "shape": "wide",
+     "tall": 0.8,
+     "size": 1.05
+    },
+    "skin": "cloud",
+    "colors": {
+     "main": "#8d93ad",
+     "second": "#c9cfe2",
+     "accent": "#ffd84a"
+    },
+    "eyes": {
+     "kind": "glossy",
+     "size": 1.05,
+     "spread": 1.15,
+     "color": "#c08a1e"
+    },
+    "mouth": "fang",
+    "cheeks": "none",
+    "top": {
+     "kind": "cloudlet",
+     "size": 1,
+     "color": "#c9cfe2"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 180,
+      "len": 0.6,
+      "widths": [
+       0.05,
+       0.08,
+       0.04,
+       0
+      ],
+      "curl": 20,
+      "count": 3,
+      "spread": 60,
+      "color": "#ffd84a",
+      "tip": "point",
+      "mat": "glow",
+      "wobble": 0.3
+     }
+    ],
+    "arms": "nub",
+    "moves": {
+     "weight": 0.25,
+     "bounce": 0.7,
+     "tempo": 0.85
+    },
+    "mind": {
+     "bold": 0.95,
+     "cheer": 0.3,
+     "curious": 0.4
+    }
+   }
+  },
+  {
+   "id": "form-storm",
+   "kind": "second-egg",
+   "record": {
+    "name": "Thunderpuff",
+    "note": "It barked for so long that the lightning came. Now it has some to spare, and keeps it for dark evenings.",
+    "body": {
+     "plan": "float",
+     "shape": "wide",
+     "tall": 0.8,
+     "size": 1.05
+    },
+    "skin": "cloud",
+    "colors": {
+     "main": "#7a70d2",
+     "second": "#c9c4fa",
+     "accent": "#ffcc1f",
+     "fade": "#d3a0ee",
+     "hands": "#ffd75a"
+    },
+    "eyes": {
+     "kind": "glossy",
+     "size": 1.05,
+     "spread": 1.15,
+     "color": "#c08a1e"
+    },
+    "mouth": "fang",
+    "cheeks": "none",
+    "top": {
+     "kind": "cloudlet",
+     "size": 1.3,
+     "color": "#fff0ae"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 58,
+      "len": 1,
+      "widths": [
+       0.16,
+       0.25,
+       0.1,
+       0.19,
+       0.07,
+       0.03,
+       0
+      ],
+      "curl": -48,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#ffc814",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.15
+     },
+     {
+      "on": "body",
+      "at": 82,
+      "len": 0.62,
+      "widths": [
+       0.12,
+       0.18,
+       0.07,
+       0.12,
+       0.03,
+       0
+      ],
+      "curl": -36,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#ffc814",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.2
+     },
+     {
+      "on": "body",
+      "at": 180,
+      "len": 0.95,
+      "widths": [
+       0.16,
+       0.23,
+       0.09,
+       0.17,
+       0.05,
+       0
+      ],
+      "curl": 10,
+      "count": 2,
+      "spread": 56,
+      "both": false,
+      "behind": true,
+      "color": "#ffc814",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.25
+     }
+    ],
+    "arms": "nub",
+    "moves": {
+     "weight": 0.25,
+     "bounce": 0.7,
+     "tempo": 0.85
+    },
+    "mind": {
+     "bold": 0.95,
+     "cheer": 0.3,
+     "curious": 0.4
+    }
+   },
+   "since": 1797940800000
+  }
+ ]
+}

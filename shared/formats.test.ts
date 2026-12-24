@@ -6,6 +6,7 @@ import { check, mend, must, object, list, text, number } from './check.ts';
 import type { Format } from './check.ts';
 import { CreatureFile, CreatureRecord, mendCreature } from './creature.ts';
 import { WorldEvent } from './event.ts';
+import { Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Act, Answer, Health, LeftHome, News, Recording, ThingNow, Word } from './messages.ts';
 import { Place, areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from './place.ts';
@@ -38,6 +39,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   recordings: Recording,
   left: LeftHome,
   together: Together,
+  wardrobes: Wardrobe,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');

@@ -2,6 +2,8 @@
 // enough to try them out: the real answers come from `world/`.
 import type { Act, Answer, CreatureNow, News, Recording, ThingNow } from '../shared/messages.ts';
 import type { Spot } from '../shared/place.ts';
+import { ORIGINAL } from '../shared/forms.ts';
+import type { Wardrobe } from '../shared/forms.ts';
 import type { Link, Listener, Say } from './link.ts';
 
 type Timer = { set(run: () => void, ms: number): unknown; stop(timer: any): void };
@@ -14,6 +16,7 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
   const end = Math.max(last.when, last.kind === 'act' ? last.act.ends : 0) + pause;
   const creatures = new Map<string, CreatureNow>();
   const things = new Map<string, ThingNow>();
+  const wardrobes = new Map<string, Wardrobe>();
   const moved = new Map<string, Spot>(); // whom the owner put somewhere else: their next path begins there
   const held = new Set<string>();
   let began = performance.now();
@@ -31,7 +34,7 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     }
     if (i === 0) {
       began = performance.now();
-      for (const store of [moved, held, creatures, things, busy]) store.clear();
+      for (const store of [moved, held, creatures, things, wardrobes, busy]) store.clear();
     }
     const one = news[i];
     next = timer.set(() => {
@@ -44,11 +47,15 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
       listener.away(false);
       for (const c of one.creatures) creatures.set(c.id, c);
       for (const t of one.things) things.set(t.id, t);
+      for (const w of one.wardrobes ?? []) wardrobes.set(w.who, w);
       owner = (may ?? one.may) === 'act';
       return send({ ...one, may: owner ? 'act' : 'look' });
     }
     if (one.kind === 'creature') creatures.set(one.creature.id, one.creature);
     if (one.kind === 'thing') things.set(one.thing.id, one.thing);
+    if (one.kind === 'hatch') creatures.set(one.creature.id, one.creature);
+    if (one.kind === 'wrap') creatures.delete(one.who);
+    if (one.kind === 'wardrobe') wardrobes.set(one.wardrobe.who, one.wardrobe);
     if (one.kind !== 'act') return send(one);
     const { act } = one;
     if (held.has(act.who)) return; // it is dangling from a hand
@@ -91,6 +98,15 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
       const put: ThingNow = { id: thing.id, record: thing.record, ...(say.kind === 'move-thing' ? { at: say.at } : { heldBy: say.to }) };
       things.set(thing.id, put);
       send({ kind: 'thing', number: 0, when: now(), thing: put });
+    } else if ((say.kind === 'wear' || say.kind === 'answer-form') && known && wardrobes.has(known.id)) {
+      const w = wardrobes.get(known.id)!, wears = say.kind === 'wear' ? (say.form ?? ORIGINAL) : say.keep ? w.wears : (w.before ?? ORIGINAL);
+      const { asks, until, before, ...rest } = w, next: Wardrobe = { ...rest, wears, by: say.kind === 'wear' && say.form ? 'owner' : 'itself', forms: w.forms.map((f) => (f.id === asks && f.id !== wears ? { ...f, declined: true } : f)) };
+      void until, before;
+      const dressed: CreatureNow = { ...known, record: w.forms.find((f) => f.id === wears)?.record ?? known.record };
+      wardrobes.set(known.id, next);
+      creatures.set(known.id, dressed);
+      send({ kind: 'creature', number: 0, when: now(), creature: dressed });
+      send({ kind: 'wardrobe', number: 0, when: now(), wardrobe: next });
     } else if (say.kind === 'what-happened') return { ok: true, lines: [recording.about] };
     else return { ok: false, why: 'a recording cannot do that', lines: [] };
     return yes;

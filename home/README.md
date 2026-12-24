@@ -27,6 +27,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=swim                    they go for a swim in the pond
   /home/?recording=goodbye                 a party at the gate, and somebody leaves
   /home/?recording=cave                    eight ordinary minutes in the crystal cave
+  /home/?recording=forms                   a second egg (a day of it in half a minute), the question, a wardrobe, and two that match
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
@@ -60,13 +61,14 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `eye.ts` | The camera, as plain sums |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
+| `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
 | `music.ts` | The music for a goodbye, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
-| `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts` |
+| `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money |
 | `left/` | Who has left: everybody who was said goodbye to |
 | `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
