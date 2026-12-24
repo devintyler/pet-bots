@@ -23,6 +23,7 @@ import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
+import { Notices } from './notices.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
 import { Pace } from './pace.ts';
@@ -97,6 +98,12 @@ const room = new Room(stage, clock, {
     sounds.farewell();
     at('dusk').classList.add('falls');
     setTimeout(() => at('dusk').classList.remove('falls'), 60_000); // if it should never get through the gate
+  },
+  ceremony({ at: { x }, whirl, until }) {
+    if (until < clock.now() || hand.carrying) return;
+    // If it is not far, the picture goes there by itself. From the other side of the portal there is a sign that leads here.
+    if (areaAt(room.place!, x)?.id === eye.area && Math.abs(x - eye.is.x) < 9) eye.show(x, 0.95, 6.5);
+    if (whirl) joinWhirl();
   },
   left(who) {
     if (!at('dusk').classList.contains('falls')) return;
@@ -173,6 +180,19 @@ function from(id: string): From {
   return { side: x, near: Math.max(0.05, Math.min(1, 6 / eye.is.far) - outside * 0.6) };
 }
 
+// ---- two who whirl round each other ----
+let heardWhirl = 0; // the one whose music plays
+/** It grows dark round them, and there is music: also for whoever comes in the middle of it, but not for whoever looks elsewhere. */
+function joinWhirl(): void {
+  const c = room.ceremony, now = clock.now(), w = c?.whirl;
+  const sees = !!c && !!w && now < w.ends && areaAt(room.place!, c.at.x)?.id === eye.area;
+  at('hush').classList.toggle('falls', sees);
+  if (!sees || !w || heardWhirl === w.starts) return;
+  heardWhirl = w.starts;
+  sounds.whirl((w.starts - now) / 1000, (w.swaps - now) / 1000, (w.ends - now) / 1000);
+}
+setInterval(joinWhirl, 400);
+
 // ---- the connection ----
 const listener: Listener = {
   news: (news) => {
@@ -221,6 +241,17 @@ function isBack(): void {
   if (covered) setTimeout(ready, Math.max(300, PATIENCE.least - (Date.now() - covered)));
   covered = 0;
 }
+
+// ---- is somebody really there? ----
+// An open page may be on a second screen with nobody in front of it. What happens only once waits for somebody who has touched
+// something lately.
+const THERE = 4 * 60_000;
+let touchedAt = Date.now();
+for (const sign of ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const) window.addEventListener(sign, () => {
+  touchedAt = Date.now();
+  link?.there(true);
+}, { passive: true });
+setInterval(() => link?.there(Date.now() - touchedAt < THERE), 5000);
 
 // ---- the other side of the portal ----
 /** Everything that depends on which part of the place is shown. */
@@ -292,7 +323,8 @@ function carryThrough(seconds: number): void {
 const pictures = new Pictures(stage);
 const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
-const card: Card = new Card({ room, eye, stage, tell, pictures, forms, showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null) });
+const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
+const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null) });
 function chosen(id: string | null): void {
   if (id && room.is(id) === 'egg') return forms.showEgg(id);
   forms.showEgg(null);
@@ -462,6 +494,7 @@ function frame(time: number): void {
   card.update();
   pictures.update();
   forms.update();
+  notices.update(canvas.clientWidth / Math.max(1, canvas.clientHeight));
 }
 requestAnimationFrame(frame);
 

@@ -440,7 +440,9 @@ test('things can be moved and given, also to somebody with full hands', () => {
   assert.ok(life.thing('rock')!.at);
   assert.ok(moveThing(life, 'boat', { patch: 'path', x: 99, z: 0 }).ok);
   assert.ok(canStand(life.world.place, life.thing('boat')!.at!));
+  run(life, MINUTE); // taken out of its hands: it minds for a moment, and does not run after it
   life.events = [];
+  assert.ok(moveThing(life, 'boat', { patch: 'path', x: 0, z: 0 }).ok);
   run(life, 2 * MINUTE);
   assert.ok(life.events.some((e) => e.kind === 'did' && e.thing === 'boat'), 'it goes to see what has moved');
   assert.equal(moveThing(life, 'nothing', c.at).ok, false);

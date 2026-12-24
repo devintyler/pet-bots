@@ -2,9 +2,10 @@
 // Everything written in a bubble comes from a model: it is only ever set as plain text.
 import type { Act } from '../shared/messages.ts';
 import type { MARKS } from '../shared/verbs.ts';
+import { aimShows, drawn } from './aim-signs.ts';
 import { heardWith } from './babble.ts';
 
-type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number };
+type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number; aims?: HTMLElement | null };
 export type Screen = { x: number; y: number; seen: boolean }; // in pixels; just above the head
 
 const SIGNS: Record<keyof typeof MARKS, string> = {
@@ -31,13 +32,14 @@ export class Bubbles {
     const before = this.#now.get(act.who);
     if (before && act.starts > before.ends) before.ends = Math.min(before.ends, act.starts);
     else if (before) this.#drop(act.who);
-    if (act.about || act.words || heardWith(act)) this.#now.set(act.who, { act, ends: Math.max(act.ends, act.arrives + 1200), heard: false, box: null, asked: 0 });
+    if (act.about || act.words || act.aim || heardWith(act)) this.#now.set(act.who, { act, ends: Math.max(act.ends, act.arrives + 1200), heard: false, box: null, asked: 0 });
   }
   clear(): void {
     for (const who of [...this.#now.keys()]) this.#drop(who);
   }
   update(now: number, above: (who: string) => Screen | null, width: number): void {
     for (const [who, s] of this.#now) {
+      this.#aim(s, now, above(who), width);
       if (now < s.act.arrives) continue;
       if (now >= s.ends) {
         this.#drop(who);
@@ -52,20 +54,39 @@ export class Bubbles {
       if (!s.act.about && !s.act.words) continue;
       s.box ??= this.#box(s.act);
       this.#picture(s, now);
-      const at = above(who);
-      s.box.hidden = !at?.seen;
-      if (!at) continue;
-      // Stays on the screen even if its owner is half outside.
-      const half = s.box.offsetWidth / 2 + 6;
-      const x = Math.min(Math.max(at.x, half), Math.max(half, width - half));
-      const y = Math.max(at.y, s.box.offsetHeight + 8);
-      s.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-      s.box.style.setProperty('--tail', `${(at.x - x).toFixed(1)}px`);
+      place(s.box, above(who), width);
       s.box.classList.toggle('leaving', s.ends - now < 250);
     }
   }
+  /** What it has in mind, while it is on its way. */
+  #aim(s: Spoken, now: number, at: Screen | null, width: number): void {
+    const { aim, starts, arrives } = s.act;
+    if (!aim) return;
+    if (!aimShows(starts, arrives, now)) {
+      s.aims?.remove();
+      s.aims = null;
+      return;
+    }
+    s.aims ??= this.#aimBox(aim);
+    const img = s.aims.querySelector('img');
+    if (img && !img.src && now - s.asked > 100) {
+      s.asked = now;
+      const picture = this.#portrait(aim.to!);
+      if (picture) img.src = picture;
+    }
+    place(s.aims, img && !img.src ? null : at, width);
+  }
+  #aimBox({ to, sign }: NonNullable<Act['aim']>): HTMLElement {
+    const box = Object.assign(document.createElement('div'), { className: 'bubble thinks aims' }), row = box.appendChild(document.createElement('div')).appendChild(document.createElement('div'));
+    row.className = 'picture';
+    if (to) row.append(document.createElement('img'));
+    if (sign) row.appendChild(Object.assign(document.createElement('span'), { className: to ? 'sign' : 'place' })).innerHTML = drawn(sign); // our own drawings, so this may be HTML
+    this.#layer.append(box);
+    return box;
+  }
   #drop(who: string): void {
     this.#now.get(who)?.box?.remove();
+    this.#now.get(who)?.aims?.remove();
     this.#now.delete(who);
   }
   #box(act: Act): HTMLElement {
@@ -101,4 +122,12 @@ export class Bubbles {
     img.src = picture;
     img.parentElement!.hidden = false;
   }
+}
+/** Above the head. It stays on the screen even if whoever has it is half outside. */
+function place(box: HTMLElement, at: Screen | null, width: number): void {
+  box.hidden = !at?.seen;
+  if (!at) return;
+  const half = box.offsetWidth / 2 + 6, x = Math.min(Math.max(at.x, half), Math.max(half, width - half)), y = Math.max(at.y, box.offsetHeight + 8);
+  box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  box.style.setProperty('--tail', `${(at.x - x).toFixed(1)}px`);
 }

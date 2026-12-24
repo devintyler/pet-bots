@@ -51,8 +51,9 @@ Opus is only asked if the home is started with \`--paid forms\`. That is off unl
 
 ## When it happens
 
-- **A second egg:** at most one in ten days, for somebody who has lived here for three weeks or more and is close to you (three hearts), and again after
-  45 days at the earliest. **A matching pair:** two weeks after the last one at the earliest, for two who are each other's best friend. One story at a time.
+- **How often is up to you:** admin panel, "Transformations". It starts at: a first second egg after a week at the earliest and with three hearts, three days between two for the
+  whole home, ten days for the same one, and a matching pair four days after the last one, for two who are each other's best friend.
+- What can be seen of it begins only by day, and while you are really there: the page is open, and you have touched something in the last minutes.
 - Or when you press the button in the admin panel, under "Try a transformation".
 
 ## What happens for one form
@@ -75,7 +76,8 @@ ${row('Two changes and a last look', 2, 3600, 2800)}
 
 - **Never more than "Dollars for one new creature or transformation"** in the settings (it starts at $1). Before each call the most it could cost is written
   down and has to fit under that, the day and the month, together with eggs and scenes. The pause switch stops it too.
-- At the pace above, that is at most about a dollar and a half a month, and usually less.
+- At the pace it starts with, a home of three has at most about eight second eggs and six pairs in a month: about $4 to $5. More creatures bring it closer to
+  one second egg every three days, about $6 a month together.
 - Dollars for a million tokens: ${PRICE.input} in, ${PRICE.cacheWrite} to store, ${PRICE.cacheRead} to read back, ${PRICE.output} out (Anthropic's price page, read 2026-12-22).
 
 ## What Opus can change

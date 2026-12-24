@@ -5,20 +5,22 @@
 //   turning    second egg: for some hours it feels that something is coming. Then it goes to the nest and wraps itself up
 //   wrapped    for a day or so it lies beside the nest as an egg, and rests there until the owner taps it. It hatches as eggs do
 //              (eggs.ts), and the owner is asked whether to keep the new form
-//   matching   pair: the finished looks wait until both are up and somebody watches; then the two meet and change
+//   matching   pair: the finished looks wait until both are up and the owner is there; then the two meet, whirl round, and change
 //   pair       they match, until they quarrel, one of them has a new best friend, or some days are over
 //
 // Only the server hands in a tailor, and only if it was started with `--paid forms`. Without one nothing new begins in here; what
 // has begun goes on to its end in any case. No dice are rolled for a home in which nothing of this has ever happened.
 import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
-import type { FormsNow } from '../shared/forms.ts';
+import type { Ceremony, FormsNow } from '../shared/forms.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
+import { areaAt, canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
 
-import { bondOf, closeness } from './bonds.ts';
+import { begin } from './acts.ts';
+import { bondOf, closeness, hearts } from './bonds.ts';
 import { tellEgg } from './eggs.ts';
-import { asleep, half, hatching, hourAt, isNight, whereNow } from './life.ts';
+import { asleep, half, hatching, hourAt, isNight, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { lifeOf } from './lives.ts';
 import { between, chance } from './luck.ts';
@@ -29,31 +31,35 @@ import { shooOff } from './visitors.ts';
 import { apart, freeSpot, together } from './walk.ts';
 import { formOf, hang, originalOf, putOn, says, tellWardrobe, wornRecord } from './wardrobe.ts';
 import { ORIGINAL } from '../shared/forms.ts';
+import { OWNER } from '../shared/together.ts';
 
 export type Forms = {
   asksAt: number; // not before this is it looked at again whether it is time for something
   turned: Record<string, number>; // when each of them last came out of a second egg
   lastTurn: number;
+  lastWrap?: number; // when the last one, whoever it was, wrapped itself up
   lastPair: number; // when the last two stopped matching
   order: (FormOrder & { at: number; tried?: true }) | null;
   last?: string; // what became of the last order, if nothing came of it
-  turning: { who: string; file: CreatureFile; wrapsAt: number; tries: number; tried?: true } | null;
+  turning: { who: string; file: CreatureFile; wrapsAt: number; tries: number; tried?: true; told?: number } | null; // told: when it set off, and everybody heard of it
   wrapped: { creature: Creature; file: CreatureFile; egg: string; at: Spot; since: number; ready: number } | null;
-  matching: { who: [string, string]; files: CreatureFile[]; tries: number } | null;
+  matching: { who: [string, string]; files: CreatureFile[]; tries: number; spots?: [Spot, Spot]; since?: number; whirl?: NonNullable<Ceremony['whirl']>; swapped?: true } | null; // since: they were called together
   pair: { who: [string, string]; looks: [string, string]; until: number; sore: number } | null; // sore: until when the last quarrel lasts
 };
 const formsOf = (w: World): Forms => (w.forms ??= { asksAt: 0, turned: {}, lastTurn: 0, lastPair: 0, order: null, turning: null, wrapped: null, matching: null, pair: null });
 
-/** How rare it all is. */
-export const RARE = {
-  egg: { lived: 21 * DAY, bond: 0.6, again: 45 * DAY, anybody: 10 * DAY }, // since it came, how close to the owner, since its own last one, since anybody's
-  pair: { close: 0.7, again: 14 * DAY, lasts: [4, 8] as const }, // days
-  chance: 0.2, // once a day, for whoever could: so it never comes on the very day
-};
+// How often it happens is up to the owner: settings.forms. Four times a day it is looked at whether it is time, and then one time in
+// two nothing comes of it, so that it never comes on the very day.
+const LOOKS = 6 * HOUR, PERHAPS = 0.5;
 const WRAPS = 'wraps itself up', ALIKE = 'two alike';
 /** So long after it was begun by hand, an egg can be tapped. Otherwise after a day or so. */
 export const TRIED_READY = 10 * MINUTE;
 const TRIES = 5; // then it happens where they are
+/** So long they wait for you, if you look at the other part of the place. */
+export const WAITS = 22 * SECOND;
+/** Two that whirl, in seconds at speed 1: from the first spark to their new looks, and from there until they stand still. */
+export const WHIRL = { swaps: 9, ends: 12.5 };
+const GATHER = 45 * SECOND; // if they have not met by then, they try again
 const QUARREL = 0.35; // so often a quarrel ends it
 
 const yes: Answer = { ok: true, lines: [] };
@@ -85,19 +91,20 @@ export function tendForms(life: Life, tailor: Drawer | undefined): void {
 }
 function maybeOrder(life: Life): void {
   const w = life.world, f = formsOf(w);
-  f.asksAt = w.now + DAY;
-  if (f.turning || f.wrapped || f.matching || f.pair) return; // one story at a time
+  f.asksAt = w.now + LOOKS;
+  if (f.turning || f.wrapped || f.matching) return; // one story at a time
   const free = w.creatures.filter((c) => !c.wardrobe?.until && !c.wardrobe?.asks && !hatching(c, w.now));
-  const { egg, pair } = RARE;
-  const eggs = free.filter((c) => w.now - (c.came ?? w.now) >= egg.lived && bondOf(c, 'owner') >= egg.bond && w.now - (f.turned[c.id] ?? -Infinity) >= egg.again);
-  if (eggs.length && w.now - f.lastTurn >= egg.anybody && chance(w.luck, RARE.chance)) {
+  const { afterDays, hearts: least, apartDays, againDays, pairHearts, pairApartDays } = w.settings.forms, ago = (at: number | undefined) => (w.now - (at ?? -Infinity)) / DAY;
+  const eggs = free.filter((c) => ago(c.came ?? w.now) >= afterDays && hearts(bondOf(c, OWNER)) >= least && ago(f.turned[c.id]) >= againDays);
+  if (eggs.length && ago(f.lastWrap ?? f.lastTurn) >= apartDays && chance(w.luck, PERHAPS)) {
     // Whoever is closest to the owner, and has waited longest.
-    const [c] = eggs.sort((a, b) => (f.turned[a.id] ?? 0) - (f.turned[b.id] ?? 0) || bondOf(b, 'owner') - bondOf(a, 'owner'));
+    const [c] = eggs.sort((a, b) => (f.turned[a.id] ?? 0) - (f.turned[b.id] ?? 0) || bondOf(b, OWNER) - bondOf(a, OWNER));
     return order(life, [c]);
   }
+  if (f.pair) return;
   const best = (c: Creature) => bestFriend(w, c);
-  const two = free.flatMap((a) => { const b = best(a); return b && a.id < b.id && best(b) === a && free.includes(b) && closeness(life, a.id, b.id) >= pair.close ? [[a, b] as const] : []; })[0];
-  if (two && w.now - f.lastPair >= pair.again && chance(w.luck, RARE.chance)) order(life, two);
+  const two = free.flatMap((a) => { const b = best(a); return b && a.id < b.id && best(b) === a && free.includes(b) && hearts(closeness(life, a.id, b.id)) >= pairHearts ? [[a, b] as const] : []; })[0];
+  if (two && ago(f.lastPair) >= pairApartDays && chance(w.luck, PERHAPS)) order(life, two);
 }
 const bestFriend = (w: World, c: Creature) => w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(c, b.id) - bondOf(c, a.id))[0] as Creature | undefined;
 
@@ -160,25 +167,20 @@ export function formsGoOn(life: Life): void {
     if (canBegin(life, c)) {
       if (c.plan?.idea !== WRAPS) {
         f.turning.tries++;
+        f.turning.told ??= w.now;
+        announce(life, { what: 'wrapping', who: [c.id], at: spotBesideNest(w), until: w.now + 90 * SECOND });
         setOff(life, c, { idea: WRAPS, steps: [{ do: 'go', at: spotBesideNest(w), how: 'heavy', feel: 'sleepy' }, { do: 'look', stay: 1.5, feel: 'love' }, says(life, 'wrapping'), { do: 'wave', feel: 'happy' }, { do: 'sit', stay: 1.5, feel: 'sleepy' }] });
       }
       wait = 3 * SECOND;
-    } else wait = 5 * SECOND;
+    } else wait = Math.min(wait, w.owner.watching ? 5 * SECOND : MINUTE);
   } else if (f.turning) wait = Math.min(wait, f.turning.wrapsAt - w.now);
-  if (f.matching) {
-    const [a, b] = f.matching.who.map((id) => life.creature(id)!);
-    if (canBegin(life, a) && canBegin(life, b) && a.plan?.idea !== ALIKE) {
-      f.matching.tries++;
-      setOff(life, a, { idea: ALIKE, steps: [{ do: 'look', to: b.id, feel: 'love' }, { do: 'go', to: b.id, how: 'bouncy' }, { do: 'hug', to: b.id, feel: 'love', main: true }] });
-    }
-    wait = 3 * SECOND;
-  }
+  if (f.matching) wait = Math.min(wait, matchingGoesOn(life));
   life.later({ when: w.now + Math.max(200, wait), kind: 'forms' });
 }
-/** By day, seen, and in nobody's way. */
+/** By day, in nobody's way, and only while the owner is really there: the page is open, and they have touched something lately. */
 function canBegin(life: Life, c: Creature): boolean {
   const w = life.world;
-  return w.owner.watching && !life.night && !w.playing && !w.opening && !w.farewell && !c.carried && !asleep(c) && !hatching(c, w.now);
+  return w.owner.watching && w.owner.active !== false && !life.night && !w.playing && !w.opening && !w.farewell && !c.carried && !asleep(c) && !hatching(c, w.now);
 }
 function setOff(life: Life, c: Creature, plan: Plan): void {
   c.plan = plan;
@@ -194,7 +196,6 @@ export function comingOn(life: Life, c: Creature): Plan | null {
 export function planIsThrough(life: Life, c: Creature): boolean {
   const f = life.world.forms;
   if (c.plan?.idea === WRAPS && f?.turning?.who === c.id) wrapUp(life, c);
-  else if (c.plan?.idea === ALIKE && f?.matching?.who[0] === c.id) match(life, c);
   else return false;
   return true;
 }
@@ -214,13 +215,13 @@ function spotBesideNest(w: World): Spot {
 function wrapUp(life: Life, c: Creature): void {
   const w = life.world, f = w.forms!, t = f.turning!, here = whereNow(c, w.now).at, spot = spotBesideNest(w);
   if (t.tries < TRIES && !(here.patch === spot.patch && apart(here, spot) < 0.8)) return onceMore(life, c);
-  if (w.playing?.cast.includes(c.id)) endScene(life, false);
-  const held = life.held(c);
-  if (held) {
-    delete held.heldBy;
-    held.at = freeSpot(w.place, { ...here, x: here.x + half(c) + 0.3 }, nearThings(w));
-    life.tellThing(held);
+  if (!isWatched(w, spot) && w.now < (t.told ?? 0) + WAITS) {
+    c.plan = { idea: WRAPS, steps: [{ do: 'look', stay: 1, feel: 'sleepy' }] }; // it looks round for you
+    c.freeAt = w.now + 50;
+    return;
   }
+  if (w.playing?.cast.includes(c.id)) endScene(life, false);
+  putDown(life, c);
   if (f.pair?.who.includes(c.id)) endPair(life, 'time');
   shooOff(life, c);
   const at = apart(here, spot) < 0.8 ? { ...here } : spot, hours = between(w.luck, 18, 28);
@@ -234,6 +235,8 @@ function wrapUp(life: Life, c: Creature): void {
   const because = life.note({ kind: 'wrapped', from: 'world', who: c.id });
   f.wrapped = { creature: c, file: t.file, egg: `second-egg-${because}`, at, since: w.now, ready };
   f.turning = null;
+  f.lastWrap = w.now;
+  announce(life, { what: 'wrapping', who: [c.id], at, until: w.now + 8 * SECOND });
   const egg = secondEgg(w)!;
   w.eggs = [...w.eggs, egg];
   life.tell({ kind: 'wrap', who: c.id, egg });
@@ -268,25 +271,123 @@ export function comesOut(life: Life): Creature {
 
 // ---- two that match ----------------------------------------------------------------------------------------------------
 
-function match(life: Life, a: Creature): void {
-  const w = life.world, f = w.forms!, m = f.matching!, b = life.creature(m.who[1])!;
-  const [p, q] = [a, b].map((c) => whereNow(c, w.now).at);
-  if (m.tries < TRIES && !(p.patch === q.patch && apart(p, q) < 2)) return onceMore(life, a);
-  if (f.pair) endPair(life, 'time');
-  f.matching = null;
-  const looks = [a, b].map((c, i) => hang(life, c, m.files[i], 'pair', m.who[1 - i]).id) as [string, string];
-  f.pair = { who: m.who, looks, until: w.now + between(w.luck, ...RARE.pair.lasts) * DAY, sore: 0 };
-  const because = life.note({ kind: 'matched', from: 'world', who: a.id, whom: b.id });
+// They are called together, stand face to face, and wait a moment for you. Then the air begins to move: `whirl`. The page draws it,
+// with music (draw/stage.ts, home/music.ts); here are only its times. In the middle of it they have their new looks.
+
+/** Gives how long to wait before looking again. */
+function matchingGoesOn(life: Life): number {
+  const w = life.world, f = w.forms!, m = f.matching!, [a, b] = m.who.map((id) => life.creature(id)!);
+  if (m.whirl) {
+    if (w.now >= m.whirl.swaps && !m.swapped) match(life, a, b);
+    if (w.now < m.whirl.ends) return (m.swapped ? m.whirl.ends : m.whirl.swaps) - w.now;
+    f.matching = null;
+    rejoice(life, a, b);
+    return MINUTE;
+  }
+  if (!canBegin(life, a) || !canBegin(life, b)) return w.owner.watching ? 3 * SECOND : MINUTE;
+  if (m.tries >= TRIES) {
+    // There is no way for them to meet: then it happens where they are, without the show.
+    match(life, a, b);
+    f.matching = null;
+    rejoice(life, a, b);
+    return MINUTE;
+  }
+  if (!m.spots || (w.now > m.since! + GATHER && ![a, b].some((c) => walking(c, w.now)))) {
+    for (const c of [a, b]) if (c.plan?.idea === ALIKE) c.plan = null;
+    m.tries++;
+    m.spots = meetingSpots(life, a, b);
+    m.since = w.now;
+    const at = { ...m.spots[0], x: (m.spots[0].x + m.spots[1].x) / 2 };
+    announce(life, { what: 'matching', who: m.who, at, until: w.now + GATHER + 60 * SECOND });
+  }
+  let there = true;
+  [a, b].forEach((c, i) => {
+    const o = i ? a : b, spot = m.spots![i], at = whereNow(c, w.now).at;
+    if (at.patch === spot.patch && apart(at, spot) < 0.35 && !walking(c, w.now)) return;
+    there = false;
+    if (c.plan?.idea !== ALIKE) setOff(life, c, { idea: ALIKE, steps: [{ do: 'look', to: o.id, feel: 'love' }, { do: 'go', at: spot, how: 'bouncy' }, { do: 'look', to: o.id, feel: 'love', stay: 60 }] });
+  });
+  if (!there || (!isWatched(w, m.spots[0]) && w.now < m.since! + WAITS)) return 500;
+  return beginWhirl(life, a, b);
+}
+function beginWhirl(life: Life, a: Creature, b: Creature): number {
+  const w = life.world, m = w.forms!.matching!, long = (seconds: number) => Math.round((seconds / w.settings.feel.speed) * SECOND), starts = Math.round(w.now) + 300;
+  const whirl = { starts, swaps: starts + long(WHIRL.swaps), ends: starts + long(WHIRL.ends) };
+  m.whirl = whirl;
   [a, b].forEach((c, i) => {
     const o = i ? a : b;
+    putDown(life, c);
+    begin(life, c, { do: 'attend', to: o.id, takes: (whirl.ends - w.now) / SECOND, feel: 'love', faces: m.spots![i].x < m.spots![1 - i].x ? 'right' : 'left' });
+    Object.assign(c, { plan: null, owed: null, whirls: whirl.ends, freeAt: whirl.ends + 100 });
+  });
+  const at = { ...m.spots![0], x: (m.spots![0].x + m.spots![1].x) / 2 };
+  announce(life, { what: 'matching', who: m.who, at, until: whirl.ends + 6 * SECOND, whirl });
+  // Whoever is near stops, and cannot look away.
+  for (const o of w.creatures) {
+    if (o === a || o === b || o.carried || asleep(o) || !together(w.place, whereNow(o, w.now).at, at) || apart(whereNow(o, w.now).at, at) > 7) continue;
+    o.plan = { idea: 'what is that', steps: [{ do: 'look', to: a.id, feel: 'surprised', stay: (whirl.ends - w.now) / SECOND - 3, main: true }, { do: 'laugh', feel: 'joy' }] };
+    o.freeAt = Math.min(Math.max(o.freeAt, w.now + 500), w.now + 3 * SECOND);
+  }
+  return whirl.swaps - w.now;
+}
+/** Now they have their new looks. */
+function match(life: Life, a: Creature, b: Creature): void {
+  const w = life.world, f = w.forms!, m = f.matching!;
+  if (f.pair) endPair(life, 'time');
+  m.swapped = true;
+  const looks = [a, b].map((c, i) => hang(life, c, m.files[i], 'pair', m.who[1 - i]).id) as [string, string];
+  f.pair = { who: m.who, looks, until: w.now + w.settings.forms.pairLasts * between(w.luck, 0.7, 1.3) * DAY, sore: 0 };
+  life.note({ kind: 'matched', from: 'world', who: a.id, whom: b.id });
+  [a, b].forEach((c, i) => {
     delete c.wardrobe!.until;
     putOn(life, c, looks[i], 'quietly');
     tellWardrobe(life, c);
-    if (c.carried || asleep(c)) return;
-    c.plan = { idea: 'we match', because, steps: [{ do: 'look', to: o.id, feel: 'surprised', stay: 1 }, ...(i ? [{ do: 'laugh', feel: 'joy' } as const] : [says(life, 'alike', o.id)]), { do: 'dance', to: o.id, feel: 'joy', main: true }, ...(i ? [says(life, 'alike', a.id)] : [])] };
-    c.freeAt = w.now + 400 + 900 * i;
   });
 }
+function rejoice(life: Life, a: Creature, b: Creature): void {
+  const w = life.world;
+  [a, b].forEach((c, i) => {
+    const o = i ? a : b;
+    if (c.carried || asleep(c)) return;
+    c.plan = { idea: 'we match', steps: [{ do: 'look', to: o.id, feel: 'surprised', stay: 1 }, ...(i ? [{ do: 'laugh', feel: 'joy' } as const] : [says(life, 'alike', o.id)]), { do: 'dance', to: o.id, feel: 'joy', main: true }, ...(i ? [says(life, 'alike', a.id)] : [])] };
+    c.freeAt = w.now + 200 + 900 * i;
+  });
+}
+/** An open spot with room for two and for the wind round them; rather where you look, and not far. */
+function meetingSpots(life: Life, a: Creature, b: Creature): [Spot, Spot] {
+  const w = life.world, here = [a, b].map((c) => whereNow(c, w.now).at), GAP = 0.62;
+  const area = here.map((at) => areaAt(w.place, at.x)?.id).find((id) => id !== undefined && id === w.owner.area) ?? areaAt(w.place, here[0].x)?.id;
+  const near = here.filter((at) => areaAt(w.place, at.x)?.id === area), from = near[0] ?? here[0], far = (at: Spot) => Math.max(0, ...near.map((x) => apart(x, at)));
+  const ground = w.place.points.filter((p) => ['open', 'view', 'play'].includes(p.kind) && areaAt(w.place, p.at.x)?.id === area);
+  const two = (at: Spot): [Spot, Spot] => [{ ...at, x: at.x - GAP }, { ...at, x: at.x + GAP }];
+  const crowd = w.creatures.filter((c) => c !== a && c !== b && !c.carried).map((c) => whereNow(c, w.now).at);
+  // Half way between them, and rather on open ground in front than up on a branch or far back.
+  const able = ground.map((p) => ({ s: two(p.at), much: far(p.at) + (p.kind === 'open' ? 0 : 3) + 2 * Math.max(0, -p.at.z) })).filter(({ s }) => s.every((x) => canStand(w.place, x)) && crowd.every((o) => apart(o, s[0]) > 1.2 && apart(o, s[1]) > 1.2)).sort((x, y) => x.much - y.much).map(({ s }) => s);
+  const spots = able[w.forms!.matching!.tries - 1] ?? able[0] ?? two(freeSpot(w.place, from, nearThings(w)));
+  // Whoever stands on the left stays on the left.
+  return here[0].x <= here[1].x ? spots : [spots[1], spots[0]];
+}
+/** Two are in the middle of it: nothing else that everybody is wanted at may begin. */
+export const whirling = (w: World): boolean => !!w.forms?.matching?.whirl && w.now < w.forms.matching.whirl.ends;
+
+// ---- so that nobody misses it ------------------------------------------------------------------------------------------
+
+function announce(life: Life, ceremony: Ceremony): void {
+  const whole = { ...ceremony, until: Math.round(ceremony.until) };
+  life.world.ceremony = whole;
+  life.tell({ kind: 'ceremony', ceremony: whole });
+}
+/** Do you look at this part of the place? */
+const isWatched = (w: World, at: Spot): boolean => !w.owner.area || (areaAt(w.place, at.x)?.id ?? w.owner.area) === w.owner.area;
+/** It needs its hands for something else now. */
+function putDown(life: Life, c: Creature): void {
+  const w = life.world, held = life.held(c), { at } = whereNow(c, w.now);
+  if (!held) return;
+  delete held.heldBy;
+  held.at = freeSpot(w.place, { ...at, x: at.x + half(c) + 0.3 }, nearThings(w));
+  life.tellThing(held);
+}
+
 function pairGoesOn(life: Life): void {
   const w = life.world, f = w.forms!, p = f.pair!, [a, b] = p.who.map((id) => life.creature(id));
   // In its second egg, or gone for good: then the other one is left with it.

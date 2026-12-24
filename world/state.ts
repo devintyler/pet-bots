@@ -2,6 +2,7 @@
 // after a restart as if nothing had happened. That is also why a plan is a list of steps and not a running piece of code.
 import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { WorldEvent } from '../shared/event.ts';
+import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord } from '../shared/item.ts';
 import type { Act, EggNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
@@ -82,6 +83,7 @@ export type Creature = {
   missed: { hours: number; because?: number } | null; // you are back after so many hours, and it has not greeted you yet
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
+  whirls?: number; // until then it whirls round with a friend, and they change (forms.ts)
   hatches?: number; // until then it is busy coming out of its egg, and is left alone
 };
 /** Somebody is gone for good. It is sad about that for a day or three, less and less. */
@@ -148,11 +150,12 @@ export type World = {
   eggs: EggNow[]; // what the page may know
   nest?: Nest; // and who is in the egg: NEVER in any news. Missing in a world from before there were eggs
   opening?: Opening;
+  ceremony?: Ceremony; // what nobody should miss, going on now or lately
   forms?: Forms; // second eggs and matching pairs. Missing as long as there never was one
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
-  owner: { watching: boolean; since: number; came?: number; area?: string }; // area: the part of the place that you look at
+  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean }; // active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
   // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   stories: Story[]; // what happened while you were away, as long as it can be told

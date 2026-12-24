@@ -13,6 +13,7 @@ import { perform, wake } from './acts.ts';
 import { basketOf, dropWish } from './baskets.ts';
 import { bondOf } from './bonds.ts';
 import { heard } from './called.ts';
+import { whirling } from './forms.ts';
 import { View } from './ideas.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -38,6 +39,7 @@ export function sayGoodbye(life: Life, who: string): Answer {
   if (!c) return no('nobody here is called that');
   if (w.farewell) return w.farewell.who === who ? yes : no('one goodbye at a time');
   if (w.opening) return no('first the egg, then the goodbye'); // everybody is wanted at both
+  if (whirling(w)) return no('two of them are just changing; in a moment');
   if (hatching(c, w.now)) return no('it is only just coming out of its egg');
   if (w.playing) endScene(life, false);
   if (c.carried) drop(life, who, c.at);

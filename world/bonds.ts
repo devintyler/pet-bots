@@ -12,7 +12,7 @@ import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
 import type { Together } from '../shared/together.ts';
 import type { Verb } from '../shared/verbs.ts';
 import { full, isYours } from './baskets.ts';
-import { asleep, hatching } from './life.ts';
+import { asleep } from './life.ts';
 import type { Life } from './life.ts';
 import { between } from './luck.ts';
 import { DAY, HOUR, MINUTE } from './state.ts';
@@ -105,7 +105,7 @@ export function closeness(life: Life, a: string, b: string): number {
   if (c && o) return (bondOf(c, b) + bondOf(o, a)) / 2;
   return bondOf((c ?? o)!, c ? b : a);
 }
-const hearts = (close: number) => Math.min(MOST_HEARTS, Math.round(close * MOST_HEARTS * 2.1) / 2); // 2.1: the fifth heart can be reached
+export const hearts = (close: number) => Math.min(MOST_HEARTS, Math.round(close * MOST_HEARTS * 2.1) / 2); // 2.1: the fifth heart can be reached
 
 /** A whole heart more than they ever had: that is an event, and worth showing. */
 function newHeart(life: Life, c: Creature, other: string): void {
@@ -177,7 +177,7 @@ function betweenThem(life: Life, c: Creature, o: Creature): string {
   return THEY[Math.floor(hearts((mine + theirs) / 2))];
 }
 export function togetherNow(life: Life): Together {
-  const w = life.world, here = w.creatures.filter((c) => !hatching(c, w.now)).slice(0, 12);
+  const w = life.world, here = w.creatures.filter((c) => (c.hatches ?? 0) <= w.now).slice(0, 12);
   listPresents(w);
   return {
     pairs: here.flatMap((c, i) => [

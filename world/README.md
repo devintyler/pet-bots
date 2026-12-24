@@ -40,7 +40,8 @@ start and the same touches always give the same week.
 | `visitors.ts` | Butterflies, fireflies, a frog: who comes by, where it flies, when it lands on somebody |
 | `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
 | `forms.ts` | **Transformations:** when it is time for a second egg or a matching pair, and how each goes on. Nothing begins without `--paid forms` |
-| `wardrobe.ts` | Every form a creature has earned, and what it wears: its own choice, or yours for some days |
+| `aims.ts` | What somebody has in mind when it sets off on a long way: the small thought on the page |
+| `wardrobe.ts` | Every form a creature has earned, and what it wears: its own choice, or yours for a day |
 | `lives.ts` | A life in a few lines, counted by code, for whoever draws a new form |
 | `growth.ts` | Growing up: small steps every night, from your bond and a close friend. Off at the start |
 | `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for |
@@ -72,7 +73,7 @@ node world/main.ts 8802 192.168.50.92 --with selvedge --place home/places/corner
 node world/main.ts 8802 192.168.50.92 --paid scenes    REAL MODELS for scenes and nights; needs the owner's go
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid away    also what happens while you are away: at most five calls a day
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys a new egg from Opus when none is in reserve and there is room
-node world/main.ts 8802 192.168.50.92 --paid forms     Opus draws new forms for those who live here: rarely, about 30 to 40 cents each
+node world/main.ts 8802 192.168.50.92 --paid forms     Opus draws new forms for those who live here: as often as the settings say, about 30 to 40 cents each
 node world/main.ts 8814 --data /tmp/try --practice-forms    the same with a pretend model, for free, in a home of its own
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid wishes    also things to wish for, thought up by a model: at most three calls a day
 node world/tools/day.ts                         ten minutes as text
@@ -127,6 +128,11 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **A grown record was not looked at** by anybody before it is shown. That is why growing may only touch what cannot hide a face.
 - **A form is finished before anything of it can be seen.** `tendForms` hands an order to the tailor (`studio/tailor.ts`); only when that comes back
   with a drawing that was looked at does the creature begin to wrap itself up. So nobody in the home ever waits for a model.
+- **Nothing of it begins unless the owner is really there** (`canBegin` in `forms.ts`): `owner.active` comes from the page, which knows when something was last
+  touched. `announce` tells of it (`world.ceremony`), and `isWatched` lets them wait a little for whoever looks at the other part of the place.
+- **Two that whirl** (`c.whirls`) are left alone like somebody in its egg: `hatching` in `life.ts` answers for both. The server only gives the three times; the
+  drawing (`draw/things/whirl.ts`) and the music (`home/music.ts`) keep to them.
+- **A long trial** has to throw the news away now and then (`life.news = []`), as the server does. A week of them fills hundreds of megabytes.
 - **While somebody is in its second egg** it is in `world.forms.wrapped` and not in `world.creatures`, so nothing can happen to it. Count those at
   home with `atHome` (`eggs.ts`). It goes on without `--paid forms` too: an egg that is there always hatches.
 - **What it looks like** is always worked out by `wornRecord` (`wardrobe.ts`): the original with growing up on it, or another form exactly as it was

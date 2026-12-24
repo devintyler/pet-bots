@@ -45,6 +45,6 @@ export function lifeOf(life: Life, c: Creature): string[] {
   const dear = life.thing(c.dear.thing), place = w.place.points.find((p) => p.id === c.dear.point);
   if (dear && !dear.wrapped) lines.push(`Its favourite thing is the ${dear.record.name}.`);
   if (place) lines.push(`Its favourite place: ${place.text}.`);
-  for (const f of c.wardrobe?.forms.filter((x) => x.kind === 'second-egg').slice(-3) ?? []) lines.push(`It has changed once before, and was then: ${f.record.note} This time it should become something else.`);
+  for (const f of c.wardrobe?.forms.filter((x) => x.kind === 'second-egg').slice(-3) ?? []) lines.push(`It has changed before, and one of its forms is: ${f.record.note} This time it should become something else.`);
   return lines;
 }

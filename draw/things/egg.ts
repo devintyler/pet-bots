@@ -35,7 +35,7 @@ function fine(points: Point[]): Point[] {
 }
 
 /** A soft round shine around the egg, so that one finds it from across the glade. */
-function halo(light: Colour): Mesh<PlaneGeometry, ShaderMaterial> {
+export function halo(light: Colour): Mesh<PlaneGeometry, ShaderMaterial> {
   const mesh = new Mesh(
     new PlaneGeometry(H * 3, H * 3),
     new ShaderMaterial({

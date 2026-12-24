@@ -9,9 +9,10 @@ import type { Link } from '../link.ts';
 import { changeRole, element, roleInWords, settingsForm } from '../settings-form.ts';
 import type { Role } from '../settings-form.ts';
 
-const TITLES: Record<keyof Settings, string> = { money: 'Money', models: 'Who writes', world: 'The world', pace: 'Pace', feel: 'Look and sound' };
+const TITLES: Record<keyof Settings, string> = { money: 'Money', models: 'Who writes', world: 'The world', forms: 'Transformations', pace: 'Pace', feel: 'Look and sound' };
 const NOTES: Partial<Record<keyof Settings, string>> = {
   money: 'When a limit is reached, nobody is asked any more, the backup included. Life at home goes on.',
+  forms: 'Only if the home is started with “--paid forms”. Every form costs about 30 to 40 cents, so more of them cost more; the limits under Money hold for them too.',
   feel: 'These can also be changed in the home itself, where you see and hear the difference.',
 };
 
@@ -38,7 +39,7 @@ async function change(path: string, to: number | string | boolean): Promise<stri
 }
 /** "money.perDay is more than money.perMonth" becomes a sentence with the names that stand in the panel. */
 function inWords(problem: string): string {
-  return problem.replace(/\b(?:money|models|world|pace|feel)(?:\.\w+)+/g, (path) => {
+  return problem.replace(/\b(?:money|models|world|forms|pace|feel)(?:\.\w+)+/g, (path) => {
     let f: Format<any> | undefined = Settings;
     for (const key of path.split('.')) f = f && fields(f)[key];
     return f?.about ? `“${f.about}”` : path;

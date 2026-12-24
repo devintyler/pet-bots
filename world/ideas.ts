@@ -796,6 +796,12 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
       [v.mind.curious, [{ do: 'wave', ...v.feel('happy') }, { do: 'put' }, ...(t ? [{ do: 'inspect', to: t.id } as Step, { do: 'nod' } as Step] : [])]],
     ];
   },
+  /** You took something away from it. It minds a little, and only for a moment. */
+  'taken away': (v) => [
+    [1.4 - v.mind.cheer, [{ do: 'look', how: 'hard', ...v.feel('sad') }, ...v.say('takenAway', undefined, 1.6), { do: 'sulk', stay: 5 }, { do: 'look', stay: 1 }, { do: 'nod', ...v.feel('calm') }]],
+    [v.mind.bold, [{ do: 'stomp', ...v.feel('cross') }, ...v.say('takenAway', undefined, 1.6), { do: 'look', stay: 1.5, ...v.feel('calm') }]],
+    [v.mind.cheer, [{ do: 'look', stay: 1.5 }, ...v.say('takenAway', undefined, 1.2), { do: 'laugh', ...v.feel('happy') }]],
+  ],
   'no wish': (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('sad') }, ...v.say('noWish', undefined, 2), { do: 'sit', stay: 6 }, { do: 'nod', ...v.feel('calm') }]]],
   'no matter': (v) => [[1, [{ do: 'look', stay: 1 }, ...v.say('noWish', undefined, 1.6), { do: 'nod' }]]],
   opened: (v) => [[1, [v.go(front(v), 'hurried'), { do: 'look', stay: 1.5, ...v.feel('proud') }, ...v.say('opened', undefined, 2), { do: 'dance', ...v.feel('joy') }]], [1, [{ do: 'look', stay: 1, ...v.feel('shy') }, ...v.say('opened', undefined, 1.8), { do: 'wave', ...v.feel('happy') }]]],

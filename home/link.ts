@@ -10,6 +10,8 @@ export type Link = {
   tell(say: Say): Promise<Answer>;
   /** This part of the place is shown now. The server has to know, so that something happens where you look. */
   shows(area: string): void;
+  /** Somebody is really here, or has not touched anything for some minutes. */
+  there(active: boolean): void;
   /** Asks for a new welcome: how everything is now, without what was missed. */
   afresh(): void;
   close(): void;
@@ -33,7 +35,8 @@ export function live(listener: Listener, { watches = true } = {}): Link {
   let wait = 1000;
   let opened = -Infinity;
   let area: string | undefined;
-  const watching = () => tell({ kind: 'watching', visible: !document.hidden, area });
+  let active = true;
+  const watching = () => tell({ kind: 'watching', visible: !document.hidden, area, active });
 
   const open = () => {
     clearTimeout(again);
@@ -94,6 +97,11 @@ export function live(listener: Listener, { watches = true } = {}): Link {
     shows(now) {
       if (now === area) return;
       area = now;
+      if (watches) watching();
+    },
+    there(now) {
+      if (now === active) return;
+      active = now;
       if (watches) watching();
     },
     afresh() {

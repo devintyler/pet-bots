@@ -6,6 +6,7 @@ import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { foundThem } from './away.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
+import { takeFrom } from './baskets.ts';
 import { grow, ownerLeaves, ownerReturns } from './bonds.ts';
 import { begin, makeWay, others, wake } from './acts.ts';
 import { endScene } from './scenes.ts';
@@ -64,6 +65,7 @@ export function pickUp(life: Life, who: string): Answer {
   const c = life.creature(who), w = life.world;
   if (!c) return no('nobody here is called that');
   if (c.carried) return yes;
+  if (hatching(c, w.now)) return no('it is just changing');
   if (asleep(c)) life.note({ kind: 'woke', from: 'owner', who });
   const because = life.note({ kind: 'owner-picked-up', from: 'owner', who });
   if (w.playing?.cast.includes(who)) endScene(life, false, because);
@@ -125,7 +127,7 @@ export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
 
 export function pet(life: Life, who: string): Answer {
   const c = life.creature(who), w = life.world;
-  if (!c || c.carried) return c ? yes : no('nobody here is called that');
+  if (!c || c.carried || hatching(c, w.now)) return c ? yes : no('nobody here is called that');
   timePasses(life, c);
   const because = life.note({ kind: 'owner-petted', from: 'owner', who });
   c.mood.affection = Math.min(1, c.mood.affection + 0.06);
@@ -143,7 +145,7 @@ export function pet(life: Life, who: string): Answer {
 
 export function poke(life: Life, who: string): Answer {
   const c = life.creature(who), w = life.world;
-  if (!c || c.carried) return c ? yes : no('nobody here is called that');
+  if (!c || c.carried || hatching(c, w.now)) return c ? yes : no('nobody here is called that');
   timePasses(life, c);
   const because = life.note({ kind: 'owner-poked', from: 'owner', who });
   if (w.playing?.cast.includes(who)) return yes;
@@ -162,14 +164,15 @@ export function poke(life: Life, who: string): Answer {
 export function moveThing(life: Life, id: string, at: Spot): Answer {
   const t = life.thing(id), w = life.world;
   if (!t || t.in === DREAM) return no('there is no such thing here');
-  if (t.in && t.in !== OWNER) return no('that is in somebody else’s basket');
+  const had = t.heldBy ?? t.in;
+  takeFrom(life, t);
   delete t.heldBy;
   delete t.in;
   t.at = freeSpot(w.place, dry(w.place, at), nearThings(w, id));
   life.note({ kind: 'owner-moved', from: 'owner', thing: id, at: t.at });
   life.tellThing(t);
   for (const c of w.creatures) {
-    if (asleep(c)) continue;
+    if (asleep(c) || c.id === had) continue; // whoever had it knows very well, and does not fetch it back at once
     c.noticed = id;
     if (apart(whereNow(c, w.now).at, t.at) < 2.5) grow(life, c, OWNER, 'play'); // thrown to it, more or less
   }
@@ -180,9 +183,10 @@ export function giveThing(life: Life, id: string, to: string): Answer {
   const t = life.thing(id), c = life.creature(to), w = life.world;
   if (!t || !c || t.in === DREAM) return no('there is no such thing here');
   if (c.carried) return no('it has to stand on its feet for that');
+  if (hatching(c, w.now)) return no('it is just changing');
   if (t.heldBy === to || t.in === to) return yes;
-  if (t.in && t.in !== OWNER) return no('that is in somebody else’s basket');
   if (t.wrapped && t.for !== OWNER && t.for !== to) return no(`that one is for ${life.nameOf(t.for)}`);
+  takeFrom(life, t);
   const has = life.held(c), at = whereNow(c, w.now).at;
   const feet: Spot = { ...at, x: at.x + half(c) + 0.2 };
   if (has) {

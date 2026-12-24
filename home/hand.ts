@@ -5,7 +5,7 @@
 //                     Held still over another one until a sign shows on that one: letting go brings the two together
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
 //   on a thing        tap: its card, and a present opens. Let go over the basket button: into the basket
-//                     Dragged out of the basket (`take`), it is carried in the same way
+//                     Dragged out of a basket (`take`), yours or on somebody's card, or out of somebody's hands, it is carried in the same way
 //                     drag: carry. Let go while moving: throw. Let go on a creature: give
 //   on an egg         tap
 //   two fingers, or the wheel: zoom
@@ -18,6 +18,7 @@ import type { Say } from './link.ts';
 import type { Eye } from './eye.ts';
 import { spotBelow, spotSeen } from './ground.ts';
 import type { Spot } from '../shared/place.ts';
+import { OWNER } from '../shared/together.ts';
 import type { Room } from './room.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
@@ -206,7 +207,8 @@ export class Hand {
     this.#holding = null;
     h?.back?.();
     if (!h || !room.place) return;
-    if (h.back && (cancelled || this.#p.basket?.(f.x, f.y))) return room.putBack(h.id); // it stays in the basket
+    const whose = room.things.get(h.id), basket = !cancelled && this.#p.basket?.(f.x, f.y);
+    if (h.back && (cancelled || (basket && whose?.in === OWNER))) return room.putBack(h.id); // it stays in the basket
     const onto = cancelled ? null : this.over;
     this.#meets = null;
     if (h.kind === 'creature') {
@@ -224,6 +226,8 @@ export class Hand {
     const taker = this.#near(h);
     if (taker && !cancelled) {
       stage.carry(h.id, null);
+      // Back to the one it was taken from: then nothing has happened.
+      if (whose?.heldBy === taker || whose?.in === taker) return room.putBack(h.id);
       if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker })).ok) room.putBack(h.id);
       return;
     }
@@ -264,6 +268,8 @@ export class Hand {
       // Over somebody it hangs in front of them, whatever ground is seen under its feet.
       const other = this.#meets && stage.where(this.#meets.id), deep = Math.max(lands ? lands.z + IN_FRONT : -Infinity, other ? other.middle.z + IN_FRONT : -Infinity);
       if (deep > -Infinity) h.depth += (deep - h.depth) * (1 - Math.exp(-seconds * (other ? 14 : 6)));
+      // A thing is held out to somebody, so it is never behind them, not even for a moment, nor behind a wing or a tail.
+      if (h.kind === 'thing') h.depth = Math.max(h.depth, this.#frontOf(h) + IN_FRONT);
       const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
       h.finger.copy(at);
       h.at.set(at.x, Math.max(at.y, 0.12), h.depth);
@@ -327,6 +333,18 @@ export class Hand {
       if (side < 1 && up > -0.9 && up < 2.4 && far < close) [best, close] = [id, far];
     }
     return best;
+  }
+  /** How near the nearest creature stands that this could cover or be covered by, with everything that sticks out of it. */
+  #frontOf(h: Holding): number {
+    const { stage, room, camera } = this.#p, mine = h.at.clone().project(camera);
+    let z = -Infinity;
+    for (const id of room.creatures.keys()) {
+      const w = stage.where(id);
+      if (!w || w.middle.z <= z) continue;
+      const a = w.middle.clone().project(camera), tall = w.middle.clone().setY(w.middle.y + w.height * 0.5).project(camera).y - a.y;
+      if (Math.hypot((a.x - mine.x) * camera.aspect, a.y - mine.y) < 2.6 * tall) z = w.middle.z;
+    }
+    return z;
   }
   /** The creature that a thing is held in front of, measured on the screen: depth cannot be judged by eye. */
   #near(h: Holding): string | null {
