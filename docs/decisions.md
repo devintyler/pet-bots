@@ -439,3 +439,8 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - **Fault found and fixed:** the habit of a bystander could interrupt whoever was playing a scene, which then lost its main part.
 - **Format 6.** Open pages load themselves again after the restart.
 - Open: nobody has watched the motion of making, or used the panels on a real phone.
+
+## Bonds, after first use (owner, 2026-12-24)
+- Full hearts should take weeks; reset current bonds to about one heart.
+- Wishes are invented by a model (`--paid wishes`, on).
+- Dropping a creature on another, after holding it over them a moment with a visible sign, starts an interaction.
