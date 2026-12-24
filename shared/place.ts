@@ -6,7 +6,7 @@
 import { also, id, list, maybe, number, object, oneOf, text, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 
-const x = number(-50, 50),
+const x = number(-200, 200),
   z = number(-20, 20);
 
 /** Where somebody or something is. The patch is needed because one can lie above another, such as a tree house. */
@@ -18,18 +18,30 @@ export const POINT_KINDS = ['open', 'hide', 'sleep', 'nest', 'water', 'play', 's
 /** What happens to somebody who hops there: it is thrown up high, water splashes, or leaves fly about. */
 export const GIVES = ['spring', 'splash', 'leaves'] as const;
 
+/**
+ * A step longer than this is no step: it leads through a portal. No area is wider, and two of them lie farther apart than
+ * this, so everybody can tell from two spots alone.
+ */
+export const LEAP = 40;
+/** How long the way through a portal counts, whatever the measure says. */
+const THROUGH = 1.4;
+
 const form = object({
   id: id(),
   name: text(40),
+  // Parts of the place that one sees one at a time, such as a glade and a cave, from left to right. All of them use the same
+  // measure and lie far apart in it, so a spot alone still says where somebody is. The page begins in the first one.
+  // Left out: everything is one area. `roof`: under the ground, where there is no weather and always lamplight.
+  areas: maybe(list(object({ id: id(), name: text(40), left: x, right: x, roof: maybe(yesNo()) }), { least: 1, most: 6 })),
   // Flat pieces of ground on which creatures walk freely, as outlines of corners.
   // `water`: one swims there. Nobody's way leads through it, unless they want to go in or out, and nothing is laid down on it.
-  patches: list(object({ id: id(), height: number(0, 10, 0), water: maybe(yesNo()), corners: list(object({ x, z }), { least: 3, most: 40 }) }), { least: 1, most: 30 }),
-  // The only ways from one patch to another.
-  joins: list(object({ from: Spot, to: Spot, by: oneOf(['walk', 'hop'], 'walk') }), { most: 40 }),
+  patches: list(object({ id: id(), height: number(0, 10, 0), water: maybe(yesNo()), corners: list(object({ x, z }), { least: 3, most: 40 }) }), { least: 1, most: 80 }),
+  // The only ways from one patch to another. `portal`: from one area to another, in no time.
+  joins: list(object({ from: Spot, to: Spot, by: oneOf(['walk', 'hop', 'portal'], 'walk') }), { most: 100 }),
   // Round things in the way: walk around them.
-  blocks: list(object({ patch: id(), x, z, r: number(0.05, 5) }), { most: 100 }),
+  blocks: list(object({ patch: id(), x, z, r: number(0.05, 5) }), { most: 200 }),
   // Points with a name. The text is what a model reads: "the round door in the old tree, far left".
-  points: list(object({ id: id(), kind: oneOf(POINT_KINDS, 'open'), at: Spot, text: text(100), gives: maybe(oneOf(GIVES)) }), { least: 1, most: 40 }),
+  points: list(object({ id: id(), kind: oneOf(POINT_KINDS, 'open'), at: Spot, text: text(100), gives: maybe(oneOf(GIVES)) }), { least: 1, most: 80 }),
 });
 
 export const Place = also(form, (p, problem) => {
@@ -42,6 +54,12 @@ export const Place = also(form, (p, problem) => {
     on(`the join from ${j.from.patch} to ${j.to.patch} starts where it`, j.from);
     on(`the join from ${j.from.patch} to ${j.to.patch} ends where it`, j.to);
   }
+  (p.areas ?? []).forEach((a, i, all) => {
+    if (a.right <= a.left || a.right - a.left >= LEAP) problem(`the area ${a.id} is too wide, or has no width`);
+    if (i && a.left - all[i - 1].right <= LEAP) problem(`the area ${a.id} is too near to the one before it`);
+  });
+  if (p.areas) for (const q of p.patches) if (new Set(q.corners.map((c) => areaAt(p, c.x)?.id)).size > 1 || !areaAt(p, q.corners[0].x)) problem(`the patch ${q.id} is not in one area`);
+  for (const j of p.joins) if ((j.by === 'portal') !== isLeap(j.from, j.to)) problem(`the join from ${j.from.patch} to ${j.to.patch} has to be a portal if it leads to another area, and only then`);
   // Joins go both ways, so start anywhere and see how far you get.
   const reached = new Set([p.patches[0].id]);
   for (let grew = true; grew; ) {
@@ -56,6 +74,35 @@ export const Place = also(form, (p, problem) => {
 });
 export type Place = Typed<typeof form>;
 
+export type Area = NonNullable<Place['areas']>[number];
+type Flat = { x: number; z: number };
+/** Is this the way through a portal, and not over the ground? */
+export const isLeap = (a: { x: number }, b: { x: number }): boolean => Math.abs(a.x - b.x) > LEAP;
+/** How long a step from here to there is. The world plans with it and the page draws with it, so it exists once. */
+export const stepLength = (a: Flat, b: Flat): number => (isLeap(a, b) ? THROUGH : Math.hypot(a.x - b.x, a.z - b.z));
+/** The area at this x. Without areas the whole place is one, and its id is that of the place. */
+export function areaAt(place: Place, x: number): Area | null {
+  return areasOf(place).find((a) => x >= a.left && x <= a.right) ?? null;
+}
+export function areasOf(place: Place): Area[] {
+  if (place.areas) return place.areas;
+  const xs = place.patches.flatMap((p) => p.corners.map((c) => c.x));
+  return [{ id: place.id, name: place.name, left: Math.min(...xs), right: Math.max(...xs) }];
+}
+/** Only what lies in this area, as a place of its own. */
+export function onlyArea(place: Place, area: Area): Place {
+  if (!place.areas) return place;
+  const here = ({ x }: { x: number }) => x >= area.left && x <= area.right;
+  return {
+    ...place, areas: [area], patches: place.patches.filter((p) => here(p.corners[0])), joins: place.joins.filter((j) => here(j.from) && here(j.to)),
+    blocks: place.blocks.filter(here), points: place.points.filter((p) => here(p.at)),
+  };
+}
+/** The main ground of the area at this x: the first patch that is there. */
+export function groundAt(place: Place, x: number): Place['patches'][number] {
+  const area = place.areas && areaAt(place, x);
+  return (area && place.patches.find((p) => p.corners[0].x >= area.left && p.corners[0].x <= area.right)) || place.patches[0];
+}
 /** Does one swim there? */
 export const isWater = (place: Place, patch: string): boolean => !!place.patches.find((p) => p.id === patch)?.water;
 /** Is this spot on its patch, and not inside something? */

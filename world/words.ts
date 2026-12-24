@@ -42,6 +42,8 @@ export const LINES = {
   onMe: ['it sits on me', 'do not move', 'I am a flower now', 'it is so light', 'it chose me'],
   spring: ['boing', 'higher', 'I can see everything', 'I am a bird'],
   splash: ['splish', 'wet feet', 'the water jumped', 'again again'],
+  snow: ['flump', 'cold bum', 'where are my feet', 'I made a me-shape', 'the ground is sky now'],
+  petals: ['pink party', 'it tickles', 'they all fly', 'smells of up'],
   leaves: ['leaf party', 'where are my feet', 'crunchy', 'they all fly'],
   peek: ['did you see me', 'I was not there', 'here I am', 'I was a bush'],
   // ---- away and goodbye ----
@@ -71,6 +73,9 @@ export const LINES = {
   noWish: ['oh', 'maybe later', 'I did not want it. much', 'all right'],
   lonely: ['my head is cold', 'nobody strokes me', 'do you see me', 'I was good today', 'one stroke? small one', 'are your hands busy'],
   cheered: ['that is better', 'warm again', 'more? no. yes', 'I knew you would come'],
+  ring: ['it hums', 'where does it go', 'hole with light in', 'in I go'],
+  otherSide: ['oh. other place', 'same me, other air', 'I went through', 'hello new here'],
+  comeAlong: ['come with!', 'through the ring!', 'we go look', 'you and me and the ring'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;

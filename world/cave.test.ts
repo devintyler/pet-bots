@@ -1,0 +1,124 @@
+// The cave behind the stone ring: they go there and come back, nothing gets lost on the way, and an older world finds it.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { must } from '../shared/check.ts';
+import { Recording } from '../shared/messages.ts';
+import { areaAt, canStand, isLeap } from '../shared/place.ts';
+import type { Place } from '../shared/place.ts';
+import { fillIn, loadPlace, makeLife, moveInto } from './begin.ts';
+import { tendNest, openEgg } from './eggs.ts';
+import { loadCreature } from './begin.ts';
+import { sayGoodbye } from './farewell.ts';
+import { whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import { drop, giveThing, moveThing, ownerWatches, pickUp } from './owner.ts';
+import { advance } from './run.ts';
+import { situationNow, startScene } from './scenes.ts';
+import { MINUTE, SECOND } from './state.ts';
+import { findPath, pathLength } from './walk.ts';
+import { welcome } from './welcome.ts';
+
+const DEEP = 'home/places/glade-deep.json', all = ['steepwell', 'selvedge', 'beware'];
+const make = (seed = 1, creatures = all, hour = 10) => makeLife({ now: Date.UTC(2027, 0, 1, hour), seed, place: DEEP, creatures });
+const areaOf = (life: Life, id: string) => areaAt(life.world.place, life.spotOf(id)!.x)!.id;
+const inCave = { patch: 'cave', x: 98, z: 0 }, inGlade = { patch: 'glade', x: 1, z: 0.8 };
+
+test('the way to the cave leads through the ring, and is no longer than it looks', () => {
+  const place = loadPlace(DEEP), way = findPath(place, inGlade, inCave)!;
+  assert.equal(way.filter((p, i) => i && isLeap(p, way[i - 1])).length, 1);
+  assert.ok(pathLength(way) < 20, `${pathLength(way)}`);
+  assert.ok(way.every((p) => canStand(place, p)));
+  for (const p of place.points) assert.ok(findPath(place, inCave, p.at) && findPath(place, inGlade, p.at), p.id);
+});
+test('they go through by themselves, are found on both sides, and lose nothing', () => {
+  for (const seed of [1, 2, 3]) {
+    const life = make(seed), { world: w } = life, first = welcome(life, 'page-1', 'act'), things = w.things.map((t) => t.id);
+    w.count.news = first.number;
+    ownerWatches(life, true, 'glade');
+    let cave = 0, looks = 0;
+    for (let t = 0; t < 180; t++) {
+      advance(life, w.now + MINUTE);
+      for (const c of w.creatures) {
+        looks++;
+        const at = whereNow(c, w.now).at;
+        assert.ok(areaAt(w.place, at.x), `${c.id} is between the areas`);
+        if (areaOf(life, c.id) === 'cave') cave++;
+      }
+      for (const id of things) assert.ok(life.spotOf(id), `${id} is lost`);
+    }
+    assert.ok(cave / looks > 0.08 && cave / looks < 0.7, `seed ${seed}: ${((100 * cave) / looks).toFixed(0)}% of the time in the cave`);
+    must(Recording, JSON.parse(JSON.stringify({ about: 'a test', news: [first, ...life.news] })), 'three hours'); // follows every path
+    for (const n of life.news) {
+      if (n.kind !== 'act') continue;
+      const { path } = n.act;
+      for (let i = 1; i < path.length; i++)
+        if (isLeap(path[i], path[i - 1])) assert.ok(w.place.joins.some((j) => j.by === 'portal' && [j.from, j.to].some((s) => s.patch === path[i].patch && s.x === path[i].x)), 'only through the portal');
+    }
+  }
+});
+test('you can carry somebody there, and a thing too', () => {
+  const life = make(), w = life.world;
+  ownerWatches(life, true, 'glade');
+  pickUp(life, 'beware');
+  drop(life, 'beware', inCave);
+  moveThing(life, 'plum', { ...inCave, x: 103 });
+  assert.deepEqual([areaOf(life, 'beware'), areaOf(life, 'plum')], ['cave', 'cave']);
+  moveThing(life, 'plum', { patch: 'cave-pool', x: 102.6, z: 1.8 });
+  assert.equal(life.thing('plum')!.at!.patch, 'cave', 'washed up on this side, and not in the glade');
+  assert.ok(giveThing(life, 'rock', 'beware').ok);
+  advance(life, w.now + MINUTE);
+  assert.ok(life.spotOf('rock'));
+});
+test('a scene is only written for those who are together, where you look', () => {
+  const life = make();
+  ownerWatches(life, true, 'cave');
+  pickUp(life, 'beware');
+  drop(life, 'beware', inCave);
+  const s = situationNow(life);
+  assert.deepEqual(s.cast.map((c) => c.who), ['beware']);
+  assert.match(s.text, /in the crystal cave/);
+  assert.ok(s.points.some((p) => p.id === 'great-crystal') && !s.points.some((p) => p.id === 'jetty-end'));
+  assert.equal(situationNow(life, 'glade').cast.length, 2);
+  // It was written for the glade, and you have looked away meanwhile: it is played all the same.
+  assert.ok(startScene(life, { why: 'a test', beats: [{ who: 'steepwell', do: 'wave', to: 'selvedge' }], leaves: [] }, { area: 'glade' }).ok);
+});
+test('whoever writes a scene knows the season outside, and in the cave there is none', () => {
+  const life = make(), pile = () => situationNow(life, 'glade').points.find((p) => p.id === 'leaf-pile')!.text;
+  assert.match(situationNow(life, 'glade').text, /winter/);
+  assert.match(pile(), /snow/);
+  life.world.settings.feel.season = 'autumn';
+  assert.match(pile(), /leaves/);
+  pickUp(life, 'beware');
+  drop(life, 'beware', inCave);
+  assert.ok(!/winter|autumn/.test(situationNow(life, 'cave').text));
+});
+test('a tapped egg and a goodbye bring everybody back from the cave', () => {
+  const life = make(4, all), w = life.world;
+  ownerWatches(life, true, 'glade');
+  const creature = loadCreature('thunderpuff');
+  w.settings.world.creatures = 4;
+  w.nest = { egg: { id: 'egg-1', creature }, given: [creature.id], foundAt: w.now, hatchedAt: null, stretch: 1 };
+  tendNest(life, () => []);
+  const bring = () => { for (const id of ['steepwell', 'beware']) { pickUp(life, id); drop(life, id, { ...inCave, x: id === 'beware' ? 104 : 107 }); } };
+  bring();
+  advance(life, w.now + 2 * SECOND);
+  assert.ok(openEgg(life, 'egg-1').ok);
+  while (w.opening?.stage === 'coming') advance(life, w.now + SECOND);
+  assert.deepEqual(all.map((id) => areaOf(life, id)), ['glade', 'glade', 'glade']);
+  while (w.opening) advance(life, w.now + SECOND);
+  bring();
+  assert.ok(sayGoodbye(life, 'beware').ok);
+  advance(life, w.now + 9 * MINUTE);
+  assert.deepEqual([w.left.length, w.farewell], [1, null]);
+});
+test('a world from before the cave loads, and everybody stays where they were', () => {
+  const life = make(2, all), w = life.world, whole = w.place;
+  const old: Place = { ...whole, points: whole.points.filter((p) => p.at.x < 50), patches: whole.patches.filter((p) => p.corners[0].x < 50), joins: whole.joins.filter((j) => j.to.x < 50), blocks: whole.blocks.filter((b) => b.x < 50) };
+  delete old.areas;
+  w.place = old;
+  for (const c of w.creatures) c.dear.point = 'middle';
+  advance(life, w.now + 20 * MINUTE);
+  const saved = fillIn(JSON.parse(JSON.stringify(w))), before = saved.creatures.map((c) => whereNow(c, saved.now).at), things = saved.things.map((t) => t.at ?? t.heldBy ?? t.in);
+  moveInto(saved, whole);
+  assert.deepEqual([saved.creatures.map((c) => c.at), saved.things.map((t) => t.at ?? t.heldBy ?? t.in), saved.place.areas?.length], [before, things, 2]);
+});

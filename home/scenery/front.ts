@@ -4,6 +4,7 @@ import type { Place } from '../../shared/place.ts';
 import type { Garden } from './garden.ts';
 import type { Kit } from './glade.ts';
 import * as big from './landmarks.ts';
+import { now } from './season.ts';
 
 export const POOL = { x: 2.7, z: 2.55, wide: 1.95, deep: 0.72 };
 /** Only where the place has it: one can swim there. */
@@ -15,10 +16,10 @@ const BEDS: [x: number, z: number, wide: number, what: (k: Kit) => Kit['daisy']]
   [6.3, 2.3, 1.3, (k) => [...k.daisy, k.bell[0]]], [8.9, 2.6, 1.5, (k) => [...k.poppy, k.daisy[2]]], [12.3, 2.3, 1.3, (k) => [...k.bell, k.poppy[1]]],
 ];
 export function plantFront(g: Garden, place: Place, kit: Kit): void {
-  const { between, luck, pick } = g, flip = () => luck() < 0.5;
+  const { between, luck, pick } = g, flip = () => luck() < 0.5, snow = now.season === 'winter';
   for (const [x, z, wide, what] of BEDS) {
     const kinds = what(kit);
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < (snow ? 5 : 26); i++) {
       const angle = luck() * 7, r = Math.sqrt(luck());
       g.put(pick(kinds), x + Math.cos(angle) * r * wide, z + Math.sin(angle) * r * 0.55, { size: between(0.75, 1.15), loose: 0.3, flip: flip() });
     }

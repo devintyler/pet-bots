@@ -3,7 +3,7 @@
 import type { WorldEvent } from '../shared/event.ts';
 import { modelOf, paper } from './making.ts';
 import type { Act, CreatureNow, News, ThingNow } from '../shared/messages.ts';
-import { canStand } from '../shared/place.ts';
+import { canStand, groundAt } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { Feel } from '../shared/verbs.ts';
@@ -22,6 +22,8 @@ export class Life {
   /** Called when it is time for a scene. Whoever writes them answers, now or later, with `startScene`. */
   onScene: ((situation: Situation) => void) | null = null;
 
+  /** A model is writing a scene for this area right now: nobody walks out of it meanwhile. Not saved. */
+  asking: string | null = null;
   /** Called when somebody has come out of an egg, so that its record can be kept. */
   onHatched: ((c: Creature) => void) | null = null;
 
@@ -99,7 +101,7 @@ export class Life {
 /** The ground below a point in the air. It may be water: whoever goes there looks for the nearest free spot. */
 export function below(w: World, { x, y, z }: { x: number; y: number; z: number }): Spot {
   const able = w.place.patches.filter((p) => !p.water && p.height <= y + 0.1 && canStand(w.place, { patch: p.id, x, z })).sort((a, b) => b.height - a.height);
-  return { patch: (able[0] ?? w.place.patches[0]).id, x, z };
+  return { patch: (able[0] ?? groundAt(w.place, x)).id, x, z };
 }
 
 /** How many seconds a feeling lasts, about. */

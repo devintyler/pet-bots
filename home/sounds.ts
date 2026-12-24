@@ -85,6 +85,10 @@ export class Sounds {
       case 'leaves':
         for (let i = 0; i < 6; i++) puff(audio, out, now + i * 0.035 + Math.random() * 0.02, { long: 0.05, hz: 2600 + Math.random() * 2600, loud: 0.3 });
         return;
+      case 'portal':
+        // a breath of air, and three notes that float upwards
+        soft(900, 0.5, 0.25);
+        return [659, 988, 1319].forEach((hz, i) => note(hz, hz * 1.01, 0.6, 0.12, i * 0.13));
       case 'croak':
         for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) note(170 + 20 * i, 130, 0.035, 0.3, i * 0.24 + k * 0.036);
         return;

@@ -1,5 +1,6 @@
 // What the owner does, and what it means. The page has already shown the touch; here it becomes part of the world.
 import type { Answer } from '../shared/messages.ts';
+import { areasOf } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -17,8 +18,9 @@ const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
 
 /** An open and visible page is attention. Called when the first page opens and when the last one is gone. */
-export function ownerWatches(life: Life, watching: boolean): void {
+export function ownerWatches(life: Life, watching: boolean, area?: string): void {
   const w = life.world, { owner } = w;
+  if (watching && area && areasOf(w.place).some((a) => a.id === area)) owner.area = area;
   if (owner.watching === watching) return;
   for (const c of w.creatures) timePasses(life, c);
   const left = owner.since, away = (w.now - left) / HOUR;

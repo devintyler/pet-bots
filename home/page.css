@@ -30,6 +30,16 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #last-words.shown { opacity: 1; }
 #who button.leaves { opacity: 0; filter: grayscale(1); pointer-events: none; transition: opacity 6s ease-in, filter 2s; }
 
+/* ---- to the other side of the portal ---- */
+#veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease-out; background: radial-gradient(60% 60% at 50% 50%, #fff6ea 0%, #b9a9ee 55%, #51478a 100%); }
+#veil.on { opacity: 1; transition: opacity .25s ease-in; }
+#through { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 48px; gap: 8px; background: rgb(237 244 234 / .9); }
+#through[hidden] { display: none; }
+#through svg { width: 24px; height: 24px; }
+/* whoever is over there */
+#who .elsewhere img { opacity: .55; }
+#who .elsewhere::before { content: ''; position: absolute; left: -4px; top: -5px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #8f7fe0 32%, #fffdf5 36% 44%, transparent 45%), #fffdf5; border: 3px dotted var(--ink); box-sizing: border-box; }
+
 /* ---- bubbles ---- */
 #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .bubble { position: absolute; left: 0; top: 0; padding-bottom: 11px; --tail: 0px; will-change: transform; }
@@ -57,7 +67,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #over { width: 40px; height: 40px; display: grid; place-items: center; font: 700 26px/1 'Zen Maru Gothic', system-ui, sans-serif; color: var(--ink); z-index: 1; }
 
 /* ---- who is here ---- */
-#who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 24px); }
+#who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }
 #who button { width: 54px; height: 54px; padding: 3px; border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: rgb(237 244 234 / .86); justify-content: center; overflow: hidden; font-size: 13px; }
 #who img { width: 100%; height: 100%; object-fit: contain; }
 #who [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
@@ -135,7 +145,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .carries-somebody :is(.panel, #sheet, #card, #thing) { opacity: .3; }
 
 /* ---- for whoever may only look ---- */
-#looker { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); max-width: min(290px, calc(100vw - 24px)); background: rgb(237 244 234 / .92); border: var(--line); border-radius: var(--blob); padding: 7px 14px; font-size: 14px; }
+#looker { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px); max-width: min(290px, calc(100vw - 24px)); background: rgb(237 244 234 / .92); border: var(--line); border-radius: var(--blob); padding: 7px 14px; font-size: 14px; }
 #looker summary { cursor: pointer; font-weight: 700; }
 #looker p { margin: 6px 0 4px; line-height: 1.4; }
 

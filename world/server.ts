@@ -7,6 +7,7 @@ import type { EventKind, WorldEvent } from '../shared/event.ts';
 import { DREAM } from '../shared/together.ts';
 import { Word } from '../shared/messages.ts';
 import type { Answer, Health, News } from '../shared/messages.ts';
+import { areaAt } from '../shared/place.ts';
 import { changeSetting } from '../shared/settings.ts';
 import type { Settings } from '../shared/settings.ts';
 import type { Situation } from '../shared/scene.ts';
@@ -39,7 +40,7 @@ const PAGES = 40;
 /** Concerns everybody, whoever's card you have opened. */
 const BIG: EventKind[] = ['hatched', 'left'];
 
-type Page = { id: string; may: 'act' | 'look'; visible: boolean; line: ServerResponse | null; since: number };
+type Page = { id: string; may: 'act' | 'look'; visible: boolean; area?: string; line: ServerResponse | null; since: number; said?: number }; // area: which one it shows. said: when it told so
 export type ServerOptions = {
   port: number;
   address: string;
@@ -162,26 +163,30 @@ export class WorldServer {
   }
   /** Habits go on while a model thinks. The scene comes when it comes, and is read again against that moment. */
   private async askMind(asked: Situation): Promise<void> {
-    const scene = await this.options.mind!.scene(asked);
+    const area = areaAt(this.life.world.place, asked.cast[0].at.x)?.id;
+    this.life.asking = area ?? null;
+    const scene = await this.options.mind!.scene(asked).finally(() => (this.life.asking = null));
     if (!scene || !this.http.listening) return;
     this.tick();
     const { life } = this;
     if (!life.world.owner.watching || life.night) return;
     // What a scene leaves in their heads is kept by the mind, with its reasons. The world needs no copy of it.
-    startScene(life, { ...catchUp(scene, asked, situationNow(life)), leaves: [] });
+    startScene(life, { ...catchUp(scene, asked, situationNow(life, area)), leaves: [] }, { area });
     this.send();
   }
   /** You are away, and something bigger happens. `mind/` keeps to three calls a day; here is only when to ask again. */
   private async askAway(): Promise<void> {
     const { life } = this, w = life.world, asked = situationNow(life);
     w.nextHappening = w.now + HOUR; // if nothing comes of it: no money, a pause, a model that is down
-    const scene = await this.options.mind!.happening(asked, (w.now - w.owner.since) / HOUR);
+    const area = areaAt(w.place, asked.cast[0].at.x)?.id;
+    life.asking = area ?? null;
+    const scene = await this.options.mind!.happening(asked, (w.now - w.owner.since) / HOUR).finally(() => (life.asking = null));
     if (!scene || !this.http.listening) return;
     this.tick();
     w.nextHappening = w.now + between(w.luck, 2, 3) * HOUR;
     if (life.night) return;
     // If you came back meanwhile, you simply see it.
-    startScene(life, { ...catchUp(scene, asked, situationNow(life)), leaves: [] }, { away: !w.owner.watching });
+    startScene(life, { ...catchUp(scene, asked, situationNow(life, area)), leaves: [] }, { away: !w.owner.watching, area });
     this.send();
   }
   private wishAt = 0; // not before this
@@ -309,7 +314,7 @@ export class WorldServer {
   /** Only the owner's open and visible pages are attention. A page that reloads is still there. */
   private attention(): void {
     const pages = [...this.pages.values()].filter((p) => p.visible);
-    ownerWatches(this.life, pages.some((p) => p.may === 'act'));
+    ownerWatches(this.life, pages.some((p) => p.may === 'act'), pages.filter((p) => p.may === 'act').sort((a, b) => (b.said ?? 0) - (a.said ?? 0))[0]?.area);
     somebodyLooks(this.life, pages.length > 0);
   }
 
@@ -369,6 +374,8 @@ export class WorldServer {
     switch (word.kind) {
       case 'watching':
         page.visible = word.visible;
+        page.area = word.area ?? page.area;
+        page.said = this.clock();
         this.attention();
         return yes;
       case 'pick-up': return pickUp(life, word.who);

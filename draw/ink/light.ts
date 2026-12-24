@@ -66,13 +66,19 @@ export function hourLook(hour: number): HourLook {
   const i = DAY.findLastIndex(([at]) => at <= h);
   const [from, a] = DAY[i],
     [to, b] = DAY[i + 1];
-  const t = smooth(from, to, h);
-  const between = (p: number | number[], q: number | number[]) => (Array.isArray(p) ? p.map((v, k) => lerp(v, (q as number[])[k], t)) : lerp(p, q as number, t));
-  return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, between(v, b[k as keyof HourLook])])) as HourLook;
+  return mixLooks(a, b, smooth(from, to, h));
 }
+/** Two looks, and everything in between: `part` 0 is all of the first. */
+export const mixLooks = (a: HourLook, b: HourLook, part: number): HourLook => {
+  const between = (p: number | number[], q: number | number[]) => (Array.isArray(p) ? p.map((v, k) => lerp(v, (q as number[])[k], part)) : lerp(p, q as number, part));
+  return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, between(v, b[k as keyof HourLook])])) as HourLook;
+};
 /** Lights everything for an hour, 0 to 24, and gives its colours back. */
 export function lightHour(hour: number): HourLook {
-  const look = hourLook(hour);
+  return useLook(hourLook(hour));
+}
+/** Lights everything with these colours, for instance those of a cave, where no hour is seen. */
+export function useLook(look: HourLook): HourLook {
   LIGHT.uSun.value.fromArray(look.sun).normalize();
   LIGHT.uSunColor.value.fromArray(look.sunColor);
   LIGHT.uSky.value.fromArray(look.sky);
@@ -99,15 +105,17 @@ export function lightLamps(lamps: Lamp[]): void {
 const GLOW = { from: [-17, -0.5, -6.5], size: [34, 9, 11], steps: [136, 36, 40] } as const;
 /**
  * Lamps that never move, as many as one likes: works out once how much light reaches every point of the place, and from
- * where. Afterwards only `LIGHT.uGlow` changes, with the hour. An empty list puts all of them out.
+ * where. Afterwards only `LIGHT.uGlow` changes, with the hour. An empty list puts all of them out. `middle`: the x around which
+ * the place lies.
  */
-export function bakeLamps(lamps: Lamp[]): void {
+export function bakeLamps(lamps: Lamp[], middle = 0): void {
   LIGHT.uGlowMap.value?.dispose();
   LIGHT.uGlowAim.value?.dispose();
   LIGHT.uGlow.value = 0;
   LIGHT.uGlowMap.value = LIGHT.uGlowAim.value = null;
   if (!lamps.length) return;
-  const { from, size, steps } = GLOW,
+  const { size, steps } = GLOW,
+    from = [GLOW.from[0] + middle, GLOW.from[1], GLOW.from[2]],
     [nx, ny, nz] = steps,
     light = new Uint16Array(nx * ny * nz * 4),
     aim = new Uint16Array(nx * ny * nz * 4),

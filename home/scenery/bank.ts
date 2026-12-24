@@ -9,6 +9,7 @@ import type { Hanging, Kit } from './glade.ts';
 import { floorOf } from './grounds.ts';
 import * as big from './landmarks.ts';
 import { STONE, WARM_INK, moss } from './plants.ts';
+import { now } from './season.ts';
 
 export const bankOf = (place: Place) => place.patches.find((p) => p.id === 'bank');
 
@@ -51,13 +52,14 @@ export function raiseBank(g: Garden, place: Place, kit: Kit): { floors: Mesh[]; 
 
   // Grass and flowers on top. Low, where they walk, and high along the back.
   const onPath = (z: number) => Math.abs(z + 3.75) < 0.3;
-  for (let i = 0; i < 620; i++) {
+  const snow = now.season === 'winter';
+  for (let i = 0; i < (snow ? 150 : 620); i++) {
     const x = between(-4.2, 14.2), z = between(-5.1, -2.84);
     if (x < -1.2 && z > -3.4) continue;
     if (onPath(z) || place.points.some((p) => p.at.patch === 'bank' && Math.abs(p.at.x - x) < 0.35 && Math.abs(p.at.z - z) < 0.4)) continue;
     g.put(pick(kit.tuft), x, z, { y, size: between(0.7, 1.2) * (z < -4.7 ? 1.15 : 0.7), loose: 0.4, flip: luck() < 0.5, tint: big.tinted(between(0.84, 1.02)) });
   }
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < (snow ? 20 : 70); i++) {
     const back = luck() < 0.7, z = back ? between(-5.1, -4.75) : between(-3.1, -2.86), x = between(-1, 14);
     g.put(pick([...kit.daisy, ...kit.bell, ...kit.poppy, ...(back ? [...kit.fern, ...kit.mushroom] : [])]), x, z, { y, size: between(0.75, 1.1), loose: 0.3, flip: luck() < 0.5 });
   }

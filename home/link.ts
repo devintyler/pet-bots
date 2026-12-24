@@ -8,6 +8,8 @@ import type { Word } from '../shared/messages.ts';
 export type Say = Word extends infer W ? (W extends Word ? Omit<W, 'page'> : never) : never;
 export type Link = {
   tell(say: Say): Promise<Answer>;
+  /** This part of the place is shown now. The server has to know, so that something happens where you look. */
+  shows(area: string): void;
   /** Asks for a new welcome: how everything is now, without what was missed. */
   afresh(): void;
   close(): void;
@@ -30,6 +32,8 @@ export function live(listener: Listener, { watches = true } = {}): Link {
   let hidden: ReturnType<typeof setTimeout> | undefined;
   let wait = 1000;
   let opened = -Infinity;
+  let area: string | undefined;
+  const watching = () => tell({ kind: 'watching', visible: !document.hidden, area });
 
   const open = () => {
     clearTimeout(again);
@@ -46,7 +50,7 @@ export function live(listener: Listener, { watches = true } = {}): Link {
       } else if (!page || news.number <= last) return; // sent twice after a short break
       last = news.number;
       listener.news(news);
-      if (watches && news.kind === 'welcome') tell({ kind: 'watching', visible: !document.hidden });
+      if (watches && news.kind === 'welcome') watching();
     };
     // After a short break the browser asks for what was missed, and there is no new welcome: open means it is back.
     mine.onopen = () => page && listener.away(false);
@@ -74,7 +78,7 @@ export function live(listener: Listener, { watches = true } = {}): Link {
     }
   };
   const seen = () => {
-    if (watches) tell({ kind: 'watching', visible: !document.hidden });
+    if (watches) watching();
     clearTimeout(hidden);
     if (document.hidden)
       hidden = setTimeout(() => {
@@ -87,6 +91,11 @@ export function live(listener: Listener, { watches = true } = {}): Link {
   open();
   return {
     tell,
+    shows(now) {
+      if (now === area) return;
+      area = now;
+      if (watches) watching();
+    },
     afresh() {
       if (Date.now() - opened > 1000) open(); // `seen` may just have done it
     },

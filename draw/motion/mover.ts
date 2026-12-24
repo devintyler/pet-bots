@@ -2,6 +2,7 @@
 // where it is, and the soft body makes that into motion. Nothing here draws.
 import type { FeelSettings } from '../../shared/settings.ts';
 import type { Feel } from '../../shared/verbs.ts';
+import { isLeap } from '../../shared/place.ts';
 import { faceRibbon, standing } from '../body/bones.ts';
 import type { Bones } from '../body/bones.ts';
 import { clamp, closing, lerp, randomFrom, smooth } from '../ink/maths.ts';
@@ -28,7 +29,7 @@ export type Stance = 'stand' | 'sit' | 'nap';
 export type Around = {
   signs: Signs;
   settings: FeelSettings;
-  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves', strength: number): void;
+  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves' | 'portal', strength: number): void;
 };
 type Ground = { x: number; z: number; ground: number };
 
@@ -66,6 +67,8 @@ export class Mover {
   raised: number | null = null;
 
   // ---- how it is now ----
+  /** In a portal: 0 all there, 1 not to be seen. */
+  gone = 0;
   /** Seconds it has lived, at speed 1. */
   time = 0;
   root: Vec = { x: 0, y: 0, z: 0 };
@@ -189,7 +192,7 @@ export class Mover {
   }
   /** It was seen here a moment ago, although by now it should be further: it goes on from here, and catches up. */
   seenAt(from: { x: number; z: number }): void {
-    this.#slip = { x: from.x - this.spot.x, y: 0, z: from.z - this.spot.z };
+    this.#slip = isLeap(from, this.spot) ? { x: 0, y: 0, z: 0 } : { x: from.x - this.spot.x, y: 0, z: from.z - this.spot.z };
     this.#place(this.root.y - this.spot.ground);
     this.before = { ...this.root };
     this.#speed = { x: 0, y: 0, z: 0 };
@@ -215,6 +218,7 @@ export class Mover {
     this.#y = Math.max(0.001, this.root.y - this.spot.ground);
     this.#vy = clamp(this.#speed.y, -2, 2);
     this.#falling = true;
+    if (isLeap(this.root, this.spot)) this.spot = { ...this.spot, x: this.root.x, z: this.root.z }; // carried through the portal
     this.#slip = { x: this.root.x - this.spot.x, y: 0, z: this.root.z - this.spot.z };
     this.#slides = false;
   }
@@ -233,6 +237,7 @@ export class Mover {
   }
   /** How far it is seen from there. Leaning out is not counted: that goes back by itself. */
   #awayFrom(spot: { x: number; z: number }): Vec {
+    if (isLeap(this.root, spot)) return { x: 0, y: 0, z: 0 }; // from another area nobody slides here
     return { x: this.root.x - this.#lunge * this.facing - spot.x, y: 0, z: this.root.z - spot.z };
   }
   /** Is it lying where it was dropped, before the server has said where that is? */
@@ -260,6 +265,7 @@ export class Mover {
     const lift = this.#fall(dt);
     const was = { ...this.#speed };
     this.#place(lift);
+    if (isLeap(this.root, this.before)) this.before = { ...this.root }; // through a portal: that was no movement
     this.#speed.x = (this.root.x - this.before.x) / dt;
     this.#speed.y = (this.root.y - this.before.y) / dt;
     this.#speed.z = (this.root.z - this.before.z) / dt;
@@ -294,8 +300,10 @@ export class Mover {
 
   #follow(now: number): void {
     const c = this.trip ?? this.course;
-    if (!c) return;
+    if (!c) return void (this.gone = 0);
     const w = c.at(now);
+    if ((w.gone ?? 0) > 0 && this.gone === 0) this.around.sound('portal', 0.7);
+    this.gone = w.gone ?? 0;
     this.spot = { x: w.x, z: w.z, ground: w.ground };
     if (w.flying !== this.#flying) {
       const seconds = ((c.arrives - c.starts) / 1000) * this.around.settings.speed;
@@ -350,6 +358,7 @@ export class Mover {
     if (c) {
       // hangs on the finger as on a rubber band
       const k = 0.16;
+      if (isLeap(c, this.root)) this.root = { x: c.x, y: c.y - this.tall * 0.72, z: c.z }; // your hand has taken it through the portal
       this.root.x += (c.x - this.root.x) * k;
       this.root.y = Math.max(Math.min(0, this.spot.ground), this.root.y + (c.y - this.tall * 0.72 - this.root.y) * k);
       this.root.z += (c.z - this.root.z) * k;

@@ -13,7 +13,7 @@ import { IDEAS, REPLIES, View, outOfHiding, outOfWater, somethingMoved, welcomeB
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
-import { apart } from './walk.ts';
+import { apart, around } from './walk.ts';
 
 const OUT = 'climbs out';
 const BROUGHT = 'answers: brought together';
@@ -145,7 +145,7 @@ function answerTo(life: Life, c: Creature): Plan | null {
   const brought = owed.to === 'brought together'; // by your own hand: that always leads to something, also beside a sleeper
   if (owed.by && (!o || o.carried || (asleep(o) && !brought))) return null;
   // Not everything needs an answer, or two creatures would never get away from each other.
-  if (owed.by && !brought && !chance(life.world.luck, ['robbed', 'kept', 'scare', 'give'].includes(owed.to) ? 0.95 : 0.6)) return null;
+  if (owed.by && !brought && !chance(life.world.luck, ['robbed', 'kept', 'scare', 'give', 'invited'].includes(owed.to) ? 0.95 : 0.6)) return null;
   const steps = weighted(life.world.luck, REPLIES[owed.to](new View(life, c), o).map(([weight, does]) => [does, does.length ? weight : 0] as const));
   return steps?.length ? { idea: `answers: ${owed.to}`, steps, because: owed.because } : null;
 }
@@ -182,7 +182,7 @@ function untilItStirs(life: Life, c: Creature): number {
 function toBed(life: Life, c: Creature): void {
   const { luck, place } = life.world;
   if (c.plan?.idea === 'bed') return sleepOn(life, c, 0); // lies down first; the next turn is the one above
-  const beds = place.points.filter((p) => p.kind === 'sleep');
+  const beds = around(place, whereNow(c, life.world.now).at.x).points.filter((p) => p.kind === 'sleep'); // on this side of the portal
   const bed = beds.length ? one(luck, beds).id : c.dear.point, v = new View(life, c);
   const steps: Step[] = [...(life.held(c) ? [{ do: 'put' } as Step] : []), ...v.say('evening', c.dear.thing, 0.8), { do: 'go', to: bed, how: 'heavy', feel: 'sleepy' }, { do: 'look', stay: 1 }, { do: 'sit', stay: 4 }];
   c.plan = { idea: 'bed', steps };

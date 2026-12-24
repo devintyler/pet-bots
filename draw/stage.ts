@@ -7,7 +7,8 @@ import type { WebGLRenderer } from 'three';
 import type { Heard, Stage } from '../shared/drawing.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
-import { canStand, isWater as water } from '../shared/place.ts';
+import { areaAt, areasOf, canStand, isWater as water } from '../shared/place.ts';
+import { seasonNow } from '../shared/season.ts';
 import { FeelSettings } from '../shared/settings.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
@@ -190,7 +191,7 @@ export class LivingStage implements Stage {
     let v = this.#visitors.get(now.id);
     if (v) v.now = now;
     else {
-      this.#visitors.set(now.id, (v = new Visitor(now, Math.max(this.#time, now.starts))));
+      this.#visitors.set(now.id, (v = new Visitor(now, Math.max(this.#time, now.starts), this.#winter)));
       v.sound = (strength) => this.#sound({ what: 'croak', id: now.id, strength });
       this.group.add(v.view.group);
     }
@@ -271,8 +272,8 @@ export class LivingStage implements Stage {
     for (const layer of [m.layers.act, m.layers.reflex]) layer.start(null);
     m.stance = 'stand';
     m.sees = null;
-    const xs = this.#place?.patches.flatMap((p) => p.corners.map((c) => c.x)) ?? [0],
-      way = spot.x > (Math.min(...xs) + Math.max(...xs)) / 2 ? 1 : -1,
+    const area = this.#place && (areaAt(this.#place, spot.x) ?? areasOf(this.#place)[0]),
+      way = area && spot.x > (area.left + area.right) / 2 ? 1 : -1,
       far = way * WALKS_ON * m.record.body.size;
     m.turn.to(way);
     m.follow(new Course([{ ...spot }, { ...spot, x: spot.x + far }], this.#time, this.#time + (FADES / this.#settings.speed) * 1000, { kind: 'walk' }));
@@ -284,6 +285,9 @@ export class LivingStage implements Stage {
     if (!actor || actor.act?.act === act.act || actor.next.some((a) => a.act === act.act)) return;
     actor.next.push(act);
     actor.next.sort((a, b) => a.starts - b.starts);
+  }
+  get #winter(): boolean {
+    return seasonNow(this.#settings.season, this.#time) === 'winter';
   }
   feel(settings: FeelSettings): void {
     this.#settings = settings;
@@ -328,6 +332,9 @@ export class LivingStage implements Stage {
       }
       this.#swim(actor, dt);
       mover.tick(dt, time);
+      // in the portal: fainter and fainter among small lights, and on the other side the same backwards
+      if (!actor.egg) actor.view.look.uFade.value = clamp(1.25 * (1 - mover.gone), 0, 1);
+      if (mover.gone > 0.1 && mover.random() < dt * 14) this.#signs.add('star', mover.toWorld((mover.random() - 0.5) * 0.9, mover.tall * mover.random()), { vx: (mover.random() - 0.5) * 0.5, vy: 0.3, size: 0.05, life: 0.9 });
     }
     for (const { actor, since } of this.#leaving) {
       actor.mover.tick(dt, time);
@@ -602,6 +609,7 @@ export class LivingStage implements Stage {
       },
       heldBy: (m) => [...this.#props.values()].find((p) => p.thing.holder === m)?.thing ?? null,
       gives: (m) => this.#place?.points.find((p) => p.gives && this.#ground(p.at).ground === m.spot.ground && Math.hypot(p.at.x - m.spot.x, p.at.z - m.spot.z) < 0.5)?.gives ?? null,
+      season: () => seasonNow(this.#settings.season, this.#time),
       free: (m, x, z) => {
         if (!this.#place) return true;
         const patch = this.#place.patches.find((p) => (p.height === m.spot.ground || (p.water && m.spot.ground < 0)) && canStand(this.#place!, { patch: p.id, x: m.spot.x, z: m.spot.z }))?.id;
@@ -781,7 +789,7 @@ export class LivingStage implements Stage {
       picture = drawPortrait(this.#renderer, view.drawing.mesh, { x: 0, y: 0, half: item.size * 1.35 }, pixels);
       view.drawing.dispose();
     } else if (small) {
-      const { view, frame } = visitorPicture(id);
+      const { view, frame } = visitorPicture(id, this.#winter);
       picture = drawPortrait(this.#renderer, view.group, frame, pixels);
       view.dispose();
     } else if (egg) {
@@ -827,7 +835,7 @@ export class LivingStage implements Stage {
       if (m.spot.ground < 0) continue; // over the water: rings instead of a shadow
       const { half, head } = m.bones,
         p = view.group.position;
-      shadows.push({ x: p.x, z: p.z, ground: m.spot.ground, half: Math.max(half, (head?.half ?? 0) * 0.8) * m.growth * (1.15 + m.asleep * 0.25), tall: m.tall, up: p.y - m.spot.ground });
+      shadows.push({ x: p.x, z: p.z, ground: m.spot.ground, half: Math.max(half, (head?.half ?? 0) * 0.8) * m.growth * (1 - m.gone) * (1.15 + m.asleep * 0.25), tall: m.tall * (1 - m.gone), up: p.y - m.spot.ground });
     }
     for (const { thing, view, over } of this.#props.values()) {
       this.#drawProp(thing, view, part);
@@ -871,6 +879,7 @@ export class LivingStage implements Stage {
       const { before: a, at: b } = thing;
       mesh.position.set(lerp(a.x, b.x, part), lerp(a.y, b.y, part), lerp(a.z, b.z, part) + 0.02);
     }
+    mesh.visible = !(thing.holder && thing.holder.gone > 0.45);
     mesh.rotation.z = thing.turned;
     view.show(thing.stretch);
   }

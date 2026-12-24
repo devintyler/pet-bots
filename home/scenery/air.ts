@@ -2,13 +2,14 @@
 // of it together costs next to nothing.
 import * as THREE from 'three';
 import { LIGHT, colourOf, randomFrom, smooth } from '../../draw/ink/index.ts';
+import type { Season } from '../../shared/season.ts';
 import type { HourLook } from '../../draw/ink/index.ts';
 
 export type Area = { left: number; right: number };
 const spread = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /** Many small cards at once. `each` gives four numbers for every one; the vertex text puts it somewhere. */
-function many(count: number, each: (i: number) => [number, number, number, number], place: string, colour: string, uniforms: Record<string, THREE.IUniform> = {}, glows = true): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
+export function many(count: number, each: (i: number) => [number, number, number, number], place: string, colour: string, uniforms: Record<string, THREE.IUniform> = {}, glows = true): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -27,14 +28,16 @@ function many(count: number, each: (i: number) => [number, number, number, numbe
   return mesh;
 }
 
-export class Air {
+/** What a place needs of its air: something to put into the scene, and to be told the hour. */
+export type Airs = { readonly group: THREE.Group; update(look: HourLook, eyeX: number): void };
+export class Air implements Airs {
   readonly group = new THREE.Group();
   #sky: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   #shafts: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
   #fire = { value: 0 };
   #bulbsOn = { value: 1 };
 
-  constructor({ left, right }: Area, { blossomAt, autumnAt }: { blossomAt?: number; autumnAt?: number } = {}) {
+  constructor({ left, right }: Area, { blossomAt, autumnAt, season = 'summer' }: { blossomAt?: number; autumnAt?: number; season?: Season } = {}) {
     const luck = randomFrom(31);
     const wide = right - left;
     this.#sky = sky();
@@ -76,9 +79,11 @@ export class Air {
         {}, false,
       );
     };
-    this.group.add(drifting(Math.round(wide * 0.9), left, right, 3.2, 0.055, ['#8fb95a', '#d9a441'], 0.07));
-    if (autumnAt !== undefined) this.group.add(drifting(12, autumnAt - 1.8, autumnAt + 1.5, 2.9, 0.05, ['#dd8a35', '#c9553a'], 0.085));
-    if (blossomAt !== undefined) this.group.add(drifting(16, blossomAt - 1.7, blossomAt + 1.4, 2.7, 0.034, ['#f7c6d6', '#fdeef2'], 0.1));
+    if (season === 'winter') this.group.add(this.#snow(left, right, luck), this.#steam(luck));
+    const leaves = { spring: ['#b7dc74', '#f7cbd8'], summer: ['#8fb95a', '#a9bf62'], autumn: ['#dd8a35', '#c9553a'] } as const;
+    if (season !== 'winter') this.group.add(drifting(Math.round(wide * (season === 'autumn' ? 2.4 : 0.6)), left, right, 3.2, 0.055, [...leaves[season]], 0.07));
+    if (season === 'autumn' && autumnAt !== undefined) this.group.add(drifting(12, autumnAt - 1.8, autumnAt + 1.5, 2.9, 0.05, ['#dd8a35', '#c9553a'], 0.085));
+    if (season === 'spring' && blossomAt !== undefined) this.group.add(drifting(16, blossomAt - 1.7, blossomAt + 1.4, 2.7, 0.034, ['#f7c6d6', '#fdeef2'], 0.1));
     // sun, falling in slanting shafts
     for (let i = 0; i < Math.round(wide / 1.5); i++) {
       const shaft = new THREE.Mesh(
@@ -98,6 +103,25 @@ export class Air {
       this.#shafts.push(shaft);
       this.group.add(shaft);
     }
+  }
+  /** Snow that falls slowly, and sails a little sideways when the wind freshens. */
+  #snow(left: number, right: number, luck: () => number): THREE.Mesh {
+    return many(
+      Math.round((right - left) * 20), () => [spread(left - 3, right + 3, luck()), 7.6, -5 + luck() * 8.5, luck()],
+      `float life=fract(uTime*(.045+.03*k)+aOne.w*7.), t=uTime*(.5+k)+k*50.;
+       vec3 p=vec3(aOne.x+sin(t)*.22+life*1.3*uWind, aOne.y*(1.-life), aOne.z+cos(t*.8)*.15); seen=smoothstep(0.,.05,life)*smoothstep(1.,.97,life);
+       vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*(.016+.022*k); gl_Position=projectionMatrix*m;`,
+      'gl_FragColor=vec4((uSky*1.15+uSunColor*.55),smoothstep(1.,.35,dot(q,q))*seen*.92);', {}, false,
+    );
+  }
+  /** The spring is warm: a little steam over the pond. */
+  #steam(luck: () => number): THREE.Mesh {
+    return many(
+      22, () => [-7 + (luck() - 0.5) * 3.4, 0.05, -3 + (luck() - 0.5) * 2.2, luck()],
+      `float life=fract(uTime*.09*(.7+.6*k)+aOne.w); vec3 p=aOne.xyz+vec3(sin(uTime*.4+k*20.)*.2+life*.4*uWind, life*1.1, 0.); seen=smoothstep(0.,.25,life)*smoothstep(1.,.4,life);
+       vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*vec2(.55,.32)*(.6+life); gl_Position=projectionMatrix*m;`,
+      'gl_FragColor=vec4(uSky*1.3+uSunColor*.4,exp(-dot(q,q)*3.)*(1.-dot(q,q))*step(dot(q,q),1.)*.20*seen);', {}, false,
+    );
   }
   update(look: HourLook, eyeX: number): void {
     const u = this.#sky.material.uniforms;

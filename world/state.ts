@@ -11,7 +11,7 @@ import type { Feel, Verb } from '../shared/verbs.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import { between, one, weighted } from './luck.ts';
 import type { Luck } from './luck.ts';
-import { freeSpot } from './walk.ts';
+import { around, freeSpot } from './walk.ts';
 import type { Nest } from '../studio/nest.ts';
 
 export const SECOND = 1000,
@@ -28,6 +28,7 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   main?: true; // what the idea is about: this step is written in the log
   keep?: true; // `put`: into its own basket. `take` gets it out again
   away?: true; // `toss`: it lets go of it for good
+  invites?: true; // it asks the other one to come along through the portal
   meant?: string; // `make`: whom it is for
 };
 /** A small intention with a beginning and an end. */
@@ -107,7 +108,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; hatched?: string; because?: number };
-export type Playing = { number: number; scene: Scene; next: number; cast: string[]; because?: number; tries: number; away?: { began: number; before: Record<string, Spot>; moved: string[] } }; // away: nobody watches, so it becomes a story
+export type Playing = { number: number; scene: Scene; next: number; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] } }; // away: nobody watches, so it becomes a story
 
 /** Something that happened while you were away. See away.ts. */
 export type Story = {
@@ -140,7 +141,8 @@ export type World = {
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
-  owner: { watching: boolean; since: number; came?: number }; // since: when they came, or left. came: that event
+  owner: { watching: boolean; since: number; came?: number; area?: string }; // area: the part of the place that you look at
+  // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   stories: Story[]; // what happened while you were away, as long as it can be told
   nextHappening: number; // no model is asked for the next one before this
@@ -178,7 +180,7 @@ export function addThing(w: World, id: string, record: ItemRecord): Thing {
 /** Takes a whole file, not only a record: no creature gets in that nobody has looked at. */
 export function addCreature(w: World, file: CreatureFile): Creature {
   const { luck } = w;
-  const at = freeSpot(w.place, one(luck, w.place.points).at, w.creatures.map((o) => ({ ...o.at, r: 0.7, flat: 2 })), luck);
+  const at = freeSpot(w.place, one(luck, around(w.place, w.place.points[0].at.x).points).at, w.creatures.map((o) => ({ ...o.at, r: 0.7, flat: 2 })), luck);
   const { cheer } = file.record.mind;
   const c: Creature = {
     id: file.id, record: file.record, at, facing: 'right', stance: 'stand', carried: false, act: null, freeAt: w.now + 1500, plan: null, waited: 0,
@@ -191,9 +193,9 @@ export function addCreature(w: World, file: CreatureFile): Creature {
   return c;
 }
 export const nearThings = (w: World, but?: string) => w.things.flatMap((t) => (t.at && t.id !== but ? [{ ...t.at, r: 0.32, flat: 1.6 }] : []));
-/** Any open spot, not too close to the edge of its patch. Large patches come up more often than a stone in the pond. */
-export function somewhere(w: World): Spot {
-  const patch = weighted(w.luck, w.place.patches.filter((p) => !p.water).map((p) => {
+/** Any open spot in the area around this x, not too close to the edge of its patch. Large patches come up more often than a stone in the pond. */
+export function somewhere(w: World, x = w.place.points[0].at.x): Spot {
+  const patch = weighted(w.luck, around(w.place, x).patches.filter((p) => !p.water).map((p) => {
     const xs = p.corners.map((c) => c.x), zs = p.corners.map((c) => c.z);
     return [{ id: p.id, xs, zs }, Math.sqrt((Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)))];
   }))!;

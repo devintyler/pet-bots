@@ -26,15 +26,20 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=deep                    eight ordinary minutes with three creatures
   /home/?recording=swim                    they go for a swim in the pond
   /home/?recording=goodbye                 a party at the gate, and somebody leaves
+  /home/?recording=cave                    six ordinary minutes in the crystal cave
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
+      &area=cave                           begins in the cave, with the recording `cave`
+      &season=summer                       in another season
   /home/voices/                            every voice with every feeling, and three creatures for each kind
 node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json     the real thing
   /home/   /home/admin/   /home/status/   /home/left/
 ```
 
-**The place is the deep glade** (`places/glade-deep.json`); change that file by hand. `glade.json` is the older one without the bank,
+**The place is the deep glade** (`places/glade-deep.json`); change that file by hand. The crystal cave is in the same file, as a second
+*area*: it lies at x = 88 to 112, far to the right in the same measure, and a join with `by: portal` leads there from the stone ring. So a
+spot alone says where somebody is, and an older saved world gets the cave by itself. `glade.json` is the older one without the bank,
 the pond to swim in and the branches: it stays so that worlds saved in it still load. A recording carries its own copy of the
 place: if one should show a changed place, make it again with `world/tools/record.ts` or `tools/stroll.ts`.
 
@@ -60,11 +65,21 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `music.ts` | The music for a goodbye, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
-| `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `air.ts` everything that flies |
+| `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts` |
 | `left/` | Who has left: everybody who was said goodbye to |
 | `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
+
+**Two areas, one picture:** only one is shown (`eye.area`), and each has its scenery, lamps and light in `scenery/scenery.ts`, built when it is
+first looked at. `travel` in `page.ts` changes over, under a short veil: by the button at the bottom right, a tap on the ring, a portrait
+of somebody over there, following somebody through, or holding somebody in front of the ring for a moment. The server is told which
+one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `cave.ts` as the example.
+
+**Seasons:** `scenery/season.ts` holds the colours and the light of all four; `paintFor` sets them before a place is built, and the glade is
+built anew when the season changes. What there is only in the snow is in `winterThings` (`glade.ts`). The real one follows the calendar
+(`shared/season.ts`); under "Look" the owner can choose another, and `&season=autumn` in the address shows one without saving anything.
+The cave is always the same. Places are built in steps (`yield`), so that the area that is not shown can be made ready bit by bit.
 
 **A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
 builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what belongs to it moves in `glade.ts`.

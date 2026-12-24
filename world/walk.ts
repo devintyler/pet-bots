@@ -3,7 +3,7 @@
 // The way is a line with corners. Possible corners are a ring of points around everything round, the joins between
 // patches, and the inner corners of a patch. Two corners are connected if the straight line between them is free, and
 // the shortest chain wins. Most walks are one straight line and never get that far.
-import { canStand, isWater } from '../shared/place.ts';
+import { areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { roll } from './luck.ts';
 import type { Luck } from './luck.ts';
@@ -12,6 +12,29 @@ import type { Luck } from './luck.ts';
 export type Round = { patch: string; x: number; z: number; r: number; flat: number };
 
 export const apart = (a: { x: number; z: number }, b: { x: number; z: number }, flat = 1) => Math.hypot(a.x - b.x, (a.z - b.z) * flat);
+/** The area around this x, as a place of its own; the whole place if it has no areas. Kept, because it is asked for all the time. */
+export function around(place: Place, x: number): Place {
+  const area = place.areas && areaAt(place, x);
+  if (!area) return place;
+  if (!AREAS.has(place)) AREAS.set(place, new Map());
+  const known = AREAS.get(place)!;
+  if (!known.has(area.id)) known.set(area.id, onlyArea(place, area));
+  return known.get(area.id)!;
+}
+const AREAS = new WeakMap<Place, Map<string, Place>>();
+/** Are both in the same area? Who is not can neither be seen nor heard. */
+export const together = (place: Place, a: { x: number }, b: { x: number }): boolean => !place.areas || areaAt(place, a.x)?.id === areaAt(place, b.x)?.id;
+/** The way out of the area around this x: the portal's side here, and its other side. */
+export function portalFrom(place: Place, x: number): { here: Spot; there: Spot } | null {
+  const here = place.areas && areaAt(place, x)?.id;
+  for (const j of here ? place.joins : [])
+    if (j.by === 'portal') {
+      if (areaAt(place, j.from.x)?.id === here) return { here: j.from, there: j.to };
+      if (areaAt(place, j.to.x)?.id === here) return { here: j.to, there: j.from };
+    }
+  return null;
+}
+
 const round = (n: number) => Math.round(n * 1000) / 1000 + 0; // + 0 turns -0 into 0, which is what a saved file makes of it
 const tidy = (s: Spot): Spot => ({ patch: s.patch, x: round(s.x), z: round(s.z) });
 
@@ -64,6 +87,15 @@ export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = [
   to = tidy(to);
   if (!canStand(place, from)) from = freeSpot(place, from, []); // stopped right at an edge: a hair's breadth back
   if (!canStand(place, to)) return null;
+  if (!together(place, from, to)) {
+    // To the portal, through it, and on from there: two ways of the ordinary kind.
+    const door = portalFrom(place, from.x);
+    if (!door || !together(place, door.there, to)) return null;
+    if (!others.every((o) => o.patch !== door.there.patch || apart(door.there, o, o.flat) >= o.r * 0.9)) return null; // somebody stands right behind it
+    const first = findPath(place, from, door.here, others), then = first && findPath(place, door.there, to, others);
+    return then && [...first, ...then];
+  }
+  place = around(place, from.x); // what lies in another area cannot be in the way
   // Whoever starts or ends inside somebody's space may do that, as long as the way goes no deeper into it.
   others = others.map((o) => ({ ...o, r: Math.min(o.r, ...[from, to].filter((s) => s.patch === o.patch).map((s) => apart(s, o, o.flat))) }));
   if (open(place, from, to, others)) return [from, to];
@@ -97,13 +129,13 @@ export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = [
   return path;
 }
 
-export const pathLength = (path: Spot[]) => path.reduce((sum, p, i) => sum + (i ? apart(p, path[i - 1]) : 0), 0);
+export const pathLength = (path: Spot[]) => path.reduce((sum, p, i) => sum + (i ? stepLength(p, path[i - 1]) : 0), 0);
 
 /** Where somebody is after this share of the path, and which way it walks there. */
 export function along(path: Spot[], share: number): { at: Spot; dx: number } {
   let left = Math.min(1, Math.max(0, share)) * pathLength(path);
   for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1], b = path[i], d = apart(a, b);
+    const a = path[i - 1], b = path[i], d = stepLength(a, b);
     if (left <= d || i === path.length - 1) {
       const k = d ? Math.min(1, left / d) : 1;
       if (a.patch !== b.patch) return { at: k < 0.5 ? a : b, dx: b.x - a.x }; // in the middle of a join: on one side of it
@@ -116,11 +148,11 @@ export function along(path: Spot[], share: number): { at: Spot; dx: number } {
 
 /** Where a thing comes to lie: on the water it would drift away, so it is washed up on the bank. */
 export function dry(place: Place, spot: Spot): Spot {
-  return isWater(place, spot.patch) ? ontoGround(place, { ...spot, patch: place.patches[0].id }) : spot;
+  return isWater(place, spot.patch) ? ontoGround(place, { ...spot, patch: groundAt(place, spot.x).id }) : spot;
 }
 /** The nearest spot where one can stand without being in anybody's space; searched in growing rings. */
 export function freeSpot(place: Place, near: Spot, others: Round[], luck?: Luck): Spot {
-  const patch = place.patches.some((p) => p.id === near.patch) ? near.patch : place.patches[0].id;
+  const patch = place.patches.some((p) => p.id === near.patch) ? near.patch : groundAt(place, near.x).id;
   if (!canStand(place, { ...near, patch })) near = ontoGround(place, { ...near, patch });
   const turn = luck ? roll(luck) * 6.28 : 0;
   let least: Spot | null = null; // stands on the ground, but in somebody's space

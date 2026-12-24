@@ -2,6 +2,7 @@
 import { closedCurve, colourOf, openCurve, oval, randomFrom, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
 import type { Colour, Corner, Drawing, Point, Shape } from '../../draw/ink/index.ts';
 import { CREAM, GREEN, STONE, WARM_INK, moss } from './plants.ts';
+import { now } from './season.ts';
 
 const BARK = colourOf('#7a5a45');
 const PALE_BARK = colourOf('#9a7557');
@@ -114,7 +115,7 @@ export function willow(): Drawing {
 /** A heap of fallen leaves to jump into, `wide` from side to side and `high` in the middle. */
 export function leafPile(wide: number, high: number, seed: number): Drawing {
   const luck = randomFrom(seed), w = wide / 2;
-  const colours = ['#dd8a35', '#c9553a', '#e3b04a', '#a8632f'].map((c) => colourOf(c));
+  const { fallen } = now.look, colours = [...fallen, fallen[1]].map((c, i) => shade(colourOf(c), i === 3 ? -0.08 : 0)); // leaves, petals or snow
   const heap: Corner[] = [[-w, 0], [-w * 0.72, high * 0.45], [-w * 0.25, high * 0.92], [w * 0.2, high], [w * 0.68, high * 0.5], [w, 0]];
   return warm([
     { big: true, outline: roughen(closedCurve(heap, 0.04), 'tufts', 0.04, seed), length: high * 1.2, color: shade(colours[3], -0.08), tip: colours[0], surface: 'leaf' },
@@ -217,8 +218,8 @@ export function post(high: number): Drawing {
 }
 
 /** A toadstool with a flat cap to stand and bounce on. Its rim rises a little above `high`, so that it hides the feet. */
-export function toadstool(high: number, wide: number): Drawing {
-  const cap = colourOf('#cf5f55');
+export function toadstool(high: number, wide: number, color = '#cf5f55'): Drawing {
+  const cap = colourOf(color);
   const w = wide / 2;
   return warm([
     { big: true, outline: strip([w * 0.5, w * 0.38, w * 0.42], high * 0.85, { base: 'round' }), length: high, color: shade(CREAM, -0.14), tip: CREAM, lines: [stroke(0.6, [-0.06, 0.08], [-0.05, high * 0.5]), stroke(0.6, [0.07, 0.12], [0.06, high * 0.55])] },
@@ -286,7 +287,7 @@ export function crystals(color = '#8fd8e8'): Drawing {
   });
   return sketch([one(-0.1, -20, 0.28, 0.045), one(0.12, 22, 0.24, 0.04), one(0, 2, 0.42, 0.06), one(0.05, 12, 0.16, 0.035)], { line: 0.8 });
 }
-/** An old ring of stone, half overgrown. Nothing happens in it yet: the portal comes later. */
+/** An old ring of stone, half overgrown. The light in it is in portal.ts. */
 export function stoneRing(): Drawing {
   const grey = shade(STONE, 0.02);
   const blocks = Array.from({ length: 11 }, (_, i): Shape => {

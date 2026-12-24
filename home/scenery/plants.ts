@@ -2,14 +2,9 @@
 // The recipes come from the corner of the visual test, which the owner liked.
 import { PLANT_INK, closedCurve, colourOf, lerp, mix, openCurve, oval, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
 import type { Colour, Corner, Drawing, Point, Random, Shape } from '../../draw/ink/index.ts';
+import { GREEN, now } from './season.ts';
 
-export const GREEN = {
-  deep: colourOf('#3f6b3c'),
-  mid: colourOf('#5f9148'),
-  light: colourOf('#8fb95a'),
-  moss: colourOf('#6f9145'),
-  teal: colourOf('#3d7268'),
-};
+export { GREEN };
 export const CREAM = colourOf('#f4ead2');
 export const STONE = colourOf('#8d8f98');
 export const WARM_INK: Colour = [0.05, 0.028, 0.03]; // for wood, stone and mushrooms
@@ -164,26 +159,70 @@ export function stone(luck: Random, s = 0.3, mossy = true): Drawing {
 }
 /** A cushion of moss with a tufty edge, to lay over wood and stone. */
 export const moss = (corners: Corner[], length: number, seed: number): Shape => ({
-  outline: roughen(closedCurve(corners, 0.035), 'tufts', length > 1 ? 0.045 : 0.02, seed), length, color: shade(GREEN.moss, -0.08), tip: shade(GREEN.moss, 0.04), surface: 'fuzz',
+  outline: roughen(closedCurve(corners, 0.035), 'tufts', length > 1 ? 0.045 : 0.02, seed), length, color: shade(GREEN.moss, -0.08), tip: shade(GREEN.moss, 0.04), surface: 'fuzz' as const,
 });
+/** Snow that lies on top of something round: `wide` to each side, `high` where it is thickest, its lower edge around y. */
+const cap = (x: number, y: number, wide: number, high: number, seed: number, layer?: number): Shape => ({
+  big: wide > 0.2, layer, length: high * 2, surface: 'fuzz', color: colourOf('#cfdded'), tip: colourOf('#fbfdff'),
+  outline: roughen(closedCurve([[x - wide, y - high * 0.25], [x - wide * 0.7, y + high * 0.55], [x, y + high], [x + wide * 0.7, y + high * 0.55], [x + wide, y - high * 0.25], [x + wide * 0.55, y + high * 0.02], [x + wide * 0.2, y - high * 0.3], [x - wide * 0.2, y + high * 0.05], [x - wide * 0.6, y - high * 0.22]], 0.03), 'billows', high * 0.09, seed),
+});
+/** A mound of snow that has been blown together. */
+export const drift = (wide: number, high: number, seed: number): Drawing => sketch([{ big: true, length: high * 1.1, surface: 'fuzz', color: colourOf('#c3d3e8'), tip: colourOf('#fafdff'), outline: roughen(closedCurve([[-wide, -0.02], [-wide * 0.6, high * 0.5], [-wide * 0.1, high], [wide * 0.45, high * 0.72], [wide, -0.02], [0, -0.04]], 0.05), 'billows', 0.02, seed) }], { line: 0.8 });
+/** Icicles along an edge at y = 0. */
+export function icicles(wide: number, long: number, seed: number): Drawing {
+  const n = Math.round(wide / 0.1);
+  return sketch(times(n, (i): Shape => {
+    const high = long * (0.3 + 0.7 * Math.abs(Math.sin(i * 2.3 + seed))), w = 0.018 + high * 0.05;
+    return { x: -wide / 2 + ((i + 0.5) * wide) / n, layer: i * 0.1, length: high, surface: 'gem', color: colourOf('#b9d8ef'), tip: colourOf('#eef8ff'), outline: closedCurve([[-w, 0.01], [-w * 0.45, -high * 0.6], [0, -high, 1], [w * 0.45, -high * 0.6], [w, 0.01]], 0.02) };
+  }), { line: 0.5 });
+}
+/** An evergreen in tiers, `high` at its top; with snow on every tier in winter. */
+export function fir(luck: Random, high: number): Drawing {
+  const n = 5, wide = high * 0.3, snow = now.season === 'winter', dark = colourOf(snow ? '#3f6a62' : '#3d6b4c');
+  return sketch([
+    { outline: strip([high * 0.035, high * 0.028], high * 0.3), length: high * 0.3, color: colourOf('#6a4c3c'), tip: colourOf('#7d5b47'), surface: 'wood' },
+    ...times(n, (i): Shape[] => {
+      const t = i / n, y = high * (0.14 + 0.72 * t), w = wide * (1 - t * 0.78), tall = high * 0.33 * (1 - t * 0.3), color = shade(dark, 0.02 * i + (luck() - 0.5) * 0.02);
+      const teeth: Corner[] = times(7, (k): Corner => [w * (1 - k / 3), y - (k % 2 ? 0.02 : 0.075) * high * (1 - t * 0.5)]);
+      return [
+        { big: true, layer: 1 + i, length: high, color: shade(color, -0.07), tip: shade(color, 0.08), surface: 'leaf', outline: roughen(closedCurve([[0, y + tall, 1], [w * 0.42, y + tall * 0.36], ...teeth, [-w * 0.42, y + tall * 0.36]], 0.05), 'tufts', high * 0.008, i + 2) },
+        ...(snow ? [cap(0, y + tall * 0.28, w * 0.66, tall * (i === n - 1 ? 0.72 : 0.42), i + 5, 1.5 + i)] : []),
+      ];
+    }).flat(),
+  ], { line: 1.1 });
+}
+/** Three balls of snow, with a scarf and a leaf for a hat. Somebody must have made it. */
+export function snowman(): Drawing {
+  const ball = (y: number, r: number): Shape => ({ big: true, outline: oval(0, y, r, r * 0.94, 0.03), length: r * 3, color: colourOf('#c9d8ec'), tip: colourOf('#fcfeff'), surface: 'fuzz' });
+  const dot = (x: number, y: number, r: number, color: string): Shape => ({ outline: oval(x, y, r, r, 0.01), color: colourOf(color) });
+  const arm = (side: number): Shape => ({ x: side * 0.17, y: 0.46, lean: side * 58, curl: side * -20, joints: 3, length: 0.3, outline: strip([0.014, 0.011, 0.007], 0.3), color: colourOf('#6a4c3c'), surface: 'wood', layer: -1 });
+  return sketch([
+    arm(-1), arm(1), ball(0.2, 0.25), ball(0.52, 0.185), ball(0.78, 0.14),
+    { outline: closedCurve([[-0.14, 0.7], [0, 0.66], [0.14, 0.7], [0.15, 0.63], [0.1, 0.6], [0.13, 0.44, 1], [0.05, 0.42, 1], [0.03, 0.59], [-0.13, 0.63]], 0.02), length: 0.7, color: colourOf('#c8485a'), tip: colourOf('#dd6a6a'), surface: 'knit' },
+    dot(-0.05, 0.82, 0.016, '#2e2630'), dot(0.055, 0.82, 0.016, '#2e2630'), dot(0, 0.5, 0.015, '#54404a'), dot(0.005, 0.4, 0.015, '#54404a'),
+    { outline: closedCurve([[0, 0.795], [0.14, 0.765, 1], [0, 0.755]], 0.015), color: colourOf('#ee8f3c') },
+    { x: 0.01, y: 0.9, lean: -22, length: 0.16, outline: strip([0.012, 0.05, 0.045, 0], 0.16, { tip: 'point' }), color: colourOf('#8c5a3c'), tip: colourOf('#b9743f'), surface: 'leaf' },
+  ], { ink: WARM_INK, line: 0.9 });
+}
 export function bush(luck: Random, s = 0.7, green = GREEN.mid, berries?: string): Drawing {
+  const snow = now.season === 'winter';
   const balls = [[-0.55, 0.22, 0.52, -0.09], [0.6, 0.2, 0.5, -0.08], [0, 0.48, 0.66, -0.02], [-0.32, 0.12, 0.42, 0.04], [0.3, 0.1, 0.42, 0.05]];
   return sketch(
-    balls.map(([x, y, r, light]): Shape => {
+    balls.flatMap(([x, y, r, light], i): Shape[] => {
       const color = shade(green, light + (luck() - 0.5) * 0.02);
       const some = (n: number) => times(n, (): Point => [x * s + (luck() - 0.5) * r * s, y * s + r * s * (0.15 + luck() * 0.55)]);
-      return {
-        big: true, outline: roughen(oval(x * s, Math.max(y, 0.1) * s + r * s * 0.35, r * s, r * s * 0.72), 'billows', 0.055 * s, 3 + luck() * 50), length: s * 1.3,
+      return [{
+        layer: i, big: true, outline: roughen(oval(x * s, Math.max(y, 0.1) * s + r * s * 0.35, r * s, r * s * 0.72), 'billows', 0.055 * s, 3 + luck() * 50), length: s * 1.3,
         color: shade(color, -0.11), tip: shade(color, 0.05), surface: 'leaf',
         lines: some(5).map(([a, b]) => stroke(0.55, [a - 0.05 * s, b], [a, b + 0.035 * s], [a + 0.05 * s, b])),
         over: berries ? some(3).map(([a, b]) => ({ outline: oval(a, b, 0.034 * s, 0.034 * s, 0.014), color: colourOf(berries) })) : [],
-      };
+      }, ...(snow ? [cap(x * s, Math.max(y, 0.1) * s + r * s * 0.72, r * s * 0.8, r * s * 0.42, i + 3, i + 0.5)] : [])];
     }),
     { line: 1.05 },
   );
 }
 /** A bunch of leaves around the end of a branch. With a `color` for blossom it becomes a cloud of petals. */
-export function leaves(luck: Random, s = 0.6, green: Colour = GREEN.mid): Drawing {
+export function leaves(luck: Random, s = 0.6, green: Colour = GREEN.mid, snow = false): Drawing {
   const middle: Shape = { outline: roughen(oval(0, 0, s * 0.36, s * 0.27), 'billows', 0.05 * s, 3), length: s, layer: -1, color: shade(green, -0.13), tip: shade(green, -0.07), surface: 'leaf' };
   return sketch(
     // An outer ring of large leaves, and a loose heap of smaller ones over the middle: one ring alone looks like a flower.
@@ -198,7 +237,7 @@ export function leaves(luck: Random, s = 0.6, green: Colour = GREEN.mid): Drawin
         outline: strip([0.02 * s, 0.1 * s, 0.12 * s, 0.07 * s, 0].map((w) => (inner ? w * 0.75 : w)), length, { tip: 'point' }),
         color: shade(green, (inner ? -0.05 : -0.1) + luck() * 0.05), tip: shade(green, 0.02 + luck() * 0.08), surface: 'leaf', lines: [stroke(0.5, [0, 0.02], [0, length * 0.8])], paleLines: true,
       };
-    })],
+    }), ...(snow ? [cap(0, s * 0.2, s * 0.42, s * 0.26, 4, 30), cap(-s * 0.26, -s * 0.05, s * 0.2, s * 0.13, 6, 31), cap(s * 0.27, -s * 0.03, s * 0.19, s * 0.12, 7, 31)] : [])],
     { line: 0.8 },
   );
 }

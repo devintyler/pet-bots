@@ -472,3 +472,24 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - **Never start a second server on the same `data/`,** not even for a moment: the running one can then never save again (tried in a copy).
 - **Autostart, prepared and not installed:** `deploy/README.md` has the steps. It starts with the login, which this PC does by itself;
   lingering stays off, as decided for the other service. The options are the ones of now, `--paid` included.
+
+## Cave and seasons session (2026-12-24, branch `build/cave`, not merged)
+What now exists, and choices the builder made that the owner may overrule. No model was asked; nothing was spent.
+- **The crystal cave** is a second area of the same place, reached through the old stone ring, which now shimmers. A great crystal in a
+  hall, two burrows to sleep in, ledges up to a balcony, terraces, a bridge over a stream, and lower down a pool under a waterfall,
+  glowing mushrooms, one of them springy, and a puddle where it drips. By night the great crystal sleeps and the lamps do the rest.
+- **They go there by themselves,** alone, two together ("come with!"), after a friend, or because you are there. In trials about a quarter of
+  their time, more if you look at the cave. They take things along. Whoever is needed at an egg or a goodbye comes back.
+- **You look at one of the two:** button at the bottom right, a tap on the ring, or a portrait; following somebody goes through with them. A small
+  ring on a portrait says: over there. **To carry somebody through,** hold them in front of the ring for a moment; things too.
+- **Scenes are written for those who are where you look.** If nobody is there, none is asked for, which saves money.
+- **The saved world loads,** and everybody stays where they are. Nothing has to be given at the start.
+- **Seasons:** the glade follows the calendar, north of the equator, by whole months: winter is December to February. Now: snow, snowy
+  evergreens, icicles, a thin rim of ice, steam over the warm pond, a snowman, and a heap of snow instead of leaves. Spring has blossom,
+  summer is green, autumn is gold, and all trees are of one season. "Look" has a choice to preview them; the cave stays as it is.
+- **In winter** butterflies are white; frogs and dragonflies are down in the cave, ladybirds sleep, and fireflies glow there at any hour.
+- **The paid scene prompt gets one sentence more** (the season, or that they are in the cave), and only the points of that area, so it is no longer.
+- **Faults found and fixed:** somebody could wait for an egg right where another one had to come down from the ledge, so that it hatched
+  without them; a chase could end a hair beyond a slanting edge.
+- **Format 7.** Open pages load themselves again after the restart.
+- Open: motion and the new sound are not judged, and neither was tried on a phone. The first look at the cave can take a moment.

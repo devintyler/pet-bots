@@ -4,9 +4,11 @@
 // An idea says how much it feels like it now (`wants`, 0 = not at all, 1 = ordinary, more = eager) and then gives its
 // steps. `calm` ideas are preferred after lively ones. `rest` is how many minutes it keeps away from the same idea.
 // The running stories (gather, friend, practise, seat, stash) go on from one idea to the next for a day or so.
-import type { Spot } from '../shared/place.ts';
+import type { Place, Spot } from '../shared/place.ts';
 import type { Feel, How, MARKS } from '../shared/verbs.ts';
-import { apart } from './walk.ts';
+import { apart, around, portalFrom, together } from './walk.ts';
+import { areaAt, areasOf } from '../shared/place.ts';
+import { seasonNow } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, weighted } from './luck.ts';
@@ -34,14 +36,21 @@ export class View {
   get mind() { return this.me.record.mind; }
   get mood() { return this.me.mood; }
   get hand(): Thing | undefined { return this.life.held(this.me); }
-  get watched() { return this.w.owner.watching; }
+  /** What lies around it. What is on the other side of a portal it neither sees nor goes to without a reason. */
+  get place(): Place { return around(this.w.place, this.at.x); }
+  /** You look, and at this part of the place. */
+  get watched() { return this.w.owner.watching && (!this.w.owner.area || areaAt(this.w.place, this.at.x)?.id === this.w.owner.area); }
+  /** You look, but at the other side of the portal. */
+  get missed() { return this.w.owner.watching && !this.watched; }
+  get season() { return seasonNow(this.w.settings.feel.season, this.w.now); }
+  get portal() { return portalFrom(this.w.place, this.at.x); }
   get dusk() {
     const left = (this.w.settings.world.nightFrom - this.life.hour() + 24) % 24;
     return left < 3 && !this.life.night;
   }
   /** Things on the ground that anybody may take: a present that waits for you is not one of them. */
   get loose(): Thing[] {
-    return this.w.things.filter((t) => t.at && !t.wrapped);
+    return this.w.things.filter((t) => t.at && !t.wrapped && together(this.w.place, t.at, this.at));
   }
   /** One to do something with: rather its favourite or a near one, and hardly ever one from its own collection. */
   thing(fits = (_: Thing) => true): Thing | undefined {
@@ -53,7 +62,7 @@ export class View {
   }
   point(...kinds: string[]): string | undefined {
     // Hiding places only when asked for: whoever strolls there cannot be seen.
-    const able = this.w.place.points.filter((p) => (kinds.length ? kinds.includes(p.kind) : p.kind !== 'hide'));
+    const able = this.place.points.filter((p) => (kinds.length ? kinds.includes(p.kind) : p.kind !== 'hide'));
     // Not the one it stands at: an idea should lead somewhere.
     const far = able.filter((p) => apart(p.at, this.at) > 0.5);
     // Rather a near one, but it does get about: the glade is wide.
@@ -67,7 +76,7 @@ export class View {
     }));
   }
   get others(): Creature[] {
-    return this.w.creatures.filter((c) => c !== this.me && !c.carried && !hatching(c, this.w.now));
+    return this.w.creatures.filter((c) => c !== this.me && !c.carried && !hatching(c, this.w.now) && together(this.w.place, whereNow(c, this.w.now).at, this.at));
   }
   /** Somebody awake to do something with; rather one it likes. */
   get friend(): Creature | undefined {
@@ -78,6 +87,13 @@ export class View {
   /** Where presents for you are laid out, as long as there is room. */
   get giftStone(): string | undefined {
     return this.w.things.filter((t) => t.wrapped).length < PRESENTS ? this.w.place.points.find((p) => p.kind === 'gifts')?.id : undefined;
+  }
+  /** The point where the portal is, on this side. */
+  get ring(): string | undefined { return this.place.points.find((p) => p.kind === 'portal')?.id; }
+  /** Somewhere on its other side. */
+  beyond(): string | undefined {
+    const there = this.portal && around(this.w.place, this.portal.there.x);
+    return there ? weighted(this.luck, there.points.map((p) => [p.id, ['open', 'view', 'water', 'play'].includes(p.kind) ? 1 / (4 + apart(p.at, this.portal!.there)) : 0])) : undefined;
   }
   chance(share: number) { return chance(this.luck, share); }
   between(a: number, b: number) { return between(this.luck, a, b); }
@@ -117,7 +133,7 @@ const ALONE: Record<string, Idea> = {
     calm: true, rest: 1.5, wants: () => 0.8,
     steps: (v) => {
       const seen = v.thing();
-      return [v.go(v.chance(0.6) ? v.point()! : somewhere(v.w)), ...v.maybe(0.6, { do: 'look', to: seen?.id ?? v.point(), stay: v.between(1, 3) }), ...v.maybe(0.35, v.go(somewhere(v.w)), { do: 'look', to: v.point() })];
+      return [v.go(v.chance(0.6) ? v.point()! : somewhere(v.w, v.at.x)), ...v.maybe(0.6, { do: 'look', to: seen?.id ?? v.point(), stay: v.between(1, 3) }), ...v.maybe(0.35, v.go(somewhere(v.w, v.at.x)), { do: 'look', to: v.point() })];
     },
   },
   'sit and look': {
@@ -125,7 +141,7 @@ const ALONE: Record<string, Idea> = {
     steps: (v) => {
       const far = v.point()!, about = v.thing();
       return [
-        v.go(v.point('view', 'open', 'water') ?? somewhere(v.w)), v.sit(3, 8), { do: 'look', to: far, stay: v.between(2, 6) },
+        v.go(v.point('view', 'open', 'water') ?? somewhere(v.w, v.at.x)), v.sit(3, 8), { do: 'look', to: far, stay: v.between(2, 6) },
         ...(about ? v.maybe(0.6, v.think(about.id, v.one('love', 'ask', undefined)), { do: 'look', to: about.id, stay: v.between(2, 5) }) : []),
         ...v.maybe(0.35, { do: 'say', words: mutter(v.luck, 'song', undefined, 0.6), main: true }), v.sit(3, 10),
       ];
@@ -153,7 +169,7 @@ const ALONE: Record<string, Idea> = {
     steps: (v) => {
       const t = v.thing((x) => x.record.rolls);
       if (!t) return null;
-      return [{ do: 'take', to: t.id }, v.go(somewhere(v.w), undefined), { do: 'kick', main: true, ...v.feel('happy') }, ...v.maybe(0.6, { do: 'kick' }), ...v.maybe(0.5, { do: 'laugh' }), { do: 'put', stay: 1 }];
+      return [{ do: 'take', to: t.id }, v.go(somewhere(v.w, v.at.x), undefined), { do: 'kick', main: true, ...v.feel('happy') }, ...v.maybe(0.6, { do: 'kick' }), ...v.maybe(0.5, { do: 'laugh' }), { do: 'put', stay: 1 }];
     },
   },
   'jump out': {
@@ -205,8 +221,8 @@ const ALONE: Record<string, Idea> = {
   patrol: {
     calm: true, rest: 30, wants: (v) => 0.7 * v.mind.bold,
     steps: (v) => {
-      const ends = [...v.w.place.points].sort((a, b) => a.at.x - b.at.x);
-      const [a, b] = v.at.x < 0 ? [ends[0], ends.at(-1)!] : [ends.at(-1)!, ends[0]];
+      const ends = [...v.place.points].sort((a, b) => a.at.x - b.at.x);
+      const [a, b] = v.at.x < (ends[0].at.x + ends.at(-1)!.at.x) / 2 ? [ends[0], ends.at(-1)!] : [ends.at(-1)!, ends[0]];
       return [v.go(a.id, 'proud'), { do: 'look', to: b.id, how: 'hard' }, v.go(b.id, 'proud'), { do: 'look', to: a.id }, { do: 'nod', main: true, ...v.feel('proud') }];
     },
   },
@@ -242,15 +258,15 @@ const ALONE: Record<string, Idea> = {
   },
   // ---- somewhere to play ----
   play: {
-    rest: 7, wants: (v) => (v.w.place.points.some((p) => p.gives) ? 0.5 + 1.6 * v.mood.joy * v.mood.energy : 0),
+    rest: 7, wants: (v) => (v.place.points.some((p) => p.gives) ? 0.5 + 1.6 * v.mood.joy * v.mood.energy : 0),
     steps: (v) => {
-      const spots = v.w.place.points.filter((p) => p.gives);
+      const spots = v.place.points.filter((p) => p.gives);
       const p = weighted(v.luck, spots.map((x) => [x, 1 / (2 + apart(x.at, v.at))]));
       if (!p) return null;
       const more = (): Step[] => [{ do: 'hop', to: p.id, ...v.feel('happy') }];
       return [
         ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'look', to: p.id, ...v.feel('curious') }, v.go(p.id, v.one('hurried', 'bouncy', undefined)),
-        { do: 'hop', to: p.id, main: true, ...v.feel('joy') }, ...v.say(p.gives!, undefined, 1.5), ...v.maybe(0.7, ...more()), ...v.maybe(0.35, ...more()),
+        { do: 'hop', to: p.id, main: true, ...v.feel('joy') }, ...v.say(p.gives === 'leaves' ? ({ winter: 'snow', spring: 'petals' } as const)[v.season as 'winter'] ?? 'leaves' : p.gives!, undefined, 1.5), ...v.maybe(0.7, ...more()), ...v.maybe(0.35, ...more()),
         ...v.one<Step[]>([{ do: 'laugh' }], [{ do: 'look' }, ...(v.watched ? [{ do: 'wave' } as Step] : [])], [{ do: 'sit', stay: 4 }]),
       ];
     },
@@ -307,9 +323,9 @@ const ALONE: Record<string, Idea> = {
   },
   /** Nobody has stroked it or played with it for a long time: it comes and says so. A few strokes, and it is all right again. */
   'wants to be stroked': {
-    only: (v) => v.watched && isLonely(v.me), calm: true, rest: 5, wants: (v) => 2 + 3 * v.me.longing,
+    only: (v) => v.w.owner.watching && isLonely(v.me), calm: true, rest: 5, wants: (v) => 2 + 3 * v.me.longing,
     steps: (v) => [
-      v.go(front(v), 'heavy'), { do: 'look', stay: v.between(2, 4), main: true, ...v.feel('sad') }, { do: 'say', words: mutter(v.luck, 'lonely', undefined, 0.35), ...v.feel('sad') },
+      v.go(front(v, true), 'heavy'), { do: 'look', stay: v.between(2, 4), main: true, ...v.feel('sad') }, { do: 'say', words: mutter(v.luck, 'lonely', undefined, 0.35), ...v.feel('sad') },
       ...v.one<Step[]>([{ do: 'sit', stay: v.between(8, 14) }, { do: 'look', stay: 4 }], [{ do: 'wave' }, v.sit(6, 12), { do: 'look', stay: 3 }], v.mind.bold > 0.5 ? [{ do: 'stomp' }, { do: 'sulk', stay: 8 }, { do: 'look', stay: 4 }] : [{ do: 'look', how: 'secretly' }, v.sit(8, 14)]),
     ],
   },
@@ -335,7 +351,7 @@ const ALONE: Record<string, Idea> = {
       const seen = v.visitor()?.id, about = v.one(undefined, undefined, who || undefined, who || undefined, v.one(...v.others.map((o) => o.id), OWNER), seen ?? v.w.eggs[0]?.id);
       const work: Step[] = [
         ...(v.hand ? [{ do: 'put' } as Step] : []), ...(about && about !== OWNER && v.life.spotOf(about) ? [{ do: 'look', to: about, how: 'hard', stay: 1 } as Step] : []),
-        v.go(v.point('water', 'open', 'play', 'view') ?? somewhere(v.w)), ...v.say('make', undefined, 1.3), { do: 'make', about, meant: who || undefined, main: true, ...v.feel('curious') }, ...v.say('made', undefined, 1.4, v.feel('proud')),
+        v.go(v.point('water', 'open', 'play', 'view') ?? somewhere(v.w, v.at.x)), ...v.say('make', undefined, 1.3), { do: 'make', about, meant: who || undefined, main: true, ...v.feel('curious') }, ...v.say('made', undefined, 1.4, v.feel('proud')),
       ];
       if (who === OWNER) return [...work, { do: 'look', to: stone, how: 'secretly' }, { do: 'put', to: stone, ...v.feel('happy') }, ...v.say('forYou', undefined, 1.5), ...(v.watched ? [{ do: 'wave' } as Step] : [{ do: 'nod' } as Step])];
       if (who) return [...work, { do: 'give', to: who, ...v.feel('love') }, { do: 'look', to: who, stay: 3 }];
@@ -377,7 +393,7 @@ const ALONE: Record<string, Idea> = {
   },
   // ---- the pond ----
   swim: {
-    only: (v) => v.w.place.patches.some((p) => p.water), rest: 20, wants: (v) => (v.life.night || v.dusk ? 0 : 0.4 + v.mind.bold + 0.8 * v.mood.joy * v.mind.cheer),
+    only: (v) => v.place.patches.some((p) => p.water), rest: 20, wants: (v) => (v.life.night || v.dusk ? 0 : 0.4 + v.mind.bold + 0.8 * v.mood.joy * v.mind.cheer),
     steps: (v) => {
       const { patch, from } = pond(v)!, edge = v.one(...from.slice(0, 2)); // from up high: the jetty, or the bank
       const somewhere = (): Spot => ({ patch: patch.id, x: v.between(Math.min(...patch.corners.map((c) => c.x)), Math.max(...patch.corners.map((c) => c.x))), z: v.between(Math.min(...patch.corners.map((c) => c.z)), Math.max(...patch.corners.map((c) => c.z))) });
@@ -390,6 +406,20 @@ const ALONE: Record<string, Idea> = {
         ...outOfWater(v, patch.id), ...v.maybe(0.3 + 0.4 * v.mind.bold, { do: 'go', at: edge.dry, how: 'hurried' }, dive(), { do: 'laugh' }, ...outOfWater(v, patch.id)), // again!
         v.sit(4, 10),
       ];
+    },
+  },
+  // ---- the portal ----
+  /** Off to the other side, to see what is there; sooner if you or a good friend are there. */
+  'through the ring': {
+    only: (v) => !!v.portal && mayLeave(v), rest: 22,
+    wants: (v) => {
+      const friend = v.w.creatures.filter((o) => o !== v.me && !v.others.includes(o)).map((o) => bondOf(v.me, o.id));
+      const curious = (0.3 + 0.5 * v.mind.curious) * (v.watched ? 0.35 : 1); // where you are is a good place to be
+      return curious + (v.missed ? 1.5 + 2 * v.mood.affection : 0) + 0.7 * Math.max(0, ...friend);
+    },
+    steps: (v) => {
+      const goal = v.beyond()!;
+      return [{ do: 'look', to: v.ring }, v.go(v.ring!), ...v.say('ring', undefined, 1.6, v.feel('curious')), { do: 'look', to: v.ring, stay: 1 }, { do: 'go', to: goal, main: true, how: v.one('bouncy', undefined) }, { do: 'look', stay: 1.5, ...v.feel('surprised') }, ...v.say('otherSide', undefined, 1.6), v.sit(4, 10)];
     },
   },
   // ---- somebody who has said goodbye ----
@@ -409,17 +439,20 @@ const ALONE: Record<string, Idea> = {
 /** Made by it, or given to it, and nobody has told it to leave it there. */
 const mine = (v: View, t: Thing) => (t.for ?? t.by) === v.me.id && (!!t.made || t.from === OWNER) && !(t.at && apart(t.at, v.at) > 14);
 
+/** Not while everybody is wanted here, nor while a model writes a scene for those who are here. */
+const mayLeave = (v: View) => !!v.ring && !v.w.opening && !v.w.farewell && !v.life.night && !v.dusk && (!v.life.asking || v.life.asking !== areaAt(v.w.place, v.at.x)?.id);
+
 /** The water, if there is any, and the ways into it: the highest first. */
 function pond(v: View, which?: string) {
   // The one it is in, or one of them: the large one more often, where one can jump from high up.
-  const { place } = v.w, waters = place.patches.filter((p) => p.water), patch = waters.find((p) => p.id === (which ?? v.at.patch)) ?? (v.chance(0.62) ? waters[0] : waters.at(-1)), high = (id: string) => place.patches.find((p) => p.id === id)!.height;
+  const { place } = v, waters = place.patches.filter((p) => p.water), patch = waters.find((p) => p.id === (which ?? v.at.patch)) ?? (v.chance(0.62) ? waters[0] : waters.at(-1)), high = (id: string) => place.patches.find((p) => p.id === id)!.height;
   if (!patch) return null;
   const from = place.joins.flatMap((j) => (j.to.patch === patch.id ? [{ dry: j.from, in: j.to }] : j.from.patch === patch.id ? [{ dry: j.to, in: j.from }] : []));
   return { patch, from: from.sort((a, b) => high(b.dry.patch) - high(a.dry.patch)) };
 }
 /** Up the bank, and it shakes the drops off. */
 export function outOfWater(v: View, which?: string): Step[] {
-  const all = pond(v, which)?.from ?? [], banks = all.filter((f) => f.dry.patch === v.w.place.patches[0].id), ways = banks.length ? banks : all;
+  const all = pond(v, which)?.from ?? [], banks = all.filter((f) => f.dry.patch === v.place.patches[0].id), ways = banks.length ? banks : all;
   return ways.length ? [{ do: 'go', at: v.one(...ways).dry }, { do: 'stomp', ...v.feel('happy') }] : [];
 }
 /** A few throws. How they end depends on practice; the last word is always a good one, or a cross one. */
@@ -434,17 +467,22 @@ function juggle(v: View, t: Thing, throws = 1 + Math.floor(v.between(0, 2.6))): 
 /** What it found behind the bush it takes out to where it can be seen, before it plays with it. */
 const intoView = (v: View, t: Thing): Step[] => (t.at && behindCover(v.w.place, t.at) ? [{ do: 'go', at: outOfHiding(v, t.at) }] : []);
 /** How far it is to somewhere to hide. */
-const hideout = (v: View) => Math.min(...v.w.place.points.filter((p) => p.kind === 'hide').map((p) => apart(p.at, v.at)));
+const hideout = (v: View) => Math.min(...v.place.points.filter((p) => p.kind === 'hide').map((p) => apart(p.at, v.at)));
 /** In front of the bush, where the watcher can see it again. */
 export function outOfHiding(v: View, from = v.at): Spot {
-  const p = [...v.w.place.points].filter((x) => x.kind === 'hide').sort((a, b) => apart(a.at, from) - apart(b.at, from))[0]?.at ?? from;
+  const p = [...v.place.points].filter((x) => x.kind === 'hide').sort((a, b) => apart(a.at, from) - apart(b.at, from))[0]?.at ?? from;
   return { patch: p.patch, x: p.x + (v.chance(0.5) ? 1 : -1) * v.between(0.8, 1.5), z: p.z + v.between(0.9, 1.5) };
 }
-/** An open spot close to the watcher. */
-function front(v: View): Spot {
-  const patch = v.w.place.patches.find((p) => p.id === v.at.patch)!;
+/** An open spot close to the watcher; with `toYou` also if you look at the other side of the portal. */
+function front(v: View, toYou = false): Spot {
+  const yours = toYou && v.missed ? areasOf(v.w.place).find((a) => a.id === v.w.owner.area) : undefined;
+  if (yours) {
+    const x = v.portal!.there.x, { corners, id } = around(v.w.place, x).patches[0];
+    return { patch: id, x: x + ((yours.left + yours.right) / 2 - x) * v.between(0.3, 0.6), z: Math.max(...corners.map((c) => c.z)) - v.between(0.12, 0.3) };
+  }
+  const patch = v.w.place.patches.find((p) => p.id === v.at.patch)!, { left, right } = areaAt(v.w.place, v.at.x) ?? { left: 0, right: 0 }, middle = (left + right) / 2;
   const near = Math.max(...patch.corners.map((c) => c.z));
-  return { patch: patch.id, x: v.at.x * 0.6 + v.between(-0.3, 0.3), z: near - v.between(0.12, 0.3) };
+  return { patch: patch.id, x: middle + (v.at.x - middle) * 0.6 + v.between(-0.3, 0.3), z: near - v.between(0.12, 0.3) };
 }
 
 /** The running stories. Each time a little further; `project.done` counts. */
@@ -498,7 +536,7 @@ const STORIES: Record<string, Idea> = {
     calm: true, rest: 5, wants: story('seat', 1.2),
     steps: (v) => {
       const p = v.me.project!, out: Step[] = [];
-      for (let i = 0; i < 2; i++) out.push(v.go(somewhere(v.w)), { do: 'sit', stay: v.between(2, 4) }, { do: 'refuse' }, ...v.say('seat', undefined, 0.7));
+      for (let i = 0; i < 2; i++) out.push(v.go(somewhere(v.w, v.at.x)), { do: 'sit', stay: v.between(2, 4) }, { do: 'refuse' }, ...v.say('seat', undefined, 0.7));
       p.done++;
       if (p.done < 3 && v.chance(0.5)) return [...out, { do: 'stomp', main: true }, { do: 'wait' }];
       p.finished = v.w.now;
@@ -556,6 +594,14 @@ const TOGETHER: Record<string, Idea> = {
       const o = v.friend!, t = v.hand ?? v.thing();
       if (!t) return null;
       return [...(v.hand ? [] : [{ do: 'take', to: t.id } as Step]), v.go(o.id), ...v.say('invite', t.id, 0.8, { to: o.id }), { do: 'toss', main: true, ...v.feel('happy') }, { do: 'look', to: o.id }, v.one<Step>({ do: 'toss' }, { do: 'kick' }), ...v.maybe(0.4, { do: 'give', to: o.id }), { do: 'put' }];
+    },
+  },
+  /** Two go through the ring together. */
+  'come along': {
+    only: (v) => !!v.portal && mayLeave(v), rest: 35, wants: (v) => (v.friend && !isNew(v.me, v.friend) ? 0.3 + bondOf(v.me, v.friend.id) : 0),
+    steps: (v) => {
+      const o = v.friend!;
+      return [{ do: 'wave', to: o.id, invites: true, ...v.feel('happy') }, ...v.say('comeAlong', undefined, 2), v.go(v.ring!, 'bouncy'), { do: 'wait', stay: 1 }, { do: 'go', to: v.beyond()!, main: true }, { do: 'look', stay: 1.5, ...v.feel('surprised') }, { do: 'wait', stay: 4 }, { do: 'laugh' }, v.sit(6, 14)];
     },
   },
   'sit together': {
@@ -658,7 +704,7 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
     const b = v.w.visitors.find((x) => x.on === v.me.id);
     return b ? [[1, [{ do: 'look', to: b.id, stay: 1.5, ...v.feel('surprised') }, ...v.say('onMe', b.id, 2.4), { do: 'sit', stay: 3, ...v.feel('love') }, { do: 'look', to: b.id, stay: 5, main: true }]]] : [];
   },
-  'poked too much': (v) => [[1, [{ do: 'stomp', ...v.feel('cross') }, { do: 'go', at: somewhere(v.w), how: 'hurried' }, { do: 'sulk', stay: 12 }, { do: 'look' }]], [1 - v.mind.bold, [{ do: 'hide', how: 'hurried', stay: 4, ...v.feel('cross') }, { do: 'go', at: outOfHiding(v) }, { do: 'look' }]]],
+  'poked too much': (v) => [[1, [{ do: 'stomp', ...v.feel('cross') }, { do: 'go', at: somewhere(v.w, v.at.x), how: 'hurried' }, { do: 'sulk', stay: 12 }, { do: 'look' }]], [1 - v.mind.bold, [{ do: 'hide', how: 'hurried', stay: 4, ...v.feel('cross') }, { do: 'go', at: outOfHiding(v) }, { do: 'look' }]]],
   /** You gave it something. What it likes it keeps. */
   gift: (v) => {
     const t = v.hand, keep: Step = { do: 'put', keep: true };
@@ -705,6 +751,8 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
   // ---- from the others ----
   say: (v, o) => [[0.6 + v.mind.cheer, [{ do: 'nod', to: o?.id }]], [0.9 - v.mind.cheer, [{ do: 'refuse', to: o?.id }]], [0.8, v.say('hello', undefined, 2, { to: o?.id })], [0.6, [{ do: 'sit', stay: 8 }]]],
   wave: (v, o) => [[2, [{ do: 'wave', to: o?.id, ...v.feel('happy') }]], [v.mind.cheer, [v.go(o!.id), { do: 'look', to: o?.id }]]],
+  /** "Come along!": through the ring, and after the one who asked. */
+  invited: (v, o) => (v.portal && mayLeave(v) ? [[1.5 + 2 * bondOf(v.me, o!.id), [{ do: 'nod', to: o!.id, ...v.feel('happy') }, { do: 'go', at: v.portal.there, how: 'hurried' }, { do: 'go', to: o!.id, how: 'hurried' }, { do: 'look', stay: 2, ...v.feel('surprised') }, v.sit(5, 12)]], [1 - v.mind.bold, [{ do: 'refuse', to: o!.id, ...v.feel('shy') }]]] : []),
   hug: (v, o) => o && isNew(v.me, o) ? [[1, [{ do: 'look', to: o.id, ...v.feel('shy') }]], [1 - v.mind.bold, [{ do: 'flee', to: o.id }, { do: 'look', to: o.id }]], [v.mind.cheer, [{ do: 'laugh' }]]] : [[o && isClose(v.me, o) ? 2 : 0, [{ do: 'hug', to: o?.id, ...v.feel('love') }, { do: 'sit', stay: 6 }]], [v.mind.cheer, [{ do: 'hug', to: o?.id }]], [v.mind.cheer, [{ do: 'dance', to: o?.id, ...v.feel('joy') }]], [0.6, [{ do: 'look', to: o?.id, ...v.feel('shy') }]]],
   comfort: (v, o) => [[o && isClose(v.me, o) ? 2 : 0, [{ do: 'hug', to: o?.id, ...v.feel('love') }, { do: 'sit', stay: 8 }]], [1, [{ do: 'nod', to: o?.id, ...v.feel('happy') }]], [v.mind.cheer, [{ do: 'hug', to: o?.id, ...v.feel('love') }]]],
   give: (v, o) => [[v.hand?.by ? 2.5 : 0.3, [{ do: 'look', to: v.hand?.id, stay: 1, ...v.feel('love') }, ...v.say('thanks', v.hand?.id, 1.5, { to: o?.id }), { do: 'put', keep: true }]], [1, [{ do: 'dance', ...v.feel('joy') }, { do: 'put' }]], [1, [{ do: 'toss' }, { do: 'toss' }, { do: 'put' }]], [v.mind.cheer, [{ do: 'put' }, { do: 'hug', to: o?.id, ...v.feel('love') }]]],
@@ -724,7 +772,7 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
 /** The owner is back. After a long time a creature may be a little offended first, and it always comes round. */
 export function welcomeBack(v: View, hours: number): Step[] {
   const hello: Step[] = [
-    { do: 'look', ...v.feel(hours > 20 ? 'joy' : 'happy') }, v.go(front(v), v.me.record.moves.weight > 0.8 ? undefined : 'hurried'), { do: 'wave', main: true },
+    { do: 'look', ...v.feel(hours > 20 ? 'joy' : 'happy') }, v.go(front(v, true), v.me.record.moves.weight > 0.8 ? undefined : 'hurried'), { do: 'wave', main: true },
     ...v.say('glad', undefined, 2), ...(hours > 12 ? [{ do: 'dance', ...v.feel('joy') } as Step] : []), { do: 'sit', stay: 3 }, { do: 'look', stay: 6, ...v.feel('love') },
   ];
   const hurt = hours > 20 && v.chance(0.75 - 0.5 * v.mind.cheer + Math.min(0.3, hours / 240));

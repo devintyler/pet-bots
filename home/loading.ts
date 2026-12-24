@@ -11,7 +11,7 @@ const FACES = 'loading-faces';
 const FILES = 'loading-files';
 const LINES = [
   'The lanterns are being lit…', 'Somebody is raking the leaves into a heap again…', 'The pond is being filled with sky…', 'The old tree stretches its branches…', 'The mushrooms are lining up in a ring…',
-  'The butterflies are looking for their wings…', 'The waterfall is practising…', 'The moss is being fluffed up…', 'The flags on the tree house are being ironed…', 'The toadstool tries its bounce…', 'The reeds whisper about you…',
+  'The butterflies are looking for their wings…', 'The waterfall is practising…', 'The moss is being fluffed up…', 'The flags on the tree house are being ironed…', 'The toadstool tries its bounce…', 'The reeds whisper about you…', 'The great crystal is yawning…', 'The stone ring hums to itself…', 'The cave is counting its echoes…',
 ];
 /** Lines about those who live here. Their names come from a model, so they are only ever set as plain text. */
 const ABOUT = [

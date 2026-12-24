@@ -191,8 +191,8 @@ test('feelings wear off', () => {
 
 const GLADE = 'home/places/glade.json';
 test('butterflies come by day and fireflies in the evening, and creatures have something to do with them', () => {
-  const kinds = (hour: number) => {
-    const life = make({ place: GLADE, now: Date.UTC(2027, 0, 1, hour) });
+  const kinds = (hour: number, month = 5) => {
+    const life = make({ place: GLADE, now: Date.UTC(2027, month, 1, hour) });
     ownerWatches(life, true);
     const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
     life.news = [];
@@ -206,6 +206,7 @@ test('butterflies come by day and fireflies in the evening, and creatures have s
   const day = kinds(11), evening = kinds(20);
   assert.ok(day.has('butterfly') && !day.has('firefly') && day.size >= 3, [...day].join(' '));
   assert.deepEqual([...evening], ['firefly']);
+  assert.deepEqual([...kinds(11, 0)], ['butterfly'], 'in the snow');
 });
 test('visitors come only while somebody looks, and somebody comes soon after the page opens', () => {
   const life = make({ place: GLADE });
@@ -548,7 +549,7 @@ test('in the deep glade they use all of the room and nobody gets stuck', () => {
   ownerWatches(life, true);
   const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
   life.news = [];
-  run(life, HOUR);
+  run(life, 2 * HOUR); // part of the time they are in the cave
   must(Recording, { about: 'a test', news: [first, ...life.news] }, 'the deep glade');
   const ends = acts(life).flatMap((a) => (a.path.length ? [a.path.at(-1)!] : []));
   assert.ok(ends.filter((s) => s.patch === 'bank').length > 15 && ends.filter((s) => s.patch === 'glade' && s.z < -1.4).length > 5);

@@ -1,5 +1,6 @@
 // What a creature does by itself, or says to somebody without touching them.
 import { bob, giggle, hop, sitDown, slumber, talk, turnTo, turnToSee, yawn, HAPPY } from '../motion/moves.ts';
+import type { Season } from '../../shared/season.ts';
 import type { Performance } from './play.ts';
 
 export const go: Performance = function* ({ layer, to }) {
@@ -127,8 +128,10 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
       }
     }
     if (gives === 'leaves') {
-      m.around.sound('leaves', 0.9);
-      for (let k = 0; k < 12; k++) signs.add('leaf', m.toWorld((r() - 0.5) * 0.9, 0.1 + r() * 0.2), { vx: (r() - 0.5) * 1.9, vy: 1 + r() * 1.5, fall: 1.9, size: 0.05 + r() * 0.03, life: 1.3 + r() * 0.7, color: LEAVES[k % LEAVES.length] });
+      const season = cast.season(), heap = LEAVES[season];
+      m.around.sound(season === 'winter' ? 'land' : 'leaves', 0.9); // snow only goes flump
+      if (season === 'winter') for (let k = 0; k < 9; k++) signs.add('puff', m.toWorld((r() - 0.5) * 0.9, 0.08), { vx: (r() - 0.5) * 1.6, vy: 0.5 + r() * 0.8, size: 0.09 + r() * 0.06, color: [0.95, 0.98, 1] });
+      for (let k = 0; k < 12; k++) signs.add('leaf', m.toWorld((r() - 0.5) * 0.9, 0.1 + r() * 0.2), { vx: (r() - 0.5) * 1.9, vy: 1 + r() * 1.5, fall: 1.9, size: 0.05 + r() * 0.03, life: 1.3 + r() * 0.7, color: heap[k % heap.length] });
     }
     yield 0.13;
     layer.drop('stretch', 'leg');
@@ -138,7 +141,13 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
   layer.looks({ ...HAPPY, open: 0.4 });
   yield left();
 };
-const LEAVES: [number, number, number][] = [[0.86, 0.42, 0.12], [0.93, 0.66, 0.2], [0.72, 0.24, 0.14], [0.62, 0.55, 0.2]];
+/** What flies up: petals, cut grass, leaves or snow. */
+const LEAVES: Record<Season, [number, number, number][]> = {
+  spring: [[0.97, 0.72, 0.8], [0.94, 0.55, 0.68], [1, 0.9, 0.93]],
+  summer: [[0.72, 0.68, 0.28], [0.55, 0.7, 0.28], [0.85, 0.76, 0.4]],
+  autumn: [[0.86, 0.42, 0.12], [0.93, 0.66, 0.2], [0.72, 0.24, 0.14], [0.62, 0.55, 0.2]],
+  winter: [[0.95, 0.98, 1], [0.84, 0.91, 1]],
+};
 export const sit: Performance = function* ({ m, layer }) {
   yield* sitDown(m, layer);
 };

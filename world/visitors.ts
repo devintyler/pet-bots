@@ -3,7 +3,8 @@
 // can go after it. What a creature then does with one stands in ideas.ts.
 import { SEATED } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
-import { canStand } from '../shared/place.ts';
+import { areaAt, canStand, groundAt } from '../shared/place.ts';
+import { seasonNow } from '../shared/season.ts';
 import type { Spot } from '../shared/place.ts';
 import { visitorAt } from '../shared/visitor.ts';
 import type { AirPoint, VisitorKind } from '../shared/visitor.ts';
@@ -12,7 +13,7 @@ import type { Life } from './life.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Visitor, World } from './state.ts';
-import { apart } from './walk.ts';
+import { apart, around, together } from './walk.ts';
 
 type Ways = {
   night: boolean; // it comes in the dark, or only by day
@@ -36,6 +37,23 @@ const AGAIN = 10 * MINUTE; // so long after a butterfly has sat on somebody, non
 
 /** The lanterns burn. This is earlier than the hour at which creatures go to bed, so they do meet the fireflies. */
 export const isDark = (hour: number) => hour >= 19.5 || hour < 5.5;
+/**
+ * Does this kind come to the area around x at this moment? In the cave it is always dark. In winter frogs and dragonflies are down
+ * there too; butterflies do not mind the snow, and are white then (draw/things/visitor.ts).
+ */
+function comes(life: Life, kind: VisitorKind, x: number): boolean {
+  const w = life.world, roof = !!areaAt(w.place, x)?.roof, winter = seasonNow(w.settings.feel.season, w.now) === 'winter';
+  if (WAYS[kind].night) return roof || isDark(life.hour());
+  if (roof) return winter && kind !== 'ladybird';
+  return !isDark(life.hour()) && (!winter || kind === 'butterfly');
+}
+/** Where the next one comes to: near somebody, and if you look, to the part of the place that you look at. */
+function goesTo(life: Life): Spot {
+  const w = life.world, { luck, place, owner } = w, all = w.creatures.map((c) => whereNow(c, w.now).at);
+  const seen = owner.watching && owner.area ? place.areas?.find((a) => a.id === owner.area) : undefined;
+  const near = seen ? all.filter((at) => at.x >= seen.left && at.x <= seen.right) : all;
+  return near.length ? one(luck, near) : seen ? place.points.find((p) => p.at.x >= seen.left && p.at.x <= seen.right)!.at : place.points[0].at;
+}
 /** A creature that does one of these keeps still enough for a butterfly. */
 const STILL: readonly Act['do'][] = [...SEATED.filter((v) => !['laugh', 'toss', 'show'].includes(v)), 'nap', 'sulk', 'guard'];
 
@@ -50,13 +68,13 @@ export function maybeSomebodyComes(life: Life): void {
   const w = life.world, { luck, visitors } = w;
   life.later({ when: w.now + (w.seen ? between(luck, 20, 65) * SECOND : 30 * MINUTE), kind: 'visitors' });
   if (!w.seen || visitors.length >= MOST) return;
-  const dark = isDark(life.hour()), water = w.place.points.filter((p) => p.kind === 'water');
+  const spot = goesTo(life), water = around(w.place, spot.x).points.filter((p) => p.kind === 'water');
   const kind = weighted(luck, (Object.entries(WAYS) as [VisitorKind, Ways][]).map(([k, a]) => {
-    const fits = a.night === dark && visitors.filter((v) => v.kind === k).length < a.most && (water.length || (k !== 'frog' && k !== 'dragonfly'));
+    const fits = comes(life, k, spot.x) && visitors.filter((v) => v.kind === k).length < a.most && (water.length || (k !== 'frog' && k !== 'dragonfly'));
     return [k, fits ? a.often : 0] as const;
   }));
   if (!kind) return;
-  const goal = kind === 'frog' ? onGround(w, one(luck, water).at) : nextSpot(life, kind, null);
+  const goal = kind === 'frog' ? onGround(w, one(luck, water).at) : nextSpot(life, kind, null, spot);
   // It flies in from behind or above. What cannot fly far is simply there: a ladybird is not seen until it is.
   const side = chance(luck, 0.5) ? 1 : -1;
   const from = kind === 'frog' ? goal : kind === 'ladybird' ? point(goal.x, goal.y + 1.6, goal.z - 0.5) : point(goal.x + side * between(luck, 2, 4), goal.y + between(luck, 1, 2.4), -2.5);
@@ -76,10 +94,10 @@ export function visitorsSoon(life: Life): void {
 const onGround = (w: World, at: Spot): AirPoint => point(at.x, heightOf(w, at.patch), at.z);
 
 /** Somewhere to go next: not far from here, over ground where creatures can get to, and rather near one of them. */
-function nextSpot(life: Life, kind: VisitorKind, from: AirPoint | null): AirPoint {
-  const w = life.world, { luck, place } = w, a = WAYS[kind], ground = place.patches[0];
-  const middle = from ?? { ...whereNow(one(luck, w.creatures.length ? w.creatures : [{ at: place.points[0].at, facing: 'left', act: null } as unknown as Creature]), w.now).at };
-  const near = from && !WALKS.includes(kind) && w.creatures.length && chance(luck, 0.35) ? whereNow(one(luck, w.creatures), w.now).at : middle;
+function nextSpot(life: Life, kind: VisitorKind, from: AirPoint | null, start: { x: number; z: number } = life.world.place.points[0].at): AirPoint {
+  const w = life.world, { luck } = w, a = WAYS[kind], middle = from ?? start, place = around(w.place, middle.x), ground = groundAt(place, middle.x);
+  const close = w.creatures.map((c) => whereNow(c, w.now).at).filter((at) => together(w.place, at, middle));
+  const near = from && !WALKS.includes(kind) && close.length && chance(luck, 0.35) ? one(luck, close) : middle;
   const water = kind === 'dragonfly' ? weighted(luck, place.points.filter((p) => p.kind === 'water').map((p) => [p.at, 1])) : undefined;
   for (let i = 0; i < 12; i++) {
     const m = water ?? near;
@@ -141,10 +159,10 @@ export function visitorThinks(life: Life, id: string): void {
   const from = where(life, v);
   v.sits = false;
   delete v.on;
-  if (w.now > v.leaves || WAYS[v.kind].night !== isDark(life.hour())) return leave(life, v, from);
+  if (w.now > v.leaves || !comes(life, v.kind, from.x)) return leave(life, v, from);
   if (v.kind === 'butterfly') {
     const hopes = (x: Creature) => x.plan?.idea === 'sit still';
-    const able = w.creatures.filter((x) => keepsStill(life, x) && apart(whereNow(x, w.now).at, from) < 4 && !w.visitors.some((o) => o.on === x.id) && (hopes(x) || w.now - (x.lastTime['something landed'] ?? -Infinity) > AGAIN));
+    const able = w.creatures.filter((x) => keepsStill(life, x) && !behindCover(w.place, whereNow(x, w.now).at) && /* there nobody would see it */ apart(whereNow(x, w.now).at, from) < 4 && !w.visitors.some((o) => o.on === x.id) && (hopes(x) || w.now - (x.lastTime['something landed'] ?? -Infinity) > AGAIN));
     const c = able.find(hopes) ?? (able.length ? one(luck, able) : undefined);
     if (c && chance(luck, hopes(c) ? 0.6 : 0.12)) {
       v.on = c.id;
@@ -167,7 +185,7 @@ export function startle(life: Life, id: string): void {
   if (v.kind === 'ladybird') return leave(life, v, from);
   const { speed } = WAYS[v.kind];
   if (v.kind === 'frog') return fly(life, v, nextSpot(life, 'frog', from), speed * 1.6, 2);
-  const side = chance(luck, 0.5) ? 1 : -1, { corners, height } = w.place.patches[0], xs = corners.map((c) => c.x);
+  const side = chance(luck, 0.5) ? 1 : -1, { corners, height } = groundAt(w.place, from.x), xs = corners.map((c) => c.x);
   const x = Math.min(Math.max(...xs) - 0.3, Math.max(Math.min(...xs) + 0.3, from.x + side * between(luck, 0.8, 2)));
   fly(life, v, point(x, height + between(luck, 0.9, 1.5), from.z + between(luck, -0.4, 0.3)), speed * 2.2, between(luck, 0.3, 1.5));
 }

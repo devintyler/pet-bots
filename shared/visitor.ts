@@ -7,7 +7,7 @@ export const VISITOR_KINDS = ['butterfly', 'dragonfly', 'firefly', 'ladybird', '
 export type VisitorKind = (typeof VISITOR_KINDS)[number];
 
 /** A point in the air or on the ground. Unlike a `Spot` it has a height of its own, and needs no ground below it. */
-export const AirPoint = object({ x: number(-60, 60), y: number(-1, 12), z: number(-30, 30) });
+export const AirPoint = object({ x: number(-210, 210), y: number(-1, 12), z: number(-30, 30) });
 export type AirPoint = Typed<typeof AirPoint>;
 
 /**

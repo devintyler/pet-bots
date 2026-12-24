@@ -74,7 +74,7 @@ test('a story leaves a trace that habits leave alone, somebody leads you to it, 
   life.news = [];
   ownerWatches(life, true);
   run(life, 4 * MINUTE);
-  assert.ok(life.news.some((n) => n.kind === 'act' && n.act.who === 'selvedge' && n.act.do === 'go' && n.act.to === 'rock'), 'it goes there with you');
+  assert.ok(life.news.some((n) => n.kind === 'act' && n.act.who === 'selvedge' && ['go', 'look'].includes(n.act.do) && n.act.to === 'rock'), 'it goes there with you, or is there already and shows it');
   assert.ok(w.stories[0].shown);
   assert.deepEqual([storiesToTell(w).length, storiesToTell(w, 'selvedge').length, storiesToTell(w, 'beware').length], [1, 1, 0]);
   run(life, 12 * MINUTE);

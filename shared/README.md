@@ -15,6 +15,7 @@ What the parts say to each other and keep. If two folders need to know it, it is
 | `messages.ts` | News from the server, words from the page, and a `Recording` of news | world ↔ home |
 | `together.ts` | How everybody stands with each other: hearts, wishes, and what is new for the owner | world → home |
 | `settings.ts` | What the owner can adjust, with limits and texts for the admin panel | home → world, mind |
+| `season.ts` | Which season it is outside | home, world |
 | `drawing.ts` | What a stage of living drawings can do (types only) | draw → home, studio |
 
 ## How a format is used

@@ -110,6 +110,10 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **Eggs:** finished ones are found in `data/studio/`, read at most once a minute. The nightly copy takes that folder along.
 - **Water** (a patch with `water`): `findPath` leads through it only for whoever wants to go in or out, and `dry` in `walk.ts` keeps
   things off it. Whoever has nothing more to do there climbs out.
+- **Areas** (glade and cave): `around(place, x)` in `walk.ts` is the part of the place somebody is in, as a place of its own. A creature sees only
+  what is there; ideas that lead further are `through the ring`, `come along`, and carrying something somewhere. `findPath` goes through the
+  portal. A scene is written for one area: the one you look at (`world.owner.area`), or else where most of them are; while a model writes it,
+  nobody walks out (`life.asking`). If nobody is where you look, no scene is asked for.
 - **While an egg opens** (`world.opening`) no scene is asked for or begun, and one that is being played is broken off. A scene that
   was already on its way from a model is then lost.
 - **Scenes from a model** come in through `life.onScene` and `startScene`. The answer may take its time: it is read again
