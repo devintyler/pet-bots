@@ -1,0 +1,30 @@
+# The documents
+
+**Read first, in this order**
+1. [design.md](design.md): what the game is, what each part is for, and what is built, being built and not built.
+2. [decisions.md](decisions.md): what the owner has decided, and where things stand now. To the end; the newest decision wins.
+3. [architecture.md](architecture.md): how it is built, which model does what, and the order of work.
+
+Then the README of the folder you work in (`world/`, `home/`, `draw/`, `mind/`, `studio/`, `shared/`, `deploy/`). It has the details.
+
+**When you need it**
+
+| File | What it is |
+| --- | --- |
+| [backlog.md](backlog.md) | What is left to do, in order |
+| [reviews/2026-12-24-checkup.md](reviews/2026-12-24-checkup.md) | The checkup of the whole game: risks, speed, code that is hard to read |
+| [parts.md](parts.md) | A first purchase list for the handheld. Not verified |
+| [borrowing-from-xfriend-bot.md](borrowing-from-xfriend-bot.md) | Patterns from the other bot. Written when a C++ core and a Python server were planned: the patterns hold, the technology does not |
+| `keepers/` | Records of creatures the owner loves |
+| `img/` | Pictures for these pages |
+
+**History, kept as it was written**
+
+| File | What it is |
+| --- | --- |
+| [archive/](archive/README.md) | Earlier versions of these documents, and the full log of decisions |
+| [briefs/](briefs/README.md) | What the first three building sessions were asked to do |
+| `reviews/*brief.md` | What the outside reviewers, the visual test and the architecture plan were asked to do |
+
+**Keeping them current:** the owner's decisions go into `decisions.md`; a mechanic that was built gets its new mark in `design.md`; what is done leaves
+`backlog.md`; how something works goes into the README of its folder. What is replaced moves to `archive/` and is not deleted.
