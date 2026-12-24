@@ -12,6 +12,7 @@ import { Place, areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from
 import { seasonNow } from './season.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
+import { SLOTS, ShopNow, onCounter } from './shop.ts';
 import { Together } from './together.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
@@ -38,6 +39,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   recordings: Recording,
   left: LeftHome,
   together: Together,
+  shop: ShopNow,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');
@@ -320,4 +322,17 @@ test('whoever makes something needs free hands, and can give it away afterwards'
 });
 test('what can be done sitting down are known words', () => {
   for (const verb of SEATED) assert.ok([...VERB_NAMES, ...ANSWERS].includes(verb), verb);
+});
+
+// ---- the shop ----------------------------------------------------------------------------------------------------------
+
+test('what is for sale lies side by side on the counter, and without a counter there is none', () => {
+  const place = must(Place, JSON.parse(fs.readFileSync(new URL('../home/places/glade-deep.json', import.meta.url), 'utf8')), 'the glade'), c = place.counter!;
+  const at = Array.from({ length: SLOTS }, (_, i) => onCounter(place, i)!);
+  assert.ok(at.every((p, i) => p.y === c.height && Math.abs(p.x - c.x) < c.wide / 2 && (!i || p.x - at[i - 1].x > 0.25)));
+  assert.equal(onCounter({ ...place, counter: undefined }, 0), null);
+});
+test('no model can ask for what they only do by themselves, and a prompt says nothing of it', () => {
+  const situation = must(Situation, { text: 'x', hour: 9, cast: [{ who: 'a', name: 'A', note: 'x', mind: { bold: 0.5, cheer: 0.5, curious: 0.5 }, at: { patch: 'g', x: 0, z: 0 } }], things: [{ id: 'bun', name: 'Bun', heldBy: 'a' }], points: [] }, 'a moment');
+  assert.equal(readScene({ why: 'x', beats: [{ who: 'a', do: 'eat' }], leaves: [] }, situation).ok, false);
 });

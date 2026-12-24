@@ -6,6 +6,7 @@
 import type { Group, Raycaster, Vector3 } from 'three';
 import type { Act, CreatureNow, EggNow, ThingNow } from './messages.ts';
 import type { Place, Spot } from './place.ts';
+import type { SparkNow } from './shop.ts';
 import type { FeelSettings } from './settings.ts';
 import type { VisitorNow } from './visitor.ts';
 
@@ -19,6 +20,7 @@ export type Stage = {
   thing(now: ThingNow): void;
   egg(now: EggNow): void;
   visitor(now: VisitorNow): void; // has come, or flies on
+  spark(now: SparkNow): void; // somebody has left one behind; `gone` when it has been taken
   hatch(egg: string, creature: CreatureNow, when: number): void;
   gone(id: string): void; // a creature walks on a little and fades; anything else is away at once
   /** Forgets everybody and everything at once, without goodbyes. The news that follow say who is here now, and where. */
@@ -42,7 +44,7 @@ export type Stage = {
    */
   release(id: string, speed: Vector3, at: Spot): void;
   /** Answers a touch at once, before the server has heard of it. */
-  touch(id: string, how: 'pet' | 'poke', point: Vector3): void;
+  touch(id: string, how: 'pet' | 'poke' | 'brush', point: Vector3): void;
   /** Points of light, such as lanterns, and the hour of the day, 0 to 24. */
   light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]): void;
   /** A small picture for a bubble or a list. It may be null for a moment, until it has been drawn. */
@@ -54,7 +56,7 @@ export type Stage = {
 };
 
 export type Heard = {
-  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime';
+  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark';
   id: string;
   strength: number; // 0 to 1
 };

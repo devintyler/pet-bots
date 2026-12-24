@@ -158,6 +158,7 @@ export class Moment {
   problem({ who, do: verb, to, about, words }: Beat): string | null {
     if (this.kind(who) !== 'creature') return `nobody here is called ${who}`;
     const rules = rulesOf(verb);
+    if (rules.own) return `nobody can be told to ${verb}`;
     const kind = this.kind(to);
     if (rules.to) {
       if (!to && !rules.to.optional) return `${verb} needs somebody or something`;

@@ -16,6 +16,7 @@ import { CreatureRecord } from './creature.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
+import { SLOTS, ShopNow, SparkNow } from './shop.ts';
 import { Together } from './together.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { VisitorNow } from './visitor.ts';
@@ -23,8 +24,9 @@ import { VisitorNow } from './visitor.ts';
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
 // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
-// portal between them, and seasons. 8: bats, and crystals that ring
-export const FORMAT = 8;
+// portal between them, and seasons. 8: bats, and crystals that ring. 10: the shop, sparks,
+// dirt, a bath, and the verb `eat` (9 belongs to build/forms)
+export const FORMAT = 10;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -36,12 +38,13 @@ export const CreatureNow = object({
   feel: oneOf(FEELS, 'calm'),
   stance: oneOf(['stand', 'sit', 'nap', 'sleep'], 'stand'), // nap: its own choice, wakes easily. sleep: night or absence
   carried: yesNo(false), // the owner is holding it up
+  dirt: maybe(number(0, 1)), // how dirty it is: only to be seen, it changes nothing else. Left out: clean
 });
 export type CreatureNow = Typed<typeof CreatureNow>;
 
 /**
  * A thing lies somewhere (`at`), is held (`heldBy`), or is put away in somebody's basket (`in`): a creature's, OWNER's, or
- * DREAM if it is only wished for. What is put away is not seen in the home, but the page may show its picture.
+ * DREAM if it is only wished for, or SHOP if it lies on the counter there (shop.ts). What is put away is not seen in the home, but the page may show its picture.
  * A present that is still `wrapped` comes with the record of its paper: nobody is told what is inside.
  */
 export const ThingNow = also(
@@ -51,6 +54,7 @@ export const ThingNow = also(
     from: maybe(id()), // who gave it away last; OWNER is possible
     for: maybe(id()), // whom it is meant for; OWNER is possible
     wrapped: maybe(yesNo()),
+    slot: maybe(whole(0, SLOTS - 1)), // `in` the SHOP: its place on the counter
   }),
   (t, problem) => {
     if ([t.at, t.heldBy, t.in].filter(Boolean).length !== 1) problem('a thing lies somewhere, is held by somebody or is in a basket: exactly one of the three');
@@ -125,6 +129,8 @@ export const News = kinds({
     acts: list(Act, { most: 24 }), // what is going on at this moment
     feel: FeelSettings,
     together: maybe(Together),
+    shop: maybe(ShopNow), // left out: there is no shop here
+    sparks: maybe(list(SparkNow, { most: 24 })),
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -138,7 +144,11 @@ export const News = kinds({
   hatch: { ...head, egg: id(), creature: CreatureNow },
   /** The party is over: this creature sets off through the gate for good. `gone` comes when it is through. */
   farewell: { ...head, who: id() },
-  gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor']), id: id() },
+  /** What is for sale, and how many sparks you have. Always the whole of it. The things themselves come as `thing` before it. */
+  shop: { ...head, shop: ShopNow },
+  /** A spark lies there now. It leaves with `gone`. */
+  spark: { ...head, spark: SparkNow },
+  gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor', 'spark']), id: id() },
   feel: { ...head, feel: FeelSettings }, // the owner changed the settings
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
   together: { ...head, together: Together },
@@ -164,6 +174,9 @@ export const Word = kinds({
   'keep-thing': { ...from, thing: id() }, // into the owner's basket. `move-thing` and `give-thing` take it out again
   'toss-thing': { ...from, thing: id() }, // out of the basket and away for good
   'answer-wish': { ...from, who: id(), yes: yesNo() }, // yes: it gets what it wished for
+  buy: { ...from, thing: id() }, // from the counter into your basket; an egg goes into the nest
+  'take-spark': { ...from, spark: id() },
+  brush: { ...from, who: id() }, // a few strokes with the brush. Said again as long as it goes on
   seen: { ...from, number: whole(1, Number.MAX_SAFE_INTEGER) }, // one of `found` has been looked at
   'say-goodbye': { ...from, who: id() },
   'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
@@ -199,13 +212,14 @@ export type LeftHome = Typed<typeof LeftHome>;
 export const Recording = also(object({ about: text(200), news: list(News, { least: 1, most: 100_000 }) }), ({ news }, problem) => {
   const first = news[0];
   if (first.kind !== 'welcome') return problem('the first news must be a welcome');
-  const here = new Set([...first.creatures, ...first.things, ...first.eggs, ...first.visitors].map((x) => x.id));
+  const here = new Set([...first.creatures, ...first.things, ...first.eggs, ...first.visitors, ...(first.sparks ?? [])].map((x) => x.id));
   const know = (i: number, name: string | undefined) => name === undefined || here.has(name) || first.place.points.some((p) => p.id === name) || problem(`news.${i} speaks of ${name}, who is not here`);
   news.forEach((n, i) => {
     if (i && (n.number <= news[i - 1].number || n.when < news[i - 1].when)) problem(`news.${i} is out of order`);
     if (n.kind === 'creature') here.add(n.creature.id);
     if (n.kind === 'thing') here.add(n.thing.id);
     if (n.kind === 'egg') here.add(n.egg.id);
+    if (n.kind === 'spark') here.add(n.spark.id);
     if (n.kind === 'visitor') {
       here.add(n.visitor.id);
       know(i, n.visitor.on);

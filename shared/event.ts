@@ -31,6 +31,7 @@ export const EVENTS = {
   'thing-put': { needs: ['who', 'thing'], text: 'set it down' },
   'thing-gone': { needs: ['thing'], text: 'it is not here any more; `who` threw it away, if anybody did' },
   'thing-kept': { needs: ['who', 'thing'], text: 'put it into its basket' },
+  'thing-eaten': { needs: ['who', 'thing'], text: '`who` ate it, and it is gone' },
   wished: { needs: ['who', 'thing'], text: 'wishes it had this' },
   // the owner
   'owner-came': { needs: [], text: 'the page is open and visible: this counts as attention' },
@@ -44,6 +45,8 @@ export const EVENTS = {
   'owner-kept': { needs: ['thing'], text: 'put it into their basket' },
   'owner-tossed': { needs: ['thing'], text: 'threw it away' },
   'owner-moved': { needs: ['thing'], text: 'put the thing somewhere else, at `at`' },
+  'owner-bought': { needs: ['thing'], text: 'took it from the counter of the shop' },
+  washed: { needs: ['who'], text: '`who` is clean again; from `owner` if that was your doing' },
   // the story
   'scene-began': { needs: ['who'], text: 'a scene began; `scene` says which' },
   'scene-ended': { needs: ['works'], text: 'it was played to the end, or (`works` false) broken off' },

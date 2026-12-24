@@ -15,6 +15,7 @@ export type VerbRules = {
   about?: 'needed' | 'optional'; // the picture in a bubble
   needs?: 'hold' | 'free';
   how?: readonly How[];
+  own?: true; // only by themselves: a model is not told of it and cannot ask for it
   seconds: number;
   text: string;
 };
@@ -39,6 +40,7 @@ export const VERBS = {
   kick: { needs: 'hold', seconds: 6, text: 'kick it away, run after it and catch it' },
   inspect: { to: { kinds: ['creature', 'thing'] }, seconds: 4, text: 'go close, sniff and study it from both sides' },
   make: { about: 'optional', needs: 'free', seconds: 9, text: 'sit down to it and make something, which it then holds: a drawing of `about`, or without `about` some small thing, such as a stack of pebbles or a bunch of flowers' },
+  eat: { needs: 'hold', own: true, seconds: 5, text: 'eat what it holds, if it is food; then it is gone' },
   guard: { to: thing, seconds: 4, text: 'stand in front of it, hands on hips, until its next beat' },
   chase: { to: creature, seconds: 4, text: 'run after somebody, who runs away' },
   flee: { to: creature, seconds: 4, text: 'run away from somebody' },
