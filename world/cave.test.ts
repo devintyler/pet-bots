@@ -56,6 +56,48 @@ test('they go through by themselves, are found on both sides, and lose nothing',
     }
   }
 });
+test('in the cave they stay a good while, play its crystals, call into its hole, and meet bats and frogs', () => {
+  const stays: number[] = [], did = new Set<string>(), met = new Set<string>();
+  for (const seed of [1, 2, 3, 4]) {
+    const life = make(seed), { world: w } = life, came = new Map<string, number>();
+    ownerWatches(life, true, 'cave');
+    for (let t = 0; t < 4 * 360; t++) {
+      advance(life, w.now + 10 * SECOND);
+      for (const c of w.creatures) {
+        const there = areaOf(life, c.id) === 'cave';
+        if (there && !came.has(c.id)) came.set(c.id, w.now);
+        if (!there && came.has(c.id)) (stays.push((w.now - came.get(c.id)!) / MINUTE), came.delete(c.id));
+      }
+    }
+    for (const e of life.events) if (e.kind === 'did' && e.point) did.add(e.point);
+    for (const n of life.news) if (n.kind === 'visitor' && n.visitor.path[0].x > 50) met.add(n.visitor.kind);
+  }
+  stays.sort((a, b) => a - b);
+  assert.ok(stays[stays.length >> 1] > 12, `${stays[stays.length >> 1]} minutes`);
+  assert.ok(did.has('singing-crystals') && did.has('echo-hole'), [...did].join(' '));
+  assert.ok(['bat', 'frog', 'firefly'].every((k) => met.has(k)) && !met.has('ladybird'), [...met].join(' '));
+});
+test('whoever wants to go there may ask somebody along, and they go together', () => {
+  let asked = 0, together = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const life = make(seed, ['steepwell', 'selvedge']), w = life.world;
+    ownerWatches(life, true, 'glade');
+    for (let t = 0; t < 1800 && !asked; t++) {
+      life.news = [];
+      advance(life, w.now + 2 * SECOND);
+      const wave = life.news.find((n) => n.kind === 'act' && n.act.do === 'wave' && ['through the ring', 'come along'].includes(life.creature(n.act.who)?.plan?.idea ?? ''));
+      if (wave?.kind !== 'act' || !wave.act.to) continue;
+      asked++;
+      for (let s = 0; s < 120; s++) {
+        advance(life, w.now + SECOND);
+        if (['steepwell', 'selvedge'].every((id) => areaOf(life, id) === 'cave')) { together++; break; }
+      }
+    }
+    if (together) break;
+    asked = 0;
+  }
+  assert.ok(together, 'nobody ever went along');
+});
 test('you can carry somebody there, and a thing too', () => {
   const life = make(), w = life.world;
   ownerWatches(life, true, 'glade');

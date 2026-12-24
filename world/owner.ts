@@ -20,7 +20,11 @@ const no = (why: string): Answer => ({ ok: false, why, lines: [] });
 /** An open and visible page is attention. Called when the first page opens and when the last one is gone. */
 export function ownerWatches(life: Life, watching: boolean, area?: string): void {
   const w = life.world, { owner } = w;
-  if (watching && area && areasOf(w.place).some((a) => a.id === area)) owner.area = area;
+  if (watching && area && areasOf(w.place).some((a) => a.id === area)) {
+    // You look at the other side: whoever flies about there does not let you wait.
+    if (owner.area !== undefined && owner.area !== area && watching && owner.watching) visitorsSoon(life);
+    owner.area = area;
+  }
   if (owner.watching === watching) return;
   for (const c of w.creatures) timePasses(life, c);
   const left = owner.since, away = (w.now - left) / HOUR;

@@ -67,6 +67,10 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #over::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--yolk); border: var(--line); border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; }
 #over { width: 40px; height: 40px; display: grid; place-items: center; font: 700 26px/1 'Zen Maru Gothic', system-ui, sans-serif; color: var(--ink); z-index: 1; }
 
+/* what comes back out of the dark hole in the cave */
+.echo { position: absolute; margin: 0; color: #e9deff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 6px #2a1d4a, 0 0 12px #8f7fe0; white-space: nowrap; animation: echo 1.8s ease-out both; }
+@keyframes echo { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 25% { opacity: var(--faint); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1.25); } }
+
 /* ---- who is here ---- */
 #who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }
 #who button { width: 54px; height: 54px; padding: 3px; border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: rgb(237 244 234 / .86); justify-content: center; overflow: hidden; font-size: 13px; }

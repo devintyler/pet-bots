@@ -59,17 +59,28 @@ export function* buildCave(place: Place): Generator<void, Built> {
 
   yield;
   // ---- the walls: pillars side by side, with dark gaps between them ----
-  for (const [x, z, k, dim] of [[-12.4, -1.9, 0, 0.8], [-10.9, -2.7, 1, 0.72], [-8.9, -3.1, 2, 0.75], [-5.5, -3.25, 0, 0.8], [-3.4, -3.3, 3, 0.85], [-2.55, -4.3, 1, 0.75], [1.9, -4.6, 2, 0.75], [4.0, -3.4, 0, 0.85], [6.3, -3.0, 3, 0.8], [7.4, -3.3, 1, 0.72], [10.9, -2.8, 2, 0.75], [12.5, -1.9, 1, 0.8]] as const)
-    put(pillars[k], x, z, { y: -0.1, size: 2, tint: big.tinted(dim), flip: flip() });
+  const wall = [[-12.4, -1.9, 0, 0.8], [-10.9, -2.7, 1, 0.72], [-8.9, -3.1, 2, 0.75], [-5.5, -3.25, 0, 0.8], [-3.4, -3.3, 3, 0.85], [-2.55, -4.3, 1, 0.75], [1.9, -4.6, 2, 0.75], [4.0, -3.4, 0, 0.85], [6.3, -3.0, 3, 0.8], [7.4, -3.3, 1, 0.72], [10.9, -2.8, 2, 0.75], [12.5, -1.9, 1, 0.8]] as const;
+  for (const [x, z, k, dim] of wall) put(pillars[k], x, z, { y: -0.1, size: 2, tint: big.tinted(dim), flip: flip() });
   for (let x = -13; x < 14; x += 2.7) {
     put(pick(lids), x + between(-0.3, 0.3), -2.6, { y: 5.9 + 0.5 * Math.cos(x * 0.3), tint: big.tinted(0.72), flip: flip() });
     put(pick(lids), x + 1.2, -1.2, { y: 6.9 + 0.3 * Math.cos(x * 0.4), tint: big.tinted(0.55), flip: flip() });
   }
-  for (const [x, y, z, k] of [[-9.8, 6, -2.4, 2], [-7.2, 6.2, -2.2, 1], [-4.4, 6.1, -2.3, 0], [-2.2, 6.2, -2.6, 2], [-0.9, 6.3, -3.4, 1], [1.2, 6.3, -3.4, 2], [2.9, 6.1, -2.4, 1], [5.2, 6.1, -2.4, 2], [7.6, 6.1, -2.3, 0], [9.6, 6, -2.3, 2], [11.3, 6.1, -2, 1], [-11.6, 6.1, -2, 1]] as const) put(cones[k], x, z, { y, flip: flip(), tint: big.tinted(0.85) });
-  // crystals that hang from the ceiling and stick out of the walls
-  for (const [x, y, z, c, size] of [[-8.3, 5.9, -2.1, 'blue', 1.9], [-5.6, 5.8, -2.2, 'violet', 1.2], [-3, 5.7, -2.4, 'blue', 1.5], [3.9, 5.7, -2.2, 'violet', 1.5], [6.4, 5.9, -2.1, 'blue', 1.3], [8.7, 5.8, -2.1, 'rose', 1.4], [10.4, 5.9, -2, 'blue', 2]] as const) put(crystals[c], x, z, { y, size: -size, flip: flip() });
-  for (const [x, y, c, size] of [[-10.1, 2.6, 'violet', 0.9], [-7.9, 3.7, 'amber', 0.8], [-3.3, 3.5, 'violet', 0.9], [3.6, 3.4, 'rose', 0.8], [7.3, 3.3, 'amber', 1], [10.2, 2.8, 'blue', 1]] as const) put(crystals[c], x, -2.35, { y, size, flip: flip() });
-  for (const [x, y, k, size] of [[-9.7, 1.9, 0, 1.1], [-8.7, 3.0, 1, 0.9], [-10.7, 3.6, 1, 0.9], [-3.2, 2.6, 0, 1], [3.8, 2.1, 1, 0.9], [7.5, 2.4, 0, 1.2], [6.3, 3.9, 0, 0.9], [10.3, 1.9, 0, 1.1], [11.4, 3.1, 0, 1]] as const) put(shelves[k], x, -2.3, { y, size, flip: flip() });
+  // Everything that hangs grows out of a piece of rock that comes down from the ceiling and hides its roots.
+  const bosses = [rock.boss(1.0, 2.4, 3), rock.boss(1.45, 2.5, 8), rock.boss(0.75, 2.2, 13)];
+  const hang = (d: Drawing, x: number, y: number, z: number, k: number, more: Partial<Put>) => {
+    put(d, x, z, { y, ...more });
+    put(bosses[k], x, z + 0.03, { y: y - 0.02, flip: flip(), tint: big.tinted(0.8) });
+  };
+  for (const [x, y, z, k] of [[-9.8, 5.9, -2.4, 2], [-7.2, 6.1, -2.2, 1], [-4.4, 6, -2.3, 0], [-1.9, 6.1, -2.6, 2], [-0.6, 6.2, -3.4, 1], [1.2, 6.2, -3.4, 2], [2.6, 6, -2.4, 1], [5.2, 6, -2.4, 2], [7.6, 6, -2.3, 0], [9.6, 5.9, -2.3, 2], [11.5, 6, -2, 1], [-11.6, 6, -2, 1]] as const) hang(cones[k], x, y, z, k === 2 ? 1 : k === 1 ? 0 : 2, { flip: flip(), tint: big.tinted(0.85) });
+  for (const [x, y, z, c, size] of [[-8.5, 5.75, -2.1, 'blue', 1.9], [-5.8, 5.7, -2.2, 'violet', 1.2], [-3.1, 5.6, -2.4, 'blue', 1.5], [3.9, 5.6, -2.2, 'violet', 1.5], [6.5, 5.8, -2.1, 'blue', 1.3], [8.6, 5.7, -2.1, 'rose', 1.4], [10.6, 5.8, -2, 'blue', 2]] as const) hang(crystals[c], x, y, z, size > 1.4 ? 1 : 0, { size: -size, flip: flip() });
+  // On the pillars, right against them: crystals in nests of rock, and mushrooms like shelves on the bark of a tree.
+  const nests = [rock.outcrop(0.95, 4), rock.outcrop(0.8, 9)];
+  for (const [p, y, c, size, dx] of [[1, 3.0, 'violet', 0.9, 0.1], [2, 3.7, 'amber', 0.75, 0], [4, 3.9, 'violet', 0.85, -0.05], [7, 3.9, 'rose', 0.8, 0], [8, 3.6, 'amber', 0.85, 0], [10, 3.3, 'blue', 0.95, -0.05], [3, 4.3, 'mint', 0.7, 0.05]] as const) {
+    const [x, z] = wall[p];
+    put(crystals[c], x + dx, z + 0.07, { y, size, flip: flip() });
+    put(nests[size > 0.8 ? 0 : 1], x + dx, z + 0.1, { y, flip: flip() });
+  }
+  for (const [p, y, k, size, dx] of [[0, 2.6, 1, 0.9, 0.05], [1, 1.75, 0, 0.95, 0], [2, 2.55, 1, 0.85, 0], [4, 2.7, 0, 0.85, 0], [7, 2.6, 1, 0.85, 0], [9, 2.2, 0, 0.95, 0], [8, 4.6, 1, 0.75, 0], [10, 1.95, 0, 1, 0], [11, 3, 0, 0.9, -0.05]] as const) put(shelves[k], wall[p][0] + dx, wall[p][1] + 0.08, { y, size, flip: flip() });
   for (const [x, y, long, seed] of [[-11.3, 4.6, 1.8, 1], [-10.9, 4.7, 1.1, 2], [-6.6, 5.4, 1.3, 3], [-2.4, 5.3, 1.6, 4], [-2.1, 5.4, 0.9, 5], [3.3, 5.3, 1.4, 6], [7.8, 5.4, 1.7, 7], [8.1, 5.4, 1, 8], [11.2, 4.6, 1.7, 9]] as const) put(big.vine(long, seed), x, -1.9, { y, loose: 0.12, hangs: true, size: 1.25 });
 
   yield;
@@ -85,9 +96,10 @@ export function* buildCave(place: Place): Generator<void, Built> {
 
   yield;
   // ---- the burrows ----
+  const room = rock.burrowRoom();
   for (const [x, seed] of [[-6.9, 3], [8.9, 8]] as const) {
     up(rock.burrow(seed), x, -1.4, { flip: x > 0 });
-    up(rock.burrowBack(), x, -2.5);
+    room.forEach((piece, i) => up(piece, x, [-1.62, -1.9, -2.2, -2.5][i], { flip: x > 0 }));
     up(kit.mossBed, x, -2.1, { size: 0.85 });
     up(big.lanternPost(), x + (x > 0 ? -1.42 : 1.42), -1.05, { size: 0.86, flip: x < 0 });
   }
@@ -119,6 +131,11 @@ export function* buildCave(place: Place): Generator<void, Built> {
   up(crystals.violet, 3.78, -0.42, { size: 0.42 });
 
   yield;
+  // ---- the crystals that ring, and the hole that answers ----
+  up(rock.chimes(), 6.3, -1.12);
+  up(rock.deepHole(), 11.05, -1.5);
+
+  yield;
   // ---- the edge of the path, and the way down ----
   const pieces = [3, 14, 27].map((s) => rock.drop(1.5, FLOOR, s));
   for (let x = -13.6; x < 14.2; x += 1.48) if (x < 1.3 || x > 3.9) put(pick(pieces), x, 0.67, { flip: flip() });
@@ -135,7 +152,7 @@ export function* buildCave(place: Place): Generator<void, Built> {
   for (const [x, z, k, size] of [[-8.2, 1.25, 0, 1.25], [-7.7, 1.1, 1, 1.1], [-6.3, 1.12, 0, 1], [-5.95, 1.08, 4, 1.1], [-8.35, 2.35, 1, 1.1], [-5.75, 2.5, 3, 0.8], [-3.4, 1.1, 2, 1.1], [-1.4, 1.1, 0, 1.15], [-1.05, 1.06, 4, 1.2], [0.2, 1.05, 3, 0.9], [4.75, 1.08, 2, 1.25], [5.1, 1.04, 4, 1.2], [7.2, 1.08, 2, 1], [9.6, 1.2, 0, 1.1], [9.9, 1.5, 3, 1]] as const) put(caps[k], x, z, { size, flip: flip() });
   for (const [x, z, c, size] of [[-9.1, 1.5, 'blue', 1.6], [-9.5, 2.3, 'violet', 1.1], [-3.0, 2.85, 'amber', 0.6], [0.95, 2.75, 'mint', 0.65], [4.4, 2.75, 'blue', 0.8], [10.2, 2.1, 'blue', 1.6], [10.7, 1.4, 'rose', 1.2], [6.9, 2.95, 'violet', 0.6]] as const) put(crystals[c], x, z, { size, flip: flip() });
   for (const [x, z, k, size] of [[-10.3, 1.7, 2, 1.3], [-11.6, 2.4, 2, 1.7], [-8.9, 2.9, 0, 1.1], [1.0, 1.25, 0, 0.8], [1.25, 2.65, 0, 0.9], [4.2, 2.6, 0, 0.9], [4.35, 1.3, 0, 0.75], [11.2, 2.2, 2, 1.6], [9.9, 2.85, 1, 1], [12.4, 1.6, 2, 1.8], [-12.6, 1.3, 2, 1.6]] as const) put(boulders[k], x, z, { size, flip: flip() });
-  for (const [x, z, k] of [[-10.7, -1.35, 1], [-2.5, -1.4, 0], [6.9, -1.4, 1], [10.6, -1.35, 2], [-11.4, 0.2, 2], [11.3, 0.1, 2]] as const) up(spikes[k], x, z, { flip: flip() });
+  for (const [x, z, k] of [[-10.7, -1.35, 1], [-2.5, -1.4, 0], [-11.4, 0.2, 2], [11.3, 0.1, 2]] as const) up(spikes[k], x, z, { flip: flip() });
   for (const [x, z, size] of [[5.2, 1.45, 1.1], [6.45, 1.35, 1], [4.9, 2.4, 0.9], [6.6, 2.7, 0.9], [-0.6, 2.75, 0.9], [-2.2, 2.8, 1], [8.9, 2.75, 0.9], [-6.6, 2.85, 1]] as const) put(pick([...kit.fern, ...kit.broad]), x, z, { size, loose: 0.08, flip: flip() });
   for (const [dx, dz, size] of [[-0.85, 0.12, 0.7], [0.82, 0.15, 0.75], [-0.4, 0.3, 0.6], [0.45, 0.32, 0.55]]) put(kit.stone[2], 8 + dx, 1.75 + dz, { size, flip: flip() });
   put(kit.lily[0], 3.5, 2.35, { y: 0.012, size: 0.7 });
@@ -143,7 +160,7 @@ export function* buildCave(place: Place): Generator<void, Built> {
 
   yield;
   // ---- moss, grass and pebbles, in clumps; low where they walk ----
-  const ways = [-7.4, -2.6, 6, 8.9], wet = (x: number, z: number) => Math.hypot((x - 2.7) / 1.75, (z - 1.85) / 1.1) < 1 || Math.hypot((x - 8) / 0.9, (z - 1.75) / 0.42) < 1;
+  const ways = [-7.4, -2.6, 6, 8.9], wet = (x: number, z: number) => Math.hypot((x - 2.7) / 1.75, (z - 1.85) / 1.1) < 1 || Math.hypot((x - 8) / 0.9, (z - 1.75) / 0.42) < 1 || Math.hypot((x + 1.2) / 1.15, (z - 3.95) / 0.6) < 1;
   const clumps = Array.from({ length: 46 }, () => ({ x: between(-12, 12), z: luck() < 0.45 ? between(-1.3, -0.95) : luck() < 0.35 ? between(0.45, 0.6) : between(1.05, 3.3) }));
   for (let i = 0; i < 900; i++) {
     const c = pick(clumps), angle = luck() * 7, r = Math.sqrt(luck()) * 0.75, x = c.x + Math.cos(angle) * r, z = c.z + Math.sin(angle) * r * 0.45, high = z < 0.63;
@@ -152,6 +169,28 @@ export function* buildCave(place: Place): Generator<void, Built> {
     const d = luck() < 0.86 ? pick(kit.tuft) : luck() < 0.5 ? pick(kit.clover) : pick([caps[4], kit.mushroom[2]]);
     put(d, x, z, { y: high ? FLOOR - 0.012 : -0.012, size: between(0.6, 1) * (walked ? 0.62 : 1), loose: 0.12, flip: flip(), tint: big.tinted(between(0.8, 1.02)) });
   }
+
+  yield;
+  // ---- the front, before the feet of everybody ----
+  // Low enough that it never hides a face: beds of mushrooms and crystals, ferns between mossy stones, a pool, a cart.
+  const beds: [x: number, z: number, wide: number, what: Drawing[]][] = [
+    [-11.2, 3.4, 1.2, [caps[1], caps[4], crystals.blue]], [-8.4, 3.55, 1.3, [caps[3], caps[4], crystals.violet]], [-6.1, 3.35, 1.0, [caps[1], caps[4]]], [-3.7, 3.7, 1.2, [caps[2], caps[4], crystals.amber]], [2.6, 3.65, 1.3, [caps[3], caps[1], crystals.mint]],
+    [5.3, 3.45, 1.1, [caps[2], caps[4], crystals.rose]], [9.0, 3.6, 1.3, [caps[1], caps[3], crystals.blue]], [11.6, 3.3, 1.1, [caps[4], caps[2]]],
+  ];
+  for (const [x, z, wide, what] of beds) {
+    for (let i = 0; i < 9; i++) {
+      const angle = luck() * 7, r = Math.sqrt(luck());
+      put(pick(what), x + Math.cos(angle) * r * wide, z + Math.sin(angle) * r * 0.5, { size: between(0.4, 0.68), flip: flip() });
+    }
+    for (let i = 0; i < 16; i++) put(luck() < 0.7 ? pick(kit.tuft) : pick(kit.clover), x + between(-1.2, 1.2) * wide, z + between(-0.6, 0.7), { size: between(0.6, 0.95), loose: 0.12, flip: flip(), tint: big.tinted(between(0.8, 1)) });
+    for (const side of [-1, 1]) put(pick([...kit.fern, ...kit.broad]), x + side * wide * between(0.95, 1.2), z + between(-0.1, 0.5), { size: between(0.55, 0.8), loose: 0.08, flip: flip() });
+    put(boulders[luck() < 0.5 ? 0 : 1], x + between(-0.5, 0.5) * wide, z + 0.75, { size: between(0.6, 0.85), flip: flip() });
+  }
+  put(rock.cart(), 7.15, 3.35, { size: 1.05 });
+  for (const [x, z, k, size] of [[-2.45, 3.45, 0, 0.7], [-0.05, 3.5, 0, 0.75], [-2.1, 4.35, 0, 0.8], [-0.3, 4.4, 1, 0.7]] as const) put(boulders[k], x, z, { size, flip: flip() });
+  for (const [x, z] of [[-2.3, 3.75], [-0.15, 3.85]]) put(pick(kit.reeds), x, z, { size: 0.45, loose: 0.08 });
+  put(kit.lily[0], -1.55, 3.95, { y: 0.012, size: 0.65 });
+  put(kit.lily[1], -0.8, 4.15, { y: 0.012, size: 0.55 });
 
   yield;
   // ---- right in front of the lens: only to be seen blurred ----
@@ -169,7 +208,7 @@ export function* buildCave(place: Place): Generator<void, Built> {
     loose: [
       floorOf(box(-15, 1.62, -5, 0.66), FLOOR, 'cave'), floorOf(box(3.58, 15, -5, 0.66), FLOOR, 'cave'), floorOf(box(-17, 17, 0.6, 10), 0, 'cave'),
       floorOf(box(1.55, 3.65, -0.52, 0.66), FLOOR + 0.012, 'planks'),
-      water({ x: X + 2.6, y: 0.4, z: -2.4, wide: 1.25, deep: 2.9 }), water({ x: X + 2.7, z: 1.85, wide: 1.72, deep: 1.05 }), water({ x: X + 8, z: 1.75, wide: 0.8, deep: 0.34 }),
+      water({ x: X + 2.6, y: 0.4, z: -2.4, wide: 1.25, deep: 2.9 }), water({ x: X + 2.7, z: 1.85, wide: 1.72, deep: 1.05 }), water({ x: X + 8, z: 1.75, wide: 0.8, deep: 0.34 }), water({ x: X - 1.2, z: 3.95, wide: 1.1, deep: 0.55 }),
       fall({ x: X + 2.6, z: 0.72, wide: 1.9, high: 0.47 }),
       ...['shelf-low', 'shelf-mid', 'balcony', 'terrace-low', 'terrace-mid', 'terrace-high', 'burrow-left', 'burrow-right'].flatMap((id) => floor(id, 'moss')),
       shimmer(X - 9.3, FLOOR, -1.3, 0.95, ['#5fae6a', '#ffe08a']),
@@ -183,6 +222,7 @@ export function* buildCave(place: Place): Generator<void, Built> {
       lamp(-9.3, 1.1, -0.9, '#9fe0a0', 0.3), lamp(-10.4, 0.9, -0.9, BLUE, 0.45), lamp(-9, 0.6, 1.8, BLUE, 0.6), lamp(10.2, 0.6, 2.2, BLUE, 0.6), lamp(-7.6, 0.6, 1.4, '#59b8e8', 0.45), lamp(-1.2, 0.5, 1.4, '#59b8e8', 0.35),
       lamp(4.9, 0.5, 1.4, AMBER, 0.4), lamp(7.3, 0.5, 1.4, AMBER, 0.35), lamp(-4.6, 0.7, 2.3, '#59b8e8', 0.3), lamp(4.4, 1.0, -0.2, BLUE, 0.25),
       lamp(-9.5, 2.2, -1.9, AMBER, 0.4), lamp(7.5, 2.8, -1.9, AMBER, 0.45), lamp(10.3, 2.2, -1.9, AMBER, 0.4), lamp(-8.3, 5, -1.7, BLUE, 0.6), lamp(10.4, 5, -1.7, BLUE, 0.6), lamp(-3, 5, -2, VIOLET, 0.45), lamp(3.9, 5, -1.9, VIOLET, 0.45),
+      lamp(6.3, 1.3, -0.9, VIOLET, 0.45), lamp(-8.4, 0.5, 3.6, VIOLET, 0.35), lamp(-3.7, 0.5, 3.7, AMBER, 0.35), lamp(2.6, 0.5, 3.7, MINT, 0.35), lamp(5.3, 0.5, 3.5, ROSE, 0.35), lamp(7.15, 0.8, 3.4, AMBER, 0.4), lamp(9, 0.5, 3.6, BLUE, 0.35), lamp(-11.2, 0.5, 3.5, BLUE, 0.35),
       lamp(5.2, 3, -2.2, AMBER, 0.35), lamp(-5.5, 3.2, -2.2, VIOLET, 0.35),
     ],
     look: caveLook,
@@ -201,7 +241,8 @@ function farWall(X: number, pillars: Drawing[], cones: Drawing[], crystals: Reco
       still.add(pillars[Math.floor(luck() * 4)], { x: X + at, y: -0.3, z: -luck() * 2, size: between(2.1, 2.8), flip: luck() < 0.5, tint: big.tinted(dim) });
     }
     for (let x = -half; x < half; x += 0.9) still.add(cones[Math.floor(luck() * 3)], { x: X + x, y: between(6.6, 7.6), z: -luck(), size: between(1.1, 1.9), tint: big.tinted(dim) });
-    for (let x = -half; x < half; x += 1.5) if (luck() < 0.6 && Math.abs(x) > 4.5) still.add(any[Math.floor(luck() * any.length)], { x: X + x, y: luck() < 0.6 ? between(-0.1, 0.4) : between(1.5, 4), z: 0.5, size: between(0.9, 1.7), flip: luck() < 0.5, tint: big.tinted(0.75) });
+    // crystals only on the ground: up there one could not see what they hold on to
+    for (let x = -half; x < half; x += 1.8) if (luck() < 0.6 && Math.abs(x) > 4.5) still.add(any[Math.floor(luck() * any.length)], { x: X + x, y: -0.3, z: 0.5, size: between(0.9, 1.7), flip: luck() < 0.5, tint: big.tinted(0.75) });
     return new DrawnOnce([still.mesh({ far: true })], { left: X - half, right: X + half, low: -0.6, high: 9, z, sharp });
   };
   return [layer(-12, 24, 0.55, 2.4, 40), layer(-7.5, 19, 0.7, 2.7, 60)];

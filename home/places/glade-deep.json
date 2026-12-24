@@ -114,6 +114,10 @@
     {"patch": "pond", "x": -6.75, "z": -3.25, "r": 0.36},
     {"patch": "pond", "x": -5.45, "z": -3.75, "r": 0.36},
     {"patch": "cave", "x": 104.1, "z": -0.5, "r": 0.3},
+    {"patch": "cave", "x": 105.6, "z": -1.12, "r": 0.3},
+    {"patch": "cave", "x": 106.1, "z": -1.12, "r": 0.3},
+    {"patch": "cave", "x": 106.6, "z": -1.12, "r": 0.3},
+    {"patch": "cave", "x": 107.1, "z": -1.12, "r": 0.3},
     {"patch": "low-left", "x": 95.4, "z": 1.75, "r": 0.42},
     {"patch": "cave", "x": 90.05, "z": -1.0, "r": 0.17},
     {"patch": "cave", "x": 91.35, "z": -1.0, "r": 0.17},
@@ -164,6 +168,8 @@
     {"id": "bouncy-cap", "kind": "play", "at": {"patch": "bouncy-cap", "x": 95.4, "z": 1.75}, "text": "on top of the wide blue mushroom, which is springy", "gives": "spring"},
     {"id": "drip-puddle", "kind": "play", "at": {"patch": "low-right", "x": 108.0, "z": 1.75}, "text": "the shallow puddle where drops fall from the ceiling; it splashes", "gives": "splash"},
     {"id": "boulder", "kind": "hide", "at": {"patch": "cave", "x": 104.1, "z": -0.98}, "text": "behind the boulder with crystals on it; a place to hide"},
+    {"id": "singing-crystals", "kind": "play", "at": {"patch": "cave", "x": 106.3, "z": -0.55}, "text": "in front of the row of singing crystals; they ring when somebody hops there", "gives": "chime"},
+    {"id": "echo-hole", "kind": "open", "at": {"patch": "cave", "x": 110.2, "z": -0.55}, "text": "the deep dark hole in the wall, far right; whoever calls into it hears an echo"},
     {"id": "fern-corner", "kind": "open", "at": {"patch": "low-right", "x": 105.7, "z": 1.95}, "text": "among the pale ferns by the pool, down on the right"}
   ]
 }

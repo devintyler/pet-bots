@@ -14,8 +14,8 @@ const WINGS = [['#f0a23c', '#fff0c0'], ['#6f9fe0', '#e4f1ff'], ['#e983a8', '#fff
 const WINTER_WINGS = [['#e8f2ff', '#9cc4ee'], ['#f6f1ff', '#b9a6e8'], ['#ffffff', '#f2b8cf'], ['#dff3f4', '#7fc3cf'], ['#fdf6e6', '#c9d8f0']];
 const DARK = colourOf('#3a2c3a');
 /** Half of how large the picture in a bubble is. */
-const HALF: Record<VisitorKind, number> = { butterfly: 0.17, dragonfly: 0.2, firefly: 0.12, ladybird: 0.075, frog: 0.17 };
-const LOW: Record<VisitorKind, number> = { butterfly: 0, dragonfly: 0, firefly: 0, ladybird: -0.05, frog: -0.1 }; // the middle of that picture
+const HALF: Record<VisitorKind, number> = { butterfly: 0.17, dragonfly: 0.2, firefly: 0.12, ladybird: 0.075, frog: 0.17, bat: 0.2 };
+const LOW: Record<VisitorKind, number> = { butterfly: 0, dragonfly: 0, firefly: 0, ladybird: -0.05, frog: -0.1, bat: 0 }; // the middle of that picture
 
 export class VisitorDrawing {
   readonly group = new Group();
@@ -23,6 +23,7 @@ export class VisitorDrawing {
   readonly #parts: Drawing[] = [];
   readonly #wings: { mesh: Drawing['mesh']; side: number; back: boolean }[] = [];
   readonly #glow: Mesh<PlaneGeometry, ShaderMaterial> | null = null;
+  #hangs = 0; // a bat: 1 upside down
   readonly #own: number; // no two beat their wings together
 
   constructor(id: string, winter = false) {
@@ -75,6 +76,18 @@ export class VisitorDrawing {
       );
       this.#glow.position.set(0, -0.018, 0.01);
       this.group.add(this.#glow);
+    } else if (this.kind === 'bat') {
+      // small, round and fuzzy, with ears that are too big for it
+      const fur = colourOf(['#9a86bd', '#b08aa8', '#8294c4'][number % 3]), skin = shade(fur, 0.12, 1, 20), eye = (x: number): Shape => ({ outline: oval(x, 0.022, 0.016, 0.019, 0.005), color: DARK, over: [{ outline: oval(x + 0.005, 0.029, 0.005, 0.006, 0.003), color: colourOf('#ffffff') }], layer: 6 });
+      for (const side of [1, -1])
+        wing([{ outline: closedCurve([[0.03, 0.03], [0.08, 0.085], [0.13, 0.095, 1], [0.2, 0.03], [0.205, -0.035, 1], [0.165, -0.012], [0.135, -0.055, 1], [0.1, -0.02], [0.07, -0.06, 1], [0.035, -0.03]], 0.012), length: 0.1, color: shade(skin, -0.08), tip: skin, surface: 'petal', lines: [{ points: [[0.125, 0.085], [0.13, 0.02], [0.135, -0.045]], width: 0.5 }, { points: [[0.12, 0.085], [0.095, 0.03], [0.072, -0.05]], width: 0.5 }] }], side);
+      add([
+        ...[-1, 1].map((s): Shape => ({ x: s * 0.032, y: 0.045, lean: s * 20, length: 0.08, layer: 1, outline: closedCurve([[-0.026, 0], [-0.024, 0.045], [0, 0.08, 1], [0.024, 0.045], [0.026, 0]], 0.01), color: fur, tip: shade(fur, 0.05), surface: 'fuzz', over: [{ outline: closedCurve([[-0.012, 0.01], [0, 0.056, 1], [0.012, 0.01]], 0.008), color: colourOf('#e8a9b8') }] })),
+        ...[-1, 1].map((s): Shape => ({ outline: oval(s * 0.02, -0.062, 0.01, 0.014, 0.005), color: shade(fur, -0.12), layer: 2 })),
+        { outline: oval(0, 0, 0.062, 0.062, 0.012), length: 0.13, color: shade(fur, -0.04), tip: shade(fur, 0.06), surface: 'fuzz', layer: 3 },
+        eye(-0.022), eye(0.024),
+        { outline: closedCurve([[-0.008, 0.002], [0.01, 0.002], [0.001, -0.008]], 0.004), color: colourOf('#e8a9b8'), layer: 7 },
+      ], 0.6);
     } else if (this.kind === 'ladybird') {
       const red = colourOf(number % 2 ? '#dd4536' : '#f0a23c');
       add([
@@ -108,6 +121,17 @@ export class VisitorDrawing {
       this.group.rotation.z = -side * (busy ? 0.35 + 0.12 * Math.sin(t * 3) : 0.12);
       return;
     }
+    if (this.kind === 'bat') {
+      // on the wing it beats them; at rest it hangs by its feet, folded up, and now and then has a stretch
+      const open = busy ? 0.62 + 0.38 * Math.sin(t * 17) : 0.3 + 0.35 * Math.max(0, Math.sin(t * 0.7) - 0.86) / 0.14;
+      this.#hangs += ((busy ? 0 : 1) - this.#hangs) * 0.12;
+      for (const w of this.#wings) {
+        w.mesh.scale.set(w.side * open, 1, 1);
+        w.mesh.rotation.z = w.side * (busy ? 0.5 * Math.sin(t * 17 + 0.8) : -0.55);
+      }
+      this.group.rotation.z = Math.PI * this.#hangs + (busy ? -side * 0.18 : 0.08 * Math.sin(t * 1.1));
+      return;
+    }
     if (this.kind === 'dragonfly') for (const w of this.#wings) w.mesh.scale.y = 0.55 + 0.45 * Math.sin(t * 41 + (w.back ? 2 : 0));
     if (this.#glow) this.#glow.material.uniforms.uOn.value = blink(t);
     const breath = this.kind === 'frog' ? 1 + 0.025 * Math.sin(t * 5) : 1, long = 1 + hop * 0.18;
@@ -125,7 +149,7 @@ const blink = (t: number) => 0.12 + 0.88 * Math.max(0, Math.sin(t * 1.7)) ** 1.6
 
 const JUMP = 0.34; // one hop of a frog
 /** How often it flutters off its line, and how far. */
-const DETOUR: Record<VisitorKind, [far: number, often: number]> = { butterfly: [0.07, 1], dragonfly: [0.018, 2.2], firefly: [0.06, 0.45], ladybird: [0, 1], frog: [0, 1] };
+const DETOUR: Record<VisitorKind, [far: number, often: number]> = { butterfly: [0.07, 1], dragonfly: [0.018, 2.2], firefly: [0.06, 0.45], ladybird: [0, 1], frog: [0, 1], bat: [0.035, 1.3] };
 
 export class Visitor {
   now: VisitorNow;
@@ -137,6 +161,7 @@ export class Visitor {
   #time = 0;
   #hop = 0;
   #croaked = 0;
+  #flies = true;
 
   constructor(now: VisitorNow, time: number, winter = false) {
     this.now = now;
@@ -148,6 +173,7 @@ export class Visitor {
   tick(dt: number, now: number, head: Vec | null): void {
     this.#time += dt;
     const v = this.now, { kind } = this.view, t = this.#time, busy = now < v.arrives;
+    this.#flies = now < v.arrives + 120;
     const to: Vec = { ...visitorAt(v, now) };
     if (head) {
       // the world only knows about where a head is: the closer it comes, the more it aims for the real one
@@ -156,7 +182,7 @@ export class Visitor {
       if (!busy) to.y += 0.05;
     }
     const [far, often] = DETOUR[kind], own = this.now.id.length + Number(v.id.split('-').at(-1)) * 1.7;
-    if (busy || !head) {
+    if (busy || (!head && kind !== 'bat')) {
       to.x += far * Math.sin(t * 2.1 * often + own);
       to.y += far * (Math.sin(t * 3.7 * often + own * 2) + 0.4 * Math.sin(t * 8.3 * often));
     }
@@ -178,7 +204,7 @@ export class Visitor {
   show(): void {
     const { group } = this.view;
     group.position.set(this.at.x, this.at.y, this.at.z + 0.03);
-    this.view.pose(this.#time, !this.sits, this.#side, this.#hop);
+    this.view.pose(this.#time, this.view.kind === 'bat' ? this.#flies : !this.sits, this.#side, this.#hop);
   }
   /** Set by the stage: it has landed on somebody. */
   sits = false;

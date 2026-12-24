@@ -29,7 +29,7 @@ export type Stance = 'stand' | 'sit' | 'nap';
 export type Around = {
   signs: Signs;
   settings: FeelSettings;
-  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves' | 'portal', strength: number): void;
+  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves' | 'portal' | 'chime', strength: number): void;
 };
 type Ground = { x: number; z: number; ground: number };
 

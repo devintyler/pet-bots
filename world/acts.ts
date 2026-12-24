@@ -31,6 +31,8 @@ const TAKES: Record<Verb, number> = {
 };
 /** Verbs that happen right beside somebody: how much air is left between the two. The other one stands still for it. */
 const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1, take: 0.1, scare: 0.12, bump: 0.12, bow: 0.25, dance: 0.25, show: 0.35, inspect: 0.15, put: 0.1, go: 0.35, hop: 0.35 };
+/** In `lastTime`: when it last went through the portal. It has a good look round before it goes back. */
+export const CROSSED = 'went through the portal';
 /** Verbs that somebody awake answers by turning towards the one who does them. */
 const NOTICED: readonly Verb[] = ['say', 'wave', 'give', 'show', 'hug', 'comfort', 'bow', 'inspect', 'dance'];
 const LIVELY: Partial<Record<Verb, number>> = { kick: 0.35, chase: 0.6, flee: 0.4, dance: 0.4, toss: 0.15, hop: 0.3, scare: 0.3, stomp: 0.1, bump: 0.2 };
@@ -50,7 +52,11 @@ const lyingAbout = (life: Life, but?: string): Round[] =>
 /** Things are walked around if possible, creatures always. */
 export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: string, stops?: Creature): Spot[] | null {
   const people = others(life, c, undefined, stops);
-  return findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);
+  const way = findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);
+  if (way) return way;
+  // Two on a narrow log can stand so close that neither may move. Then they squeeze by each other, a little.
+  const tight = people.map((o) => (o.patch === from.patch && apart(o, from, o.flat) < o.r * 1.15 ? { ...o, r: apart(o, from, o.flat) * 0.7 } : o));
+  return tight.some((o, i) => o !== people[i]) ? findPath(life.world.place, from, to, tight) : null;
 }
 
 /** Starts an act: tells the page, and settles where the creature has got to by now. */
@@ -148,6 +154,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   }
   if (path.length && inTheWay(life, c, path, walk, mustStay ? partner : undefined)) return letPass(life, c);
   c.waited = 0;
+  if (path.some((p, i) => i > 0 && !together(w.place, p, path[i - 1]))) c.lastTime[CROSSED] = now;
 
   if (step.feel) life.feels(c, step.feel, from, because);
   let works = !step.fails;

@@ -114,7 +114,7 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
     if (act.to && above()) layer.wants({ look: to });
     layer.wants({ hands: 'up', armOut: 1.2, earUp: 0.4 });
     layer.looks({ ...HAPPY, open: 0.8, wide: 1.4 });
-    m.dusty = !gives; // no dust comes out of a puddle
+    m.dusty = !gives || gives === 'chime'; // no dust comes out of a puddle
     m.jump(power);
     while (m.inAir) yield;
     m.dusty = true;
@@ -126,6 +126,10 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
         const side = k / 6 - 1;
         signs.add('drop', m.toWorld(side * 0.28, 0.05), { vx: side * (0.7 + r() * 0.7), vy: 1.3 + r() * 1.3, fall: 6.5, size: 0.034 + r() * 0.03, life: 1.2, floor: m.spot.ground });
       }
+    }
+    if (gives === 'chime') {
+      m.around.sound('chime', (i % 5) / 5 + 0.1); // each landing rings the next crystal
+      for (let k = 0; k < 5; k++) signs.add(k % 2 ? 'note' : 'star', m.toWorld((r() - 0.5) * 1.3, 0.4 + r() * 0.5), { vx: (r() - 0.5) * 0.5, vy: 0.45 + r() * 0.3, size: 0.06 + r() * 0.03, life: 1.3, delay: k * 0.05, color: CRYSTAL[(i + k) % CRYSTAL.length] });
     }
     if (gives === 'leaves') {
       const season = cast.season(), heap = LEAVES[season];
@@ -141,6 +145,7 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
   layer.looks({ ...HAPPY, open: 0.4 });
   yield left();
 };
+const CRYSTAL: [number, number, number][] = [[0.45, 0.8, 1], [0.72, 0.6, 1], [1, 0.72, 0.4], [1, 0.62, 0.82], [0.55, 0.95, 0.8]];
 /** What flies up: petals, cut grass, leaves or snow. */
 const LEAVES: Record<Season, [number, number, number][]> = {
   spring: [[0.97, 0.72, 0.8], [0.94, 0.55, 0.68], [1, 0.9, 0.93]],

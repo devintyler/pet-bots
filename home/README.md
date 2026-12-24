@@ -26,7 +26,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=deep                    eight ordinary minutes with three creatures
   /home/?recording=swim                    they go for a swim in the pond
   /home/?recording=goodbye                 a party at the gate, and somebody leaves
-  /home/?recording=cave                    six ordinary minutes in the crystal cave
+  /home/?recording=cave                    eight ordinary minutes in the crystal cave
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
@@ -75,6 +75,8 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 first looked at. `travel` in `page.ts` changes over, under a short veil: by the button at the bottom right, a tap on the ring, a portrait
 of somebody over there, following somebody through, or holding somebody in front of the ring for a moment. The server is told which
 one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `cave.ts` as the example.
+
+**The echo** in the cave is made by the page alone: whoever says something beside the point `echo-hole` is heard twice more (`speak` in `page.ts`).
 
 **Seasons:** `scenery/season.ts` holds the colours and the light of all four; `paintFor` sets them before a place is built, and the glade is
 built anew when the season changes. What there is only in the snow is in `winterThings` (`glade.ts`). The real one follows the calendar

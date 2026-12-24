@@ -89,7 +89,57 @@ export function burrow(seed: number): Drawing {
     moss([[-1.42, 0], [-1.28, 0.36], [-1, 0.24], [-0.8, 0]], 1.2, seed + 1),
   ], 1.4);
 }
-export const burrowBack = (): Drawing => warm([{ big: true, outline: closedCurve([[-0.75, -0.03, 1], [-0.78, 0.6], [-0.55, 1.2], [0, 1.45], [0.55, 1.2], [0.78, 0.6], [0.75, -0.03, 1]], 0.05), length: 1.4, color: colourOf('#96603f'), tip: colourOf('#4a303c') }]);
+/**
+ * The room in a mound: two bends of its wall with the door in them, and behind them the far wall, which is wider than the door.
+ * So there is rock wherever one looks in from, also from far to the side.
+ */
+export function burrowRoom(): Drawing[] {
+  const bend = (by: number, light: number) => warm([{ big: true, outline: closedCurve([[-1.12, -0.03, 1], [-1.06, 0.7], [-0.82, 1.35], [0, 1.85], [0.82, 1.35], [1.06, 0.7], [1.12, -0.03, 1], ...door(by).toReversed()], 0.05), length: 1.7, color: shade(colourOf('#8a5a40'), light), tip: shade(colourOf('#5a3b40'), light), surface: 'stone' }], 0.9);
+  return [bend(0.03, 0.02), bend(0.07, -0.03), bend(0.1, -0.07), burrowBack()];
+}
+/** A nest of rock that sticks out of a wall or a pillar, for crystals and mushrooms to grow in. Its rim is at y = 0. */
+export function outcrop(wide: number, seed: number): Drawing {
+  const h = wide / 2;
+  return warm([
+    { big: true, outline: roughen(closedCurve([[-h, 0.02], [-h * 0.4, 0.1], [h * 0.3, 0.07], [h, 0.03], [h * 0.8, -h * 0.55], [h * 0.25, -h * 1.05], [-h * 0.35, -h * 0.95], [-h * 0.85, -h * 0.45]], 0.04), 'facets', 0.018, seed), length: h, color: shade(ROCK, -0.13), tip: shade(ROCK, 0.0), surface: 'stone', lines: [stroke(0.7, [-h * 0.4, -h * 0.2], [-h * 0.1, -h * 0.5]), stroke(0.6, [h * 0.4, -h * 0.15], [h * 0.45, -h * 0.4])] },
+    moss([[-h - 0.02, 0.0], [-h * 0.5, 0.13], [0.0, 0.1], [h * 0.45, 0.12], [h + 0.02, 0.01], [h * 0.5, -0.07], [0, -0.02], [-h * 0.5, -0.09]], 0.5, seed),
+  ], 1);
+}
+/** Rock that hangs down from the ceiling, for what grows there: its lower end is a little below y = 0 and hides the roots. */
+export function boss(wide: number, high: number, seed: number): Drawing {
+  const h = wide / 2;
+  return warm([{ big: true, outline: roughen(closedCurve([[-h * 1.75, high, 1], [h * 1.75, high, 1], [h * 1.3, high * 0.5], [h, high * 0.14], [h * 0.55, -0.1], [0, -0.17], [-h * 0.6, -0.09], [-h, high * 0.16], [-h * 1.25, high * 0.55]], 0.06), 'facets', 0.028, seed), length: high, color: shade(ROCK, -0.12), tip: shade(ROCK, -0.17), surface: 'stone', lines: [stroke(0.9, [-h * 0.6, high * 0.7], [-h * 0.35, high * 0.25]), stroke(0.8, [h * 0.5, high * 0.6], [h * 0.3, high * 0.2])] }], 1.3);
+}
+/** Five crystals in a row, from low to high, on a stone: they ring when somebody jumps beside them. */
+export function chimes(): Drawing {
+  const row = ['#6fc8f0', '#b49af0', '#ffb765', '#f0a8d0', '#8fe6cf'].map((c, i) => prism(c, -0.72 + i * 0.36, (i - 2) * 3, 1.12 - i * 0.15, 0.125, 2 + i * 0.2));
+  return warm([
+    ...row,
+    { big: true, layer: 5, outline: roughen(closedCurve([[-1.02, -0.02], [-0.98, 0.16], [-0.5, 0.24], [0, 0.2], [0.5, 0.25], [0.96, 0.17], [1.04, -0.02]], 0.05), 'facets', 0.02, 12), length: 0.4, color: shade(ROCK, -0.12), tip: shade(ROCK, 0.05), surface: 'stone' },
+    { ...moss([[-1, 0.12], [-0.7, 0.24], [-0.2, 0.25], [0.3, 0.26], [0.9, 0.2], [0.6, 0.12], [0.1, 0.17], [-0.5, 0.1]], 0.5, 6), layer: 6 },
+  ], 0.9);
+}
+/** A hole that goes on and on: rings of rock, darker and darker. */
+export function deepHole(): Drawing {
+  const ring = (r: number, light: number): Shape => ({ outline: roughen(oval(0.02 * (1 - r), 0.78, r * 0.62, r * 0.68, 0.04), 'facets', 0.014, r * 30), length: 1.4, color: shade(colourOf('#3a2c52'), light), tip: shade(colourOf('#3a2c52'), light - 0.03), surface: 'stone' });
+  return warm([
+    { big: true, outline: roughen(closedCurve([[-1.15, -0.02], [-1.02, 0.75], [-0.7, 1.5], [0, 1.86], [0.75, 1.55], [1.1, 0.8], [1.25, -0.02]], 0.06), 'facets', 0.03, 9), length: 1.9, color: shade(ROCK, -0.12), tip: shade(ROCK, -0.02), surface: 'stone', lines: [stroke(1, [-0.95, 0.4], [-0.8, 1.05], [-0.5, 1.5]), stroke(0.9, [0.95, 0.4], [0.85, 1], [0.6, 1.45])] },
+    ring(1, 0.1), ring(0.8, 0.03), ring(0.6, -0.05), ring(0.4, -0.12),
+    moss([[-0.72, 1.42], [-0.35, 1.78], [0.1, 1.92], [0.6, 1.72], [0.82, 1.4], [0.4, 1.52], [0, 1.62], [-0.4, 1.5]], 2, 31),
+    moss([[-1.2, 0], [-1.05, 0.3], [-0.75, 0.2], [-0.55, 0]], 1, 32),
+  ], 1.3);
+}
+/** A little wooden cart that somebody has left here, full of crystals. */
+export function cart(): Drawing {
+  const wheel = (x: number): Shape => ({ outline: oval(x, 0.13, 0.13, 0.13, 0.02), layer: 6, color: shade(BARK, -0.05), tip: PLANK, surface: 'wood', over: [{ outline: oval(x, 0.13, 0.045, 0.045, 0.015), color: shade(PLANK, 0.08) }], lines: [stroke(0.6, [x - 0.1, 0.13], [x + 0.1, 0.13]), stroke(0.6, [x, 0.03], [x, 0.23])] });
+  return warm([
+    { ...prism('#6fc8f0', -0.2, -16, 0.42, 0.07, 0), y: 0.36 }, { ...prism('#ffb765', 0.2, 18, 0.38, 0.065, 0.4), y: 0.36 }, { ...prism('#b49af0', 0.02, 3, 0.52, 0.085, 0.8), y: 0.34 }, { ...prism('#f0a8d0', 0.33, 30, 0.26, 0.05, 1), y: 0.38 },
+    { outline: closedCurve([[-0.42, 0.18, 1], [-0.5, 0.5, 1], [0.5, 0.5, 1], [0.42, 0.18, 1]], 0.04), layer: 3, length: 0.5, color: shade(PLANK, -0.12), tip: PLANK, surface: 'wood', lines: [stroke(0.8, [-0.46, 0.34], [0.46, 0.34]), stroke(0.7, [-0.2, 0.2], [-0.22, 0.48]), stroke(0.7, [0.18, 0.2], [0.2, 0.48])] },
+    { outline: closedCurve([[-0.53, 0.47, 1], [-0.53, 0.53, 1], [0.53, 0.53, 1], [0.53, 0.47, 1]], 0.04), layer: 4, color: shade(BARK, 0.02), surface: 'wood' },
+    wheel(-0.27), wheel(0.27),
+  ], 0.9);
+}
+const burrowBack = (): Drawing => warm([{ big: true, outline: closedCurve([[-1.12, -0.03, 1], [-1.06, 0.7], [-0.8, 1.3], [0, 1.7], [0.8, 1.3], [1.06, 0.7], [1.12, -0.03, 1]], 0.05), length: 1.6, color: colourOf('#96603f'), tip: colourOf('#4a303c') }]);
 
 /** One faceted crystal. */
 const prism = (color: string, x: number, lean: number, high: number, w: number, layer?: number): Shape => {
@@ -126,13 +176,19 @@ export function glowcap(color: string, high: number, seed: number): Drawing {
     },
   ], 0.9);
 }
-/** Mushrooms like shelves on a wall, that shine a little. */
+/** Mushrooms like shelves on a wall, that shine a little. They grow close together out of a cushion of moss, one over the other. */
 export function wallCaps(color: string, seed: number): Drawing {
   const luck = randomFrom(seed), c = colourOf(color);
-  return warm([[0, 0, 0.34], [0.2, 0.24, 0.26], [-0.12, 0.44, 0.22], [0.14, 0.62, 0.15]].map(([x, y, r], i): Shape => {
-    const w = r * (0.9 + luck() * 0.2);
-    return { x, y, layer: 4 - i, length: 0.16, surface: 'glow', color: shade(c, -0.08), tip: shade(c, 0.05), outline: closedCurve([[-w, 0], [-w * 0.6, w * 0.32], [w * 0.4, w * 0.34], [w, 0.01], [w * 0.4, -w * 0.18], [-w * 0.5, -w * 0.16]], 0.025) };
-  }), 0.8);
+  return warm([
+    { ...moss([[-0.3, -0.12], [-0.36, 0.2], [-0.24, 0.56], [-0.02, 0.8], [0.2, 0.62], [0.33, 0.28], [0.28, -0.08], [0, -0.2]], 0.8, seed), layer: 0 },
+    ...[[0, 0, 0.34], [0.1, 0.2, 0.28], [-0.1, 0.38, 0.23], [0.05, 0.55, 0.16]].flatMap(([x, y, r], i): Shape[] => {
+      const w = r * (0.92 + luck() * 0.16), layer = 8 - i * 2;
+      return [
+        { x, y, layer, length: 0.14, color: shade(CREAM, -0.16), tip: CREAM, outline: closedCurve([[-w * 0.8, 0.02], [-w * 0.42, -w * 0.4], [0, -w * 0.62], [w * 0.42, -w * 0.4], [w * 0.8, 0.02]], 0.02), lines: [-0.4, 0, 0.4].map((k) => stroke(0.4, [k * w * 0.5, -w * 0.4], [k * w * 1.4, -0.01])) },
+        { x, y, layer: layer + 0.5, length: 0.18, surface: 'glow', color: shade(c, -0.08), tip: shade(c, 0.06), outline: closedCurve([[-w, -0.01], [-w * 0.72, w * 0.36], [0, w * 0.52], [w * 0.72, w * 0.36], [w, -0.01], [w * 0.4, -w * 0.12], [-w * 0.4, -w * 0.12]], 0.02) },
+      ];
+    }),
+  ], 0.8);
 }
 /** The railing of the bridge: a low arch on posts, with its foot at y = 0. */
 export function railing(wide: number, high: number): Drawing {
