@@ -52,7 +52,11 @@ const lyingAbout = (life: Life, but?: string): Round[] =>
 /** Things are walked around if possible, creatures always. */
 export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: string, stops?: Creature): Spot[] | null {
   const people = others(life, c, undefined, stops);
-  return findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);
+  const way = findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);
+  if (way) return way;
+  // Two on a narrow log can stand so close that neither may move. Then they squeeze by each other, a little.
+  const tight = people.map((o) => (o.patch === from.patch && apart(o, from, o.flat) < o.r * 1.15 ? { ...o, r: apart(o, from, o.flat) * 0.7 } : o));
+  return tight.some((o, i) => o !== people[i]) ? findPath(life.world.place, from, to, tight) : null;
 }
 
 /** Starts an act: tells the page, and settles where the creature has got to by now. */

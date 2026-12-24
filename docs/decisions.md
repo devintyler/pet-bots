@@ -590,5 +590,7 @@ The owner's notes on the cave. No paid call was made. What the builder chose; th
   and the mushroom shelves grow out of moss.
 - **The front** has beds of mushrooms and crystals, mossy stones, a second small pool and a forgotten cart full of crystals.
 - **The burrows** have walls all round now, like the hollow of the old tree.
+- **Fault found and fixed:** two on the narrow log could stand so close that neither could move, and an egg then hatched without them. Now they
+  squeeze by each other.
 - **Format 8.** Open pages load themselves again after the restart.
 - Open: the sound of the crystals and the echo, and the flight of the bats, are not judged.
