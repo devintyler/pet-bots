@@ -1,5 +1,8 @@
 // The saved world: one SQLite file. Events are only ever added (the file itself refuses anything else), and the state
 // beside them is always the one that belongs to the last event, because both are written in one go.
+//
+// Beside it, `spending.sqlite`: what the models have cost. It is a file of its own, because the world may be put back to a copy
+// (see restore.ts), and money that is gone stays gone.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -8,14 +11,37 @@ import type { EventKind, WorldEvent } from '../shared/event.ts';
 import type { World } from './state.ts';
 
 const COPIES = 14; // nightly copies that are kept
+const BEFORE = 5; // copies from before new code that are kept
+
+/** Something the owner can put right, so it is said in plain words and without a list of code lines. */
+export class Refused extends Error {}
+
+/**
+ * Opens a saved world for this program alone. Two servers on one world would break it: the first could never save again. SQLite
+ * itself holds the lock, so it ends with the program, however that ends, and nobody finds an old lock after a crash. While it
+ * is held, nobody else can even read the file: look into a copy instead.
+ */
+export function openAlone(file: string): DatabaseSync {
+  const db = new DatabaseSync(file);
+  try {
+    db.exec('PRAGMA busy_timeout = 2000; PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; BEGIN EXCLUSIVE; COMMIT');
+    return db;
+  } catch (error) {
+    db.close();
+    if ((error as { errcode?: number }).errcode !== 5) throw error; // 5: busy
+    throw new Refused(`The saved world in ${path.dirname(file)} is in use by another program. Is the home running already? See: pgrep -af world/main.ts`);
+  }
+}
 
 export class Store {
   folder: string;
   db: DatabaseSync;
+  spending: DatabaseSync;
   constructor(folder: string) {
     this.folder = folder;
     fs.mkdirSync(path.join(folder, 'copies'), { recursive: true, mode: 0o700 });
-    this.db = new DatabaseSync(path.join(folder, 'world.sqlite'));
+    this.db = openAlone(path.join(folder, 'world.sqlite'));
+    this.spending = new DatabaseSync(path.join(folder, 'spending.sqlite'));
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS state (one INTEGER PRIMARY KEY CHECK (one = 1), at INTEGER NOT NULL, world TEXT NOT NULL);
@@ -23,6 +49,7 @@ export class Store {
       CREATE INDEX IF NOT EXISTS events_at ON events (at);
       CREATE TABLE IF NOT EXISTS records (creature TEXT NOT NULL, version INTEGER NOT NULL, at INTEGER NOT NULL, record TEXT NOT NULL, PRIMARY KEY (creature, version));
       CREATE TABLE IF NOT EXISTS changes (number INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, setting TEXT NOT NULL, was TEXT NOT NULL, became TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS code (one INTEGER PRIMARY KEY CHECK (one = 1), mark TEXT NOT NULL);
       ${['events', 'records', 'changes'].flatMap((t) => ['UPDATE', 'DELETE'].map((what) => `CREATE TRIGGER IF NOT EXISTS ${t}_${what} BEFORE ${what} ON ${t} BEGIN SELECT RAISE(ABORT, 'history is only ever added to'); END;`)).join('\n')}
     `);
   }
@@ -94,21 +121,46 @@ export class Store {
     const last = this.copies().at(-1);
     return last === undefined ? undefined : Math.round(fs.statSync(path.join(this.folder, 'copies', last)).mtimeMs);
   }
-  /** One copy for each day, such as `2026-12-23`. Written under another name first, so a copy is whole or not there. */
+  /** One copy for each day, such as `2026-12-23`. */
   copy(day: string): boolean {
     if (!/^\d{4}-\d\d-\d\d$/.test(day)) throw new Error(`${day} is not a day`);
     const file = path.join(this.folder, 'copies', `world-${day}.sqlite`);
     if (fs.existsSync(file)) return false;
-    fs.rmSync(`${file}.new`, { force: true });
-    this.db.prepare('VACUUM INTO ?').run(`${file}.new`);
-    fs.renameSync(`${file}.new`, file);
+    copyInto(this.db, file);
+    copyInto(this.spending, path.join(this.folder, 'copies', 'spending.sqlite')); // one is enough: it is only ever added to
     // The eggs in reserve and what they cost. One copy is enough: files are only ever added there.
     const studio = path.join(this.folder, 'studio');
     if (fs.existsSync(studio)) fs.cpSync(studio, path.join(this.folder, 'copies', 'studio'), { recursive: true, filter: (f) => !/[/\\]busy$|\.new$/.test(f) });
     for (const old of this.copies().slice(0, -COPIES)) fs.rmSync(path.join(this.folder, 'copies', old));
     return true;
   }
+  /**
+   * Call it before the world is changed by new code: if other code was here last, there is a copy of how that left it. `mark` is
+   * different for different code. Gives the name of the copy, or null if none was needed.
+   */
+  copyBefore(mark: string, now: number): string | null {
+    const known = this.db.prepare('SELECT mark FROM code').get()?.mark;
+    if (known === mark) return null;
+    let name: string | null = null;
+    if (this.db.prepare('SELECT 1 FROM state').get()) {
+      const old = fs.readdirSync(path.join(this.folder, 'copies')).filter((f) => /^before-.*\.sqlite$/.test(f)).sort();
+      name = `before-${stamp(now)}.sqlite`;
+      copyInto(this.db, path.join(this.folder, 'copies', name));
+      for (const f of old.slice(0, -(BEFORE - 1))) fs.rmSync(path.join(this.folder, 'copies', f));
+    }
+    this.db.prepare('INSERT INTO code VALUES (1, ?) ON CONFLICT (one) DO UPDATE SET mark = excluded.mark').run(mark);
+    return name;
+  }
   close(): void {
+    this.spending.close();
     this.db.close();
   }
 }
+/** The whole file as it is now. Written under another name first, so a copy is whole or not there. */
+export function copyInto(db: DatabaseSync, file: string): void {
+  fs.rmSync(`${file}.new`, { force: true });
+  db.prepare('VACUUM INTO ?').run(`${file}.new`);
+  fs.renameSync(`${file}.new`, file);
+}
+/** Such as `2026-12-24T10-30-05`, for the name of a file. */
+export const stamp = (at: number) => new Date(at).toISOString().slice(0, 19).replaceAll(':', '-');
