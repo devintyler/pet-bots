@@ -521,3 +521,10 @@ The owner's notes after the first look. No paid call was made. What the builder 
   shines through. There is always one now; before, there was none over sky or bushes. A thing held in front of somebody shows none, because it
   is given to them.
 - Open: motion is not judged, and not tried on a phone.
+
+## Transformations, first talk (owner, 2026-12-24)
+- Re-hatching (the second egg): wanted, but **keep the original form recognizable**, like the "a feeling runs over" idea:
+  colour changes and something added, little taken away. The owner can decline the new form and go back.
+- Two change together: now and then, from whatever forms they have then; can end on a new friend, a fight or time. Perhaps a
+  form they can choose to wear again.
+- Designs: a mix of the hand-written and Opus's; find out by trying. Not built yet.
