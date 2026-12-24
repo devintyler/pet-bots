@@ -5,13 +5,15 @@ fight, talk and make things with each other, develop, and surprise the owner; on
 pocket device. Code runs the world and language models write what happens. Carefree, squishy, polished.
 
 ## Read first
-- `docs/decisions.md` — running log of owner decisions and current state. Read it to the end: newest facts win. Keep it
-  updated.
-- `docs/architecture.md` — the agreed plan for the real app (2026-12-22): parts, folders, order of work, sessions.
-- `docs/design.md` — the vision, goals, anti-goals and "Core mechanics and what each is for". Its technology, art and
-  plan-order sections are out of date: where they differ from the two files above, those win. Not yet rewritten.
-- `spikes/visual-test/` — the living drawings the owner adopted (README and RECORD). A throwaway: rebuild it, do not
-  copy it.
+- `docs/README.md` — what each document is for, and what to read first.
+- `docs/decisions.md` — owner decisions and current state, short. Read it to the end: newest facts win. Keep it
+  updated. Older notes are in `docs/archive/`.
+- `docs/architecture.md` — how the game is built now: parts, folders, which model does what, money, order of work.
+- `docs/design.md` — the vision, goals, anti-goals and "Core mechanics and what each is for", with what is built and what is
+  not. Where it differs from the two files above, those win.
+- `docs/backlog.md` — what is left to do. The README of each folder says how that part works.
+- `spikes/visual-test/` — the living drawings the owner adopted (README and RECORD). A throwaway: `draw/` is the rebuilt
+  version; do not copy from the spike.
 - `docs/borrowing-from-xfriend-bot.md` — patterns worth copying from `/home/devin/Friend/xfriend-bot` (read-only
   reference: do not edit that repo from here).
 
@@ -22,14 +24,22 @@ pocket device. Code runs the world and language models write what happens. Caref
   Card flip to turn around, eyes follow with the whole face, speed 0.7 (adjustable).
 - The model proposes, code decides what happens. Event logs from a device are numbers and enumerations only.
 - Unattended model runs produce checked data, never code.
-- Claude (Opus) creates each new creature; Claude Haiku writes everyday scenes, with DeepSeek as the backup.
-  Model per role is configuration.
+- Claude (Opus) creates each new creature; DeepSeek writes everyday scenes, with Claude Haiku as the backup, and Haiku looks
+  back at night. Model per role is configuration.
 - Every game idea stays (eggs, store, items and gifting, requests, development, transformation): do not cut or shrink them.
 - Carefree: no death and no lasting harm. Negative emotions are wanted, including sadness when the owner is away.
   Watching counts as attention.
-- Voice: invented babble synthesized from the text; English text deliberately imperfect, improving with development.
+- Voice: invented babble synthesized from the text; English text deliberately imperfect, improving with development
+  (the improving is a later idea, not built).
 - No breeding. One owner; others may only look.
 - The browser page stays on the home network and Tailscale. Only the handheld will get its own narrow way in.
+
+## The running game
+- `node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json --paid scenes --paid away --paid wishes`, from the
+  main checkout, with its `data/`. The place is the deep glade with the crystal cave.
+- **Paid calls happen only with `--paid`** and a word: `scenes`, `away`, `wishes`, `eggs`. Without it a pretend model writes the scenes. Try things
+  without it, on another port, with another `--data` folder.
+- **Never start a second server on the running game's `data/`.** Port 8799 and `build-web/` are the owner's test pages: leave both alone.
 
 ## Rules
 - The owner reviews code to learn: keep code readable, explain non-obvious choices briefly.
