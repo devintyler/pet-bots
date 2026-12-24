@@ -35,7 +35,7 @@ export type HandParts = {
   firstTouch: () => void; // sound may start now
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
-type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; depth: number; at: Vector3; speed: Vector3; moved: number };
+type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; speed: Vector3; moved: number };
 type Flying = { id: string; at: Vector3; speed: Vector3; floor: number; done: () => void };
 
 export class Hand {
@@ -44,6 +44,7 @@ export class Hand {
   #under: string | null = null; // what the first finger came down on
   #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'carry' | 'pinch' = 'none';
   #holding: Holding | null = null;
+  #landsAt: Spot | null = null; // where it would come down now
   #flying: Flying[] = [];
   #petted = { seen: 0, told: 0 };
 
@@ -136,7 +137,7 @@ export class Hand {
     if (eye.following === id) eye.follow(null); // or hand and camera would chase each other
     this.#flying = this.#flying.filter((x) => x.id !== id); // caught in the air
     // In front of the others, so that it is not hidden behind a bush while it is carried.
-    this.#holding = { id, kind, feet: kind === 'creature' ? where.height * 0.72 : where.height * 0.5, depth: where.middle.z + IN_FRONT, at: where.middle.clone(), speed: new Vector3(), moved: performance.now() };
+    this.#holding = { id, kind, feet: kind === 'creature' ? where.height * 0.72 : where.height * 0.5, depth: where.middle.z + IN_FRONT, finger: where.middle.clone(), at: where.middle.clone(), speed: new Vector3(), moved: performance.now() };
     this.#mode = 'carry';
     if (kind === 'creature') tell({ kind: 'pick-up', who: id }).then((a) => {
       if (a.ok) return;
@@ -149,13 +150,14 @@ export class Hand {
     if (!h) return;
     const now = performance.now();
     const at = this.#onPlane(f.x, f.y, h.depth);
+    h.finger.copy(at); // may be below the ground at this depth: then it is on its way to the front
     at.y = Math.max(at.y, 0.12);
     const seconds = Math.max(0.004, (now - h.moved) / 1000);
     // The speed of the last few moments, for a throw.
     h.speed.lerp(at.clone().sub(h.at).divideScalar(seconds), Math.min(1, seconds * 18));
     h.at.copy(at);
     h.moved = now;
-    this.#p.stage.carry(h.id, at);
+    this.#p.stage.carry(h.id, at, this.#landsAt);
   }
   async #letGo(cancelled: boolean): Promise<void> {
     const { stage, room, tell } = this.#p;
@@ -213,10 +215,12 @@ export class Hand {
       if (push) eye.pan(push * seconds * 5, 0);
       const h = this.#holding!;
       const below = this.#underHeld(h);
+      this.#landsAt = below;
       if (below) h.depth += (below.z + IN_FRONT - h.depth) * (1 - Math.exp(-seconds * 6));
       const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
+      h.finger.copy(at);
       h.at.set(at.x, Math.max(at.y, 0.12), h.depth);
-      stage.carry(h.id, h.at);
+      stage.carry(h.id, h.at, this.#landsAt);
     }
     for (const x of this.#flying) {
       x.speed.y -= GRAVITY * seconds;
@@ -231,7 +235,7 @@ export class Hand {
   /** The ground that is seen under what the hand holds. */
   #underHeld(h: Holding): Spot | null {
     const { room, camera } = this.#p;
-    return room.place && spotSeen(room.place, camera.position, { x: h.at.x, y: h.at.y - h.feet, z: h.at.z }, h.kind === 'creature');
+    return room.place && spotSeen(room.place, camera.position, { x: h.finger.x, y: h.finger.y - h.feet, z: h.finger.z }, h.kind === 'creature');
   }
   #part(x: number, y: number): { x: number; y: number } {
     const { left, top, width, height } = this.#p.canvas.getBoundingClientRect();

@@ -2,12 +2,14 @@
 import { Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from 'three';
 import { LIGHT } from '../ink/light.ts';
 
-const MOST = 40;
-type Ring = { x: number; y: number; z: number; age: number; life: number; size: number };
+const MOST = 60;
+type Wave = { x: number; y: number; z: number; age: number; life: number; size: number };
+/** One that stays: it is given anew for every picture. */
+export type Ring = { x: number; y: number; z: number; size: number; pale: number };
 
 export class Ripples {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
-  #list: Ring[] = [];
+  #list: Wave[] = [];
   readonly #at = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
   readonly #pale = new InstancedBufferAttribute(new Float32Array(MOST), 1);
 
@@ -34,14 +36,18 @@ export class Ripples {
     for (const r of this.#list) r.age += dt;
     this.#list = this.#list.filter((r) => r.age < r.life);
   }
-  show(): void {
-    this.#list.forEach((r, i) => {
+  show(rings: Ring[] = []): void {
+    const waves = this.#list.map((r): Ring => {
       const u = r.age / r.life;
-      this.#at.setXYZW(i, r.x, r.y, r.z, r.size * (0.35 + 0.9 * Math.sqrt(u)));
-      this.#pale.setX(i, 0.55 * (1 - u));
+      return { ...r, size: r.size * (0.35 + 0.9 * Math.sqrt(u)), pale: 0.55 * (1 - u) };
     });
-    this.mesh.geometry.instanceCount = this.#list.length;
-    this.mesh.visible = this.#list.length > 0;
+    const all = [...rings, ...waves].slice(0, MOST);
+    all.forEach((r, i) => {
+      this.#at.setXYZW(i, r.x, r.y, r.z, r.size);
+      this.#pale.setX(i, r.pale);
+    });
+    this.mesh.geometry.instanceCount = all.length;
+    this.mesh.visible = all.length > 0;
     this.#at.needsUpdate = this.#pale.needsUpdate = true;
   }
   clear(): void {

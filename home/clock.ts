@@ -1,6 +1,9 @@
 // The server's clock, as this page knows it. It is set by every `welcome`. In between it runs on the browser's own
 // stopwatch, which never jumps when somebody changes the time on the PC.
+const EARLY = 250; // AHEAD in world/server.ts
+
 export class Clock {
+  #lately: { at: number; ahead: number }[] = [];
   #ahead: number;
   #hour = 12;
   #hourSet: number;
@@ -12,9 +15,24 @@ export class Clock {
     this.#hourSet = this.now();
   }
   set(serverTime: number, hour: number): void {
+    this.#lately = [];
     this.#ahead = serverTime - this.#stopwatch();
     this.#hour = hour;
     this.#hourSet = serverTime;
+  }
+  /**
+   * Keeps in step while the page stays open for days: two clocks never run equally fast. The world tells its news up to
+   * EARLY before they happen, so the newest of the last while says how late it is there. Small differences do not matter.
+   */
+  heard(when: number): void {
+    const now = this.#stopwatch(), ahead = when - EARLY - now;
+    this.#lately = this.#lately.filter((l) => now - l.at < 20_000);
+    this.#lately.push({ at: now, ahead });
+    if (now - this.#lately[0].at < 8000) return; // too little to go by
+    const wrong = Math.max(...this.#lately.map((l) => l.ahead)) - this.#ahead;
+    if (Math.abs(wrong) < 120) return;
+    this.#ahead += Math.abs(wrong) > 3000 ? wrong : wrong * 0.1; // little by little: nobody should see it
+    if (Math.abs(wrong) > 3000) this.#lately = [];
   }
   /** Milliseconds, as in every message. */
   now(): number {

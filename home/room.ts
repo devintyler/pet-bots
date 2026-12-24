@@ -11,6 +11,8 @@ export type RoomEvents = {
   welcome(news: Welcome, first: boolean): void;
   act(act: Act): void;
   feel(feel: FeelSettings): void;
+  farewell(who: CreatureNow): void; // it sets off for good
+  left(who: CreatureNow): void; // and now it is gone
   changed(): void; // somebody or something came, went, or changed
 };
 
@@ -120,11 +122,19 @@ export class Room {
         this.hatched.add(news.creature.id);
         this.#stage.hatch(news.egg, news.creature, news.when);
         break;
-      case 'gone':
+      case 'farewell': {
+        const who = this.creatures.get(news.who);
+        if (who && this.#time - news.when < 3000) this.#events.farewell(who);
+        return;
+      }
+      case 'gone': {
+        const who = this.creatures.get(news.id);
         for (const store of [this.creatures, this.things, this.eggs, this.visitors]) store.delete(news.id);
         this.#stage.gone(news.id);
+        if (who && this.#time - news.when < 3000) this.#events.left(who);
         if (news.what === 'visitor') return;
         break;
+      }
     }
     this.#events.changed();
   }

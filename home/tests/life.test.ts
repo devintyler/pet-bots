@@ -23,7 +23,7 @@ function room() {
   const { stage, notes } = notingStage();
   const clock = new Clock(() => 0);
   const events: string[] = [];
-  return { notes, events, clock, room: new Room(stage, clock, { welcome: () => events.push('welcome'), act: (a) => events.push(a.do), feel: () => {}, changed: () => {} }) };
+  return { notes, events, clock, room: new Room(stage, clock, { welcome: () => events.push('welcome'), farewell: (c) => events.push(`farewell ${c.id}`), left: (c) => events.push(`left ${c.id}`), act: (a) => events.push(a.do), feel: () => {}, changed: () => {} }) };
 }
 
 test('news waits for its moment, whatever the order it came in', () => {
@@ -61,6 +61,22 @@ test('after a long pause nothing of what piled up is played: only the next welco
   r.hear(welcome);
   assert.match(notes[0], /^afresh/);
   assert.ok(events.includes('welcome'));
+});
+test('the page hears when somebody sets off for good, and when it is gone, but not of old goodbyes', () => {
+  const { room: r, events } = room(), who = welcome.creatures[0].id;
+  r.hear(welcome);
+  events.length = 0;
+  r.hear({ kind: 'farewell', number: 5000, when: welcome.when + 1000, who });
+  r.hear({ kind: 'gone', number: 5001, when: welcome.when + 9000, what: 'creature', id: who });
+  r.update(welcome.when + 1100);
+  r.update(welcome.when + 9100);
+  assert.deepEqual(events, [`farewell ${who}`, `left ${who}`]);
+  const late = room();
+  late.room.hear(welcome);
+  late.events.length = 0;
+  late.room.hear({ kind: 'farewell', number: 5000, when: welcome.when + 1000, who });
+  late.room.update(welcome.when + 60_000);
+  assert.deepEqual(late.events, []);
 });
 test('a recording plays to its end and starts again, and a looker may do nothing', async () => {
   const heard: News[] = [];

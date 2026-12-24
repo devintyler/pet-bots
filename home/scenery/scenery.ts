@@ -2,7 +2,7 @@
 // Rich scenery is slow scenery, so: what is far away is drawn once on cards, the ground is painted once, shadows are drawn
 // again only when the sun has moved, and strips outside the picture are skipped.
 import * as THREE from 'three';
-import { LIGHT, SceneryShadow, colourOf, hourLook, inkMaterial, smooth } from '../../draw/ink/index.ts';
+import { LIGHT, SceneryShadow, bakeLamps, colourOf, hourLook, inkMaterial, smooth } from '../../draw/ink/index.ts';
 import type { Place } from '../../shared/place.ts';
 import type { Look } from '../lens.ts';
 import { buildGlade } from './glade.ts';
@@ -16,13 +16,11 @@ const BUILDERS: Record<string, (place: Place) => Built> = { glade: buildGlade, '
 
 export class Scenery {
   readonly group = new THREE.Group();
-  /** Where light comes from, for the stage. Only those near the picture: the shader has room for six. */
-  lamps: { at: THREE.Vector3; color: string; strength: number }[] = [];
   #gl: THREE.WebGLRenderer;
   #ground = new Ground();
   #shadow: SceneryShadow;
   #built: Built | null = null;
-  #hanging: { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; color: string }[] = [];
+  #hanging: { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; }[] = [];
   #front = new THREE.Group();
   #id = '';
   #lastHour = -9;
@@ -51,8 +49,11 @@ export class Scenery {
       const hook = new THREE.Group().add(mesh);
       hook.position.set(x, y, z);
       this.group.add(hook);
-      return { hook, mesh, color: paper ?? '#ffb869' };
+      return { hook, mesh };
     });
+    // Lanterns only swing a little, so their light is worked out once for the whole place, and none is ever switched off.
+    const lamp = (x: number, y: number, z: number, color: string, strength: number) => ({ x, y, z, reach: 1.4 + 3.6 * Math.sqrt(strength), color: colourOf(color).map((c) => c * 1.5 * strength) });
+    bakeLamps([...b.lanterns.map(({ x, y, z, size, paper }) => lamp(x, y - 0.6 * size, z + 0.35, paper ?? '#ffb869', 0.95)), ...b.lamps.map((l) => lamp(l.x, l.y, l.z, l.color, l.strength))]);
     this.#shadow.changed();
     this.#lastHour = -9;
   }
@@ -66,12 +67,8 @@ export class Scenery {
     [look.warmth, look.exposure] = [h.warmth, h.exposure];
     b.air.update(h, eye.x);
 
-    const flicker = 0.92 + 0.05 * Math.sin(time * 9.1) + 0.04 * Math.sin(time * 13.7);
-    // The shader has room for six lamps. The seventh nearest says how far away a lamp may be, and whatever comes close to
-    // that has already faded: so no lamp is ever switched off with a jump, however much of the place is in the picture.
-    const lamps = [...this.#hanging.map(({ hook }) => hook.position.x), ...b.lamps.map((l) => l.x)].map((x) => Math.abs(x - eye.x)).sort((p, q) => p - q);
-    const reach = Math.min(Math.max(7.6, eye.far * 0.6), Math.max(7.6, lamps[6] ?? Infinity));
-    const near = (x: number) => 1 - smooth(reach - 2, reach, Math.abs(x - eye.x));
+    const flicker = 1 + 0.018 * Math.sin(time * 2.3) + 0.012 * Math.sin(time * 5.1); // a flame that hardly stirs
+    LIGHT.uGlow.value = h.lamps * flicker;
     // The mist begins behind the creatures, wherever the camera is: otherwise zooming out would put everything in fog.
     const mist = Math.max(0, eye.far - 8.2);
     LIGHT.uMist.value.set(9.5 + mist, 27 + mist);
@@ -79,14 +76,6 @@ export class Scenery {
       hook.rotation.z = Math.sin(time * 1.1 + i * 1.7) * 0.045 * LIGHT.uWind.value + Math.sin(time * 2.3 + i * 2) * 0.012;
       mesh.material.uniforms.uOwnGlow.value = 0.15 + 0.9 * Math.min(h.lamps, 1.4) * flicker;
     });
-    this.lamps = [
-      ...this.#hanging.map(({ hook, mesh, color }) => ({ at: new THREE.Vector3(hook.position.x, hook.position.y - 0.6 * mesh.scale.x, hook.position.z + 0.35), color, strength: 0.95 })),
-      ...b.lamps.map((l) => ({ at: new THREE.Vector3(l.x, l.y, l.z), color: l.color, strength: l.strength })),
-    ]
-      .map((l) => ({ ...l, strength: l.strength * h.lamps * flicker * near(l.at.x) }))
-      .filter((l) => l.strength > 0.01)
-      .sort((p, q) => Math.abs(p.at.x - eye.x) - Math.abs(q.at.x - eye.x));
-
     // Whatever stands right in front of the lens sinks away when the camera comes nearer, or it would fill the picture.
     this.#front.position.y = -1.6 * (1 - smooth(6.2, 8, eye.far));
     this.#front.visible = eye.far > 6.2;

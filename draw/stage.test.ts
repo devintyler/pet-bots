@@ -296,3 +296,25 @@ test('picked up from a branch, it can be carried down, and it falls from where i
   run(48);
   assert.ok(stage.where('beware')!.middle.y < held + 0.05);
 });
+test('an act that comes late: it runs after it at a natural pace, and is not pulled there', () => {
+  const { stage, run, now } = byThePool();
+  run(4000); // it has been seen for a while
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'go', path: [spot(0), spot(1.8)], starts: now() - 2500, arrives: now() + 300, ends: now() + 400 }, 'act'));
+  let before = stage.where('beware')!.middle.x, fastest = 0;
+  for (let i = 0; i < 250; i++) {
+    run(16);
+    const { x } = stage.where('beware')!.middle;
+    fastest = Math.max(fastest, Math.abs(x - before) / 0.016);
+    before = x;
+  }
+  assert.ok(fastest < 2.6, `${fastest} a second`);
+  near(before, 1.8, 0.1);
+});
+test('a slow one waits at the edge and jumps in its own time, and in the water nobody hops', () => {
+  const corners = [{ x: 0, z: 0, ground: 0 }, { x: 1, z: 0, ground: 1, hop: true }];
+  const slow = new Course(corners, 0, 6000, { kind: 'walk' });
+  const air = Array.from({ length: 600 }, (_, i) => slow.at(i * 10)).filter((w) => w.flying).length * 10;
+  assert.ok(air > 400 && air < 1300, `${air} ms in the air`);
+  const wet = new Course([{ x: 0, z: 0, ground: -0.3, wet: true }, { x: 2, z: 0, ground: -0.3, wet: true }], 0, 3000, { kind: 'hops', count: 5, height: 0.2 });
+  assert.ok(Array.from({ length: 300 }, (_, i) => wet.at(i * 10)).every((w) => !w.lift));
+});

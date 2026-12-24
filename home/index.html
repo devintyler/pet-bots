@@ -11,11 +11,23 @@
     <script type="importmap">
       { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
     </script>
+    <script type="module" async src="./loading.ts"></script>
     <script type="module" src="./page.ts"></script>
   </head>
   <body>
     <canvas id="picture" tabindex="0" aria-label="The home of the creatures. Drag to look around, use the wheel or two fingers to come closer."></canvas>
-    <div id="veil" hidden></div>
+    <div id="loading" class="nobody" role="progressbar" aria-label="The home is loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <!-- lights that float up; drawn here, so that they are there before anything else has loaded -->
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <div id="loading-middle">
+        <div id="loading-faces"></div>
+        <svg id="loading-leaf" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58C14 46 8 30 14 12c18 0 34 8 38 24-4 10-10 17-20 22z" fill="#8fb95a" stroke="#24332f" stroke-width="3" stroke-linejoin="round" /><path d="M20 18c6 12 9 24 12 38M25 30l12-2M28 41l12-3" fill="none" stroke="#24332f" stroke-width="2.4" stroke-linecap="round" /></svg>
+        <p id="loading-line">The lanterns are being lit…</p>
+        <div id="loading-track"><div id="loading-bar"></div></div>
+      </div>
+    </div>
+    <div id="dusk"></div>
+    <p id="last-words" role="status"></p>
     <div id="bubbles" aria-live="off"></div>
 
     <nav id="who" aria-label="Who is here"></nav>

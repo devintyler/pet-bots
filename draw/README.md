@@ -86,6 +86,9 @@ instead: it does this too, and puts the glow of creatures and eggs among the lam
 There is one light for the whole page. `LIGHT.uTime.value` (seconds) moves water and leaves: the stage sets it, and without
 a stage you do. `LIGHT.uWind.value` is yours.
 
+Lamps that never move go into `bakeLamps`, once: as many as you like, and `LIGHT.uGlow` says how bright they are now. The six of
+`lightLamps` are for what moves.
+
 **5. A shader of your own** (ground, water) takes the same light: put `...LIGHT` in its uniforms and `LIGHT_CODE` in its
 text, and call `shadowAt`, `lampLight` and `misty`.
 

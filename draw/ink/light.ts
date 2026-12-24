@@ -1,6 +1,6 @@
 // The light. There is one for the whole page: every ink material looks at the same numbers, so changing them here lights
 // everything anew, scenery and creatures alike.
-import { Color, Matrix4, Vector2, Vector3, Vector4 } from 'three';
+import { Color, Data3DTexture, DataUtils, HalfFloatType, LinearFilter, Matrix4, RGBAFormat, Vector2, Vector3, Vector4 } from 'three';
 import type { Texture } from 'three';
 import { lerp, smooth } from './maths.ts';
 import { LAMPS } from './shader/light.ts';
@@ -14,6 +14,11 @@ export const LIGHT = {
   uRim: { value: 0.6 },
   uLamp: { value: Array.from({ length: LAMPS }, () => new Vector4(0, -50, 0, 1)) },
   uLampColor: { value: Array.from({ length: LAMPS }, () => new Vector3()) },
+  uGlowMap: { value: null as Data3DTexture | null },
+  uGlowAim: { value: null as Data3DTexture | null },
+  uGlowFrom: { value: new Vector3() },
+  uGlowSize: { value: new Vector3(1, 1, 1) },
+  uGlow: { value: 0 }, // how bright the lamps that stand still are now; 0: none, or it is day
   uMistColor: { value: new Color(0.7, 0.78, 0.76) },
   uMist: { value: new Vector2(9.5, 27) },
   uShadowMap: { value: null as Texture | null },
@@ -90,11 +95,55 @@ export function lightLamps(lamps: Lamp[]): void {
   });
 }
 
+/** Where light is worked out for lamps that stand still, and how finely: steps in x, y and z. */
+const GLOW = { from: [-17, -0.5, -6.5], size: [34, 9, 11], steps: [136, 36, 40] } as const;
+/**
+ * Lamps that never move, as many as one likes: works out once how much light reaches every point of the place, and from
+ * where. Afterwards only `LIGHT.uGlow` changes, with the hour. An empty list puts all of them out.
+ */
+export function bakeLamps(lamps: Lamp[]): void {
+  LIGHT.uGlowMap.value?.dispose();
+  LIGHT.uGlowAim.value?.dispose();
+  LIGHT.uGlow.value = 0;
+  LIGHT.uGlowMap.value = LIGHT.uGlowAim.value = null;
+  if (!lamps.length) return;
+  const { from, size, steps } = GLOW,
+    [nx, ny, nz] = steps,
+    light = new Uint16Array(nx * ny * nz * 4),
+    aim = new Uint16Array(nx * ny * nz * 4),
+    half = DataUtils.toHalfFloat;
+  for (let i = 0, k = 0; k < nz; k++)
+    for (let j = 0; j < ny; j++)
+      for (let n = 0; n < nx; n++, i += 4) {
+        const at = [from[0] + ((n + 0.5) / nx) * size[0], from[1] + ((j + 0.5) / ny) * size[1], from[2] + ((k + 0.5) / nz) * size[2]];
+        let r = 0, g = 0, b = 0, x = 0, y = 0, z = 0, all = 0;
+        for (const l of lamps) {
+          const d = [l.x - at[0], l.y - at[1], l.z - at[2]], far = Math.hypot(d[0], d[1], d[2]) + 1e-3;
+          if (far >= l.reach) continue;
+          const f = (1 - far / l.reach) ** 2, w = (f * (l.color[0] + l.color[1] + l.color[2])) / far;
+          r += l.color[0] * f; g += l.color[1] * f; b += l.color[2] * f;
+          x += d[0] * w; y += d[1] * w; z += d[2] * w;
+          all += w * far;
+        }
+        light.set([half(r), half(g), half(b), half(1)], i);
+        if (all) aim.set([half(x / all), half(y / all), half(z / all), half(1)], i);
+      }
+  const picture = (data: Uint16Array) => {
+    const t = new Data3DTexture(data, nx, ny, nz);
+    Object.assign(t, { format: RGBAFormat, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
+    return t;
+  };
+  LIGHT.uGlowMap.value = picture(light);
+  LIGHT.uGlowAim.value = picture(aim);
+  LIGHT.uGlowFrom.value.fromArray(from);
+  LIGHT.uGlowSize.value.fromArray(size);
+}
+
 /** Runs something in a calm, even daylight without shadows or mist, for portraits, and then puts the light back. */
 export function inStudioLight<T>(draw: () => T): T {
   const { uSun, uSunColor, uSky, uGround, uMist, uFill, uRim, uShadowOn } = LIGHT;
   const kept = [uSun, uSunColor, uSky, uGround, uMist].map((u) => u.value.toArray());
-  const [fill, rim, shadow] = [uFill.value, uRim.value, uShadowOn.value];
+  const [fill, rim, shadow, glow] = [uFill.value, uRim.value, uShadowOn.value, LIGHT.uGlow.value];
   const lamps = LIGHT.uLampColor.value.map((c) => c.clone());
   uSun.value.set(-0.5, 0.72, 0.42).normalize();
   uSunColor.value.setRGB(0.74, 0.68, 0.56);
@@ -103,13 +152,13 @@ export function inStudioLight<T>(draw: () => T): T {
   uFill.value = 0.26;
   uRim.value = 0.6;
   uMist.value.set(900, 1000);
-  uShadowOn.value = 0;
+  uShadowOn.value = LIGHT.uGlow.value = 0;
   for (const c of LIGHT.uLampColor.value) c.set(0, 0, 0);
   try {
     return draw();
   } finally {
     [uSun, uSunColor, uSky, uGround, uMist].forEach((u, i) => u.value.fromArray(kept[i] as [number, number, number]));
-    [uFill.value, uRim.value, uShadowOn.value] = [fill, rim, shadow];
+    [uFill.value, uRim.value, uShadowOn.value, LIGHT.uGlow.value] = [fill, rim, shadow, glow];
     lamps.forEach((c, i) => LIGHT.uLampColor.value[i].copy(c));
   }
 }
