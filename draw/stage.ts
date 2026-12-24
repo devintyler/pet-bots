@@ -36,6 +36,8 @@ import { CreatureDrawing } from './paint/creature.ts';
 import { drawPortrait } from './paint/portrait.ts';
 import { Shadows } from './paint/shadows.ts';
 import type { Shadow } from './paint/shadows.ts';
+import { LandingMark } from './paint/landing.ts';
+import type { Landing } from './paint/landing.ts';
 import { Ripples } from './paint/ripples.ts';
 import type { Ring } from './paint/ripples.ts';
 import { SignsDrawing } from './paint/signs.ts';
@@ -96,6 +98,7 @@ export class LivingStage implements Stage {
   readonly #stowed = new Map<string, ThingNow>();
   #leaving: Leaving[] = [];
   readonly #ripples = new Ripples();
+  readonly #landing = new LandingMark();
   readonly #eggs = new Map<string, Egg>();
   readonly #visitors = new Map<string, Visitor>();
   readonly #signs = new Signs();
@@ -113,7 +116,7 @@ export class LivingStage implements Stage {
 
   constructor(renderer?: WebGLRenderer) {
     this.#renderer = renderer;
-    this.group.add(this.#ripples.mesh, this.#shadows.mesh, this.#signsView.mesh, this.#signsView.sharp);
+    this.group.add(this.#landing.mesh, this.#ripples.mesh, this.#shadows.mesh, this.#signsView.mesh, this.#signsView.sharp);
   }
 
   // ---- told by the news ------------------------------------------------------------------------------------------------
@@ -812,10 +815,12 @@ export class LivingStage implements Stage {
     const lines: Ring[] = [];
     for (const { mover: m, wet } of this.#actors.values())
       if (wet.is && m.dip < m.tall * 0.45) lines.push({ x: m.root.x, y: 0.016, z: m.root.z + 0.02, size: m.bones.half * (1.28 + 0.05 * Math.sin(m.time * 2.6)), pale: 0.6 }); // where the water touches it
-    // a ring on the ground says where something would land that is held in the air
-    const held = [...[...this.#actors.values()].flatMap((a) => (a.mover.carried && a.below ? [a.below] : [])), ...[...this.#props.values()].flatMap((p) => (p.thing.carried && p.over ? [p.over] : []))];
-    for (const { x, z, ground } of held) lines.push({ x, y: ground + 0.03, z, size: 0.34, pale: 0.95 });
     this.#ripples.show(lines);
+    // Where something would land that is held in the air. There is one hand, so there is one mark.
+    const mark = (at: Under, half: number, from: Vec): Landing => ({ x: at.x, y: at.ground, z: at.z, half, from });
+    const [held] = [...this.#actors.values()].flatMap(({ mover: m, below }) => (m.carried && below ? [mark(below, Math.max(0.24, m.bones.half), m.root)] : []));
+    const [thing] = [...this.#props.values()].flatMap(({ thing: t, over }) => (t.carried && over ? [mark(over, Math.max(0.26, t.record.size * 1.3), { ...t.at, y: t.at.y - t.record.size })] : []));
+    this.#landing.show(held ?? thing ?? null);
     for (const { actor } of this.#leaving) {
       const { mover: m, view } = actor,
         { x, y, z } = view.group.position,
@@ -892,12 +897,13 @@ export class LivingStage implements Stage {
   }
   /** For the tests: the moving parts, to look for impossible numbers. */
   parts() {
-    return { actors: [...this.#actors.values()].map(({ id, mover, view, egg }) => ({ id, mover, view, egg })), props: [...this.#props.values()], eggs: [...this.#eggs.values()], signs: this.#signsView.numbers, signsShown: this.#signsView.mesh.geometry.instanceCount };
+    return { actors: [...this.#actors.values()].map(({ id, mover, view, egg }) => ({ id, mover, view, egg })), props: [...this.#props.values()], eggs: [...this.#eggs.values()], signs: this.#signsView.numbers, signsShown: this.#signsView.mesh.geometry.instanceCount, landing: { visible: this.#landing.mesh.visible, at: this.#landing.at } };
   }
   dispose(): void {
     for (const id of [...this.#actors.keys(), ...this.#props.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
     this.afresh();
     this.#ripples.dispose();
+    this.#landing.dispose();
     this.#signsView.dispose();
     this.#shadows.dispose();
     this.group.removeFromParent();

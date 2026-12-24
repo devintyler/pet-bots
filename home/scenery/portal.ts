@@ -18,7 +18,14 @@ export function shimmer(x: number, y: number, z: number, size: number, [from, to
           float r=length(q), a=atan(q.y,q.x), turn=a+r*3.2-uTime*(.35+.5*uEager);
           float n=vn(vec2(cos(turn),sin(turn))*2.2+vec2(r*3.+uTime*.25)), rings=.5+.5*sin(r*15.+n*5.+uTime*1.1);
           vec3 c=mix(${vec(from)},${vec(to)},n)*(.45+.55*rings)+vec3(.9,.95,1.)*pow(max(0.,1.-r),3.)*.5;
-          float sparks=step(.985,h21(floor(q*26.)+floor(uTime*1.5)))*(.5+uEager);
+          // small lights that are drawn inwards, each on a spiral of its own; they come and go softly
+          float sparks=0.;
+          for(int i=0;i<14;i++){
+            float h=h21(vec2(float(i)*3.7,1.3)), g=h21(vec2(float(i)*1.9,8.1)), life=fract(uTime*(.06+.07*h)+g), far=.92*(1.-life), way=h*40.+life*(3.+2.*g);
+            vec2 d=q-far*vec2(cos(way),sin(way));
+            sparks+=exp(-dot(d,d)*mix(700.,1500.,g))*sin(life*3.14159);
+          }
+          sparks*=.9+.8*uEager;
           gl_FragColor=vec4(c*(1.15+.9*uEager)+sparks, smoothstep(1.,.8,r)*(.78+.1*sin(uTime*.9)+.2*uEager));
         }`,
     }),

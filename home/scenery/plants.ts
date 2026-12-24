@@ -1,6 +1,6 @@
 // Everything small that grows. Each function gives one drawing that stands on y = 0; the place copies it many times.
 // The recipes come from the corner of the visual test, which the owner liked.
-import { PLANT_INK, closedCurve, colourOf, lerp, mix, openCurve, oval, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
+import { PLANT_INK, closedCurve, colourOf, lerp, mix, openCurve, oval, randomFrom, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
 import type { Colour, Corner, Drawing, Point, Random, Shape } from '../../draw/ink/index.ts';
 import { GREEN, now } from './season.ts';
 
@@ -168,12 +168,17 @@ const cap = (x: number, y: number, wide: number, high: number, seed: number, lay
 });
 /** A mound of snow that has been blown together. */
 export const drift = (wide: number, high: number, seed: number): Drawing => sketch([{ big: true, length: high * 1.1, surface: 'fuzz', color: colourOf('#c3d3e8'), tip: colourOf('#fafdff'), outline: roughen(closedCurve([[-wide, -0.02], [-wide * 0.6, high * 0.5], [-wide * 0.1, high], [wide * 0.45, high * 0.72], [wide, -0.02], [0, -0.04]], 0.05), 'billows', 0.02, seed) }], { line: 0.8 });
-/** Icicles along an edge at y = 0. */
+/** Icicles along an edge at y = 0: in small groups with gaps between them, most of them short, and now and then a long one. */
 export function icicles(wide: number, long: number, seed: number): Drawing {
-  const n = Math.round(wide / 0.1);
-  return sketch(times(n, (i): Shape => {
-    const high = long * (0.3 + 0.7 * Math.abs(Math.sin(i * 2.3 + seed))), w = 0.018 + high * 0.05;
-    return { x: -wide / 2 + ((i + 0.5) * wide) / n, layer: i * 0.1, length: high, surface: 'gem', color: colourOf('#b9d8ef'), tip: colourOf('#eef8ff'), outline: closedCurve([[-w, 0.01], [-w * 0.45, -high * 0.6], [0, -high, 1], [w * 0.45, -high * 0.6], [w, 0.01]], 0.02) };
+  const luck = randomFrom(seed), all: { x: number; high: number }[] = [];
+  for (let x = -wide / 2 + luck() * 0.1; x < wide / 2; ) {
+    all.push({ x, high: long * (0.16 + 0.84 * luck() ** 2.4) });
+    x += luck() < 0.28 ? 0.17 + luck() * 0.26 : 0.045 + luck() * 0.075;
+  }
+  all[Math.floor(luck() * all.length)].high = long; // one that everybody notices
+  return sketch(all.map(({ x, high }, i): Shape => {
+    const w = 0.014 + high * (0.045 + luck() * 0.03);
+    return { x, layer: i * 0.1, length: high, surface: 'gem', color: colourOf('#b9d8ef'), tip: colourOf('#eef8ff'), outline: closedCurve([[-w, 0.01], [-w * 0.45, -high * 0.6], [0, -high, 1], [w * 0.45, -high * 0.6], [w, 0.01]], 0.02) };
   }), { line: 0.5 });
 }
 /** An evergreen in tiers, `high` at its top; with snow on every tier in winter. */
@@ -190,6 +195,15 @@ export function fir(luck: Random, high: number): Drawing {
       ];
     }).flat(),
   ], { line: 1.1 });
+}
+/** Something ripe that hangs in a tree, with its leaf. y = 0 is the twig. */
+export function fruit(color: string, r = 0.09, long = false): Drawing {
+  const c = colourOf(color), y = -r * (long ? 1.7 : 1.45);
+  return sketch([
+    { outline: strip([0.008, 0.007], r * 0.8), lean: 172, length: r, color: colourOf('#6a4c3c'), surface: 'wood' },
+    { outline: long ? closedCurve([[0, y + r * 1.15], [r * 0.5, y + r * 0.7], [r, y - r * 0.35], [0, y - r * 1.05], [-r, y - r * 0.35], [-r * 0.5, y + r * 0.7]], 0.02) : closedCurve([[0, y + r * 0.78], [r * 0.7, y + r * 0.88], [r * 1.02, y], [r * 0.55, y - r * 0.86], [0, y - r * 0.78], [-r * 0.55, y - r * 0.86], [-r * 1.02, y], [-r * 0.7, y + r * 0.88]], 0.02), length: r * 3, color: shade(c, -0.06), tip: shade(c, 0.05), surface: 'glaze' },
+    { y: -r * 0.35, lean: 62, length: r * 1.1, outline: strip([0.01, r * 0.32, 0], r * 1.1, { tip: 'point' }), color: GREEN.mid, tip: GREEN.light, surface: 'leaf' },
+  ], { ink: WARM_INK, line: 0.75 });
 }
 /** Three balls of snow, with a scarf and a leaf for a hat. Somebody must have made it. */
 export function snowman(): Drawing {

@@ -25,11 +25,11 @@ export type Look = {
 };
 const LOOKS: Record<Season, Look> = {
   spring: {
-    crown: ['#8cc45a', '#6fae4e', '#b7dc74'], blossom: ['#f0a9c0', '#f7cbd8'], maple: ['#a5cf5e', '#c3df7c'], fallen: ['#f7cbd8', '#f0a9c0', '#fdeef2'],
+    crown: ['#8cc45a', '#6fae4e', '#b7dc74'], blossom: ['#f0a9c0', '#f7cbd8'], maple: ['#fbe6ee', '#f4bed2'], fallen: ['#f7cbd8', '#f0a9c0', '#fdeef2'],
     daisy: ['#fffaf0', '#f9d3e2', '#ffe98f'], bell: ['#8f9cec', '#e59ac8'], poppy: ['#f0788c', '#f7c24e'], ground: ['.110,.235,.055', '.270,.420,.100', '.46,.52,.16'],
   },
   summer: {
-    crown: ['#5f9148', '#3f6b3c', '#8fb95a'], blossom: ['#6fa651', '#8dbd62'], maple: ['#4f8a45', '#6da352'], fallen: ['#c9b45c', '#a9bf62', '#dcc873'],
+    crown: ['#4f8a42', '#35683a', '#77a94c'], blossom: ['#558f45', '#73a850'], maple: ['#3f7f45', '#5b974b'], fallen: ['#c9b45c', '#a9bf62', '#dcc873'],
     daisy: ['#fbf3e2', '#f7e6f2', '#ffdf8a'], bell: ['#8f8fe0', '#a78be0'], poppy: ['#e8764f', '#e98fae'], ground: ['.105,.205,.052', '.235,.345,.085', '.40,.44,.13'],
   },
   autumn: {
@@ -50,7 +50,7 @@ export function paintFor(season: Season): void {
 /** The light of the season: cool and bright over snow, golden in autumn. By how much each colour is multiplied. */
 const LIGHTS: Record<Season, { sun: number[]; sky: number[]; ground: number[]; mist: number[]; warmth: number }> = {
   spring: { sun: [1, 1.01, 1], sky: [1.01, 1.02, 1], ground: [1, 1.05, 1], mist: [1, 1.01, 1], warmth: 0 },
-  summer: { sun: [1, 1, 1], sky: [1, 1, 1], ground: [1, 1, 1], mist: [1, 1, 1], warmth: 0 },
+  summer: { sun: [1.08, 1.03, 0.92], sky: [1, 1, 1], ground: [1, 1, 1], mist: [1, 1, 1], warmth: 0 },
   autumn: { sun: [1.06, 0.97, 0.86], sky: [1.02, 0.98, 0.95], ground: [1.08, 0.95, 0.85], mist: [1.05, 0.97, 0.88], warmth: 0.08 },
   winter: { sun: [0.86, 0.88, 0.96], sky: [0.95, 1.01, 1.12], ground: [1.25, 1.32, 1.75], mist: [0.98, 1.02, 1.12], warmth: -0.04 }, // the snow throws light back up
 };
