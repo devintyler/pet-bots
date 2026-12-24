@@ -33,6 +33,7 @@ import type { World } from './state.ts';
 import { Refused } from './store.ts';
 import type { Store } from './store.ts';
 import { linesFor, sentence } from './tell.ts';
+import { withoutName } from './visit.ts';
 import { welcome } from './welcome.ts';
 
 /** The world runs this much ahead of the clock, so that the news of an act is there before the act begins. */
@@ -303,6 +304,10 @@ export class WorldServer {
 
   // ---- news ----------------------------------------------------------------------------------------------------------
 
+  /** What the creatures call the owner is nobody else's business: a visitor hears "you" instead. */
+  private say(news: News, page: Page): string {
+    return written(page.may === 'act' ? news : withoutName(news, this.life.world.settings.world.callsYou), page);
+  }
   private send(): void {
     const { news } = this.life;
     if (!news.length) return;
@@ -312,7 +317,7 @@ export class WorldServer {
     for (const p of this.pages.values()) {
       if (!p.line || p.waits) continue;
       if (p.line.writableLength > 2_000_000) p.line.destroy(); // a page that has stopped listening; it will come back
-      else p.line.write(news.map((n) => say(n, p)).join(''));
+      else p.line.write(news.map((n) => this.say(n, p)).join(''));
     }
   }
   private connect(ask: IncomingMessage, answer: ServerResponse): void {
@@ -329,7 +334,7 @@ export class WorldServer {
     this.pages.set(page.id, page);
     answer.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' });
     answer.write('retry: 2000\n\n');
-    if (missed) answer.write(missed.map((n) => say(n, page)).join(''));
+    if (missed) answer.write(missed.map((n) => this.say(n, page)).join(''));
     else if (this.ready) this.greet(page);
     else page.waits = true;
     answer.on('close', () => {
@@ -341,7 +346,7 @@ export class WorldServer {
   }
   private greet(page: Page): void {
     page.waits = false;
-    page.line?.write(say(welcome(this.life, page.id, page.may, this.clock()), page));
+    page.line?.write(this.say(welcome(this.life, page.id, page.may, this.clock()), page));
   }
   /** Everything after this number, or null if we do not have all of it any more. */
   private missedSince(number: number): News[] | null {
@@ -470,7 +475,7 @@ export class WorldServer {
 const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
 const at = (settings: Settings, path: string): unknown => path.split('.').reduce((group: any, key) => group[key], settings);
-const say = (news: News, page: Page) => `id: ${news.number}.${page.id}\ndata: ${JSON.stringify(news)}\n\n`;
+const written = (news: News, page: Page) => `id: ${news.number}.${page.id}\ndata: ${JSON.stringify(news)}\n\n`;
 function json(answer: ServerResponse, status: number, value: unknown): void {
   answer.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(value));
 }

@@ -190,6 +190,24 @@ test('a week in which models fail half the time goes on, and costs no more', asy
   assert.ok(w.mind.ledger.table().some((r) => r.model === 'deepseek'));
   assert.ok(w.mind.ledger.total < 1);
 });
+test('the name they have for the owner is told to the models only if there is one, and is said right', () => {
+  const { situation, night, day } = example(), settings = startingSettings();
+  const mind = new Mind({ db: new DatabaseSync(':memory:'), settings: () => settings, clock: () => 0, offset: () => 0, models: {} });
+  const head = { who: 'steepwell', name: 'Steepwell', opinions: [], words: [], diary: [] };
+  const all = () => [mind.sceneQuestion(situation, 'show'), mind.happeningQuestion(situation, 'waiting', 5), mind.nightQuestion(night, head, day, true)];
+  const before = all();
+  settings.world.callsYou = 'Quillon';
+  all().forEach((q, i) => {
+    assert.match(q.home, /call the one who watches Quillon\./);
+    assert.ok(q.home.replace(/\n\n\*\*The name of the one who watches\*\*\n.*/, '') === before[i].home && q.rules === before[i].rules && !/name of the one/.test(before[i].home), 'without a name nothing is different');
+  });
+  assert.doesNotMatch(JSON.stringify(mind.wishQuestion({ who: 'a', name: 'A', note: '', mind: { bold: 0, cheer: 0, curious: 0 } }, [])), /Quillon/);
+  const luck = { at: 3 };
+  for (let i = 0; i < 300; i++) {
+    assert.match(childlike('is QUILLON there with the string', [], luck, 'Quillon'), /Quillon/);
+    assert.ok(childlike('the thing that is there is for old great aunt quillon, I think so', [], luck, 'Great-Aunt Quillon').length <= 60);
+  }
+});
 test('PROMPTS.md holds every prompt, and the names in the fixed rules belong to nobody here', (t) => {
   const file = fs.readFileSync(path.resolve(import.meta.dirname, 'PROMPTS.md'), 'utf8'), now = everyPrompt();
   // Somebody else's new verb in shared/ changes the prompts too. That must not stop them; the paid run does insist.

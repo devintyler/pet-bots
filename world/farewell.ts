@@ -93,7 +93,7 @@ export function farewellGoesOn(life: Life): void {
         if (late && w.now - f.since < PATIENCE) return again(SECOND);
       }
       f.stage = 'party';
-      f.words = mutter(w.luck, 'goodbye', undefined, 0.35);
+      f.words = mutter(w.luck, 'goodbye', undefined, 0.35, w.settings.world.callsYou);
       startScene(life, { why: `Everybody says goodbye to ${c.record.name}.`, beats: party(life, c, f.words), leaves: [] }, { from: 'owner' });
       return again(SECOND);
     }

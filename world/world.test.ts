@@ -591,3 +591,25 @@ test('every level of the old tree can be reached, by large ones too', () => {
   const place = loadPlace('home/places/glade-deep.json');
   for (const id of ['low-branch', 'long-branch', 'high-branch', 'tree-top']) assert.ok(findPath(place, { patch: 'glade', x: 3, z: 0.4 }, place.points.find((p) => p.id === id)!.at), id);
 });
+
+// ---- the name they have for the owner -----------------------------------------------------------------------------------
+
+test('with a name for the owner they use it now and then, never to each other, and without one all is as before', () => {
+  const said = (name: string) => {
+    const life = make({ creatures: both, seed: 4 });
+    life.world.settings.world.callsYou = name;
+    life.world.settings.pace.talk = 1;
+    for (let day = 0; day < 3; day++) {
+      ownerWatches(life, true);
+      run(life, 2 * HOUR);
+      ownerWatches(life, false);
+      run(life, 22 * HOUR);
+    }
+    return acts(life).filter((a) => a.words);
+  };
+  const lines = said('Quillon'), named = lines.filter((a) => a.words!.includes('Quillon'));
+  assert.ok(named.length >= 3 && named.length < lines.length * 0.2, `${named.length} of ${lines.length}`);
+  assert.ok(named.every((a) => !a.to));
+  assert.ok(lines.every((a) => a.words!.length <= 60 && !/[§{}]/.test(a.words!)));
+  assert.ok(said('').every((a) => !/[§{}]|Quillon/.test(a.words!)));
+});

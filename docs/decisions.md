@@ -575,3 +575,12 @@ No paid call was made. What the builder chose; the owner may overrule it:
   can open or take it, and passers-by make way. If the wisher sleeps, the present waits.
 - **The tune** is heard at the moment a present is opened, whoever opens it.
 - `world/server.ts` and `world/store.ts` were not changed. In `world/acts.ts`, `inTheWay` now says who is in the way.
+
+## What they call you (2026-12-24, branch `build/bonds4`, not merged)
+- **A setting in the admin panel,** "What they call you", empty at first: then everything is as before, to the letter. With a name in it,
+  they use it in about a third of the lines that are meant for the owner (greeting, missing, thanking, wishes, a lonely word, a song,
+  goodbye), and never when they talk to each other. A name is always said right, though everything around it may come out wrong.
+- **The models** are told it in one short paragraph, for scenes, away stories and nights. So the name goes to the companies whose models
+  are asked (`mind/PROMPTS.md`, "If they have a name for you"). Not for wishes or new creatures.
+- **It is private:** it stands only in the saved world and its copies. A visitor's page gets "you" where it was said (`world/visit.ts`).
+- At most 20 letters. If it is changed or emptied, a thought or diary line from before may hold the old one for about a week.

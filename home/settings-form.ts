@@ -102,6 +102,18 @@ function control(field: Format<any>, row: HTMLElement, id: string, send: (to: Va
     });
     return (now) => buttons.forEach(({ word, button }) => button.setAttribute('aria-pressed', String(word === now)));
   }
+  if (is.kind === 'name') {
+    const label = element('label', '', about);
+    const field = Object.assign(element('input'), { type: 'text', id, maxLength: is.most, autocomplete: 'off', spellcheck: false });
+    label.htmlFor = id;
+    let saved = '';
+    field.addEventListener('change', () => field.value.trim() !== saved && send(field.value)); // with Enter, or when one goes elsewhere
+    row.append(label, field);
+    return (now) => {
+      if (document.activeElement !== field || field.value.trim() === saved) field.value = String(now);
+      saved = String(now);
+    };
+  }
   if (is.kind === 'yes or no') {
     const button = Object.assign(element('button', 'switch', about), { type: 'button' });
     button.setAttribute('role', 'switch');

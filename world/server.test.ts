@@ -120,6 +120,26 @@ test('a looker may only watch, and is no attention', async (t) => {
   for (const address of ['/settings', '/health', '/left']) assert.equal((await fetch(at + address)).status, 403);
   page.close();
 });
+test('the name they have for the owner reaches the owner and nobody else', async (t) => {
+  const { at, cookie, tell, server, clock } = await open(t), { life } = server;
+  const mine = await listen(at, { cookie }), theirs = await listen(at), hello = await mine.next('welcome');
+  await theirs.next('welcome');
+  const change = async (to: string) => (await tell({ kind: 'change-setting', page: hello.page, path: 'world.callsYou', to })).answer.ok;
+  assert.equal(await change('<b>'), false);
+  assert.equal(await change('a name that is far too long'), false);
+  assert.ok(await change('Aunt Quillon'));
+  const [c] = life.world.creatures;
+  Object.assign(c, { owed: null, plan: { idea: 'a test', steps: [{ do: 'say', words: 'hello Aunt Quillon' }, { do: 'say', words: 'where is quillon?' }] }, freeAt: life.world.now });
+  for (let i = 0; i < 8; i++) (clock.now += 1000, server.tick());
+  const late = await listen(at); // whoever comes in the middle of it
+  await late.next('welcome');
+  await new Promise((ok) => setTimeout(ok, 100));
+  const heard = (page: typeof mine) => JSON.stringify(page.all);
+  assert.match(heard(mine), /hello Aunt Quillon/);
+  for (const page of [theirs, late]) assert.doesNotMatch(heard(page), /quillon|aunt/i);
+  assert.match(heard(theirs), /hello you.*where is you\?/);
+  for (const page of [mine, theirs, late]) page.close();
+});
 test('the link with the key makes an owner, once; another key does not', async (t) => {
   const { at, server, folder } = await open(t);
   const r = await fetch(`${at}/owner?key=${server.door.key}`, { redirect: 'manual' });

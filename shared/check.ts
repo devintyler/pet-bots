@@ -43,6 +43,7 @@ export type Is =
   | { kind: 'object'; fields: Record<string, Format<any>> }
   | { kind: 'list'; of: Format<any> }
   | { kind: 'kinds'; kinds: Record<string, Format<any>> }
+  | { kind: 'name'; most: number }
   | { kind: 'text' | 'yes or no' | 'id' | 'colour' | 'plain' };
 export type Notes = { mending: boolean; problems: string[]; repairs: string[] };
 
@@ -109,6 +110,14 @@ export function text(most: number, or?: string): Format<string> {
     if (typeof data !== 'string' || !data.trim()) return undefined;
     if (!mending) return data.length <= most ? data : undefined;
     return data.replace(/\s+/g, ' ').trim().slice(0, most).trim();
+  });
+}
+/** What somebody is called, or nothing. Only letters, digits, spaces, ' and -, because it is put into sentences. */
+export function nameOrNothing(most: number): Format<string> {
+  return simple({ kind: 'name', most }, '', `is not a name of at most ${most} letters (spaces, ' and - are fine)`, (data) => {
+    if (typeof data !== 'string') return undefined;
+    const name = data.replace(/\s+/g, ' ').trim();
+    return name.length <= most && /^(?:[\p{L}\p{N}][\p{L}\p{M}\p{N}' -]*)?$/u.test(name) ? name : undefined;
   });
 }
 export function yesNo(or?: boolean): Format<boolean> {

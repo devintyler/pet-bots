@@ -118,8 +118,11 @@ export class View {
   say(topic: Topic, about?: string, share = 1, extra: Partial<Step> = {}): Step[] {
     if (!this.chance(Math.min(1, this.w.settings.pace.talk * 1.1 * share))) return [];
     const name = about && this.life.nameOf(about);
-    return [{ do: 'say', words: mutter(this.luck, topic, name, 0.35), about, ...extra }];
+    // Said to one of the others, it is not about you.
+    return [{ do: 'say', words: extra.to ? mutter(this.luck, topic, name, 0.35) : this.mutter(topic, name, 0.35), about, ...extra }];
   }
+  /** Words for nobody in particular, or for you: then your name may be in them, if you have told them one. */
+  mutter(topic: Topic, about: string | undefined, skill: number): string { return mutter(this.luck, topic, about, skill, this.w.settings.world.callsYou); }
   think(about: string, mark?: keyof typeof MARKS): Step { return { do: 'think', about, mark }; }
   sit(least = 6, most = 18): Step { return { do: 'sit', stay: this.between(least, most) }; }
   feel(feel: Feel): { feel: Feel } { return { feel }; }
@@ -144,7 +147,7 @@ const ALONE: Record<string, Idea> = {
       return [
         v.go(v.point('view', 'open', 'water') ?? somewhere(v.w, v.at.x)), v.sit(3, 8), { do: 'look', to: far, stay: v.between(2, 6) },
         ...(about ? v.maybe(0.6, v.think(about.id, v.one('love', 'ask', undefined)), { do: 'look', to: about.id, stay: v.between(2, 5) }) : []),
-        ...v.maybe(0.35, { do: 'say', words: mutter(v.luck, 'song', undefined, 0.6), main: true }), v.sit(3, 10),
+        ...v.maybe(0.35, { do: 'say', words: v.mutter('song', undefined, 0.6), main: true }), v.sit(3, 10),
       ];
     },
   },
@@ -195,7 +198,7 @@ const ALONE: Record<string, Idea> = {
   dance: {
     rest: 18, wants: (v) => v.mood.joy * v.mood.energy * 0.9,
     steps: (v) => [
-      ...v.maybe(0.6, { do: 'say', words: mutter(v.luck, 'song', undefined, 0.6) }), { do: 'dance', main: true, ...v.feel('joy') },
+      ...v.maybe(0.6, { do: 'say', words: v.mutter('song', undefined, 0.6) }), { do: 'dance', main: true, ...v.feel('joy') },
       // Did anybody see that?
       ...(v.watched && v.chance(0.6) ? [{ do: 'look', ...v.feel('shy'), stay: 1.5 } as Step, v.one<Step>({ do: 'wave' }, { do: 'hide', how: 'hurried', stay: 2.5 }, v.go(v.point()!, 'proud'))] : [{ do: 'wait' } as Step]),
     ],
@@ -326,7 +329,7 @@ const ALONE: Record<string, Idea> = {
   'wants to be stroked': {
     only: (v) => v.w.owner.watching && isLonely(v.me), calm: true, rest: 5, wants: (v) => 2 + 3 * v.me.longing,
     steps: (v) => [
-      v.go(front(v, true), 'heavy'), { do: 'look', stay: v.between(2, 4), main: true, ...v.feel('sad') }, { do: 'say', words: mutter(v.luck, 'lonely', undefined, 0.35), ...v.feel('sad') },
+      v.go(front(v, true), 'heavy'), { do: 'look', stay: v.between(2, 4), main: true, ...v.feel('sad') }, { do: 'say', words: v.mutter('lonely', undefined, 0.35), ...v.feel('sad') },
       ...v.one<Step[]>([{ do: 'sit', stay: v.between(8, 14) }, { do: 'look', stay: 4 }], [{ do: 'wave' }, v.sit(6, 12), { do: 'look', stay: 3 }], v.mind.bold > 0.5 ? [{ do: 'stomp' }, { do: 'sulk', stay: 8 }, { do: 'look', stay: 4 }] : [{ do: 'look', how: 'secretly' }, v.sit(8, 14)]),
     ],
   },
@@ -335,7 +338,7 @@ const ALONE: Record<string, Idea> = {
     only: (v) => v.watched && !v.me.wish && !isLonely(v.me) && bondOf(v.me, OWNER) > 0.15, rest: 14 * 60, wants: (v) => 0.5 + 0.5 * v.mind.curious,
     steps: (v) => {
       const t = startWish(v.life, v.me);
-      return [v.think(t.id, 'love'), v.go(front(v)), { do: 'look', stay: 1 }, { do: 'say', about: t.id, mark: 'love', words: mutter(v.luck, 'wish', t.record.name, 0.45), main: true, ...v.feel('shy') }, { do: 'look', stay: 5 }];
+      return [v.think(t.id, 'love'), v.go(front(v)), { do: 'look', stay: 1 }, { do: 'say', about: t.id, mark: 'love', words: v.mutter('wish', t.record.name, 0.45), main: true, ...v.feel('shy') }, { do: 'look', stay: 5 }];
     },
   },
   'still wishes': {
@@ -431,7 +434,7 @@ const ALONE: Record<string, Idea> = {
       const gone = v.one(...v.me.misses), gate = v.w.place.points.find((p) => p.kind === 'farewell')?.id;
       const there = gate && v.chance(0.5) ? gate : v.w.place.points.some((p) => p.id === gone.point) ? gone.point : v.point()!;
       return [
-        v.go(there, 'heavy'), { do: 'look', to: v.point(), stay: v.between(2, 5), main: true, ...v.feel('sad') }, { do: 'say', words: mutter(v.luck, 'absent', v.life.nameOf(gone.who), 0.35) },
+        v.go(there, 'heavy'), { do: 'look', to: v.point(), stay: v.between(2, 5), main: true, ...v.feel('sad') }, { do: 'say', words: v.mutter('absent', v.life.nameOf(gone.who), 0.35) },
         v.sit(10, 25), ...v.maybe(0.5, { do: 'look', stay: 2 }), ...v.maybe(0.3, { do: 'nod', ...v.feel('calm') }),
       ];
     },
@@ -452,7 +455,7 @@ export function itsPresent(life: Life, c: Creature): Plan | null {
 function openIt(v: View, t: Thing): Step[] {
   return [
     ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'look', to: t.id, ...v.feel('surprised') }, { do: 'go', to: t.id, how: 'hurried' }, { do: 'inspect', to: t.id, opens: true, main: true, ...v.feel('curious') },
-    { do: 'look', to: t.id, stay: 0.6, ...v.feel('joy') }, { do: 'say', words: mutter(v.luck, 'wishCame', t.record.name, 0.45), ...v.feel('joy') }, { do: 'hop', ...v.feel('joy') }, { do: 'take', to: t.id, ...v.feel('love') }, { do: 'dance', ...v.feel('joy') },
+    { do: 'look', to: t.id, stay: 0.6, ...v.feel('joy') }, { do: 'say', words: v.mutter('wishCame', t.record.name, 0.45), ...v.feel('joy') }, { do: 'hop', ...v.feel('joy') }, { do: 'take', to: t.id, ...v.feel('love') }, { do: 'dance', ...v.feel('joy') },
     ...juggle(v, t, 2), { do: 'look', stay: 2.5, ...v.feel('love') }, { do: 'wave' }, v.chance(0.7) ? { do: 'put', keep: true } : { do: 'put' },
   ];
 }
@@ -628,7 +631,7 @@ const TOGETHER: Record<string, Idea> = {
     calm: true, rest: 9, wants: (v) => (v.friend ? 0.2 + 1.2 * bondOf(v.me, v.friend.id) : 0),
     steps: (v) => {
       const o = v.friend!;
-      return [v.go(o.id), { do: 'sit', stay: 3 }, { do: 'say', to: o.id, words: mutter(v.luck, 'invite', undefined, 0.35), main: true }, { do: 'look', to: v.point(), stay: v.between(6, 14) }, { do: 'look', to: o.id, stay: 3 }, v.sit(4, 10)];
+      return [v.go(o.id), { do: 'sit', stay: 3 }, { do: 'say', to: o.id, words: v.mutter('invite', undefined, 0.35), main: true }, { do: 'look', to: v.point(), stay: v.between(6, 14) }, { do: 'look', to: o.id, stay: 3 }, v.sit(4, 10)];
     },
   },
   gift: {
@@ -743,10 +746,10 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
   /** You have carried it to somebody and let go. What comes of it depends on how close they are. */
   'brought together': (v, o) => {
     if (!o) return [];
-    const to = o.id, t = v.hand, say = (topic: Topic): Step => ({ do: 'say', to, words: mutter(v.luck, topic, undefined, 0.35) });
+    const to = o.id, t = v.hand, say = (topic: Topic): Step => ({ do: 'say', to, words: v.mutter(topic, undefined, 0.35) });
     if (asleep(o)) return isClose(v.me, o)
       ? [[1, [{ do: 'look', to, ...v.feel('love') }, { do: 'comfort', to, main: true }, { do: 'sit', stay: 14 }]]]
-      : [[1, [{ do: 'look', to, how: 'secretly', main: true }, { do: 'say', words: mutter(v.luck, 'hush', undefined, 0.35) }, { do: 'sit', stay: 5 }, v.go(v.point()!, 'sneaky')]]];
+      : [[1, [{ do: 'look', to, how: 'secretly', main: true }, { do: 'say', words: v.mutter('hush', undefined, 0.35) }, { do: 'sit', stay: 5 }, v.go(v.point()!, 'sneaky')]]];
     if (o.sore?.who === v.me.id) return [[1, [{ do: 'look', to, ...v.feel('shy') }, { do: 'bow', to, main: true }, { do: 'look', to, stay: 2 }]]]; // you wanted them to make up
     if (v.me.sore?.who === to) return [[1, [{ do: 'look', to, how: 'hard', ...v.feel('cross') }, { do: 'stomp' }, { do: 'comfort', to, main: true, ...v.feel('shy') }, { do: 'nod', to, ...v.feel('calm') }]]];
     if (isNew(v.me, o)) return [

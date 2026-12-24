@@ -11,6 +11,7 @@ import type { Line } from '../day.ts';
 import { AWAY_CALLS, Mind, WISH_CALLS } from '../mind.ts';
 import { MODELS, costOf, worstCase } from '../models.ts';
 import { AWAY } from '../prompts/away.ts';
+import { home } from '../prompts/scene.ts';
 import { SPARKS } from '../prompts/sparks.ts';
 import { CAP } from './cap.ts';
 
@@ -61,6 +62,7 @@ export function everyPrompt(): string {
     return costOf(who, { input: rest + (cached || who === 'haiku' ? 0 : start), cacheRead: cached ? start : 0, cacheWrite: !cached && who === 'haiku' ? start : 0, output: out }, true);
   };
   const one = price('haiku', scene, OUT.haiku + OUT.more, true), first = price('haiku', scene, OUT.haiku + OUT.more, false), back = price('deepseek', scene, OUT.deepseek + OUT.more, true), night1 = price('haiku', look, OUT.haiku, true);
+  const named = home(situation, 'Pim').slice(home(situation).length).trim();
   const wishes = mind.wishQuestion({ who: 'steepwell', name: situation.cast[0].name, note: situation.cast[0].note, mind: situation.cast[0].mind }, ['Bouncing plum', 'Paper boat', 'Very good rock', 'Bunch of flowers']);
   const wish1 = price('deepseek', wishes, OUT.deepseek, false), wish2 = price('haiku', wishes, OUT.haiku, false);
   const away1 = price('deepseek', happens, OUT.deepseek, false), away2 = price('haiku', happens, OUT.haiku, false);
@@ -86,7 +88,8 @@ touched. What comes out is a text to read, like \`samples/week.md\`, in \`mind/t
   call the most it could cost is written down and must fit, or nobody is asked. What was spent is kept in a file, so the cap
   also holds when a run is started again.
 - **What is sent:** the texts below, with the names and notes of the creatures, places and things, and what happened to
-  them. The one who watches is "the one who watches": nothing about you, your name or the project.
+  them. The one who watches is "the one who watches": nothing about you or the project. **The one exception is yours to make:** if
+  you fill in "What they call you" in the settings, that name is sent along (see "If they have a name for you").
 
 ## What it costs
 
@@ -157,6 +160,19 @@ ${box(wishes.rules)}
 ### 2. Who wishes: an example
 
 ${box(wishes.moment)}
+
+## If they have a name for you (new, not tried yet)
+
+The setting "What they call you" is empty at first, and then nothing below is sent. If you fill it in, this stands in
+part 2, right below the places, in every scene, every story while you are away, and every look back at night. **So the name goes
+to whichever company's model is asked** (Anthropic or DeepSeek). It is not sent when they think up wishes or make new creatures.
+Everywhere else in the prompts you stay "the one who watches". It is about ${tokens(named)} tokens more, mostly reread from the cache:
+less than a hundredth of a cent a scene. An example with a made-up name:
+
+${box(named)}
+
+- **If you change or empty it,** nothing new is sent. A thought or a line in a diary from before may still hold the old name, until it fades
+  after about a week, and may be sent along until then.
 
 ## Scenes
 

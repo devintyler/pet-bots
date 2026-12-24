@@ -13,9 +13,10 @@ const GROWN = /\b(however|although|because of|therefore|perhaps|actually|indeed|
  * Makes a line sound like somebody who has been in the world for a few days. `own` are words this creature made up: those
  * it says right, always the same way, because they are its own.
  */
-export function childlike(line: string, own: string[], luck: Luck): string {
+export function childlike(line: string, own: string[], luck: Luck, called = ''): string {
   let plain = line
     .replace(/[^\p{L}\p{N}\s'?!.,-]/gu, '') // no quotes, emoji, stage directions in stars
+    .replace(called ? wordOf(called) : /$^/, '¤') // the name of the owner: one word that nothing below touches or cuts
     .replace(/[;:,–—]|\.{2,}/g, '.')
     .replace(GROWN, '')
     .replace(/\s+/g, ' ')
@@ -37,5 +38,8 @@ export function childlike(line: string, own: string[], luck: Luck): string {
   // Own words are hidden from the rules behind a sign that no rule touches.
   const hidden: string[] = [];
   for (const word of [...own].sort((a, b) => b.length - a.length)) plain = plain.replace(new RegExp(`(?<![\\p{L}])${word.replace(/[^\p{L}\p{N} -]/gu, '')}(?![\\p{L}])`, 'giu'), () => `§${hidden.push(word) - 1}`);
-  return blur(luck, plain, SPEAKS).replace(/§(\d)/g, (_, i) => hidden[Number(i)]).slice(0, 60).trim();
+  const said = blur(luck, plain, SPEAKS).replace(/§(\d)/g, (_, i) => hidden[Number(i)]);
+  const whole = said.replaceAll('¤', called);
+  return (whole.length > 60 ? said.replaceAll('¤', 'you') : whole).slice(0, 60).trim();
 }
+const wordOf = (word: string) => new RegExp(`(?<![\\p{L}])${word}(?![\\p{L}])`, 'giu');
