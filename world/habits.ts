@@ -11,7 +11,7 @@ import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { atTheNest } from './eggs.ts';
 import { comingOn, planIsThrough } from './forms.ts';
-import { dressesInTheMorning, matchingLook } from './wardrobe.ts';
+import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
 import { IDEAS, REPLIES, View, itsPresent, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
@@ -40,7 +40,7 @@ export function takeTurn(life: Life, c: Creature): void {
   // You have brought it to somebody, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
   const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
   if (seesItThrough) c.owed = null;
-  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c)));
+  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
   else if (!c.plan?.steps.length) {

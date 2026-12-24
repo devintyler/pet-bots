@@ -264,6 +264,8 @@ export class Hand {
       // Over somebody it hangs in front of them, whatever ground is seen under its feet.
       const other = this.#meets && stage.where(this.#meets.id), deep = Math.max(lands ? lands.z + IN_FRONT : -Infinity, other ? other.middle.z + IN_FRONT : -Infinity);
       if (deep > -Infinity) h.depth += (deep - h.depth) * (1 - Math.exp(-seconds * (other ? 14 : 6)));
+      // A thing is held out to somebody, so it is never behind them, not even for a moment, nor behind a wing or a tail.
+      if (h.kind === 'thing') h.depth = Math.max(h.depth, this.#frontOf(h) + IN_FRONT);
       const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
       h.finger.copy(at);
       h.at.set(at.x, Math.max(at.y, 0.12), h.depth);
@@ -327,6 +329,18 @@ export class Hand {
       if (side < 1 && up > -0.9 && up < 2.4 && far < close) [best, close] = [id, far];
     }
     return best;
+  }
+  /** How near the nearest creature stands that this could cover or be covered by, with everything that sticks out of it. */
+  #frontOf(h: Holding): number {
+    const { stage, room, camera } = this.#p, mine = h.at.clone().project(camera);
+    let z = -Infinity;
+    for (const id of room.creatures.keys()) {
+      const w = stage.where(id);
+      if (!w || w.middle.z <= z) continue;
+      const a = w.middle.clone().project(camera), tall = w.middle.clone().setY(w.middle.y + w.height * 0.5).project(camera).y - a.y;
+      if (Math.hypot((a.x - mine.x) * camera.aspect, a.y - mine.y) < 2.6 * tall) z = w.middle.z;
+    }
+    return z;
   }
   /** The creature that a thing is held in front of, measured on the screen: depth cannot be judged by eye. */
   #near(h: Holding): string | null {

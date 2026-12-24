@@ -11,12 +11,12 @@ import { asleep, hatching } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, weighted } from './luck.ts';
 import { DAY } from './state.ts';
-import type { Creature, Step } from './state.ts';
+import type { Creature, Plan, Step } from './state.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
 
-/** How long the owner's choice holds. After that it chooses for itself again, on the next morning. */
-export const OWNERS_CHOICE = 3 * DAY;
+/** How long the owner's choice holds. After that it chooses for itself again. They may change it at any time. */
+export const OWNERS_CHOICE = DAY;
 /** A new form is worn for so long before it thinks of anything else. */
 const PROUD = 5 * DAY;
 /** No answer to "keep it?" for so long means yes: it is in the wardrobe either way. */
@@ -104,6 +104,13 @@ export function dressesInTheMorning(life: Life, c: Creature, pair: string | unde
   if (ownersChoice || w.wears !== was) tellWardrobe(life, c);
   return w.wears === was ? [] : looksAtItself(life, 'dressed');
 }
+/** By day, as soon as the owner's choice is over: habits.ts asks when it has nothing else to do. */
+export function dressesAgain(life: Life, c: Creature): Plan | null {
+  const w = c.wardrobe;
+  if (!w?.until || life.world.now < w.until || life.night) return null;
+  const steps = dressesInTheMorning(life, c, matchingLook(life, c));
+  return steps.length ? { idea: 'something else on', steps } : null;
+}
 /** Rather something new, and rather something else than now. Never what the owner did not want, or a look whose friend is gone. */
 function choose(life: Life, c: Creature): string {
   const w = c.wardrobe!, { now, luck } = life.world;
@@ -129,7 +136,7 @@ export function answerForm(life: Life, who: string, keep: boolean): Answer {
   tellWardrobe(life, c);
   return yes;
 }
-/** The owner takes something out of the wardrobe for it, for some days; or lets it choose again. */
+/** The owner takes something out of the wardrobe for it, for a day; or lets it choose again. */
 export function wear(life: Life, who: string, form: string | undefined): Answer {
   const c = life.creature(who), w = c?.wardrobe;
   if (!c || !w) return no('it has nothing else to wear');

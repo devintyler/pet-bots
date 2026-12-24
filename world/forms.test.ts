@@ -18,14 +18,15 @@ import type { FormOrder, Made } from '../studio/tailor.ts';
 import { fillIn, loadCreature, makeLife, moveInto } from './begin.ts';
 import { grow } from './bonds.ts';
 import { openEgg, tendNest } from './eggs.ts';
-import { RARE, TRIED_READY, formsNow, tendForms, tryForm } from './forms.ts';
+import { TRIED_READY, WAITS, WHIRL, formsNow, tendForms, tryForm, whirling } from './forms.ts';
 import type { Drawer } from './forms.ts';
 import { showGrowth } from './growth.ts';
 import { hatching } from './life.ts';
 import { Life } from './life.ts';
 import { lifeOf } from './lives.ts';
 import { connect } from './models.ts';
-import { ownerWatches, pet } from './owner.ts';
+import { sayGoodbye } from './farewell.ts';
+import { ownerWatches, pet, pickUp, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { startScene } from './scenes.ts';
 import { rollScene } from './dice/roll.ts';
@@ -92,22 +93,24 @@ test('without a tailor nothing ever begins, however long and well they have live
   assert.equal(tryForm(life, 'steepwell', undefined, false).ok, false);
   assert.deepEqual(formsNow(life, false).on, false);
 });
-test('it takes weeks, a close bond and some luck, and then one story at a time', () => {
+test('it takes about a week and two hearts, and the owner decides how often', () => {
   const life = make(), w = life.world, tailor = new Quick();
   tailor.ready = false;
-  const asks = (days: number) => { for (let i = 0; i < days && !w.forms?.order; i++) { w.now += DAY; tendForms(life, tailor); } };
-  asks(20);
+  const asks = (days: number) => { for (let i = 0; i < days * 4 && !w.forms?.order; i++) { w.now += DAY / 4; tendForms(life, tailor); } };
+  asks(6.5);
   assert.equal(tailor.orders.length, 0, 'too young');
   asks(60);
   assert.equal(tailor.orders.length, 0, 'not close to you');
-  w.creatures[1].bonds[OWNER] = RARE.egg.bond + 0.1;
+  w.creatures[1].bonds[OWNER] = 0.36; // two hearts
+  const before = w.now;
   asks(60);
+  assert.ok(w.now - before < 3 * DAY, 'and then not long');
   assert.deepEqual(w.forms!.order!.who, ['selvedge']);
   assert.equal(w.forms!.order!.kind, 'second-egg');
   // Of two best friends, and only if nobody else is on their mind.
-  Object.assign(w.forms!, { order: null, turned: { selvedge: w.now }, lastTurn: w.now });
+  Object.assign(w.forms!, { order: null, turned: { selvedge: w.now }, lastTurn: w.now, lastWrap: w.now });
   w.creatures[0].bonds.beware = w.creatures[2].bonds.steepwell = 0.8;
-  asks(40);
+  asks(9);
   assert.deepEqual([w.forms!.order!.kind, ...w.forms!.order!.who], ['pair', 'beware', 'steepwell']);
 });
 test('a second egg: it feels it coming, wraps itself up, rests, and comes out as somebody they know', () => {
@@ -217,15 +220,91 @@ test('no answer for some days means yes, and it chooses for itself in the mornin
   assert.deepEqual([...worn].sort(), [form, ORIGINAL].sort());
   assert.ok(kinds(life).filter((k) => k === 'dressed').length < 16, 'not every day');
 });
-test('what the owner chose holds for some days', () => {
-  const life = make(['steepwell'], 5, 'corner'), c = rehatched(life);
+test('it is spread over the home: three days between two of them, ten for the same one, and all of it can be changed', () => {
+  const life = make(), w = life.world, tailor = new Quick(), wraps: { who: string; at: number }[] = [];
+  tailor.ready = false;
+  for (const c of w.creatures) Object.assign(c, { came: w.now - 30 * DAY }), (c.bonds[OWNER] = 0.6);
+  const live = (days: number) => {
+    for (let i = 0; i < days * 4; i++) {
+      w.now += DAY / 4;
+      tendForms(life, tailor);
+      const order = w.forms?.order;
+      if (order?.kind !== 'second-egg') continue;
+      wraps.push({ who: order.who[0], at: w.now });
+      Object.assign(w.forms!, { order: null, lastWrap: w.now, turned: { ...w.forms!.turned, [order.who[0]]: w.now + DAY } });
+    }
+  };
+  live(40);
+  assert.ok(wraps.length >= 8 && wraps.length <= 13, `${wraps.length} in 40 days`);
+  wraps.forEach((x, i) => {
+    if (i) assert.ok(x.at - wraps[i - 1].at >= 3 * DAY);
+    const last = wraps.slice(0, i).findLast((y) => y.who === x.who);
+    if (last) assert.ok(x.at - last.at >= 11 * DAY);
+  });
+  Object.assign(w.settings.forms, { apartDays: 20 });
+  wraps.length = 0;
+  live(40);
+  assert.ok(wraps.length <= 2);
+});
+test('nothing begins before the owner is really there, and then they are called and it waits a little for them', () => {
+  for (const mate of [undefined, 'selvedge']) {
+    const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 4, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] }), w = life.world, tailor = new Quick();
+    ownerWatches(life, true, 'cave');
+    w.owner.active = false; // the page is open, and nobody has touched anything for a while
+    tryForm(life, 'steepwell', mate, true);
+    go(life, 10 * MINUTE, tailor);
+    assert.ok(!w.ceremony && !w.forms!.wrapped && !w.forms!.pair);
+    w.owner.active = true;
+    until(life, () => w.ceremony, tailor);
+    const called = w.now, begun = () => w.forms!.wrapped || w.forms!.matching?.whirl;
+    assert.equal(w.ceremony!.what, mate ? 'matching' : 'wrapping');
+    assert.equal(welcome(life, 'page-9', 'act').ceremony?.what, w.ceremony!.what, 'also for a page that is opened just now');
+    until(life, begun, tailor);
+    // Both may have gone over to where the owner looks: then there is nobody to wait for.
+    if (w.ceremony!.at.x < 50) assert.ok(w.now - called >= WAITS - 3 * SECOND, `they waited ${(w.now - called) / SECOND} s`);
+    assert.ok(w.now - called < 3 * MINUTE);
+  }
+});
+test('two whirl round each other for a while, and nobody can disturb them', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const life = make(undefined, seed), w = life.world, tailor = new Quick(), [a, b] = [life.creature('steepwell')!, life.creature('selvedge')!], was = structuredClone(a.record);
+    tryForm(life, 'steepwell', 'selvedge', true);
+    until(life, () => whirling(w), tailor);
+    const { starts, swaps, ends } = w.forms!.matching!.whirl!;
+    assert.ok(Math.abs((swaps - starts) / SECOND - WHIRL.swaps / 0.7) < 0.01 && ends - starts > 15 * SECOND);
+    assert.ok(Math.abs(a.at.x - b.at.x) > 0.8 && Math.abs(a.at.x - b.at.x) < 1.9, 'face to face');
+    assert.equal(a.facing === 'right', a.at.x < b.at.x);
+    assert.ok(must(Recording, JSON.parse(JSON.stringify({ about: 'x', news: [{ ...welcome(life, 'p', 'act'), number: 1 }] })), 'welcome'));
+    const act = a.act;
+    assert.equal(pickUp(life, 'steepwell').ok, false);
+    pet(life, 'steepwell');
+    poke(life, 'selvedge');
+    assert.equal(sayGoodbye(life, 'beware').ok, false);
+    until(life, () => w.now >= swaps - 1500, tailor);
+    assert.equal(a.act, act, 'it does nothing else');
+    assert.deepEqual(a.record, was, 'not before the middle of it');
+    until(life, () => w.now >= swaps + 1000, tailor);
+    assert.notDeepEqual(a.record, was);
+    assert.ok(w.forms!.pair && whirling(w));
+    until(life, () => !w.forms!.matching, tailor);
+    go(life, 20 * SECOND, tailor);
+    assert.ok(life.news.some((n) => n.kind === 'act' && n.act.do === 'dance' && n.act.starts > ends), 'they are glad');
+  }
+});
+test('what the owner chose holds for a day, and can be changed at any time', () => {
+  const life = make(['steepwell'], 5, 'corner'), c = rehatched(life), form = c.wardrobe!.wears;
   answerForm(life, 'steepwell', true);
-  wear(life, 'steepwell', ORIGINAL);
+  for (const f of [ORIGINAL, form, ORIGINAL, form, ORIGINAL]) {
+    assert.ok(wear(life, 'steepwell', f).ok);
+    assert.equal(c.wardrobe!.wears, f);
+    go(life, 2 * SECOND);
+  }
   assert.ok(must(Wardrobe, JSON.parse(JSON.stringify(life.news.findLast((n) => n.kind === 'wardrobe')!.wardrobe)), 'wardrobe').by === 'owner');
-  go(life, OWNERS_CHOICE - DAY, undefined, 10 * MINUTE);
-  assert.equal(c.wardrobe!.wears, ORIGINAL);
-  go(life, 2 * DAY, undefined, 10 * MINUTE);
-  assert.equal(c.wardrobe!.until, undefined);
+  assert.equal(OWNERS_CHOICE, DAY);
+  go(life, DAY - HOUR, undefined, 10 * MINUTE);
+  assert.ok(c.wardrobe!.until && c.wardrobe!.wears === ORIGINAL);
+  go(life, 2 * HOUR, undefined, MINUTE);
+  assert.equal(c.wardrobe!.until, undefined, 'not only on the next morning');
 });
 test('two match, on whatever they wear, until something comes between them', () => {
   for (const end of ['time', 'friend', 'fight', 'goodbye'] as const) {
@@ -234,7 +313,7 @@ test('two match, on whatever they wear, until something comes between them', () 
     const first = rehatched(life, tailor), form = first.wardrobe!.wears;
     answerForm(life, 'steepwell', true);
     assert.ok(tryForm(life, 'steepwell', 'selvedge', true).ok);
-    until(life, () => w.forms!.pair, tailor, HOUR);
+    until(life, () => w.forms!.pair && !w.forms!.matching, tailor, HOUR);
     const [mine, theirs] = w.forms!.pair!.looks;
     assert.deepEqual([a.wardrobe!.wears, b.wardrobe!.wears], [mine, theirs]);
     assert.equal(a.record.colors.main, a.wardrobe!.forms.find((f) => f.id === form)!.record.colors.main, 'on top of the new form');

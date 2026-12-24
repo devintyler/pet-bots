@@ -7,8 +7,9 @@ Opus is only asked if the home is started with `--paid forms`. That is off unles
 
 ## When it happens
 
-- **A second egg:** at most one in ten days, for somebody who has lived here for three weeks or more and is close to you (three hearts), and again after
-  45 days at the earliest. **A matching pair:** two weeks after the last one at the earliest, for two who are each other's best friend. One story at a time.
+- **How often is up to you:** admin panel, "Transformations". It starts at: a first second egg after about a week and two hearts, three days between two for the
+  whole home, ten days for the same one, and a matching pair four days after the last one, for two who are each other's best friend.
+- What can be seen of it begins only by day, and while you are really there: the page is open, and you have touched something in the last minutes.
 - Or when you press the button in the admin panel, under "Try a transformation".
 
 ## What happens for one form
@@ -31,7 +32,8 @@ Only then does the creature begin to wrap itself up. So nobody ever waits for a 
 
 - **Never more than "Dollars for one new creature or transformation"** in the settings (it starts at $1). Before each call the most it could cost is written
   down and has to fit under that, the day and the month, together with eggs and scenes. The pause switch stops it too.
-- At the pace above, that is at most about a dollar and a half a month, and usually less.
+- At the pace it starts with, a home of three has at most about eight second eggs and six pairs in a month: about $4 to $5. More creatures bring it closer to
+  one second egg every three days, about $6 a month together.
 - Dollars for a million tokens: 4 in, 5 to store, 0.2 to read back, 20 out (Anthropic's price page, read 2026-12-22).
 
 ## What Opus can change
@@ -49,7 +51,7 @@ The same as for an egg: `draw/creature-guide.md`, below its line. It is printed 
 With the picture. What it has lived through is put together by code from what really happened (`world/lives.ts`); this life is made up.
 
 ~~~text
-This time you do not invent a new creature. One that lives here already has wrapped itself up, as if in a second egg, and will come out changed. That happens a few times in its life at most. The picture shows it as it is now, and this is its record:
+This time you do not invent a new creature. One that lives here already has wrapped itself up, as if in a second egg, and will come out changed. That happens now and then in its life. The picture shows it as it is now, and this is its record:
 
 {"name":"Thunderpuff","note":"All bark, no lightning. It is working on the lightning.","body":{"plan":"float","shape":"wide","tall":0.8,"size":1.05},"head":{"shape":"wide","size":1},"skin":"cloud","colors":{"main":"#8d93ad","second":"#c9cfe2","accent":"#ffd84a"},"pattern":[],"eyes":{"kind":"glossy","count":2,"size":1.05,"spread":1.15,"height":0,"tall":1.05,"pupil":"round","color":"#c08a1e","sleepy":0,"follow":"face"},"mouth":"fang","nose":"none","muzzle":false,"cheeks":"none","top":{"kind":"cloudlet","size":1,"color":"#c9cfe2"},"arms":"nub","armLength":1,"legs":"stub","legLength":1,"own":[{"on":"body","at":180,"len":0.6,"widths":[0.05,0.08,0.04,0],"curl":20,"count":3,"spread":60,"both":false,"behind":true,"color":"#ffd84a","mat":"glow","tip":"point","tipMat":"smooth","wobble":0.3}],"moves":{"weight":0.25,"bounce":0.7,"tempo":0.85,"gait":"step"},"mind":{"bold":0.95,"cheer":0.3,"curious":0.4},"voice":{"kind":"chirp","pitch":0.59,"speed":0.85,"wobble":0.36}}
 

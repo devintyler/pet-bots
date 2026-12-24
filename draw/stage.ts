@@ -46,6 +46,7 @@ import { finishHatching, hatching } from './things/hatching.ts';
 import { ItemDrawing } from './things/item.ts';
 import { Thing } from './things/thing.ts';
 import { Visitor, visitorPicture } from './things/visitor.ts';
+import { Whirl } from './things/whirl.ts';
 
 type Actor = {
   id: string;
@@ -110,6 +111,7 @@ export class LivingStage implements Stage {
   readonly #signsView = new SignsDrawing();
   readonly #shadows = new Shadows();
   readonly #portraits = new Map<string, string>();
+  #whirl: Whirl | null = null; // one at a time is quite enough
   #settings: FeelSettings = must(FeelSettings, {}, 'the starting settings');
   #place: Place | null = null;
   #time = 0; // the server's clock, as far as it has been played
@@ -259,6 +261,23 @@ export class LivingStage implements Stage {
     this.#sound({ what: 'leaves', id, strength: 0.7 });
     this.#look(id, () => ({ x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.5, z: egg.spot.z }), 5000);
   }
+  whirl(who: readonly [string, string], times: { starts: number; swaps: number; ends: number }): void {
+    if (this.#time > times.ends || (this.#whirl?.is(who, times) ?? false)) return;
+    this.#endWhirl();
+    this.#whirl = new Whirl(who, times);
+    this.group.add(this.#whirl.light);
+  }
+  #endWhirl(): void {
+    this.#whirl?.end((id) => this.#actors.get(id)?.mover);
+    this.#whirl = null;
+  }
+  /** It moves the two before they take their own step, whoever is drawing them now: in the middle they are drawn anew. */
+  #blow(time: number, dt: number): void {
+    const w = this.#whirl;
+    if (!w) return;
+    if (!w.blow(time, dt, (id) => this.#actors.get(id)?.mover, this.#signs, this.#muted)) return this.#endWhirl();
+    if (w.centre) this.#look('', () => w.centre, 1500);
+  }
   gone(id: string): void {
     const actor = this.#actors.get(id),
       prop = this.#props.get(id),
@@ -279,6 +298,7 @@ export class LivingStage implements Stage {
     this.#visitors.delete(id);
   }
   afresh(): void {
+    this.#endWhirl();
     for (const actor of [...this.#actors.values()]) {
       this.#takeOut(actor);
       actor.view.dispose();
@@ -356,6 +376,7 @@ export class LivingStage implements Stage {
     });
   }
   #tick(time: number, dt: number): void {
+    this.#blow(time, dt);
     for (const actor of this.#actors.values()) {
       while (actor.next.length && actor.next[0].starts <= time) this.#begin(actor, actor.next.shift()!);
       const { act, mover } = actor;
@@ -710,7 +731,7 @@ export class LivingStage implements Stage {
     };
     const FINGER = 0.05; // fingers are not that exact
     for (const { id, mover: m, egg } of this.#actors.values()) {
-      if (egg) continue;
+      if (egg || m.swept) continue; // nobody can take hold of it now
       const { bones } = m,
         mid = bones.torso.at(0, bones.height / 2),
         at = m.toWorld(mid.x, mid.y);
@@ -811,6 +832,8 @@ export class LivingStage implements Stage {
       const much = Math.max(glow * 2 * (1 - faded), breath * 0.5 * k, flash * 3.2);
       if (much > 0.02) own.push({ x: spot.x, y: spot.ground + EGG.tall * 0.6, z: spot.z + 0.3, reach: 2.4 + 2.2 * flash, color: light.map((c) => c * much) });
     }
+    const wind = this.#whirl;
+    if (wind?.centre && wind.shines > 0.02) own.push({ x: wind.centre.x, y: wind.centre.y, z: wind.centre.z + 0.4, reach: 2.6 + 2 * wind.shines, color: [2.6, 2.1, 1.2].map((c) => c * wind.shines) });
     for (const { thing, now } of this.#props.values())
       if (now.record.light) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
     for (const { mover, view, now } of this.#actors.values()) {

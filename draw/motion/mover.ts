@@ -59,6 +59,8 @@ export class Mover {
   trip: Course | null = null;
   /** The owner holds it here. */
   carried: Vec | null = null;
+  /** A wind holds it here: two that whirl round each other (things/whirl.ts). */
+  swept: Vec | null = null;
   /** What it looks at when no script says otherwise. */
   sees: (() => Vec | null) | null = null;
   held: { size: number } | null = null;
@@ -120,7 +122,7 @@ export class Mover {
     return this.turn.facing;
   }
   get inAir(): boolean {
-    return this.#falling || this.#flying || !!this.carried;
+    return this.#falling || this.#flying || !!this.carried || (!!this.swept && this.swept.y > this.spot.ground + 0.02);
   }
   get tall(): number {
     return standing(this.bones) * this.growth;
@@ -364,6 +366,7 @@ export class Mover {
       this.root.z += (c.z - this.root.z) * k;
       return;
     }
+    if (this.swept) return void (this.root = { ...this.swept });
     this.root.x = this.spot.x + this.#slip.x + this.#lunge * this.facing;
     this.root.y = this.spot.ground + lift - this.dip;
     this.root.z = this.spot.z + this.#slip.z;

@@ -77,6 +77,15 @@ export const Settings = also(
       eggDays: about('Days between found eggs, about', number(1, 60, 7)),
       growing: about('Growing up: small changes from how each one lives. Off: everybody is as they hatched', yesNo(false)),
     }),
+    forms: object({
+      afterDays: about('Days at home before a first second egg, about', number(1, 60, 7)),
+      hearts: about('Hearts with you before a second egg', number(0.5, 5, 2)),
+      apartDays: about('Days between two second eggs, for the whole home', number(1, 60, 3)),
+      againDays: about('Days before the same one can have another', number(2, 120, 10)),
+      pairHearts: about('Hearts between two best friends before they match', number(1, 5, 2.5)),
+      pairApartDays: about('Days between two matching pairs', number(1, 60, 4)),
+      pairLasts: about('Days for which two match, about', number(0.5, 14, 3)),
+    }),
     pace: object({
       sceneMinutes: about('Minutes between scenes', number(0.5, 60, 3)),
       talk: about('How much they talk', number(0, 1, 0.5)),

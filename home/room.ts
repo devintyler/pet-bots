@@ -1,10 +1,10 @@
 // What this page knows of the home: who and what is here. News go in, and the stage is told at the right moment.
 import type { Act, CreatureNow, EggNow, News, ThingNow } from '../shared/messages.ts';
 import type { Stage } from '../shared/drawing.ts';
-import type { Place } from '../shared/place.ts';
+import type { Place, Spot } from '../shared/place.ts';
 import type { FeelSettings } from '../shared/settings.ts';
 import type { Together } from '../shared/together.ts';
-import type { Wardrobe } from '../shared/forms.ts';
+import type { Ceremony, Wardrobe } from '../shared/forms.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Clock } from './clock.ts';
 
@@ -16,6 +16,7 @@ export type RoomEvents = {
   together(): void; // hearts, wishes, or what is new
   farewell(who: CreatureNow): void; // it sets off for good
   left(who: CreatureNow): void; // and now it is gone
+  ceremony?(now: Ceremony): void; // nobody should miss this
   changed(): void; // somebody or something came, went, or changed
 };
 
@@ -26,6 +27,8 @@ export class Room {
   things = new Map<string, ThingNow>();
   eggs = new Map<string, EggNow>();
   wardrobes = new Map<string, Wardrobe>(); // of those who have more than their original form
+  ceremony: Ceremony | null = null; // the latest; it is over when its `until` is
+  opened: { egg: string; who: string; when: number; at: Spot; again: boolean } | null = null; // the egg that opened last; again: a second egg
   hatched = new Set<string>(); // came out of an egg while this page was open
   together: Together | null = null;
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
@@ -105,6 +108,8 @@ export class Room {
     this.#events.welcome(news, first);
     this.#events.feel(news.feel);
     for (const act of news.acts) this.#act(act);
+    this.ceremony = null;
+    if (news.ceremony) this.#ceremony(news.ceremony);
     this.#events.changed();
   }
   #apply(news: News): void {
@@ -129,6 +134,8 @@ export class Room {
       case 'wardrobe':
         this.wardrobes.set(news.wardrobe.who, news.wardrobe);
         break;
+      case 'ceremony':
+        return this.#ceremony(news.ceremony);
       case 'wrap':
         // It is not gone: its egg says who is in there.
         this.creatures.delete(news.who);
@@ -138,6 +145,7 @@ export class Room {
       case 'visitor':
         return this.#visitor(news.visitor); // comes often, and changes nothing in the lists on the page
       case 'hatch':
+        this.opened = { egg: news.egg, who: news.creature.id, when: news.when, at: news.creature.at, again: !!this.eggs.get(news.egg)?.of };
         this.eggs.delete(news.egg);
         this.creatures.set(news.creature.id, news.creature);
         this.hatched.add(news.creature.id);
@@ -163,6 +171,11 @@ export class Room {
     if (!this.creatures.has(act.who)) return;
     this.#stage.act(act);
     if (act.ends > this.#time) this.#events.act(act); // what is over is not said any more
+  }
+  #ceremony(c: Ceremony): void {
+    this.ceremony = c;
+    if (c.whirl) this.#stage.whirl(c.who as [string, string], c.whirl);
+    this.#events.ceremony?.(c);
   }
   #creature(c: CreatureNow): void {
     this.creatures.set(c.id, c);

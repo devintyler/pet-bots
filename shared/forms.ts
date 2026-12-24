@@ -1,8 +1,9 @@
 // The forms that a creature has earned: what hangs in its wardrobe, and what it wears. The original always hangs there, and
 // nothing is ever taken out.
-import { id, list, maybe, moment, object, oneOf, text, yesNo } from './check.ts';
+import { also, id, list, maybe, moment, object, oneOf, text, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 import { CreatureRecord } from './creature.ts';
+import { Spot } from './place.ts';
 
 /** The form it hatched with. Every other form has an id of its own. */
 export const ORIGINAL = 'original';
@@ -28,6 +29,27 @@ export const Wardrobe = object({
   ),
 });
 export type Wardrobe = Typed<typeof Wardrobe>;
+
+/**
+ * Something that nobody should miss is about to happen, here, to these. The page says so wherever one is looking, and leads there.
+ * `wrapping`: somebody goes to wrap itself up. `matching`: two friends come together to change, and `whirl` says when: from `starts` on
+ * they draw together and spin, at `swaps` they have their new looks (told as `creature`), and at `ends` they stand still again.
+ * They wait a little for whoever has to come from elsewhere, so `whirl` is told later than the rest. `until`: it is over by then.
+ */
+export const Ceremony = also(
+  object({
+    what: oneOf(['wrapping', 'matching']),
+    who: list(id(), { least: 1, most: 2 }),
+    at: Spot,
+    until: moment(),
+    whirl: maybe(object({ starts: moment(), swaps: moment(), ends: moment() })),
+  }),
+  (c, problem) => {
+    if (c.whirl && !(c.whirl.starts < c.whirl.swaps && c.whirl.swaps < c.whirl.ends)) problem('starts, swaps and ends are not in that order');
+    if (c.whirl && c.who.length !== 2) problem('it takes two to whirl');
+  },
+);
+export type Ceremony = Typed<typeof Ceremony>;
 
 /** For the admin panel: can a transformation be tried, and is one under way? */
 export const FormsNow = object({

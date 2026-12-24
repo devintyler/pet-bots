@@ -23,6 +23,8 @@ export type Stage = {
   hatch(egg: string, creature: CreatureNow, when: number): void;
   /** It wraps itself up: it shrinks away among leaves and light, and the egg grows in its place. */
   wrap(id: string, egg: EggNow, when: number): void;
+  /** Two of them draw together and spin round each other, faster and faster, and stand apart again at the end. `creature` changes them meanwhile. */
+  whirl(who: readonly [string, string], times: { starts: number; swaps: number; ends: number }): void;
   gone(id: string): void; // a creature walks on a little and fades; anything else is away at once
   /** Forgets everybody and everything at once, without goodbyes. The news that follow say who is here now, and where. */
   afresh(): void;

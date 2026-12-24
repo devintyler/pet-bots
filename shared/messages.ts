@@ -14,7 +14,7 @@
 import { also, colour, id, kinds, list, maybe, moment, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 import { CreatureRecord } from './creature.ts';
-import { Wardrobe } from './forms.ts';
+import { Ceremony, Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
@@ -25,8 +25,9 @@ import { VisitorNow } from './visitor.ts';
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
 // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
-// portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes
-export const FORMAT = 9;
+// portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes.
+// 11: two whirl round each other, and what somebody is setting out for (10 is left for build/shop)
+export const FORMAT = 11;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -71,6 +72,11 @@ export const EggNow = object({
 });
 export type EggNow = Typed<typeof EggNow>;
 
+/** Pictures for where somebody is going, or for what it will do there. */
+export const AIMS = ['bed', 'water', 'view', 'portal', 'nest', 'gifts', 'play', 'hide', 'shelf', 'shop', 'gate', 'stroll', 'make', 'dance', 'sit', 'love', 'give'] as const;
+const Aim = object({ to: maybe(id()), sign: maybe(oneOf(AIMS)) });
+export type Aim = Typed<typeof Aim>;
+
 /**
  * Somebody starts doing something. It first follows `path`, from `starts` to `arrives`, and then does the verb there, from
  * `arrives` to `ends`. The page fills in the steps, springs, ears and glances, but it is always at the right spot in time.
@@ -95,6 +101,7 @@ export const Act = also(
     words: maybe(text(60)), // already made imperfect by the server: say it as it is
     how: maybe(oneOf(HOWS)),
     feel: maybe(oneOf(FEELS)),
+    aim: maybe(Aim), // on a long way: what it has in mind, as a small thought when it sets off. `to`: a picture of that one
     path: list(Spot, { most: 40 }), // corner points, the first one where it stands now; empty = stays where it is
     faces: maybe(oneOf(['left', 'right'])), // which way it ends up looking
     starts: moment(),
@@ -131,6 +138,7 @@ export const News = kinds({
     acts: list(Act, { most: 24 }), // what is going on at this moment
     feel: FeelSettings,
     together: maybe(Together),
+    ceremony: maybe(Ceremony), // if one is going on
     wardrobes: maybe(list(Wardrobe, { most: 12 })), // of those who have more than their original form
   },
   act: { ...head, act: Act },
@@ -145,6 +153,8 @@ export const News = kinds({
   hatch: { ...head, egg: id(), creature: CreatureNow },
   /** This creature wraps itself up: it is gone, and the second egg is there. It comes back with `hatch`. */
   wrap: { ...head, who: id(), egg: EggNow },
+  /** A second egg or a matching is about to begin, or goes on. Told again when more is known. */
+  ceremony: { ...head, ceremony: Ceremony },
   /** What hangs in somebody's wardrobe has changed, or what it wears. Always the whole of it. */
   wardrobe: { ...head, wardrobe: Wardrobe },
   /** The party is over: this creature sets off through the gate for good. `gone` comes when it is through. */
@@ -162,7 +172,7 @@ const from = { page: id() };
 
 /** The page reacts at once and then tells. The server decides what it means, and may say no. */
 export const Word = kinds({
-  watching: { ...from, visible: yesNo(), area: maybe(id()) }, // an open, visible page counts as attention; the only word a looker may send. `area`: which part of the place it shows
+  watching: { ...from, visible: yesNo(), area: maybe(id()), active: maybe(yesNo()) }, // `active`: somebody has moved the mouse, touched or typed lately, so they are really there. // an open, visible page counts as attention; the only word a looker may send. `area`: which part of the place it shows
   'pick-up': { ...from, who: id() },
   'held-over': { ...from, who: id(), over: id() }, // held still over somebody, who notices. Said again as long as it goes on
   drop: { ...from, who: id(), at: Spot, onto: maybe(id()) }, // `onto`: let go of right over this one, so that the two do something. // the server answers with the act `land`, on free ground nearby
@@ -235,12 +245,14 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
       here.add(n.egg.id);
     }
     if (n.kind === 'wardrobe') know(i, n.wardrobe.who);
+    if (n.kind === 'ceremony') n.ceremony.who.forEach((who) => know(i, who));
     if (n.kind === 'farewell') know(i, n.who);
     if (n.kind === 'gone') here.delete(n.id);
     if (n.kind === 'act') {
       know(i, n.act.who);
       know(i, n.act.to);
       know(i, n.act.about);
+      know(i, n.act.aim?.to);
       if (n.act.starts < n.when) problem(`news.${i} tells of an act that has already started`);
       for (const spot of n.act.path) if (!canStand(first.place, spot)) problem(`news.${i} walks where nobody can stand`);
     }

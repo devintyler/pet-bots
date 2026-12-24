@@ -4,7 +4,7 @@ import type { ItemRecord } from '../shared/item.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { babble } from './babble.ts';
 import type { Voice } from './babble.ts';
-import { playFarewell } from './music.ts';
+import { playFarewell, playWhirl } from './music.ts';
 import { puff, speak } from './voices.ts';
 
 /** From where it sounds: -1 is the left edge of the screen, 1 the right one; `near` is 1 close by and 0 far away. */
@@ -60,6 +60,18 @@ export class Sounds {
     if (!this.awake) return;
     this.#endMusic?.();
     this.#endMusic = playFarewell(this.#audio!, this.#out!, this.#audio!.currentTime + 0.3);
+  }
+  /** Music for two who whirl round each other. In seconds from now; `starts` may be behind us. */
+  whirl(starts: number, swaps: number, ends: number): void {
+    if (!this.awake) return;
+    this.#endMusic?.();
+    this.#endMusic = playWhirl(this.#audio!, this.#out!, this.#audio!.currentTime + starts, swaps - starts, ends - starts);
+  }
+  /** Three soft bells: something is happening somewhere. */
+  call(): void {
+    if (!this.awake) return;
+    const audio = this.#audio!, out = this.#place({ side: 0, near: 1 }, 0.3);
+    [784, 988, 1175].forEach((hz, i) => (tone(audio, out, audio.currentTime + i * 0.16, hz, hz, 0.9, 0.22), tone(audio, out, audio.currentTime + i * 0.16, hz * 2.01, hz * 2.01, 0.5, 0.06)));
   }
   /** When one comes back to the page later, or something else begins. */
   hush(): void {
