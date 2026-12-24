@@ -13,6 +13,7 @@ export function ago(ms: number): string {
 }
 export function howItIs(h: Health): string {
   const troubles: string[] = [];
+  if (h.notSaved) troubles.push(`NOTHING IS BEING SAVED (since ${ago(h.now - h.notSaved.since)}): ${h.notSaved.why}. Until this is put right, a restart loses everything since then.`);
   if (h.lastBackup !== undefined && h.now - h.lastBackup > 36 * HOUR) troubles.push(`The last backup was ${ago(h.now - h.lastBackup)}; there should be one every night.`);
   if (h.resting.length) troubles.push(`${h.resting.map(wordFor).join(' and ')} had a bad spell and ${h.resting.length > 1 ? 'are' : 'is'} resting; the backup does the work.`);
   return troubles.join(' ') || 'All is well.';

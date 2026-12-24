@@ -93,7 +93,7 @@ test('at night everybody looks back once, also with nobody watching', async (t) 
   (server as any).pages.clear();
   clock.now = MORNING + 21 * HOUR; // six in the morning
   await minutes(1);
-  const nights = () => store.db.prepare("SELECT COUNT(DISTINCT call) AS n FROM spending WHERE job = 'nights' AND day = '2027-01-02'").get()!.n;
+  const nights = () => store.spending.prepare("SELECT COUNT(DISTINCT call) AS n FROM spending WHERE job = 'nights' AND day = '2027-01-02'").get()!.n;
   assert.equal(nights(), 1);
   assert.equal(parts.mind!.head('steepwell')!.diary.length > 0, true);
   await minutes(5);
@@ -165,7 +165,7 @@ test('without --paid nothing is spent, no key is needed, and the pretend model l
   assert.ok(count('scene-began') >= 1);
   assert.equal(parts.incubator, undefined);
   assert.equal(server.health().spentThisMonth, 0);
-  assert.equal(store.db.prepare('SELECT COUNT(*) AS n FROM spending').get()!.n, 0);
+  assert.equal(store.spending.prepare('SELECT COUNT(*) AS n FROM spending').get()!.n, 0);
   assert.equal(store.db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'mind'").get()!.n, 0);
 });
 test('the program refuses an unknown thing to pay for, and does not start paid without its keys', (t) => {

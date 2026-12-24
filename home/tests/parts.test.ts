@@ -250,6 +250,7 @@ test('the status page speaks up about an old backup and a resting model', () => 
   const h = { now: 1e12, lastBackup: 1e12 - 3_600_000, spentThisMonth: 0, spentToday: 0, modelErrorsToday: 0, resting: [], eggsInReserve: 0 };
   assert.equal(howItIs(h), 'All is well.');
   assert.match(howItIs({ ...h, lastBackup: 1e12 - 72 * 3_600_000, resting: ['haiku'] }), /3 days ago.*Haiku/);
+  assert.match(howItIs({ ...h, notSaved: { since: 1e12 - 20 * 60_000, why: 'the disk is full' } }), /NOTHING IS BEING SAVED \(since 20 minutes ago\): the disk is full/);
   assert.equal(ago(1000), 'just now');
 });
 

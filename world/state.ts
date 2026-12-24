@@ -30,6 +30,7 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   keep?: true; // `put`: into its own basket. `take` gets it out again
   away?: true; // `toss`: it lets go of it for good
   invites?: true; // it asks the other one to come along through the portal
+  opens?: true; // `inspect`: a present that is for it, which it unwraps
   meant?: string; // `make`: whom it is for
 };
 /** A small intention with a beginning and an end. */
@@ -97,6 +98,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true }
   | { kind: 'made'; who: string; about?: string; meant?: string }
   | { kind: 'thrown-away'; who: string; thing: string }
+  | { kind: 'unwrapped'; who: string; thing: string }
   | { kind: 'did'; who: string; step: Step; works: boolean; from: 'habit' | 'scene'; because?: number }
   | { kind: 'answer'; who: string; do: 'startled' | 'pushed' | 'hugged' | 'patted' | 'receive' | 'tug' | 'dance-along'; to: string; ends: number; feel?: Feel; push?: number }
   | { kind: 'let-down'; who: string }
@@ -156,6 +158,7 @@ export type World = {
   found: { number: number; kind: 'present' | 'made' | 'closer'; thing?: string; who: string[]; when: number }[]; // new for you
   slowBonds: boolean; // bonds grow over weeks here. A world without this begins again, once
   bondsBefore?: Record<string, Record<string, number>>; // how they were until then
+  madeLately: string[]; // names of what was made or wished for, the newest last: rather something else next time
   names: Record<string, string>; // of things that are gone, for the log
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
   count: { news: number; event: number; act: number; scene: number; visitor: number; thing: number; found: number };
@@ -168,7 +171,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
+    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, madeLately: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);

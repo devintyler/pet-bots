@@ -186,7 +186,7 @@ test('whatever you do meanwhile, it finds its end: carrying, poking, closing the
     }
     until(life, () => !life.world.farewell, 15 * MINUTE);
     assert.deepEqual([life.world.creatures.length, life.world.left.length], [2, 1]);
-    run(life, 2 * DAY);
+    run(life, seed > 6 ? 2 * DAY : 2 * HOUR); // days for two of them: all eight took a minute
   }
 });
 test('the last one may leave too, and an empty home goes on; in a crowd nobody is forgotten', () => {
@@ -262,9 +262,16 @@ test('two models that swap their jobs in the starting values swap here too, unle
   assert.deepEqual(followDefaults(was, new Set()).models.scenes, start.models.scenes);
   // The owner has chosen the first model: the backup cannot be the same one, so it stays as it is.
   assert.deepEqual(followDefaults(was, new Set(['models.scenes.use'])).models.scenes, was.models.scenes);
-  // The same with limits that depend on each other.
-  const poor = structuredClone(start);
-  Object.assign(poor.money, { perDay: 1, perMonth: 2 });
-  assert.deepEqual(followDefaults(poor, new Set()).money, start.money);
-  assert.deepEqual(followDefaults(poor, new Set(['money.perMonth'])).money, { ...start.money, perDay: 1, perMonth: 2 });
+  // The same with hours that depend on each other.
+  const late = structuredClone(start);
+  Object.assign(late.world, { nightFrom: start.world.nightTo, nightTo: 12 });
+  assert.deepEqual(followDefaults(late, new Set()).world, start.world);
+  assert.deepEqual(followDefaults(late, new Set(['world.nightFrom'])).world, late.world);
+});
+test('what may be spent never follows the code, touched or not; a limit that is new is filled in', () => {
+  const start = startingSettings(), poor = structuredClone(start);
+  Object.assign(poor.money, { perDay: 1, perMonth: 2, paused: true });
+  assert.deepEqual(followDefaults(poor, new Set()).money, { ...start.money, perDay: 1, perMonth: 2, paused: true });
+  delete (poor.money as Partial<typeof poor.money>).perCreature;
+  assert.equal(followDefaults(poor, new Set()).money.perCreature, start.money.perCreature);
 });

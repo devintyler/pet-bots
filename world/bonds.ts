@@ -11,7 +11,7 @@
 import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
 import type { Together } from '../shared/together.ts';
 import type { Verb } from '../shared/verbs.ts';
-import { full } from './baskets.ts';
+import { full, isYours } from './baskets.ts';
 import { asleep, hatching } from './life.ts';
 import type { Life } from './life.ts';
 import { between } from './luck.ts';
@@ -147,16 +147,16 @@ export function ownerReturns(life: Life, since: number): void {
     const who = pair.split(' ');
     if (has > (w.before[pair] ?? has) && who.every((x) => x !== OWNER && life.creature(x))) addFound(w, { kind: 'closer', who });
   }
-  for (const t of w.things.filter((x) => x.at && !x.wrapped && x.made && x.made > since).slice(-8)) addFound(w, { kind: 'made', thing: t.id, who: t.by ? [t.by] : [] });
+  for (const t of w.things.filter((x) => x.at && !x.wrapped && x.made && x.by && x.made > since).slice(-8)) addFound(w, { kind: 'made', thing: t.id, who: t.by ? [t.by] : [] });
 }
 /** Every present that waits for you, also an old thing that somebody has wrapped, and for as long as it waits. */
 function listPresents(w: World): void {
-  for (const t of w.things) if (t.at && t.wrapped && !w.found.some((f) => f.kind === 'present' && f.thing === t.id)) addFound(w, { kind: 'present', thing: t.id, who: t.from ? [t.from] : [] });
+  for (const t of w.things) if (t.at && isYours(t) && !w.found.some((f) => f.kind === 'present' && f.thing === t.id)) addFound(w, { kind: 'present', thing: t.id, who: t.from ? [t.from] : [] });
 }
 /** What is gone, opened or old is not news any more. */
 function stillNew(life: Life, f: Found): boolean {
   const { now, owner } = life.world, t = life.thing(f.thing);
-  if (f.kind !== 'closer') return f.kind === 'present' ? !!t?.at && !!t.wrapped : !!t?.at && now - f.when < 2 * DAY;
+  if (f.kind !== 'closer') return f.kind === 'present' ? !!t?.at && isYours(t) : !!t?.at && now - f.when < 2 * DAY;
   return f.who.every((id) => life.creature(id)) && now - Math.max(f.when, owner.watching ? owner.since : 0) < 15 * MINUTE;
 }
 export function seen(w: World, number: number): void {

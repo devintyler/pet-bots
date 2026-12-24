@@ -355,7 +355,7 @@ function showCarried(): void {
   if (!picture || !where || !finger) return;
   if (ghost.src !== picture) ghost.src = picture;
   const edge = where.middle.clone().setY(where.middle.y + 1).project(camera).y - where.middle.clone().project(camera).y; // how much of the screen one length is
-  const size = Math.max(34, ((thing!.record.size * 2.7 * edge) / 2) * canvas.clientHeight);
+  const size = Math.max(34, ((thing!.record.size * 2.3 * edge) / 2) * canvas.clientHeight);
   ghost.style.width = ghost.style.height = `${size.toFixed(0)}px`;
   ghost.style.transform = `translate(${(finger.x - size / 2).toFixed(1)}px, ${(finger.y - size / 2).toFixed(1)}px)`;
 }

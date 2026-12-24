@@ -5,7 +5,8 @@ Decides what happens, where and when, and remembers it. Built by the **world** s
 **Owns**
 - The state of the home: creatures, things, eggs, feelings, the time of day, time away.
 - Habits, playing scenes, who is in whose way.
-- The saved data: one SQLite file in `data/` (not in git), with events that are only ever added, and its nightly copy.
+- The saved data in `data/` (not in git): `world.sqlite`, with events that are only ever added; `spending.sqlite`, what the models
+  cost; and their copies.
 - The web server: `/news`, `/tell`, `/settings`, `/health`, and the files of the page through `tools/serve.ts`.
 - `world/dice/`: the pretend model that writes scenes with dice.
 
@@ -53,6 +54,7 @@ start and the same touches always give the same week.
 | `dice/roll.ts` | Writes scenes with dice |
 | `tell.ts` | Events as sentences, for "What happened?" |
 | `store.ts`, `door.ts`, `server.ts`, `main.ts` | Saving; who may come in; the server; starting it |
+| `restore.ts` | Putting a copy back |
 
 **An idea** is a small intention with an end: `study` looks at a thing, sniffs at it, says something and nods. How much a
 creature feels like it depends on its mood, its `mind`, its own taste (rolled once and kept), and how long ago it last did
@@ -65,24 +67,38 @@ things in one spot, taking a rock for walks, learning to juggle, looking for the
 node world/main.ts 8802 192.168.50.92           the server; it prints the owner's link
 node world/main.ts 8802 192.168.50.92 --with selvedge --place home/places/corner.json
 node world/main.ts 8802 192.168.50.92 --paid scenes    REAL MODELS for scenes and nights; needs the owner's go
-node world/main.ts 8802 192.168.50.92 --paid scenes --paid away    also what happens while you are away: at most three calls a day
+node world/main.ts 8802 192.168.50.92 --paid scenes --paid away    also what happens while you are away: at most five calls a day
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys a new egg from Opus when none is in reserve and there is room
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid wishes    also things to wish for, thought up by a model: at most three calls a day
 node world/tools/day.ts                         ten minutes as text
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
 node world/tools/record.ts FILE --about "..."   saves a piece of life for the page
+node world/tools/restore.ts                     shows the copies of the world; with a name, puts that one back
 ```
 
 A saved world always loads: `begin.ts` fills in what it does not know yet, moves it into the newest version of its place
-(home/places/), and lets settings that the owner never touched follow the starting values.
+(home/places/), and lets settings that the owner never touched follow the starting values. Not the money: what may be spent changes
+only by the owner's hand.
+
+## Starting, copies, and putting one back
+- **One server for each `data/`.** The file itself is locked (`openAlone` in `store.ts`), so a second start is refused, and the lock is gone
+  with the program, also after a crash. **While the home runs nobody else can read `world.sqlite`:** look into a copy instead.
+- **A clock that cannot be right** is refused at the start: the saved world more than an hour in the future, or over 60 days old. The message
+  says what to do.
+- **The port comes first,** then the missed time, in small pieces. A page that opens meanwhile loads and waits for its welcome.
+- **If saving fails,** life goes on, it is tried again, and the status page says so.
+- **Copies** (`data/copies/`): `world-DAY` every night, the last 14; `before-…` whenever other code starts on the world, the last 5;
+  `replaced-…` whenever a copy was put back, never removed by itself.
+- **To put one back:** stop the home, `node world/tools/restore.ts` for the list, the same with a name, start the home. Never replace the file by
+  hand: its companions (`-wal`, `-shm`) belong to the old one. Money spent, money limits and the owner's link stay as they are.
 
 Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, start with another `--data` folder.
 
 ## Good to know
 - **The link** with the key makes a browser the owner's. Without it one may look, which counts as no attention.
-- **When nobody has the page open,** pauses are twelve times longer. That keeps the log short, and days away are worked
-  out in a second or two.
+- **When nobody has the page open,** pauses are twelve times longer. That keeps the log short. A day away with three creatures in
+  the deep glade is worked out in about two seconds.
 - **The world runs a quarter of a second ahead** of the clock, so an act arrives before it begins.
 - **`id:` in `/news`** is the number of the news and the name of the page, such as `1234.page-7-ab12cd`. The browser sends
   it back by itself, so a page that lost its connection for a moment stays the same page.
@@ -107,6 +123,10 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **A thing** lies somewhere (`at`), is held (`heldBy`) or is in a basket (`in`: a creature, `OWNER`, or `DREAM` if it is only wished for).
   What a creature puts down at the point of the kind `gifts` is wrapped and is yours. What is in it never goes into any news:
   `thingNow` sends the paper instead.
+- **What is made** is chosen by `notLately` in `making.ts`: rather something that is not in `world.madeLately`. The place to add to is
+  `SMALL`, `VIEWS` and `WISHES` there. Look at every new thing before it goes in.
+- **A granted wish** is a wrapped thing that is `for` the wisher (`arrive` in `baskets.ts`, `itsPresent` in `ideas.ts`). `isYours` tells the
+  presents for the owner from those. No scene begins until it is open.
 - **Whoever plays in a scene is left alone** by the habits of the others. Before, a "hello" could make it drop what the story was about.
 - **A goodbye** goes on by itself (`farewell.ts`) and finds its end whatever you do meanwhile. The party is a scene written by
   code, with `from: owner`, so that `mind/` does not take it for one of its own. `/left` is the list for `home/left/`.

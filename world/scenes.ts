@@ -9,6 +9,7 @@ import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
 import { keepStory, lying } from './away.ts';
+import { wishComesTrue } from './baskets.ts';
 import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
 import { linesFor } from './tell.ts';
@@ -87,7 +88,7 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
 export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
-  if (!life.onScene || !w.owner.watching || w.playing || w.farewell || w.opening || life.night) return;
+  if (!life.onScene || !w.owner.watching || w.playing || w.farewell || w.opening || wishComesTrue(w) || life.night) return;
   const situation = situationNow(life), up = (id: string) => { const c = life.creature(id)!; return !asleep(c) && !c.missed; };
   if (situation.cast.some((c) => up(c.who))) life.onScene(situation); // nobody there: a scene somewhere else would not be seen
 }
@@ -100,6 +101,7 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   const w = life.world;
   if (w.playing || (w.farewell && from === 'world')) return { ok: false, problems: ['something else is being played'] };
   if (w.opening) return { ok: false, problems: ['an egg is opening, and everybody is watching'] };
+  if (from === 'world' && wishComesTrue(w)) return { ok: false, problems: ['somebody is opening a present'] };
   const situation = situationNow(life, area);
   if (!situation.cast.length) return { ok: false, problems: ['nobody is there'] };
   const read = readScene(written, situation);

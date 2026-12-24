@@ -2,7 +2,8 @@
 //
 // The way is a line with corners. Possible corners are a ring of points around everything round, the joins between
 // patches, and the inner corners of a patch. Two corners are connected if the straight line between them is free, and
-// the shortest chain wins. Most walks are one straight line and never get that far.
+// the shortest chain wins. Most walks are one straight line and never get that far. For the others, what never changes about
+// a place is worked out only once (`groundOf`).
 import { areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { roll } from './luck.ts';
@@ -11,7 +12,9 @@ import type { Luck } from './luck.ts';
 /** Something round in the way. `flat` 2 means that depth counts double: creatures are cards, wide but thin. */
 export type Round = { patch: string; x: number; z: number; r: number; flat: number };
 
-export const apart = (a: { x: number; z: number }, b: { x: number; z: number }, flat = 1) => Math.hypot(a.x - b.x, (a.z - b.z) * flat);
+export const apart = (a: { x: number; z: number }, b: { x: number; z: number }, flat = 1) => length(a.x - b.x, (a.z - b.z) * flat);
+/** Math.hypot does the same, only much slower, and this is asked millions of times. */
+const length = (x: number, z: number) => Math.sqrt(x * x + z * z);
 /** The area around this x, as a place of its own; the whole place if it has no areas. Kept, because it is asked for all the time. */
 export function around(place: Place, x: number): Place {
   const area = place.areas && areaAt(place, x);
@@ -38,15 +41,16 @@ export function portalFrom(place: Place, x: number): { here: Spot; there: Spot }
 const round = (n: number) => Math.round(n * 1000) / 1000 + 0; // + 0 turns -0 into 0, which is what a saved file makes of it
 const tidy = (s: Spot): Spot => ({ patch: s.patch, x: round(s.x), z: round(s.z) });
 
-/** Is the straight line free? */
-function open(place: Place, a: Spot, b: Spot, others: Round[]): boolean {
+/** Is the straight line free of what never moves: blocks, and the edge of the patch? */
+function clear(ground: Ground, a: Spot, b: Spot): boolean {
   if (a.patch !== b.patch) return false;
-  if (!others.every((o) => o.patch !== a.patch || nearest(a, b, o) >= o.r - 1e-6)) return false;
-  if (!place.blocks.every((o) => o.patch !== a.patch || nearest(a, b, { ...o, flat: 1 }) >= o.r)) return false;
+  const { corners, blocks } = ground.patches.get(a.patch)!;
+  if (!blocks.every((o) => nearest(a, b, o) >= o.r)) return false;
   // Both ends are on the patch, so the line stays on it unless it crosses the edge.
-  const { corners } = place.patches.find((p) => p.id === a.patch)!;
   return corners.every((c, i) => !cross(a, b, c, corners[(i + 1) % corners.length]));
 }
+/** Is it free of everybody who stands about? */
+const nobodyBetween = (a: Spot, b: Spot, others: Round[]) => others.every((o) => o.patch !== a.patch || nearest(a, b, o) >= o.r - 1e-6);
 type Dot = { x: number; z: number };
 /** On which side of the line from a to b does c lie? */
 const side = (a: Dot, b: Dot, c: Dot) => Math.sign((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
@@ -56,29 +60,62 @@ function nearest(a: Spot, b: Spot, o: Round): number {
   const dx = b.x - a.x, dz = (b.z - a.z) * o.flat, ox = o.x - a.x, oz = (o.z - a.z) * o.flat;
   const long = dx * dx + dz * dz;
   const k = long ? Math.min(1, Math.max(0, (ox * dx + oz * dz) / long)) : 0;
-  return Math.hypot(ox - dx * k, oz - dz * k);
+  return length(ox - dx * k, oz - dz * k);
 }
 
 const RING = 10;
-function corners(place: Place, others: Round[]): Spot[] {
-  const out: Spot[] = [];
+/** Points all around something round. */
+function ring(o: Round): Spot[] {
+  const r = o.r / Math.cos(Math.PI / RING) + 0.03; // so that the straight pieces between the points stay outside too
+  return Array.from({ length: RING }, (_, i) => {
+    const angle = (i / RING) * 2 * Math.PI;
+    return tidy({ patch: o.patch, x: o.x + Math.cos(angle) * r, z: o.z + (Math.sin(angle) * r) / o.flat });
+  });
+}
+
+/** A possible corner of a way. `fixed`: its number among those that never change; -1 for one that is only there this time. */
+type Corner = { at: Spot; fixed: number };
+/**
+ * What never changes about a place, worked out once: the corners at joins, blocks and edges, and which of them see each
+ * other. That is most of the work of finding a way. Only the creatures are new every time.
+ */
+type Ground = {
+  patches: Map<string, { corners: Dot[]; blocks: Round[] }>;
+  joins: { from: Corner; to: Spot }[]; // both ways
+  aroundBlocks: Corner[];
+  atEdges: Corner[];
+  sees: Uint8Array; // for each pair of fixed corners: 0 not looked at yet, 1 yes, 2 no
+  count: number;
+};
+const GROUNDS = new WeakMap<Place, Ground>(); // forgotten together with the place. Nobody changes a place: a rebuilt one is a new one
+function groundOf(place: Place): Ground {
+  const known = GROUNDS.get(place);
+  if (known) return known;
+  let count = 0;
+  const fixed = (at: Spot): Corner => ({ at, fixed: count++ });
   const blocks = place.blocks.map((b) => ({ ...b, flat: 1 }));
-  for (const o of [...blocks, ...others]) {
-    const r = o.r / Math.cos(Math.PI / RING) + 0.03; // so that the straight pieces between the points stay outside too
-    for (let i = 0; i < RING; i++) {
-      const angle = (i / RING) * 2 * Math.PI;
-      out.push(tidy({ patch: o.patch, x: o.x + Math.cos(angle) * r, z: o.z + (Math.sin(angle) * r) / o.flat }));
-    }
-  }
-  for (const p of place.patches)
-    p.corners.forEach((c, i) => {
+  const joins = place.joins.flatMap((j) => [{ from: fixed(j.from), to: j.to }, { from: fixed(j.to), to: j.from }]);
+  const aroundBlocks = blocks.flatMap(ring).filter((s) => canStand(place, s)).map(fixed);
+  const atEdges = place.patches.flatMap((p) =>
+    p.corners.map((c, i) => {
       const before = p.corners.at(i - 1)!, after = p.corners[(i + 1) % p.corners.length];
       const inwards = { x: c.x * 2 - (before.x + after.x) / 2, z: c.z * 2 - (before.z + after.z) / 2 };
       const d = apart(c, inwards) || 1;
-      const spot = tidy({ patch: p.id, x: c.x + ((inwards.x - c.x) / d) * 0.06, z: c.z + ((inwards.z - c.z) / d) * 0.06 });
-      out.push(spot); // away from its neighbours: on the ground only if this corner points inwards
-    });
-  return out.filter((s) => canStand(place, s) && others.every((o) => o.patch !== s.patch || apart(s, o, o.flat) >= o.r));
+      return tidy({ patch: p.id, x: c.x + ((inwards.x - c.x) / d) * 0.06, z: c.z + ((inwards.z - c.z) / d) * 0.06 });
+    }), // away from its neighbours: on the ground only if this corner points inwards
+  ).filter((s) => canStand(place, s)).map(fixed);
+  const patches = new Map(place.patches.map((p) => [p.id, { corners: p.corners, blocks: blocks.filter((b) => b.patch === p.id) }]));
+  const ground = { patches, joins, aroundBlocks, atEdges, sees: new Uint8Array(count * count), count };
+  GROUNDS.set(place, ground);
+  return ground;
+}
+/** The same as `clear`, but looked up if both corners are always there. */
+function sees(ground: Ground, a: Corner, b: Corner): boolean {
+  if (a.at.patch !== b.at.patch) return false;
+  if (a.fixed < 0 || b.fixed < 0) return clear(ground, a.at, b.at);
+  const pair = a.fixed * ground.count + b.fixed;
+  ground.sees[pair] ||= clear(ground, a.at, b.at) ? 1 : 2;
+  return ground.sees[pair] === 1;
 }
 
 /** The corner points from `from` to `to`, both included; null if there is no way. */
@@ -98,34 +135,41 @@ export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = [
   place = around(place, from.x); // what lies in another area cannot be in the way
   // Whoever starts or ends inside somebody's space may do that, as long as the way goes no deeper into it.
   others = others.map((o) => ({ ...o, r: Math.min(o.r, ...[from, to].filter((s) => s.patch === o.patch).map((s) => apart(s, o, o.flat))) }));
-  if (open(place, from, to, others)) return [from, to];
+  const ground = groundOf(place);
+  if (clear(ground, from, to) && nobodyBetween(from, to, others)) return [from, to];
 
   // Through water only for whoever wants to go in or out: nobody swims because it is shorter.
   const swims = (patch: string) => !isWater(place, patch) || patch === from.patch || patch === to.patch;
-  const joins = place.joins.filter((j) => swims(j.from.patch) && swims(j.to.patch)).flatMap((j) => [[j.from, j.to], [j.to, j.from]] as const);
-  const spots = [from, to, ...joins.map(([a]) => a), ...corners(place, others)];
+  const joins = ground.joins.filter((j) => swims(j.from.at.patch) && swims(j.to.patch));
+  const passing = (at: Spot): Corner => ({ at, fixed: -1 });
+  const free = ({ at }: Corner) => others.every((o) => o.patch !== at.patch || apart(at, o, o.flat) >= o.r);
+  const aroundOthers = others.flatMap(ring).filter((s) => canStand(place, s)).map(passing);
+  // First the two ends, then the joins, then everything else: the numbers below count on that.
+  const spots: Corner[] = [passing(from), passing(to), ...joins.map((j) => j.from), ...[...ground.aroundBlocks, ...aroundOthers, ...ground.atEdges].filter(free)];
   const far = spots.map(() => Infinity), via = spots.map(() => -1), done = spots.map(() => false);
   far[0] = 0;
+  // Whoever could be on the shortest way comes first: what is walked so far and the straight line from there to the end.
+  const left = spots.map((s) => apart(s.at, to));
   const room = (s: Spot) => others.every((o) => o.patch !== s.patch || apart(s, o, o.flat) >= o.r * 0.9); // nobody stands on the last step
   for (;;) {
     let i = -1;
-    for (let k = 0; k < spots.length; k++) if (!done[k] && far[k] < Infinity && (i < 0 || far[k] < far[i])) i = k;
+    for (let k = 0; k < spots.length; k++) if (!done[k] && far[k] < Infinity && (i < 0 || far[k] + left[k] < far[i] + left[i])) i = k;
     if (i < 0) return null;
     if (i === 1) break;
     done[i] = true;
-    const across = i >= 2 && i < 2 + joins.length ? joins[i - 2][1] : null;
+    const here = spots[i].at, across = i >= 2 && i < 2 + joins.length ? joins[i - 2].to : null;
     for (let k = 0; k < spots.length; k++) {
-      if (done[k]) continue;
-      const over = across !== null && k >= 2 && k < 2 + joins.length && spots[k] === across && room(across);
-      const d = far[i] + apart(spots[i], spots[k]);
-      if (d < far[k] && (over || open(place, spots[i], spots[k], others))) {
+      const there = spots[k].at, over = there === across;
+      if (done[k] || (!over && there.patch !== here.patch)) continue;
+      const d = far[i] + apart(here, there);
+      if (d < far[k] && ((over && room(there)) || (sees(ground, spots[i], spots[k]) && nobodyBetween(here, there, others)))) {
         far[k] = d;
         via[k] = i;
       }
     }
   }
   const path: Spot[] = [];
-  for (let i = 1; i >= 0; i = via[i]) path.unshift(spots[i]);
+  for (let i = 1; i >= 0; i = via[i]) path.unshift(spots[i].at);
   return path;
 }
 

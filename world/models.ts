@@ -7,7 +7,7 @@ import type { ModelName, Settings } from '../shared/settings.ts';
 import type { Asker } from '../mind/ask/question.ts';
 import { Mind } from '../mind/mind.ts';
 import { MODELS } from '../mind/models.ts';
-import { Ledger } from '../mind/money.ts';
+import { Ledger, carryOver } from '../mind/money.ts';
 import { pretend } from '../mind/pretend/model.ts';
 import type { Incubator } from '../studio/incubator.ts';
 import { FilePurse } from '../studio/money.ts';
@@ -37,20 +37,21 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
   const settings = (): Settings => world.settings;
   const folder = path.join(store.folder, 'studio');
 
-  // Two logs, one budget: scenes and nights are written down in the saved world, new creatures in data/studio/. Each lock
-  // counts what the other log holds.
+  // Two logs, one budget: scenes and nights are written down in data/spending.sqlite, new creatures in data/studio/. Each lock
+  // counts what the other log holds. Neither is part of the saved world, so a copy that is put back forgets nothing.
+  carryOver(store.db, store.spending);
   const purse: FilePurse = new FilePurse(path.join(folder, 'spending.jsonl'), () => {
     const { money } = settings(), { day, month } = ledger.own;
     return { ...money, perDay: money.perDay - day, perMonth: money.perMonth - month };
   }, { clock });
   const wall = () => new Date(clock() + offset(clock()) * MINUTE);
-  const ledger = new Ledger(store.db, () => settings().money, wall, Infinity, () => purse.spent());
+  const ledger = new Ledger(store.spending, () => settings().money, wall, Infinity, () => purse.spent());
 
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   let mind: Mind;
   if (paid.includes('scenes')) {
     models ??= (await import('../mind/ask/real.ts')).realModels(keys);
-    mind = new Mind({ db: store.db, settings, clock, offset, seed, models, elsewhere: () => purse.spent() });
+    mind = new Mind({ db: store.db, settings, clock, offset, seed, models, purse: { db: store.spending }, elsewhere: () => purse.spent() });
   } else {
     // The pretend model keeps its memory and its play money to itself: nothing of it may stay in the creatures' heads, or
     // in the spending log, when a real one takes over.

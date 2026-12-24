@@ -29,14 +29,14 @@ Without steps 2 and 3 it takes over at the next reboot.
 | get the owner's link | `echo "http://192.168.50.92:8802/owner?key=$(cat data/owner-key)"` (a secret; it is not written to the log) |
 | undo all of this | `systemctl --user disable --now pets-home && rm ~/.config/systemd/user/pets-home.service` |
 
-**Never start it by hand while it runs.** A second server on the same `data/` stops the first one from ever saving again
-(`docs/reviews/2026-12-24-checkup.md`, finding 1). `before-start.sh` guards only what systemd starts.
+A second start by hand while it runs does no harm any more: it is refused. **To put back a copy of the world:** stop it, then
+`node world/tools/restore.ts` (`world/README.md`), then start it.
 
 ## Good to know
 - **It starts with your login.** This PC logs you in by itself after a reboot, so that is enough. If you log out, it stops. It would
   go on with `loginctl enable-linger`, but lingering is off on purpose on this machine, so the script leaves that alone.
-- **After a long time off** the page takes a while to come: the time that was missed is worked out first (15 to 40 seconds for one to
-  three days, measured on a busy PC).
+- **After a long time off** the page opens at once and shows its loading picture until the missed time is worked out: about two seconds
+  for each day.
 - **Without internet after a reboot** it waits, and tries again and again, until the clock has been set.
 - **It runs the files as they are in the main checkout** at that moment, also when a session has just changed them.
 - **After five failed starts in ten minutes** it stays off: read the errors, then `systemctl --user reset-failed pets-home` and start it.

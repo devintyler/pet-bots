@@ -544,6 +544,38 @@ The owner's notes after the first look. No paid call was made. What the builder 
 - Open: transformations (above); systemd autostart not installed (`deploy/`); RTC clock fix is the owner's to run; reset to
   the first egg at the very end (`docs/backlog.md`); world size to be talked about.
 
+## Checkup fixes (2026-12-24, branch `build/fixes`, not merged)
+The owner approved the main findings of `docs/reviews/2026-12-24-checkup.md`. No paid call was made, and the running game was not touched.
+Choices the builder made that the owner may overrule:
+- **One server for each `data/`:** a second start is refused in plain words, also against the older code. The price: while the home runs, no other
+  program can read `data/world.sqlite`. Look into a copy.
+- **The clock:** no start if the saved world is more than an hour in the future (put a copy back, or wait), or over 60 days old (then
+  `--clock-is-right` helps). A clock that jumps while the home is running is not checked.
+- **Spending is in `data/spending.sqlite`,** apart from the world. What the old table holds is carried over at the first start.
+- **Money limits never follow the code any more,** neither up nor down, touched or not. They stay as they are in the saved world.
+- **`node world/tools/restore.ts`** shows the copies and puts one back. It keeps the world of now, the money spent, the money limits, and
+  the pause switch as it is now.
+- **New code finds a copy from before it** (`data/copies/before-…`, the last five). So nobody has to copy `data/world.sqlite*` by hand before a merge.
+- **If saving fails,** the game goes on and the status page says so in capitals.
+- **Guests have 30 places, the owner 20 of their own.**
+- **Finding the way** is about ten times faster, with the same lives as before. Three days away took 100 seconds to work out while tests were
+  running, and now take 6; the page opens at once and waits. All tests: about two minutes instead of seven.
+- One long trial in the tests runs its two days for two worlds instead of eight.
+- `shared/`: `Health` has a new field `notSaved` that may be left out. No new format number.
+
+## Gifts, wishes and the basket button (2026-12-24, branch `build/bonds3`, not merged)
+No paid call was made. What the builder chose; the owner may overrule it:
+- **More to make:** 26 kinds of small things instead of 6 (a drum, a pine cone hedgehog, a mud cake, a bed in a nutshell ...), three of them
+  only in winter or spring; four ways to draw each other and you, and eight views. Wishes: 18 instead of 10.
+- **Not again so soon:** the world remembers the last 40 names, and takes something else, or what is longest ago (`madeLately`).
+- **The count** is a round badge on the corner of the basket button.
+- **Pictures of things** are framed by their real outline, so nothing is cut off, in bubbles and everywhere else.
+- **A wish that is granted** falls from above as a present, a few steps from the wisher, and bounces. The wisher drops everything, also a
+  scene, runs there, opens it to the tune that your own presents have, and plays with it. Usually after about ten seconds. Nobody else
+  can open or take it, and passers-by make way. If the wisher sleeps, the present waits.
+- **The tune** is heard at the moment a present is opened, whoever opens it.
+- `world/server.ts` and `world/store.ts` were not changed. In `world/acts.ts`, `inTheWay` now says who is in the way.
+
 ## Cave, third round (2026-12-24, branch `build/cave3`, not merged)
 The owner's notes on the cave. No paid call was made. What the builder chose; the owner may overrule it:
 - **More going on:** small bats that flutter about and hang upside down under the ledges, a frog at the pool, and fireflies, at any hour. Up to

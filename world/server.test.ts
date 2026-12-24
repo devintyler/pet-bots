@@ -204,7 +204,7 @@ test('history cannot be changed, and there is one whole copy for each day', asyn
   for (let day = 1; day <= 20; day++) store.copy(`2027-01-${String(day).padStart(2, '0')}`);
   assert.equal(store.copy('2027-01-20'), false);
   store.close();
-  const copies = fs.readdirSync(path.join(folder, 'copies')).sort();
+  const copies = fs.readdirSync(path.join(folder, 'copies')).filter((f) => f.startsWith('world-')).sort();
   assert.deepEqual([copies.length, copies.at(-1)], [14, 'world-2027-01-20.sqlite']);
   const elsewhere = temp(t);
   fs.copyFileSync(path.join(folder, 'copies', copies.at(-1)!), path.join(elsewhere, 'world.sqlite'));

@@ -98,6 +98,12 @@ export class Thing {
     this.#aside = { x: ((spot.x - this.at.x) * share) / time, z: ((spot.z - this.at.z) * share) / time };
     this.#spin = -vx * 2;
   }
+  /** It comes down on its spot from so high above. */
+  fallsFrom(height: number): void {
+    this.at.y = this.spot.ground + this.low + height;
+    this.before = { ...this.at };
+    this.release(0, 0, this.spot);
+  }
   get #light(): number {
     return this.record.floats ? 0.35 : 1;
   }

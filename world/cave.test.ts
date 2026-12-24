@@ -14,7 +14,7 @@ import type { Life } from './life.ts';
 import { drop, giveThing, moveThing, ownerWatches, pickUp } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
-import { MINUTE, SECOND } from './state.ts';
+import { HOUR, MINUTE, SECOND } from './state.ts';
 import { findPath, pathLength } from './walk.ts';
 import { welcome } from './welcome.ts';
 
@@ -152,6 +152,20 @@ test('a tapped egg and a goodbye bring everybody back from the cave', () => {
   assert.ok(sayGoodbye(life, 'beware').ok);
   advance(life, w.now + 9 * MINUTE);
   assert.deepEqual([w.left.length, w.farewell], [1, null]);
+});
+test('a day without you is worked out quickly, for three creatures in the largest place', () => {
+  const life = make(5, all), before = process.cpuUsage();
+  advance(life, life.world.now + 14 * HOUR);
+  const { user } = process.cpuUsage(before);
+  assert.ok(user < 9e6, `${(user / 1e6).toFixed(1)} seconds of computing; it was 1.6 on 2026-12-24, and over 20 when finding the way was slow`);
+});
+test('a way does not depend on what was asked before: people come and go, and the place remembers only itself', () => {
+  const place = loadPlace(DEEP), to = place.points.find((p) => p.id === 'tree-top')!.at, free = findPath(place, inGlade, to)!;
+  const wall = { ...inGlade, x: (free[0].x + free[1].x) / 2, z: (free[0].z + free[1].z) / 2, r: 0.4, flat: 2 }; // in the middle of the first stretch
+  const around = findPath(place, inGlade, to, [wall]);
+  assert.notDeepEqual(around, free);
+  assert.deepEqual([findPath(place, inGlade, to), findPath(place, inGlade, to, [wall])], [free, around]);
+  assert.deepEqual([findPath(loadPlace(DEEP), inGlade, to, [wall])], [around]);
 });
 test('a world from before the cave loads, and everybody stays where they were', () => {
   const life = make(2, all), w = life.world, whole = w.place;
