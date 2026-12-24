@@ -17,6 +17,8 @@
 - The cave, as a second place. To decide then: everybody moves together, or a portal they travel through alone. Layers
   first, so the cave starts with them.
 
+- Saying goodbye: whoever leaves by the gate vanishes abruptly (`gone` in draw/stage.ts).
+
 ## Gaps and later rounds
 - Built, waiting for the owner's go for paid calls: happenings while the owner is away (`--paid away`). Bought eggs (`--paid eggs`)
   work too, if there is room at home.
