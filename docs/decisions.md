@@ -508,3 +508,16 @@ What now exists, and choices the builder made that the owner may overrule. **Not
 - **The "after" forms were written by the session itself, not by Opus:** the tool for the paid run is there, but the automatic check of the session
   did not allow the call. So it is still untried how well Opus does this by itself.
 - `shared/`: a setting `world.growing` and an event `grew`. No new format number.
+
+## Cave and seasons, second round (2026-12-24, branch `build/cave2`, not merged)
+The owner's notes after the first look. No paid call was made. What the builder chose; the owner may overrule it:
+- **Portal:** small soft lights are drawn inwards on spirals, instead of squares that changed place now and then.
+- **The red frame** was the keyboard mark of the picture itself. It is gone there; buttons and sliders keep theirs.
+- **Presents:** every unopened one is in the row at the top left, also an old thing that was wrapped, for as long as it waits.
+- **Icicles** come in groups with gaps, most of them short and a few long.
+- **Spring** has blossom on both small trees and here and there in the wood, and many cherry petals in the wind. **Summer** has deeper
+  green, sunflowers and ripe fruit: apples over the nest, pears and plums on the right, oranges and plums on the old tree. Only to look at.
+- **Where it will land:** a dark patch with a yellow rim, on every level, with a dotted line down to it if there is a gap. Behind a bush it
+  shines through. There is always one now; before, there was none over sky or bushes. A thing held in front of somebody shows none, because it
+  is given to them.
+- Open: motion is not judged, and not tried on a phone.

@@ -83,7 +83,10 @@ export class Air implements Airs {
     const leaves = { spring: ['#b7dc74', '#f7cbd8'], summer: ['#8fb95a', '#a9bf62'], autumn: ['#dd8a35', '#c9553a'] } as const;
     if (season !== 'winter') this.group.add(drifting(Math.round(wide * (season === 'autumn' ? 2.4 : 0.6)), left, right, 3.2, 0.055, [...leaves[season]], 0.07));
     if (season === 'autumn' && autumnAt !== undefined) this.group.add(drifting(12, autumnAt - 1.8, autumnAt + 1.5, 2.9, 0.05, ['#dd8a35', '#c9553a'], 0.085));
-    if (season === 'spring' && blossomAt !== undefined) this.group.add(drifting(16, blossomAt - 1.7, blossomAt + 1.4, 2.7, 0.034, ['#f7c6d6', '#fdeef2'], 0.1));
+    if (season === 'spring') {
+      this.group.add(petals(Math.round(wide * 20), left - 7, right + 1, 6.2, luck));
+      for (const x of [blossomAt, autumnAt]) if (x !== undefined) this.group.add(petals(80, x - 1.8, x + 1.4, 3.1, luck));
+    }
     // sun, falling in slanting shafts
     for (let i = 0; i < Math.round(wide / 1.5); i++) {
       const shaft = new THREE.Mesh(
@@ -135,6 +138,20 @@ export class Air implements Airs {
     const much = Math.max(0, Math.min(1, 1.25 - look.lamps * 0.72));
     for (const s of this.#shafts) (s.material.uniforms.uMuch.value = much), (s.visible = much > 0.02);
   }
+}
+
+/** Cherry petals, each with its little notch, that sail a long way with the wind and turn over as they go. */
+function petals(count: number, from: number, to: number, high: number, luck: () => number): THREE.Mesh {
+  return many(
+    count, () => [spread(from, to, luck()), high * (0.55 + luck() * 0.5), -3.6 + luck() * 6.4, luck()],
+    `float life=fract(uTime*(.052+.034*k)+aOne.w*5.), t=uTime*(1.1+.7*k)+k*40.;
+     vec3 p=vec3(aOne.x+life*(3.2+2.4*k)*(.75+.25*uWind)+sin(t*.8)*.3, aOne.y*(1.-life)+.03+.14*sin(t)*(1.-life), aOne.z+cos(t*.6)*.25);
+     float a=t*1.2, b=sin(t*.7)*1.3+k*9.; vec2 r=mat2(cos(b),-sin(b),sin(b),cos(b))*(position.xy*vec2(.25+.75*abs(cos(a)),1.));
+     seen=smoothstep(0.,.07,life)*smoothstep(1.,.94,life);
+     vec4 m=viewMatrix*vec4(p,1.); m.xy+=r*(.046+.034*k); gl_Position=projectionMatrix*m;`,
+    `float u=q.y*.5+.5, w=.78*pow(max(0.,sin(3.14159*pow(u,.72))),.75), notch=.22*smoothstep(.22,0.,abs(q.x)); if(abs(q.x)>w||q.y>.92-notch) discard;
+     vec3 c=mix(vec3(.93,.50,.64),vec3(1.,.84,.89),smoothstep(-.9,.5,q.y+k*.5))*(uSky*.95+uSunColor*.62); gl_FragColor=vec4(c,seen*.96);`, {}, false,
+  );
 }
 
 function sky(): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
