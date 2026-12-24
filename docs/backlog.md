@@ -8,6 +8,9 @@
 - The cave, as a second place. To decide then: everybody moves together, or a portal they travel through alone. It
   can have depth and levels from the start, like the deep glade.
 
+- **To talk about (owner, 2026-12-24), no decision yet:** the world should probably be a little larger, or it will feel
+  crammed with more creatures. The cave as a second place may be the answer.
+
 ## Bonds and making: left for later
 - Growing up is built and off (`world.growing`). Later: speech that improves, ear shape and markings, a sign on the page when somebody has grown.
 - Transformations: to be talked through with the page of ideas (`spikes/transform-ideas/`).
