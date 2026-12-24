@@ -1,0 +1,123 @@
+// The panel of the shop, and the button with your sparks. What is for sale are things like any other, so their pictures come from
+// the stage. Names and notes may come from a model: they are only ever set as plain text.
+import type { Offer, ShopNow } from '../shared/shop.ts';
+import type { Link } from './link.ts';
+import type { Room } from './room.ts';
+import type { Pictures } from './together.ts';
+
+const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.3 6.9.8-5.1 4.700 1.400 6.800L12 17.400 5.900 20.800l1.400-6.800L2.200 9.300l6.900-.8z" fill="#f6b93a" stroke="#1e3b3a" stroke-width="1.700" stroke-linejoin="round"/></svg>';
+/** So many sparks, as a star and a number. */
+function sparks(many: number | string): HTMLElement {
+  const box = Object.assign(document.createElement('span'), { className: 'sparks', innerHTML: STAR }); // our own drawing
+  box.append(String(many));
+  return box;
+}
+export const plural = (n: number) => `${n} spark${n === 1 ? '' : 's'}`;
+/** When there will be something new, in the words of somebody who does not look at the clock. */
+export function whenNew(next: number | undefined, now: number): string {
+  if (!next) return '';
+  const hour = (at: number) => new Date(at).getHours(), today = new Date(next).toDateString() === new Date(now).toDateString();
+  if (hour(next) >= 12) return today ? 'What is sold is filled up again in the afternoon.' : 'New things come tomorrow afternoon.';
+  return today ? 'New things come later this morning.' : 'New things come tomorrow morning.';
+}
+
+type Parts = {
+  room: Room; tell: Link['tell']; pictures: Pictures;
+  now: () => number;
+  bell: () => void;
+  bought: (offer: Offer) => void;
+  look: () => void; // at the stall
+};
+export class ShopPanel {
+  #p: Parts;
+  #chosen: string | null = null;
+  #drawn = '';
+  #had: number | null = null;
+  #busy = false;
+
+  constructor(parts: Parts) {
+    this.#p = parts;
+    at('shop-buy').addEventListener('click', () => this.#buy());
+    at('shop-sparks').addEventListener('click', () => this.#switch());
+  }
+  opened(): void {
+    this.#chosen = null;
+    this.#drawn = '';
+    at('shop-why').textContent = '';
+    this.#p.look();
+  }
+  choose(id: string): void {
+    this.#chosen = id;
+    at('shop-why').textContent = '';
+    this.refresh();
+  }
+  /** Something has changed. It is called often, so only what looks different is drawn again. */
+  refresh(): void {
+    const { shop, things } = this.#p.room;
+    if (!shop) return;
+    this.#button(shop);
+    if (at('shop').hidden) return;
+    if (!shop.offers.some((o) => o.thing === this.#chosen)) this.#chosen = null;
+    const now = JSON.stringify([shop, this.#chosen, shop.offers.map((o) => things.has(o.thing))]);
+    if (now === this.#drawn) return;
+    this.#drawn = now;
+    this.#draw(shop);
+  }
+  /** Your sparks, always to be seen. While everything is free it is simply the shop. */
+  #button(shop: ShopNow): void {
+    const button = at('shop-open'), shows = shop.free ? 'free' : String(shop.sparks);
+    if (button.dataset.shows !== shows) {
+      button.dataset.shows = shows;
+      button.replaceChildren(...(shop.free ? ['Shop'] : [sparks(shop.sparks)]));
+      button.setAttribute('aria-label', shop.free ? 'The shop. Everything is free' : `The shop. You have ${plural(shop.sparks)}`);
+      if (this.#had !== null && shop.sparks > this.#had && !shop.free) {
+        button.classList.remove('more');
+        void button.offsetWidth; // so that it hops again
+        button.classList.add('more');
+      }
+    }
+    this.#had = shop.sparks;
+  }
+  #draw(shop: ShopNow): void {
+    const { things } = this.#p.room;
+    at('shop-goods').replaceChildren(...shop.offers.map((o) => {
+      const button = document.createElement('button'), record = things.get(o.thing)?.record, dear = !shop.free && o.price > shop.sparks;
+      button.type = 'button';
+      button.className = dear ? 'dear' : '';
+      button.title = record?.name ?? '';
+      button.setAttribute('aria-label', `${record?.name ?? 'Something'}, ${shop.free ? 'free' : plural(o.price)}`);
+      button.setAttribute('aria-pressed', String(o.thing === this.#chosen));
+      button.append(this.#p.pictures.of(o.thing, '?'), shop.free ? Object.assign(document.createElement('span'), { className: 'sparks', textContent: 'free' }) : sparks(o.price));
+      button.addEventListener('click', () => this.choose(o.thing));
+      return button;
+    }));
+    const one = shop.offers.find((o) => o.thing === this.#chosen), record = one && things.get(one.thing)?.record;
+    at('shop-one').hidden = !record;
+    if (one && record) {
+      at('shop-name').textContent = record.name;
+      at('shop-note').textContent = `${record.note}${one.kind === 'food' ? ' To eat.' : ''}`;
+      const buy = at<HTMLButtonElement>('shop-buy'), short = shop.free ? 0 : one.price - shop.sparks;
+      buy.disabled = short > 0;
+      buy.replaceChildren(...(short > 0 ? [`${plural(short)} more, and it is yours`] : shop.free ? ['Take it'] : ['Take it for ', sparks(one.price)]));
+    }
+    at('shop-next').textContent = shop.offers.length ? whenNew(shop.next, this.#p.now()) : `Everything is sold. ${whenNew(shop.next, this.#p.now())}`;
+    at('shop-sparks').setAttribute('aria-checked', String(!shop.free));
+    at('shop-about').textContent = shop.free ? `Everything is free. Your ${plural(shop.sparks)} ${shop.sparks === 1 ? 'is' : 'are'} kept until you switch this on again.` : 'Happy creatures leave sparks lying about, clean ones a few more. Tap one to pick it up.';
+  }
+  async #buy(): Promise<void> {
+    const offer = this.#p.room.shop?.offers.find((o) => o.thing === this.#chosen);
+    if (!offer || this.#busy) return;
+    this.#busy = true;
+    const { ok, why } = await this.#p.tell({ kind: 'buy', thing: offer.thing }).finally(() => (this.#busy = false));
+    if (!ok) return void (at('shop-why').textContent = why ?? 'That did not work.');
+    this.#p.bell();
+    this.#p.bought(offer);
+  }
+  async #switch(): Promise<void> {
+    const { shop } = this.#p.room;
+    if (!shop) return;
+    const { ok, why } = await this.#p.tell({ kind: 'change-setting', path: 'world.sparks', to: shop.free });
+    if (!ok) at('shop-about').textContent = why ?? 'That could not be saved.';
+  }
+}

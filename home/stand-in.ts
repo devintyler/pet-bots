@@ -52,6 +52,7 @@ export class StandIn implements Stage {
     this.#put(this.#doll(e.id, 'egg', 0.6, (g) => (blob(g, e.main, 0.4), dots(g, e.accent))), e.at);
   }
   visitor() {}
+  spark() {} // too small to matter here
   hatch(egg: string, creature: CreatureNow) {
     this.gone(egg);
     this.creature(creature);

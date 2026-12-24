@@ -4,6 +4,7 @@ import http from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { check } from '../shared/check.ts';
 import type { EventKind, WorldEvent } from '../shared/event.ts';
+import { SHOP } from '../shared/shop.ts';
 import { DREAM } from '../shared/together.ts';
 import { Word } from '../shared/messages.ts';
 import type { Answer, Health, News } from '../shared/messages.ts';
@@ -17,6 +18,8 @@ import type { Incubator } from '../studio/incubator.ts';
 import type { Shelf } from '../studio/shelf.ts';
 import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { happeningDue, storiesToTell, storyLine } from './away.ts';
+import { brush } from './care.ts';
+import { buy, hasShop, sparksSwitched, takeSpark, tendShop } from './shop.ts';
 import { answerWish, keepThing, openPresent, tossThing } from './baskets.ts';
 import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
@@ -24,7 +27,7 @@ import { nestOf, openEgg, tendNest } from './eggs.ts';
 import { sayGoodbye, whoLeft } from './farewell.ts';
 import { showGrowth } from './growth.ts';
 import { Life } from './life.ts';
-import { between } from './luck.ts';
+import { between, one } from './luck.ts';
 import { drop, giveThing, heldOver, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
@@ -223,11 +226,15 @@ export class WorldServer {
   private async askWish(now: number): Promise<void> {
     this.wishAt = now + 10 * MINUTE;
     const { world: w } = this.life, c = w.creatures.find((x) => !x.wish && !x.dream);
-    if (!c || !w.owner.watching) return;
-    const dream = await this.options.mind!.wish({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind } }, w.things.map((t) => t.record.name));
+    if (!w.owner.watching) return;
+    // Everybody has something to wish for: then one of the same few calls a day thinks up something for the shop.
+    const forShop = !c && hasShop(w) && !w.shop.dream ? one(w.shop.luck, w.creatures) : undefined, muse = c ?? forShop;
+    if (!muse) return;
+    const dream = await this.options.mind!.wish({ who: muse.id, name: muse.record.name, note: muse.record.note, mind: { ...muse.record.mind } }, w.things.map((t) => t.record.name));
     if (!dream) return; // the model is busy with a scene, or had nothing: in ten minutes again, and `mind/` counts the calls
     this.wishAt = now + HOUR;
-    c.dream = dream;
+    if (c) c.dream = dream;
+    else w.shop.dream = dream;
   }
   /** Once a night. Everybody is part of it, sleepers too. */
   private async lookBack(): Promise<void> {
@@ -235,7 +242,7 @@ export class WorldServer {
     const { life } = this, mind = this.options.mind!, { creatures, things, place, left, now } = life.world;
     await mind.lookBack({
       cast: creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: c.at, feel: 'calm', asleep: true, opinions: [] })),
-      things: things.filter((t) => t.in !== DREAM).map((t) => ({ id: t.id, name: life.nameOf(t.id)!, fixed: false })),
+      things: things.filter((t) => t.in !== DREAM && t.in !== SHOP).map((t) => ({ id: t.id, name: life.nameOf(t.id)!, fixed: false })),
       points: place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
       events: this.store.after(mind.lookedUntil(creatures.map((c) => c.id))),
       gone: left.filter((l) => now - l.when < 5 * DAY).map(({ creature: c }) => ({ who: c.id, name: c.record.name })),
@@ -245,7 +252,9 @@ export class WorldServer {
   private tendEggs(now: number): void {
     const { shelf, incubator } = this.options, { world } = this.life;
     if (!shelf) return;
+    // The nest takes the oldest egg and the shop the newest, so the two want the same one only if it is the last.
     tendNest(this.life, () => shelf.ready(nestOf(world).given));
+    tendShop(this.life, () => shelf.ready(nestOf(world).given));
     // A new one is only bought if there will be room for it: the egg in the nest has the next free place.
     if (world.creatures.length + (nestOf(world).egg ? 1 : 0) >= world.settings.world.creatures) return;
     if (!incubator || now - this.tendedAt < MINUTE || world.settings.models.creatures.use !== 'opus') return; // only Opus is known there
@@ -441,6 +450,9 @@ export class WorldServer {
       case 'keep-thing': return keepThing(life, word.thing);
       case 'toss-thing': return tossThing(life, word.thing);
       case 'answer-wish': return answerWish(life, word.who, word.yes);
+      case 'buy': return buy(life, word.thing);
+      case 'take-spark': return takeSpark(life, word.spark);
+      case 'brush': return brush(life, word.who);
       case 'seen':
         seen(life.world, word.number);
         return yes;
@@ -467,6 +479,7 @@ export class WorldServer {
     if (callsYou && !world.called.includes(callsYou)) world.called = [...world.called, callsYou];
     this.store.settingChanged(this.clock(), path, was, to);
     if (path.startsWith('feel.')) this.life.tell({ kind: 'feel', feel: next.value.feel });
+    if (path === 'world.sparks') sparksSwitched(this.life);
     if (path === 'world.growing') showGrowth(this.life);
     // The hours of the night have moved: whoever sleeps looks at the clock again.
     if (path.startsWith('world.night')) for (const c of world.creatures) if (c.stance === 'sleep') c.freeAt = Math.min(c.freeAt, this.life.night ? this.life.nextTime(next.value.world.nightTo) : world.now + 2000);

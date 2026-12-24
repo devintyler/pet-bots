@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { must } from '../../shared/check.ts';
 import type { Stage } from '../../shared/drawing.ts';
-import { Recording } from '../../shared/messages.ts';
+import { FORMAT, Recording } from '../../shared/messages.ts';
 import type { News } from '../../shared/messages.ts';
 import { Clock } from '../clock.ts';
 import { live } from '../link.ts';
@@ -12,7 +12,7 @@ import { replay } from '../replay.ts';
 import { Room } from '../room.ts';
 
 const star = must(Recording, JSON.parse(fs.readFileSync(new URL('../../shared/examples/recordings/star.json', import.meta.url), 'utf8')), 'star');
-const welcome = star.news[0] as Extract<News, { kind: 'welcome' }>;
+const welcome = { ...(star.news[0] as Extract<News, { kind: 'welcome' }>), format: FORMAT }; // as if it had been recorded today
 
 function notingStage() {
   const notes: string[] = [];

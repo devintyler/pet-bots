@@ -38,6 +38,7 @@
       <h2 id="card-name"></h2>
       <p id="card-note"></p>
       <p id="card-bond"></p>
+      <p id="card-dirt"></p>
       <div id="card-wish" hidden>
         <span id="card-wish-picture"></span>
         <p id="card-wish-text"></p>
@@ -59,6 +60,7 @@
       </div>
       <div class="buttons" id="card-buttons">
         <button type="button" id="follow" aria-pressed="false">Follow</button>
+        <button type="button" id="brush" hidden>Brush</button>
         <button type="button" id="what" hidden>What happened?</button>
         <button type="button" id="goodbye-ask" hidden>Say goodbye…</button>
         <button type="button" id="close" aria-label="Close">Close</button>
@@ -89,6 +91,7 @@
 
     <div id="corner">
       <span id="away" role="status" hidden>Looking for the home…</span>
+      <button type="button" id="shop-open" aria-expanded="false" aria-controls="shop" hidden></button>
       <button type="button" id="friends" aria-expanded="false" aria-controls="hearts" hidden>Hearts</button>
       <button type="button" id="basket-open" aria-expanded="false" aria-controls="basket" hidden>Basket<span id="basket-count"></span></button>
       <button type="button" id="sound" aria-pressed="false">Sound</button>
@@ -112,6 +115,20 @@
       <p id="basket-empty">Nothing in it yet. Drop a thing here, or tap one and put it in.</p>
       <div id="basket-things"></div>
     </aside>
+    <aside id="shop" class="panel" hidden aria-label="The shop">
+      <h2>The snail’s shop</h2>
+      <div id="shop-goods"></div>
+      <div id="shop-one" hidden>
+        <h3 id="shop-name"></h3>
+        <p id="shop-note"></p>
+        <button type="button" id="shop-buy"></button>
+        <p id="shop-why" role="status"></p>
+      </div>
+      <p id="shop-next"></p>
+      <button type="button" class="switch" role="switch" id="shop-sparks">Pay with sparks</button>
+      <p id="shop-about"></p>
+    </aside>
+    <div id="brushing" role="status" hidden><span>Rub somebody with the brush.</span><button type="button" id="brush-done">Done</button></div>
     <aside id="sheet" hidden aria-label="Look and sound">
       <h2>Look and sound</h2>
       <div id="form"></div>

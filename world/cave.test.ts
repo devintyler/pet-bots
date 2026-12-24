@@ -31,6 +31,7 @@ test('the way to the cave leads through the ring, and is no longer than it looks
   for (const p of place.points) assert.ok(findPath(place, inCave, p.at) && findPath(place, inGlade, p.at), p.id);
 });
 test('they go through by themselves, are found on both sides, and lose nothing', () => {
+  let caveAll = 0, looksAll = 0;
   for (const seed of [1, 2, 3]) {
     const life = make(seed), { world: w } = life, first = welcome(life, 'page-1', 'act'), things = w.things.map((t) => t.id);
     w.count.news = first.number;
@@ -46,7 +47,9 @@ test('they go through by themselves, are found on both sides, and lose nothing',
       }
       for (const id of things) assert.ok(life.spotOf(id), `${id} is lost`);
     }
-    assert.ok(cave / looks > 0.08 && cave / looks < 0.7, `seed ${seed}: ${((100 * cave) / looks).toFixed(0)}% of the time in the cave`);
+    assert.ok(cave > 0 && cave / looks < 0.8, `seed ${seed}: ${((100 * cave) / looks).toFixed(0)}% of the time in the cave`);
+    caveAll += cave;
+    looksAll += looks;
     must(Recording, JSON.parse(JSON.stringify({ about: 'a test', news: [first, ...life.news] })), 'three hours'); // follows every path
     for (const n of life.news) {
       if (n.kind !== 'act') continue;
@@ -55,6 +58,7 @@ test('they go through by themselves, are found on both sides, and lose nothing',
         if (isLeap(path[i], path[i - 1])) assert.ok(w.place.joins.some((j) => j.by === 'portal' && [j.from, j.to].some((s) => s.patch === path[i].patch && s.x === path[i].x)), 'only through the portal');
     }
   }
+  assert.ok(caveAll / looksAll > 0.15 && caveAll / looksAll < 0.65, `${((100 * caveAll) / looksAll).toFixed(0)}% of the time in the cave`); // one afternoon can be very different from another
 });
 test('in the cave they stay a good while, play its crystals, call into its hole, and meet bats and frogs', () => {
   const stays: number[] = [], did = new Set<string>(), met = new Set<string>();

@@ -18,6 +18,7 @@ import { missing } from './habits.ts';
 import { OWNER } from '../shared/together.ts';
 import { VIEW } from './making.ts';
 import { LYING_ABOUT, PRESENTS, UNPACKS, basketOf, full, isScrap, isYours, lyingAbout, startWish } from './baskets.ts';
+import { BATH, besideTub, isFull, isIts, tasteOf, tubAt, tubOf } from './care.ts';
 import { bondOf, isClose, isLonely, isNew } from './bonds.ts';
 import type { Creature, Plan, Step, Thing, Visitor } from './state.ts';
 import { mutter } from './words.ts';
@@ -63,8 +64,8 @@ export class View {
     }));
   }
   point(...kinds: string[]): string | undefined {
-    // Hiding places only when asked for: whoever strolls there cannot be seen.
-    const able = this.place.points.filter((p) => (kinds.length ? kinds.includes(p.kind) : p.kind !== 'hide'));
+    // Hiding places only when asked for: whoever strolls there cannot be seen. And nobody strolls into the bathtub.
+    const able = this.place.points.filter((p) => (kinds.length ? kinds.includes(p.kind) : p.kind !== 'hide' && p.kind !== 'bath'));
     // Not the one it stands at: an idea should lead somewhere.
     const far = able.filter((p) => apart(p.at, this.at) > 0.5);
     // Rather a near one, but it does get about: the glade is wide.
@@ -273,9 +274,9 @@ const ALONE: Record<string, Idea> = {
   },
   // ---- somewhere to play ----
   play: {
-    rest: 7, wants: (v) => (v.place.points.some((p) => p.gives) ? 0.5 + 1.6 * v.mood.joy * v.mood.energy : 0),
+    rest: 7, wants: (v) => (v.place.points.some((p) => p.gives && p.gives !== 'foam') ? 0.5 + 1.6 * v.mood.joy * v.mood.energy : 0),
     steps: (v) => {
-      const spots = v.place.points.filter((p) => p.gives);
+      const spots = v.place.points.filter((p) => p.gives && p.gives !== 'foam'); // a bath is something else
       const p = weighted(v.luck, spots.map((x) => [x, 1 / (2 + apart(x.at, v.at))]));
       if (!p) return null;
       const more = (): Step[] => [{ do: 'hop', to: p.id, ...v.feel('happy') }];
@@ -378,6 +379,36 @@ const ALONE: Record<string, Idea> = {
   'still wishes': {
     only: (v) => v.watched && !!v.me.wish, calm: true, rest: 25, wants: () => 0.5,
     steps: (v) => [v.think(v.me.wish!.thing, 'love'), ...v.maybe(0.6, v.go(front(v)), { do: 'say', about: v.me.wish!.thing, mark: 'ask', main: true }), { do: 'look', stay: 3 }],
+  },
+  // ---- food, a bath, and the shop ----
+  /** Something to eat, if there is any: out of its basket, or from the ground. Nobody is ever hungry. */
+  snack: {
+    only: (v) => !v.hand && !isFull(v.w, v.me) && (v.basket.some((t) => t.record.food) || v.loose.some((t) => isIts(v.me, t))), rest: 70, wants: (v) => 0.6 + 0.4 * v.mood.joy,
+    steps: (v) => {
+      const own = v.basket.filter((t) => t.record.food), t = own.length ? v.one(...own) : v.thing((x) => isIts(v.me, x)), o = v.friend;
+      if (!t) return null;
+      return [{ do: 'take', to: t.id }, ...(o && !isNew(v.me, o) ? v.maybe(0.5, { do: 'go', to: o.id }) : []), { do: 'sit', stay: 1 }, ...dine(v, t)];
+    },
+  },
+  /** When it is really dirty it gets into the tub by itself, and never gets at its back. */
+  'takes a bath': {
+    only: (v) => v.me.dirt > 0.6 && !v.life.night && !!tubOf(v.place) && !!tubAt(v.w, tubOf(v.place)!.at, v.me), rest: 9 * 60, wants: (v) => 0.4 + 0.8 * v.me.dirt,
+    steps: (v) => {
+      const { id } = tubOf(v.place)!;
+      return [
+        ...(v.hand ? [{ do: 'put' } as Step] : []), v.go(id), { do: 'hop', to: id, own: true, main: true, ...v.feel('happy') }, ...v.say('foam', undefined, 1.6), { do: 'sit', stay: v.between(5, 12) }, ...v.maybe(0.6, { do: 'say', words: v.mutter('song', undefined, 0.6) }),
+        ...outOfTub(v), ...(v.watched && v.me.dirt > 0.3 ? [v.go(front(v)), { do: 'look', stay: 1.5, ...v.feel('shy') } as Step, ...v.say('bathPlease', undefined, 1.8), { do: 'look', stay: 4 } as Step] : []),
+      ];
+    },
+  },
+  /** It only looks. One of the things it cannot forget: if you give it that one, it counts for more. */
+  'at the shop': {
+    only: (v) => v.w.shop.goods.length > 0 && v.place.points.some((p) => p.kind === 'shop'), calm: true, rest: 170, wants: (v) => 0.3 + 0.5 * v.mind.curious,
+    steps: (v) => {
+      const at = v.place.points.find((p) => p.kind === 'shop')!.id, all = v.w.shop.goods.map((g) => g.thing), first = v.one(...all), last = v.one(...all);
+      v.me.fancies = last;
+      return [v.go(at), { do: 'look', to: at, how: 'hard', ...v.feel('curious') }, v.think(first, v.one('ask', undefined)), ...v.say('shop', undefined, 1.6, { main: true }), v.think(last, 'love'), ...(v.watched ? v.maybe(0.5, { do: 'look', stay: 2 }) : []), v.one<Step>({ do: 'nod' }, { do: 'wave' }, { do: 'wait', stay: 2 })];
+    },
   },
   // ---- making things, and what becomes of them ----
   make: {
@@ -494,6 +525,30 @@ function openIt(v: View, t: Thing): Step[] {
     { do: 'look', to: t.id, stay: 0.6, ...v.feel('joy') }, { do: 'say', words: v.mutter('wishCame', t.record.name, 0.45), ...v.feel('joy') }, { do: 'hop', ...v.feel('joy') }, { do: 'take', to: t.id, ...v.feel('love') }, { do: 'dance', ...v.feel('joy') },
     ...juggle(v, t, 2), { do: 'look', stay: 2.5, ...v.feel('love') }, { do: 'wave' }, v.chance(0.7) ? { do: 'put', keep: true } : { do: 'put' },
   ];
+}
+/** It eats what it holds, or has just picked up. How it likes that depends on its taste; nobody has to finish anything. */
+export function dine(v: View, t: Thing): Step[] {
+  if (isFull(v.w, v.me)) return [{ do: 'look', to: t.id, stay: 1 }, ...v.say('tooRound', t.id, 2), { do: 'put', keep: true }];
+  const { loves, odd } = tasteOf(v.w, v.me), { food, name } = t.record;
+  const eat: Step = { do: 'eat', main: true, ...(food === loves && v.feel('love')) };
+  if (food === loves) return [eat, { do: 'say', words: v.mutter('yum', name, 0.35), ...v.feel('joy') }, v.one<Step>({ do: 'hop', ...v.feel('joy') }, { do: 'dance', ...v.feel('joy') })];
+  if (food === odd) return [eat, { do: 'wait', ...v.feel('surprised') }, { do: 'say', words: v.mutter('strangeFood', name, 0.35) }, { do: 'refuse' }, { do: 'laugh', ...v.feel('happy') }];
+  return [eat, ...v.say('tasty', undefined, 1.8, v.feel('happy')), { do: 'nod', ...v.feel('happy') }];
+}
+/** You have put it into the tub. */
+export function bathTime(life: Life, c: Creature): Plan | null {
+  const v = new View(life, c), t = tubOf(v.place);
+  if (!t) return null;
+  const soap: Step = { do: 'hop', to: t.id, main: true, ...v.feel('happy') };
+  return { idea: BATH, steps: [
+    { do: 'look', stay: 0.6, ...v.feel('surprised') }, soap, ...v.say('foam', undefined, 1.8), { do: 'sit', stay: 3 }, ...v.maybe(0.7, { do: 'say', words: v.mutter('song', undefined, 0.6) }), { do: 'laugh', ...v.feel('happy') }, { do: 'look', stay: 2, ...v.feel('love') },
+    soap, ...outOfTub(v), ...v.say('clean', undefined, 2, v.feel('proud')), v.one<Step>({ do: 'dance', ...v.feel('joy') }, { do: 'hop', ...v.feel('joy') }),
+  ] };
+}
+/** Over the edge, and it shakes the foam off. */
+function outOfTub(v: View): Step[] {
+  const at = besideTub(v.place);
+  return at ? [{ do: 'go', at }, { do: 'stomp', ...v.feel('happy') }] : [];
 }
 /** Made by it, or given to it, and nobody has told it to leave it there. */
 const mine = (v: View, t: Thing) => (t.for ?? t.by) === v.me.id && (!!t.made || t.from === OWNER) && !(t.at && apart(t.at, v.at) > 14);
@@ -780,6 +835,7 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
   /** You gave it something. What it likes it keeps. */
   gift: (v) => {
     const t = v.hand, keep: Step = { do: 'put', keep: true };
+    if (t?.record.food) return [[1, [{ do: 'look', to: t.id, stay: 0.5, ...v.feel('curious') }, ...v.say('food', t.id, 1.6), ...dine(v, t), { do: 'look', stay: 1.5, ...v.feel('love') }]]];
     if (t && v.chance(0.55)) return [[1, [{ do: 'look', to: t.id, stay: 1, ...v.feel('love') }, ...v.say('thanks', t.id, 1.8), { do: 'dance' }, keep, { do: 'look', stay: 2 }]], [1, [{ do: 'look', stay: 1.5, ...v.feel('joy') }, ...juggle(v, t, 1), ...v.say('thanks', t.id, 1.4), keep, { do: 'wave' }]]];
     return [
       [1, [...v.say('thanks', t?.id, 1.6), { do: 'look', stay: 1.5, ...v.feel('love') }, { do: 'dance' }, { do: 'put' }]],
@@ -787,6 +843,8 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
       [v.mind.curious, [{ do: 'wave', ...v.feel('happy') }, { do: 'put' }, ...(t ? [{ do: 'inspect', to: t.id } as Step, { do: 'nod' } as Step] : [])]],
     ];
   },
+  /** The last speck is off. */
+  clean: (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('proud') }, ...v.say('clean', undefined, 2.2), v.one<Step>({ do: 'dance', ...v.feel('joy') }, { do: 'hop', ...v.feel('joy') }), { do: 'look', stay: 2, ...v.feel('love') }]]],
   'no wish': (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('sad') }, ...v.say('noWish', undefined, 2), { do: 'sit', stay: 6 }, { do: 'nod', ...v.feel('calm') }]]],
   'no matter': (v) => [[1, [{ do: 'look', stay: 1 }, ...v.say('noWish', undefined, 1.6), { do: 'nod' }]]],
   opened: (v) => [[1, [v.go(front(v), 'hurried'), { do: 'look', stay: 1.5, ...v.feel('proud') }, ...v.say('opened', undefined, 2), { do: 'dance', ...v.feel('joy') }]], [1, [{ do: 'look', stay: 1, ...v.feel('shy') }, ...v.say('opened', undefined, 1.8), { do: 'wave', ...v.feel('happy') }]]],
@@ -825,7 +883,7 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
   invited: (v, o) => (v.portal && mayLeave(v) && !v.justCame ? [[2.5 + 2 * bondOf(v.me, o!.id), [{ do: 'nod', to: o!.id, ...v.feel('happy') }, { do: 'go', at: beside(v), how: 'hurried' }, { do: 'look', stay: 2, ...v.feel('surprised') }, { do: 'wait', stay: v.between(7, 12) }, v.sit(6, 12)]], [1 - v.mind.bold, [{ do: 'refuse', to: o!.id, ...v.feel('shy') }]]] : []),
   hug: (v, o) => o && isNew(v.me, o) ? [[1, [{ do: 'look', to: o.id, ...v.feel('shy') }]], [1 - v.mind.bold, [{ do: 'flee', to: o.id }, { do: 'look', to: o.id }]], [v.mind.cheer, [{ do: 'laugh' }]]] : [[o && isClose(v.me, o) ? 2 : 0, [{ do: 'hug', to: o?.id, ...v.feel('love') }, { do: 'sit', stay: 6 }]], [v.mind.cheer, [{ do: 'hug', to: o?.id }]], [v.mind.cheer, [{ do: 'dance', to: o?.id, ...v.feel('joy') }]], [0.6, [{ do: 'look', to: o?.id, ...v.feel('shy') }]]],
   comfort: (v, o) => [[o && isClose(v.me, o) ? 2 : 0, [{ do: 'hug', to: o?.id, ...v.feel('love') }, { do: 'sit', stay: 8 }]], [1, [{ do: 'nod', to: o?.id, ...v.feel('happy') }]], [v.mind.cheer, [{ do: 'hug', to: o?.id, ...v.feel('love') }]]],
-  give: (v, o) => [[v.hand?.by ? 2.5 : 0.3, [{ do: 'look', to: v.hand?.id, stay: 1, ...v.feel('love') }, ...v.say('thanks', v.hand?.id, 1.5, { to: o?.id }), { do: 'put', keep: true }]], [1, [{ do: 'dance', ...v.feel('joy') }, { do: 'put' }]], [1, [{ do: 'toss' }, { do: 'toss' }, { do: 'put' }]], [v.mind.cheer, [{ do: 'put' }, { do: 'hug', to: o?.id, ...v.feel('love') }]]],
+  give: (v, o) => v.hand?.record.food ? [[1, [...v.say('thanks', v.hand.id, 1.5, { to: o?.id }), ...dine(v, v.hand)]]] : [[v.hand?.by ? 2.5 : 0.3, [{ do: 'look', to: v.hand?.id, stay: 1, ...v.feel('love') }, ...v.say('thanks', v.hand?.id, 1.5, { to: o?.id }), { do: 'put', keep: true }]], [1, [{ do: 'dance', ...v.feel('joy') }, { do: 'put' }]], [1, [{ do: 'toss' }, { do: 'toss' }, { do: 'put' }]], [v.mind.cheer, [{ do: 'put' }, { do: 'hug', to: o?.id, ...v.feel('love') }]]],
   show: (v, o) => { const t = o && v.life.held(o); return [[1, [{ do: 'nod', to: o?.id }]], [v.mind.curious, [{ do: 'inspect', to: o?.id, ...v.feel('curious') }]], [t ? 1.2 * v.mind.bold : 0, [{ do: 'take', to: t?.id }, { do: 'laugh' }, { do: 'put' }]]]; },
   inspect: (v, o) => [[1, [{ do: 'look', to: o?.id }]], [v.mind.cheer, [{ do: 'laugh', ...v.feel('happy') }]], [1 - v.mind.bold, [{ do: 'flee', to: o?.id, ...v.feel('shy') }]]],
   dance: (v) => [[1, [{ do: 'laugh', ...v.feel('joy') }]], [1, [{ do: 'wait' }]]],
@@ -852,5 +910,6 @@ export function welcomeBack(v: View, hours: number): Step[] {
 }
 /** Something was put somewhere else while it was not looking. */
 export function somethingMoved(v: View, t: Thing): Step[] {
+  if (isIts(v.me, t) && !isFull(v.w, v.me) && !v.hand) return [{ do: 'look', to: t.id, ...v.feel('curious') }, ...v.say('smell', t.id, 1.6), { do: 'take', to: t.id, how: 'hurried' }, ...dine(v, t)];
   return [{ do: 'look', to: t.id, ...v.feel('surprised') }, ...v.say('moved', t.id, 1.6), { do: 'inspect', to: t.id, main: true, ...v.feel('curious') }, v.one<Step>({ do: 'nod' }, { do: 'refuse' }, { do: 'look', stay: 1 })];
 }

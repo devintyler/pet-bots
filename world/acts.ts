@@ -10,6 +10,7 @@ import { OWNER } from '../shared/together.ts';
 import { VIEW } from './making.ts';
 import { isTrace } from './away.ts';
 import { full, isScrap, unpacks } from './baskets.ts';
+import { hasBath } from './care.ts';
 import { DEED_OF, bondOf, grow } from './bonds.ts';
 import { asleep, below, half, walking, whereNow, whereTo } from './life.ts';
 import type { Life } from './life.ts';
@@ -26,7 +27,7 @@ type Answer = (typeof ANSWERS)[number];
 /** How long the verb itself takes once it is there, in seconds at speed 0.7. The walk comes on top. */
 const TAKES: Record<Verb, number> = {
   go: 0.4, look: 2, think: 2.8, say: 2.6, nod: 1.8, refuse: 2, wave: 2.2, take: 1.8, give: 3, show: 2.8, put: 1.6, toss: 3.2, kick: 5,
-  inspect: 3.2, make: 6.5, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, hop: 4.4, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
+  inspect: 3.2, make: 6.5, eat: 5, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, hop: 4.4, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
   stomp: 2, sulk: 3, sit: 2, nap: 3.6, wait: 1.6,
 };
 /** Verbs that happen right beside somebody: how much air is left between the two. The other one stands still for it. */
@@ -112,7 +113,8 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
     return 'done';
   }
   if (step.do === 'make' && holding) return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
-  if (['give', 'show', 'put', 'toss', 'kick'].includes(step.do) && !holding) return 'cannot';
+  if (['give', 'show', 'put', 'toss', 'kick', 'eat'].includes(step.do) && !holding) return 'cannot';
+  if (step.do === 'eat' && !holding!.record.food) return 'cannot';
   if (step.do === 'give' && o && life.held(o)) return 'cannot';
   const there = step.to && life.spotOf(step.to);
   if (there && !together(w.place, here, there)) {
@@ -126,7 +128,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (o?.carried || (o && step.do !== 'go' && step.do !== 'look' && asleep(o) && ['give', 'show', 'bow', 'dance', 'chase'].includes(step.do))) return 'cannot';
   // Whoever plays in a scene is not to be disturbed by those who do not: it would let go of what the story is about.
   const plays = (who: string | undefined) => !!who && !!w.playing?.cast.includes(who);
-  if (from === 'habit' && !plays(c.id) && !['go', 'look'].includes(step.do) && (plays(o?.id ?? thing?.heldBy) || (o && o !== c && unpacks(o)))) return 'cannot';
+  if (from === 'habit' && !plays(c.id) && !['go', 'look'].includes(step.do) && (plays(o?.id ?? thing?.heldBy) || (o && o !== c && (unpacks(o) || hasBath(o))))) return 'cannot';
   if (step.do === 'chase') return chase(life, c, o!, step, from, because);
 
   const robbed = thing?.heldBy ? life.creature(thing.heldBy)! : undefined;
@@ -179,6 +181,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop!, ...(step.keep && !full(w, c.id) && { keep: true }), ...(w.place.points.some((p) => p.id === to && p.kind === 'gifts') && { present: true }) });
   if (step.opens && thing) life.later({ when: middle(0.7), by, kind: 'unwrapped', who: c.id, thing: thing.id });
   if (verb === 'make') life.later({ when: middle(0.78), by, kind: 'made', who: c.id, about: step.about, meant: step.meant });
+  if (verb === 'eat') life.later({ when: middle(0.68), by, kind: 'eaten', who: c.id, thing: holding!.id });
   if (verb === 'toss' && step.away) life.later({ when: middle(0.6), by, kind: 'thrown-away', who: c.id, thing: holding!.id });
   if (verb === 'toss' && !works) life.later({ when: middle(0.75), by, kind: 'put', thing: holding!.id, who: c.id, at: besideFeet(life, c, stand, faces, holding!.record.size) });
   // Jumping at a butterfly has never caught one. A frog does not always like to be sniffed at either.

@@ -98,6 +98,17 @@ ${SKINS_CODE}
   float bit=isBody>.5?1.:cls==5?2.:cls==2?4.:0.;
   wear(c,glow,uPattern1,uPattern1Color,bit,r,box,isBody);
   wear(c,glow,uPattern2,uPattern2Color,bit,r,box,isBody);
+  if(uDirt>.01){ // mud: splashes with a crisp edge, most of them low down, and small drops. The face is painted later, so it stays clear
+    float low=isBody>.5?1.-clamp(r.y/uBox.y,0.,1.):cls==2?.8:cls==5?.3:.4, much=uDirt*(.42+.7*low);
+    vec2 g=r*7.+uSeed*3.; float n=fbm(g), t=mix(.86,.40,much), pw=fwidth(n)*1.2+.006, mud=smoothstep(t-pw,t+pw,n);
+    vec2 id=floor(r*17.), o=h22(id+uSeed); float drop=length(fract(r*17.)-.3-.4*o)-.30*o.x;
+    mud=max(mud,step(1.-.42*much,o.y)*(1.-smoothstep(-.05,.05,drop)));
+    float dark=dot(c,vec3(.4)); vec3 brown=dark<.16?vec3(.36,.25,.15):vec3(.20,.115,.06);
+    c=mix(c,c*vec3(.86,.78,.68),.55*uDirt); // dusty all over
+    c=mix(c,brown*(.86+.3*n),mud*.86);
+    c*=1.-.25*mud*(1.-smoothstep(t,t+.05,n));
+    gloss*=1.-.85*max(uDirt*.7,mud); glow*=1.-.6*mud;
+  }
   if(uHeart.w>.5&&isBody>.5){ // the light in the chest
     vec2 q=(r-uHeart.xy-vec2(uYawBody*uBox.x*.3,0.))/uHeart.z;
     float d=emblem(q,uHeart.w), px=fwidth(q.x)*.8;

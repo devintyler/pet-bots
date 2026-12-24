@@ -9,6 +9,7 @@ import type { Spot } from '../shared/place.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { visitorAt, visitorKind } from '../shared/visitor.ts';
+import { dirtSeen } from './care.ts';
 import { between } from './luck.ts';
 import { HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature, Later, Thing, Visitor, World } from './state.ts';
@@ -134,7 +135,7 @@ export const hatching = (c: Creature, now: number) => (c.hatches ?? 0) > now;
 export const asleep = (c: Creature) => c.stance === 'nap' || c.stance === 'sleep';
 export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act && !c.carried && (w.now < c.act.ends || HOLDS.includes(c.act.do)) ? [c.act] : []));
 export const asNow = (c: Creature, now: number): CreatureNow => ({
-  id: c.id, record: c.record, ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
+  id: c.id, record: c.record, ...(dirtSeen(c) > 0 && { dirt: dirtSeen(c) }), ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
 });
 /** What the page may know of a thing: not what is in a present. */
 export function thingNow(life: Pick<Life, 'creature'>, { made, record, ...t }: Thing): ThingNow {
