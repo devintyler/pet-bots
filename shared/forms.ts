@@ -12,6 +12,7 @@ export const Wardrobe = object({
   wears: id(), // one of `forms`
   by: oneOf(['itself', 'owner'], 'itself'), // who chose that
   until: maybe(moment()), // chosen by the owner: about when it chooses for itself again
+  before: maybe(id()), // what it wore before `asks`: that is where "go back" leads
   asks: maybe(id()), // this form has just come out of a second egg: the owner may keep it or go back
   forms: list(
     object({

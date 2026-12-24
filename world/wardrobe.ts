@@ -118,7 +118,7 @@ export const looksAtItself = (life: Life, topic: Topic): Step[] => [{ do: 'look'
 
 /** After a second egg: keep the new form, or go back. It stays in the wardrobe in any case. */
 export function answerForm(life: Life, who: string, keep: boolean): Answer {
-  const c = life.creature(who), w = c?.wardrobe, form = c && formOf(c, w?.asks);
+  const c = life.creature(who), w = c?.wardrobe, form = c && w?.asks ? formOf(c, w.asks) : undefined;
   if (!c || !w || !form) return no('it has nothing to ask at the moment');
   delete w.asks;
   if (!keep) {
@@ -171,7 +171,7 @@ export function wardrobeNow(life: Life, c: Creature): Shown | null {
   // As many as the format takes: the original, and the newest.
   const forms = w.forms.slice(-39);
   return {
-    who: c.id, wears: w.wears, by: w.until ? 'owner' : 'itself', ...(w.until && { until: Math.round(w.until) }), ...(w.asks && !hatching(c, now) && { asks: w.asks }),
+    who: c.id, wears: w.wears, by: w.until ? 'owner' : 'itself', ...(w.until && { until: Math.round(w.until) }), ...(w.asks && !hatching(c, now) && { asks: w.asks, before: w.before }),
     forms: [
       { id: ORIGINAL, kind: 'original', record: wornRecord(life, c, ORIGINAL), ended: false, declined: false },
       ...forms.map((f) => ({ id: f.id, kind: f.kind, record: f.record, since: Math.round(f.since), ...(f.friend && { friend: (life.nameOf(f.friend) ?? f.friend).slice(0, 24) }), ended: !!f.ended, declined: !!f.declined })),

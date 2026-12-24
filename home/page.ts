@@ -17,6 +17,7 @@ import { Belongings, Pictures } from './together.ts';
 import { Card } from './card.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
+import { Forms } from './forms.ts';
 import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
 import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
@@ -109,6 +110,7 @@ const room = new Room(stage, clock, {
   changed() {
     card.refresh();
     belongings.refresh();
+    forms.refresh();
   },
   together() {
     card.together();
@@ -271,8 +273,11 @@ function carryThrough(seconds: number): void {
 // ---- hands and buttons ----
 const pictures = new Pictures(stage);
 const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
-const card: Card = new Card({ room, eye, stage, tell, pictures, showThing: (id) => belongings.show(id), opens: () => belongings.show(null) });
+const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
+const card: Card = new Card({ room, eye, stage, tell, pictures, forms, showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null) });
 function chosen(id: string | null): void {
+  if (id && room.is(id) === 'egg') return forms.showEgg(id);
+  forms.showEgg(null);
   if (id && room.is(id) === 'thing') return belongings.tapped(id);
   belongings.show(null);
   card.show(id);
@@ -438,6 +443,7 @@ function frame(time: number): void {
   showCarried();
   card.update();
   pictures.update();
+  forms.update();
 }
 requestAnimationFrame(frame);
 

@@ -118,6 +118,36 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #card-wish p { margin: 0; }
 #card-wish-buttons { grid-column: 1 / -1; }
 
+/* ---- forms: the wardrobe on the card, somebody in its second egg, and the question when it comes out (forms.ts) ---- */
+.figure { display: grid; place-items: center; width: 100%; height: 100%; }
+.figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#card-forms { border-top: 1.6px dashed var(--soft); margin: 0 0 12px; padding-top: 10px; }
+#card-forms h3 { font-size: 16px; margin-bottom: 6px; }
+#forms-row { display: flex; flex-wrap: wrap; gap: 6px; }
+#forms-row button { position: relative; width: 66px; height: 66px; padding: 3px; background: var(--paper); }
+#forms-row [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
+#forms-row .worn::after { content: ''; position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; border-radius: 50%; border: var(--line); background: radial-gradient(circle, #fff 26%, var(--berry) 32%); } /* a button, on what it wears */
+#card #form-name { margin: 8px 0 0; font-weight: 700; }
+#card #form-note, #card #form-says { margin: 2px 0 8px; }
+#card #form-says { color: var(--soft); }
+#card #form-says:empty, #card #form-note:empty { display: none; }
+#who .in-egg.ready { background: var(--yolk); animation: egg-ready 1.6s ease-in-out infinite; }
+@keyframes egg-ready { 0%, 100%, 60% { transform: rotate(0); } 15%, 45% { transform: rotate(-5deg); } 30% { transform: rotate(5deg); } }
+#egg { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
+#egg h2 { font-size: 21px; overflow-wrap: anywhere; }
+#egg p { margin: 4px 0 12px; font-size: 14px; line-height: 1.4; }
+#changed { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(370px, calc(100vw - 24px)); max-height: calc(100dvh - 150px); overflow: auto; background: rgb(237 244 234 / .96); border: var(--line); border-radius: var(--blob); padding: 14px 18px 16px; animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+#changed-two { display: grid; grid-template-columns: 1fr auto 1.35fr; gap: 6px; align-items: center; font-size: 22px; color: var(--soft); }
+#changed figure { margin: 0; text-align: center; }
+#changed figure > span { display: block; aspect-ratio: 1; }
+#changed figcaption { font-size: 13px; }
+#changed p { margin: 6px 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+#changed #changed-note { color: var(--soft); font-size: 14px; }
+#changed #changed-why { color: var(--berry); }
+#changed p:empty { display: none; }
+#changed .buttons { margin-top: 12px; }
+#changed-keep { background: var(--yolk); }
+
 /* ---- a thing, and your basket ---- */
 #thing { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); max-height: 56vh; overflow: auto; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
 #thing h2 { font-size: 21px; overflow-wrap: anywhere; }
@@ -145,7 +175,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #basket-things img { -webkit-user-drag: none; pointer-events: none; }
 /* what is dragged over a panel, on top of it */
 #carried { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; object-fit: contain; filter: drop-shadow(0 4px 3px #0004); }
-.carries-somebody :is(.panel, #sheet, #card, #thing) { opacity: .3; }
+.carries-somebody :is(.panel, #sheet, #card, #thing, #egg, #changed) { opacity: .3; }
 
 /* ---- for whoever may only look ---- */
 #looker { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px); max-width: min(290px, calc(100vw - 24px)); background: rgb(237 244 234 / .92); border: var(--line); border-radius: var(--blob); padding: 7px 14px; font-size: 14px; }
@@ -172,4 +202,4 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
   #found { top: calc(max(12px, env(safe-area-inset-top)) + 50px); max-width: calc(100vw - 24px); }
   .panel { max-height: 60dvh; }
 }
-@media (prefers-reduced-motion: reduce) { #found button { animation: none; } #loading i, #loading-faces img, #loading-leaf { animation: none; } .bubble > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #found button, #changed, #who .in-egg.ready { animation: none; } #loading i, #loading-faces img, #loading-leaf { animation: none; } .bubble > div { animation: none; } }

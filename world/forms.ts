@@ -206,10 +206,10 @@ function onceMore(life: Life, c: Creature): void {
 
 // ---- a second egg ------------------------------------------------------------------------------------------------------
 
-/** Beside the nest: an ordinary egg may be resting in it. */
+/** Beside the nest and in front of it: an ordinary egg may be resting there, and nothing should hide this one. */
 function spotBesideNest(w: World): Spot {
   const nest = (w.place.points.find((p) => p.kind === 'nest') ?? w.place.points[0]).at;
-  return freeSpot(w.place, { ...nest, x: nest.x - 1.3, z: nest.z + 0.3 }, nearThings(w));
+  return freeSpot(w.place, { ...nest, x: nest.x - 0.95, z: nest.z + 0.85 }, nearThings(w));
 }
 function wrapUp(life: Life, c: Creature): void {
   const w = life.world, f = w.forms!, t = f.turning!, here = whereNow(c, w.now).at, spot = spotBesideNest(w);

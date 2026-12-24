@@ -62,3 +62,6 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 21px; background: v
 .facts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; }
 .facts dt { color: var(--soft); }
 .facts dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.try { display: flex; gap: 10px; align-items: baseline; margin: 6px 0; }
+.try > span { min-width: 34px; }
+.try select { font: inherit; color: var(--ink); background: var(--paper); border: var(--line); border-radius: var(--blob); min-height: 40px; padding: 6px 10px; }
