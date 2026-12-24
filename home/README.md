@@ -78,7 +78,7 @@ first looked at. `travel` in `page.ts` changes over, under a short veil: by the 
 of somebody over there, following somebody through, or holding somebody in front of the ring for a moment. The server is told which
 one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `cave.ts` as the example.
 
-**The echo** in the cave is made by the page alone: whoever says something beside the point `echo-stone` is heard twice more (`speak` in `page.ts`).
+**The echo** in the cave is made by the page alone: whoever says something beside the point `echo-stone` is heard three times more (`ECHOES` in `sounds.ts`, `speak` in `page.ts`).
 
 **Seasons:** `scenery/season.ts` holds the colours and the light of all four; `paintFor` sets them before a place is built, and the glade is
 built anew when the season changes. What there is only in the snow is in `winterThings` (`glade.ts`). The real one follows the calendar

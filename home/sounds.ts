@@ -7,6 +7,8 @@ import type { Voice } from './babble.ts';
 import { playFarewell } from './music.ts';
 import { puff, speak } from './voices.ts';
 
+/** What the stone in the cave says again: after how many seconds, how loud, and how many halftones lower. The page shows a bubble for each. */
+export const ECHOES = [{ wait: 1, loud: 0.62, lower: 4 }, { wait: 2.1, loud: 0.42, lower: 6 }, { wait: 3.1, loud: 0.25, lower: 8 }] as const;
 /** From where it sounds: -1 is the left edge of the screen, 1 the right one; `near` is 1 close by and 0 far away. */
 export type From = { side: number; near: number };
 
@@ -43,17 +45,30 @@ export class Sounds {
     if (!this.awake) return;
     speak(this.#audio!, this.#place(from, 0.5), voice, babble(words, voice, feel, who), this.#audio!.currentTime + 0.02);
   }
-  /** The dark hole in the cave says it again, twice, from farther and farther away. */
+  /**
+   * The stone in the cave says it again (ECHOES). It is the same voice with the same melody, so that one hears who has called, but
+   * lower and hollow, as out of a big pot, and every syllable leaves a trail behind.
+   */
   echo(words: string, voice: Voice, feel: Feel, from: From, who: string): void {
     if (!this.awake) return;
-    const audio = this.#audio!;
-    [[0.95, 0.2, 700], [1.75, 0.1, 420]].forEach(([wait, loud, hz]) => {
-      const soft = audio.createBiquadFilter();
-      Object.assign(soft, { type: 'lowpass' });
-      soft.frequency.value = hz * 2;
-      soft.connect(this.#place(from, loud));
-      speak(audio, soft, { ...voice, pitch: Math.max(0, voice.pitch - 0.12) }, babble(words, voice, feel, who), audio.currentTime + wait);
-    });
+    const audio = this.#audio!, said = babble(words, voice, feel, who), long = Math.max(0.3, ...said.map((x) => x.at + x.long));
+    for (const { wait, loud, lower } of ECHOES) {
+      const out = this.#place(from, loud), pot = audio.createBiquadFilter(), dull = audio.createBiquadFilter();
+      Object.assign(pot, { type: 'peaking' });
+      [pot.frequency.value, pot.Q.value, pot.gain.value] = [430, 2.5, 13]; // the hum of the hollow
+      Object.assign(dull, { type: 'lowpass' });
+      dull.frequency.value = 2100 - lower * 110;
+      pot.connect(dull).connect(out);
+      // The trail: what comes out goes round again, a little later, softer and duller each time.
+      const later = audio.createDelay(0.5), again = audio.createGain(), round = audio.createBiquadFilter();
+      Object.assign(round, { type: 'lowpass' });
+      [later.delayTime.value, again.gain.value, round.frequency.value] = [0.15, 0.56, 1300];
+      dull.connect(later).connect(round).connect(again).connect(later);
+      again.connect(out);
+      const deep = said.map((x) => ({ ...x, at: x.at * 1.12, long: x.long * 1.2, high: x.high * 2 ** (-lower / 12), mouth: x.mouth * 0.82 }));
+      speak(audio, pot, voice, deep, audio.currentTime + wait);
+      setTimeout(() => out.disconnect(), (wait + long * 1.3 + 2.5) * 1000); // the round would otherwise never end
+    }
   }
   /** Music for somebody who leaves for good. */
   farewell(): void {

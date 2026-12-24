@@ -150,4 +150,5 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 ## The echo stone (2026-12-24, branch `build/cave4`, not merged)
 - The dark round hole at the far right of the cave was meant for the echo and looked like a second portal. It is gone. Now an **old mossy stone
   with a face, shut eyes and an open mouth** stands left of the great crystal. Whoever calls to it stands beside it; the stone says the words
-  again, twice, and rings go out from its mouth.
+  again, three times: ghostly pale bubbles and rings come out of its mouth, smaller and fainter each time, and one hears the same voice,
+  lower and hollow, with a trail.
