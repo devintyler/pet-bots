@@ -56,6 +56,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
+| `music.ts` | The music for a goodbye, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `air.ts` everything that flies |
@@ -74,7 +75,8 @@ Carried upwards, somebody goes back into the depth: it is always over the ground
 `ground.ts`), and lands there. So it can be put on the bank, on a branch or into the pond.
 
 **Coming back:** a hidden page gets no frames while its news pile up. After more than three seconds nothing of that is played:
-the page asks for a new `welcome` and shows everybody where they are now, under a veil that fades (`comeBack` in `page.ts`).
+the page asks for a new `welcome`, holds its last picture for that moment, and shows everybody where they are now. The loading
+screen comes back only after half an hour away, or when the answer takes more than a second and a half (`comeBack` in `page.ts`).
 
 **Speed:** the pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.

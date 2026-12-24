@@ -198,6 +198,7 @@ export class Mover {
   dip = 0;
   /** Follows a course. It may begin a little beside where the creature is seen: the difference melts away on the way. */
   follow(course: Course): void {
+    this.#lands = false;
     const from = course.corners[0];
     this.#slip = this.#awayFrom(from);
     this.course = course;
@@ -219,9 +220,11 @@ export class Mover {
   }
   #melts = 5; // how fast the difference goes, for every second
   #slides = true; // false: dropped, and nobody has said yet where it lands, so it falls straight down
+  #lands = false; // it was put down, and slides the last bit into place
   /** Now it is known where it lands, and in how many seconds it should be there. */
   landAt(spot: Ground, seconds = 0.6): void {
     this.#melts = Math.max(5, 5 / Math.max(0.05, seconds));
+    this.#lands = true;
     this.#slip = this.#awayFrom(spot);
     if (this.#falling) this.#y = Math.max(0.001, this.root.y - spot.ground); // it is seen at the same height as before
     this.spot = { ...spot };
@@ -331,7 +334,7 @@ export class Mover {
     if (this.#slides) {
       const far = Math.hypot(this.#slip.x, this.#slip.z),
         step = far * closing(dt, this.#melts),
-        most = this.#falling ? step : Math.min(step, CATCHES_UP * dt); // falling to where it lands is no running
+        most = this.#falling || this.#lands ? step : Math.min(step, CATCHES_UP * dt); // coming down where you put it is no running
       if (far > 1e-9) {
         this.#slip.x *= 1 - most / far;
         this.#slip.z *= 1 - most / far;

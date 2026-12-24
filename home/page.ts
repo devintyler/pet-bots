@@ -15,7 +15,7 @@ import { Card } from './card.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
 import { Hand } from './hand.ts';
-import { answered, ready, remember } from './loading.ts';
+import { answered, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
@@ -61,7 +61,7 @@ const room = new Room(stage, clock, {
   welcome(news, first) {
     answered();
     bubbles.clear();
-    if (veiled) liftVeil();
+    if (waiting) isBack();
     scenery.place(news.place);
     eye.place(news.place);
     deep = 0.35 - Math.min(...news.place.patches.flatMap((p) => p.corners.map((c) => c.z)));
@@ -75,9 +75,27 @@ const room = new Room(stage, clock, {
     useFeel();
     form.show(now);
   },
+  farewell(who) {
+    const where = stage.where(who.id);
+    const watched = eye.following === who.id || (where && Math.abs(where.middle.x - eye.is.x) < 7);
+    if (!watched || !where) return; // one looks at something else: then nothing is forced on anybody
+    // The friends and the gate in one picture. The camera stays with those who stay, and lets the other one go.
+    eye.show(where.middle.x + Math.sign(where.middle.x) * 0.9, 0.95, 7);
+    sounds.farewell();
+    at('dusk').classList.add('falls');
+    setTimeout(() => at('dusk').classList.remove('falls'), 60_000); // if it should never get through the gate
+  },
+  left(who) {
+    if (!at('dusk').classList.contains('falls')) return;
+    at('last-words').textContent = `${who.record.name} has left for good.`;
+    at('last-words').classList.add('shown');
+    setTimeout(() => {
+      at('last-words').classList.remove('shown');
+      at('dusk').classList.remove('falls');
+    }, 9000);
+  },
   changed: () => card.refresh(),
 });
-const veil = at('veil');
 let blur = feel.blur; // the setting, or what is just being tried out with the slider
 function useFeel(): void {
   blur = feel.blur;
@@ -101,7 +119,7 @@ function from(id: string): From {
 const listener: Listener = {
   news: (news) => {
     room.hear(news);
-    if (!recording && !veiled && news.kind !== 'welcome') clock.heard(news.when);
+    if (!recording && !waiting && news.kind !== 'welcome') clock.heard(news.when);
   },
   away: (away) => (at('away').hidden = !away),
 };
@@ -115,23 +133,35 @@ if (recording && /^[a-z0-9-]+$/.test(recording)) {
 } else link = live(listener);
 
 // ---- coming back ----
-// A hidden page gets no frames, but its news pile up (and a sleeping laptop loses the time as well). So after a longer pause
-// nothing of that is played: a soft veil, everybody is where they are now, and the veil fades.
-const AWAY = { hidden: 3000, asleep: 20_000 }; // ms without a frame. A visible page may just be busy building the scenery
+// A hidden page gets no frames, but its news pile up (and a sleeping laptop loses the time as well). So after a pause nothing of
+// that is played: the page asks how things are now. Usually the answer is there within a moment, in which the last picture just
+// stays, and everybody goes on from where they are. Only after a long time away, or if the answer takes a while, does the loading
+// screen come back.
+const AWAY = { hidden: 3000, asleep: 20_000, long: 30 * 60_000 }; // ms without a frame. A visible page may just be busy
+const PATIENCE = { answer: 1500, atAll: 8000, least: 1400 }; // for the answer; for good; and how long the screen stays at least
 let wasHidden = document.hidden;
 document.addEventListener('visibilitychange', () => (wasHidden ||= document.hidden));
-let veiled = 0; // when the veil has to go at the latest, also if the home cannot be reached
-function comeBack(): void {
-  veil.hidden = false;
-  veil.classList.remove('lifts');
-  veiled = Date.now() + 2500;
+let waiting = 0; // since when we have been waiting for the answer
+let covered = 0; // since when the loading screen has been there again
+function comeBack(gap: number): void {
+  waiting = Date.now();
   room.startAfresh();
   bubbles.clear();
+  if (gap > AWAY.long) coverUp();
   link?.afresh();
 }
-function liftVeil(): void {
-  veiled = 0;
-  requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('lifts'))); // once the new picture has been drawn
+function coverUp(): void {
+  if (covered) return;
+  covered = Date.now();
+  sounds.hush();
+  at('dusk').classList.remove('falls');
+  cover();
+}
+/** The answer is there, or there will be none: then the home is shown as it was last known. */
+function isBack(): void {
+  waiting = 0;
+  if (covered) setTimeout(ready, Math.max(300, PATIENCE.least - (Date.now() - covered)));
+  covered = 0;
 }
 
 // ---- hands and buttons ----
@@ -212,9 +242,11 @@ function frame(time: number): void {
   before = time;
   const gap = Date.now() - lastFrame; // by the clock on the wall: the other one may stand still while the computer sleeps
   lastFrame = Date.now();
-  if (room.place && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack();
+  // A recording cannot say how things are now. It goes on by itself, and the stage leaves out what was missed.
+  if (room.place && !recording && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack(gap);
   wasHidden = document.hidden; // a last frame may still come after the page was hidden
-  if (veiled && Date.now() > veiled) liftVeil();
+  if (waiting && Date.now() - waiting > PATIENCE.answer) coverUp();
+  if (waiting && Date.now() - waiting > PATIENCE.atAll) isBack();
   // Changing the size wipes the canvas. It happens here, just before drawing, so that no frame is ever blank.
   if (pace.frame(seconds) || resized) {
     resized = false;
@@ -222,9 +254,11 @@ function frame(time: number): void {
   }
   const short = Math.min(seconds, 0.1);
   const now = clock.now();
-  room.update(now);
-  hand.update(short);
-  stage.update(now);
+  if (!waiting) {
+    room.update(now);
+    hand.update(short);
+    stage.update(now);
+  }
 
   const watched = eye.following ? stage.where(eye.following) : null;
   eye.update(short, watched && { x: watched.middle.x, y: watched.middle.y, z: watched.middle.z, height: watched.height });

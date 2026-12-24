@@ -55,7 +55,8 @@ const showBar = () => {
   at('loading').setAttribute('aria-valuenow', String(Math.round(part * 100)));
 };
 
-if (inBrowser) {
+/** Who hops up and down, and what is said. */
+function liven(): void {
   const faces = kept<Face[]>(FACES, []).filter((f) => typeof f?.name === 'string' && /^data:image\/png/.test(f.picture));
   at('loading-faces').replaceChildren(...faces.map((f, i) => {
     const img = Object.assign(new Image(), { src: f.picture, alt: '' });
@@ -66,7 +67,11 @@ if (inBrowser) {
   let turn = Math.floor(Math.random() * 2);
   const say = () => (at('loading-line').textContent = nextLine(faces.map((f) => f.name), turn++, Math.random));
   say();
+  clearInterval(timer);
   timer = setInterval(say, 2600);
+}
+if (inBrowser) {
+  liven();
   new PerformanceObserver((list) => {
     files += list.getEntries().length;
     if (step === 'files') showBar();
@@ -79,12 +84,25 @@ export function answered(): void {
   keep(FILES, files);
   showBar();
 }
-/** The first picture has been drawn: the screen fades away. */
+/** The picture is there: the screen fades away. */
 export function ready(): void {
-  if (!inBrowser || step === 'ready') return;
+  if (!inBrowser) return;
   step = 'ready';
-  clearInterval(timer);
   showBar();
   at('loading').classList.add('done');
-  setTimeout(() => at('loading').remove(), 1200);
+  clearTimeout(gone);
+  gone = setTimeout(() => {
+    at('loading').hidden = true;
+    clearInterval(timer);
+  }, 1200);
+}
+let gone: ReturnType<typeof setTimeout> | undefined;
+/** Back after a long time: the same screen once more, without the bar. */
+export function cover(): void {
+  if (!inBrowser) return;
+  clearTimeout(gone);
+  liven();
+  at('loading').hidden = false;
+  at('loading').classList.add('back');
+  at('loading').classList.remove('done');
 }

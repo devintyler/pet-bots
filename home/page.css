@@ -6,6 +6,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 /* ---- while the page loads (loading.ts). Only transform and opacity move: that goes on smoothly while the trees are built ---- */
 #loading { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: hidden; background: radial-gradient(120% 90% at 50% 100%, #6f9a6a 0%, #3d6a5c 45%, #24433f 100%); transition: opacity .9s ease-out; }
 #loading.done { opacity: 0; pointer-events: none; }
+#loading.back #loading-track { visibility: hidden; } /* coming back, there is nothing to count */
 #loading-middle { display: grid; justify-items: center; gap: 16px; width: min(340px, 82vw); text-align: center; }
 #loading-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 #loading-faces img { width: 74px; height: 74px; object-fit: contain; padding: 4px; border: var(--line); border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: #edf4ea; animation: loading-hop 1.15s ease-in-out infinite; }
@@ -22,9 +23,12 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 @keyframes loading-sway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
 @keyframes loading-float { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } 50% { transform: translate(22px, -52vh); } 85% { opacity: .7; } 100% { transform: translate(-12px, -104vh); opacity: 0; } }
 
-/* over the picture for a moment when one comes back to the page */
-#veil { position: fixed; inset: 0; background: #b9cfc4; pointer-events: none; }
-#veil.lifts { opacity: 0; transition: opacity .7s ease-out; }
+/* ---- when somebody leaves for good: the edges grow dark, and a line stays for a moment ---- */
+#dusk { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 5s ease-in-out; background: radial-gradient(75% 80% at 55% 60%, transparent 45%, #14202c99 100%); }
+#dusk.falls { opacity: 1; }
+#last-words { position: fixed; left: 0; right: 0; top: 16vh; margin: 0; padding: 0 24px; text-align: center; color: #fffdf5; font-size: 23px; text-shadow: 0 2px 10px #000a; opacity: 0; pointer-events: none; transition: opacity 2.2s ease-in-out; overflow-wrap: anywhere; }
+#last-words.shown { opacity: 1; }
+#who button.leaves { opacity: 0; filter: grayscale(1); pointer-events: none; transition: opacity 6s ease-in, filter 2s; }
 
 /* ---- bubbles ---- */
 #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }

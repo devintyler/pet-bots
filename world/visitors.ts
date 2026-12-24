@@ -154,8 +154,8 @@ export function visitorThinks(life: Life, id: string): void {
   }
   fly(life, v, nextSpot(life, v.kind, from));
 }
-// While an egg opens nobody has a head for butterflies.
-const keepsStill = (life: Life, c: Creature) => !life.world.opening && !c.carried && !walking(c, life.world.now) && (!c.act || STILL.includes(c.act.do));
+// While an egg opens or somebody leaves nobody has a head for butterflies.
+const keepsStill = (life: Life, c: Creature) => !life.world.opening && !life.world.farewell && c.plan?.idea !== 'somebody left' && !c.carried && !walking(c, life.world.now) && (!c.act || STILL.includes(c.act.do));
 
 /** Somebody jumped at it, or the head it sat on moved away. A ladybird has had enough then; the others only move on. */
 export function startle(life: Life, id: string): void {

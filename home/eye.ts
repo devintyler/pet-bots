@@ -58,6 +58,12 @@ export class Eye {
     this.following = id;
     if (id) this.wants.far = Math.min(this.wants.far, FOLLOW);
   }
+  /** Glides there: something is happening that one should see. */
+  show(x: number, y: number, far: number): void {
+    this.following = null;
+    this.wants = { x, y, far };
+    this.#keepInside();
+  }
   /** At once, without gliding: for the first picture. */
   jump(x: number): void {
     this.wants.x = x;

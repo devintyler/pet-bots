@@ -13,6 +13,7 @@ import { Clock } from '../clock.ts';
 import { Eye } from '../eye.ts';
 import { spotBelow, spotSeen } from '../ground.ts';
 import { howFar, nextLine } from '../loading.ts';
+import { farewellNotes } from '../music.ts';
 import { Pace } from '../pace.ts';
 import { changeRole, roleInWords, rounded, stepFor } from '../settings-form.ts';
 import { ago, howItIs } from '../status/words.ts';
@@ -49,6 +50,11 @@ test('the loading screen speaks of the place and of who is at home, and its bar 
   assert.ok(lines.every((l) => !/egg|hatch|shell/i.test(l)));
   assert.ok(!Array.from({ length: 20 }, (_, i) => nextLine([], i, () => 0.5)).some((l) => /undefined/.test(l)));
   assert.ok(howFar(999, 100, 'files') < howFar(0, 100, 'answered') && howFar(0, 100, 'answered') < 1 && howFar(0, 0, 'ready') === 1);
+});
+test('the farewell music lasts about half a minute, and its last note is its highest', () => {
+  const notes = farewellNotes(), tune = notes.filter((n) => n.kind === 'bell'), end = Math.max(...notes.map((n) => n.at + n.long));
+  assert.ok(end > 24 && end < 36, `${end}`);
+  assert.ok(tune.every((n) => n.hz <= tune.at(-1)!.hz && n.hz > 200 && n.loud < 0.5));
 });
 test('whatever is dropped, wherever: it lands where one can stand', () => {
   for (const place of [corner, floors])
