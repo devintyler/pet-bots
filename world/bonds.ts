@@ -6,7 +6,7 @@
 //   it falls     a little, by rough things. Never because you were away: that makes it lonely, and lonely passes
 //   and each     pair gets on differently well: that is rolled once (`gettingOn`) and kept
 //
-// What is done is also counted for good, in `creature.past`. Nothing reads that yet: growing up will (see README.md).
+// What is done is also counted for good, in `creature.past`. Growing up reads it (growth.ts).
 import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
 import type { Together } from '../shared/together.ts';
 import type { Verb } from '../shared/verbs.ts';

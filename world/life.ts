@@ -25,6 +25,9 @@ export class Life {
   /** Called when somebody has come out of an egg, so that its record can be kept. */
   onHatched: ((c: Creature) => void) | null = null;
 
+  /** Called when somebody has changed by growing up, for the same reason. */
+  onGrown: ((c: Creature) => void) | null = null;
+
   constructor(world: World) {
     this.world = world;
   }

@@ -5,6 +5,7 @@ import { OWNER } from '../shared/together.ts';
 import { beingWatched, bondOf, grow, isClose, isLonely, longs } from './bonds.ts';
 import { dropWish } from './baskets.ts';
 import { asleep, hatching, seconds, whereNow } from './life.ts';
+import { habitOf } from './growth.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
@@ -81,7 +82,7 @@ function newIdea(life: Life, c: Creature): Plan {
     if (since < idea.rest || idea.only?.(v) === false) return [name, 0] as const;
     c.bent[name] ??= between(luck, 0.3, 1.8); // each creature has its own taste, and keeps it
     const fresh = Math.min(1, since / (idea.rest * 4)); // long not done is better than done just now
-    return [name, idea.wants(v) * c.bent[name] * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
+    return [name, idea.wants(v) * (c.bent[name] + habitOf(life, c, name)) * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
   });
   for (let tries = 0; tries < 4; tries++) {
     const name = weighted(luck, ideas);

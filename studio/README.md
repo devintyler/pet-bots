@@ -18,6 +18,7 @@ dice.ts -> Opus writes a record -> studio.ts draws it and runs the soak test -> 
 | `prompts.ts` | Every word that Opus is sent |
 | `maker.ts` | **Makes one creature, step by step. The place to read first** |
 | `studio.ts`, `page/` | A Firefox without a window: draws twelve tiles, puts the creature through everything, looks at every pixel |
+| `page/clip.ts` | The same browser films creatures side by side: a sheet of pictures that ffmpeg cuts apart (used by `spikes/transform-ideas/`) |
 | `alike.ts` | Is it too much like somebody who is here already? Opus is told, and decides |
 | `money.ts` | The locks: month, day and creature (settings), "pause", and a hard cap for the first eggs |
 | `model.ts`, `pretend.ts` | Opus, and a pretend one that rolls dice and makes mistakes |

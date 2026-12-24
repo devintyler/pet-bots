@@ -21,6 +21,7 @@ import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { nestOf, openEgg, tendNest } from './eggs.ts';
 import { sayGoodbye, whoLeft } from './farewell.ts';
+import { showGrowth } from './growth.ts';
 import { Life } from './life.ts';
 import { between } from './luck.ts';
 import { drop, giveThing, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
@@ -84,7 +85,7 @@ export class WorldServer {
     this.patience = options.patience ?? 15_000;
     this.life = new Life(world);
     this.life.onScene = options.mind ? (situation) => this.meanwhile(this.askMind(situation)) : (options.onScene?.(this.life) ?? null);
-    this.life.onHatched = (c) => store.keepRecord(c.id, world.now, c.record);
+    this.life.onHatched = this.life.onGrown = (c) => store.keepRecord(c.id, world.now, c.record);
     this.door = new Door(store.folder, []);
     this.http = http.createServer((ask, answer) => {
       this.answer(ask, answer).catch((error) => {
@@ -406,6 +407,7 @@ export class WorldServer {
     world.settings = next.value;
     this.store.settingChanged(this.clock(), path, was, to);
     if (path.startsWith('feel.')) this.life.tell({ kind: 'feel', feel: next.value.feel });
+    if (path === 'world.growing') showGrowth(this.life);
     // The hours of the night have moved: whoever sleeps looks at the clock again.
     if (path.startsWith('world.night')) for (const c of world.creatures) if (c.stance === 'sleep') c.freeAt = Math.min(c.freeAt, this.life.night ? this.life.nextTime(next.value.world.nightTo) : world.now + 2000);
     if (path === 'pace.sceneMinutes') world.later = world.later.filter((l) => l.kind !== 'ask-scene'); // the next one is planned anew

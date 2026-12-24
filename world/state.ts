@@ -9,6 +9,7 @@ import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
+import type { Growth } from './growth.ts';
 import { between, one, weighted } from './luck.ts';
 import type { Luck } from './luck.ts';
 import { freeSpot } from './walk.ts';
@@ -63,7 +64,8 @@ export type Creature = {
   bonds: Record<string, number>; // how much it likes the others, and you (OWNER), 0 to 1: see bonds.ts
   longing: number; // 0 to 1: how much it misses being stroked and played with. It passes as soon as you do
   lately: Record<string, { times: number; at: number }>; // what was done to it, by whom, and how fresh that is
-  past: Record<string, number>; // the same, counted for good. For growing up, later
+  past: Record<string, number>; // the same, counted for good. Growing up reads it
+  growth?: Growth; // how far it has grown up: see growth.ts. Missing until its first night of growing
   wish: { thing: string; since: number } | null;
   dream?: ItemRecord; // what it will wish for next, if a model has thought something up
   sore: { who: string; until: number; because?: number } | null;
@@ -100,6 +102,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'ask-scene' }
   | { kind: 'farewell' } // the goodbye goes on
   | { kind: 'visitors' } // somebody may come by
+  | { kind: 'grow' } // once a night, if the owner has turned growing up on
   | { kind: 'visitor'; who: string } // this one thinks about where to go next
   | { kind: 'startle'; who: string }
   | { kind: 'egg' } // an egg is opening: how far is it?

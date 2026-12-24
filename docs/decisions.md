@@ -449,3 +449,18 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - Sessions: cave then seasons; growing up (base only, off by default; transformations are to be **talked through** with a
   page of ideas first; at most **$5** of Opus tonight); a checkup of the whole game; bonds round two with basket fixes.
 - The owner link is needed only once per browser; a visitor should be told they are only looking.
+
+## Growing up session (2026-12-24, branch `build/growth`, not merged)
+What now exists, and choices the builder made that the owner may overrule. **Nothing was spent:** no model was asked.
+- **Growing up is built and off:** "Growing up" in the admin panel. With it off, a trial of four days came out exactly as without the new code.
+- **On, small steps every night.** Closeness to you makes a creature more cheerful and brave, and its eyes more awake. Playing makes it bouncy,
+  stroking calm, presents curious, teasing cheeky. All of it has limits and takes at least 25 nights.
+- **The first close friend leaves a mark for good:** a favourite pastime, a little of its temperament, its colour on hands and feet, and after about
+  ten nights something to wear (a scarf, a bow or a flower). Over 60 nights everybody gets a little bigger, with a lower voice.
+- **Off again, everybody looks as they hatched;** on again, they are as far as they were. Nobody grows while all sleep because you are away.
+- **To know:** a grown look is not looked at by anybody before it is shown, unlike an egg. So only things that cannot hide a face change.
+- **Transformations are not built.** A page with five ideas, before and after, is at http://192.168.50.92:8799/transform-ideas/ (made by
+  `spikes/transform-ideas/`): a second egg, a treasured thing, a journey, a feeling that runs over, two friends together.
+- **The "after" forms were written by the session itself, not by Opus:** the tool for the paid run is there, but the automatic check of the session
+  did not allow the call. So it is still untried how well Opus does this by itself.
+- `shared/`: a setting `world.growing` and an event `grew`. No new format number.
