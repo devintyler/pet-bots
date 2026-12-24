@@ -5,7 +5,7 @@
 // a minute of life in a second, and the same news always gives the same pictures.
 import type { Group, Raycaster, Vector3 } from 'three';
 import type { Act, CreatureNow, EggNow, ThingNow } from './messages.ts';
-import type { Place } from './place.ts';
+import type { Place, Spot } from './place.ts';
 import type { FeelSettings } from './settings.ts';
 import type { VisitorNow } from './visitor.ts';
 
@@ -35,7 +35,7 @@ export type Stage = {
   /** What lies under the finger. */
   under(ray: Raycaster): string | null;
   /** The owner holds it here; it dangles and looks about. Null lets go of it: it falls until the act `land` comes. */
-  carry(id: string, point: Vector3 | null): void;
+  carry(id: string, point: Vector3 | null, over?: Spot | null): void; // `over`: where it would land, to show it on the ground
   /** Answers a touch at once, before the server has heard of it. */
   touch(id: string, how: 'pet' | 'poke', point: Vector3): void;
   /** Points of light, such as lanterns, and the hour of the day, 0 to 24. */

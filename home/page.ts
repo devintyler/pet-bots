@@ -15,6 +15,7 @@ import { Card } from './card.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
 import { Hand } from './hand.ts';
+import { answered, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
@@ -58,6 +59,7 @@ let feel: FeelSettings = startingSettings().feel;
 const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak);
 const room = new Room(stage, clock, {
   welcome(news, first) {
+    answered();
     bubbles.clear();
     if (veiled) liftVeil();
     scenery.place(news.place);
@@ -97,7 +99,10 @@ function from(id: string): From {
 
 // ---- the connection ----
 const listener: Listener = {
-  news: (news) => room.hear(news),
+  news: (news) => {
+    room.hear(news);
+    if (!recording && !veiled && news.kind !== 'welcome') clock.heard(news.when);
+  },
   away: (away) => (at('away').hidden = !away),
 };
 let link: Link | null = null;
@@ -200,6 +205,7 @@ const above = new THREE.Vector3();
 let focus = eye.is.far;
 let before = performance.now();
 let lastFrame = Date.now();
+let shown = false; // the first picture with somebody in it
 function frame(time: number): void {
   requestAnimationFrame(frame);
   const seconds = Math.max(0, (time - before) / 1000);
@@ -228,7 +234,7 @@ function frame(time: number): void {
   camera.updateMatrixWorld();
 
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
-  stage.light(hour, scenery.lamps);
+  stage.light(hour, []); // the lanterns belong to the scenery, which has worked out their light
   scenery.update(hour, lens.look, eye.is);
   const sharp = camera.position.z - (watched?.middle.z ?? 0.35);
   focus += (sharp - focus) * (1 - Math.exp(-short * 5));
@@ -236,6 +242,10 @@ function frame(time: number): void {
   lens.look.blur = blurFor(blur, far);
   lens.look.range = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too
   lens.draw(scene, camera);
+  if (room.place && !shown) {
+    shown = true;
+    requestAnimationFrame(() => requestAnimationFrame(ready)); // when it can really be seen
+  }
 
   bubbles.update(now, (who) => {
     const w = stage.where(who);
@@ -248,6 +258,17 @@ function frame(time: number): void {
   card.update();
 }
 requestAnimationFrame(frame);
+
+// The loading screen of the next visit shows who lives here now. Whoever still sits in its egg has no portrait yet, and is left
+// out. Not from a recording: its creatures do not live here.
+if (!recording)
+  setInterval(() => {
+    const faces = [...room.creatures.values()].flatMap(({ id, record }) => {
+      const picture = document.hidden ? null : stage.portrait(id, 128);
+      return picture ? [{ name: record.name, picture }] : [];
+    });
+    if (faces.length) remember(faces);
+  }, 20_000);
 
 // For looking at the page from a script (home/tools), and for the curious.
 Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });

@@ -44,6 +44,7 @@ export class Hand {
   #under: string | null = null; // what the first finger came down on
   #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'carry' | 'pinch' = 'none';
   #holding: Holding | null = null;
+  #landsAt: Spot | null = null; // where it would come down now
   #flying: Flying[] = [];
   #petted = { seen: 0, told: 0 };
 
@@ -155,7 +156,7 @@ export class Hand {
     h.speed.lerp(at.clone().sub(h.at).divideScalar(seconds), Math.min(1, seconds * 18));
     h.at.copy(at);
     h.moved = now;
-    this.#p.stage.carry(h.id, at);
+    this.#p.stage.carry(h.id, at, this.#landsAt);
   }
   async #letGo(cancelled: boolean): Promise<void> {
     const { stage, room, tell } = this.#p;
@@ -213,10 +214,11 @@ export class Hand {
       if (push) eye.pan(push * seconds * 5, 0);
       const h = this.#holding!;
       const below = this.#underHeld(h);
+      this.#landsAt = below;
       if (below) h.depth += (below.z + IN_FRONT - h.depth) * (1 - Math.exp(-seconds * 6));
       const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
       h.at.set(at.x, Math.max(at.y, 0.12), h.depth);
-      stage.carry(h.id, h.at);
+      stage.carry(h.id, h.at, this.#landsAt);
     }
     for (const x of this.#flying) {
       x.speed.y -= GRAVITY * seconds;

@@ -15,8 +15,8 @@ const EASE = 5; // how quickly it gets where it wants to be; higher is quicker
 const clamp = (v: number, least: number, most: number) => Math.min(Math.max(v, least), Math.max(least, most));
 
 export class Eye {
-  is: View = { x: 0, y: 1, far: START };
-  wants: View = { x: 0, y: 1, far: START };
+  is: View = { x: 0, y: 0.8, far: START };
+  wants: View = { x: 0, y: 0.8, far: START };
   following: string | null = null;
   fov = 24;
   #wide = 16 / 9;
@@ -87,7 +87,7 @@ export class Eye {
     const spare = this.following ? Math.min(half, 1.4) : 0.4; // how much of what lies beyond may be seen: more, to keep somebody in the middle
     if (right - left + 2 * spare <= 2 * half) v.x = (left + right) / 2;
     else v.x = clamp(v.x, left - spare + half, right + spare - half);
-    const lowest = this.tall(v.far) * 0.5 - 1.05; // not under the ground
+    const lowest = this.tall(v.far) * 0.5 - 1.5; // not under the ground, but down to the flowers in front
     v.y = clamp(v.y, Math.max(0.35, lowest * 0.7), Math.max(1.2, top + 1.2, lowest));
   }
 }

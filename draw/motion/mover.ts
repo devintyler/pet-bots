@@ -33,6 +33,8 @@ export type Around = {
 type Ground = { x: number; z: number; ground: number };
 
 const PATH_ENDS = 0.05; // so close is there
+/** If it is seen elsewhere than it should be, it runs there, no faster than this. Lengths per second at speed 1. */
+const CATCHES_UP = 1.9;
 
 export class Mover {
   readonly bones: Bones;
@@ -185,6 +187,15 @@ export class Mover {
     this.#slides = true;
     if (jump) this.#place(0);
   }
+  /** It was seen here a moment ago, although by now it should be further: it goes on from here, and catches up. */
+  seenAt(from: { x: number; z: number }): void {
+    this.#slip = { x: from.x - this.spot.x, y: 0, z: from.z - this.spot.z };
+    this.#place(this.root.y - this.spot.ground);
+    this.before = { ...this.root };
+    this.#speed = { x: 0, y: 0, z: 0 };
+  }
+  /** How far it is under the surface, after a jump into the water. The stage lets it come up again. */
+  dip = 0;
   /** Follows a course. It may begin a little beside where the creature is seen: the difference melts away on the way. */
   follow(course: Course): void {
     const from = course.corners[0];
@@ -318,8 +329,15 @@ export class Mover {
       }
     }
     if (this.#slides) {
-      this.#slip.x *= 1 - closing(dt, this.#melts);
-      this.#slip.z *= 1 - closing(dt, this.#melts);
+      const far = Math.hypot(this.#slip.x, this.#slip.z),
+        step = far * closing(dt, this.#melts),
+        most = this.#falling ? step : Math.min(step, CATCHES_UP * dt); // falling to where it lands is no running
+      if (far > 1e-9) {
+        this.#slip.x *= 1 - most / far;
+        this.#slip.z *= 1 - most / far;
+      }
+      // it looks where it runs, also when it has no way of its own
+      if (!this.course && !this.trip && far > 0.5 && !this.#falling && Math.abs(this.#slip.x) > 0.3) this.turn.to(this.#slip.x > 0 ? -1 : 1);
     }
     this.#lunge += (this.lungeTo - this.#lunge) * closing(dt, 18);
     return this.#y + this.#courseLift;
@@ -335,7 +353,7 @@ export class Mover {
       return;
     }
     this.root.x = this.spot.x + this.#slip.x + this.#lunge * this.facing;
-    this.root.y = this.spot.ground + lift;
+    this.root.y = this.spot.ground + lift - this.dip;
     this.root.z = this.spot.z + this.#slip.z;
   }
   #landed(v: number): void {
