@@ -26,7 +26,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
       if (e.verb === 'go' && e.point === 'cave-pool') return `${who} jumped into the pool in the cave.`;
       if (e.verb === 'hop' && e.point === 'tub') return `${who} sat in the bathtub.`;
       if (e.verb === 'hop' && e.point === 'singing-crystals') return `${who} played on the singing crystals.`;
-      if (e.verb === 'look' && e.point === 'echo-hole') return `${who} called into the dark hole, and it answered.`;
+      if (e.verb === 'look' && (e.point === 'echo-stone' || e.point === 'echo-hole')) return `${who} called to the echo stone, and it answered.`; // echo-hole: its first shape, still in the log
       if (!e.verb || ['take', 'give', 'put', 'nap', 'make', 'eat'].includes(e.verb) && e.works) return null; // their own events say it better
       if (e.works === false) return `${who} ${FAILED[e.verb] ?? `tried to ${e.verb}, and it did not work`}.`;
       return `${who} ${DID[e.verb](name(e.whom) ?? (e.thing ? thing : e.point ? `the ${e.point}` : 'you'), e.how ?? '')}.`;
@@ -54,6 +54,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'unmatched': return `${who} and ${whom} do not match any more.`;
     case 'owner-opened': return `You opened a present${e.who ? ` from ${who}` : ''}.`;
     case 'owner-kept': return `You put ${thing} into your basket.`;
+    case 'owner-took': return `You took ${thing} away from ${who}.`;
     case 'owner-tossed': return `You threw away ${thing}.`;
     case 'egg-found': return 'An egg was found.';
     case 'hatched': return `${who} hatched.`;

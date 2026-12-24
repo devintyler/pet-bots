@@ -119,15 +119,23 @@ export function chimes(): Drawing {
     { ...moss([[-1, 0.12], [-0.7, 0.24], [-0.2, 0.25], [0.3, 0.26], [0.9, 0.2], [0.6, 0.12], [0.1, 0.17], [-0.5, 0.1]], 0.5, 6), layer: 6 },
   ], 0.9);
 }
-/** A hole that goes on and on: rings of rock, darker and darker. */
-export function deepHole(): Drawing {
-  const ring = (r: number, light: number): Shape => ({ outline: roughen(oval(0.02 * (1 - r), 0.78, r * 0.62, r * 0.68, 0.04), 'facets', 0.014, r * 30), length: 1.4, color: shade(colourOf('#3a2c52'), light), tip: shade(colourOf('#3a2c52'), light - 0.03), surface: 'stone' });
+/**
+ * The stone that says everything again: an old mossy face with shut eyes and an open mouth, as if it were just calling back. Nobody
+ * should take it for a way to somewhere: the first one, a dark round hole, looked like a second portal. Its mouth is at y = 0.33.
+ */
+export function echoStone(): Drawing {
+  const dark = colourOf('#54404a'), pale = shade(ROCK, 0.13);
+  const lid = (side: number): Shape => ({ outline: closedCurve([[side * 0.3 - 0.15, 0.8], [side * 0.3, 0.88], [side * 0.3 + 0.15, 0.8], [side * 0.3, 0.755]], 0.02), length: 1, color: pale, surface: 'stone', lines: [stroke(1.5, [side * 0.3 - 0.13, 0.8], [side * 0.3, 0.755], [side * 0.3 + 0.13, 0.8])] });
+  const brow = (side: number): Shape => ({ outline: roughen(closedCurve([[side * 0.13, 0.93], [side * 0.32, 1.03], [side * 0.52, 0.93], [side * 0.5, 0.87], [side * 0.32, 0.95], [side * 0.14, 0.87]], 0.03), 'facets', 0.01, 4 + side), length: 1, color: shade(ROCK, -0.02), tip: shade(ROCK, 0.06), surface: 'stone' });
   return warm([
-    { big: true, outline: roughen(closedCurve([[-1.15, -0.02], [-1.02, 0.75], [-0.7, 1.5], [0, 1.86], [0.75, 1.55], [1.1, 0.8], [1.25, -0.02]], 0.06), 'facets', 0.03, 9), length: 1.9, color: shade(ROCK, -0.12), tip: shade(ROCK, -0.02), surface: 'stone', lines: [stroke(1, [-0.95, 0.4], [-0.8, 1.05], [-0.5, 1.5]), stroke(0.9, [0.95, 0.4], [0.85, 1], [0.6, 1.45])] },
-    ring(1, 0.1), ring(0.8, 0.03), ring(0.6, -0.05), ring(0.4, -0.12),
-    moss([[-0.72, 1.42], [-0.35, 1.78], [0.1, 1.92], [0.6, 1.72], [0.82, 1.4], [0.4, 1.52], [0, 1.62], [-0.4, 1.5]], 2, 31),
-    moss([[-1.2, 0], [-1.05, 0.3], [-0.75, 0.2], [-0.55, 0]], 1, 32),
-  ], 1.3);
+    { big: true, outline: roughen(closedCurve([[-0.7, -0.03], [-0.76, 0.45], [-0.68, 0.95], [-0.38, 1.28], [0.05, 1.35], [0.45, 1.22], [0.7, 0.88], [0.75, 0.4], [0.7, -0.03]], 0.05), 'facets', 0.024, 7), length: 1.4, color: shade(ROCK, -0.05), tip: shade(ROCK, 0.05), surface: 'stone', lines: [stroke(0.8, [-0.6, 0.3], [-0.5, 0.18], [-0.52, 0.06]), stroke(0.7, [0.58, 0.62], [0.5, 0.5])] },
+    lid(-1), lid(1), brow(-1), brow(1),
+    { outline: roughen(closedCurve([[-0.1, 0.62], [-0.05, 0.84], [0.05, 0.84], [0.1, 0.62], [0, 0.585]], 0.03), 'facets', 0.008, 3), length: 0.9, color: shade(ROCK, 0), tip: shade(ROCK, 0.1), surface: 'stone' },
+    { outline: oval(0, 0.33, 0.235, 0.22, 0.025), length: 0.6, color: pale, tip: shade(pale, 0.03), surface: 'stone' },
+    { outline: oval(0, 0.33, 0.165, 0.155, 0.02), length: 0.5, color: dark, tip: shade(dark, -0.1), over: [{ outline: oval(0, 0.215, 0.09, 0.045, 0.015), color: colourOf('#b56a6e') }] },
+    moss([[-0.62, 1.0], [-0.42, 1.27], [0.04, 1.4], [0.48, 1.25], [0.66, 0.96], [0.48, 1.06], [0.24, 1.14], [0.04, 1.08], [-0.2, 1.17], [-0.44, 1.04]], 1.4, 31),
+    moss([[-0.8, 0], [-0.74, 0.22], [-0.58, 0.14], [-0.46, 0]], 0.8, 32), moss([[0.5, 0], [0.6, 0.17], [0.74, 0.12], [0.8, 0]], 0.8, 33),
+  ], 1.2);
 }
 /** A little wooden cart that somebody has left here, full of crystals. */
 export function cart(): Drawing {

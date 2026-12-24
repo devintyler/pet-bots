@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { must } from '../shared/check.ts';
+import { WorldEvent } from '../shared/event.ts';
 import { ItemRecord } from '../shared/item.ts';
 import { Recording } from '../shared/messages.ts';
 import type { News } from '../shared/messages.ts';
@@ -247,7 +248,6 @@ test('your basket: in, out, given away and thrown away', () => {
   assert.ok(giveThing(life, 'plum', 'steepwell').ok);
   assert.ok(life.thing('plum')!.heldBy === 'steepwell' && !life.thing('plum')!.in);
   assert.equal(tossThing(life, 'plum').ok, false); // not in the basket
-  assert.equal(keepThing(life, 'plum').ok, false); // it is holding it
   moveThing(life, 'rock', { patch: 'glade', x: 1, z: 0.4 });
   assert.ok(keepThing(life, 'rock').ok && tossThing(life, 'rock').ok && !life.thing('rock'));
   assert.equal(life.nameOf('rock'), 'Very good rock'); // the log can still name it
@@ -257,7 +257,6 @@ test('a creature puts things away, takes them out again, and throws away only wh
   does(life, c.id, [{ do: 'make' }, { do: 'put', keep: true }]);
   const [t] = basketOf(w, c.id);
   assert.ok(t);
-  assert.equal(moveThing(life, t.id, c.at).ok, false); // it is not yours to take
   does(life, c.id, [{ do: 'take', to: t.id }]);
   assert.equal(t.heldBy, c.id);
   t.from = OWNER;
@@ -378,4 +377,31 @@ test('a world from before there were hearts loads, and has room to grow', () => 
   ownerWatches(again, true);
   run(again, HOUR);
   assert.equal(JSON.stringify(fillIn(JSON.parse(JSON.stringify(again.world)))), JSON.stringify(again.world)); // and only once
+});
+
+test('you may take something away from somebody: out of its hands or its basket, and it gets over it', () => {
+  for (const where of ['hands', 'basket'] as const)
+    for (const to of ['the home', 'selvedge', 'your basket'] as const) {
+      const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 4, creatures: ['steepwell', 'selvedge'] }), w = life.world, plum = life.thing('plum')!, [c] = w.creatures, label = `${where} to ${to}`;
+      ownerWatches(life, true);
+      advance(life, w.now + 3000);
+      const held = life.held(c);
+      if (held) Object.assign(held, { heldBy: undefined, at: { ...c.at } });
+      delete plum.at;
+      delete plum.heldBy;
+      Object.assign(plum, where === 'hands' ? { heldBy: c.id } : { in: c.id });
+      const bond = c.bonds[OWNER] ?? 0, ok = to === 'the home' ? moveThing(life, 'plum', { patch: 'path', x: 0, z: 0 }) : to === 'selvedge' ? giveThing(life, 'plum', 'selvedge') : keepThing(life, 'plum');
+      assert.ok(ok.ok, label);
+      assert.deepEqual([!!plum.at, plum.heldBy, plum.in], to === 'the home' ? [true, undefined, undefined] : to === 'selvedge' ? [false, 'selvedge', undefined] : [false, undefined, OWNER], label);
+      assert.ok(life.events.some((e) => e.kind === 'owner-took' && e.who === c.id && must(WorldEvent, e, 'took')), label);
+      assert.ok((c.bonds[OWNER] ?? 0) >= bond && !c.sore, 'no harm that lasts');
+      advance(life, w.now + 4000);
+      assert.equal(c.plan?.idea, 'answers: taken away', label);
+      advance(life, w.now + 90_000);
+      assert.ok(!['sad', 'cross'].includes(c.feel.is) || c.feel.until < w.now, `${label}: it is over it`);
+      assert.equal(giveThing(life, 'plum', c.id).ok, true, 'and it may have it back');
+    }
+  const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 4, creatures: ['steepwell'] }), before = life.events.length;
+  moveThing(life, 'rock', { patch: 'path', x: 0, z: 0 });
+  assert.ok(!life.events.slice(before).some((e) => e.kind === 'owner-took'), 'what lies about belongs to nobody');
 });

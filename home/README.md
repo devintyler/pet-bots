@@ -28,6 +28,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=goodbye                 a party at the gate, and somebody leaves
   /home/?recording=cave                    eight ordinary minutes in the crystal cave
   /home/?recording=forms                   a second egg (a day of it in half a minute), the question, a wardrobe, and two that match
+  /home/?recording=pair                    two friends whirl round each other until they match; with &area=cave, the sign that says so
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
@@ -63,9 +64,11 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
+| `notices.ts`, `notices-words.ts` | The sign at the top: what happens elsewhere, and the way there |
+| `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
-| `music.ts` | The music for a goodbye, as notes |
+| `music.ts` | The music for a goodbye and for two who whirl, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `stall.ts` the shop and the bathtub, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
@@ -79,7 +82,7 @@ first looked at. `travel` in `page.ts` changes over, under a short veil: by the 
 of somebody over there, following somebody through, or holding somebody in front of the ring for a moment. The server is told which
 one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `cave.ts` as the example.
 
-**The echo** in the cave is made by the page alone: whoever says something beside the point `echo-hole` is heard twice more (`speak` in `page.ts`).
+**The echo** in the cave is made by the page alone: whoever says something beside the point `echo-stone` is heard three times more (`ECHOES` in `sounds.ts`, `speak` in `page.ts`).
 
 **Seasons:** `scenery/season.ts` holds the colours and the light of all four; `paintFor` sets them before a place is built, and the glade is
 built anew when the season changes. What there is only in the snow is in `winterThings` (`glade.ts`). The real one follows the calendar

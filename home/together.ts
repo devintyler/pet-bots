@@ -214,14 +214,15 @@ export class Belongings {
       button.setAttribute('aria-label', t.record.name);
       button.append(this.#p.pictures.of(t.id, t.record.name));
       button.addEventListener('click', () => this.show(t.id));
-      this.#canBeDragged(button, t.id);
+      this.canBeDragged(button, t.id);
       return button;
     }));
     // A full basket can be scrolled with a finger up and down; then things are pulled out to the side.
     const box = at('basket');
     box.classList.toggle('scrolls', box.scrollHeight > box.clientHeight + 2);
   }
-  #canBeDragged(button: HTMLElement, id: string): void {
+  /** Out of a basket, yours or somebody's, with the finger. */
+  canBeDragged(button: HTMLElement, id: string): void {
     let from: { x: number; y: number } | null = null;
     const end = () => (from = null);
     button.addEventListener('dragstart', (e) => e.preventDefault()); // the browser's own dragging of pictures

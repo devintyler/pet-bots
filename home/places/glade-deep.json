@@ -177,7 +177,7 @@
     {"id": "drip-puddle", "kind": "play", "at": {"patch": "low-right", "x": 108.0, "z": 1.75}, "text": "the shallow puddle where drops fall from the ceiling; it splashes", "gives": "splash"},
     {"id": "boulder", "kind": "hide", "at": {"patch": "cave", "x": 104.1, "z": -0.98}, "text": "behind the boulder with crystals on it; a place to hide"},
     {"id": "singing-crystals", "kind": "play", "at": {"patch": "cave", "x": 106.3, "z": -0.55}, "text": "in front of the row of singing crystals; they ring when somebody hops there", "gives": "chime"},
-    {"id": "echo-hole", "kind": "open", "at": {"patch": "cave", "x": 110.2, "z": -0.55}, "text": "the deep dark hole in the wall, far right; whoever calls into it hears an echo"},
+    {"id": "echo-stone", "kind": "open", "at": {"patch": "cave", "x": 96.95, "z": -0.8}, "text": "the old stone with a face and an open mouth, left of the great crystal; it says everything again"},
     {"id": "fern-corner", "kind": "open", "at": {"patch": "low-right", "x": 105.7, "z": 1.95}, "text": "among the pale ferns by the pool, down on the right"}
   ]
 }

@@ -18,7 +18,7 @@ const room = (r: CreatureRecord) => {
 };
 
 function secondEgg({ records: [old], lives: [life] }: Wanted): string {
-  return `This time you do not invent a new creature. One that lives here already has wrapped itself up, as if in a second egg, and will come out changed. That happens a few times in its life at most. The picture shows it as it is now, and this is its record:
+  return `This time you do not invent a new creature. One that lives here already has wrapped itself up, as if in a second egg, and will come out changed. That happens now and then in its life. The picture shows it as it is now, and this is its record:
 
 ${JSON.stringify(old)}
 

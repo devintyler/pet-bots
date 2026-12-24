@@ -3,10 +3,11 @@
 //
 // Nothing that you gave, and nothing that was here from the beginning, is ever thrown away by a creature.
 import type { Answer } from '../shared/messages.ts';
+import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { addFound, grow } from './bonds.ts';
 import { begin, makeWay } from './acts.ts';
-import { asleep, half, whereNow } from './life.ts';
+import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeSmall, modelOf, modelOfThing } from './making.ts';
@@ -127,18 +128,38 @@ export function openPresent(life: Life, id: string): Answer {
   return yes;
 }
 export function keepThing(life: Life, id: string): Answer {
-  const w = life.world, t = life.thing(id), holder = life.creature(t?.heldBy);
+  const w = life.world, t = life.thing(id);
   if (!t || t.in === DREAM) return no('there is no such thing here');
-  if (t.in) return t.in === OWNER ? yes : no('that is in somebody else’s basket');
-  if (holder) return no(`${holder.record.name} is holding it`);
+  if (t.in === OWNER) return yes;
+  if (t.in === SHOP) return no('that has to be bought first');
   if (full(w, OWNER)) return no('your basket is full');
   if (t.wrapped && !isYours(t)) return no(`that one is for ${life.nameOf(t.for)}`);
   if (t.wrapped) openPresent(life, id);
+  takeFrom(life, t);
   delete t.at;
   t.in = OWNER;
   life.note({ kind: 'owner-kept', from: 'owner', thing: id });
   life.tellThing(t);
   return yes;
+}
+/**
+ * You take it away from whoever holds it or has put it away. That one is surprised, and may pout for a moment; it costs nothing that
+ * lasts. Call it before the thing goes anywhere else. Without anybody to take it from, nothing happens.
+ */
+export function takeFrom(life: Life, t: Thing): void {
+  const w = life.world, c = life.creature(t.heldBy ?? t.in);
+  if (!c) return;
+  const because = life.note({ kind: 'owner-took', from: 'owner', who: c.id, thing: t.id });
+  delete t.heldBy;
+  delete t.in;
+  if (asleep(c) || c.carried || hatching(c, w.now)) return; // it will never know
+  c.mood.joy = Math.max(0, c.mood.joy - 0.05);
+  c.noticed = null;
+  if (w.playing?.cast.includes(c.id)) return life.feels(c, 'surprised', 'owner', because);
+  begin(life, c, { do: 'startled', takes: 1.1, feel: 'surprised' });
+  makeWay(life, c);
+  c.plan = null;
+  c.owed = { to: 'taken away', because, until: w.now + 10 * SECOND };
 }
 /** Only out of your own basket, so that it cannot happen by a slip of the finger. */
 export function tossThing(life: Life, id: string): Answer {

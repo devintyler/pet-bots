@@ -80,6 +80,7 @@ export const LINES = {
   made: ['I made this', 'look! done', 'it is finished', 'nobody has one like it', 'this came out of my hands'],
   forYou: ['this is for you', 'do not peek', 'you open it later', 'I made it. for you'],
   opened: ['do you like it', 'I made that!', 'it is good, yes?', 'you found it'],
+  takenAway: ['hey. mine', 'I had that', 'oh. you need it?', 'I was not finished', 'bring it back. one day', 'my hands are empty'],
   basket: ['still there', 'all mine', 'hello again, {it}', 'one. two. more'],
   full: ['too many things', 'no more room', 'you have to go, {it}'],
   wish: ['I want one', 'can I have {it}', 'I dream of {it}', 'one {it}. please'],

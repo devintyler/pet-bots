@@ -115,5 +115,5 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     timer.stop(next);
     play(0); // a recording cannot say how things are now, so it begins again
   };
-  return { tell: async (say) => answer(say), shows: () => {}, afresh, close: () => timer.stop(next) };
+  return { tell: async (say) => answer(say), shows: () => {}, there: () => {}, afresh, close: () => timer.stop(next) };
 }

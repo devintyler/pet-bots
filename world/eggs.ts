@@ -15,8 +15,8 @@ import type { Spot } from '../shared/place.ts';
 import { due, find, newNest, open, shown } from '../studio/nest.ts';
 import type { Nest } from '../studio/nest.ts';
 import { wake } from './acts.ts';
-import { comesOut, secondEgg } from './forms.ts';
-import { asNow, asleep, half, hatching, walking, whereNow } from './life.ts';
+import { comesOut, secondEgg, whirling } from './forms.ts';
+import { asNow, asleep, half, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, roll } from './luck.ts';
 import { endScene } from './scenes.ts';
@@ -74,6 +74,7 @@ export function tellEgg(life: Life): void {
 export function openEgg(life: Life, id: string): Answer {
   const w = life.world;
   if (w.opening?.stage === 'coming' && w.opening.egg === id) return { ok: true, lines: [] }; // tapped again: they are on their way
+  if (whirling(w)) return { ok: false, why: 'two of them are just changing; in a moment', lines: [] };
   if (w.farewell) return { ok: false, why: 'first the goodbye, then the egg', lines: [] }; // everybody is wanted at both
   const second = secondEgg(w), at = w.eggs.find((e) => e.id === id)?.at ?? nestPoint(w);
   if (second?.id === id) {
@@ -106,7 +107,7 @@ export function eggGoesOn(life: Life): void {
   }
   const c = life.creature(o.hatched);
   if (o.stage === 'hatching' && c) {
-    if (hatching(c, w.now)) return again(c.hatches!);
+    if ((c.hatches ?? 0) > w.now) return again(c.hatches!);
     welcomeParty(life, c);
     if (w.creatures.length > 1) return again(o.until);
   } else if (w.now < o.until && c) return again(o.until);

@@ -197,7 +197,7 @@ as a fighter, a lover or a maker); the model names the new form and says how it 
 - 🟡 **Growing up:** small changes every night, off until the owner turns on "Growing up" in the admin panel. The bond with the owner shapes temperament,
   a first close friend leaves a pastime, a colour and something to wear, and time makes a creature a little bigger. Switched off, everybody looks as they hatched.
   ⬜ Later: ear shape, markings, and a sign on the page when somebody has grown.
-- 🔨 **Transformation:** built on `build/forms`, waiting for the owner to see the preview.
+- 🔨 **Transformation:** built; the owner's notes on the preview are on `build/forms2`. Off until `--paid forms`.
   - **A second egg:** the creature wraps itself up and hatches in a new form. The original stays recognizable: colours change, something is
     added, little is taken away. The owner can decline the form and go back.
   - **Two change together** now and then, for some days.

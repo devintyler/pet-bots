@@ -12,14 +12,14 @@ in a few lines at the end, under "Newest session notes"; how it works belongs in
 - **The game runs** on the mini PC, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories and wishes.
 - **Off:** growing up (a switch in the admin panel), new eggs by themselves (`--paid eggs`).
 - **Built and not merged:** the shop and care (`build/shop`).
-- **Built and not merged:** transformations and the wardrobe (`build/forms`). They wait for the owner to look at the preview.
+- **Built and merged:** transformations and the wardrobe.
 - **Ready and not installed:** starting by itself after a reboot (`deploy/README.md`).
 
 **Order agreed (owner, 2026-12-24):** 1. shop and care, 2. the smaller items, 3. housekeeping. All ideas go in before the owner lives with it for a while. Then the reset to
 the first egg; the handheld later.
 
 ## Waiting for the owner
-- **Look at the transformation preview.** Then `--paid forms` and `--paid eggs` are switched on together: the owner has said yes to both, within $30 a month.
+- **Look at the pair preview** (`build/forms2`). Then `--paid forms` and `--paid eggs` are switched on together: the owner has said yes to both, within $30 a month.
 - **Judge by eye and ear:** most of the newer motion and sounds, and the speed on a phone. No session can do this.
 - Install the autostart. Correct the PC's hardware clock, which is hours slow.
 - Talk about: whether the world should be larger, or whether the cave is enough.
@@ -44,11 +44,14 @@ the first egg; the handheld later.
 - **Speech that improves as a creature grows** is a future idea, not for now.
 
 ### Transformations (owner, 2026-12-24)
-- **Second egg:** wanted, but the original form stays recognizable: colour changes and something added, little taken away. The owner can decline the new
-  form and go back.
-- **Two change together:** now and then, from whatever forms they have then. It can end on a new friend, a fight or time. Perhaps a form they can choose to wear again.
-- **Wardrobe:** every earned form is kept. The creature chooses what to wear, and the owner can override it for a while.
-- **Designs:** a mix of hand-written ones and Opus's; find out by trying.
+- **Second egg:** the original form stays recognizable: colour changes and something added, little taken away. The owner can decline the new form and go
+  back; **a declined form is never put on again by the creature itself.**
+- **How often:** the first after at least one week and with **three** hearts; three days between two for the whole home, about ten for the same creature; pairs
+  accordingly more often. All of it is in the admin panel, "Transformations".
+- **Only while the owner is really watching,** with a sign that shows in both parts of the place, for hatchings too.
+- **Two change together:** from whatever forms they have then, with music, a build-up and a whirlwind. It ends on a new friend, a fight or time.
+- **Wardrobe:** every earned form is kept. The creature chooses what to wear; the owner's choice holds for one day and can be changed at any time.
+- **Things may be taken away** from a creature, out of its hands or its basket. It may pout, and nothing of that lasts.
 
 ## Look, sound and feel
 - **Living drawings,** drawn by code from a short record. The painted art was set aside; the tag `original-painted-pipeline` keeps it.
@@ -158,7 +161,35 @@ from inside a Claude session's own processes.
   `deploy/pets-home.service`, run `deploy/install-autostart.sh` in the main checkout, restart. It writes no `server.log`;
   errors go to `journalctl --user -u pets-home`. Keep at most two building sessions at once (memory).
 
-## Shop and care session (2026-12-24, branch `build/shop`, not merged)
+## The echo stone (2026-12-24, branch `build/cave4`, not merged)
+- The dark round hole at the far right of the cave was meant for the echo and looked like a second portal. It is gone. Now an **old mossy stone
+  with a face, shut eyes and an open mouth** stands left of the great crystal. Whoever calls to it stands beside it; the stone says the words
+  again, three times: ghostly pale bubbles and rings come out of its mouth, smaller and fainter each time, and one hears the same voice,
+  lower and hollow, with a trail.
+
+### Transformations and wardrobe (2026-12-24, branches `build/forms` and `build/forms2`, the second not merged)
+No paid call was made. What the builder chose; the owner may overrule it:
+- **Off until `--paid forms`** is written at the start. What has already begun, and every wardrobe, goes on without it.
+- **A second egg:** Opus draws the form first. Then the creature feels it coming for some hours, goes to the nest, wraps itself up in leaves, and lies there as an egg
+  in its own colours for 18 to 28 hours. It waits for a tap, also for days. The page then asks: keep it, go back, or decide later (after three days: kept).
+- **Recognizable by rule:** the code keeps name, face, body, skin, arms, legs, voice, temperament and way of moving. At least one thing must be added, and at most one
+  old part may go. It always starts from the original.
+- **"Really watching"** means: the page is open, and the mouse was moved or something touched in the last four minutes. Whoever looks at the other part of
+  the place is waited for, about 20 seconds.
+- **Two that match** walk to an open spot half way between them. About 13 seconds of rising wind, darkness round them, and spinning; a flash; 5 seconds to come to rest.
+  The music is written to those times. They match for two to four days. Nobody can pick them up, and no egg or goodbye can begin meanwhile.
+- **The sign at the top** also says when an egg is ready to hatch, to the owner only. It can be closed, and is not there if one sees the place already.
+- **What somebody is setting out for** is a small thought on ways that take more than a few steps: whom or what it goes to, the kind of place, or what it will do there.
+  At most every 18 seconds for each, and once more half way on very long ways. No model is asked for it.
+- **Taking something away** works with a drag out of its hands or its basket on the card: into the home, to somebody else, or into your basket.
+- **Cost:** about 30 cents for a second egg and 40 for a pair. A home of three: about $4 to $5 a month at the pace it starts with. `studio/PROMPTS-FORMS.md`.
+- **Previews:** `/home/?recording=pair` and `/home/?recording=forms`; with `&area=cave` one sees the sign.
+- **Tests used 2.6 GB** in one file, because they kept weeks of news in memory. Fixed: 0.3 GB. The game itself does not grow: 20 days stay at 15 MB.
+- **Format 11** (10 is left for `build/shop`). Open pages load themselves again after the restart. The saved world loads.
+- Open: motion and music are not judged by eye and ear, and nothing was tried on a real phone. Opus has not been asked with these words yet.
+- New note, not done here: the cave's echo hole reads like a portal; make it clear and move it in.
+
+### Shop and care session (2026-12-24, branch `build/shop`, not merged)
 What now exists, and choices the builder made that the owner may overrule. **No paid call was made,** and the running game was not touched.
 - **The snail's shop** stands right of the lamp post: four places on the counter, two for food, one for something odd, and one more, now and then an egg. New
   every morning; in the afternoon only the empty places are filled. 19 kinds of food and 15 odd things, some only in their season. Tap the stall, or the star at
@@ -179,6 +210,6 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 - **Food** is a present, and nobody gets hungry. Each has a taste it loves and one it finds odd, to be found out. After three helpings it keeps the next for later.
   They also eat berries, petal soup and moon biscuits that they made or wished for.
 - **What it had looked at in the shop** it cannot forget: given that, it is as glad as over a granted wish.
-- **Format 10.** Open pages load themselves again after the restart. The saved world loads; everybody begins a little dusty.
+- **Format 12.** Open pages load themselves again after the restart. The saved world loads; everybody begins a little dusty.
 - The points of the place that a scene model is told changed by two lines (the shop and the tub).
 - Open: motion and sounds are not judged, and nothing was tried on a real phone.

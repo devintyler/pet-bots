@@ -24,6 +24,7 @@ import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
+import { Notices } from './notices.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
 import { Pace } from './pace.ts';
@@ -31,7 +32,7 @@ import { replay } from './replay.ts';
 import { Room } from './room.ts';
 import { Scenery } from './scenery/scenery.ts';
 import { settingsForm } from './settings-form.ts';
-import { Sounds } from './sounds.ts';
+import { ECHOES, Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -99,6 +100,12 @@ const room = new Room(stage, clock, {
     at('dusk').classList.add('falls');
     setTimeout(() => at('dusk').classList.remove('falls'), 60_000); // if it should never get through the gate
   },
+  ceremony({ at: { x }, whirl, until }) {
+    if (until < clock.now() || hand.carrying) return;
+    // If it is not far, the picture goes there by itself. From the other side of the portal there is a sign that leads here.
+    if (areaAt(room.place!, x)?.id === eye.area && Math.abs(x - eye.is.x) < 9) eye.show(x, 0.95, 6.5);
+    if (whirl) joinWhirl();
+  },
   left(who) {
     if (!at('dusk').classList.contains('falls')) return;
     at('last-words').textContent = `${who.record.name} has left for good.`;
@@ -146,20 +153,23 @@ function speak(act: Act, words: string): void {
   const who = room.creatures.get(act.who);
   if (!who || !isNear(act.who)) return;
   sounds.say(words, who.record.voice, act.feel ?? who.feel, from(act.who), act.who);
-  // Whoever calls into the dark hole in the cave gets an answer.
-  const hole = act.words && room.place?.points.find((p) => p.id === 'echo-hole')?.at, where = stage.where(act.who)?.middle;
-  if (!hole || !where || Math.hypot(where.x - hole.x, where.z - hole.z) > 0.8) return;
+  // The stone with the open mouth in the cave answers: rings and ghostly bubbles come out of it, smaller and fainter each time.
+  const stone = act.words && room.place?.points.find((p) => p.id === 'echo-stone')?.at, where = stage.where(act.who)?.middle;
+  if (!stone || !where || Math.hypot(where.x - stone.x, where.z - stone.z) > 1.5) return;
   sounds.echo(words, who.record.voice, act.feel ?? who.feel, from(act.who), act.who);
-  [0, 1].forEach((i) => setTimeout(() => {
-    const at3 = new THREE.Vector3(hole.x + 0.55, 1.75 + i * 0.22, hole.z - 0.9).project(camera), word = document.createElement('p');
-    if (isLeap(hole, eye.is) || Math.abs(at3.x) > 1) return;
-    Object.assign(word, { className: 'echo', textContent: words });
-    word.style.left = `${(at3.x * 0.5 + 0.5) * canvas.clientWidth}px`;
-    word.style.top = `${(0.5 - at3.y * 0.5) * canvas.clientHeight}px`;
-    word.style.setProperty('--faint', String(0.8 - i * 0.35));
-    at('bubbles').append(word);
-    setTimeout(() => word.remove(), 1900);
-  }, 950 + i * 800));
+  const mouth = new THREE.Vector3(stone.x, groundAt(room.place!, stone.x).height + 0.36, stone.z - 0.6);
+  ECHOES.forEach(({ wait }, i) => setTimeout(() => {
+    const p = mouth.clone().project(camera);
+    if (isLeap(stone, eye.is) || Math.abs(p.x) > 1) return;
+    const again = document.createElement('div'), bubble = document.createElement('p');
+    again.className = `echo echo-${i + 1}`;
+    again.style.setProperty('--one', `${canvas.clientHeight / eye.tall()}px`); // so large is a length of 1 on the screen now
+    Object.assign(again.style, { left: `${(p.x * 0.5 + 0.5) * canvas.clientWidth}px`, top: `${(0.5 - p.y * 0.5) * canvas.clientHeight}px` });
+    bubble.textContent = words;
+    again.append(...[0, 1, 2].map(() => document.createElement('i')), bubble);
+    at('bubbles').append(again);
+    setTimeout(() => again.remove(), 3000);
+  }, wait * 1000));
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
 /** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */
@@ -170,6 +180,19 @@ function from(id: string): From {
   const outside = Math.max(0, Math.abs(x) - 1);
   return { side: x, near: Math.max(0.05, Math.min(1, 6 / eye.is.far) - outside * 0.6) };
 }
+
+// ---- two who whirl round each other ----
+let heardWhirl = 0; // the one whose music plays
+/** It grows dark round them, and there is music: also for whoever comes in the middle of it, but not for whoever looks elsewhere. */
+function joinWhirl(): void {
+  const c = room.ceremony, now = clock.now(), w = c?.whirl;
+  const sees = !!c && !!w && now < w.ends && areaAt(room.place!, c.at.x)?.id === eye.area;
+  at('hush').classList.toggle('falls', sees);
+  if (!sees || !w || heardWhirl === w.starts) return;
+  heardWhirl = w.starts;
+  sounds.whirl((w.starts - now) / 1000, (w.swaps - now) / 1000, (w.ends - now) / 1000);
+}
+setInterval(joinWhirl, 400);
 
 // ---- the connection ----
 const listener: Listener = {
@@ -219,6 +242,17 @@ function isBack(): void {
   if (covered) setTimeout(ready, Math.max(300, PATIENCE.least - (Date.now() - covered)));
   covered = 0;
 }
+
+// ---- is somebody really there? ----
+// An open page may be on a second screen with nobody in front of it. What happens only once waits for somebody who has touched
+// something lately.
+const THERE = 4 * 60_000;
+let touchedAt = Date.now();
+for (const sign of ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const) window.addEventListener(sign, () => {
+  touchedAt = Date.now();
+  link?.there(true);
+}, { passive: true });
+setInterval(() => link?.there(Date.now() - touchedAt < THERE), 5000);
 
 // ---- the other side of the portal ----
 /** Everything that depends on which part of the place is shown. */
@@ -326,7 +360,8 @@ at('brush-done').addEventListener('click', () => takeBrush(false));
 addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
 const belongings: Belongings = new Belongings({ shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
-const card: Card = new Card({ room, eye, stage, tell, pictures, forms, showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
+const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   if (id && room.is(id) === 'egg') return forms.showEgg(id);
   forms.showEgg(null);
@@ -496,6 +531,7 @@ function frame(time: number): void {
   card.update();
   pictures.update();
   forms.update();
+  notices.update(canvas.clientWidth / Math.max(1, canvas.clientHeight));
 }
 requestAnimationFrame(frame);
 

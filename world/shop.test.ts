@@ -387,3 +387,17 @@ test('in a week they go to the shop, take a bath, and eat something, all by them
   }
   assert.ok(did.shop && did.bath && did.ate, JSON.stringify(did));
 });
+test('a thought of the bathtub goes with the way there, and the brush leaves somebody alone who is just changing', () => {
+  const life = make({ creatures: ['beware'] }), { world: w } = life, [c] = w.creatures;
+  run(life, 5 * SECOND);
+  c.plan = { idea: 'takes a bath', steps: [{ do: 'go', to: 'tub' }, { do: 'hop', to: 'tub', own: true, main: true }] };
+  c.lastTime = {};
+  c.freeAt = w.now;
+  life.news = [];
+  run(life, 10 * SECOND);
+  assert.equal(acts(life).find((a) => a.do === 'go' && a.to === 'tub')?.aim?.sign, 'bath');
+  Object.assign(c, { dirt: 0.8, hatches: w.now + 10 * SECOND });
+  const before = c.act;
+  brush(life, c.id);
+  assert.ok(c.dirt === 0.8 && c.act === before);
+});

@@ -131,8 +131,8 @@ export function whereNow(c: Creature, now: number): { at: Spot; facing: Creature
 /** Where it will be when it has finished walking. */
 export const whereTo = (c: Creature): Spot => c.act?.path.at(-1) ?? c.at;
 export const walking = (c: Creature, now: number) => !!c.act?.path.length && now < c.act.arrives;
-/** Still coming out of its egg. */
-export const hatching = (c: Creature, now: number) => (c.hatches ?? 0) > now;
+/** Still coming out of its egg, or whirling round with a friend: it is left alone. */
+export const hatching = (c: Creature, now: number) => Math.max(c.hatches ?? 0, c.whirls ?? 0) > now;
 export const asleep = (c: Creature) => c.stance === 'nap' || c.stance === 'sleep';
 export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act && !c.carried && (w.now < c.act.ends || HOLDS.includes(c.act.do)) ? [c.act] : []));
 export const asNow = (c: Creature, now: number): CreatureNow => ({

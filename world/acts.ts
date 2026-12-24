@@ -8,11 +8,12 @@ import type { Place, Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
 import { OWNER } from '../shared/together.ts';
 import { VIEW } from './making.ts';
+import { aimOf } from './aims.ts';
 import { isTrace } from './away.ts';
 import { full, isScrap, unpacks } from './baskets.ts';
 import { hasBath } from './care.ts';
 import { DEED_OF, bondOf, grow } from './bonds.ts';
-import { asleep, below, half, walking, whereNow, whereTo } from './life.ts';
+import { asleep, below, half, hatching, walking, whereNow, whereTo } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance } from './luck.ts';
 import { MINUTE, SECOND, nearThings } from './state.ts';
@@ -96,7 +97,8 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   }
   const here = whereNow(c, now).at;
   const holding = life.held(c);
-  const o = life.creature(step.to), thing = life.thing(step.to);
+  const o = life.creature(step.to), thing = life.thing(step.to), planned = step;
+  if (o && o !== c && step.do !== 'look' && hatching(o, now)) return 'cannot'; // it is changing, or coming out of its egg
   if (step.do === 'take') {
     if (!thing || thing.heldBy === c.id || thing.wrapped || (thing.in && thing.in !== c.id)) return 'cannot';
     if (from === 'habit' && thing.from === OWNER && thing.for !== c.id && thing.at && now - (thing.made ?? -Infinity) < 3 * MINUTE) return 'cannot'; // just arrived for somebody else
@@ -169,7 +171,8 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   // It has flown away meanwhile, or it is you: then there is no picture of it.
   const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
   if (verb === 'think' && !about) return 'cannot';
-  const act = begin(life, c, { do: verb, to, about, mark, words, how, works, path, walk, takes: scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
+  const inMind = aimOf(life, c, planned, from, long);
+  const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words, how, works, path, walk, takes: scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
   c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));
   c.mood.energy = Math.max(0, c.mood.energy - (LIVELY[verb] ?? 0) * 0.02);

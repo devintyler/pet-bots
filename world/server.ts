@@ -50,7 +50,7 @@ const PIECE = 40; // ms: missed time is worked out in pieces of this length, and
 /** Concerns everybody, whoever's card you have opened. */
 const BIG: EventKind[] = ['hatched', 'left', 'wrapped', 'turned', 'matched', 'unmatched'];
 
-type Page = { id: string; may: 'act' | 'look'; visible: boolean; area?: string; line: ServerResponse | null; since: number; said?: number; waits?: boolean }; // area: which one it shows. said: when it told so. waits: for its welcome
+type Page = { id: string; may: 'act' | 'look'; visible: boolean; active?: boolean; area?: string; line: ServerResponse | null; since: number; said?: number; waits?: boolean }; // area: which one it shows. said: when it told so. waits: for its welcome
 export type ServerOptions = {
   port: number;
   address: string;
@@ -388,6 +388,8 @@ export class WorldServer {
   private attention(): void {
     const pages = [...this.pages.values()].filter((p) => p.visible);
     ownerWatches(this.life, pages.some((p) => p.may === 'act'), pages.filter((p) => p.may === 'act').sort((a, b) => (b.said ?? 0) - (a.said ?? 0))[0]?.area);
+    // An older page cannot say whether anybody is really there: then it counts.
+    this.life.world.owner.active = pages.some((p) => p.may === 'act' && p.active !== false);
     somebodyLooks(this.life, pages.length > 0);
   }
 
@@ -449,6 +451,7 @@ export class WorldServer {
       case 'watching':
         page.visible = word.visible;
         page.area = word.area ?? page.area;
+        page.active = word.active ?? page.active;
         page.said = this.clock();
         this.attention();
         return yes;

@@ -58,6 +58,7 @@ export class StandIn implements Stage {
     this.creature(creature);
     this.onSound?.({ what: 'egg-opens', id: egg, strength: 1 });
   }
+  whirl() {}
   wrap(id: string, egg: EggNow) {
     this.gone(id);
     this.egg(egg);

@@ -34,10 +34,12 @@ export class Card {
   #pictures: Pictures;
   #showThing: (id: string) => void;
   #forms: { forCard(id: string | null): void };
+  #drag: (button: HTMLElement, id: string) => void;
   #opens: () => void; // whatever else is open there goes away
   #shown = ''; // what the lower part of the card was drawn from
 
-  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, brush }: { brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void } }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, drag, brush }: { brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+    this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
     this.#pictures = pictures;
@@ -102,6 +104,7 @@ export class Card {
       button.setAttribute('aria-label', `In its basket: ${t.record.name}`);
       button.append(this.#pictures.of(t.id, t.record.name));
       button.addEventListener('click', () => this.#showThing(t.id));
+      if (may === 'act') this.#drag(button, t.id); // out of its basket: to somebody else, into the home, or into yours
       return button;
     }));
   }

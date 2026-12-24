@@ -12,7 +12,7 @@ import { OWNER } from '../shared/together.ts';
 import { begin, makeWay } from './acts.ts';
 import { takeAway } from './baskets.ts';
 import { grow } from './bonds.ts';
-import { asleep, whereNow } from './life.ts';
+import { asleep, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { one } from './luck.ts';
 import { HOUR, SECOND } from './state.ts';
@@ -60,7 +60,7 @@ export function bathes(life: Life, c: Creature, where: 'tub' | 'pond', yours: bo
 /** You brush it: a few strokes. It holds still for that, also if it was clean already. */
 export function brush(life: Life, who: string): Answer {
   const c = life.creature(who), w = life.world;
-  if (!c || c.carried) return c ? { ok: true, lines: [] } : { ok: false, why: 'nobody here is called that', lines: [] };
+  if (!c || c.carried || hatching(c, w.now)) return c ? { ok: true, lines: [] } : { ok: false, why: 'nobody here is called that', lines: [] };
   if (w.now - c.brushedAt < BRUSH_AGAIN) return { ok: true, lines: [] };
   if (w.now - c.brushedAt > 20 * SECOND) grow(life, c, OWNER, 'pet'); // once for every time that you take the brush
   c.brushedAt = w.now;

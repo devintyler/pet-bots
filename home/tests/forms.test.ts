@@ -5,10 +5,13 @@ import { test } from 'node:test';
 import { must } from '../../shared/check.ts';
 import type { Stage } from '../../shared/drawing.ts';
 import { ORIGINAL } from '../../shared/forms.ts';
-import { Recording } from '../../shared/messages.ts';
+import { AIMS, Recording } from '../../shared/messages.ts';
 import type { News } from '../../shared/messages.ts';
 import { Clock } from '../clock.ts';
+import { AIM_SIGNS, aimShows } from '../aim-signs.ts';
 import { aboutEgg, formName, inAbout, whoChose } from '../forms-words.ts';
+import { whirlNotes } from '../music.ts';
+import { noticesNow } from '../notices-words.ts';
 import { replay } from '../replay.ts';
 import { Room } from '../room.ts';
 
@@ -74,4 +77,35 @@ test('the sentences: roughly when, and who has chosen', () => {
   assert.equal(formName({ ...pair.forms[1], ended: true }), 'When it matched Selvedge');
   assert.match(whoChose(pair, start), /for as long as it matches Selvedge/);
   assert.match(whoChose({ ...pair, by: 'owner', until: start + 3 * 86_400_000 }, start), /You chose this.*3 days/);
+});
+test('a sign says what happens elsewhere, to the owner and to visitors, until it is over', () => {
+  const { room: r } = room(), [call] = find('ceremony'), [wrap] = find('wrap'), [hatch] = find('hatch'), texts = (at: number, owner = true) => (r.update(at), noticesNow(r, at, owner).map((n) => n.text));
+  for (const n of preview.news) r.hear(n);
+  assert.deepEqual(texts(start + 1000), []);
+  assert.deepEqual(texts(call.when + 100), ['Thunderpuff is wrapping itself up!']);
+  assert.deepEqual(texts(wrap.when + 15_000), []);
+  const ready = find('egg').find((n) => n.egg.ready)!;
+  assert.deepEqual(texts(ready.when + 100, false), [], 'a visitor cannot open it');
+  assert.deepEqual(texts(ready.when + 100), ['Thunderpuff is ready to come out']);
+  assert.deepEqual(texts(hatch.when - 500), ['Thunderpuff is coming out!']);
+  const key = noticesNow(r, hatch.when - 500, true)[0].key;
+  assert.equal((r.update(hatch.when + 500), noticesNow(r, hatch.when + 500, true)[0].key), key, 'one sign for all of it');
+  const whirl = find('ceremony').findLast((n) => n.ceremony.whirl)!;
+  assert.deepEqual(texts(whirl.when + 100), ['Something is happening with Steepwell and Selvedge!']);
+  assert.deepEqual(texts(whirl.ceremony.until + 1), []);
+});
+test('the music for two who whirl climbs, comes faster, and is brightest when they match', () => {
+  for (const [swaps, ends] of [[12.86, 17.86], [6.9, 9.6], [22.5, 31]]) {
+    const notes = whirlNotes(swaps, ends), runs = notes.filter((n) => n.kind === 'bell' && n.at >= swaps * 0.42 && n.at < swaps);
+    assert.ok(notes.every((n) => n.at >= 0 && n.at <= ends + 0.1 && n.hz > 50 && n.hz < 4200 && n.loud > 0 && n.loud < 0.4 && n.long > 0));
+    assert.ok(runs.length > 15 && runs.at(-1)!.hz > runs[0].hz * 1.8);
+    assert.ok(runs.at(-1)!.at - runs.at(-2)!.at < (runs[1].at - runs[0].at) * 0.6);
+    assert.ok(!notes.some((n) => n.at > swaps - 0.3 && n.at < swaps), 'one held breath');
+    assert.ok(notes.filter((n) => n.at === swaps).length >= 6);
+  }
+});
+test('a thought when it sets off, once more on a very long way, and none when it is there', () => {
+  assert.ok(aimShows(0, 6000, 100) && !aimShows(0, 6000, 3300) && !aimShows(0, 6000, 6000) && !aimShows(0, 6000, -10));
+  assert.ok(aimShows(0, 20_000, 1000) && !aimShows(0, 20_000, 5000) && aimShows(0, 20_000, 11_000) && !aimShows(0, 20_000, 15_000));
+  for (const sign of AIMS) assert.ok(AIM_SIGNS[sign].startsWith('<'));
 });
