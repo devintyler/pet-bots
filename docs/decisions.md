@@ -12,16 +12,14 @@ in a few lines at the end, under "Newest session notes"; how it works belongs in
 - **The game runs** on the mini PC, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories and wishes.
 - **Off:** growing up (a switch in the admin panel), new eggs by themselves (`--paid eggs`).
 - **Built and not merged:** the shop and care (`build/shop`).
-- **Built and merged:** transformations and the wardrobe.
-- **Ready and not installed:** starting by itself after a reboot (`deploy/README.md`).
+- **Live and on:** transformations, the wardrobe and automatic new eggs (`--paid forms --paid eggs`), and the autostart.
 
 **Order agreed (owner, 2026-12-24):** 1. shop and care, 2. the smaller items, 3. housekeeping. All ideas go in before the owner lives with it for a while. Then the reset to
 the first egg; the handheld later.
 
 ## Waiting for the owner
-- **Look at the pair preview** (`build/forms2`). Then `--paid forms` and `--paid eggs` are switched on together: the owner has said yes to both, within $30 a month.
 - **Judge by eye and ear:** most of the newer motion and sounds, and the speed on a phone. No session can do this.
-- Install the autostart. Correct the PC's hardware clock, which is hours slow.
+- Correct the PC's hardware clock, which is hours slow.
 - Talk about: whether the world should be larger, or whether the cave is enough.
 
 ## The game
@@ -167,7 +165,7 @@ from inside a Claude session's own processes.
   again, three times: ghostly pale bubbles and rings come out of its mouth, smaller and fainter each time, and one hears the same voice,
   lower and hollow, with a trail.
 
-### Transformations and wardrobe (2026-12-24, branches `build/forms` and `build/forms2`, the second not merged)
+### Transformations and wardrobe (2026-12-24, merged)
 No paid call was made. What the builder chose; the owner may overrule it:
 - **Off until `--paid forms`** is written at the start. What has already begun, and every wardrobe, goes on without it.
 - **A second egg:** Opus draws the form first. Then the creature feels it coming for some hours, goes to the nest, wraps itself up in leaves, and lies there as an egg
@@ -188,6 +186,7 @@ No paid call was made. What the builder chose; the owner may overrule it:
 - **Format 11** (10 is left for `build/shop`). Open pages load themselves again after the restart. The saved world loads.
 - Open: motion and music are not judged by eye and ear, and nothing was tried on a real phone. Opus has not been asked with these words yet.
 - New note, not done here: the cave's echo hole reads like a portal; make it clear and move it in.
+- Owner, 2026-12-24: the sleeping snail shopkeeper is liked. **Performance on the phone is now poor**: to be worked on.
 
 ### Shop and care session (2026-12-24, branch `build/shop`, not merged)
 What now exists, and choices the builder made that the owner may overrule. **No paid call was made,** and the running game was not touched.
@@ -213,3 +212,4 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 - **Format 12.** Open pages load themselves again after the restart. The saved world loads; everybody begins a little dusty.
 - The points of the place that a scene model is told changed by two lines (the shop and the tub).
 - Open: motion and sounds are not judged, and nothing was tried on a real phone.
+- For whoever works on the speed on a phone: this adds a stall and a tub to the glade, and some more work in the shader for a dirty creature. Not measured.
