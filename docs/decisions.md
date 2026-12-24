@@ -364,3 +364,11 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - Away stories: wanted, but what they should do to creatures and the world is to be talked through first; 3 calls a day may
   be too few. Still off.
 - A goodbye may be tried and then undone by restoring the world from a copy made just before.
+
+## Away stories on, and bonds (owner, 2026-12-23)
+- Away stories are on (`--paid away`), up to 5 a day, 2 to 3 hours apart, for up to 3 days.
+- On coming back, the owner most wants to find **creations and new friendships, as tangible things and statuses in the
+  world, not a wall of text**.
+- Idea to design: a relationships panel (bonds between creatures, and each one's bond with the owner). Petting and gifts
+  raise it; it may drive how they evolve. After a while without petting or play, a creature may say so, and the owner can
+  cheer it up. Sadness stays temporary.

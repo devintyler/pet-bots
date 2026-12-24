@@ -110,7 +110,7 @@ An answer that cannot be used is asked for again, at most twice from each model.
 
 ## While nobody watches (new, not tried yet)
 
-When you have been gone for three hours, and then every 3.5 to 6 hours by day, one bigger story is asked for, until the away days
+When you have been gone for three hours, and then every 2 to 3 hours by day, one bigger story is asked for, until the away days
 are over and everyone sleeps. The world plays it like any scene, and what lies somewhere else afterwards stays there until you come.
 
 | | Usually | The most that is set aside |
@@ -118,8 +118,8 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 | One happening, DeepSeek, busy hours | ${cents(away1)} | ${cents(worstCase('deepseek', wholeText(happens), happens.longest))} |
 | The same from Claude Haiku, the backup | ${cents(away2)} | ${cents(worstCase('haiku', wholeText(happens), happens.longest))} |
 
-- **At most ${AWAY_CALLS} calls in any 24 hours,** second tries and the backup included. So a day away costs about ${(away1 * 300).toFixed(0)} cents, and three
-  days about ${(away1 * 900).toFixed(0)} cents. If you were gone for long stretches of every single day: about $${(away1 * 90).toFixed(2)} a month.
+- **At most ${AWAY_CALLS} calls in any 24 hours,** second tries and the backup included. So a day away costs about ${(away1 * AWAY_CALLS * 100).toFixed(0)} cents, and three
+  days about ${(away1 * AWAY_CALLS * 300).toFixed(0)} cents. If you were gone for long stretches of every single day: about $${(away1 * AWAY_CALLS * 30).toFixed(2)} a month.
 - **It is off until you say so:** the game asks for it only when started with \`--paid scenes --paid away\`.
 - It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
 - The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.

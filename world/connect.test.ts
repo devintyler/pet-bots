@@ -244,7 +244,7 @@ test('the nightly copy holds the eggs in reserve and what they cost', async (t) 
   game.server.tick();
   assert.ok(fs.existsSync(path.join(game.folder, 'copies/studio/egg-0001.json')));
 });
-test('away for five days: something happens on the first three, at most three calls a day, and you can read it', async (t) => {
+test('away for five days: something happens on the first three, at most five calls a day, and you can read it', async (t) => {
   const clock = { now: MORNING }, real = pretend(5, { mishaps: 0, clock: () => clock.now }), calls: number[] = [];
   const game = await open(t, { clock, paid: ['scenes', 'away'], asker: async (q) => { if (q.what.startsWith('away')) calls.push(clock.now); return real(q); } });
   const { world, server } = game;
@@ -256,8 +256,8 @@ test('away for five days: something happens on the first three, at most three ca
     server.tick();
     await soon();
   }
-  assert.ok(calls.length >= 6 && calls.length <= 9, `${calls.length} calls`);
-  assert.ok(calls.every((at) => calls.filter((x) => x > at - 24 * HOUR && x <= at).length <= 3 && at < MORNING + 73 * HOUR));
+  assert.ok(calls.length >= 9 && calls.length <= 15, `${calls.length} calls`);
+  assert.ok(calls.every((at) => calls.filter((x) => x > at - 24 * HOUR && x <= at).length <= 5 && at < MORNING + 73 * HOUR));
   assert.ok(world.creatures.every((c) => c.stance === 'sleep'));
   assert.ok(world.stories.length >= calls.length / 2 && world.stories.length <= calls.length, `${world.stories.length} stories`);
   assert.ok(world.stories.every((s) => s.left.length), 'something is left of each');
@@ -267,7 +267,7 @@ test('away for five days: something happens on the first three, at most three ca
   assert.match(lines[0], /^[2-5] days ago, .*: Steepwell /);
   assert.ok(lines.length <= 20 && lines.at(-1) !== undefined);
 });
-test('while you are away a model that writes nonsense is asked three times a day, a paused one never', async (t) => {
+test('while you are away a model that writes nonsense is asked five times a day, a paused one never', async (t) => {
   const clock = { now: MORNING };
   let asked = 0;
   const game = await open(t, { clock, paid: ['scenes', 'away'], asker: async () => (asked++, { text: '{"scenes": []}', finished: true, usage: { input: 1, cacheRead: 0, cacheWrite: 0, output: 1 } }) });
@@ -276,8 +276,8 @@ test('while you are away a model that writes nonsense is asked three times a day
   await hours(8);
   assert.equal(asked, 0);
   game.world.settings.money.paused = false;
-  await hours(5);
-  assert.equal(asked, 3, 'the backup is one of the three');
+  await hours(9);
+  assert.equal(asked, 5, 'the backup is one of the five');
   assert.equal(game.world.stories.length, 0);
   const only = await open(t, { clock: { now: MORNING }, asker: async () => assert.fail('scenes alone do not pay for this') });
   only.clock.now += 4 * HOUR;

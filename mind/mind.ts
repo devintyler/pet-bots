@@ -37,7 +37,7 @@ const GAME_CHANCE = 0.15;
 /** Fewer beats than this is no scene. */
 const LEAST = { alone: 4, together: 6 };
 /** Calls for what happens while nobody watches: at most so many in any 24 hours, second tries and the backup included. */
-export const AWAY_CALLS = 3;
+export const AWAY_CALLS = 5;
 const AWAY_NAME = 'away: '; // how they begin in the spending log
 
 export type Options = {

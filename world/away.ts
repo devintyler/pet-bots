@@ -21,7 +21,7 @@ export function longSleep(life: Life): boolean {
   const { owner, settings, now } = life.world;
   return !owner.watching && now - owner.since > settings.world.awayDays * DAY;
 }
-/** Is it time to ask for something to happen? `mind/` counts the calls: at most three in 24 hours. */
+/** Is it time to ask for something to happen? `mind/` counts the calls: only so many in 24 hours (AWAY_CALLS). */
 export function happeningDue(life: Life): boolean {
   const w = life.world;
   if (w.owner.watching || w.now < w.owner.since + FIRST || w.now < w.nextHappening || life.night || longSleep(life) || w.playing || w.farewell || w.opening) return false;
