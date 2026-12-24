@@ -74,7 +74,7 @@ test('in the cave they stay a good while, play its crystals, call into its hole,
   }
   stays.sort((a, b) => a - b);
   assert.ok(stays[stays.length >> 1] > 12, `${stays[stays.length >> 1]} minutes`);
-  assert.ok(did.has('singing-crystals') && did.has('echo-hole'), [...did].join(' '));
+  assert.ok(did.has('singing-crystals') && did.has('echo-stone'), [...did].join(' '));
   assert.ok(['bat', 'frog', 'firefly'].every((k) => met.has(k)) && !met.has('ladybird'), [...met].join(' '));
 });
 test('whoever wants to go there may ask somebody along, and they go together', () => {

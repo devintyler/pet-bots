@@ -157,3 +157,9 @@ from inside a Claude session's own processes.
   above). Restart after a merge: `systemctl --user restart pets-home`. To change its options: edit
   `deploy/pets-home.service`, run `deploy/install-autostart.sh` in the main checkout, restart. It writes no `server.log`;
   errors go to `journalctl --user -u pets-home`. Keep at most two building sessions at once (memory).
+
+## The echo stone (2026-12-24, branch `build/cave4`, not merged)
+- The dark round hole at the far right of the cave was meant for the echo and looked like a second portal. It is gone. Now an **old mossy stone
+  with a face, shut eyes and an open mouth** stands left of the great crystal. Whoever calls to it stands beside it; the stone says the words
+  again, three times: ghostly pale bubbles and rings come out of its mouth, smaller and fainter each time, and one hears the same voice,
+  lower and hollow, with a trail.

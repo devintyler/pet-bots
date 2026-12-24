@@ -67,9 +67,23 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #over::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--yolk); border: var(--line); border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; }
 #over { width: 40px; height: 40px; display: grid; place-items: center; font: 700 26px/1 'Zen Maru Gothic', system-ui, sans-serif; color: var(--ink); z-index: 1; }
 
-/* what comes back out of the dark hole in the cave */
-.echo { position: absolute; margin: 0; color: #e9deff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 6px #2a1d4a, 0 0 12px #8f7fe0; white-space: nowrap; animation: echo 1.8s ease-out both; }
-@keyframes echo { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 25% { opacity: var(--faint); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1.25); } }
+/* What the stone in the cave says again: rings go out from its mouth, and a ghostly bubble floats out of it. Each one is smaller
+   (--much) and fainter (--faint) and rises higher: --x and --y, in lengths of the place, from the mouth */
+.echo { position: absolute; --much: 1; --faint: .97; --x: -.82; --y: -.3; }
+.echo-2 { --much: .8; --faint: .8; --x: -1; --y: -.8; } .echo-3 { --much: .63; --faint: .62; --x: -.8; --y: -1.2; }
+.echo i { --wide: calc(var(--one) * 1.6 * var(--much)); position: absolute; width: var(--wide); height: var(--wide); margin: calc(var(--wide) / -2); border: 3px solid #fff3cf; border-radius: 50%; box-shadow: 0 0 8px #2a1d4a80, inset 0 0 8px #2a1d4a60; opacity: 0; animation: echo-ring 1.3s ease-out both; }
+.echo i:nth-of-type(2) { animation-delay: .18s; } .echo i:nth-of-type(3) { animation-delay: .36s; }
+.echo p { position: absolute; left: 0; top: 0; margin: 0; padding: 8px 18px; color: #46357c; background: #efe8ffe6; border: 2.5px dashed #8f7fe0; border-radius: 24px 27px 22px 28px / 23px 20px 26px 21px; box-shadow: 0 0 26px 5px #c9b8ffb0, inset 0 0 14px #b9a4ff80; font-size: 22px; font-weight: 700; white-space: nowrap; animation: echo-word 2.7s ease-out both; }
+.echo p::before, .echo p::after { content: ''; position: absolute; border: 2px solid #8f7fe0; border-radius: 50%; background: #efe8ffe6; } /* small ones on the way from the mouth */
+.echo p::before { left: calc(100% - 20px); bottom: -14px; width: 13px; height: 13px; } .echo p::after { left: calc(100% - 2px); bottom: -23px; width: 7px; height: 7px; }
+@keyframes echo-ring { 0% { opacity: 0; transform: scale(.12); } 20% { opacity: var(--much); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes echo-word {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.15); }
+  22% { opacity: var(--faint); transform: translate(calc(-50% + var(--one) * var(--x)), calc(-50% + var(--one) * var(--y))) scale(calc(var(--much) * 1.08)); }
+  32% { transform: translate(calc(-50% + var(--one) * var(--x)), calc(-50% + var(--one) * var(--y))) scale(var(--much)); }
+  68% { opacity: var(--faint); transform: translate(calc(-50% + var(--one) * var(--x)), calc(-50% + var(--one) * var(--y))) scale(var(--much)); filter: blur(0); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--one) * var(--x)), calc(-50% + var(--one) * (var(--y) - .22))) scale(calc(var(--much) * .85)); filter: blur(3px); }
+}
 
 /* ---- who is here ---- */
 #who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }
