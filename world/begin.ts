@@ -1,5 +1,6 @@
 // The files a new world is made from. Creatures come in only through `CreatureFile`, which refuses one that nobody has
 // looked at.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { check, must } from '../shared/check.ts';
@@ -10,7 +11,7 @@ import type { Spot } from '../shared/place.ts';
 import { Settings, changeSetting, startingSettings } from '../shared/settings.ts';
 import { beginAgain, countHearts } from './bonds.ts';
 import { Life } from './life.ts';
-import { behindCover, nearThings, newWorld } from './state.ts';
+import { DAY, HOUR, behindCover, nearThings, newWorld } from './state.ts';
 import type { World } from './state.ts';
 import { whereNow } from './life.ts';
 import { freeSpot } from './walk.ts';
@@ -33,6 +34,31 @@ export function makeLife({ now, offset = 0, seed = 1, place = 'corner', creature
 }
 
 // ---- a saved world and newer code ------------------------------------------------------------------------------------
+
+/**
+ * Time in the world never goes back. Started once with a clock that is far ahead, it would live through all of that time and then
+ * stand still until the real clock gets there. So before anything happens: can this clock be right? If not, says why.
+ */
+export function wrongClock(saved: number, now: number, sure = false): string | null {
+  const day = (at: number) => new Date(at).toString().slice(0, 21);
+  if (saved - now > HOUR)
+    return `The saved world is at ${day(saved)}, but the clock of this computer says ${day(now)}.
+If the clock is wrong: set it, and start again. If it is right, it was wrong when the world last ran: put back a copy from
+before that (node world/tools/restore.ts), or start again when that time has come.`;
+  if (now - saved > 60 * DAY && !sure)
+    return `The world was last saved at ${day(saved)}, and the clock of this computer says ${day(now)}: ${Math.round((now - saved) / DAY)} days later.
+If the clock is wrong: set it, and start again. If it really was that long: start with --clock-is-right.`;
+  return null;
+}
+const CODE = ['shared', 'world', 'mind', 'studio', 'home/places'];
+/** Changes whenever the code that works on the saved world does. */
+export function codeMark(root = path.resolve(import.meta.dirname, '..')): string {
+  const hash = crypto.createHash('sha256');
+  for (const folder of CODE)
+    for (const name of (fs.readdirSync(path.join(root, folder), { recursive: true }) as string[]).sort())
+      if (/\.(ts|json)$/.test(name) && !name.endsWith('.test.ts')) hash.update(`${folder}/${name}\0`).update(fs.readFileSync(path.join(root, folder, name)));
+  return hash.digest('hex').slice(0, 16);
+}
 
 /** What an older world does not know yet, so that a saved one always loads. */
 export function fillIn(world: World): World {
@@ -83,7 +109,10 @@ export function moveInto(world: World, place: Place): void {
   for (const t of world.things) if (t.at) t.at = stay(t.at, nearThings(world, t.id));
   Object.assign(world, { playing: null, later: [], visitors: [] });
 }
-/** Settings that the owner has never touched follow the starting values, also when those change later. */
+/**
+ * Settings that the owner has never touched follow the starting values, also when those change later. Money does not: what may be
+ * spent changes only by the owner's hand, never because somebody edited a number in the code.
+ */
 export function followDefaults(settings: Settings, touched: ReadonlySet<string>): Settings {
   let now = settings;
   // Settings that stand side by side are changed together: when two models swap their jobs, neither step is allowed alone.
@@ -92,7 +121,7 @@ export function followDefaults(settings: Settings, touched: ReadonlySet<string>)
     const own: [string, unknown][] = [];
     for (const [key, value] of Object.entries(start)) {
       if (typeof value === 'object') walk(value, was?.[key], path(key));
-      else if (!touched.has(path(key)) && was?.[key] !== value) own.push([key, value]);
+      else if (!touched.has(path(key)) && was?.[key] !== value && !(at === 'money' && was?.[key] !== undefined)) own.push([key, value]);
     }
     const together = structuredClone(now), group = at.split('.').reduce((g: any, key) => g?.[key], together);
     if (own.length && group) Object.assign(group, Object.fromEntries(own));

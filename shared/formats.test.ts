@@ -293,6 +293,7 @@ test('a visitor flies at an even pace, stays where it lands, and is known by its
 test('the small answers', () => {
   assert.deepEqual(problems(Answer, { ok: false, why: 'Beware is asleep' }), []);
   assert.deepEqual(problems(Health, { now: 1, spentThisMonth: 2.5, spentToday: 0, modelErrorsToday: 0, resting: ['haiku'], eggsInReserve: 1 }), []);
+  assert.deepEqual(problems(Health, { now: 5, notSaved: { since: 1, why: 'the disk is full' }, spentThisMonth: 0, spentToday: 0, modelErrorsToday: 0, resting: [], eggsInReserve: 0 }), []);
   assert.deepEqual(problems(News, { kind: 'gone', number: 3, when: 1, what: 'egg', id: 'egg' }), []);
   // An egg that has been tapped and waits for the others; `called` may also be left out.
   const egg = { id: 'egg-1', at: { patch: 'ground', x: 0, z: 0 }, main: '#c9b6e4', accent: '#f6d98b' };

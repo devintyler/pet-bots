@@ -47,15 +47,15 @@ const WISH_NAME = 'wish: ';
 const AWAY_NAME = 'away: '; // how they begin in the spending log
 
 export type Options = {
-  db: DatabaseSync; // the world's own file: so memory and spending are in the nightly copy too
+  db: DatabaseSync; // the world's own file: so memory is in the nightly copy too, and goes back together with the world
   settings: () => Settings;
   clock: () => number;
   offset: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   models: Partial<Record<ModelName, Asker>>;
   seed?: number;
   elsewhere?: () => Spent; // what `studio/` has spent: one budget for everything
+  purse?: { db: DatabaseSync; cap?: number }; // the spending log in a file of its own; for trials also the most it may ever hold
   // For trials, where a week goes by in minutes:
-  purse?: { db: DatabaseSync; cap: number }; // the spending log in a file of its own, and the most it may ever hold
   priceClock?: () => number; // the real time, by which DeepSeek charges
 };
 /** What the look back needs: everybody who lives here, also those asleep, and what happened since `lookedUntil`. */

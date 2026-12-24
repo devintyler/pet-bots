@@ -46,5 +46,5 @@ pocket device. Code runs the world and language models write what happens. Caref
   and merged into `main` (and pushed), remove your own worktree and its branch as the last step (`git worktree remove
   <path>` + `git branch -d <branch>`, never `-D`). Leave it if the work is unmerged or waiting for the owner's review.
   Never touch another session's worktree.
-- Tests: `npm ci` once per worktree, then `npm test` (checks the types, then runs every `*.test.ts`; free, a few seconds).
+- Tests: `npm ci` once per worktree, then `npm test` (checks the types, then runs every `*.test.ts`; free, two to three minutes).
   The spikes have their own: `npm ci` and `npm test` inside their folder.

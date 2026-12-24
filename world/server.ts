@@ -30,6 +30,7 @@ import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { World } from './state.ts';
+import { Refused } from './store.ts';
 import type { Store } from './store.ts';
 import { linesFor, sentence } from './tell.ts';
 import { welcome } from './welcome.ts';
@@ -37,11 +38,12 @@ import { welcome } from './welcome.ts';
 /** The world runs this much ahead of the clock, so that the news of an act is there before the act begins. */
 const AHEAD = 250;
 const KEEP = 500; // news that a page can still ask for after its connection was gone for a moment
-const PAGES = 40;
+const PAGES = { act: 20, look: 30 }; // open at once. Counted apart, so that guests can never lock the owner out
+const PIECE = 40; // ms: missed time is worked out in pieces of this length, and between them pages get their files
 /** Concerns everybody, whoever's card you have opened. */
 const BIG: EventKind[] = ['hatched', 'left'];
 
-type Page = { id: string; may: 'act' | 'look'; visible: boolean; area?: string; line: ServerResponse | null; since: number; said?: number }; // area: which one it shows. said: when it told so
+type Page = { id: string; may: 'act' | 'look'; visible: boolean; area?: string; line: ServerResponse | null; since: number; said?: number; waits?: boolean }; // area: which one it shows. said: when it told so. waits: for its welcome
 export type ServerOptions = {
   port: number;
   address: string;
@@ -74,6 +76,9 @@ export class WorldServer {
   private lastLine = 0;
   private tendedAt = -Infinity;
   private thinking = new Set<Promise<void>>(); // questions to a model that are still open
+  private ready = false; // the missed time is worked out: from now on the world keeps up with the clock
+  private stopping = false;
+  notSaved: Health['notSaved']; // saving fails since then, and why
   private clock: () => number;
   private patience: number;
 
@@ -103,14 +108,36 @@ export class WorldServer {
   }
 
   async start(): Promise<number> {
-    this.tick(); // catches up with the time that the server was not running
-    this.save();
-    await new Promise<void>((ok, fail) => this.http.once('error', fail).listen(this.options.port, this.options.address, ok));
+    // First the port, and only then the world: if we cannot run, nothing has changed. And pages open right away.
+    await new Promise<void>((ok, fail) => this.http.once('error', fail).listen(this.options.port, this.options.address, ok)).catch((error) => {
+      throw error.code === 'EADDRINUSE' ? new Refused(`Port ${this.options.port} on ${this.options.address} is in use by another program. Is the home running already?`) : error;
+    });
     const { port } = this.http.address() as { port: number };
     const names = [this.options.address, ...(this.options.names ?? []), ...(/^127\./.test(this.options.address) ? ['localhost'] : [])];
     this.door.hosts = new Set(names.map((n) => `${n.toLowerCase()}:${port}`));
+    await this.catchUp();
+    if (this.stopping) return port;
+    this.tick();
+    this.save();
+    this.ready = true;
+    for (const p of this.pages.values()) if (p.waits) this.greet(p);
     this.run();
     return port;
+  }
+  /** Works out the time that the server was not running. Whoever opens the page meanwhile sees it loading until this is done. */
+  private async catchUp(): Promise<void> {
+    const { life } = this, w = life.world;
+    while (!this.stopping) {
+      const now = this.clock(), until = performance.now() + PIECE;
+      w.offset = this.offset(now);
+      while (w.now < now && performance.now() < until) advance(life, Math.min(now, w.now + 5 * MINUTE));
+      life.news = []; // nobody saw the world before this: a page begins with a welcome
+      if (w.now >= now) return;
+      await new Promise((ok) => setImmediate(ok));
+    }
+  }
+  private offset(now: number): number {
+    return this.options.offset?.(now) ?? -new Date(now).getTimezoneOffset();
   }
   /** While somebody looks: ten times a second. Otherwise once a minute, which gives the same life with less work. */
   private run(): void {
@@ -128,7 +155,7 @@ export class WorldServer {
   tick(): void {
     const now = this.clock();
     this.forgetPages(now);
-    this.life.world.offset = this.options.offset?.(now) ?? -new Date(now).getTimezoneOffset();
+    this.life.world.offset = this.offset(now);
     advance(this.life, now + AHEAD);
     this.tendEggs(now);
     if (now - this.toldTogether > SECOND) this.tellTogether(now);
@@ -138,9 +165,9 @@ export class WorldServer {
       for (const p of this.pages.values()) p.line?.write(': still here\n\n'); // so that nobody in between hangs up
     }
     if (now - this.savedAt > 10_000) this.save();
-    if (this.options.mind?.nightIsDue) this.meanwhile(this.lookBack());
-    if (this.options.mind && this.options.away && this.http.listening && happeningDue(this.life)) this.meanwhile(this.askAway());
-    if (this.options.mind && this.options.wishes && this.http.listening && now >= this.wishAt) this.meanwhile(this.askWish(now));
+    if (this.options.mind?.nightIsDue && !this.notSaved) this.meanwhile(this.lookBack());
+    if (this.options.mind && this.options.away && this.ready && happeningDue(this.life)) this.meanwhile(this.askAway());
+    if (this.options.mind && this.options.wishes && this.ready && now >= this.wishAt) this.meanwhile(this.askWish(now));
     const wall = new Date(now + this.life.world.offset * MINUTE); // read with the UTC functions, it shows the wall clock
     if (wall.getUTCHours() >= 4 && !this.copied(wall.toISOString().slice(0, 10))) this.save();
   }
@@ -237,19 +264,30 @@ export class WorldServer {
     }
     return false;
   }
-  save(): void {
+  /** If it fails, life goes on, the status page says so, and it is tried again. */
+  save(): boolean {
     const { life } = this;
     this.savedAt = this.clock();
     const events = life.events;
-    this.store.save(life.world, events);
+    try {
+      this.store.save(life.world, events);
+    } catch (error) {
+      if (!this.notSaved) console.error('THE WORLD CANNOT BE SAVED. It is tried again and again; until then, everything since the last time would be lost:', error);
+      this.notSaved = { since: this.notSaved?.since ?? Math.round(this.savedAt), why: String((error as Error).message).slice(0, 200) };
+      return false;
+    }
+    if (this.notSaved) console.error('The world is saved again.');
+    this.notSaved = undefined;
     life.events = []; // only now: if saving failed, they are tried again
     try {
       this.options.mind?.hear(events);
     } catch (error) {
       console.error('the mind could not take in what happened:', error);
     }
+    return true;
   }
   async stop(): Promise<void> {
+    this.stopping = true;
     clearTimeout(this.timer);
     this.save();
     for (const p of this.pages.values()) p.line?.end();
@@ -272,15 +310,15 @@ export class WorldServer {
     this.sent.push(...news);
     if (this.sent.length > KEEP) this.sent.splice(0, this.sent.length - KEEP);
     for (const p of this.pages.values()) {
-      if (!p.line) continue;
+      if (!p.line || p.waits) continue;
       if (p.line.writableLength > 2_000_000) p.line.destroy(); // a page that has stopped listening; it will come back
       else p.line.write(news.map((n) => say(n, p)).join(''));
     }
   }
   private connect(ask: IncomingMessage, answer: ServerResponse): void {
     const may = this.door.isOwner(ask) ? 'act' : 'look';
-    if ([...this.pages.values()].filter((p) => p.line).length >= PAGES) return void answer.writeHead(503).end();
-    this.tick(); // up to this moment, also if nobody was looking until now
+    if ([...this.pages.values()].filter((p) => p.line && p.may === may).length >= PAGES[may]) return void answer.writeHead(503).end();
+    if (this.ready) this.tick(); // up to this moment, also if nobody was looking until now
     // The number we send with the news also carries the name of the page: "1234.page-7". So a page that comes back is known.
     const [, number, id] = /^(\d+)\.(page-\d+-[a-z0-9]+)$/.exec(String(ask.headers['last-event-id'] ?? '')) ?? [];
     const known = this.pages.get(id ?? '');
@@ -291,13 +329,19 @@ export class WorldServer {
     this.pages.set(page.id, page);
     answer.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' });
     answer.write('retry: 2000\n\n');
-    answer.write((missed || [welcome(this.life, page.id, may, this.clock())]).map((n) => say(n, page)).join(''));
+    if (missed) answer.write(missed.map((n) => say(n, page)).join(''));
+    else if (this.ready) this.greet(page);
+    else page.waits = true;
     answer.on('close', () => {
       if (page.line !== answer) return;
       page.line = null;
       page.since = this.clock();
     });
-    this.run();
+    if (this.ready) this.run();
+  }
+  private greet(page: Page): void {
+    page.waits = false;
+    page.line?.write(say(welcome(this.life, page.id, page.may, this.clock()), page));
   }
   /** Everything after this number, or null if we do not have all of it any more. */
   private missedSince(number: number): News[] | null {
@@ -342,7 +386,7 @@ export class WorldServer {
   health(): Health {
     const { spending, shelf } = this.options;
     return {
-      now: Math.round(this.clock()), lastBackup: this.store.lastCopy(), eggsInReserve: shelf?.ready(nestOf(this.life.world).given).length ?? 0,
+      now: Math.round(this.clock()), lastBackup: this.store.lastCopy(), ...(this.notSaved && { notSaved: this.notSaved }), eggsInReserve: shelf?.ready(nestOf(this.life.world).given).length ?? 0,
       ...(spending?.() ?? { spentThisMonth: 0, spentToday: 0, modelErrorsToday: 0, resting: [] }),
     };
   }

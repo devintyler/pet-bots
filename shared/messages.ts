@@ -178,6 +178,7 @@ export type Answer = Typed<typeof Answer>;
 export const Health = object({
   now: moment(),
   lastBackup: maybe(moment()),
+  notSaved: maybe(object({ since: moment(), why: text(200) })), // the world could not be written down since then. Left out: all is saved
   spentThisMonth: number(0, 10_000),
   spentToday: number(0, 10_000),
   modelErrorsToday: whole(0, 1_000_000),

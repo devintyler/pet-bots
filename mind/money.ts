@@ -14,9 +14,49 @@ export type Job = 'scenes' | 'nights' | 'creatures';
 export type Limits = Settings['money'];
 /** `creature`: with a name here, the limit for one new creature holds too. */
 export type Purpose = { job: Job; what: string; model: ModelName; creature?: string };
+/** Lines that `carryOver` copies, in the order of the table; `line` and `call` are given anew. */
+const REST = 'day, at, job, what, model, creature, state, dollars, input, cache_read, cache_write, output, saved, seconds, problem';
 type Sum = { dollars: number };
 /** Dollars, today and this month. */
 export type Spent = { day: number; month: number };
+
+/** Makes the table, if it is not there yet. */
+function prepare(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS spending (
+      line INTEGER PRIMARY KEY AUTOINCREMENT, call INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, job TEXT NOT NULL, what TEXT NOT NULL,
+      model TEXT NOT NULL, creature TEXT, state TEXT NOT NULL CHECK (state IN ('reserved', 'paid', 'not billed')), dollars REAL NOT NULL CHECK (dollars >= 0),
+      input INTEGER, cache_read INTEGER, cache_write INTEGER, output INTEGER, saved REAL, seconds REAL, problem TEXT);
+    CREATE INDEX IF NOT EXISTS spending_call ON spending (call);
+    CREATE INDEX IF NOT EXISTS spending_day ON spending (day);
+    CREATE VIEW IF NOT EXISTS calls AS SELECT * FROM spending s WHERE line = (SELECT MAX(line) FROM spending WHERE call = s.call);
+    ${['UPDATE', 'DELETE'].map((what) => `CREATE TRIGGER IF NOT EXISTS spending_${what} BEFORE ${what} ON spending BEGIN SELECT RAISE(ABORT, 'the spending log is only ever added to'); END;`).join('\n')}
+  `);
+}
+/**
+ * Until 2026-12-24 the spending log was a table in the saved world, and putting back a copy of the world forgot what was spent
+ * since. This brings the lines of that table over, each of them once. If older code has run again in between, its new lines
+ * follow the next time.
+ */
+export function carryOver(from: DatabaseSync, to: DatabaseSync): void {
+  prepare(to);
+  to.exec('CREATE TABLE IF NOT EXISTS carried (line INTEGER NOT NULL)'); // up to where the old table has been read
+  if (!from.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'spending'").get()) return;
+  const last = (db: DatabaseSync, what: string, table: string) => (db.prepare(`SELECT COALESCE(MAX(${what}), 0) AS n FROM ${table}`).get() as { n: number }).n;
+  const lines = from.prepare(`SELECT line, call, ${REST} FROM spending WHERE line > ? ORDER BY line`).all(last(to, 'line', 'carried'));
+  if (!lines.length) return;
+  const shift = last(to, 'call', 'spending'); // the numbers of the calls must not meet those that are here already
+  const add = to.prepare(`INSERT INTO spending (call, ${REST}) VALUES (?${', ?'.repeat(REST.split(',').length)})`);
+  to.exec('BEGIN IMMEDIATE');
+  try {
+    for (const { line, call, ...rest } of lines) add.run((call as number) + shift, ...Object.values(rest));
+    to.prepare('INSERT INTO carried VALUES (?)').run(lines.at(-1)!.line);
+    to.exec('COMMIT');
+  } catch (error) {
+    to.exec('ROLLBACK');
+    throw error;
+  }
+}
 
 export class Ledger {
   private db: DatabaseSync;
@@ -35,16 +75,7 @@ export class Ledger {
     this.wall = wall;
     this.ever = ever;
     this.elsewhere = elsewhere;
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS spending (
-        line INTEGER PRIMARY KEY AUTOINCREMENT, call INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, job TEXT NOT NULL, what TEXT NOT NULL,
-        model TEXT NOT NULL, creature TEXT, state TEXT NOT NULL CHECK (state IN ('reserved', 'paid', 'not billed')), dollars REAL NOT NULL CHECK (dollars >= 0),
-        input INTEGER, cache_read INTEGER, cache_write INTEGER, output INTEGER, saved REAL, seconds REAL, problem TEXT);
-      CREATE INDEX IF NOT EXISTS spending_call ON spending (call);
-      CREATE INDEX IF NOT EXISTS spending_day ON spending (day);
-      CREATE VIEW IF NOT EXISTS calls AS SELECT * FROM spending s WHERE line = (SELECT MAX(line) FROM spending WHERE call = s.call);
-      ${['UPDATE', 'DELETE'].map((what) => `CREATE TRIGGER IF NOT EXISTS spending_${what} BEFORE ${what} ON spending BEGIN SELECT RAISE(ABORT, 'the spending log is only ever added to'); END;`).join('\n')}
-    `);
+    prepare(db);
   }
   private sum(where: string, ...values: string[]): number {
     return (this.db.prepare(`SELECT COALESCE(SUM(dollars), 0) AS dollars FROM calls WHERE ${where}`).get(...values) as Sum).dollars;
