@@ -210,8 +210,7 @@ export class Hand {
     const onto = cancelled ? null : this.over;
     this.#meets = null;
     if (h.kind === 'creature') {
-      const height = stage.where(h.id)?.height ?? 1;
-      const at = this.#underHeld(h) ?? spotBelow(room.place, { x: h.at.x, y: h.at.y - height * 0.5, z: h.at.z - IN_FRONT });
+      const at = this.#underHeld(h) ?? this.#straightDown(h)!;
       stage.carry(h.id, null);
       if (!(await tell({ kind: 'drop', who: h.id, at, ...(onto && { onto }) })).ok) room.putBack(h.id);
       return;
@@ -259,9 +258,11 @@ export class Hand {
       if (push && !this.#meets) eye.pan(push * seconds * 5, 0);
       const h = this.#holding!;
       const below = this.#underHeld(h);
-      this.#landsAt = below;
+      // What is held in front of somebody is given to them, and does not land at all.
+      const lands = below ?? this.#straightDown(h);
+      this.#landsAt = h.kind === 'thing' && this.#near(h) ? null : lands;
       // Over somebody it hangs in front of them, whatever ground is seen under its feet.
-      const other = this.#meets && stage.where(this.#meets.id), deep = Math.max(below ? below.z + IN_FRONT : -Infinity, other ? other.middle.z + IN_FRONT : -Infinity);
+      const other = this.#meets && stage.where(this.#meets.id), deep = Math.max(lands ? lands.z + IN_FRONT : -Infinity, other ? other.middle.z + IN_FRONT : -Infinity);
       if (deep > -Infinity) h.depth += (deep - h.depth) * (1 - Math.exp(-seconds * (other ? 14 : 6)));
       const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
       h.finger.copy(at);
@@ -276,6 +277,11 @@ export class Hand {
   #underHeld(h: Holding): Spot | null {
     const { room, camera } = this.#p;
     return room.place && spotSeen(room.place, camera.position, { x: h.finger.x, y: h.finger.y - h.feet, z: h.finger.z }, h.kind === 'creature');
+  }
+  /** Where it lands if no ground is seen under it, only sky or bushes. */
+  #straightDown(h: Holding): Spot | null {
+    const { room, stage } = this.#p, half = h.kind === 'creature' ? (stage.where(h.id)?.height ?? 1) * 0.5 : 0;
+    return room.place && spotBelow(room.place, { x: h.at.x, y: h.at.y - half, z: h.at.z - IN_FRONT });
   }
   #part(x: number, y: number): { x: number; y: number } {
     const { left, top, width, height } = this.#p.canvas.getBoundingClientRect();

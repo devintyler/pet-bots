@@ -197,6 +197,19 @@ test('it makes something, and what is laid on the stone for presents is a secret
   assert.equal(togetherNow(life).found.length, 0);
   assert.equal(openPresent(life, t.id).ok, false);
 });
+test('every unopened present is listed when you come, also an old thing that was wrapped, and however long it waits', () => {
+  const life = make(), w = life.world, stone = w.place.points.find((p) => p.kind === 'gifts')!.at;
+  ['plum', 'rock', 'boat'].forEach((id, i) => Object.assign(life.thing(id)!, { at: { ...stone, x: stone.x + i * 0.2 }, wrapped: true, from: 'steepwell', for: OWNER, ...(i && { made: w.now }) }));
+  const listed = () => togetherNow(life).found.filter((f) => f.kind === 'present').map((f) => f.thing).sort();
+  ownerWatches(life, true);
+  assert.deepEqual(listed(), ['boat', 'plum', 'rock']);
+  const { number } = togetherNow(life).found[0];
+  assert.equal(togetherNow(life).found[0].number, number, 'listed once');
+  w.now += 5 * DAY;
+  assert.equal(listed().length, 3);
+  assert.ok(openPresent(life, 'plum').ok);
+  assert.deepEqual(listed(), ['boat', 'rock']);
+});
 test('a scene may let somebody make a thing and lay it out for you', () => {
   const life = make(['steepwell']), w = life.world;
   const beats = [{ who: 'steepwell', do: 'look' }, { who: 'steepwell', do: 'make' }, { who: 'steepwell', do: 'put', to: 'gift-stone' }, { who: 'steepwell', do: 'nod' }];

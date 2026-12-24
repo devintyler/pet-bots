@@ -165,8 +165,24 @@ export function* buildGlade(place: Place): Generator<void, Built> {
   g.sow(some(100, 0.35), { ...area, back: 1.3, front: 2.7 }, () => [pick([...kit.daisy, ...kit.poppy]), { size: between(0.5, 0.8), loose: 0.35 }]);
   g.sow(some(235, 0.3), { ...area, back: -3, front: -0.3 }, (x, z) => (walked(z) && luck() < 0.75 ? null : [pick([...kit.daisy, ...kit.daisy, ...kit.bell, ...kit.poppy]), { size: between(0.8, 1.25), loose: 0.35 }]));
 
+  if (season === 'summer') {
+    // Ripe fruit in every tree: at the lower edge of a bunch of leaves, where it can be seen.
+    const ripe = [small.fruit('#d8443c', 0.085), small.fruit('#f0a23c', 0.08), small.fruit('#8f5fb8', 0.07), small.fruit('#e9c84a', 0.085, true)];
+    const hang = (bunches: readonly (readonly [number, number, number, number])[], kinds: number[], each: number) => {
+      for (const [x, y, z, size] of bunches)
+        for (let i = 0; i < each; i++) g.put(ripe[pick(kinds)], x + (i - (each - 1) / 2) * size * 0.3 + between(-0.08, 0.08), z + 0.06 + i * 0.01, { y: y - size * between(0.02, 0.24), size: between(0.95, 1.3), loose: 0.05, hangs: true, flip: luck() < 0.5 });
+    };
+    hang([[3.4, 2.75, -1.9, 1.25], [4.15, 3.1, -1.6, 1.45], [4.75, 3.4, -1.9, 1.5], [5.4, 3.15, -1.6, 1.4], [5.95, 2.9, -1.95, 1.15], [3.75, 2.5, -1.4, 0.85], [5.05, 2.75, -1.4, 0.95]], [0], 2);
+    hang([[9.35, 2.85, -2.1, 1.25], [10, 3.2, -1.8, 1.45], [10.6, 3.5, -2.1, 1.5], [11.25, 3.2, -1.8, 1.4], [11.85, 2.95, -2.1, 1.15], [9.8, 2.65, -1.6, 0.85], [11.05, 2.8, -1.6, 0.9]], [3, 3, 1], 2);
+    hang([[-5.3, 6.1, -2.5, 1.7], [-0.3, 6.15, -2.55, 1.8], [0.8, 5.5, -2.45, 1.6], [1.65, 4.6, -2.35, 1.4], [1.75, 3.75, -1.9, 1.15], [-5.55, 5.2, -2.15, 1.25], [-5.8, 2.75, -2.2, 1.2], [-5.75, 2.2, -1.9, 0.9]], [1, 1, 2], 2);
+    // some of it has fallen down, and sunflowers look over the bank
+    for (const [x, z, k] of [[4.0, -1.35, 0], [5.45, -1.05, 0], [0.7, 1.75, 0], [9.6, -1.4, 3], [11.6, -1.3, 1], [-1.2, 1.7, 1]] as const) g.put(ripe[k], x, z, { y: 0.17, size: 0.95, flip: luck() < 0.5 });
+    const sun = [small.flower(luck, { color: '#f6b92e', middle: '#6b4326', petals: 15, high: 0.95, long: 0.13, wide: 0.034 }), small.flower(luck, { color: '#ffcf4a', middle: '#5a3a24', petals: 14, high: 0.75, long: 0.12, wide: 0.034 })];
+    const back = bankOf(place);
+    for (const x of [-10.9, -10.4, 1.4, 1.9, 2.3, 6.1, 6.6, 12.9, 13.4]) g.put(pick(sun), x + between(-0.1, 0.1), x > -1 && back ? -4.95 : -2.2, { y: x > -1 && back ? back.height : 0, size: between(1, 1.35), loose: 0.12, flip: luck() < 0.5 });
+  }
   if (season === 'autumn') for (let i = 0; i < 420; i++) g.put(pick(kit.fallen), between(area.left, area.right), between(-2.6, 3.4), { size: between(0.7, 1.2), flip: luck() < 0.5 });
-  if (season === 'spring') for (let i = 0; i < 150; i++) g.put(pick(kit.fallen), 4.6 + between(-2.6, 2.6), between(-2.6, 2.2), { size: between(0.4, 0.7), flip: luck() < 0.5 });
+  if (season === 'spring') for (let i = 0; i < 420; i++) g.put(pick(kit.fallen), i % 3 ? (i % 2 ? 4.6 : 10.6) + between(-2.8, 2.8) : between(area.left, area.right), between(-2.6, 2.6), { size: between(0.4, 0.7), flip: luck() < 0.5 });
 
   plantFront(g, place, kit);
   const bank = raiseBank(g, place, kit);
@@ -222,8 +238,8 @@ function winterThings(g: Garden, place: Place, kit: Kit): void {
   const firs = [small.fir(luck, 3.1), small.fir(luck, 2.3), small.fir(luck, 3.7)];
   for (const [x, z, k] of [[-14.6, -2.5, 2], [-10.6, -3.6, 1], [1.8, -5.3, 1], [3, -5.7, 0], [7, -5.4, 0], [8.2, -5.8, 1], [12.4, -5.5, 2], [13.8, -5.2, 1], [15, -2, 0]] as const) g.put(firs[k], x, z, { y: z < -5 ? bank - 0.05 : -0.05, flip: flip() });
   // Icicles under the tree house, the branches, the ledge and the shelf.
-  const ice = [small.icicles(1.1, 0.24, 1), small.icicles(0.8, 0.34, 2), small.icicles(1.4, 0.2, 3)];
-  for (const [x, y, z, k] of [[-1.4, 1.06, -0.41, 0], [-0.1, 1.06, -0.41, 0], [-4.7, 2.14, -1.66, 1], [-0.9, 3.58, -1.66, 2], [0.4, 3.58, -1.66, 1], [-4.3, 4.93, -1.66, 0]] as const) if (place.patches.some((p) => p.id === 'branch-low') || y < 2) g.put(ice[k], x, z, { y, hangs: true });
+  const ice = [small.icicles(1.1, 0.3, 1), small.icicles(0.7, 0.52, 12), small.icicles(1.5, 0.24, 23), small.icicles(0.45, 0.66, 34), small.icicles(0.9, 0.38, 45)];
+  for (const [x, y, z, k] of [[-1.45, 1.06, -0.41, 0], [0.05, 1.06, -0.41, 4], [-5.0, 2.14, -1.66, 3], [-4.35, 2.14, -1.66, 4], [-1.2, 3.58, -1.66, 1], [-0.1, 3.58, -1.66, 2], [0.8, 3.58, -1.66, 3], [-4.6, 4.93, -1.66, 1], [-3.85, 4.93, -1.66, 0]] as const) if (place.patches.some((p) => p.id === 'branch-low') || y < 2) g.put(ice[k], x, z, { y, hangs: true });
   g.put(small.snowman(), -3.1, 2.15, { size: 1.05 });
   g.put(pick(kit.tuft), -3.4, 2.2, { size: 0.7, loose: 0.3 });
 }
@@ -285,7 +301,8 @@ export function farAway(kit: Kit): DrawnOnce[] {
         add(kit.trunk, at, -0.05, size, 0.85, 2);
         for (const [dx, dy] of [[0, 0.1], [-0.6, -0.45], [0.6, -0.4]]) add(pick(kit.leaves), at + dx, 5 * size + dy, between(1.8, 2.3), 0.86, 1.5); // from far away one sees the tops
       }
-      for (let i = 0; i < 82; i++) add(pick(kit.leaves), between(-21.5, 21.5), between(3.6, 5.4), between(1.7, 2.6), 0.86, 1);
+      const tops = now.season === 'spring' ? [...kit.leaves, ...kit.blossom] : kit.leaves; // in spring the wood blossoms here and there
+      for (let i = 0; i < 82; i++) add(pick(tops), between(-21.5, 21.5), between(3.6, 5.4), between(1.7, 2.6), 0.86, 1);
       for (let x = -21; x < 21; x += 1.5) if (luck() < 0.8) add(pick(kit.bush), x + between(-0.5, 0.5), -0.2, between(1.3, 2.1), 0.8, 0);
     }),
     layer(-6, 18.5, 3, 90, (add) => {

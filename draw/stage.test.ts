@@ -319,6 +319,21 @@ test('a slow one waits at the edge and jumps in its own time, and in the water n
   const wet = new Course([{ x: 0, z: 0, ground: -0.3, wet: true }, { x: 2, z: 0, ground: -0.3, wet: true }], 0, 3000, { kind: 'hops', count: 5, height: 0.2 });
   assert.ok(Array.from({ length: 300 }, (_, i) => wet.at(i * 10)).every((w) => !w.lift));
 });
+test('a mark says where what is in the hand will land, on the ground as well as high up, and goes when it is let go of', () => {
+  const { stage, run } = byThePool(), mark = () => stage.parts().landing;
+  run(100);
+  assert.equal(mark().visible, false);
+  for (const [at, high] of [[spot(1), 0], [{ patch: 'branch', x: 0, z: -2 }, 3]] as const) {
+    stage.carry('beware', new Vector3(at.x, high + 2, at.z + 0.25), at);
+    run(300);
+    assert.ok(mark().visible);
+    const { x, y, z } = mark().at;
+    assert.ok(Math.abs(x - at.x) < 0.01 && Math.abs(z - at.z) < 0.01 && y >= high - 0.5, `${x} ${y} ${z}`);
+  }
+  stage.carry('beware', null);
+  run(100);
+  assert.equal(mark().visible, false);
+});
 const twoAreas = () => {
   const box = (x: number) => [{ x: x - 3, z: -1 }, { x: x + 3, z: -1 }, { x: x + 3, z: 1 }, { x: x - 3, z: 1 }];
   const stage = createStage(), sounds: Heard[] = [];
