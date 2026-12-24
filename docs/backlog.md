@@ -33,6 +33,6 @@
     An empty home itself works (tested), and also the page has no trouble with it.
   - **Take along by hand:** `owner-key`, or every browser needs the owner's link again; and the settings the owner has changed, because
     a new world has the starting values.
-  - **Money:** the month's spending is counted in the old folder. The new one starts at $0, so for the rest of that month the limit
-    is too generous. Lower it by hand, or do it on the first of a month.
+  - **Money:** what was spent is in `spending.sqlite` and `studio/spending.jsonl` of the old folder. Copy the first one along, or the new
+    folder starts at $0 for that month. The second one belongs to the old eggs: lower the limit by hand by what it holds for this month.
   - The dice for new eggs also forget what came up before, so a theme of an old creature could return.

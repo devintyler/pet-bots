@@ -45,12 +45,13 @@ situation -> spark (dice) -> one question, three scenes -> readScene -> the one 
   nothing speaks for is gone after about six nights. A scene that was broken off leaves nothing.
 - **Games cost nothing.** A scene that worked can get a name at night. It then comes back now and then without a model,
   also when the money is used up, and one new player can learn it.
-- **While nobody watches** at most three calls in any 24 hours, second tries and the backup included, counted in the spending log.
+- **While nobody watches** at most five calls in any 24 hours, second tries and the backup included, counted in the spending log.
   A story that leaves nothing lying about counts as a bad answer.
 - **Somebody who has left** can still be thought of: opinions stay and fade, and for five nights new ones are possible.
 - **Money:** the worst case is written down before each call and must fit under the day and the month (settings). The log
   only grows. If calls are paused or the budget is reached, nobody is asked, the backup included.
-- **One budget, two logs:** new creatures are written down by `studio/money.ts` in `data/studio/`. Each lock counts what the other
+- **One budget, two logs:** scenes and nights are written down in `data/spending.sqlite`, beside the saved world and not in it, so that a copy
+  of the world that is put back forgets no money. New creatures are written down by `studio/money.ts` in `data/studio/`. Each lock counts what the other
   log holds (`elsewhere`), so the limits for the day and the month hold for everything together.
 
 ## Trying it
