@@ -5,6 +5,7 @@
 // and the saved data.
 import { about, also, check, number, object, oneOf, whole, yesNo } from './check.ts';
 import type { Result, Typed } from './check.ts';
+import { SEASON_WISHES } from './season.ts';
 
 /** Short names. Which exact version is meant, and what it costs, is known in one place: `mind/`. */
 export const MODELS = ['haiku', 'deepseek', 'opus'] as const;
@@ -48,6 +49,7 @@ export const FeelSettings = object({
   softness: about('Softness of bodies', number(0, 1.6, 1)),
   springiness: about('Springiness of ears and tails', number(0, 1, 0.35)),
   blur: about('Blur of near and far', number(0, 1, 0.15)),
+  season: about('Season outside; "real" follows the calendar', oneOf(SEASON_WISHES, 'real')),
   volume: about('Sound volume', number(0, 1, 1)),
 });
 export type FeelSettings = Typed<typeof FeelSettings>;

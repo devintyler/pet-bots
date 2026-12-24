@@ -8,7 +8,8 @@ import { CreatureFile, CreatureRecord, mendCreature } from './creature.ts';
 import { WorldEvent } from './event.ts';
 import { ItemRecord } from './item.ts';
 import { Act, Answer, Health, LeftHome, News, Recording, ThingNow, Word } from './messages.ts';
-import { Place, canStand, isWater } from './place.ts';
+import { Place, areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from './place.ts';
+import { seasonNow } from './season.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
 import { Together } from './together.ts';
@@ -135,6 +136,26 @@ test('a place may have water to swim in', () => {
   const dry = read('places/two-floors') as any, corners = [{ x: -1, z: -3 }, { x: 1, z: -3 }, { x: 1, z: -1 }, { x: -1, z: -1 }];
   const wet = must(Place, { ...dry, patches: [...dry.patches, { id: 'pool', height: 0, water: true, corners }], joins: [...dry.joins, { from: { patch: 'path', x: 0, z: -0.4 }, to: { patch: 'pool', x: 0, z: -1.2 }, by: 'hop' }] }, 'place');
   assert.ok(isWater(wet, 'pool') && !isWater(wet, 'path'));
+});
+test('a place may have areas far apart, joined by a portal', () => {
+  const box = (x: number) => [{ x: x - 2, z: -1 }, { x: x + 2, z: -1 }, { x: x + 2, z: 1 }, { x: x - 2, z: 1 }];
+  const two = {
+    id: 'two', name: 'Two', areas: [{ id: 'glade', name: 'Glade', left: -5, right: 5 }, { id: 'cave', name: 'Cave', left: 75, right: 85, roof: true }],
+    patches: [{ id: 'grass', corners: box(0) }, { id: 'rock', corners: box(80) }],
+    joins: [{ from: { patch: 'grass', x: 1, z: 0 }, to: { patch: 'rock', x: 79, z: 0 }, by: 'portal' }], blocks: [],
+    points: [{ id: 'here', at: { patch: 'grass', x: 0, z: 0 }, text: 'here' }, { id: 'there', at: { patch: 'rock', x: 80, z: 0 }, text: 'there' }],
+  };
+  const place = must(Place, two, 'two areas');
+  assert.deepEqual([areaAt(place, 81)?.id, areaAt(place, 40), groundAt(place, 80).id, onlyArea(place, place.areas![1]).points.length], ['cave', null, 'rock', 1]);
+  assert.ok(stepLength(place.joins[0].from, place.joins[0].to) < 2);
+  refuses(Place, { ...two, joins: [{ ...two.joins[0], by: 'walk' }] }, /has to be a portal/);
+  refuses(Place, { ...two, areas: [two.areas[0], { ...two.areas[1], left: 30 }] }, /too near/);
+  refuses(Place, { ...two, areas: [two.areas[0]] }, /rock is not in one area/);
+});
+test('the season follows the calendar unless one is chosen', () => {
+  const on = (month: number) => seasonNow('real', Date.UTC(2026, month - 1, 24));
+  assert.deepEqual([12, 1, 2, 3, 5, 6, 8, 9, 11].map(on), ['winter', 'winter', 'winter', 'spring', 'spring', 'summer', 'summer', 'autumn', 'autumn']);
+  assert.equal(seasonNow('summer', Date.UTC(2026, 11, 24)), 'summer');
 });
 test('the example scene can be played as it is written', () => {
   const { situation, scene } = star();

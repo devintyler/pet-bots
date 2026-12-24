@@ -14,6 +14,7 @@
     "softness": 1,
     "springiness": 0.35,
     "blur": 0.15,
+    "season": "real",
     "volume": 1
   }
 }

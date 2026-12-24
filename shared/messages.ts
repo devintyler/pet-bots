@@ -22,8 +22,9 @@ import { VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
 // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
-// for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other
-export const FORMAT = 6;
+// for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
+// portal between them, and seasons
+export const FORMAT = 7;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -150,7 +151,7 @@ const from = { page: id() };
 
 /** The page reacts at once and then tells. The server decides what it means, and may say no. */
 export const Word = kinds({
-  watching: { ...from, visible: yesNo() }, // an open, visible page counts as attention; the only word a looker may send
+  watching: { ...from, visible: yesNo(), area: maybe(id()) }, // an open, visible page counts as attention; the only word a looker may send. `area`: which part of the place it shows
   'pick-up': { ...from, who: id() },
   drop: { ...from, who: id(), at: Spot }, // the server answers with the act `land`, on free ground nearby
   pet: { ...from, who: id() },
