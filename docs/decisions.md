@@ -508,3 +508,10 @@ What now exists, and choices the builder made that the owner may overrule. **Not
 - **The "after" forms were written by the session itself, not by Opus:** the tool for the paid run is there, but the automatic check of the session
   did not allow the call. So it is still untried how well Opus does this by itself.
 - `shared/`: a setting `world.growing` and an event `grew`. No new format number.
+
+## Transformations, first talk (owner, 2026-12-24)
+- Re-hatching (the second egg): wanted, but **keep the original form recognizable**, like the "a feeling runs over" idea:
+  colour changes and something added, little taken away. The owner can decline the new form and go back.
+- Two change together: now and then, from whatever forms they have then; can end on a new friend, a fight or time. Perhaps a
+  form they can choose to wear again.
+- Designs: a mix of the hand-written and Opus's; find out by trying. Not built yet.
