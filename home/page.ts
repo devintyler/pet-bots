@@ -99,12 +99,6 @@ const room = new Room(stage, clock, {
     at('dusk').classList.add('falls');
     setTimeout(() => at('dusk').classList.remove('falls'), 60_000); // if it should never get through the gate
   },
-  ceremony({ at: { x }, whirl, until }) {
-    if (until < clock.now() || hand.carrying) return;
-    // If it is not far, the picture goes there by itself. From the other side of the portal there is a sign that leads here.
-    if (areaAt(room.place!, x)?.id === eye.area && Math.abs(x - eye.is.x) < 9) eye.show(x, 0.95, 6.5);
-    if (whirl) joinWhirl();
-  },
   left(who) {
     if (!at('dusk').classList.contains('falls')) return;
     at('last-words').textContent = `${who.record.name} has left for good.`;
@@ -182,16 +176,16 @@ function from(id: string): From {
 
 // ---- two who whirl round each other ----
 let heardWhirl = 0; // the one whose music plays
-/** It grows dark round them, and there is music: also for whoever comes in the middle of it, but not for whoever looks elsewhere. */
+/** It grows dark round them, and there is music: also for whoever comes in the middle of it, but not for whoever has something else in the picture. */
 function joinWhirl(): void {
   const c = room.ceremony, now = clock.now(), w = c?.whirl;
-  const sees = !!c && !!w && now < w.ends && areaAt(room.place!, c.at.x)?.id === eye.area;
+  const sees = !!c && !!w && now >= w.starts - 600 && now < w.ends && (eye.sees(c.at.x) || (heardWhirl === w.starts && areaAt(room.place!, c.at.x)?.id === eye.area));
   at('hush').classList.toggle('falls', sees);
   if (!sees || !w || heardWhirl === w.starts) return;
   heardWhirl = w.starts;
   sounds.whirl((w.starts - now) / 1000, (w.swaps - now) / 1000, (w.ends - now) / 1000);
 }
-setInterval(joinWhirl, 400);
+setInterval(joinWhirl, 200);
 
 // ---- the connection ----
 const listener: Listener = {
@@ -494,7 +488,7 @@ function frame(time: number): void {
   card.update();
   pictures.update();
   forms.update();
-  notices.update(canvas.clientWidth / Math.max(1, canvas.clientHeight));
+  notices.update();
 }
 requestAnimationFrame(frame);
 

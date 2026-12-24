@@ -8,6 +8,7 @@ import { must } from '../shared/check.ts';
 import { CreatureFile } from '../shared/creature.ts';
 import { WorldEvent } from '../shared/event.ts';
 import { ORIGINAL, Wardrobe } from '../shared/forms.ts';
+import type { Ceremony } from '../shared/forms.ts';
 import { Recording } from '../shared/messages.ts';
 import type { News } from '../shared/messages.ts';
 import { OWNER } from '../shared/together.ts';
@@ -18,7 +19,7 @@ import type { FormOrder, Made } from '../studio/tailor.ts';
 import { fillIn, loadCreature, makeLife, moveInto } from './begin.ts';
 import { grow } from './bonds.ts';
 import { openEgg, tendNest } from './eggs.ts';
-import { TRIED_READY, WAITS, WHIRL, formsNow, tendForms, tryForm, whirling } from './forms.ts';
+import { AHEAD, TRIED_READY, WHIRL, formsNow, tendForms, tryForm, whirling } from './forms.ts';
 import type { Drawer } from './forms.ts';
 import { showGrowth } from './growth.ts';
 import { hatching } from './life.ts';
@@ -26,7 +27,7 @@ import { Life } from './life.ts';
 import { lifeOf } from './lives.ts';
 import { connect } from './models.ts';
 import { sayGoodbye } from './farewell.ts';
-import { ownerWatches, pet, pickUp, poke } from './owner.ts';
+import { drop, ownerWatches, pet, pickUp, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { startScene } from './scenes.ts';
 import { rollScene } from './dice/roll.ts';
@@ -223,9 +224,9 @@ test('no answer for some days means yes, and it chooses for itself in the mornin
   go(life, 4 * DAY, undefined, 10 * MINUTE);
   assert.equal(c.wardrobe!.asks, undefined);
   assert.equal(c.wardrobe!.wears, form);
-  for (let i = 0; i < 16; i++) { go(life, DAY, undefined, HOUR); worn.add(c.wardrobe!.wears); }
+  for (let i = 0; i < 30; i++) { go(life, DAY, undefined, HOUR); worn.add(c.wardrobe!.wears); }
   assert.deepEqual([...worn].sort(), [form, ORIGINAL].sort());
-  assert.ok(kinds(life).filter((k) => k === 'dressed').length < 12, 'not every day');
+  assert.ok(kinds(life).filter((k) => k === 'dressed').length < 20, 'not every day');
 });
 test('it is spread over the home: three days between two of them, ten for the same one, and all of it can be changed', () => {
   const life = make(), w = life.world, tailor = new Quick(), wraps: { who: string; at: number }[] = [];
@@ -253,23 +254,43 @@ test('it is spread over the home: three days between two of them, ten for the sa
   live(40);
   assert.ok(wraps.length <= 2);
 });
-test('nothing begins before the owner is really there, and then they are called and it waits a little for them', () => {
-  for (const mate of [undefined, 'selvedge']) {
+test('nothing begins before the owner is really there, and it is told fifteen seconds ahead, to the second', () => {
+  for (const mate of [undefined, 'selvedge']) for (const area of ['cave', 'glade']) {
     const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 4, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] }), w = life.world, tailor = new Quick();
-    ownerWatches(life, true, 'cave');
+    ownerWatches(life, true, area);
     w.owner.active = false; // the page is open, and nobody has touched anything for a while
     tryForm(life, 'steepwell', mate, true);
     go(life, 10 * MINUTE, tailor);
     assert.ok(!w.ceremony && !w.forms!.wrapped && !w.forms!.pair);
     w.owner.active = true;
     until(life, () => w.ceremony, tailor);
-    const called = w.now, begun = () => w.forms!.wrapped || w.forms!.matching?.whirl;
-    assert.equal(w.ceremony!.what, mate ? 'matching' : 'wrapping');
-    assert.equal(welcome(life, 'page-9', 'act').ceremony?.what, w.ceremony!.what, 'also for a page that is opened just now');
-    until(life, begun, tailor);
-    // Both may have gone over to where the owner looks: then there is nobody to wait for.
-    if (w.ceremony!.at.x < 50) assert.ok(w.now - called >= WAITS - 3 * SECOND, `they waited ${(w.now - called) / SECOND} s`);
-    assert.ok(w.now - called < 3 * MINUTE);
+    const { what, begins, at } = w.ceremony! as Ceremony, told = w.now;
+    assert.equal(what, mate ? 'matching' : 'wrapping');
+    assert.ok(Math.abs(begins - told - AHEAD) < 1500 && AHEAD === 15 * SECOND);
+    assert.equal(welcome(life, 'page-9', 'act').ceremony?.begins, begins, 'also for a page that is opened just now');
+    until(life, () => w.forms!.wrapped || w.forms!.matching?.whirl, tailor);
+    assert.ok(Math.abs(w.now - begins) < 1.5 * SECOND, `${what}: ${(w.now - begins) / SECOND} s beside what the sign said`);
+    const where = (w.forms!.wrapped as { at: { x: number } } | null)?.at ?? w.creatures[0].at;
+    assert.ok(Math.abs(where.x - at.x) < 1, 'and there');
+    if (mate) assert.equal(w.ceremony!.until, w.forms!.matching!.whirl!.ends, 'when it is over the sign is gone');
+  }
+});
+test('if one of them is carried away in those seconds, the sign goes too, and later there is a new one', () => {
+  for (const mate of [undefined, 'selvedge']) {
+    const life = make(), w = life.world, tailor = new Quick();
+    tryForm(life, 'steepwell', mate, true);
+    until(life, () => w.ceremony, tailor);
+    go(life, 5 * SECOND, tailor);
+    const { begins } = w.ceremony!;
+    assert.ok(pickUp(life, 'steepwell').ok);
+    go(life, 5 * SECOND, tailor);
+    assert.ok(w.ceremony!.until < w.now && welcome(life, 'p', 'act').ceremony === undefined);
+    go(life, 20 * SECOND, tailor);
+    assert.ok(!w.forms!.wrapped && !w.forms!.pair);
+    drop(life, 'steepwell', { patch: 'glade', x: -1, z: 0.4 });
+    until(life, () => w.ceremony!.until > w.now, tailor);
+    assert.ok(w.ceremony!.begins > begins + 20 * SECOND);
+    until(life, () => w.forms!.wrapped || w.forms!.pair, tailor);
   }
 });
 test('two whirl round each other for a while, and nobody can disturb them', () => {

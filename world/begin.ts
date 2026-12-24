@@ -73,6 +73,7 @@ export function fillIn(world: World): World {
   world.before ??= {};
   world.found ??= [];
   world.names ??= {};
+  if (world.ceremony && world.ceremony.begins === undefined) delete world.ceremony; // from before it was told ahead of time
   world.called ??= [world.settings.world.callsYou].filter(Boolean);
   world.madeLately ??= world.things.filter((t) => t.made).map((t) => t.record.name);
   world.count.thing ??= 0;

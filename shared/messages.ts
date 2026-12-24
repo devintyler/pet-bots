@@ -26,8 +26,8 @@ import { VisitorNow } from './visitor.ts';
 // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
 // portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes.
-// 11: two whirl round each other, and what somebody is setting out for (10 is left for build/shop)
-export const FORMAT = 11;
+// 11: two whirl round each other, and what somebody is setting out for (10: the shop). 12: a ceremony says when it begins
+export const FORMAT = 12;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

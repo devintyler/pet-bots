@@ -7,7 +7,9 @@ import type { Stage } from '../../shared/drawing.ts';
 import { ORIGINAL } from '../../shared/forms.ts';
 import { AIMS, Recording } from '../../shared/messages.ts';
 import type { News } from '../../shared/messages.ts';
+import { Place } from '../../shared/place.ts';
 import { Clock } from '../clock.ts';
+import { Eye } from '../eye.ts';
 import { AIM_SIGNS, aimShows } from '../aim-signs.ts';
 import { aboutEgg, formName, inAbout, whoChose } from '../forms-words.ts';
 import { whirlNotes } from '../music.ts';
@@ -78,21 +80,39 @@ test('the sentences: roughly when, and who has chosen', () => {
   assert.match(whoChose(pair, start), /for as long as it matches Selvedge/);
   assert.match(whoChose({ ...pair, by: 'owner', until: start + 3 * 86_400_000 }, start), /You chose this.*3 days/);
 });
-test('a sign says what happens elsewhere, to the owner and to visitors, until it is over', () => {
-  const { room: r } = room(), [call] = find('ceremony'), [wrap] = find('wrap'), [hatch] = find('hatch'), texts = (at: number, owner = true) => (r.update(at), noticesNow(r, at, owner).map((n) => n.text));
+test('the signs: fifteen seconds ahead, counting down, and never when it is over', () => {
+  const { room: r } = room(), calls = find('ceremony'), [wrap] = find('wrap'), [hatch] = find('hatch');
+  const at = (time: number, owner = true) => (r.update(time), noticesNow(r, time, owner)), texts = (time: number, owner = true) => at(time, owner).map((n) => n.text);
   for (const n of preview.news) r.hear(n);
   assert.deepEqual(texts(start + 1000), []);
-  assert.deepEqual(texts(call.when + 100), ['Thunderpuff is wrapping itself up!']);
+  const { begins } = calls[0].ceremony;
+  assert.deepEqual(at(begins - 14_500).map((n) => [n.text, n.soon]), [['Thunderpuff is about to wrap itself up', 15]]);
+  assert.equal(at(begins - 900)[0].soon, 1);
   assert.deepEqual(texts(wrap.when + 15_000), []);
   const ready = find('egg').find((n) => n.egg.ready)!;
   assert.deepEqual(texts(ready.when + 100, false), [], 'a visitor cannot open it');
   assert.deepEqual(texts(ready.when + 100), ['Thunderpuff is ready to come out']);
   assert.deepEqual(texts(hatch.when - 500), ['Thunderpuff is coming out!']);
-  const key = noticesNow(r, hatch.when - 500, true)[0].key;
-  assert.equal((r.update(hatch.when + 500), noticesNow(r, hatch.when + 500, true)[0].key), key, 'one sign for all of it');
-  const whirl = find('ceremony').findLast((n) => n.ceremony.whirl)!;
-  assert.deepEqual(texts(whirl.when + 100), ['Something is happening with Steepwell and Selvedge!']);
-  assert.deepEqual(texts(whirl.ceremony.until + 1), []);
+  const key = at(hatch.when - 500)[0].key;
+  assert.equal(at(hatch.when + 500)[0].key, key, 'one sign for all of it');
+  const whirl = calls.findLast((n) => n.ceremony.whirl)!.ceremony, first = calls.find((n) => n.ceremony.what === 'matching')!;
+  assert.ok(whirl.whirl!.starts - first.when > 14_000, 'the live world tells it ahead too: the preview is made by it');
+  assert.deepEqual(at(whirl.whirl!.starts - 10_000).map((n) => [n.text, n.soon! >= 9 && n.soon! <= 11]), [['Steepwell and Selvedge are up to something', true]]);
+  assert.deepEqual(at(whirl.whirl!.starts + 2000).map((n) => [n.text, n.soon]), [['Something is happening with Steepwell and Selvedge!', undefined]]);
+  assert.deepEqual(texts(whirl.whirl!.ends + 1), []);
+});
+test('an upright phone goes back far enough to see both, and knows what is outside of its narrow picture', () => {
+  const deep = must(Place, JSON.parse(fs.readFileSync(new URL('../places/glade-deep.json', import.meta.url), 'utf8')), 'deep');
+  for (const [w, h] of [[390, 844], [1280, 720]]) {
+    const eye = new Eye();
+    eye.shape(w, h);
+    eye.place(deep);
+    eye.jump(-4);
+    assert.ok(eye.sees(-4) && !eye.sees(8) && !eye.sees(100));
+    eye.show(3, 0.95, Math.max(6.5, eye.farFor(3.6)));
+    for (let i = 0; i < 200; i++) eye.update(0.05, null);
+    assert.ok(eye.sees(3 - 1.4) && eye.sees(3 + 1.4), `${w}`);
+  }
 });
 test('the music for two who whirl climbs, comes faster, and is brightest when they match', () => {
   for (const [swaps, ends] of [[12.86, 17.86], [6.9, 9.6], [22.5, 31]]) {
