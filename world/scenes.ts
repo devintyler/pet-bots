@@ -3,6 +3,8 @@
 import { Moment, readScene } from '../shared/scene.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
 import { areaAt } from '../shared/place.ts';
+import { seasonNow } from '../shared/season.ts';
+import type { Season } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
@@ -26,11 +28,18 @@ export function areaForScene(life: Life): string | undefined {
   return place.areas.map((a) => a.id).reduce((best, id) => (many(id) > many(best) ? id : best));
 }
 
+/** What is said of the season, and points that are something else then. */
+const OUTSIDE: Record<Season, string> = { spring: 'It is spring, and petals drift about.', summer: '', autumn: 'It is autumn, and leaves are falling.', winter: 'It is winter, and snow lies everywhere.' };
+const IN_SEASON: Record<string, Partial<Record<Season, string>>> = {
+  'leaf-pile': { spring: 'the heap of fallen petals in the right meadow; they fly up when somebody jumps in', summer: 'the heap of cut grass in the right meadow; it flies up when somebody jumps in', winter: 'the heap of soft snow in the right meadow; it flies up when somebody jumps in' },
+  flowers: { winter: 'in the snow at the front, right of the middle' },
+};
+
 export function situationNow(life: Life, area = areaForScene(life)): Situation {
   const w = life.world, at = (c: Creature) => whereNow(c, w.now).at, zone = w.place.areas?.find((a) => a.id === area);
   const inside = (spot?: { x: number }) => !!spot && (!zone || (spot.x >= zone.left && spot.x <= zone.right));
   const here = w.creatures.filter((c) => !c.carried && inside(at(c)) && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => Number(b.id === w.farewell?.who) - Number(a.id === w.farewell?.who)).slice(0, 6);
-  const name = (id?: string) => life.nameOf(id);
+  const name = (id?: string) => life.nameOf(id), season = seasonNow(w.settings.feel.season, w.now);
   // How they stand with each other, if there is something to say about it: most have known each other for a while.
   const pairs = here.flatMap((c, i) => here.slice(i + 1).map((o) => ({ c, o, close: closeness(life, c.id, o.id) }))).flatMap(({ c, o, close }) => (close >= CLOSE ? [`${c.record.name} and ${o.record.name} are close friends.`] : close < NEW ? [`${c.record.name} and ${o.record.name} hardly know each other yet.`] : []));
   const facts = here.flatMap((c) => {
@@ -46,7 +55,7 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
     ].filter(Boolean);
   });
   return {
-    text: ([zone?.roof ? `They are in ${zone.name.replace(/^./, (x) => x.toLowerCase())}, under the ground.` : '', ...facts, ...pairs].filter(Boolean).join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
+    text: ([zone?.roof ? `They are in ${zone.name.replace(/^./, (x) => x.toLowerCase())}, under the ground.` : OUTSIDE[season], ...facts, ...pairs].filter(Boolean).join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
     hour: Math.min(24, life.hour()),
     cast: here.map((c) => {
       const p = c.project && !c.project.finished ? c.project : null;
@@ -69,7 +78,7 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
       // Whoever writes the scene may let them look at a butterfly, but nobody can put one in their pocket.
       ...w.visitors.filter((v) => !v.going && inside(life.spotOf(v.id))).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
     ],
-    points: w.place.points.filter((p) => inside(p.at)).map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
+    points: w.place.points.filter((p) => inside(p.at)).map((p) => ({ id: p.id, text: IN_SEASON[p.id]?.[season] ?? p.text, hide: p.kind === 'hide' })),
     lately: linesFor(w.recent, name).slice(-12).map((l) => l.slice(0, 160)),
   };
 }

@@ -13,10 +13,13 @@ import { Ground } from './grounds.ts';
 import * as big from './landmarks.ts';
 import { buildMeadow } from './meadow.ts';
 import { WARM_INK } from './plants.ts';
+import { paintFor } from './season.ts';
+import type { Season } from '../../shared/season.ts';
 
-const BUILDERS: Record<string, (place: Place) => Built> = { glade: buildGlade, 'glade-deep': buildGlade };
+type Builder = (place: Place) => Built | Generator<void, Built>;
+const BUILDERS: Record<string, Builder> = { glade: buildGlade, 'glade-deep': buildGlade };
 /** Areas with scenery of their own, by their id. */
-const AREAS: Record<string, (place: Place) => Built> = { cave: buildCave };
+const AREAS: Record<string, Builder> = { cave: buildCave };
 
 type Lantern = { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> };
 /** One area, ready to be shown. */
@@ -29,8 +32,10 @@ export class Scenery {
   #shadow: SceneryShadow;
   #place: Place | null = null;
   #views = new Map<string, View>();
+  #begun = new Map<string, Generator<void, Built>>(); // built in steps, ahead of time
   #now: View | null = null; // the one that is shown
   #id = '';
+  #season: Season = 'summer';
   #lastHour = -9;
 
   constructor(gl: THREE.WebGLRenderer, { shadowPixels = 4096 } = {}) {
@@ -45,11 +50,33 @@ export class Scenery {
     this.#clear();
     this.#place = place;
   }
+  /** What grows outside changes with the season. True if something has to be built anew: then call `show` again. */
+  season(season: Season): boolean {
+    if (season === this.#season) return false;
+    this.#season = season;
+    for (const zone of this.#place ? areasOf(this.#place) : []) {
+      if (zone.roof) continue; // under the ground it is always the same
+      this.#begun.delete(zone.id);
+      const v = this.#views.get(zone.id);
+      if (!v) continue;
+      if (v === this.#now) this.#now = null;
+      this.#throwAway(v);
+      this.#views.delete(zone.id);
+    }
+    return !this.#now;
+  }
   /** Shows this area, and builds it if that has not been done yet, which takes a moment. */
   show(area: string): void {
     const place = this.#place, zone = place && areasOf(place).find((a) => a.id === area);
     if (!zone) return;
-    if (!this.#views.has(area)) this.#views.set(area, this.#build(onlyArea(place, zone), zone));
+    this.#paint(zone); // also for the ground, which is painted later
+    if (!this.#views.has(area)) {
+      const steps = this.#start(place, zone);
+      let done = steps.next();
+      while (!done.done) done = steps.next();
+      this.#views.set(area, this.#finish(done.value, zone));
+    }
+    this.#shown = zone;
     const v = this.#views.get(area)!;
     if (v === this.#now) return;
     this.#now = v;
@@ -61,8 +88,33 @@ export class Scenery {
     this.#shadow.aim(new THREE.Vector3(v.middle, 0.9, -0.8));
     this.#lastHour = -9;
   }
-  #build(place: Place, zone: Area): View {
-    const built = (AREAS[zone.id] ?? BUILDERS[place.id] ?? buildMeadow)(place), group = new THREE.Group(), front = new THREE.Group();
+  /**
+   * One step of building an area that is not shown yet, so that going there does not have to wait. Call it now and then, when
+   * there is time. A step takes a tenth of a second or so.
+   */
+  prepare(): void {
+    const place = this.#place, zone = place && areasOf(place).find((a) => !this.#views.has(a.id));
+    if (!zone || !this.#shown) return;
+    this.#paint(zone);
+    const step = this.#start(place, zone).next();
+    if (step.done) this.#views.set(zone.id, this.#finish(step.value, zone));
+    this.#paint(this.#shown);
+  }
+  #shown: Area | null = null;
+  #paint(zone: Area): void {
+    paintFor(zone.roof ? 'summer' : this.#season);
+  }
+  #start(place: Place, zone: Area): Generator<void, Built> {
+    const begun = this.#begun.get(zone.id);
+    if (begun) return begun;
+    const built = (AREAS[zone.id] ?? BUILDERS[place.id] ?? buildMeadow)(onlyArea(place, zone));
+    const steps = 'next' in built ? built : (function* (): Generator<void, Built> { return built; })();
+    this.#begun.set(zone.id, steps);
+    return steps;
+  }
+  #finish(built: Built, zone: Area): View {
+    this.#begun.delete(zone.id);
+    const group = new THREE.Group(), front = new THREE.Group();
     for (const bunch of built.front) front.add(bunch);
     group.add(...built.still, ...built.loose, ...built.cards.map((c) => c.card), front, built.air.group);
     built.cards.forEach((c, i) => (c.card.renderOrder = i)); // the farthest first, so that they lie over each other
@@ -80,7 +132,7 @@ export class Scenery {
   }
   /** The hour as far as lamps, eggs and glowing hearts are concerned: under the ground it is always evening. */
   lampHour(hour: number): number {
-    return this.#now?.built.look ? 21 : hour;
+    return this.#now?.built.ownGround ? 21 : hour;
   }
   /** Every frame, after the stage has set the light and the time and before the scene is drawn. */
   update(hour: number, look: Look, eye: { x: number; far: number }): void {
@@ -89,7 +141,7 @@ export class Scenery {
     const b = v.built;
     const time = LIGHT.uTime.value; // the stage sets it, so that wind and water keep the pace of the creatures
     const h = b.look ? useLook(b.look(hour)) : hourLook(hour);
-    LIGHT.uWind.value = (0.75 + 0.35 * Math.sin(time * 0.21) + 0.2 * Math.sin(time * 0.57)) * (b.look ? 0.35 : 1); // it freshens and drops, and in a cave there is hardly any
+    LIGHT.uWind.value = (0.75 + 0.35 * Math.sin(time * 0.21) + 0.2 * Math.sin(time * 0.57)) * (b.ownGround ? 0.35 : 1); // it freshens and drops, and in a cave there is hardly any
     [look.warmth, look.exposure] = [h.warmth, h.exposure];
     b.air.update(h, eye.x);
 
@@ -114,17 +166,20 @@ export class Scenery {
     }
     for (const c of b.cards) c.update(this.#gl);
   }
+  #throwAway({ built, group }: View): void {
+    group.removeFromParent();
+    for (const c of built.cards) c.dispose();
+    group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    });
+  }
   #clear(): void {
-    for (const { built, group } of this.#views.values()) {
-      for (const c of built.cards) c.dispose();
-      group.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
-      });
-    }
+    for (const v of this.#views.values()) this.#throwAway(v);
     this.#views.clear();
-    this.#now = null;
+    this.#begun.clear();
+    this.#now = this.#shown = null;
     this.group.clear();
   }
 }

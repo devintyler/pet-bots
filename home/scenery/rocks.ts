@@ -18,11 +18,11 @@ export function pillar(high: number, wide: number, seed: number): Drawing {
     const t = i / (n - 1), waist = 0.5 + 1.9 * (t - 0.45) ** 2 + (luck() - 0.5) * 0.16;
     return [s * w * waist, high * t];
   });
-  const folds = Array.from({ length: Math.max(2, Math.round(wide * 2)) }, () => {
+  const folds = Array.from({ length: Math.max(2, Math.round(wide * 4)) }, () => {
     const x = (luck() * 2 - 1) * w * 0.38, from = luck() * 0.35, to = 0.55 + luck() * 0.4;
-    return stroke(0.8 + luck() * 0.6, [x * 1.5, high * from], [x, high * (from + to) / 2], [x * 1.4, high * to]);
+    return stroke(0.5 + luck() * 0.35, [x * 1.5, high * from], [x, high * (from + to) / 2], [x * 1.4, high * to]);
   });
-  return warm([{ big: true, outline: roughen(closedCurve([...side(-1), ...side(1).reverse()], 0.08), 'facets', 0.035, seed), length: high, color: shade(ROCK, -0.06), tip: shade(DARK, 0.03), surface: 'stone', lines: folds }], 1.5);
+  return warm([{ big: true, outline: roughen(closedCurve([...side(-1), ...side(1).reverse()], 0.08), 'facets', 0.022, seed), length: high, color: shade(ROCK, -0.06), tip: shade(DARK, 0.03), surface: 'stone', lines: folds }], 0.8);
 }
 /** Cones that hang from y = 0. */
 export function stalactites(long: number, seed: number): Drawing {

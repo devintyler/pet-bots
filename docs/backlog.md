@@ -1,12 +1,10 @@
 # To do (owner's notes, collected by the design session)
 
 ## Look and controls
-- Later: the place follows the real season (now winter: snowy pines, snow on the ground). The trees mix seasons today.
+- Seasons are built; left for later: weather (rain, a snowstorm), and creatures that build the snowman themselves.
 
 ## World
 - Things in the world that act on a creature and that it answers to (like the butterfly landing on a head).
-- The cave, as a second place. To decide then: everybody moves together, or a portal they travel through alone. It
-  can have depth and levels from the start, like the deep glade.
 
 - **To talk about (owner, 2026-12-24), no decision yet:** the world should probably be a little larger, or it will feel
   crammed with more creatures. The cave as a second place may be the answer.

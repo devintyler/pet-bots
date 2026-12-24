@@ -82,6 +82,16 @@ test('a scene is only written for those who are together, where you look', () =>
   // It was written for the glade, and you have looked away meanwhile: it is played all the same.
   assert.ok(startScene(life, { why: 'a test', beats: [{ who: 'steepwell', do: 'wave', to: 'selvedge' }], leaves: [] }, { area: 'glade' }).ok);
 });
+test('whoever writes a scene knows the season outside, and in the cave there is none', () => {
+  const life = make(), pile = () => situationNow(life, 'glade').points.find((p) => p.id === 'leaf-pile')!.text;
+  assert.match(situationNow(life, 'glade').text, /winter/);
+  assert.match(pile(), /snow/);
+  life.world.settings.feel.season = 'autumn';
+  assert.match(pile(), /leaves/);
+  pickUp(life, 'beware');
+  drop(life, 'beware', inCave);
+  assert.ok(!/winter|autumn/.test(situationNow(life, 'cave').text));
+});
 test('a tapped egg and a goodbye bring everybody back from the cave', () => {
   const life = make(4, all), w = life.world;
   ownerWatches(life, true, 'glade');

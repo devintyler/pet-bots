@@ -2,6 +2,7 @@
 import { closedCurve, colourOf, openCurve, oval, randomFrom, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
 import type { Colour, Corner, Drawing, Point, Shape } from '../../draw/ink/index.ts';
 import { CREAM, GREEN, STONE, WARM_INK, moss } from './plants.ts';
+import { now } from './season.ts';
 
 const BARK = colourOf('#7a5a45');
 const PALE_BARK = colourOf('#9a7557');
@@ -114,7 +115,7 @@ export function willow(): Drawing {
 /** A heap of fallen leaves to jump into, `wide` from side to side and `high` in the middle. */
 export function leafPile(wide: number, high: number, seed: number): Drawing {
   const luck = randomFrom(seed), w = wide / 2;
-  const colours = ['#dd8a35', '#c9553a', '#e3b04a', '#a8632f'].map((c) => colourOf(c));
+  const { fallen } = now.look, colours = [...fallen, fallen[1]].map((c, i) => shade(colourOf(c), i === 3 ? -0.08 : 0)); // leaves, petals or snow
   const heap: Corner[] = [[-w, 0], [-w * 0.72, high * 0.45], [-w * 0.25, high * 0.92], [w * 0.2, high], [w * 0.68, high * 0.5], [w, 0]];
   return warm([
     { big: true, outline: roughen(closedCurve(heap, 0.04), 'tufts', 0.04, seed), length: high * 1.2, color: shade(colours[3], -0.08), tip: colours[0], surface: 'leaf' },

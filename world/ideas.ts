@@ -8,6 +8,7 @@ import type { Place, Spot } from '../shared/place.ts';
 import type { Feel, How, MARKS } from '../shared/verbs.ts';
 import { apart, around, portalFrom, together } from './walk.ts';
 import { areaAt, areasOf } from '../shared/place.ts';
+import { seasonNow } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, weighted } from './luck.ts';
@@ -41,6 +42,7 @@ export class View {
   get watched() { return this.w.owner.watching && (!this.w.owner.area || areaAt(this.w.place, this.at.x)?.id === this.w.owner.area); }
   /** You look, but at the other side of the portal. */
   get missed() { return this.w.owner.watching && !this.watched; }
+  get season() { return seasonNow(this.w.settings.feel.season, this.w.now); }
   get portal() { return portalFrom(this.w.place, this.at.x); }
   get dusk() {
     const left = (this.w.settings.world.nightFrom - this.life.hour() + 24) % 24;
@@ -264,7 +266,7 @@ const ALONE: Record<string, Idea> = {
       const more = (): Step[] => [{ do: 'hop', to: p.id, ...v.feel('happy') }];
       return [
         ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'look', to: p.id, ...v.feel('curious') }, v.go(p.id, v.one('hurried', 'bouncy', undefined)),
-        { do: 'hop', to: p.id, main: true, ...v.feel('joy') }, ...v.say(p.gives!, undefined, 1.5), ...v.maybe(0.7, ...more()), ...v.maybe(0.35, ...more()),
+        { do: 'hop', to: p.id, main: true, ...v.feel('joy') }, ...v.say(p.gives === 'leaves' ? ({ winter: 'snow', spring: 'petals' } as const)[v.season as 'winter'] ?? 'leaves' : p.gives!, undefined, 1.5), ...v.maybe(0.7, ...more()), ...v.maybe(0.35, ...more()),
         ...v.one<Step[]>([{ do: 'laugh' }], [{ do: 'look' }, ...(v.watched ? [{ do: 'wave' } as Step] : [])], [{ do: 'sit', stay: 4 }]),
       ];
     },

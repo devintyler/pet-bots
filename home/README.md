@@ -30,7 +30,8 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
-      &area=cave                           begins in the cave, with any recording
+      &area=cave                           begins in the cave, with cave
+      &season=summer                       in another season
   /home/voices/                            every voice with every feeling, and three creatures for each kind
 node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json     the real thing
   /home/   /home/admin/   /home/status/   /home/left/
@@ -74,6 +75,11 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 first looked at. `travel` in `page.ts` changes over, under a short veil: by the button at the bottom right, a tap on the ring, a portrait
 of somebody over there, following somebody through, or holding somebody in front of the ring for a moment. The server is told which
 one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `cave.ts` as the example.
+
+**Seasons:** `scenery/season.ts` holds the colours and the light of all four; `paintFor` sets them before a place is built, and the glade is
+built anew when the season changes. What there is only in the snow is in `winterThings` (`glade.ts`). The real one follows the calendar
+(`shared/season.ts`); under "Look" the owner can choose another, and `&season=autumn` in the address shows one without saving anything.
+The cave is always the same. Places are built in steps (`yield`), so that the area that is not shown can be made ready bit by bit.
 
 **A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
 builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what belongs to it moves in `glade.ts`.

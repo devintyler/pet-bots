@@ -33,7 +33,8 @@ const ASLEEP: HourLook = {
 };
 const caveLook = (hour: number): HourLook => mixLooks(AWAKE, ASLEEP, smooth(0.6, 1.7, hourLook(hour).lamps));
 
-export function buildCave(place: Place): Built {
+/** In steps, like the glade. */
+export function* buildCave(place: Place): Generator<void, Built> {
   const patch = (id: string) => place.patches.find((p) => p.id === id);
   const area = place.areas!.find((a) => a.id === 'cave')!, X = (area.left + area.right) / 2;
   const g = new Garden({ ...place, points: [], joins: [], blocks: [] }, 41);
@@ -42,20 +43,24 @@ export function buildCave(place: Place): Built {
   const put = (d: Drawing, x: number, z: number, more: Partial<Put> = {}) => void g.put(d, X + x, z, more);
   const up = (d: Drawing, x: number, z: number, more: Partial<Put> = {}) => put(d, x, z, { y: FLOOR - 0.012, ...more }); // on the main path
 
-  const pillars = [1, 2, 3, 4].map((s) => rock.pillar(7.2, 1.9 + (s % 3) * 0.35, s * 7));
+  const pillars: Drawing[] = [];
+  for (const s of [1, 2, 3, 4]) { pillars.push(rock.pillar(7.2 / 2, (1.9 + (s % 3) * 0.35) / 2, s * 7)); yield; } // drawn at half their size, which is much quicker
   const cones = [0.7, 1.1, 1.6].map((l, i) => rock.stalactites(l, i * 5 + 2));
   const lids = [4, 9, 15].map((s) => rock.ceiling(3.4, s));
+  yield;
   const boulders = [0.4, 0.55, 0.75].map((s, i) => rock.boulder(s, i * 3 + 5));
   const bare = [0.3, 0.45].map((s, i) => rock.boulder(s, i * 3 + 20, false));
   const spikes = [0.35, 0.6, 0.95].map((h, i) => rock.stalagmite(h, i + 3));
   const crystals = { blue: rock.bunch(BLUE, 1), violet: rock.bunch(VIOLET, 2), amber: rock.bunch(AMBER, 3), rose: rock.bunch(ROSE, 4), mint: rock.bunch(MINT, 5) };
+  yield;
   const caps = [rock.glowcap('#59b8e8', 0.62, 1), rock.glowcap('#7fd6e8', 0.42, 2), rock.glowcap('#f2a765', 0.5, 3), rock.glowcap('#c79af0', 0.46, 4), rock.glowcap('#ffd9a0', 0.26, 5)];
   const shelves = [rock.wallCaps('#f2b173', 1), rock.wallCaps('#8fd0ea', 2)];
   const stairs = [0.44, 0.3, 0.16].map((high, i) => rock.slab(1.02 + i * 0.1, high, i + 1)); // the highest at the back
 
+  yield;
   // ---- the walls: pillars side by side, with dark gaps between them ----
   for (const [x, z, k, dim] of [[-12.4, -1.9, 0, 0.8], [-10.9, -2.7, 1, 0.72], [-8.9, -3.1, 2, 0.75], [-5.5, -3.25, 0, 0.8], [-3.4, -3.3, 3, 0.85], [-2.55, -4.3, 1, 0.75], [1.9, -4.6, 2, 0.75], [4.0, -3.4, 0, 0.85], [6.3, -3.0, 3, 0.8], [7.4, -3.3, 1, 0.72], [10.9, -2.8, 2, 0.75], [12.5, -1.9, 1, 0.8]] as const)
-    put(pillars[k], x, z, { y: -0.1, tint: big.tinted(dim), flip: flip() });
+    put(pillars[k], x, z, { y: -0.1, size: 2, tint: big.tinted(dim), flip: flip() });
   for (let x = -13; x < 14; x += 2.7) {
     put(pick(lids), x + between(-0.3, 0.3), -2.6, { y: 5.9 + 0.5 * Math.cos(x * 0.3), tint: big.tinted(0.72), flip: flip() });
     put(pick(lids), x + 1.2, -1.2, { y: 6.9 + 0.3 * Math.cos(x * 0.4), tint: big.tinted(0.55), flip: flip() });
@@ -67,15 +72,18 @@ export function buildCave(place: Place): Built {
   for (const [x, y, k, size] of [[-9.7, 1.9, 0, 1.1], [-8.7, 3.0, 1, 0.9], [-10.7, 3.6, 1, 0.9], [-3.2, 2.6, 0, 1], [3.8, 2.1, 1, 0.9], [7.5, 2.4, 0, 1.2], [6.3, 3.9, 0, 0.9], [10.3, 1.9, 0, 1.1], [11.4, 3.1, 0, 1]] as const) put(shelves[k], x, -2.3, { y, size, flip: flip() });
   for (const [x, y, long, seed] of [[-11.3, 4.6, 1.8, 1], [-10.9, 4.7, 1.1, 2], [-6.6, 5.4, 1.3, 3], [-2.4, 5.3, 1.6, 4], [-2.1, 5.4, 0.9, 5], [3.3, 5.3, 1.4, 6], [7.8, 5.4, 1.7, 7], [8.1, 5.4, 1, 8], [11.2, 4.6, 1.7, 9]] as const) put(big.vine(long, seed), x, -1.9, { y, loose: 0.12, hangs: true, size: 1.25 });
 
+  yield;
   // ---- the hall and the great crystal ----
   up(rock.greatCrystal(), -0.2, -4.25, { size: 1.12 });
   for (const [x, z, k] of [[-1.45, -3.35, 1], [1.2, -3.4, 0], [-0.75, -3.85, 0], [0.5, -3.8, 1]] as const) up(bare[k], x, z, { flip: flip() });
   for (const [x, z, c, size] of [[-1.62, -3.0, 'rose', 0.7], [1.38, -3.05, 'violet', 0.75], [-1.05, -3.6, 'amber', 0.55], [0.95, -3.6, 'blue', 0.6]] as const) up(crystals[c], x, z, { size, flip: flip() });
 
+  yield;
   // ---- the ring ----
   up(big.stoneRing(), -9.3, -1.1, { size: 0.95 });
   for (const [x, z, c, size] of [[-10.45, -1.2, 'blue', 1.2], [-8.2, -1.35, 'violet', 0.8]] as const) up(crystals[c], x, z, { size });
 
+  yield;
   // ---- the burrows ----
   for (const [x, seed] of [[-6.9, 3], [8.9, 8]] as const) {
     up(rock.burrow(seed), x, -1.4, { flip: x > 0 });
@@ -83,6 +91,7 @@ export function buildCave(place: Place): Built {
     up(kit.mossBed, x, -2.1, { size: 0.85 });
     up(big.lanternPost(), x + (x > 0 ? -1.42 : 1.42), -1.05, { size: 0.86, flip: x < 0 });
   }
+  yield;
   // ---- ledges and terraces ----
   for (const [id, deep, seed] of [['shelf-low', 0.72, 1], ['shelf-mid', 0.7, 2], ['balcony', 0.85, 3], ['terrace-low', 0.62, 4], ['terrace-mid', 0.7, 5], ['terrace-high', 0.8, 6]] as const) {
     const p = patch(id);
@@ -95,6 +104,7 @@ export function buildCave(place: Place): Built {
   put(boulders[2], 5.0, -1.52, { y: FLOOR - 0.08, size: 0.72 });
   for (const [x, z, id, k] of [[-5.5, -1.95, 'shelf-low', 2], [-2.98, -2.45, 'shelf-mid', 1], [-6.3, -2.72, 'balcony', 3], [-4.42, -2.74, 'balcony', 4], [4.4, -1.93, 'terrace-low', 0], [7, -2.22, 'terrace-mid', 2], [4.5, -2.74, 'terrace-high', 2], [5.82, -2.73, 'terrace-high', 3]] as const) put(caps[k], x, z, { y: patch(id)?.height ?? 0, size: 0.85, flip: flip() });
 
+  yield;
   // ---- the bridge and the stream ----
   up(rock.railing(2.25, 0.5), 2.6, -0.56);
   put(rock.railing(2.25, 0.2), 2.6, 0.67, { y: FLOOR - 0.03 });
@@ -102,11 +112,13 @@ export function buildCave(place: Place): Built {
   for (const [x, z, size, k] of [[1.75, -1.6, 0.9, 1], [3.55, -1.7, 1, 0], [1.65, -2.7, 1, 0], [3.6, -2.8, 1.1, 1], [2.1, -3.9, 1.2, 1], [3.1, -4, 1.1, 0]] as const) up(bare[k], x, z, { size, y: 0.36, flip: flip() });
   up(kit.fern[1], 3.75, -1.35, { size: 0.9, loose: 0.08 });
 
+  yield;
   // ---- the boulder to hide behind ----
   up(boulders[2], 4.1, -0.5, { size: 0.72 });
   up(crystals.blue, 4.38, -0.44, { size: 0.55 });
   up(crystals.violet, 3.78, -0.42, { size: 0.42 });
 
+  yield;
   // ---- the edge of the path, and the way down ----
   const pieces = [3, 14, 27].map((s) => rock.drop(1.5, FLOOR, s));
   for (let x = -13.6; x < 14.2; x += 1.48) if (x < 1.3 || x > 3.9) put(pick(pieces), x, 0.67, { flip: flip() });
@@ -117,6 +129,7 @@ export function buildCave(place: Place): Built {
   for (let x = -6.3; x < -3.6; x += 0.85) put(big.post(0.34), x, 0.64, { y: FLOOR - 0.03, size: 0.95 }); // low, so that it hides no faces
   for (const y of [0.1, 0.22]) put(big.plankEdge(2.75, 0.05), -4.95, 0.655, { y: FLOOR + y });
 
+  yield;
   // ---- down in front ----
   put(big.toadstool(FLOOR, 1.12, '#4f9fd8'), -4.6, 2.02);
   for (const [x, z, k, size] of [[-8.2, 1.25, 0, 1.25], [-7.7, 1.1, 1, 1.1], [-6.3, 1.12, 0, 1], [-5.95, 1.08, 4, 1.1], [-8.35, 2.35, 1, 1.1], [-5.75, 2.5, 3, 0.8], [-3.4, 1.1, 2, 1.1], [-1.4, 1.1, 0, 1.15], [-1.05, 1.06, 4, 1.2], [0.2, 1.05, 3, 0.9], [4.75, 1.08, 2, 1.25], [5.1, 1.04, 4, 1.2], [7.2, 1.08, 2, 1], [9.6, 1.2, 0, 1.1], [9.9, 1.5, 3, 1]] as const) put(caps[k], x, z, { size, flip: flip() });
@@ -128,6 +141,7 @@ export function buildCave(place: Place): Built {
   put(kit.lily[0], 3.5, 2.35, { y: 0.012, size: 0.7 });
   put(kit.lily[1], 1.95, 2.45, { y: 0.012, size: 0.6 });
 
+  yield;
   // ---- moss, grass and pebbles, in clumps; low where they walk ----
   const ways = [-7.4, -2.6, 6, 8.9], wet = (x: number, z: number) => Math.hypot((x - 2.7) / 1.75, (z - 1.85) / 1.1) < 1 || Math.hypot((x - 8) / 0.9, (z - 1.75) / 0.42) < 1;
   const clumps = Array.from({ length: 46 }, () => ({ x: between(-12, 12), z: luck() < 0.45 ? between(-1.3, -0.95) : luck() < 0.35 ? between(0.45, 0.6) : between(1.05, 3.3) }));
@@ -139,10 +153,12 @@ export function buildCave(place: Place): Built {
     put(d, x, z, { y: high ? FLOOR - 0.012 : -0.012, size: between(0.6, 1) * (walked ? 0.62 : 1), loose: 0.12, flip: flip(), tint: big.tinted(between(0.8, 1.02)) });
   }
 
+  yield;
   // ---- right in front of the lens: only to be seen blurred ----
   const front = new Garden({ ...place, points: [], joins: [], blocks: [] }, 5);
   for (const [x, d, size] of [[-12.2, boulders[2], 1.7], [-10.9, crystals.blue, 1.3], [-6.9, kit.fern[1], 1.3], [-6.4, caps[0], 1.1], [-0.6, kit.fern[0], 1.2], [5.9, kit.broad[1], 1.3], [6.4, caps[2], 1.1], [10.6, crystals.violet, 1.3], [11.9, boulders[2], 1.7]] as const) front.put(d, X + x, 3.9 + front.luck() * 0.3, { y: -0.15, size, tint: big.tinted(0.6), flip: front.luck() < 0.5 });
 
+  yield;
   // ---- floors ----
   const box = (l: number, r: number, back: number, near: number) => [{ x: X + l, z: back }, { x: X + r, z: back }, { x: X + r, z: near }, { x: X + l, z: near }];
   const floor = (id: string, kind: 'planks' | 'moss' | 'cave') => place.patches.filter((p) => p.id === id).map((p) => floorOf(p.corners, p.height + 0.004, kind));
@@ -182,7 +198,7 @@ function farWall(X: number, pillars: Drawing[], cones: Drawing[], crystals: Reco
     for (let x = -half; x < half; x += gap) {
       const at = x + between(-0.5, 0.5);
       if (Math.abs(at) < 2.6 + -z * 0.12) continue; // the middle stays open: the light comes from there
-      still.add(pillars[Math.floor(luck() * 4)], { x: X + at, y: -0.3, z: -luck() * 2, size: between(1.05, 1.4), flip: luck() < 0.5, tint: big.tinted(dim) });
+      still.add(pillars[Math.floor(luck() * 4)], { x: X + at, y: -0.3, z: -luck() * 2, size: between(2.1, 2.8), flip: luck() < 0.5, tint: big.tinted(dim) });
     }
     for (let x = -half; x < half; x += 0.9) still.add(cones[Math.floor(luck() * 3)], { x: X + x, y: between(6.6, 7.6), z: -luck(), size: between(1.1, 1.9), tint: big.tinted(dim) });
     for (let x = -half; x < half; x += 1.5) if (luck() < 0.6 && Math.abs(x) > 4.5) still.add(any[Math.floor(luck() * any.length)], { x: X + x, y: luck() < 0.6 ? between(-0.1, 0.4) : between(1.5, 4), z: 0.5, size: between(0.9, 1.7), flip: luck() < 0.5, tint: big.tinted(0.75) });

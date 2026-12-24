@@ -3,12 +3,14 @@
 //
 //   /home/                        the real home, from the server that sent this page
 //   /home/?recording=star         a recorded piece of life, without a server (`stroll` walks through the whole glade)
-//   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins
+//   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins,
+//                                 &season=summer shows another season than the real one (only here, nothing is saved)
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
 import type { Stage } from '../shared/drawing.ts';
 import { Recording } from '../shared/messages.ts';
 import type { Act } from '../shared/messages.ts';
+import { SEASONS, seasonNow } from '../shared/season.ts';
 import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
 import { Belongings, Pictures } from './together.ts';
@@ -66,6 +68,7 @@ const room = new Room(stage, clock, {
     bubbles.clear();
     if (waiting) isBack();
     scenery.place(news.place);
+    scenery.season(seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? news.feel.season, news.when));
     if (first) {
       // Where most of them are; if there is nothing to choose, the first area.
       const areas = areasOf(news.place), many = (a: (typeof areas)[number]) => news.creatures.filter((c) => areaAt(news.place, c.at.x)?.id === a.id).length;
@@ -115,7 +118,21 @@ let blur = feel.blur; // the setting, or what is just being tried out with the s
 function useFeel(): void {
   blur = feel.blur;
   sounds.volume(feel.volume);
+  season();
 }
+/** Snow, blossom or falling leaves: by the calendar, or as chosen under "Look". */
+function season(): void {
+  const wish = SEASONS.find((s) => s === wishes.get('season')) ?? feel.season;
+  if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels) return;
+  // It is built anew, which takes a moment: under the veil.
+  at('veil').classList.add('on');
+  setTimeout(() => {
+    showArea();
+    requestAnimationFrame(() => requestAnimationFrame(() => at('veil').classList.remove('on')));
+  }, 260);
+}
+setInterval(() => !document.hidden && !travels && scenery.prepare(), 700); // the other side of the portal, bit by bit
+setInterval(season, 60_000); // a new season may begin while the page is open
 /** Is it in the part of the place that is shown? The others are not heard either. */
 const isNear = (id: string): boolean => {
   const where = stage.where(id);

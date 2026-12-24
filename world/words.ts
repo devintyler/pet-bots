@@ -42,6 +42,8 @@ export const LINES = {
   onMe: ['it sits on me', 'do not move', 'I am a flower now', 'it is so light', 'it chose me'],
   spring: ['boing', 'higher', 'I can see everything', 'I am a bird'],
   splash: ['splish', 'wet feet', 'the water jumped', 'again again'],
+  snow: ['flump', 'cold bum', 'where are my feet', 'I made a me-shape', 'the ground is sky now'],
+  petals: ['pink party', 'it tickles', 'they all fly', 'smells of up'],
   leaves: ['leaf party', 'where are my feet', 'crunchy', 'they all fly'],
   peek: ['did you see me', 'I was not there', 'here I am', 'I was a bush'],
   // ---- away and goodbye ----

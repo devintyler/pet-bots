@@ -605,6 +605,7 @@ export class LivingStage implements Stage {
       },
       heldBy: (m) => [...this.#props.values()].find((p) => p.thing.holder === m)?.thing ?? null,
       gives: (m) => this.#place?.points.find((p) => p.gives && this.#ground(p.at).ground === m.spot.ground && Math.hypot(p.at.x - m.spot.x, p.at.z - m.spot.z) < 0.5)?.gives ?? null,
+      season: () => seasonNow(this.#settings.season, this.#time),
       free: (m, x, z) => {
         if (!this.#place) return true;
         const patch = this.#place.patches.find((p) => (p.height === m.spot.ground || (p.water && m.spot.ground < 0)) && canStand(this.#place!, { patch: p.id, x: m.spot.x, z: m.spot.z }))?.id;
