@@ -68,7 +68,7 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
   };
   const answer = (say: Say): Answer => {
     const yes: Answer = { ok: true, lines: [] };
-    if (say.kind === 'watching') return yes;
+    if (say.kind === 'watching' || say.kind === 'held-over') return yes;
     if (!owner) return { ok: false, why: 'only the owner may do that', lines: [] };
     const known = 'who' in say && say.who ? creatures.get(say.who) : undefined;
     // The recording knows nothing of us: somebody who is walking walks on, or their next path would begin with a jump.

@@ -153,7 +153,8 @@ const from = { page: id() };
 export const Word = kinds({
   watching: { ...from, visible: yesNo(), area: maybe(id()) }, // an open, visible page counts as attention; the only word a looker may send. `area`: which part of the place it shows
   'pick-up': { ...from, who: id() },
-  drop: { ...from, who: id(), at: Spot }, // the server answers with the act `land`, on free ground nearby
+  'held-over': { ...from, who: id(), over: id() }, // held still over somebody, who notices. Said again as long as it goes on
+  drop: { ...from, who: id(), at: Spot, onto: maybe(id()) }, // `onto`: let go of right over this one, so that the two do something. // the server answers with the act `land`, on free ground nearby
   pet: { ...from, who: id() },
   poke: { ...from, who: id() },
   'move-thing': { ...from, thing: id(), at: Spot },

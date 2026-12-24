@@ -95,6 +95,9 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **Bonds** are numbers from 0 to 1 in `creature.bonds`, one for each side; you are in there as `OWNER`. Everything that changes one goes
   through `grow` in `bonds.ts`. The same thing again soon after counts for less. Being away never lowers one: it raises `longing`,
   which a few strokes, a present or a game take away again.
+  A day has room for only so much (`A_DAY`), so five hearts take three to four weeks of care, however much is done at once.
+- **Brought together by hand:** `held-over` makes the one below stop and look up; `drop` with `onto` starts what stands under
+  'brought together' in the replies of `ideas.ts`, by how close they are.
 - **For growing up, later:** `creature.past` counts for good what was done to it and by whom (`owner pet`, `beware hug`), and the hours you
   watched (`watched`). Nothing reads it yet. The plan: your bond shapes temperament and expressions, friendships shape habits and looks.
 - **A thing** lies somewhere (`at`), is held (`heldBy`) or is in a basket (`in`: a creature, `OWNER`, or `DREAM` if it is only wished for).

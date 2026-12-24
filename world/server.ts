@@ -24,7 +24,7 @@ import { nestOf, openEgg, tendNest } from './eggs.ts';
 import { sayGoodbye, whoLeft } from './farewell.ts';
 import { Life } from './life.ts';
 import { between } from './luck.ts';
-import { drop, giveThing, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
+import { drop, giveThing, heldOver, moveThing, ownerWatches, pet, pickUp, poke, somebodyLooks } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
@@ -379,7 +379,8 @@ export class WorldServer {
         this.attention();
         return yes;
       case 'pick-up': return pickUp(life, word.who);
-      case 'drop': return drop(life, word.who, word.at);
+      case 'held-over': return heldOver(life, word.who, word.over);
+      case 'drop': return drop(life, word.who, word.at, word.onto);
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);
       case 'move-thing': return moveThing(life, word.thing, word.at);

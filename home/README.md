@@ -84,6 +84,9 @@ The cave is always the same. Places are built in steps (`yield`), so that the ar
 **A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
 builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what belongs to it moves in `glade.ts`.
 
+**Bringing two together:** somebody who is held still over another one for a moment gets a sign on that one. Letting go then makes them
+do something with each other; moving the hand away ends it.
+
 **Things:** a tap on a thing opens its card, and a present opens at once. A thing let go of over the basket button goes into the basket.
 Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish.
 

@@ -64,6 +64,7 @@ export type Creature = {
   bonds: Record<string, number>; // how much it likes the others, and you (OWNER), 0 to 1: see bonds.ts
   longing: number; // 0 to 1: how much it misses being stroked and played with. It passes as soon as you do
   lately: Record<string, { times: number; at: number }>; // what was done to it, by whom, and how fresh that is
+  grown: Record<string, { much: number; at: number }>; // how much each bond has grown lately: a day has room for only so much
   past: Record<string, number>; // the same, counted for good. For growing up, later
   wish: { thing: string; since: number } | null;
   dream?: ItemRecord; // what it will wish for next, if a model has thought something up
@@ -150,6 +151,8 @@ export type World = {
   reached: Record<string, number>; // the most hearts every pair has ever had
   before: Record<string, number>; // the same, when you left
   found: { number: number; kind: 'present' | 'made' | 'closer'; thing?: string; who: string[]; when: number }[]; // new for you
+  slowBonds: boolean; // bonds grow over weeks here. A world without this begins again, once
+  bondsBefore?: Record<string, Record<string, number>>; // how they were until then
   names: Record<string, string>; // of things that are gone, for the log
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
   count: { news: number; event: number; act: number; scene: number; visitor: number; thing: number; found: number };
@@ -162,7 +165,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
+    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);
@@ -184,7 +187,7 @@ export function addCreature(w: World, file: CreatureFile): Creature {
     mood: { joy: 0.4 + 0.3 * cheer, energy: 0.85, curiosity: 0.8, affection: 0.4 }, moodAt: w.now,
     feel: { is: 'calm', until: 0 }, owed: null, stirred: 0,
     bent: {}, dear: { thing: w.things.length ? one(luck, w.things).id : undefined, point: one(luck, w.place.points.filter((p) => p.kind !== 'hide')).id },
-    project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, longing: 0, lately: {}, past: {}, wish: null, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, strolls: 0, misses: [],
+    project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, longing: 0, lately: {}, grown: {}, past: {}, wish: null, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, strolls: 0, misses: [],
   };
   w.creatures.push(c);
   return c;

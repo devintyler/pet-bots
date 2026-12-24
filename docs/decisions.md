@@ -450,6 +450,29 @@ What now exists, and choices the builder made that the owner may overrule. No mo
   page of ideas first; at most **$5** of Opus tonight); a checkup of the whole game; bonds round two with basket fixes.
 - The owner link is needed only once per browser; a visitor should be told they are only looking.
 
+## Slower bonds, and bringing two together (2026-12-24, branch `build/bonds2`, not merged)
+- **Five hearts take three to four weeks** of regular care or company, for the owner and among creatures alike. A day has room for only so
+  much, so a very busy day does not make it faster. With a little care now and then it takes longer. In a trial with three creatures the
+  owner's favourite had five hearts after about 28 days, the creatures among each other after about 23.
+- **The saved world begins again once at one heart for every pair.** The old numbers are kept in the saved world (`bondsBefore`).
+- **At one heart they are no strangers any more.** Only below it they keep their distance, which is where a newcomer begins.
+- **Carrying one onto another:** held still over somebody for a moment, a sign appears, and that one stops and looks up. Letting go starts
+  something that fits: strangers sniff and ask who that is, friends dance, chase or show things, close friends hug. Whoever is cross
+  makes up. A sleeper is not woken. Moving the hand away cancels it. Mouse and touch.
+- After the merge the server has to be restarted: until then the new page's drop onto somebody is refused, and the creature goes back.
+- **Out of the basket:** things can be dragged out of the open basket and let go of anywhere, also onto somebody. Let go of over the
+  basket, they stay in it. What is dragged over a panel is drawn on top of it; for a creature the panels become see-through.
+- **Things fall naturally** when the owner lets go: faster and faster, without a pause, and they bounce as much as they are bouncy. A plum
+  jumps, a rock thuds. Before, the drop was played twice, by the hand and then as a small arc by the drawing.
+- **Visitors** see "Only looking" at the bottom right. A tap on it says that the owner's link makes a device the owner's.
+- Open: not tried on a real phone.
+
+## Checkup session (2026-12-24, branch `build/checkup`, not merged)
+- **The report:** `docs/reviews/2026-12-24-checkup.md`, most important first. Nothing in it was fixed. No paid call was made.
+- **Never start a second server on the same `data/`,** not even for a moment: the running one can then never save again (tried in a copy).
+- **Autostart, prepared and not installed:** `deploy/README.md` has the steps. It starts with the login, which this PC does by itself;
+  lingering stays off, as decided for the other service. The options are the ones of now, `--paid` included.
+
 ## Cave and seasons session (2026-12-24, branch `build/cave`, not merged)
 What now exists, and choices the builder made that the owner may overrule. No model was asked; nothing was spent.
 - **The crystal cave** is a second area of the same place, reached through the old stone ring, which now shimmers. A great crystal in a

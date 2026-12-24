@@ -78,6 +78,7 @@ const room = new Room(stage, clock, {
     } else eye.place(news.place, eye.area);
     showArea();
     at('look').hidden = news.may !== 'act';
+    at('looker').hidden = news.may === 'act';
     if (news.may !== 'act') at('sheet').hidden = true;
   },
   act: (act) => bubbles.act(act),
@@ -252,7 +253,7 @@ at('through').addEventListener('click', goThrough);
 /** Held in front of the ring for a moment, somebody or something goes through it in your hand. */
 let held = 0, armed = true;
 function carryThrough(seconds: number): void {
-  const finger = hand.at, door = finger && ring(), inside = !!finger && !!door && Math.hypot(finger.x - door.x, finger.y - door.y) < door.r;
+  const finger = hand.finger, door = finger && ring(), inside = !!finger && !!door && Math.hypot(finger.x - door.x, finger.y - door.y) < door.r;
   if (!inside) armed = true; // it has to come out of the ring before it can go back
   held = inside && armed ? held + seconds : 0;
   EAGER.value += ((inside && armed ? 1 : 0) - EAGER.value) * (1 - Math.exp(-seconds * 6));
@@ -269,14 +270,14 @@ function carryThrough(seconds: number): void {
 
 // ---- hands and buttons ----
 const pictures = new Pictures(stage);
-const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)) });
+const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
 const card: Card = new Card({ room, eye, stage, tell, pictures, showThing: (id) => belongings.show(id), opens: () => belongings.show(null) });
 function chosen(id: string | null): void {
   if (id && room.is(id) === 'thing') return belongings.tapped(id);
   belongings.show(null);
   card.show(id);
 }
-const hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, scenery: (x, y) => { const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, scenery: (x, y) => { const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
 canvas.addEventListener('keydown', (e) => {
   const step = 0.12;
   if (e.key === 'ArrowLeft') eye.pan(step, 0);
@@ -325,6 +326,34 @@ at('look').addEventListener('click', () => {
   sheet.hidden = !sheet.hidden;
   at('look').setAttribute('aria-expanded', String(!sheet.hidden));
 });
+
+/**
+ * The home is drawn below every panel. So what is dragged over one is shown a second time, as a picture on top of it. For a
+ * creature, of which there is only a portrait, the panels become see-through instead.
+ */
+function showCarried(): void {
+  const ghost = at<HTMLImageElement>('carried'), finger = hand.finger, id = hand.carrying, thing = id ? room.things.get(id) : undefined;
+  document.body.classList.toggle('carries-somebody', !!id && !thing);
+  const on = finger && thing && document.elementFromPoint(finger.x, finger.y) !== canvas;
+  const picture = on ? stage.portrait(id!, 128) : null, where = on ? stage.where(id!) : null;
+  ghost.hidden = !picture || !where;
+  if (!picture || !where || !finger) return;
+  if (ghost.src !== picture) ghost.src = picture;
+  const edge = where.middle.clone().setY(where.middle.y + 1).project(camera).y - where.middle.clone().project(camera).y; // how much of the screen one length is
+  const size = Math.max(34, ((thing!.record.size * 2.7 * edge) / 2) * canvas.clientHeight);
+  ghost.style.width = ghost.style.height = `${size.toFixed(0)}px`;
+  ghost.style.transform = `translate(${(finger.x - size / 2).toFixed(1)}px, ${(finger.y - size / 2).toFixed(1)}px)`;
+}
+/** The sign on whoever another one is held over: beside the head, on the side that the hand leaves free. */
+function showOver(): void {
+  const sign = at('over'), under = hand.over && stage.where(hand.over), held = hand.carrying && stage.where(hand.carrying);
+  sign.hidden = !under || !held;
+  if (!under || !held) return;
+  const top = under.middle.clone().setY(under.middle.y + under.height * 0.5).project(camera), side = held.middle.x > under.middle.x ? -1 : 1;
+  const tall = ((top.y - under.middle.clone().project(camera).y) * canvas.clientHeight) / 2; // half of it, in pixels
+  const x = (top.x * 0.5 + 0.5) * canvas.clientWidth + side * (tall * 1.2 + 22), y = (0.5 - top.y * 0.5) * canvas.clientHeight - 6;
+  sign.style.transform = `translate(${Math.min(Math.max(x, 24), canvas.clientWidth - 24) - 20}px, ${Math.max(y, 24) - 20 + Math.sin(performance.now() / 110) * 3}px)`;
+}
 
 // ---- every frame ----
 function aimCamera(): void {
@@ -405,6 +434,8 @@ function frame(time: number): void {
     above.project(camera);
     return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.25 && Math.abs(above.y) < 1.4 };
   }, canvas.clientWidth);
+  showOver();
+  showCarried();
   card.update();
   pictures.update();
 }

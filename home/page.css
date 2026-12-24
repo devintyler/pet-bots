@@ -61,6 +61,11 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .sign svg { display: block; width: 100%; height: 100%; }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 
+/* on somebody over whom another one is held: letting go brings them together */
+#over { position: fixed; left: 0; top: 0; pointer-events: none; }
+#over::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--yolk); border: var(--line); border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; }
+#over { width: 40px; height: 40px; display: grid; place-items: center; font: 700 26px/1 'Zen Maru Gothic', system-ui, sans-serif; color: var(--ink); z-index: 1; }
+
 /* ---- who is here ---- */
 #who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }
 #who button { width: 54px; height: 54px; padding: 3px; border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: rgb(237 244 234 / .86); justify-content: center; overflow: hidden; font-size: 13px; }
@@ -130,6 +135,19 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #basket-count { margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #basket-count:empty { display: none; }
 #basket-empty { margin: 0; font-size: 14px; }
+
+#basket-things button { touch-action: none; -webkit-user-select: none; user-select: none; }
+#basket.scrolls #basket-things button { touch-action: pan-y; }
+#basket-things .out .portrait { opacity: .25; }
+#basket-things img { -webkit-user-drag: none; pointer-events: none; }
+/* what is dragged over a panel, on top of it */
+#carried { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; object-fit: contain; filter: drop-shadow(0 4px 3px #0004); }
+.carries-somebody :is(.panel, #sheet, #card, #thing) { opacity: .3; }
+
+/* ---- for whoever may only look ---- */
+#looker { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px); max-width: min(290px, calc(100vw - 24px)); background: rgb(237 244 234 / .92); border: var(--line); border-radius: var(--blob); padding: 7px 14px; font-size: 14px; }
+#looker summary { cursor: pointer; font-weight: 700; }
+#looker p { margin: 6px 0 4px; line-height: 1.4; }
 
 /* ---- what is new since you were here ---- */
 #found { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 8px; max-width: min(46vw, 420px); }

@@ -124,6 +124,9 @@ export class StandIn implements Stage {
     const meshes = [...this.#dolls].map(([id, d]) => Object.assign(d.mesh, { name: id }));
     return ray.intersectObjects(meshes, false)[0]?.object.name ?? null;
   }
+  release(id: string) {
+    this.carry(id, null);
+  }
   carry(id: string, point: Vector3 | null) {
     const d = this.#dolls.get(id);
     if (!d) return;

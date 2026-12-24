@@ -36,6 +36,11 @@ export type Stage = {
   under(ray: Raycaster): string | null;
   /** The owner holds it here; it dangles and looks about. Null lets go of it: it falls until the act `land` comes. */
   carry(id: string, point: Vector3 | null, over?: Spot | null): void; // `over`: where it would land, to show it on the ground
+  /**
+   * The owner lets go of a thing: it flies on with this `speed`, falls, bounces as much as it is bouncy, and comes to rest at
+   * this spot. The news that say the same change nothing any more.
+   */
+  release(id: string, speed: Vector3, at: Spot): void;
   /** Answers a touch at once, before the server has heard of it. */
   touch(id: string, how: 'pet' | 'poke', point: Vector3): void;
   /** Points of light, such as lanterns, and the hour of the day, 0 to 24. */

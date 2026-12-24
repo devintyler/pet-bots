@@ -9,12 +9,12 @@ import type { News } from '../shared/messages.ts';
 import { DREAM, OWNER, Together } from '../shared/together.ts';
 import { answerWish, basketOf, hasMade, keepThing, openPresent, startWish, throwAway, tossThing } from './baskets.ts';
 import { fillIn, loadCreature, makeLife } from './begin.ts';
-import { bondOf, closeness, grow, isLonely, seen, togetherNow } from './bonds.ts';
+import { ONE_HEART, bondOf, grow, isLonely, seen, togetherNow } from './bonds.ts';
 import { sayGoodbye } from './farewell.ts';
 import { IDEAS, View } from './ideas.ts';
-import { Life, thingNow } from './life.ts';
+import { Life, thingNow, whereNow } from './life.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeSmall, modelOf } from './making.ts';
-import { giveThing, moveThing, ownerWatches, pet } from './owner.ts';
+import { drop, giveThing, heldOver, moveThing, ownerWatches, pet, pickUp } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
@@ -40,7 +40,7 @@ test('stroking brings you closer, each time a little less, and it never falls be
   const life = make(['steepwell']), [c] = life.world.creatures;
   const steps = Array.from({ length: 30 }, () => { const was = bondOf(c, OWNER); pet(life, c.id); return bondOf(c, OWNER) - was; });
   assert.ok(steps.every((s) => s > 0) && steps[29] < steps[0] / 4, `${steps[0]} ${steps[29]}`);
-  assert.ok(bondOf(c, OWNER) < 0.4, 'nobody loves you after a minute of stroking');
+  assert.ok(bondOf(c, OWNER) < 0.14, 'nobody loves you after a minute of stroking');
   const was = bondOf(c, OWNER);
   ownerWatches(life, false);
   run(life, 6 * DAY);
@@ -49,7 +49,7 @@ test('stroking brings you closer, each time a little less, and it never falls be
 });
 test('friendships grow in both, rough things take a little away, and a new heart is an event', () => {
   const life = make(), [a, b] = life.world.creatures;
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 60; i++) {
     grow(life, a, b.id, 'give');
     grow(life, a, b.id, 'hug');
     life.world.now += DAY / 2;
@@ -81,6 +81,65 @@ test('the page gets hearts and a few words for every pair, you included', () => 
   life.creature('selvedge')!.sore = { who: 'beware', until: life.world.now + MINUTE };
   const pair = togetherNow(life).pairs.find((p) => p.a === 'selvedge' && p.b === 'beware')!;
   assert.ok(pair.cross && /cross/.test(pair.text));
+});
+
+test('five hearts take three to four weeks of care, for you and among them, however much is done in a day', () => {
+  const days = (each: (life: Life) => void, pair: [string, string]) => {
+    const life = make();
+    for (const c of life.world.creatures) for (const id of ['steepwell', 'selvedge', OWNER]) if (id !== c.id) c.bonds[id] = ONE_HEART;
+    for (let day = 1; day < 90; day++) {
+      each(life);
+      life.world.now += DAY;
+      if (togetherNow(life).pairs.find((p) => p.a === pair[0] && p.b === pair[1])!.hearts === 5) return day;
+    }
+    return 90;
+  };
+  const care = (strokes: number) => (life: Life) => {
+    const c = life.creature('steepwell')!;
+    for (let i = 0; i < strokes; i++) pet(life, c.id);
+    grow(life, c, OWNER, 'play');
+    grow(life, c, OWNER, 'gift');
+  };
+  const company = (times: number) => (life: Life) => {
+    const [a, b] = life.world.creatures;
+    for (let i = 0; i < times; i++) for (const deed of ['meet', 'say', 'hug', 'give', 'chase', 'dance'] as const) (grow(life, a, b.id, deed), grow(life, b, a.id, deed));
+  };
+  for (const [what, n] of [['usual care', days(care(8), ['steepwell', OWNER])], ['a lot of care', days(care(300), ['steepwell', OWNER])], ['usual company', days(company(3), ['steepwell', 'selvedge'])], ['a lot of company', days(company(50), ['steepwell', 'selvedge'])]] as const) assert.ok(n >= 18 && n <= 31, `${what}: ${n} days`);
+});
+test('held over another one and let go: the two do something that fits how close they are', () => {
+  const done = (close: number, sleeps = false) => {
+    const verbs = new Set<string>();
+    for (let seed = 1; seed <= 8; seed++) {
+      const life = make(undefined, seed), [a, b] = life.world.creatures;
+      ownerWatches(life, true);
+      a.bonds[b.id] = b.bonds[a.id] = close;
+      if (sleeps) Object.assign(b, { stance: 'nap', act: null, plan: null, freeAt: life.world.now + HOUR });
+      pickUp(life, a.id);
+      run(life, 2 * SECOND);
+      assert.ok(heldOver(life, a.id, b.id).ok);
+      const there = whereNow(b, life.world.now).at;
+      run(life, 2 * SECOND);
+      assert.deepEqual(whereNow(b, life.world.now).at, there, 'it waits');
+      life.events = [];
+      assert.ok(drop(life, a.id, a.at, b.id).ok);
+      run(life, 25 * SECOND);
+      const did = life.events.filter((e) => e.kind === 'did' && e.who === a.id && e.whom === b.id);
+      assert.ok(did.length, `seed ${seed}, ${close}: nothing came of it`);
+      if (sleeps) assert.equal(b.stance, 'nap', 'nobody is woken for it');
+      for (const e of did) verbs.add(e.verb!);
+    }
+    return verbs;
+  };
+  assert.ok(done(0.9).has('hug'));
+  const strange = done(0.1);
+  assert.ok(!strange.has('hug') && !strange.has('dance') && (strange.has('inspect') || strange.has('bow')), [...strange].join());
+  done(0.4);
+  done(0.9, true);
+  // Simply put down somewhere, it is as before.
+  const life = make(), [a] = life.world.creatures;
+  pickUp(life, a.id);
+  drop(life, a.id, whereNow(a, life.world.now).at, 'nobody');
+  assert.equal(a.owed?.to, 'landed');
 });
 
 // ---- feeling left alone ----------------------------------------------------------------------------------------------
@@ -248,15 +307,16 @@ test('with everything they make, give and keep, all that is told can be understo
 test('a world from before there were hearts loads, and has room to grow', () => {
   const life = make(), old = JSON.parse(JSON.stringify(life.world));
   for (const key of ['reached', 'before', 'found', 'names']) delete old[key];
+  delete old.slowBonds;
   delete old.count.thing;
   delete old.count.found;
   for (const c of old.creatures) {
-    for (const key of ['longing', 'lately', 'past', 'wish']) delete c[key];
+    for (const key of ['longing', 'lately', 'grown', 'past', 'wish']) delete c[key];
     c.bonds = { [c.id === 'steepwell' ? 'selvedge' : 'steepwell']: 1 };
   }
   old.creatures[0].project = { kind: 'gather', point: 'gift-stone', done: 2, since: old.now };
   const again = new Life(fillIn(old));
-  assert.ok(Math.abs(closeness(again, 'steepwell', 'selvedge') - 0.55) < 1e-9 && bondOf(again.world.creatures[0], OWNER) > 0.1);
+  assert.ok(togetherNow(again).pairs.every((p) => p.hearts === 1));
   assert.equal(again.world.creatures[0].project, null);
   ownerWatches(again, true);
   run(again, HOUR);
