@@ -11,7 +11,7 @@ StartLimitBurst=5
 WorkingDirectory=@CHECKOUT@
 # Waits for the network address and the right time, and refuses if another server has this saved world open.
 ExecStartPre=@CHECKOUT@/deploy/before-start.sh 192.168.50.92 @CHECKOUT@/data
-ExecStart=/usr/bin/node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json --paid scenes --paid away --paid wishes
+ExecStart=/usr/bin/node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json --paid scenes --paid away --paid wishes --paid forms --paid eggs
 # on-failure and not always: `kill` by hand ends it cleanly, and then it stays off. A crash or an "out of memory" brings it back.
 Restart=on-failure
 RestartSec=20
