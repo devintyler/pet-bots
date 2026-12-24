@@ -30,7 +30,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
-      &area=cave                           begins in the cave, with cave
+      &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
   /home/voices/                            every voice with every feeling, and three creatures for each kind
 node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json     the real thing
