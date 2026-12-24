@@ -631,3 +631,6 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 - **To know:** with growing up on, another form shows only its numbers (size, voice, moves), and no scarf or colour from a friend: it is worn as it was looked at.
 - **Format 9** (8 is taken by `build/cave3`). Open pages load themselves again after the restart. The saved world loads.
 - Open: nobody has judged the motion or heard it. The second egg looks like any egg, in the creature's colours.
+- Owner on the transformation preview: start only while watching; a world notification; pair changes with music, build-up and
+  a whirlwind; a chosen form holds one day; far more frequent; after these changes switch on `--paid forms` and `--paid eggs`.
+  Also: an item being given must be drawn in front; show what a creature is setting out to do.
