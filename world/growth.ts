@@ -20,6 +20,7 @@ import { CLOSE, bondOf } from './bonds.ts';
 import type { Life } from './life.ts';
 import { DAY, HOUR } from './state.ts';
 import type { Creature } from './state.ts';
+import { dress, originalOf } from './wardrobe.ts';
 
 /** How far it may go from how it was born, up or down. */
 const MOST = { bold: 0.25, cheer: 0.25, curious: 0.25, bounce: 0.15, tempo: 0.12, awake: 0.6 } as const;
@@ -135,7 +136,7 @@ function livedSoFar(life: Life, c: Creature): Lived {
     you: bondOf(c, OWNER),
     shares: { strokes: much.strokes / all, games: much.games / all, presents: much.presents / all, teasing: much.teasing / all },
     // What the friend was born as: otherwise two friends would hand the same thing back and forth, a little more each night.
-    ...(o && { friend: { who: o.id, record: o.growth?.born ?? o.record, bond: bondOf(c, o.id), habit: pastime(o, c) } }),
+    ...(o && { friend: { who: o.id, record: originalOf(o), bond: bondOf(c, o.id), habit: pastime(o, c) } }),
   };
 }
 /** What the friend loves to do, and this one does not much care for yet. */
@@ -164,22 +165,15 @@ function growOne(life: Life, c: Creature): void {
   const counted = Object.values(c.past).reduce((sum, n) => sum + n, 0), was = c.growth;
   // A day on which nobody did anything with it leaves no mark. So nobody grows up while everyone sleeps because you are away.
   if (counted === (was?.counted ?? 0)) return;
-  const start: Growth = was ?? { born: c.record, nights: 0, traits: { bold: 0, cheer: 0, curious: 0, bounce: 0, tempo: 0, awake: 0 }, counted: 0 };
+  const start: Growth = was ?? { born: originalOf(c), nights: 0, traits: { bold: 0, cheer: 0, curious: 0, bounce: 0, tempo: 0, awake: 0 }, counted: 0 };
   const g = (c.growth = { ...oneNight(start, livedSoFar(life, c)), counted });
-  show(life, c, grownRecord(g));
+  dress(life, c);
   // Most nights change too little to speak of.
   const near = g.friend?.near ?? 0;
   if (near !== (was?.friend?.near ?? 0) && near === COLOUR_NIGHTS / 2 + 1) life.note({ kind: 'grew', from: 'world', who: c.id, whom: g.friend!.who });
   else if (g.nights % 10 === 0) life.note({ kind: 'grew', from: 'world', who: c.id });
 }
-function show(life: Life, c: Creature, record: CreatureRecord): void {
-  if (JSON.stringify(record) === JSON.stringify(c.record)) return;
-  c.record = record;
-  life.onGrown?.(c);
-  life.tellCreature(c);
-}
 /** The owner has turned growing up on or off. Off, everybody is as they hatched; on again, they are as far as they were. */
 export function showGrowth(life: Life): void {
-  const { settings, creatures } = life.world;
-  for (const c of creatures) if (c.growth) show(life, c, settings.world.growing ? grownRecord(c.growth) : c.growth.born);
+  for (const c of life.world.creatures) if (c.growth) dress(life, c);
 }

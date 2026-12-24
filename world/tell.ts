@@ -41,6 +41,11 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'wished': return `${who} wished for ${thing}.`;
     case 'closer': return `${who} and ${whom ?? 'you'} grew closer.`;
     case 'grew': return whom ? `${who} has taken a liking to the ways of ${whom}, and it begins to show.` : `${who} has grown a little.`;
+    case 'wrapped': return `${who} wrapped itself up, like in a second egg.`;
+    case 'turned': return `${who} came out of its second egg, changed.`;
+    case 'dressed': return e.from === 'owner' ? `You chose another form for ${who}.` : `${who} chose another one of its forms.`;
+    case 'matched': return `${who} and ${whom} match now.`;
+    case 'unmatched': return `${who} and ${whom} do not match any more.`;
     case 'owner-opened': return `You opened a present${e.who ? ` from ${who}` : ''}.`;
     case 'owner-kept': return `You put ${thing} into your basket.`;
     case 'owner-tossed': return `You threw away ${thing}.`;

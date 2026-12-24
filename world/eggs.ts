@@ -6,6 +6,8 @@
 //             waits until all of them are there, but not for ever: somebody may be dangling from your hand.
 //   hatching  it opens, and they watch.
 //   welcome   the newcomer is out: each of them says hello, and then comes close, one after the other.
+//
+// A second egg (forms.ts) lies beside the nest and opens in the same way; then somebody comes out whom they all know.
 import type { CreatureFile } from '../shared/creature.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
@@ -13,6 +15,7 @@ import type { Spot } from '../shared/place.ts';
 import { due, find, newNest, open, shown } from '../studio/nest.ts';
 import type { Nest } from '../studio/nest.ts';
 import { wake } from './acts.ts';
+import { comesOut, secondEgg } from './forms.ts';
 import { asNow, asleep, half, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, roll } from './luck.ts';
@@ -20,6 +23,7 @@ import { endScene } from './scenes.ts';
 import { SECOND, addCreature } from './state.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
 import { apart, freeSpot, together } from './walk.ts';
+import { tellWardrobe } from './wardrobe.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
 
@@ -35,8 +39,12 @@ const COMES = 'an egg is opening';
 /** A world that was saved before there were eggs has no nest yet. */
 export const nestOf = (w: World): Nest => (w.nest ??= newNest());
 
-const home = (w: World) => ({ creatures: w.creatures.length, most: w.settings.world.creatures });
-const nestSpot = (w: World): Spot => (w.place.points.find((p) => p.kind === 'nest') ?? w.place.points[0]).at;
+/** Whoever is in its second egg has its place at home all the same. */
+export const atHome = (w: World) => w.creatures.length + (w.forms?.wrapped ? 1 : 0);
+const home = (w: World) => ({ creatures: atHome(w), most: w.settings.world.creatures });
+const nestPoint = (w: World): Spot => (w.place.points.find((p) => p.kind === 'nest') ?? w.place.points[0]).at;
+/** Where the egg is, or was, that is opening now. */
+const nestSpot = (w: World): Spot => (w.opening && (w.opening.at ??= w.eggs.find((e) => e.id === w.opening!.egg)?.at)) ?? nestPoint(w);
 /** Seconds at speed 1, as milliseconds at the speed that you have chosen. */
 const long = (w: World, seconds: number) => Math.round((seconds / w.settings.feel.speed) * SECOND);
 
@@ -56,14 +64,10 @@ export function tendNest(life: Life, shelf: () => readonly CreatureFile[]): void
   tellEgg(life);
 }
 /** Tells the page about a new egg, and also when it can be opened now, or not any more, or when the nest has moved. */
-function tellEgg(life: Life): void {
-  const w = life.world, before: EggNow | undefined = w.eggs[0];
-  let now = shown(nestOf(w), nestSpot(w), home(w));
-  if (now && w.opening?.egg === now.id) now = { ...now, ready: false, called: true };
-  if (now && JSON.stringify(now) !== JSON.stringify(before)) {
-    w.eggs = [now];
-    life.tell({ kind: 'egg', egg: now });
-  }
+export function tellEgg(life: Life): void {
+  const w = life.world, before = w.eggs, eggs = [shown(nestOf(w), nestPoint(w), home(w)), secondEgg(w)].filter((e): e is EggNow => !!e);
+  w.eggs = eggs.map((e) => (w.opening?.egg === e.id ? { ...e, ready: false, called: true } : e));
+  for (const egg of w.eggs) if (JSON.stringify(egg) !== JSON.stringify(before.find((e) => e.id === egg.id))) life.tell({ kind: 'egg', egg });
 }
 
 /** The owner tapped an egg: the word `open-egg`. It does not hatch yet: first everybody has to be there. */
@@ -71,10 +75,15 @@ export function openEgg(life: Life, id: string): Answer {
   const w = life.world;
   if (w.opening?.stage === 'coming' && w.opening.egg === id) return { ok: true, lines: [] }; // tapped again: they are on their way
   if (w.farewell) return { ok: false, why: 'first the goodbye, then the egg', lines: [] }; // everybody is wanted at both
-  const able = open(nestOf(w), id, home(w), w.now);
-  if ('why' in able) return { ok: false, why: able.why, lines: [] };
+  const second = secondEgg(w), at = w.eggs.find((e) => e.id === id)?.at ?? nestPoint(w);
+  if (second?.id === id) {
+    if (!second.ready) return { ok: false, why: `${second.of!.name} needs a little longer in there`, lines: [] };
+  } else {
+    const able = open(nestOf(w), id, home(w), w.now);
+    if ('why' in able) return { ok: false, why: able.why, lines: [] };
+  }
   if (w.playing) endScene(life, false);
-  w.opening = { egg: id, stage: 'coming', until: w.now + long(w, w.creatures.every((c) => together(w.place, whereNow(c, w.now).at, nestSpot(w))) ? WAITS : 2 * WAITS) }; // through the portal it is twice as far
+  w.opening = { egg: id, stage: 'coming', at, ...(second?.id === id && { second: true }), until: w.now + long(w, w.creatures.every((c) => together(w.place, whereNow(c, w.now).at, at)) ? WAITS : 2 * WAITS) }; // through the portal it is twice as far
   w.later = w.later.filter((l) => l.kind !== 'egg');
   tellEgg(life);
   eggGoesOn(life);
@@ -156,18 +165,24 @@ const says = (life: Life, topic: Topic, to?: string): Step => ({ do: 'say', to, 
 // ---- out it comes ----------------------------------------------------------------------------------------------------
 
 function hatch(life: Life): void {
-  const w = life.world, o = w.opening!, opened = open(nestOf(w), o.egg, home(w), w.now);
-  if ('why' in opened) {
-    delete w.opening; // the home has become full meanwhile: the egg rests again
-    return tellEgg(life);
+  const w = life.world, o = w.opening!;
+  nestSpot(w); // so that it is remembered where the egg was
+  let c: Creature;
+  if (o.second) c = comesOut(life);
+  else {
+    const opened = open(nestOf(w), o.egg, home(w), w.now);
+    if ('why' in opened) {
+      delete w.opening; // the home has become full meanwhile: the egg rests again
+      return tellEgg(life);
+    }
+    w.nest = opened.nest;
+    c = addCreature(w, opened.creature);
   }
-  w.nest = opened.nest;
-  w.eggs = [];
-  const c = addCreature(w, opened.creature);
+  w.eggs = w.eggs.filter((e) => e.id !== o.egg);
   const others = w.creatures.filter((x) => x !== c);
   c.at = freeSpot(w.place, { ...nestSpot(w), z: nestSpot(w).z + 0.35 }, others.map((x) => ({ ...whereNow(x, w.now).at, r: 0.7, flat: 2 })));
   c.freeAt = c.hatches = w.now + long(w, HATCHES + 2); // it comes out first, and then has a look around
-  const because = life.note({ kind: 'hatched', from: 'owner', who: c.id, thing: o.egg });
+  const because = life.note(o.second ? { kind: 'turned', from: 'owner', who: c.id } : { kind: 'hatched', from: 'owner', who: c.id, thing: o.egg });
   Object.assign(o, { stage: 'hatching', hatched: c.id, because, until: c.hatches });
   life.tell({ kind: 'hatch', egg: o.egg, creature: asNow(c, w.now) });
   life.onHatched?.(c);
@@ -186,11 +201,24 @@ function welcomeParty(life: Life, c: Creature): void {
   Object.assign(o, { stage: 'welcome', until: w.now + long(w, 5 + turn * friends.length) });
   friends.forEach((f, i) => {
     const { bold, cheer } = f.record.mind;
+    if (o.second) return welcomeBack(life, f, c, i, long(w, turn * i) / SECOND - 2);
     const near: Step = { do: cheer > 0.6 ? 'hug' : bold < 0.45 ? 'bow' : 'dance', to: c.id, feel: 'love', main: true };
     f.plan = { idea: 'a new friend', because, steps: [{ do: 'wave', to: c.id, feel: 'joy', main: true }, says(life, 'welcome', c.id), ...(i ? [{ do: 'look', to: c.id, stay: long(w, turn * i) / SECOND - 2 } as Step] : []), near, { do: 'laugh', feel: 'happy' }] };
     Object.assign(f, { owed: null, freeAt: w.now + 50 + 500 * i });
     f.bonds[c.id] = c.bonds[f.id] = 0.14; // a good beginning, and strangers all the same
   });
+  if (o.second) {
+    // Now it stands there, and the page may ask whether it should stay like that.
+    tellWardrobe(life, c);
+    c.plan = { idea: 'new here', because, steps: [{ do: 'look', stay: 1.5, feel: 'surprised' }, says(life, 'newMe'), { do: 'dance', feel: 'joy', main: true }] };
+    return;
+  }
   // Nobody else is here: then you are the one it says hello to.
   c.plan = { idea: 'new here', because, steps: friends.length ? [{ do: 'look', to: friends[0].id, feel: 'shy' }, { do: 'wave', to: friends[0].id, feel: 'happy' }] : [{ do: 'look', stay: 1.5, feel: 'curious' }, { do: 'wave', feel: 'happy', main: true }] };
+}
+/** They know who it is, and look twice all the same. Whoever is fond of it comes close first of all with its nose. */
+function welcomeBack(life: Life, f: Creature, c: Creature, i: number, wait: number): void {
+  const fond = (f.bonds[c.id] ?? 0) > 0.35, near: Step = { do: fond ? 'hug' : 'inspect', to: c.id, feel: fond ? 'love' : 'curious', main: true };
+  f.plan = { idea: 'it is back', because: life.world.opening!.because, steps: [{ do: 'look', to: c.id, feel: 'surprised', stay: 1 }, says(life, 'changed', c.id), ...(i ? [{ do: 'look', to: c.id, stay: wait } as Step] : []), near, { do: 'laugh', feel: 'happy' }] };
+  Object.assign(f, { owed: null, freeAt: life.world.now + 50 + 500 * i });
 }

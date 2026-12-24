@@ -4,25 +4,26 @@
 // The rule that all of this serves: whoever hatches was seen by Opus exactly as it is, and passed the soak test.
 import fs from 'node:fs';
 import path from 'node:path';
-import type Anthropic from '@anthropic-ai/sdk';
 import { must } from '../shared/check.ts';
 import { CreatureFile, mendCreature } from '../shared/creature.ts';
 import type { CreatureRecord } from '../shared/creature.ts';
 import { tooAlike } from './alike.ts';
 import type { Start } from './dice.ts';
-import { BAD_ANSWERS, LAST_TOKENS, MAX_TOKENS, REVISIONS, TRIES } from './limits.ts';
-import { CallFailed } from './model.ts';
+import { BAD_ANSWERS, LAST_TOKENS, MAX_TOKENS, REVISIONS } from './limits.ts';
 import type { Model, Reply } from './model.ts';
-import { OverBudget, inputOf, mostTokens, pictureTokens, worstCase } from './money.ts';
+import { OverBudget, worstCase } from './money.ts';
 import type { Purse } from './money.ts';
-import { GUIDE, draftTurn, lastMessage, lookMessage, lookTurn, request, residentLine } from './prompts.ts';
+import { draftTurn, lastMessage, lookMessage, lookTurn, residentLine } from './prompts.ts';
 import type { Turn } from './prompts.ts';
-import { COLUMNS, ROWS, TILE } from './size.ts';
 import type { Studio } from './studio.ts';
+import { NotNow, PICTURE, Talker, said } from './talk.ts';
+import type { Talk } from './talk.ts';
+
+export { NotNow, readAnswer } from './talk.ts';
 
 /** One record, and what became of it. `drawn` is there as soon as its picture is. */
 export type Version = { record: CreatureRecord; repairs: string[]; drawn?: { problems: string[]; alike: string | null }; said?: string };
-export type Egg = {
+export type Egg = Talk & {
   number: number;
   real: boolean; // false: made by the pretend model, and never let into the world
   state: 'making' | 'ready' | 'given-up';
@@ -30,17 +31,10 @@ export type Egg = {
   start: Start;
   neighbours: CreatureRecord[]; // who lived here when it was begun: kept, so that the conversation stays the same
   versions: Version[];
-  talk: Turn[]; // everything said so far; dropped when the egg is finished
-  tokens: number; // how long the talk was at the last answer
-  bad: number; // useless answers so far
   why?: string; // why it was given up
   creature?: CreatureFile;
 };
 
-/** This egg has to rest: the model is busy, the money for today is used up, or two answers were no use. Later it goes on. */
-export class NotNow extends Error {}
-
-const PICTURE = pictureTokens(COLUMNS * TILE, ROWS * TILE);
 const LOOK_TEXT = 1_500; // more tokens than the words that go with a picture
 
 export type Tools = { folder: string; model: Model; studio: Studio; purse: Purse; clock?: () => number; wait?: (ms: number) => Promise<void>; log?: (line: string) => void };
@@ -49,8 +43,10 @@ export class Maker {
   /** Set this to stop after the step it is busy with. The egg goes on from there next time. */
   stopping = false;
   #t: Required<Tools>;
+  #talker: Talker;
   constructor(tools: Tools) {
     this.#t = { clock: Date.now, wait: (ms) => new Promise((ok) => setTimeout(ok, ms)), log: () => {}, ...tools };
+    this.#talker = new Talker(this.#t);
     fs.mkdirSync(tools.folder, { recursive: true, mode: 0o700 });
   }
 
@@ -103,7 +99,7 @@ export class Maker {
   async #draft(egg: Egg): Promise<void> {
     const turn = draftTurn(egg.start, egg.neighbours.map(residentLine));
     const { reply, value } = await this.#ask(egg, 'first record', turn, MAX_TOKENS, 0, readRecord);
-    this.#heard(egg, turn, reply);
+    this.#talker.heard(egg, turn, reply);
     egg.versions.push(value);
   }
 
@@ -129,13 +125,13 @@ export class Maker {
     if (look <= REVISIONS) {
       const turn = lookTurn(png, lookMessage(look, { repairs, problems, alike }), look <= 3); // four places can be remembered, and the guide has one
       const keep = worstCase(egg.tokens + 2 * (PICTURE + LOOK_TEXT) + MAX_TOKENS, LAST_TOKENS);
-      const most = worstCase(this.#input(egg, turn), MAX_TOKENS);
+      const most = worstCase(this.#talker.most(egg, turn), MAX_TOKENS);
       if (this.#t.purse.refuses({ what: 'a look', creature: String(egg.number), most, keep }) !== 'creature') {
         const { reply, value } = await this.#ask(egg, `look ${look}`, turn, MAX_TOKENS, keep, (answer) => {
           if (answer.done === true) return problems.length ? null : 'happy';
           return readRecord(answer.record);
         });
-        this.#heard(egg, turn, reply);
+        this.#talker.heard(egg, turn, reply);
         version.said = said(reply);
         if (value === 'happy') this.#ready(egg, look);
         else egg.versions.push(value);
@@ -148,7 +144,7 @@ export class Maker {
     if (!able.length) return this.#giveUp(egg, 'nothing passed the soak test');
     const turn = lookTurn(png, lastMessage(look, { repairs, problems, alike, able }), false);
     const { reply, value } = await this.#ask(egg, 'last look', turn, LAST_TOKENS, 0, (answer) => (answer.show === 0 || able.includes(answer.show as number) ? { show: answer.show as number } : null));
-    this.#heard(egg, turn, reply);
+    this.#talker.heard(egg, turn, reply);
     version.said = said(reply);
     if (value.show) this.#ready(egg, value.show);
     else this.#giveUp(egg, 'Opus found none of them fit to be seen');
@@ -166,62 +162,10 @@ export class Maker {
   }
 
   // ---- asking ----
-  #heard(egg: Egg, turn: Turn, reply: Reply): void {
-    egg.talk.push(turn, { role: 'assistant', content: reply.content }); // as it came: the thinking in it may not be changed
-    egg.tokens = inputOf(reply.usage) + reply.usage.output_tokens;
-  }
-  /** The most this request can count: what was counted last time, and a generous guess for what is new. */
-  #input(egg: Egg, turn: Turn): number {
-    const text = typeof turn.content === 'string' ? turn.content : turn.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-    return (egg.tokens || mostTokens(GUIDE) + 500) + (typeof turn.content === 'string' ? 0 : PICTURE) + mostTokens(text);
-  }
-  async #ask<T>(egg: Egg, what: string, turn: Turn, maxTokens: number, keep: number, read: (answer: Record<string, unknown>) => T | null): Promise<{ reply: Reply; value: T }> {
-    for (let i = 0; i < TRIES && egg.bad < BAD_ANSWERS; i++) {
-      const reply = await this.#pay(egg, `egg ${egg.number}, ${what}`, turn, maxTokens, keep);
-      const answer = readAnswer(reply),
-        value = answer && read(answer);
-      if (value !== null) return { reply, value };
-      egg.bad++;
-      this.#save(egg);
-      this.#t.log(`egg ${egg.number}, ${what}: an answer that is no use (${reply.stop})`);
-    }
-    throw new NotNow(`egg ${egg.number}, ${what}: no useful answer`);
-  }
-  async #pay(egg: Egg, what: string, turn: Turn, maxTokens: number, keep: number): Promise<Reply> {
-    const { purse, model, wait, log } = this.#t;
-    const most = worstCase(this.#input(egg, turn), maxTokens);
-    for (let tries = 1; ; tries++) {
-      const call = purse.reserve({ what, creature: String(egg.number), most, keep });
-      let reply: Reply;
-      try {
-        reply = await model.ask(request([...egg.talk, turn], maxTokens));
-      } catch (error) {
-        if (!(error instanceof CallFailed)) throw error; // the most stays counted: nobody knows what happened
-        if (!error.billed) purse.release(call, error.message);
-        if (!error.again || tries >= 3) throw new NotNow(`${what}: ${error.message}`);
-        log(`${what}: ${error.message}, trying again`);
-        await wait(20_000 * tries);
-        continue;
-      }
-      const dollars = purse.settle(call, reply.usage);
-      if (dollars > most) throw new Error(`${what} cost $${dollars.toFixed(3)}, more than the most it should ($${most.toFixed(3)}): the locks count wrongly`);
-      return reply;
-    }
+  #ask<T>(egg: Egg, what: string, turn: Turn, longest: number, keep: number, read: (answer: Record<string, unknown>) => T | null): Promise<{ reply: Reply; value: T }> {
+    return this.#talker.ask(egg, { name: `egg ${egg.number}, ${what}`, creature: String(egg.number), turn, longest, keep }, read, () => this.#save(egg));
   }
 }
-
-/** The answer as an object, or null. Forgives a code fence and stray words around the JSON. */
-export function readAnswer({ stop, content }: Reply): Record<string, unknown> | null {
-  if (stop !== 'end_turn') return null; // cut off, or refused
-  const text = (content as Anthropic.ContentBlock[]).map((b) => (b.type === 'text' ? b.text : '')).join('');
-  try {
-    const answer = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-    return answer && typeof answer === 'object' ? answer : null;
-  } catch {
-    return null;
-  }
-}
-const said = (reply: Reply) => String(readAnswer(reply)?.looks ?? '').slice(0, 1000);
 
 /** What is drawn, looked at and saved is the repaired record: one and the same. */
 function readRecord(data: unknown): Version | null {

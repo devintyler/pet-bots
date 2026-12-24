@@ -5,6 +5,7 @@ import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
 import { hasMade, keep, throwAway, unwrap, wrap } from './baskets.ts';
 import { eggGoesOn } from './eggs.ts';
+import { formsGoOn, formsGoOnBy } from './forms.ts';
 import { takeTurn } from './habits.ts';
 import { growAtNight, nextGrowing } from './growth.ts';
 import type { Life } from './life.ts';
@@ -21,6 +22,7 @@ export function advance(life: Life, until: number): void {
   if (w.settings.world.growing && !w.later.some((l) => l.kind === 'grow')) life.later({ when: nextGrowing(life), kind: 'grow' });
   if (w.farewell && !w.later.some((l) => l.kind === 'farewell')) life.later({ when: w.now, kind: 'farewell' });
   if (w.opening && !w.later.some((l) => l.kind === 'egg')) life.later({ when: w.now, kind: 'egg' });
+  if (formsGoOnBy(w) && !w.later.some((l) => l.kind === 'forms')) life.later({ when: w.now, kind: 'forms' });
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
     for (const l of w.later) if (l.when < when) [next, when] = [l, l.when];
@@ -97,6 +99,7 @@ function happen(life: Life, l: Later): void {
     case 'ask-scene': return askForScene(life);
     case 'farewell': return farewellGoesOn(life);
     case 'grow': return growAtNight(life);
+    case 'forms': return formsGoOnBy(w) ? formsGoOn(life) : undefined;
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);
     case 'egg': return eggGoesOn(life);

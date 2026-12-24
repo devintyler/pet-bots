@@ -4,6 +4,7 @@ export const EFFORT = 'high'; // how long Opus may think
 export const MAX_TOKENS = 12_000; // the longest answer, thinking included
 export const LAST_TOKENS = 6_000; // the last look only chooses
 export const REVISIONS = 3; // how often a creature may be changed. After the last change there is always one more look
+export const FORM_REVISIONS = 2; // the same for a new form (tailor.ts). Most were good after one or two (spikes/transform-ideas/)
 export const TRIES = 2; // for one question, before the egg rests for a while
 export const BAD_ANSWERS = 5; // useless answers for one egg, before other dice are rolled
 

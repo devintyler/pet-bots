@@ -394,6 +394,14 @@ const ALONE: Record<string, Idea> = {
     steps: (v) => [v.go(front(v), 'heavy'), { do: 'look', stay: 4, main: true, ...v.feel('sad') }, ...v.say('missing', undefined, 1.2), v.sit(15, 40), { do: 'look', stay: 3 }],
   },
   // ---- the pond ----
+  /** A friend is in its second egg. Somebody has to keep it company. */
+  'wait for it': {
+    only: (v) => !!v.w.forms?.wrapped && together(v.w.place, v.w.forms.wrapped.at, v.at), calm: true, rest: 25, wants: (v) => 0.5 + 1.6 * bondOf(v.me, v.w.forms!.wrapped!.creature.id),
+    steps: (v) => {
+      const { egg } = v.w.forms!.wrapped!;
+      return [v.go(egg), { do: 'look', to: egg, stay: 2, ...v.feel('curious') }, ...v.say('waitFor', undefined, 2, { main: true }), v.one<Step>({ do: 'inspect', to: egg }, { do: 'nod', to: egg }), v.sit(8, 20), { do: 'look', to: egg, stay: v.between(2, 6), ...v.feel('love') }];
+    },
+  },
   swim: {
     only: (v) => v.place.patches.some((p) => p.water), rest: 20, wants: (v) => (v.life.night || v.dusk ? 0 : 0.4 + v.mind.bold + 0.8 * v.mood.joy * v.mind.cheer),
     steps: (v) => {
