@@ -153,3 +153,7 @@ transient user unit of its own: `systemd-run --user --unit=pets-game --collect -
 -p Restart=on-failure ... node world/main.ts <the usual options>`, log appended to `data/server.log`. Restart after a merge:
 `systemctl --user restart pets-game`. It does not survive a reboot (`deploy/` still not installed). Do not start the game
 from inside a Claude session's own processes.
+- Autostart installed (owner approved, 2026-12-24): the game is now the user unit `pets-home` (replaces the transient unit
+  above). Restart after a merge: `systemctl --user restart pets-home`. To change its options: edit
+  `deploy/pets-home.service`, run `deploy/install-autostart.sh` in the main checkout, restart. It writes no `server.log`;
+  errors go to `journalctl --user -u pets-home`. Keep at most two building sessions at once (memory).
