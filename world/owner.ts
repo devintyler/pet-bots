@@ -1,10 +1,13 @@
 // What the owner does, and what it means. The page has already shown the touch; here it becomes part of the world.
 import type { Answer } from '../shared/messages.ts';
-import { areasOf } from '../shared/place.ts';
+import { areasOf, isWater } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
+import { bathTime } from './ideas.ts';
+import { bathes, besideTub, hasBath, tubAt, tubOf } from './care.ts';
 import { foundThem } from './away.ts';
+import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { takeFrom } from './baskets.ts';
 import { grow, ownerLeaves, ownerReturns } from './bonds.ts';
@@ -107,7 +110,10 @@ export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   // Not on top of anybody: neither where they are now, nor where they are going.
   const crowd = others(life, c);
   for (const o of w.creatures) if (o !== c && !o.carried) crowd.push({ ...whereNow(o, w.now).at, r: half(c) + half(o) - 0.06, flat: 2 });
-  c.at = freeSpot(w.place, at, crowd);
+  // Into the tub, or into the pond: a bath.
+  const tub = !meets && !w.farewell && !w.opening ? tubAt(w, at, c) : null;
+  const taken = !tub && at.patch === tubOf(w.place)?.at.patch ? besideTub(w.place) : undefined; // somebody else sits in it
+  c.at = tub ?? freeSpot(w.place, taken ?? at, crowd);
   Object.assign(c, { carried: false, stance: 'stand' });
   const because = life.note({ kind: 'owner-put-down', from: 'owner', who, whom: meets?.id, at: c.at });
   w.later = w.later.filter((l) => !(l.kind === 'let-down' && l.who === who));
@@ -116,6 +122,8 @@ export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   makeWay(life, c);
   c.mood.curiosity = Math.min(1, c.mood.curiosity + 0.3);
   c.owed = { to: 'landed', because, until: w.now + 10 * SECOND };
+  if (tub) Object.assign(c, { plan: bathTime(life, c), owed: null });
+  else if (!meets && isWater(w.place, c.at.patch) && bathes(life, c, 'pond', true)) c.owed = { to: 'clean', because, until: w.now + 10 * SECOND };
   if (!meets) return yes;
   c.owed = { to: 'brought together', by: meets.id, because, until: w.now + 30 * SECOND };
   if (asleep(meets)) return yes; // it is not woken for this
@@ -155,6 +163,7 @@ export function poke(life: Life, who: string): Answer {
   if (asleep(c)) wake(life, c, because);
   else begin(life, c, { do: 'startled', takes: 1.1, feel: tooMuch ? 'cross' : 'surprised' });
   makeWay(life, c);
+  if (hasBath(c)) return yes; // it goes on splashing
   c.plan = null;
   c.owed = { to: tooMuch ? 'poked too much' : 'poked', because, until: w.now + 10 * SECOND };
   if (tooMuch) c.pokes = [];
@@ -164,6 +173,7 @@ export function poke(life: Life, who: string): Answer {
 export function moveThing(life: Life, id: string, at: Spot): Answer {
   const t = life.thing(id), w = life.world;
   if (!t || t.in === DREAM) return no('there is no such thing here');
+  if (t.in === SHOP) return no('that has to be bought first');
   const had = t.heldBy ?? t.in;
   takeFrom(life, t);
   delete t.heldBy;
@@ -185,6 +195,7 @@ export function giveThing(life: Life, id: string, to: string): Answer {
   if (c.carried) return no('it has to stand on its feet for that');
   if (hatching(c, w.now)) return no('it is just changing');
   if (t.heldBy === to || t.in === to) return yes;
+  if (t.in === SHOP) return no('that has to be bought first');
   if (t.wrapped && t.for !== OWNER && t.for !== to) return no(`that one is for ${life.nameOf(t.for)}`);
   takeFrom(life, t);
   const has = life.held(c), at = whereNow(c, w.now).at;
@@ -196,7 +207,8 @@ export function giveThing(life: Life, id: string, to: string): Answer {
   }
   const because = life.note({ kind: 'owner-gave', from: 'owner', whom: to, thing: id });
   // Its own present back is no present, and the same thing twice is only half of one.
-  if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, 'gift');
+  if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, c.fancies === id ? 'wish' : 'gift'); // just what it had looked at in the shop!
+  if (c.fancies === id) delete c.fancies;
   Object.assign(t, { from: OWNER, for: to });
   delete t.wrapped;
   delete t.in;

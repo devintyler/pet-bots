@@ -19,6 +19,9 @@ export const whatGoodbyeMeans = (name: string): string[] => [
   `The picture of ${name} and its last words stay under “Look”, in “Who has left”.`,
 ];
 
+/** Said as it is, and never as something that has to be done. */
+export const dirtWords = (dirt: number): string => (dirt >= 0.7 ? 'Covered in mud, and rather proud of it.' : dirt >= 0.4 ? 'A little muddy.' : dirt >= 0.15 ? 'A little dusty.' : '');
+
 export class Card {
   #room: Room;
   #eye: Eye;
@@ -35,7 +38,7 @@ export class Card {
   #opens: () => void; // whatever else is open there goes away
   #shown = ''; // what the lower part of the card was drawn from
 
-  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, drag }: { room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, drag, brush }: { brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
@@ -47,6 +50,7 @@ export class Card {
     this.#tell = tell;
     at('close').addEventListener('click', () => this.show(null));
     at('follow').addEventListener('click', () => eye.follow(eye.following === this.#id ? null : this.#id));
+    at('brush').addEventListener('click', () => this.#id && brush(this.#id));
     at('what').addEventListener('click', () => this.#ask());
     at('goodbye-ask').addEventListener('click', () => this.#goodbye(true));
     at('goodbye-no').addEventListener('click', () => this.#goodbye(false));
@@ -66,7 +70,7 @@ export class Card {
     at('card-note').textContent = who.record.note;
     this.#shown = '';
     this.together();
-    at('what').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
+    at('what').hidden = at('brush').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
     this.#forms.forCard(id);
   }
   /** How it stands with you, what it wishes for, and what is in its basket; and small signs on the round portraits. */
@@ -80,10 +84,12 @@ export class Card {
     const id = this.#id, who = id && creatures.get(id);
     if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
     const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), inside = [...things.values()].filter((t) => t.in === id);
-    const now = JSON.stringify([id, pair, wish?.id, may, inside.map((t) => t.id)]);
+    const mud = dirtWords(who.dirt ?? 0);
+    const now = JSON.stringify([id, mud, pair, wish?.id, may, inside.map((t) => t.id)]);
     if (now === this.#shown) return;
     this.#shown = now;
     at('card-bond').replaceChildren(...(pair ? [hearts(pair.hearts), Object.assign(document.createElement('span'), { textContent: pair.text })] : []));
+    at('card-dirt').textContent = mud;
     at('card-wish').hidden = !wish;
     if (wish) {
       at('card-wish-picture').replaceChildren(this.#pictures.of(wish.id, '?'));
@@ -175,7 +181,7 @@ export class Card {
   #goodbye(asking: boolean): void {
     const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
     at('goodbye').hidden = !asking;
-    at('card-buttons').hidden = at('card-note').hidden = at('card-bond').hidden = asking;
+    at('card-buttons').hidden = at('card-note').hidden = at('card-bond').hidden = at('card-dirt').hidden = asking;
     if (asking) at('card-wish').hidden = at('card-basket').hidden = at('card-forms').hidden = true;
     else {
       this.#shown = '';

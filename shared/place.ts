@@ -13,10 +13,10 @@ const x = number(-200, 200),
 export const Spot = object({ patch: id(), x, z });
 export type Spot = Typed<typeof Spot>;
 
-export const POINT_KINDS = ['open', 'hide', 'sleep', 'nest', 'water', 'play', 'shelf', 'gifts', 'shop', 'portal', 'farewell', 'view'] as const;
+export const POINT_KINDS = ['open', 'hide', 'sleep', 'nest', 'water', 'play', 'shelf', 'gifts', 'shop', 'portal', 'farewell', 'view', 'bath'] as const;
 
-/** What happens to somebody who hops there: it is thrown up high, water splashes, leaves fly about, or crystals ring. */
-export const GIVES = ['spring', 'splash', 'leaves', 'chime'] as const;
+/** What happens to somebody who hops there: it is thrown up high, water splashes, leaves fly about, crystals ring, or foam flies: that one is a bath. */
+export const GIVES = ['spring', 'splash', 'leaves', 'chime', 'foam'] as const;
 
 /**
  * A step longer than this is no step: it leads through a portal. No area is wider, and two of them lie farther apart than
@@ -40,6 +40,8 @@ const form = object({
   joins: list(object({ from: Spot, to: Spot, by: oneOf(['walk', 'hop', 'portal'], 'walk') }), { most: 100 }),
   // Round things in the way: walk around them.
   blocks: list(object({ patch: id(), x, z, r: number(0.05, 5) }), { most: 200 }),
+  // The counter of the shop: its middle, how high and how wide it is (shop.ts). Without one there is no shop here.
+  counter: maybe(object({ x, z, height: number(0, 3), wide: number(0.4, 4) })),
   // Points with a name. The text is what a model reads: "the round door in the old tree, far left".
   points: list(object({ id: id(), kind: oneOf(POINT_KINDS, 'open'), at: Spot, text: text(100), gives: maybe(oneOf(GIVES)) }), { least: 1, most: 80 }),
 });

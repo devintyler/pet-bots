@@ -4,6 +4,8 @@ import { isWater } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
 import { beingWatched, bondOf, grow, isClose, isLonely, longs } from './bonds.ts';
 import { dropWish, unpacks } from './baskets.ts';
+import { AN_HOUR as A_DIRTY_HOUR, hasBath, soil } from './care.ts';
+import { maybeSpark, warmsUp } from './shop.ts';
 import { asleep, hatching, seconds, whereNow } from './life.ts';
 import { habitOf } from './growth.ts';
 import type { Life } from './life.ts';
@@ -37,8 +39,8 @@ export function takeTurn(life: Life, c: Creature): void {
   if (c.plan && !c.plan.steps.length && planIsThrough(life, c)) return;
 
   // What was just done to it comes before what it had in mind.
-  // You have brought it to somebody, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
-  const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
+  // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
+  const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent) c.plan = urgent;
@@ -49,6 +51,7 @@ export function takeTurn(life: Life, c: Creature): void {
       // An idea is over. A breath first: calm is part of it, and slow creatures take longer.
       const { idea } = c.plan;
       c.plan = null;
+      maybeSpark(life, c);
       // It never takes its breath behind the bush: there the watcher sees nothing of it.
       if (idea !== 'comes out' && !asleep(c) && behindCover(life.world.place, whereNow(c, now).at)) {
         const v = new View(life, c);
@@ -230,6 +233,8 @@ export function timePasses(life: Life, c: Creature): void {
   m.affection = toward(m.affection, owner.watching ? 0.5 + 0.45 * you : 0.15 + 0.45 * you, owner.watching ? 0.8 : 20);
   if (owner.watching && !asleep(c)) beingWatched(life, c, Math.min(hours, 1));
   longs(c, hours, owner.watching);
+  warmsUp(life.world, c, hours);
+  if (!asleep(c)) soil(life, c, A_DIRTY_HOUR * hours);
   if (c.wish && now - c.wish.since > 2 * DAY) dropWish(life, c); // it has long forgotten
   if (asleep(c)) m.energy = Math.min(1, m.energy + hours * 0.25);
   else m.energy = Math.max(0, m.energy - hours * 0.07);

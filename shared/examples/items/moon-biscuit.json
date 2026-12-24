@@ -8,5 +8,6 @@
     { "form": "round", "w": 0.08, "x": -0.5, "y": -0.35, "color": "#9a5f3a" },
     { "form": "round", "w": 0.07, "x": -0.2, "y": 0.62, "color": "#9a5f3a" }
   ],
-  "bounce": 0.3
+  "bounce": 0.3,
+  "food": "sweet"
 }

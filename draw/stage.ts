@@ -10,6 +10,8 @@ import type { Place, Spot } from '../shared/place.ts';
 import { areaAt, areasOf, canStand, isWater as water } from '../shared/place.ts';
 import { seasonNow } from '../shared/season.ts';
 import { FeelSettings } from '../shared/settings.ts';
+import { SHOP, onCounter } from '../shared/shop.ts';
+import type { SparkNow } from '../shared/shop.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import { must } from '../shared/check.ts';
@@ -44,6 +46,7 @@ import { SignsDrawing } from './paint/signs.ts';
 import { EGG, Egg } from './things/egg.ts';
 import { finishHatching, hatching } from './things/hatching.ts';
 import { ItemDrawing } from './things/item.ts';
+import { Spark } from './things/spark.ts';
 import { Thing } from './things/thing.ts';
 import { Visitor, visitorPicture } from './things/visitor.ts';
 import { Whirl } from './things/whirl.ts';
@@ -107,6 +110,7 @@ export class LivingStage implements Stage {
   readonly #landing = new LandingMark();
   readonly #eggs = new Map<string, Egg>();
   readonly #visitors = new Map<string, Visitor>();
+  readonly #sparks = new Map<string, Spark>();
   readonly #signs = new Signs();
   readonly #signsView = new SignsDrawing();
   readonly #shadows = new Shadows();
@@ -138,6 +142,7 @@ export class LivingStage implements Stage {
     const m = actor.mover,
       was = actor.now;
     actor.now = now;
+    if ((was.dirt ?? 0) > 0.04 && !now.dirt && !this.#muted) m.sign('star', 6, { spread: 1 }); // it shines
     if (now.feel !== m.feel) {
       m.feel = now.feel;
       announce(m, now.feel);
@@ -151,14 +156,15 @@ export class LivingStage implements Stage {
     if (now.stance !== was.stance) this.#settle(actor);
   }
   thing(now: ThingNow): void {
-    if (now.in) return this.#stow(now);
+    const shelf = this.#onShelf(now);
+    if (now.in && !shelf) return this.#stow(now);
     const fresh = this.#stowed.delete(now.id) && !!now.at; // out of a basket
     const known = this.#props.get(now.id),
       holder = now.heldBy ? (this.#actors.get(now.heldBy)?.mover ?? null) : null;
     if (known && JSON.stringify(known.now.record) === JSON.stringify(now.record)) {
-      const same = known.now.heldBy === now.heldBy && JSON.stringify(known.now.at) === JSON.stringify(now.at) && known.thing.holder === holder;
+      const same = known.now.heldBy === now.heldBy && JSON.stringify(known.now.at) === JSON.stringify(now.at) && known.now.in === now.in && known.now.slot === now.slot && known.thing.holder === holder;
       known.now = now;
-      if (!same) known.thing.give(holder, now.at ? this.#ground(now.at) : null);
+      if (!same) known.thing.give(holder, shelf ?? (now.at ? this.#ground(now.at) : null));
       return;
     }
     if (known) {
@@ -166,12 +172,17 @@ export class LivingStage implements Stage {
       this.#removeProp(known);
     }
     const view = new ItemDrawing(now.record),
-      thing = new Thing(now.record, now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }, view.low);
+      thing = new Thing(now.record, shelf ?? (now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }), view.low);
     thing.sound = (what, strength) => this.#sound({ what, id: now.id, strength });
     if (holder) thing.give(holder, null, true);
     if (fresh && now.wrapped) thing.fallsFrom(PRESENT_FALLS); // a wish that has come true
     this.#props.set(now.id, { id: now.id, now, thing, view, over: null, fresh });
     this.group.add(view.drawing.mesh);
+  }
+  /** What is for sale lies on the counter, and not in anybody's basket. */
+  #onShelf(now: ThingNow): { x: number; z: number; ground: number } | null {
+    const at = now.in === SHOP && this.#place ? onCounter(this.#place, now.slot ?? 0) : null;
+    return at && { x: at.x, z: at.z + 0.04, ground: at.y };
   }
   /** Into a basket with it. */
   #stow(now: ThingNow): void {
@@ -208,6 +219,12 @@ export class LivingStage implements Stage {
     }
     // whoever has nothing better to look at follows it with the eyes for a moment
     if (!this.#interest || this.#time > this.#interest.until) this.#look(now.id, v.point, 1600);
+  }
+  spark(now: SparkNow): void {
+    if (this.#sparks.has(now.id)) return;
+    const spark = new Spark(now, this.#ground(now.at), !this.#time);
+    this.#sparks.set(now.id, spark);
+    this.group.add(spark.view.drawing.mesh);
   }
   hatch(id: string, creature: CreatureNow, when: number): void {
     const egg = this.#eggs.get(id);
@@ -292,6 +309,16 @@ export class LivingStage implements Stage {
       if (!prop.thing.holder) this.#twinkle(prop.thing.at);
       this.#removeProp(prop);
     }
+    const spark = this.#sparks.get(id);
+    if (spark) {
+      this.#sparks.delete(id);
+      spark.view.drawing.dispose();
+      if (!this.#muted) {
+        this.#twinkle(spark.at);
+        this.#signs.add('star', spark.at, { vy: 2.2, size: 0.1, life: 0.7 }); // up and away, to yours
+        this.#sound({ what: 'spark', id, strength: 0.8 });
+      }
+    }
     if (this.#stowed.delete(id)) this.#forgetPortraits(id);
     if (egg) this.#removeEgg(egg);
     this.#visitors.get(id)?.view.dispose();
@@ -308,6 +335,8 @@ export class LivingStage implements Stage {
       if (into) into.size = 1;
     }
     this.#leaving = [];
+    for (const s of this.#sparks.values()) s.view.drawing.dispose();
+    this.#sparks.clear();
     for (const id of [...this.#props.keys(), ...this.#stowed.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
     this.#signs.list = [];
     this.#ripples.clear();
@@ -388,6 +417,7 @@ export class LivingStage implements Stage {
       }
       this.#swim(actor, dt);
       mover.tick(dt, time);
+      this.#dirt(actor, dt);
       // in the portal: fainter and fainter among small lights, and on the other side the same backwards
       if (!actor.egg) actor.view.look.uFade.value = clamp(1.25 * (1 - mover.gone), 0, 1);
       if (mover.gone > 0.1 && mover.random() < dt * 14) this.#signs.add('star', mover.toWorld((mover.random() - 0.5) * 0.9, mover.tall * mover.random()), { vx: (mover.random() - 0.5) * 0.5, vy: 0.3, size: 0.05, life: 0.9 });
@@ -417,6 +447,7 @@ export class LivingStage implements Stage {
       }
       p.thing.tick(dt, time);
     }
+    for (const s of this.#sparks.values()) s.tick(dt);
     for (const egg of this.#eggs.values()) this.#keepEgg(egg, dt);
     for (const v of this.#visitors.values()) {
       const head = v.now.on ? (this.#actors.get(v.now.on)?.mover.topPoint() ?? null) : null;
@@ -424,6 +455,14 @@ export class LivingStage implements Stage {
       v.tick(dt, time, head);
     }
     this.#signs.step(dt);
+  }
+  /** Dirt comes and goes softly. Whoever is full of it leaves a little dust behind; in the bath there are bubbles. */
+  #dirt({ mover: m, now }: Actor, dt: number): void {
+    m.dirt += ((now.dirt ?? 0) - m.dirt) * Math.min(1, dt * 1.6);
+    const moves = Math.hypot(m.root.x - m.before.x, m.root.z - m.before.z) > 0.001;
+    if (m.dirt > 0.5 && moves && !m.carried && m.spot.ground >= 0 && m.random() < dt * 5 * m.dirt) this.#signs.add('puff', m.toWorld(-0.15, 0.05), { vx: -0.25 * m.facing, vy: 0.2, size: 0.05, color: [0.7, 0.57, 0.42] });
+    const tub = this.#place?.points.find((p) => p.gives === 'foam')?.at;
+    if (tub && !m.carried && Math.hypot(tub.x - m.root.x, tub.z - m.root.z) < 0.3 && m.random() < dt * 3.5) this.#signs.add('bubble', m.toWorld((m.random() - 0.5) * 0.9, 0.38 + m.random() * 0.1), { vx: (m.random() - 0.5) * 0.2, vy: 0.3 + m.random() * 0.3, size: 0.03 + m.random() * 0.045, life: 2 + m.random() * 1.4 });
   }
   /** Smaller and smaller, while the egg grows a little too large and then settles. */
   #wrapUp({ mover: m, view }: Actor, egg: Egg, seconds: number, dt: number): void {
@@ -588,6 +627,7 @@ export class LivingStage implements Stage {
     );
     const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null, wet: { is: isWater(this.#place, now.at.patch), ring: 0, sinks: 0, last: 0 }, since: this.#time, below: null };
     mover.feel = now.feel;
+    mover.dirt = now.dirt ?? 0;
     mover.sees = () => {
       const i = this.#interest;
       if (!i || i.who === now.id || this.#time > i.until) return null;
@@ -715,6 +755,8 @@ export class LivingStage implements Stage {
     if (prop) return { middle: new Vector3(prop.thing.at.x, prop.thing.at.y, prop.thing.at.z), height: prop.now.record.size * 2 };
     const visitor = this.#visitors.get(id);
     if (visitor) return { middle: new Vector3(visitor.at.x, visitor.at.y, visitor.at.z), height: 0.2 };
+    const spark = this.#sparks.get(id)?.at;
+    if (spark) return { middle: new Vector3(spark.x, spark.y, spark.z), height: 0.2 };
     const shell = egg ?? actor?.egg;
     return shell ? { middle: new Vector3(shell.spot.x, shell.spot.ground + EGG.tall / 2, shell.spot.z), height: EGG.tall } : null;
   }
@@ -747,6 +789,7 @@ export class LivingStage implements Stage {
       const r = now.record.size + FINGER * (thing.holder ? 0.5 : 1);
       hit(id, thing.at.z + 0.02, [{ x: thing.at.x, y: thing.at.y, rx: r, ry: r }]);
     }
+    for (const [id, { at }] of this.#sparks) hit(id, at.z + 0.03, [{ x: at.x, y: at.y - 0.04, rx: 0.19, ry: 0.22 }]);
     for (const [id, { spot }] of this.#eggs) hit(id, spot.z, [{ x: spot.x, y: spot.ground + EGG.tall / 2, rx: EGG.half + FINGER, ry: EGG.tall / 2 + FINGER }]);
     return best.id;
   }
@@ -801,7 +844,7 @@ export class LivingStage implements Stage {
     const { x, z, ground } = this.#ground(now.at);
     return { x, y: ground + 1.3, z };
   }
-  touch(id: string, how: 'pet' | 'poke', point: Vector3): void {
+  touch(id: string, how: 'pet' | 'poke' | 'brush', point: Vector3): void {
     const at = { x: point.x, y: point.y, z: point.z };
     const actor = this.#actors.get(id);
     if (actor && !actor.egg) {
@@ -835,7 +878,7 @@ export class LivingStage implements Stage {
     const wind = this.#whirl;
     if (wind?.centre && wind.shines > 0.02) own.push({ x: wind.centre.x, y: wind.centre.y, z: wind.centre.z + 0.4, reach: 2.6 + 2 * wind.shines, color: [2.6, 2.1, 1.2].map((c) => c * wind.shines) });
     for (const { thing, now } of this.#props.values())
-      if (now.record.light) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
+      if (now.record.light && now.in !== SHOP) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
     for (const { mover, view, now } of this.#actors.values()) {
       if (!now.record.heart || !view.group.visible) continue;
       const p = mover.toWorld(0.1, mover.bones.legs + mover.bones.height * 0.45);
@@ -960,6 +1003,10 @@ export class LivingStage implements Stage {
         ground = thing.holder?.spot.ground ?? thing.spot.ground;
       shadows.push({ x, z, ground, half: thing.record.size * 0.95, tall: thing.record.size * 1.6, up: y - thing.low - ground });
     }
+    for (const s of this.#sparks.values()) {
+      s.show();
+      shadows.push({ x: s.spot.x, z: s.spot.z, ground: s.spot.ground, half: 0.07, tall: 0.1, up: 0.15 });
+    }
     for (const egg of this.#eggs.values()) {
       egg.show();
       shadows.push({ x: egg.spot.x, z: egg.spot.z, ground: egg.spot.ground, half: EGG.half * egg.size * (1 - egg.faded), tall: egg.open ? EGG.tall * 0.5 : EGG.tall, up: 0 });
@@ -993,6 +1040,7 @@ export class LivingStage implements Stage {
     }
     mesh.visible = !(thing.holder && thing.holder.gone > 0.45);
     mesh.rotation.z = thing.turned;
+    mesh.scale.setScalar(1 - thing.bitten);
     view.show(thing.stretch);
   }
 

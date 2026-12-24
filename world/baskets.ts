@@ -3,6 +3,7 @@
 //
 // Nothing that you gave, and nothing that was here from the beginning, is ever thrown away by a creature.
 import type { Answer } from '../shared/messages.ts';
+import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { addFound, grow } from './bonds.ts';
 import { begin, makeWay } from './acts.ts';
@@ -130,6 +131,7 @@ export function keepThing(life: Life, id: string): Answer {
   const w = life.world, t = life.thing(id);
   if (!t || t.in === DREAM) return no('there is no such thing here');
   if (t.in === OWNER) return yes;
+  if (t.in === SHOP) return no('that has to be bought first');
   if (full(w, OWNER)) return no('your basket is full');
   if (t.wrapped && !isYours(t)) return no(`that one is for ${life.nameOf(t.for)}`);
   if (t.wrapped) openPresent(life, id);

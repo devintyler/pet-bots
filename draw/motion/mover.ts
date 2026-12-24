@@ -29,7 +29,7 @@ export type Stance = 'stand' | 'sit' | 'nap';
 export type Around = {
   signs: Signs;
   settings: FeelSettings;
-  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves' | 'portal' | 'chime', strength: number): void;
+  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush', strength: number): void;
 };
 type Ground = { x: number; z: number; ground: number };
 
@@ -66,6 +66,8 @@ export class Mover {
   held: { size: number } | null = null;
   /** For hatching: its size, and how high it stands in its shell. */
   growth = 1;
+  /** How dirty it looks, 0 to 1. */
+  dirt = 0;
   raised: number | null = null;
 
   // ---- how it is now ----

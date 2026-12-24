@@ -46,6 +46,9 @@ start and the same touches always give the same week.
 | `growth.ts` | Growing up: small steps every night, from your bond and a close friend. Off at the start |
 | `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for |
 | `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts` |
+| `shop.ts` | The stall of the snail: what lies on it and when that changes, buying, an egg now and then, and the sparks |
+| `goods.ts` | **What the shop can have.** Look at all of it with `node world/tools/goods-page.ts goods.png` |
+| `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
 | `words.ts` | What they mutter without a model, and how it is made imperfect |
 | `acts.ts` | One step becomes an act: the way there, the times, what changes hands, what the other one does |
 | `walk.ts` | Finding the way, around blocks and people |
@@ -152,6 +155,13 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   code, with `from: owner`, so that `mind/` does not take it for one of its own. `/left` is the list for `home/left/`.
 - **Eggs are bought** only if there will be room: the egg in the nest has the next free place.
 - **Eggs:** finished ones are found in `data/studio/`, read at most once a minute. The nightly copy takes that folder along.
+- **The shop** is there if the place has a `counter`. What is for sale are things `in` SHOP, with a `slot`. It has dice of its own (`shop.luck`), so it
+  changes nothing in what the creatures do. The egg comes from the finished ones on the shelf; who is in it stays in `shop.egg`, and the nest comes
+  first. What a model has thought up lies in `shop.dream` until the next morning: one of the three calls a day of `--paid wishes`, when nobody needs it.
+- **Sparks:** `glow` grows while somebody is content (more if fond of you, clean and watched), and from 1 on one is left behind when an idea is
+  over. At most eight lie about. With `world.sparks` off nothing grows, everything is free, and what there was is kept.
+- **Dirt** (`creature.dirt`) goes to the page in steps, as `dirt` of `CreatureNow`. Nothing else may read it, except for the sparks and the bath.
+- **A bath** is a plan (`bathTime` in `ideas.ts`) that is seen through like an opened present. `eat` is a verb that no model is told of (`own` in `shared/verbs.ts`).
 - **Water** (a patch with `water`): `findPath` leads through it only for whoever wants to go in or out, and `dry` in `walk.ts` keeps
   things off it. Whoever has nothing more to do there climbs out.
 - **Areas** (glade and cave): `around(place, x)` in `walk.ts` is the part of the place somebody is in, as a place of its own. A creature sees only

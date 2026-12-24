@@ -183,6 +183,7 @@ function hatch(life: Life): void {
   w.eggs = w.eggs.filter((e) => e.id !== o.egg);
   const others = w.creatures.filter((x) => x !== c);
   c.at = freeSpot(w.place, { ...nestSpot(w), z: nestSpot(w).z + 0.35 }, others.map((x) => ({ ...whereNow(x, w.now).at, r: 0.7, flat: 2 })));
+  c.dirt = 0; // clean as new, also out of a second egg
   c.freeAt = c.hatches = w.now + long(w, HATCHES + 2); // it comes out first, and then has a look around
   const because = life.note(o.second ? { kind: 'turned', from: 'owner', who: c.id } : { kind: 'hatched', from: 'owner', who: c.id, thing: o.egg });
   Object.assign(o, { stage: 'hatching', hatched: c.id, because, until: c.hatches });

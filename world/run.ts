@@ -4,7 +4,9 @@ import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
 import { hasMade, keep, throwAway, unwrap, wrap } from './baskets.ts';
+import { FROM, bathes, hasEaten, soil } from './care.ts';
 import { eggGoesOn } from './eggs.ts';
+import { deliver, hasShop } from './shop.ts';
 import { formsGoOn, formsGoOnBy } from './forms.ts';
 import { takeTurn } from './habits.ts';
 import { growAtNight, nextGrowing } from './growth.ts';
@@ -20,6 +22,7 @@ export function advance(life: Life, until: number): void {
   if (!w.later.some((l) => l.kind === 'ask-scene')) life.later({ when: w.now + w.settings.pace.sceneMinutes * 30_000, kind: 'ask-scene' });
   if (!w.later.some((l) => l.kind === 'visitors')) life.later({ when: w.now + 10_000, kind: 'visitors' });
   if (w.settings.world.growing && !w.later.some((l) => l.kind === 'grow')) life.later({ when: nextGrowing(life), kind: 'grow' });
+  if (hasShop(w) && !w.later.some((l) => l.kind === 'shop')) life.later({ when: Math.max(w.now, w.shop.next), kind: 'shop' });
   if (w.farewell && !w.later.some((l) => l.kind === 'farewell')) life.later({ when: w.now, kind: 'farewell' });
   if (w.opening && !w.later.some((l) => l.kind === 'egg')) life.later({ when: w.now, kind: 'egg' });
   if (formsGoOnBy(w) && !w.later.some((l) => l.kind === 'forms')) life.later({ when: w.now, kind: 'forms' });
@@ -75,6 +78,10 @@ function happen(life: Life, l: Later): void {
       const t = life.thing(l.thing);
       return t && unwrap(life, life.creature(l.who)!, t);
     }
+    case 'eaten': {
+      const t = life.thing(l.thing);
+      return t && hasEaten(life, life.creature(l.who)!, t);
+    }
     case 'thrown-away': {
       const t = life.thing(l.thing);
       return t && throwAway(life, life.creature(l.who)!, t);
@@ -86,6 +93,12 @@ function happen(life: Life, l: Later): void {
       if (verb === 'toss') c.skill = Math.min(0.95, c.skill + (l.works ? 0.005 : 0.01)); // practice helps, failing most of all
       const joy = { toss: l.works ? 0.03 : -0.02, dance: 0.05, make: 0.08, hop: 0.05, laugh: 0.04, kick: 0.04, hug: 0.06, stomp: -0.01 }[verb as string] ?? 0.01;
       c.mood.joy = Math.min(1, Math.max(0, c.mood.joy + joy));
+      // What it does with water, foam, leaves and glue is to be seen on it afterwards.
+      const gives = verb === 'hop' ? w.place.points.find((p) => p.id === to)?.gives : undefined;
+      if (gives === 'foam') bathes(life, c, 'tub', !l.step.own);
+      if (gives === 'splash' || gives === 'leaves') soil(life, c, FROM[gives]);
+      if (verb === 'make') soil(life, c, FROM.make);
+      if (verb === 'go' && l.step.at && isWater(w.place, l.step.at.patch)) bathes(life, c, 'pond', false);
       if (verb === 'inspect') c.mood.curiosity = Math.max(0, c.mood.curiosity - 0.08);
       return;
     }
@@ -99,6 +112,7 @@ function happen(life: Life, l: Later): void {
     case 'ask-scene': return askForScene(life);
     case 'farewell': return farewellGoesOn(life);
     case 'grow': return growAtNight(life);
+    case 'shop': return deliver(life);
     case 'forms': return formsGoOnBy(w) ? formsGoOn(life) : undefined;
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);

@@ -63,6 +63,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
+| `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
 | `notices.ts`, `notices-words.ts` | The sign at the top: what happens elsewhere, and the way there |
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
@@ -70,7 +71,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `music.ts` | The music for a goodbye and for two who whirl, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
-| `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
+| `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `stall.ts` the shop and the bathtub, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money |
 | `left/` | Who has left: everybody who was said goodbye to |
 | `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
@@ -96,6 +97,9 @@ do something with each other; moving the hand away ends it.
 
 **Things:** a tap on a thing opens its card, and a present opens at once. A thing let go of over the basket button goes into the basket.
 Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish.
+
+**The shop:** a tap on the stall, on something on it, or on the button with the star opens the panel. **A spark** is taken with a tap. **The brush** is on the
+card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoever is held in front of it and let go of sits in it (`#overTub` in `hand.ts`).
 
 **Touch:** a tap pokes; holding still strokes; dragging picks up. A thing let go of in motion flies, and on a creature it is
 given. Dragging the ground moves the view.

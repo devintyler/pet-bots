@@ -4,11 +4,11 @@ import type { Random } from '../ink/maths.ts';
 import type { Colour } from '../ink/colour.ts';
 import type { Vec } from './pose.ts';
 
-export const SIGNS = ['puff', 'heart', 'star', 'tear', 'z', 'note', 'bang', 'ask', 'drop', 'steam', 'crumb', 'leaf'] as const;
+export const SIGNS = ['puff', 'heart', 'star', 'tear', 'z', 'note', 'bang', 'ask', 'drop', 'steam', 'crumb', 'leaf', 'bubble'] as const;
 export type SignName = (typeof SIGNS)[number];
 const COLOURS: Record<SignName, Colour> = {
   puff: [1, 0.97, 0.9], heart: [0.95, 0.24, 0.32], star: [1, 0.8, 0.28], tear: [0.45, 0.78, 1], z: [0.55, 0.62, 0.95], note: [0.32, 0.3, 0.62],
-  bang: [0.98, 0.42, 0.22], ask: [0.25, 0.55, 0.85], drop: [0.55, 0.85, 1], steam: [1, 1, 1], crumb: [0.85, 0.6, 0.35], leaf: [0.86, 0.5, 0.16],
+  bang: [0.98, 0.42, 0.22], ask: [0.25, 0.55, 0.85], drop: [0.55, 0.85, 1], steam: [1, 1, 1], crumb: [0.85, 0.6, 0.35], leaf: [0.86, 0.5, 0.16], bubble: [0.86, 0.95, 1],
 };
 export type How = { vx?: number; vy?: number; fall?: number; size?: number; life?: number; delay?: number; floor?: number; color?: Colour };
 export type Sign = Vec & Required<Omit<How, 'delay' | 'floor'>> & { name: SignName; age: number; floor?: number; spin: number; turned: number };
@@ -64,7 +64,7 @@ export class Signs {
       cloud = p.name === 'puff' || p.name === 'steam',
       pop = u < 0.12 ? 1.25 * Math.sin((u / 0.12) * 1.9) : 1;
     const opacity = cloud ? 0.85 * (1 - u) ** 1.2 : u > 0.75 ? (1 - u) * 4 : 1;
-    const floats = p.name === 'z' || p.name === 'heart' || p.name === 'note';
+    const floats = p.name === 'z' || p.name === 'heart' || p.name === 'note' || p.name === 'bubble';
     return {
       name: p.name, x: p.x + (floats ? Math.sin(p.age * 4) * 0.03 : 0), y: p.y, z: p.z, turned: p.turned, color: p.color,
       size: p.size * (cloud ? 0.5 + 1.1 * Math.sqrt(u) : pop),

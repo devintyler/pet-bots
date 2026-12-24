@@ -205,6 +205,37 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #carried { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; object-fit: contain; filter: drop-shadow(0 4px 3px #0004); }
 .carries-somebody :is(.panel, #sheet, #card, #thing, #egg, #changed) { opacity: .3; }
 
+/* ---- the shop, and your sparks ---- */
+.sparks { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sparks svg { width: 20px; height: 20px; flex: none; }
+/* on a yellow button a yellow star could not be seen */
+[aria-pressed='true'] > .sparks path, [aria-expanded='true'] > .sparks path, #shop-buy:enabled path { fill: #fffdf5; }
+#shop-open.more { animation: more .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes more { 40% { transform: scale(1.22) rotate(-4deg); } }
+#shop-goods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+#shop-goods button { flex-direction: column; gap: 2px; padding: 6px 2px 5px; justify-content: center; }
+#shop-goods .portrait { width: 52px; height: 52px; }
+#shop-goods .sparks { font-size: 14px; }
+#shop-goods .sparks svg { width: 16px; height: 16px; }
+#shop-goods [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
+#shop-goods .dear .portrait { opacity: .55; }
+#shop-one { margin-top: 12px; }
+#shop-one h3 { font-size: 18px; overflow-wrap: anywhere; }
+#shop p { margin: 4px 0 10px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+#shop p:empty { display: none; }
+#shop-buy { background: var(--yolk); gap: 6px; }
+#shop-buy:disabled { background: var(--paper); color: var(--soft); cursor: default; }
+#shop-why { color: var(--berry); }
+#shop-next { margin-top: 12px !important; color: var(--soft); }
+#shop-about { margin: 8px 0 0 !important; color: var(--soft); font-size: 13px !important; }
+
+/* ---- the brush ---- */
+#card-dirt { color: var(--soft); }
+#card-dirt:empty { display: none; }
+.brushes #picture { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg stroke='%231e3b3a' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M24 18L37 5a3.500 3.500 0 0 1 4 4L28 22z' fill='%23c98a48'/%3E%3Cpath d='M12 18l16 12-4 5L7 23z' fill='%23dca45c'/%3E%3Cpath d='M7 23l17 12-5 6L2 30z' fill='%23fbf0dc'/%3E%3C/g%3E%3Cpath d='M8 27l-3 4M12 30l-3 4M16 33l-3 4' stroke='%231e3b3a' stroke-width='1.500'/%3E%3C/svg%3E") 12 32, grab; }
+#brushing { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); padding: 7px 8px 7px 16px; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); font-size: 14px; }
+#brushing button { background: var(--yolk); }
+
 /* ---- for whoever may only look ---- */
 #looker { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px); max-width: min(290px, calc(100vw - 24px)); background: rgb(237 244 234 / .92); border: var(--line); border-radius: var(--blob); padding: 7px 14px; font-size: 14px; }
 #looker summary { cursor: pointer; font-weight: 700; }
@@ -239,7 +270,8 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
   #corner button { padding: 6px 10px; }
   #found { top: calc(max(12px, env(safe-area-inset-top)) + 50px); max-width: calc(100vw - 24px); }
   .panel { max-height: 60dvh; }
+  #brushing { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px); }
   #notices { top: calc(max(12px, env(safe-area-inset-top)) + 110px); }
 }
 @media (max-width: 1100px) and (min-width: 561px) { #notices { top: calc(max(12px, env(safe-area-inset-top)) + 56px); } }
-@media (prefers-reduced-motion: reduce) { #found button, .notice, #changed, #who .in-egg.ready { animation: none; } #loading i, #loading-faces img, #loading-leaf { animation: none; } .bubble > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #who .in-egg.ready { animation: none; } #loading i, #loading-faces img, #loading-leaf { animation: none; } .bubble > div { animation: none; } }

@@ -410,6 +410,73 @@ test('the picture of a thing holds all of it, also the parts that stick out', ()
     }
   }
 });
+
+// ---- shop, sparks and care -------------------------------------------------------------------------------------------
+
+const glade = must(Place, JSON.parse(fs.readFileSync(new URL('../home/places/glade-deep.json', import.meta.url), 'utf8')), 'the deep glade');
+function inGlade(at = { patch: 'glade', x: 0.2, z: 0.35 }, dirt?: number) {
+  const stage = createStage(), sounds: Heard[] = [];
+  stage.onSound = (s) => sounds.push(s);
+  stage.place(glade);
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at, ...(dirt && { dirt }) }, 'creature'));
+  let time = T;
+  stage.update(time);
+  const run = (ms: number, look = () => {}) => {
+    for (const end = time + ms; time < end; ) (stage.update((time += 16)), look());
+  };
+  return { stage, sounds, run, now: () => time, actor: () => stage.parts().actors[0] };
+}
+test('what is for sale lies on the counter, side by side, and leaves it when it is bought', () => {
+  const { stage, run } = inGlade(), record = must(ItemRecord, json('items/moon-biscuit'), 'biscuit'), { counter } = glade;
+  for (const slot of [0, 1, 2, 3]) stage.thing({ id: `good-${slot}`, record, in: 'shop', slot });
+  run(300);
+  const at = [0, 1, 2, 3].map((i) => stage.where(`good-${i}`)!.middle);
+  assert.ok(at.every((p, i) => p.y > counter!.height && p.y < counter!.height + 0.4 && (!i || p.x > at[i - 1].x + record.size)));
+  const ray = new Raycaster(new Vector3(at[2].x, at[2].y, 6), new Vector3(0, 0, -1));
+  assert.equal(stage.under(ray), 'good-2');
+  stage.thing({ id: 'good-2', record, in: 'owner' });
+  run(100);
+  assert.equal(stage.where('good-2'), null);
+});
+test('a spark hangs over the ground where it was left, can be tapped, and rings when it is taken', () => {
+  const { stage, run, sounds } = inGlade();
+  stage.spark({ id: 'spark-1', at: { patch: 'glade', x: 2, z: 0.6 } });
+  run(1500);
+  const { middle } = stage.where('spark-1')!;
+  assert.ok(middle.y > 0.1 && middle.y < 0.5);
+  near(middle.x, 2);
+  assert.equal(stage.under(new Raycaster(new Vector3(2.1, middle.y, 6), new Vector3(0, 0, -1))), 'spark-1');
+  stage.gone('spark-1');
+  assert.equal(stage.where('spark-1'), null);
+  assert.deepEqual(sounds.map((s) => s.what).filter((w) => w === 'spark'), ['spark']);
+});
+test('dirt comes and goes softly, and a brush brings off mud from the dirty and stars from the clean', () => {
+  const { stage, run, actor } = inGlade(undefined, 0.8), { id, record, at } = { id: 'beware', record: beware, at: { patch: 'glade', x: 0.2, z: 0.35 } };
+  near(actor().mover.dirt, 0.8, 0.01);
+  stage.creature(must(CreatureNow, { id, record, at }, 'clean'));
+  run(50);
+  assert.ok(actor().mover.dirt > 0.5, 'not all at once');
+  run(6000);
+  assert.ok(actor().mover.dirt < 0.02 && actor().view.look.uDirt.value < 0.02);
+});
+test('it eats bite by bite until the thing is gone, and in the tub there are bubbles', () => {
+  const { stage, run, now, sounds } = inGlade(), record = must(ItemRecord, json('items/moon-biscuit'), 'biscuit');
+  stage.thing({ id: 'biscuit', record, heldBy: 'beware' });
+  run(500);
+  const start = now();
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'eat', about: 'biscuit', path: [], starts: start, arrives: start, ends: start + 5000 }, 'eat'));
+  run(3300);
+  const { bitten } = stage.parts().props[0].thing;
+  assert.ok(bitten > 0.4 && bitten < 1, `${bitten}`);
+  stage.gone('biscuit');
+  run(2000);
+  assert.ok(sounds.filter((s) => s.what === 'munch').length >= 2);
+
+  const tub = inGlade({ patch: 'tub', x: -10.6, z: -0.7 }), begins = tub.now();
+  tub.stage.act(must(Act, { act: 1, who: 'beware', do: 'hop', to: 'tub', path: [], starts: begins, arrives: begins, ends: begins + 4400 }, 'hop'));
+  tub.run(4000);
+  assert.ok(tub.sounds.some((s) => s.what === 'foam'));
+});
 test('somebody wraps itself up: it shrinks away, the egg grows in its place, and it can hatch out of it again', () => {
   const stage = createStage(), sounds: Heard[] = [];
   stage.onSound = (s) => sounds.push(s);
