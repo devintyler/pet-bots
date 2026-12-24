@@ -75,7 +75,7 @@ test('one long act instead of many short ones, so that it does not start anew wi
   assert.equal(acts(life, c.id).filter((a) => a.do === 'patted').length, 1);
 });
 test('in a scene the others wait for it, and the scene is still played to its end', () => {
-  let held = 0;
+  let held = 0, dawdled = 0;
   for (let seed = 1; seed <= 12; seed++) {
     const life = make(seed), { world: w } = life;
     life.onScene = (s) => void startScene(life, rollScene(s, seed));
@@ -85,10 +85,14 @@ test('in a scene the others wait for it, and the scene is still played to its en
     life.onScene = null;
     if (strokes(life, c, 'pet', 10) === 0) held++;
     letGoOf(life, c.id);
+    const { next } = w.playing!;
+    run(life, 5 * SECOND);
+    if (w.playing?.next === next) dawdled++;
     life.events = [];
     run(life, 3 * MINUTE);
     assert.ok(life.events.some((e) => e.kind === 'scene-ended' && e.scene === number && e.works), `seed ${seed}`);
   }
+  assert.ok(dawdled <= 2, `${dawdled} of 12 went on only much later`);
   assert.ok(held >= 11, `${held} of 12 held still`);
 });
 test('when the last speck is off it shows that at once, also if one goes on brushing, and then goes on with its plan', () => {
@@ -104,4 +108,18 @@ test('when the last speck is off it shows that at once, also if one goes on brus
   letGoOf(life, c.id);
   run(life, 40 * SECOND);
   assert.ok(acts(life, c.id).some((a) => a.path.length && Math.abs(a.path.at(-1)!.x - 6) < 0.3));
+});
+test('somebody who cannot stop stroking does not hold up a scene for ever', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const life = make(seed), { world: w } = life;
+    let scenes = 0;
+    life.onScene = (s) => void startScene(life, rollScene(s, ++scenes));
+    w.settings.pace.sceneMinutes = 0.5;
+    ownerWatches(life, true);
+    for (let i = 0; i < 20 * 60; i++) {
+      if (i % 7 === 0) pet(life, 'beware');
+      run(life, SECOND);
+    }
+    assert.ok(scenes >= 5, `seed ${seed}: ${scenes} scenes in twenty minutes`);
+  }
 });

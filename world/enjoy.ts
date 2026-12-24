@@ -7,7 +7,7 @@ import { begin, makeWay } from './acts.ts';
 import { asleep, walking } from './life.ts';
 import type { Life } from './life.ts';
 import { SECOND } from './state.ts';
-import type { Creature, Step } from './state.ts';
+import type { Creature, Step, World } from './state.ts';
 
 /** So long after the last stroke it still waits for the next one. The page strokes more often than that (home/hand.ts). */
 const WAITS = 4 * SECOND;
@@ -16,10 +16,16 @@ const ONE_ACT = 14;
 
 export const enjoying = (c: Creature): boolean => !!c.enjoys && c.act?.do === 'patted';
 
+/** A goodbye does not wait, nor does somebody who is about to change (forms.ts): it enjoys a stroke in passing. */
+function hasToGo(w: World, c: Creature): boolean {
+  const { turning, matching } = w.forms ?? {};
+  return !!w.farewell || (turning?.who === c.id && turning.tries > 0) || (!!matching?.spots && matching.who.includes(c.id));
+}
+
 export function enjoys(life: Life, c: Creature): void {
   const w = life.world, { now } = w;
   if (asleep(c)) return;
-  if (w.farewell) return void begin(life, c, { do: 'patted', takes: 1.8 }); // a goodbye does not wait for it
+  if (hasToGo(w, c)) return void begin(life, c, { do: 'patted', takes: 1.8 });
   if (!enjoying(c)) {
     if (w.playing?.cast.includes(c.id)) {
       if (!sceneWaits(life, c)) return; // it stands there anyway, and is busy with its hands
@@ -36,7 +42,13 @@ export function enjoys(life: Life, c: Creature): void {
 export function letBe(life: Life, c: Creature): void {
   const was = enjoying(c);
   stops(life, c);
-  if (was) begin(life, c, { do: 'look', takes: 1.1, feel: 'love' });
+  if (!was) return;
+  begin(life, c, { do: 'look', takes: 1.1, feel: 'love' });
+  // A scene that waits for it had reckoned with a longer time.
+  const w = life.world;
+  if (!w.playing?.waiting || !w.playing.cast.includes(c.id)) return;
+  w.later = w.later.filter((l) => l.kind !== 'beat');
+  life.later({ when: c.act!.ends + 50, kind: 'beat' });
 }
 /** Without the look: something else begins right away. */
 export function stops(life: Life, c: Creature): void {
@@ -58,7 +70,8 @@ export function begins(c: Creature, before: number | undefined, step: Step): voi
 function sceneWaits(life: Life, c: Creature): boolean {
   const w = life.world, p = w.playing!;
   if (walking(c, w.now)) {
-    if (p.last !== undefined && p.scene.beats.slice(p.last, p.next).some((b) => b.who === c.id)) p.next = p.last;
+    // Not for ever: a chase takes longer than a patient hand waits. After that the scene goes on without this beat.
+    if (p.last !== undefined && (p.held = p.held?.beat === p.last ? { beat: p.last, times: p.held.times + 1 } : { beat: p.last, times: 1 }).times <= 2 && p.scene.beats.slice(p.last, p.next).some((b) => b.who === c.id)) p.next = p.last;
     w.later = w.later.filter((l) => l.kind !== 'beat');
     life.later({ when: w.now + 300, kind: 'beat' }); // it waits for everybody who has a part in it (scenes.ts)
     return true;

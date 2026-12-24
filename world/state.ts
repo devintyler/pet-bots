@@ -135,7 +135,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
-export type Playing = { number: number; scene: Scene; next: number; last?: number; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] } }; // away: nobody watches, so it becomes a story
+export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] } }; // away: nobody watches, so it becomes a story
 
 /** Something that happened while you were away. See away.ts. */
 export type Story = {
