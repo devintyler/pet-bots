@@ -634,3 +634,6 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 - Owner on the transformation preview: start only while watching; a world notification; pair changes with music, build-up and
   a whirlwind; a chosen form holds one day; far more frequent; after these changes switch on `--paid forms` and `--paid eggs`.
   Also: an item being given must be drawn in front; show what a creature is setting out to do.
+- Second egg timing: at least one week and **three** hearts. Agreed: a declined form is never put on by the creature itself.
+- New notes: the cave's echo hole reads like a portal (make it clear, move it in); the owner wants to take items from a
+  creature (hands or basket) and give them to another or put them out.
