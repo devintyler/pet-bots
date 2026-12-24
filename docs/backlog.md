@@ -83,3 +83,5 @@ From `docs/reviews/2026-12-24-checkup.md`, which explains each; the number is it
 - Speech that improves as a creature grows: a future idea, not now.
 - A cottage yard as another place.
 - Talking with a pet, it seeing you, it calling you, a physical pet button.
+
+- **Phone performance** (owner, 2026-12-24): rough since the latest additions. Needs measuring on the real phone and a session of its own.

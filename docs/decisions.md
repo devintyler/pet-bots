@@ -187,3 +187,4 @@ No paid call was made. What the builder chose; the owner may overrule it:
 - **Format 11** (10 is left for `build/shop`). Open pages load themselves again after the restart. The saved world loads.
 - Open: motion and music are not judged by eye and ear, and nothing was tried on a real phone. Opus has not been asked with these words yet.
 - New note, not done here: the cave's echo hole reads like a portal; make it clear and move it in.
+- Owner, 2026-12-24: the sleeping snail shopkeeper is liked. **Performance on the phone is now poor**: to be worked on.
