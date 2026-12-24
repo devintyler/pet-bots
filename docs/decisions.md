@@ -606,3 +606,5 @@ The owner's notes on the cave. No paid call was made. What the builder chose; th
 - **It is private:** it stands only in the saved world and its copies. Inside the world only a sign stands for it. The name
   is filled in when something is sent to the owner's own page; a visitor's page gets "you" (`world/called.ts`), also for earlier names.
 - At most 20 letters. If it is changed or emptied, a thought or diary line from before may hold the old one for about a week.
+- Shop and care next, then the smaller items and housekeeping. **Sparks**: try them, with a quick switch to turn them off,
+  which keeps the current count and makes everything in the shop free. Speech that grows up: a future idea only.

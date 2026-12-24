@@ -36,3 +36,11 @@
   - **Money:** what was spent is in `spending.sqlite` and `studio/spending.jsonl` of the old folder. Copy the first one along, or the new
     folder starts at $0 for that month. The second one belongs to the old eggs: lower the limit by hand by what it holds for this month.
   - The dice for new eggs also forget what came up before, so a theme of an old creature could return.
+
+## Order agreed (owner, 2026-12-24)
+1. Shop (sparks, with a quick off switch) and care. 2. The smaller items. 3. Housekeeping. All ideas in before the owner
+lives with it for a while; then the reset to the first egg; the handheld later.
+
+## Future idea, not now
+- Speech that improves as a creature grows.
+
