@@ -241,3 +241,58 @@ test('the picture file that is put together by hand is a real one', async () => 
   assert.equal(raw.length, (size * 4 + 1) * size);
   assert.deepEqual(raw.subarray(1, 1 + size * 4), Buffer.from(rgba.subarray((size - 1) * size * 4)), 'the last row comes first');
 });
+
+/** A path with a pool behind it and a high branch, and beware on the path. */
+function byThePool() {
+  const square = (x: number, z: number) => [{ x: x - 2, z: z - 1 }, { x: x + 2, z: z - 1 }, { x: x + 2, z: z + 1 }, { x: x - 2, z: z + 1 }];
+  const place = { id: 'pool', name: 'A pool', patches: [{ id: 'path', height: 0, corners: square(0, 0) }, { id: 'pool', height: 0, water: true, corners: square(0, -2.2) }, { id: 'branch', height: 3, corners: square(0, -2) }], joins: [{ from: spot(0, -0.9), to: { patch: 'pool', x: 0, z: -1.4 }, by: 'hop' as const }], blocks: [], points: [{ id: 'middle', kind: 'open' as const, at: spot(0), text: 'the middle' }] };
+  const stage = createStage(), sounds: Heard[] = [], me = must(CreatureNow, { id: 'beware', record: beware, at: spot(0) }, 'beware');
+  stage.onSound = (s) => sounds.push(s);
+  stage.place(place);
+  stage.creature(me);
+  let now = T;
+  const run = (ms: number) => { for (const end = now + ms; now < end; now += 16) stage.update(now); };
+  run(100);
+  return { stage, sounds, me, run, now: () => now };
+}
+test('whoever jumps into the water splashes, sinks in a little and keeps its head above', () => {
+  const { stage, sounds, run, now } = byThePool(), dry = stage.where('beware')!.middle.y;
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'go', path: [spot(0), spot(0, -0.9), { patch: 'pool', x: 0, z: -1.4 }, { patch: 'pool', x: 0, z: -2 }], starts: now(), arrives: now() + 2500, ends: now() + 2600 }, 'act'));
+  run(5000);
+  const { middle, height } = stage.where('beware')!;
+  assert.equal(sounds.filter((s) => s.what === 'splash').length, 1);
+  assert.ok(middle.y < dry - 0.1 && middle.y + height / 2 > height * 0.55, `${middle.y} of ${height}`);
+});
+test('whoever leaves walks on and fades, and is out of the lists at once', () => {
+  const { stage, run } = byThePool(), group = stage.parts().actors[0].view.group, look = stage.parts().actors[0].view.look;
+  stage.gone('beware');
+  assert.equal(stage.where('beware'), null);
+  assert.ok(group.parent);
+  const x = group.position.x;
+  run(2400);
+  assert.ok(look.uFade.value < 0.9 && look.uFade.value > 0 && Math.abs(group.position.x - x) > 0.3);
+  run(3000);
+  assert.equal(group.parent, null);
+});
+test('after a break everybody is where the news say, at once, and nobody hurries there', () => {
+  const { stage, me, run, now } = byThePool();
+  for (let i = 0; i < 40; i++) stage.act(must(Act, { act: i + 1, who: 'beware', do: 'go', path: [spot(i % 2), spot((i + 1) % 2)], starts: now() + i * 2000, arrives: now() + i * 2000 + 1500, ends: now() + i * 2000 + 1600 }, 'act'));
+  stage.afresh();
+  assert.equal(stage.parts().actors.length, 0);
+  stage.creature({ ...me, at: spot(-1.5) });
+  run(3000);
+  near(stage.where('beware')!.middle.x, -1.5, 0.05);
+});
+test('picked up from a branch, it can be carried down, and it falls from where it is let go', () => {
+  const { stage, me, run } = byThePool();
+  stage.creature({ ...me, at: { patch: 'branch', x: 0, z: -2 } });
+  run(1500);
+  assert.ok(stage.where('beware')!.middle.y > 3);
+  stage.carry('beware', new Vector3(0, 1.5, 0));
+  run(1500);
+  const held = stage.where('beware')!.middle.y;
+  assert.ok(held < 1.6, `${held}`);
+  stage.carry('beware', null);
+  run(48);
+  assert.ok(stage.where('beware')!.middle.y < held + 0.05);
+});

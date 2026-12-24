@@ -198,6 +198,8 @@ export class Mover {
   drop(): void {
     if (!this.carried) return;
     this.carried = null;
+    // Picked up from a branch and let go of lower down: until the server says where it lands, it is where it is seen.
+    this.spot = { ...this.spot, ground: Math.min(this.spot.ground, this.root.y) };
     this.#y = Math.max(0.001, this.root.y - this.spot.ground);
     this.#vy = clamp(this.#speed.y, -2, 2);
     this.#falling = true;
@@ -210,6 +212,7 @@ export class Mover {
   landAt(spot: Ground, seconds = 0.6): void {
     this.#melts = Math.max(5, 5 / Math.max(0.05, seconds));
     this.#slip = this.#awayFrom(spot);
+    if (this.#falling) this.#y = Math.max(0.001, this.root.y - spot.ground); // it is seen at the same height as before
     this.spot = { ...spot };
     this.course = null;
     this.#slides = true;
@@ -327,7 +330,7 @@ export class Mover {
       // hangs on the finger as on a rubber band
       const k = 0.16;
       this.root.x += (c.x - this.root.x) * k;
-      this.root.y = Math.max(this.spot.ground, this.root.y + (c.y - this.tall * 0.72 - this.root.y) * k);
+      this.root.y = Math.max(Math.min(0, this.spot.ground), this.root.y + (c.y - this.tall * 0.72 - this.root.y) * k);
       this.root.z += (c.z - this.root.z) * k;
       return;
     }

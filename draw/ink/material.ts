@@ -45,6 +45,7 @@ ${NOISE}
 uniform vec3 uInk, uShade;
 uniform float uOwnGlow;
 uniform vec4 uLeak;       // light through the cracks of an egg: colour and strength
+uniform float uFade;      // 1 all there, 0 gone. In between, fewer and fewer of its pixels are drawn, which looks see-through
 uniform float uClip;      // hides what is below this height: a creature that is still in its egg
 float line(float d, float w, float px){ return 1.-smoothstep(w-px, w+px, abs(d)); }
 float fill(float d, float px){ return 1.-smoothstep(-px, px, d); }
@@ -64,6 +65,7 @@ void wear(inout vec3 c, inout float glow, vec4 P, vec3 color, float bit, vec2 r,
 
 void main(){
   #ifdef CREATURE
+  if(uFade<1. && fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uFade) discard; // evenly spread, without a pattern
   if(vW.y<uClip) discard; // only here: a shader that may discard cannot skip hidden pixels early
   #endif
   // shapes are cards that face us, so the sun is cheated round to the front
@@ -138,6 +140,9 @@ ${SKINS_CODE}
   if(jel>.5) o+=c*uSunColor*.10*smoothstep(.25,-.5,nl)*sh; // light comes through
   if(sk==10) o=mix(o,c*1.25,selfLit*.35);
   o+=c*glow*(1.15+uOwnGlow);
+  #ifdef CREATURE
+  o=mix(o,uMistColor*1.15+vec3(.1,.07,.02),(1.-uFade)*.45); // paler, like somebody far down the path
+  #endif
   gl_FragColor=vec4(misty(o,vFar),1.);
 }`;
 
@@ -168,6 +173,7 @@ export function inkMaterial({ creature, face, sway, far, uniforms = {} }: InkOpt
       uOwnGlow: { value: 0 },
       uLeak: { value: new Vector4(0, 0, 0, 0) },
       uClip: { value: -99 },
+      uFade: { value: 1 },
       ...uniforms,
     },
   });

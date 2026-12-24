@@ -12,9 +12,11 @@ import type { Egg } from './egg.ts';
 /** About how long it all takes, in seconds at speed 1. The world should leave the newcomer alone for so long. */
 export const HATCH_SECONDS = 9;
 
+const PETALS: [number, number, number][] = [[0.96, 0.66, 0.76], [0.99, 0.84, 0.88], [1, 0.95, 0.9]];
+
 type Around = {
   now(): number;
-  sound(what: 'egg-moves' | 'egg-cracks' | 'egg-opens', strength: number): void;
+  sound(what: 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer', strength: number): void;
   /** Shows the creature from this height on; null: all of it. Not called yet: it cannot be seen at all. */
   reveal(from: number | null): void;
 };
@@ -25,6 +27,19 @@ export function* hatching(egg: Egg, m: Mover, layer: Layer, around: Around): Scr
   const crumbs = (count: number, wide: number, up: number) => {
     for (let i = 0; i < count; i++)
       signs.add('crumb', { x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.55, z: egg.spot.z + 0.08 }, { vx: (i - (count - 1) / 2) * wide, vy: up + (i % 3) * 0.4, fall: 7, size: 0.026, life: 0.9, color: egg.shellColor });
+  };
+  const r = m.random;
+  /** Sparks that fly up in an arch and sink slowly, some gold and some in the colour of the egg. */
+  const sparks = (count: number, up: number) => {
+    for (let i = 0; i < count; i++) {
+      const side = (i / (count - 1)) * 2 - 1;
+      signs.add('star', { x: egg.spot.x + side * 0.12, y: egg.spot.ground + EGG.tall * 0.6, z: egg.spot.z + 0.1 }, { vx: side * (0.9 + r() * 0.7), vy: up * (0.65 + 0.35 * r()) * (1 - 0.35 * side * side), fall: 2.1, size: 0.035 + 0.04 * r(), life: 1.6 + r() * 1.1, delay: r() * 0.15, color: i % 3 ? [1, 0.82, 0.36] : egg.light });
+    }
+  };
+  /** Petals that sail down all round, as if the blossom tree above were glad too. */
+  const petals = (count: number, delay: number) => {
+    for (let i = 0; i < count; i++)
+      signs.add('leaf', { x: egg.spot.x + (r() - 0.5) * 3.4, y: egg.spot.ground + 1.7 + r() * 0.9, z: egg.spot.z + (r() - 0.35) * 0.7 }, { vx: (r() - 0.5) * 0.5, vy: 0, fall: 0.5, size: 0.036 + r() * 0.02, life: 3.6 + r() * 1.6, delay: delay + r() * 1.8, color: PETALS[i % PETALS.length] });
   };
   m.standAt(egg.spot, true);
   egg.nudge(1.2);
@@ -54,6 +69,8 @@ export function* hatching(egg: Egg, m: Mover, layer: Layer, around: Around): Scr
   for (let i = 0; i < 10; i++)
     signs.add('star', { x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.6, z: egg.spot.z }, { vx: Math.cos(i * 0.63) * 1.7, vy: Math.sin(i * 0.63) * 1.2 + 0.6, size: 0.05 + 0.03 * (i % 3), life: 0.9 });
   crumbs(9, 0.42, 1.8);
+  sparks(26, 2.6);
+  petals(24, 0);
 
   // small enough for the shell, and only what is above its rim can be seen
   const { bones } = m,
@@ -79,6 +96,8 @@ export function* hatching(egg: Egg, m: Mover, layer: Layer, around: Around): Scr
 
   // out it jumps, and grows on the way
   around.reveal(null);
+  around.sound('newcomer', 1);
+  petals(16, 0.2);
   layer.plain();
   layer.looks({ squeeze: 1, open: 0.8, wide: 1.3 });
   const seconds = 0.75,

@@ -1,5 +1,5 @@
-// The lantern glade: which drawing stands where. The places that creatures use are in home/places/glade.json; if one of them
-// moves, what belongs to it has to move here too.
+// The glade: which drawing stands where. The places that creatures use are in home/places/glade-deep.json; if one of them moves,
+// what belongs to it has to move here too.
 //
 //   left meadow     pond            left            middle          right               ledge     right meadow
 //   willow, puddle  jetty, island   old tree, loft  bush, toadstool blossom tree, nest  crystals  maple, leaves, log, gate
@@ -38,7 +38,7 @@ export function buildGlade(place: Place): Built {
   /** The floor of a patch. A page may for a moment be newer than its server, and then a patch can be missing. */
   const floor = (id: string, kind: 'planks' | 'moss') => place.patches.filter((p) => p.id === id).map((p) => floorOf(p.corners, p.height || 0.006, kind)); // never in the very same plane as the ground
   const area = { left: -15.5, right: 15.5 };
-  const deep = !!bankOf(place), room = makeRoom(place); // the experiment with more room behind; without a bank nothing changes
+  const deep = !!bankOf(place), room = makeRoom(place); // the older glade has no bank and less room behind
 
   // ---- the left meadow: a willow and a puddle ----
   g.put(big.willow(), -12.4, -1.05, { size: 1.05 });
@@ -85,8 +85,21 @@ export function buildGlade(place: Place): Built {
   g.put(kit.stone[0], -4.1, -0.48, { size: 1.25 }).put(kit.stone[1], -4.52, -0.42, { size: 0.9, flip: true });
   g.put(big.oldTree(), -2.8, -2.05, { size: 1.02 });
   big.hollow().forEach((piece, i) => g.put(piece, -2.8, [-2.35, -2.68, -3.05][i], { size: 1.02 }));
-  for (const [x, y, z, size, k] of [[-4.55, 3.1, -2.3, 1.5, 0], [-3.65, 3.55, -1.9, 1.5, 1], [-2.75, 3.8, -2.3, 1.6, 0], [-1.85, 3.6, -1.8, 1.4, 2], [-0.85, 3.4, -2, 1.3, 0], [-0.1, 3.05, -2.1, 1.1, 1], [-4.15, 2.75, -1.5, 1.1, 2], [0.25, 3.5, -2.4, 1.3, 2], [0.8, 3.3, -2, 1.15, 0], [-3.25, 3.25, -1.3, 1.15, 0]])
+  // The crown: behind the branches, or beyond their ends, so that whoever sits up there can be seen.
+  for (const [x, y, z, size, k] of [[-2.8, 7.15, -2.7, 2.2, 0], [-4.1, 6.85, -2.6, 2, 1], [-1.5, 6.85, -2.6, 2, 2], [-5.3, 6.1, -2.5, 1.7, 0], [-0.3, 6.15, -2.55, 1.8, 1], [0.8, 5.5, -2.45, 1.6, 0], [-1.4, 5.7, -2.75, 1.7, 0], [-4.4, 5.95, -2.7, 1.6, 2],
+    [1.65, 4.6, -2.35, 1.4, 2], [1.75, 3.75, -1.9, 1.15, 0], [-5.55, 5.2, -2.15, 1.25, 2], [-5.8, 2.75, -2.2, 1.2, 1], [-5.75, 2.2, -1.9, 0.9, 2]])
     g.put(kit.leaves[k], x, z, { y, size, loose: 0.02, hangs: true, flip: luck() < 0.5 });
+  for (const [x, y, long] of [[-5.5, 2.1, 0.7], [-5.15, 2.12, 0.35], [1.3, 3.5, 0.8], [0.85, 3.5, 0.4], [-4.9, 4.9, 0.6], [-4.45, 4.85, 0.3]]) g.put(big.vine(long, Math.round(long * 90)), x, -1.7, { y, loose: 0.25, hangs: true });
+  // Its levels: branches with moss on them, mushrooms as steps, and a lookout at the very top.
+  const level = (id: string) => place.patches.find((p) => p.id === id);
+  for (const id of ['branch-low', 'branch-long', 'branch-high', 'step-1', 'step-2', 'step-3', 'tree-top']) {
+    const p = level(id);
+    if (!p) continue;
+    const xs = p.corners.map((c) => c.x), wide = Math.max(...xs) - Math.min(...xs), middle = Math.min(...xs) + wide / 2;
+    g.put(id.startsWith('branch') ? big.limb(wide, id.length) : id === 'tree-top' ? big.lookout(wide) : big.bracket(wide + 0.12), middle, -1.665, { y: p.height });
+    if (id.startsWith('branch')) for (let x = Math.min(...xs) + 0.1; x < Math.max(...xs); x += 0.42) g.put(pick(kit.tuft), x + between(-0.1, 0.1), -1.99, { y: p.height, size: between(0.45, 0.7), loose: 0.4 });
+  }
+
   // the tree house: room for two, and the ladder at one side, so that whoever sits up there does not block it
   g.put(big.plankEdge(2.36), -0.8, -0.43, { y: 1.15 });
   g.put(big.loftHut(2.2, 1.1), -0.8, -1.18, { y: 1.13 });
@@ -144,8 +157,8 @@ export function buildGlade(place: Place): Built {
       water(POND),
       fall({ x: -7.92, z: -4.85, wide: 0.75, high: 1.5 }),
       water(PUDDLE),
-      ...['jetty', 'loft', 'hollow'].flatMap((id) => floor(id, 'planks')),
-      ...['ledge', 'log', 'island', 'stone-1', 'stone-2', 'stone-3', 'stone-4'].flatMap((id) => floor(id, 'moss')),
+      ...['jetty', 'loft', 'hollow', 'tree-top'].flatMap((id) => floor(id, 'planks')),
+      ...['ledge', 'log', 'island', 'stone-1', 'stone-2', 'stone-3', 'stone-4', 'branch-low', 'branch-long', 'branch-high'].flatMap((id) => floor(id, 'moss')),
       ...bank.floors,
     ],
     cards: farAway(kit),
@@ -153,11 +166,12 @@ export function buildGlade(place: Place): Built {
     air: new Air({ left: -13.5, right: 13.5 }, { blossomAt: 4.6, autumnAt: 10.6 }),
     lanterns: [
       ...bank.lanterns,
-      { x: 0.66, y: 2.98, z: -1.95, size: 0.95 }, // on the branch of the old tree
+      { x: 0.72, y: 3.5, z: -1.95, size: 0.95 }, // on the branch of the old tree
       { x: 8.38, y: 1.66, z: -0.3, size: 0.72 }, // on the post
       { x: -6, y: 1.63, z: -1.85, size: 0.62 }, // on its post at the end of the jetty
       { x: 3.85, y: 2.4, z: -1.65, size: 0.78, paper: '#ffb0a0' }, // in the blossom
-      { x: -4.3, y: 2.95, z: -2.35, size: 0.85 }, // in the leaves on its other side
+      { x: -5, y: 2.12, z: -1.95, size: 0.7 }, // under its low branch
+      { x: -4.75, y: 4.88, z: -1.95, size: 0.8 }, // and under the high one
       { x: -11.55, y: 2.3, z: -0.95, size: 0.8, paper: '#cfe8a0' }, // in the willow
       { x: 11.35, y: 2.5, z: -1.75, size: 0.85 }, // in the maple
     ],

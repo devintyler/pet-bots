@@ -40,9 +40,9 @@ function halo(light: Colour): Mesh<PlaneGeometry, ShaderMaterial> {
     new PlaneGeometry(H * 3, H * 3),
     new ShaderMaterial({
       transparent: true, depthWrite: false, blending: AdditiveBlending,
-      uniforms: { uColor: { value: new Vector3(...light) }, uMuch: { value: 0 } },
+      uniforms: { uColor: { value: new Vector3(...light) }, uMuch: { value: 0 }, uRays: { value: 0 }, uTurn: { value: 0 } },
       vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'precision highp float; varying vec2 q; uniform vec3 uColor; uniform float uMuch; void main(){ float r=length(q); gl_FragColor=vec4(uColor*uMuch*exp(-r*r*4.5)*smoothstep(1.,.5,r),1.); }',
+      fragmentShader: 'precision highp float; varying vec2 q; uniform vec3 uColor; uniform float uMuch,uRays,uTurn; void main(){ float r=length(q), a=atan(q.y,q.x); float rays=pow(.5+.5*sin(a*9.+uTurn),3.)*.6+pow(.5+.5*sin(a*5.-uTurn*.6+1.),4.)*.5; gl_FragColor=vec4(uColor*(uMuch*exp(-r*r*4.5)+uRays*rays*exp(-r*r*2.6))*smoothstep(1.,.5,r),1.); }',
     }),
   );
   mesh.position.set(0, H * 0.5, -0.05); // behind the shell
@@ -60,6 +60,8 @@ export class Egg {
   glow = 0;
   /** 0 to 1: how much it shines while it waits, in slow breaths. A picture of the egg alone has none of it. */
   shine = 0;
+  /** 1 when the shell breaks: a burst of light with rays in it, which fades within some seconds. */
+  flash = 0;
   open = false;
   /** 1: the shells are gone. */
   faded = 0;
@@ -135,6 +137,7 @@ export class Egg {
   burst(): void {
     this.open = true;
     this.crack = 1;
+    this.flash = 1;
     this.#whole.mesh.visible = false;
     this.#low.mesh.visible = this.#high.mesh.visible = true;
     Object.assign(this.#lid, { vx: 0.9, vy: 3.4, vturn: -5 });
@@ -143,6 +146,7 @@ export class Egg {
   }
   tick(dt: number): void {
     this.#time += dt;
+    this.flash = Math.max(0, this.flash - dt / 3.2);
     this.#leanSpeed += (-this.#lean * 190 - this.#leanSpeed * 5.5) * dt;
     this.#lean += this.#leanSpeed * dt;
     this.#squash += ((1 - this.#stretch) * 420 - this.#squash * 11) * dt;
@@ -164,8 +168,13 @@ export class Egg {
     this.group.position.set(this.spot.x, this.spot.ground, this.spot.z);
     const breath = this.open ? 0 : this.breath;
     this.#glow.value = this.glow * (0.7 + 0.3 * Math.sin(this.#time * 9)) + breath * 0.3;
-    this.#halo.visible = breath > 0.01;
-    this.#halo.material.uniforms.uMuch.value = breath * 1.15;
+    const { flash } = this,
+      { uMuch, uRays, uTurn } = this.#halo.material.uniforms;
+    this.#halo.visible = breath > 0.01 || flash > 0;
+    uMuch.value = breath * 1.15 + flash ** 2 * 2.4;
+    uRays.value = Math.sin(Math.min(1, flash * 1.15) * Math.PI * 0.5) * 0.9 * Math.min(1, flash * 3);
+    uTurn.value = this.#time * 0.5;
+    this.#halo.scale.setScalar(1 + (flash > 0 ? 1.1 + 0.5 * (1 - flash) : 0));
     this.#leak.value.set(...this.light, this.open ? 0 : Math.min(1.4, this.glow * 2.2));
     const R = this.#ribbon,
       s = this.#stretch,

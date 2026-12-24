@@ -18,28 +18,60 @@ const wall = (outer: Corner[], inner: Corner[]): Point[] => closedCurve([...oute
 /** The old tree. Its door is a real hole: what is seen in it (`hollow`) stands behind, and so does whoever goes in. */
 export function oldTree(): Drawing {
   const trunk: Corner[] = [
-    [-1.85, -0.02], [-1.38, 0.16], [-1.13, 0.52], [-0.98, 1.15], [-0.92, 1.9], [-1.12, 2.7], [-1.5, 3.5], [-1, 3.5], [-0.62, 3], [-0.3, 3.4], [0, 3.6], [0.4, 3.5], [0.52, 2.9], [0.95, 2.75],
-    [1.7, 2.92], [2.6, 2.9], [3.5, 3.04], [3.52, 2.9], [2.62, 2.7], [1.8, 2.6], [1.18, 2.34], [0.92, 1.9], [0.9, 1.2], [1.04, 0.6], [1.28, 0.24], [1.75, 0.05], [1.82, -0.03], [1.1, -0.05],
+    [-1.85, -0.02], [-1.38, 0.16], [-1.13, 0.52], [-0.98, 1.15], [-0.95, 1.7],
+    [-1.25, 1.95], [-1.9, 1.98], [-2.55, 2.08], [-2.72, 2.2], [-2.5, 2.25, 1], [-1.5, 2.24], [-0.95, 2.4], // the low branch
+    [-0.8, 2.9], [-0.72, 3.6], [-0.7, 4.4],
+    [-0.95, 4.68], [-1.6, 4.75], [-2.1, 4.88], [-2.24, 5], [-1.9, 5.01, 1], [-1.2, 4.98], [-0.68, 5.12], // the high branch
+    [-0.55, 5.5], [-0.58, 5.92, 1], [0.52, 5.92, 1], [0.5, 5.3], [0.55, 4.4], [0.72, 3.85],
+    [1.1, 3.7], [2.4, 3.67], [3.9, 3.7, 1], [4.15, 3.6], [3.9, 3.46], [2.4, 3.34], [1.4, 3.24], // the long branch
+    [0.92, 2.9], [0.86, 2.1], [0.9, 1.2], [1.04, 0.6], [1.28, 0.24], [1.75, 0.05], [1.82, -0.03], [1.1, -0.05],
   ];
   const grain: Point[][] = [
-    [[-0.82, 0.5], [-0.74, 1.1], [-0.68, 2], [-0.95, 2.9]], [[-0.36, 1.75], [-0.3, 2.3], [-0.42, 2.8]], [[0.72, 0.9], [0.62, 1.5], [0.6, 2], [0.82, 2.45], [1.5, 2.72]],
-    [[0.12, 1.85], [0.18, 2.4], [0.08, 3.1]], [[-1.3, 0.12], [-1.02, 0.3], [-0.9, 0.66]], [[1.4, 0.12], [1.1, 0.3], [0.86, 0.56]], [[0.28, 2.05], [0.36, 2.5], [0.3, 2.8]],
+    [[-0.82, 0.5], [-0.74, 1.1], [-0.68, 2], [-0.6, 2.9]], [[-0.36, 1.75], [-0.3, 2.3], [-0.42, 2.8]], [[0.72, 0.9], [0.62, 1.5], [0.6, 2.4], [0.82, 3.2], [1.6, 3.48], [2.8, 3.54]],
+    [[0.12, 1.85], [0.18, 2.6], [0.08, 3.4]], [[-1.3, 0.12], [-1.02, 0.3], [-0.9, 0.66]], [[1.4, 0.12], [1.1, 0.3], [0.86, 0.56]], [[0.28, 2.05], [0.36, 2.7], [0.26, 3.5], [0.3, 4.6]],
+    [[-0.45, 3.2], [-0.42, 4.1], [-0.55, 4.7], [-1.3, 4.86]], [[-0.1, 4], [-0.06, 4.8], [-0.12, 5.6]], [[-0.8, 2], [-1.3, 2.1], [-2.1, 2.14]],
   ];
   const frame: Corner[] = [[-0.77, -0.03, 1], [-0.8, 0.55], [-0.6, 1.3], [0, 1.69], [0.6, 1.3], [0.8, 0.55], [0.77, -0.03, 1]];
   return warm([
-    { big: true, outline: closedCurve([...trunk, ...arch().toReversed(), [-1.1, -0.05]], 0.05), length: 3.6, color: shade(BARK, -0.09), tip: shade(BARK, 0.03), surface: 'wood', lines: grain.map((g) => stroke(1.5, ...g)) },
+    { big: true, outline: closedCurve([...trunk, ...arch().toReversed(), [-1.1, -0.05]], 0.05), length: 5.9, color: shade(BARK, -0.09), tip: shade(BARK, 0.03), surface: 'wood', lines: grain.map((g) => stroke(1.5, ...g)) },
     { big: true, outline: wall(frame, arch()), length: 1.5, color: PALE_BARK, tip: shade(PALE_BARK, 0.04), surface: 'wood' },
     // small things to find on it: a round window, a knot, a shelf of mushrooms, and a heart that somebody once cut
     { outline: oval(-0.02, 2.36, 0.17, 0.18, 0.03), color: shade(PALE_BARK, 0.02), surface: 'wood' },
     { outline: oval(-0.02, 2.36, 0.12, 0.13, 0.025), color: colourOf('#ffd07a'), tip: colourOf('#ffb65a'), surface: 'glow', lines: [stroke(0.9, [-0.02, 2.23], [-0.02, 2.49]), stroke(0.9, [-0.14, 2.36], [0.1, 2.36])] },
     { outline: oval(-0.7, 2.02, 0.075, 0.11, 0.02), color: shade(BARK, -0.17), surface: 'wood', lines: [stroke(0.6, [-0.72, 1.96], [-0.68, 2.02], [-0.71, 2.08])] },
-    ...[[-0.93, 1.5, 0.15], [-0.89, 1.68, 0.11], [-0.97, 1.34, 0.1]].map(([x, y, r]): Shape => ({ outline: closedCurve([[x - r, y, 1], [x - r * 0.6, y + r * 0.5], [x + r * 0.5, y + r * 0.5], [x + r, y, 1], [x, y - r * 0.18]], 0.02), length: 0.2, color: colourOf('#c9764a'), tip: colourOf('#e2a467') })),
+    ...[[0.62, 2.9, 0.13], [0.6, 3.06, 0.1]].map(([x, y, r]): Shape => ({ outline: closedCurve([[x - r, y, 1], [x - r * 0.6, y + r * 0.5], [x + r * 0.5, y + r * 0.5], [x + r, y, 1], [x, y - r * 0.18]], 0.02), length: 0.2, color: colourOf('#c9764a'), tip: colourOf('#e2a467') })),
     { outline: closedCurve([[0.5, 2, 1], [0.44, 2.07], [0.47, 2.12], [0.5, 2.095, 1], [0.53, 2.12], [0.56, 2.07]], 0.01), color: shade(PALE_BARK, 0.08) },
     moss([[-0.84, 1.2], [-0.5, 1.6], [0, 1.82], [0.5, 1.62], [0.86, 1.2], [0.7, 1.14], [0.42, 1.44], [0.08, 1.6], [-0.1, 1.58], [-0.42, 1.42], [-0.68, 1.08]], 3.6, 5),
     moss([[-1.72, 0], [-1.32, 0.2], [-1.12, 0.48], [-0.92, 0.42], [-0.96, 0.18], [-1.2, 0.02]], 3.6, 8),
-    moss([[0.98, 2.78], [1.7, 2.95], [2.3, 2.95], [2.2, 2.84], [1.7, 2.8], [1.2, 2.66]], 3.6, 11),
     moss([[1.02, 0.5], [1.26, 0.28], [1.68, 0.08], [1.42, 0], [1.08, 0.12], [0.94, 0.34]], 3.6, 12),
   ], 1.7);
+}
+/** The mossy front of a branch, `wide` long, with its top at y = 0: it hides the edge of the floor that one stands on. */
+export function limb(wide: number, seed: number): Drawing {
+  const h = wide / 2, luck = randomFrom(seed);
+  const under: Corner[] = Array.from({ length: Math.round(wide / 0.4) }, (_, i): Corner => [h * 0.9 - (i / (Math.round(wide / 0.4) - 1)) * wide * 0.9, -0.17 - luck() * 0.06]);
+  return warm([
+    { big: true, outline: closedCurve([[-h - 0.06, -0.06], [-h, 0.01], [h, 0.01], [h + 0.06, -0.06], ...under], 0.05), length: 0.3, color: shade(BARK, -0.1), tip: shade(BARK, 0.04), surface: 'wood', lines: [stroke(0.8, [-h * 0.7, -0.1], [-h * 0.1, -0.12], [h * 0.4, -0.09])] },
+    moss([[-h - 0.03, -0.03], [-h, 0.045], [-h * 0.3, 0.05], [h * 0.4, 0.045], [h, 0.045], [h + 0.03, -0.03], [h * 0.6, -0.09], [h * 0.15, -0.04], [-h * 0.3, -0.11], [-h * 0.7, -0.04]], 0.8, seed),
+  ], 1.1);
+}
+/** A mushroom that grows out of the trunk like a shelf, flat on top at y = 0. */
+export function bracket(wide: number): Drawing {
+  const h = wide / 2, c = colourOf('#d98a4e');
+  return warm([
+    { big: true, outline: closedCurve([[-h * 0.7, -0.1], [-h * 0.35, -0.26], [0, -0.32], [h * 0.35, -0.26], [h * 0.7, -0.1]], 0.03), length: 0.3, color: shade(CREAM, -0.14), tip: CREAM, lines: [-0.4, -0.13, 0.13, 0.4].map((x) => stroke(0.5, [x * h, -0.24], [x * h * 1.3, -0.12])) },
+    { big: true, outline: closedCurve([[-h, -0.05], [-h * 0.95, 0.01], [0, 0.03], [h * 0.95, 0.01], [h, -0.05], [h * 0.5, -0.13], [0, -0.15], [-h * 0.5, -0.13]], 0.03), length: 0.2, color: shade(c, -0.07), tip: shade(c, 0.07), over: [[-0.5, 0.09], [0.1, 0.11], [0.6, 0.07]].map(([x, r]) => ({ outline: oval(x * h, -0.05, r * h * 2, 0.022, 0.015), color: CREAM })) },
+  ]);
+}
+/** The front of the lookout in the top of the tree: low boards, a small flag. The floor is at y = 0. */
+export function lookout(wide: number): Drawing {
+  const h = wide / 2, n = Math.round(wide / 0.15);
+  return warm([
+    { outline: strip([0.025, 0.02, 0.018], 1.75), x: h - 0.02, length: 1.75, color: shade(BARK, -0.05), tip: PALE_BARK, surface: 'wood', layer: -1 },
+    { outline: closedCurve([[h - 0.02, 1.72, 1], [h + 0.42, 1.58], [h - 0.02, 1.42, 1]], 0.03), length: 1.7, color: colourOf('#e8764f'), tip: colourOf('#f6a14c'), surface: 'petal', layer: -0.5 },
+    ...Array.from({ length: n }, (_, i): Shape => ({ x: -h + ((i + 0.5) * wide) / n, y: -0.16, length: 0.36, outline: strip([wide / n / 2.1, wide / n / 2.1, wide / n / 2.2], 0.32 + 0.04 * ((i * 3) % 2)), color: shade(PLANK, -0.12 + 0.03 * ((i * 5) % 3)), tip: PLANK, surface: 'wood', layer: i * 0.1 })),
+    { outline: closedCurve([[-h - 0.05, -0.06, 1], [h + 0.05, -0.06, 1], [h + 0.05, 0.01, 1], [-h - 0.05, 0.01, 1]], 0.05), color: shade(BARK, 0), surface: 'wood', layer: 8 },
+  ]);
 }
 /**
  * The room inside the old tree, as pieces to put one behind the other: two bends of the wall, then the far wall with a

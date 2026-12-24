@@ -52,6 +52,9 @@ export const LINES = {
   // ---- an egg, and who comes out of it ----
   egg: ['who is in there', 'knock knock', 'it moved!', 'hello egg', 'come out, come out', 'I can hear it'],
   welcome: ['welcome!', 'you are new', 'hello small one', 'this is home', 'be my friend', 'we waited for you'],
+  // ---- the pond ----
+  dive: ['is it cold', 'one. two. three', 'watch me', 'I am a fish now', 'here I go'],
+  swim: ['I float!', 'my feet are gone', 'so wet', 'blub', 'the water holds me', 'come in, come in'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;

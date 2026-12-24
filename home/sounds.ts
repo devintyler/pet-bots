@@ -81,7 +81,14 @@ export class Sounds {
         for (let i = 0; i < 3; i++) puff(audio, out, now + i * 0.04, { long: 0.025, hz: 2600 + i * 500, loud: 0.6, sharp: 3 });
         return;
       case 'egg-opens':
-        [523, 659, 784, 1047].forEach((hz, i) => note(hz, hz, 0.5, 0.25, i * 0.09));
+        // small bells that run upwards, over a warm chord that swells and dies away
+        [523, 659, 784, 1047, 1319, 1568].forEach((hz, i) => (note(hz, hz, 0.7, 0.2, i * 0.075), note(hz * 2.76, hz * 2.76, 0.25, 0.03, i * 0.075)));
+        return chord(audio, out, now + 0.1, [131, 196, 262, 330, 392], 3.4, 0.13);
+      case 'newcomer':
+        // "there you are": a little tune in two voices, on a chord that comes home
+        [[392, 0], [523, 0.2], [659, 0.4], [587, 0.68], [784, 0.92]].forEach(([hz, wait]) => (note(hz, hz, 0.55, 0.2, wait), note(hz / 2, hz / 2, 0.6, 0.12, wait)));
+        chord(audio, out, now, [175, 262, 349, 440], 1.3, 0.09);
+        return chord(audio, out, now + 0.9, [131, 262, 330, 392, 587], 3, 0.11);
     }
   }
   #thing(item: ItemRecord | undefined, note: (from: number, to: number, long: number, loud: number, wait?: number) => void, soft: (hz: number, long: number, loud: number) => void): void {
@@ -122,4 +129,23 @@ function tone(audio: AudioContext, out: AudioNode, when: number, from: number, t
   shape.gain.exponentialRampToValueAtTime(0.0005, when + long);
   o.connect(shape).connect(out);
   (o.start(when), o.stop(when + long + 0.02));
+}
+/** Several soft tones together that come slowly and go slowly: like a hum in the wood. */
+function chord(audio: AudioContext, out: AudioNode, when: number, tones: number[], long: number, loud: number): void {
+  const shape = audio.createGain(), soft = audio.createBiquadFilter();
+  soft.type = 'lowpass';
+  soft.frequency.value = 1100;
+  shape.gain.setValueAtTime(0, when);
+  shape.gain.linearRampToValueAtTime(loud, when + long * 0.22);
+  shape.gain.setTargetAtTime(0, when + long * 0.4, long * 0.18);
+  soft.connect(shape).connect(out);
+  for (const hz of tones)
+    for (const off of [-2.5, 2.5]) { // two of each, a hair apart, sound warmer than one
+      const o = audio.createOscillator();
+      o.type = 'triangle';
+      o.frequency.value = hz;
+      o.detune.value = off * 2;
+      o.connect(soft);
+      (o.start(when), o.stop(when + long * 1.4));
+    }
 }

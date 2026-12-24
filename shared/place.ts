@@ -3,7 +3,7 @@
 //
 // The measure: 1 is about as tall as a middling creature. x runs from left to right, z towards the watcher, and height
 // belongs to the patch you stand on.
-import { also, id, list, maybe, number, object, oneOf, text } from './check.ts';
+import { also, id, list, maybe, number, object, oneOf, text, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 
 const x = number(-50, 50),
@@ -22,7 +22,8 @@ const form = object({
   id: id(),
   name: text(40),
   // Flat pieces of ground on which creatures walk freely, as outlines of corners.
-  patches: list(object({ id: id(), height: number(0, 10, 0), corners: list(object({ x, z }), { least: 3, most: 40 }) }), { least: 1, most: 20 }),
+  // `water`: one swims there. Nobody's way leads through it, unless they want to go in or out, and nothing is laid down on it.
+  patches: list(object({ id: id(), height: number(0, 10, 0), water: maybe(yesNo()), corners: list(object({ x, z }), { least: 3, most: 40 }) }), { least: 1, most: 30 }),
   // The only ways from one patch to another.
   joins: list(object({ from: Spot, to: Spot, by: oneOf(['walk', 'hop'], 'walk') }), { most: 40 }),
   // Round things in the way: walk around them.
@@ -55,6 +56,8 @@ export const Place = also(form, (p, problem) => {
 });
 export type Place = Typed<typeof form>;
 
+/** Does one swim there? */
+export const isWater = (place: Place, patch: string): boolean => !!place.patches.find((p) => p.id === patch)?.water;
 /** Is this spot on its patch, and not inside something? */
 export function canStand(place: Place, spot: Spot): boolean {
   const patch = place.patches.find((p) => p.id === spot.patch);

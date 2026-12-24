@@ -59,6 +59,7 @@ const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), spea
 const room = new Room(stage, clock, {
   welcome(news, first) {
     bubbles.clear();
+    if (veiled) liftVeil();
     scenery.place(news.place);
     eye.place(news.place);
     deep = 0.35 - Math.min(...news.place.patches.flatMap((p) => p.corners.map((c) => c.z)));
@@ -74,6 +75,7 @@ const room = new Room(stage, clock, {
   },
   changed: () => card.refresh(),
 });
+const veil = at('veil');
 let blur = feel.blur; // the setting, or what is just being tried out with the slider
 function useFeel(): void {
   blur = feel.blur;
@@ -106,6 +108,26 @@ if (recording && /^[a-z0-9-]+$/.test(recording)) {
   if (!file.ok) file = await fetch(`/shared/examples/recordings/${recording}.json`);
   link = replay(must(Recording, await file.json(), recording), listener, { may: wishes.has('look') ? 'look' : undefined });
 } else link = live(listener);
+
+// ---- coming back ----
+// A hidden page gets no frames, but its news pile up (and a sleeping laptop loses the time as well). So after a longer pause
+// nothing of that is played: a soft veil, everybody is where they are now, and the veil fades.
+const AWAY = { hidden: 3000, asleep: 20_000 }; // ms without a frame. A visible page may just be busy building the scenery
+let wasHidden = document.hidden;
+document.addEventListener('visibilitychange', () => (wasHidden ||= document.hidden));
+let veiled = 0; // when the veil has to go at the latest, also if the home cannot be reached
+function comeBack(): void {
+  veil.hidden = false;
+  veil.classList.remove('lifts');
+  veiled = Date.now() + 2500;
+  room.startAfresh();
+  bubbles.clear();
+  link?.afresh();
+}
+function liftVeil(): void {
+  veiled = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('lifts'))); // once the new picture has been drawn
+}
 
 // ---- hands and buttons ----
 const card = new Card({ room, eye, stage, tell });
@@ -177,10 +199,16 @@ new ResizeObserver(() => (resized = true)).observe(canvas);
 const above = new THREE.Vector3();
 let focus = eye.is.far;
 let before = performance.now();
+let lastFrame = Date.now();
 function frame(time: number): void {
   requestAnimationFrame(frame);
   const seconds = Math.max(0, (time - before) / 1000);
   before = time;
+  const gap = Date.now() - lastFrame; // by the clock on the wall: the other one may stand still while the computer sleeps
+  lastFrame = Date.now();
+  if (room.place && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack();
+  wasHidden = document.hidden; // a last frame may still come after the page was hidden
+  if (veiled && Date.now() > veiled) liftVeil();
   // Changing the size wipes the canvas. It happens here, just before drawing, so that no frame is ever blank.
   if (pace.frame(seconds) || resized) {
     resized = false;

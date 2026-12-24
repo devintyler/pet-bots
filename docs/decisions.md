@@ -355,3 +355,22 @@ What now exists, and choices the builder made that the owner may overrule. No mo
   Before, one was bought for a full home too.
 - **Fault found and fixed:** starting values that swap two models could not reach a saved world, because neither change was
   allowed alone. They are now changed together. What the owner has chosen still stays.
+
+## Second look and feel round (2026-12-23, branch `build/look2`, not merged)
+The owner loved the hatching and the welcomes, and chose **the deep glade** as the home. No paid call was made. What the builder
+chose; the owner may overrule it:
+- **`home/places/glade-deep.json` is the place now,** changed by hand; its generator is gone. `glade.json` stays only so that older
+  worlds load. Start with `--place home/places/glade-deep.json` once; after that the saved world remembers.
+- **The hatch:** a burst of warm light with rays, sparks, petals from above, bells over a soft chord, and a little tune in two
+  voices when the newcomer jumps out. The welcomes are as they were.
+- **The pond:** creatures jump in from the jetty or the bank when they feel like it (bold and cheerful ones more often), swim, float,
+  hop, climb out and stamp themselves dry. By day only. In trials with three of them, two or three jumps in 20 minutes. Friends
+  may follow. Things never stay on the water.
+- **The old tree** is twice as tall: a low, a long and a high branch, a lookout with a flag, and mushrooms as steps. They go up by
+  themselves, about a twentieth of their time.
+- **By hand** one can carry somebody to the bank, onto a branch or into the pond: it is always over the ground seen under its feet.
+- **Goodbye:** the card says in four lines what will happen, and asks again. Whoever leaves walks on through the gate and fades.
+- **Coming back to the tab** shows how things are now, under a short soft veil. Cause of the rush: the news had piled up while the
+  tab was hidden, and all of it was played in the first frame.
+- **Format 4:** a place can have `water`. Open pages load themselves again after the restart.
+- Open: nobody has heard the new sounds or watched the motion, and the speed on a phone is not measured.

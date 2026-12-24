@@ -1,5 +1,6 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
+import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
 import { eggGoesOn } from './eggs.ts';
@@ -62,7 +63,7 @@ function happen(life: Life, l: Later): void {
     }
     case 'did': {
       const { to, do: verb, how } = l.step, c = life.creature(l.who)!;
-      const target = life.creature(to) ? { whom: to } : life.thing(to) || w.eggs.some((e) => e.id === to) || visitorKind(to) ? { thing: to } : { point: to };
+      const target = life.creature(to) ? { whom: to } : life.thing(to) || w.eggs.some((e) => e.id === to) || visitorKind(to) ? { thing: to } : { point: to ?? (l.step.at && isWater(w.place, l.step.at.patch) ? l.step.at.patch : undefined) };
       life.note({ kind: 'did', from: l.from, who: l.who, ...target, verb, how, works: l.works, scene: l.from === 'scene' ? w.playing?.number : undefined, because: l.because });
       if (verb === 'toss') c.skill = Math.min(0.95, c.skill + (l.works ? 0.005 : 0.01)); // practice helps, failing most of all
       const joy = { toss: l.works ? 0.03 : -0.02, dance: 0.05, hop: 0.05, laugh: 0.04, kick: 0.04, hug: 0.06, stomp: -0.01 }[verb as string] ?? 0.01;

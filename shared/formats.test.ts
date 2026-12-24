@@ -8,7 +8,7 @@ import { CreatureFile, CreatureRecord, mendCreature } from './creature.ts';
 import { WorldEvent } from './event.ts';
 import { ItemRecord } from './item.ts';
 import { Act, Answer, Health, LeftHome, News, Recording, Word } from './messages.ts';
-import { Place, canStand } from './place.ts';
+import { Place, canStand, isWater } from './place.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
@@ -129,6 +129,11 @@ const star = () => {
 const readBeats = (...beats: object[]) => readScene({ why: 'a test', beats }, star().situation);
 const good = { who: 'beware', do: 'laugh' };
 
+test('a place may have water to swim in', () => {
+  const dry = read('places/two-floors') as any, corners = [{ x: -1, z: -3 }, { x: 1, z: -3 }, { x: 1, z: -1 }, { x: -1, z: -1 }];
+  const wet = must(Place, { ...dry, patches: [...dry.patches, { id: 'pool', height: 0, water: true, corners }], joins: [...dry.joins, { from: { patch: 'path', x: 0, z: -0.4 }, to: { patch: 'pool', x: 0, z: -1.2 }, by: 'hop' }] }, 'place');
+  assert.ok(isWater(wet, 'pool') && !isWater(wet, 'path'));
+});
 test('the example scene can be played as it is written', () => {
   const { situation, scene } = star();
   const r = readScene(scene, situation);

@@ -20,7 +20,9 @@ export type Stage = {
   egg(now: EggNow): void;
   visitor(now: VisitorNow): void; // has come, or flies on
   hatch(egg: string, creature: CreatureNow, when: number): void;
-  gone(id: string): void;
+  gone(id: string): void; // a creature walks on a little and fades; anything else is away at once
+  /** Forgets everybody and everything at once, without goodbyes. The news that follow say who is here now, and where. */
+  afresh(): void;
   act(act: Act): void; // begins at `act.starts`, which may still be ahead. A page that comes late joins in the middle
   feel(settings: FeelSettings): void;
 
@@ -47,7 +49,7 @@ export type Stage = {
 };
 
 export type Heard = {
-  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'splash' | 'leaves' | 'croak';
+  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak';
   id: string;
   strength: number; // 0 to 1
 };

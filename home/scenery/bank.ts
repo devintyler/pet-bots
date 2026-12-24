@@ -1,5 +1,5 @@
-// AN EXPERIMENT, only in the deep glade (home/tools/deepen.ts): the grassy bank behind the trees, with its edge of earth and
-// stones, steps, grass and a lantern. If the owner does not want it, this file and `deep` in glade.ts can go.
+// The grassy bank behind the trees of the deep glade, with its edge of earth and stones, steps, grass and lanterns. The older
+// `glade.json` has none.
 import { closedCurve, colourOf, openCurve, oval, randomFrom, roughen, shade, sketch } from '../../draw/ink/index.ts';
 import type { Drawing, Shape } from '../../draw/ink/index.ts';
 import type { Mesh } from 'three';

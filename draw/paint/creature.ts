@@ -118,6 +118,7 @@ function lookOf(b: Bones, p: Palette, inkWidth: number) {
     uInk: vec(p.ink),
     uOwnGlow: num(0),
     uClip: num(-99),
+    uFade: num(1),
     uSeed: num((b.seed % 977) / 31),
     uPattern1, uPattern1Color, uPattern2, uPattern2Color,
     uBox: { value: new Vector4(b.half, b.height, b.head?.half ?? b.half, b.head?.height ?? b.height) },

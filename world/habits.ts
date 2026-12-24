@@ -1,15 +1,18 @@
 // What a creature does when nobody tells it to. Called whenever a creature is free: it goes on with its plan, or it
 // takes a breath and then thinks of something new.
+import { isWater } from '../shared/place.ts';
 import { asleep, hatching, seconds, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { atTheNest } from './eggs.ts';
-import { IDEAS, REPLIES, View, outOfHiding, somethingMoved, welcomeBack } from './ideas.ts';
+import { IDEAS, REPLIES, View, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
 import { apart } from './walk.ts';
+
+const OUT = 'climbs out';
 
 export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
@@ -27,6 +30,7 @@ export function takeTurn(life: Life, c: Creature): void {
   // What was just done to it comes before what it had in mind.
   const urgent = answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : atTheNest(life, c));
   if (urgent) c.plan = urgent;
+  else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
   else if (!c.plan?.steps.length) {
     if (life.night && !c.plan?.idea.startsWith('night')) return toBed(life, c);
     if (c.plan) {

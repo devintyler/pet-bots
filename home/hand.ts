@@ -2,6 +2,7 @@
 //
 //   on empty ground   drag: move the view
 //   on a creature     tap: poke.  Hold still, then stroke: pet.  Drag away at once: pick it up, carry, drop
+//                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
 //   on a thing        drag: carry. Let go while moving: throw. Let go on a creature: give
 //   on an egg         tap
 //   two fingers, or the wheel: zoom
@@ -12,13 +13,15 @@ import type { PerspectiveCamera } from 'three';
 import type { Stage } from '../shared/drawing.ts';
 import type { Say } from './link.ts';
 import type { Eye } from './eye.ts';
-import { heightAt, spotBelow } from './ground.ts';
+import { heightAt, spotBelow, spotSeen } from './ground.ts';
+import type { Spot } from '../shared/place.ts';
 import type { Room } from './room.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
 const HOLD = 320; // ms: longer than this without moving is petting
 const PET_AGAIN = 550; // ms between two strokes that can be seen
 const TELL_PETS = 2500; // ms between two strokes that the server hears of
+const IN_FRONT = 0.25; // carried this much nearer than the ground under it, so that a tuft of grass does not hide it
 const GRAVITY = 9; // for a thrown thing, in lengths per second per second
 
 export type HandParts = {
@@ -32,7 +35,7 @@ export type HandParts = {
   firstTouch: () => void; // sound may start now
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
-type Holding = { id: string; kind: 'creature' | 'thing'; depth: number; at: Vector3; speed: Vector3; moved: number };
+type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; depth: number; at: Vector3; speed: Vector3; moved: number };
 type Flying = { id: string; at: Vector3; speed: Vector3; floor: number; done: () => void };
 
 export class Hand {
@@ -133,7 +136,7 @@ export class Hand {
     if (eye.following === id) eye.follow(null); // or hand and camera would chase each other
     this.#flying = this.#flying.filter((x) => x.id !== id); // caught in the air
     // In front of the others, so that it is not hidden behind a bush while it is carried.
-    this.#holding = { id, kind, depth: where.middle.z + 0.25, at: where.middle.clone(), speed: new Vector3(), moved: performance.now() };
+    this.#holding = { id, kind, feet: kind === 'creature' ? where.height * 0.72 : where.height * 0.5, depth: where.middle.z + IN_FRONT, at: where.middle.clone(), speed: new Vector3(), moved: performance.now() };
     this.#mode = 'carry';
     if (kind === 'creature') tell({ kind: 'pick-up', who: id }).then((a) => {
       if (a.ok) return;
@@ -161,7 +164,7 @@ export class Hand {
     if (!h || !room.place) return;
     if (h.kind === 'creature') {
       const height = stage.where(h.id)?.height ?? 1;
-      const at = spotBelow(room.place, { x: h.at.x, y: h.at.y - height * 0.5, z: h.at.z - 0.25 });
+      const at = this.#underHeld(h) ?? spotBelow(room.place, { x: h.at.x, y: h.at.y - height * 0.5, z: h.at.z - IN_FRONT });
       stage.carry(h.id, null);
       if (!(await tell({ kind: 'drop', who: h.id, at })).ok) room.putBack(h.id);
       return;
@@ -176,7 +179,7 @@ export class Hand {
     h.speed.clampLength(0, 3.4).setZ(0);
     // Work out where it will come down, and send it exactly there: the server only needs to know the end.
     const guess = h.at.x + h.speed.x * fall(h.at.y, h.speed.y);
-    const spot = spotBelow(room.place, { x: guess, y: h.at.y + Math.max(0, h.speed.y) ** 2 / (2 * GRAVITY), z: h.at.z - 0.25 });
+    const spot = (h.speed.length() < 0.6 && this.#underHeld(h)) || spotBelow(room.place, { x: guess, y: h.at.y + Math.max(0, h.speed.y) ** 2 / (2 * GRAVITY), z: h.at.z - IN_FRONT });
     const floor = heightAt(room.place, spot);
     const time = fall(h.at.y - floor, h.speed.y);
     h.speed.set((spot.x - h.at.x) / time, h.speed.y, (spot.z - h.at.z) / time);
@@ -209,6 +212,8 @@ export class Hand {
       const push = edge < 0.1 ? 0.1 - edge : edge > 0.9 ? 0.9 - edge : 0;
       if (push) eye.pan(push * seconds * 5, 0);
       const h = this.#holding!;
+      const below = this.#underHeld(h);
+      if (below) h.depth += (below.z + IN_FRONT - h.depth) * (1 - Math.exp(-seconds * 6));
       const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
       h.at.set(at.x, Math.max(at.y, 0.12), h.depth);
       stage.carry(h.id, h.at);
@@ -223,6 +228,11 @@ export class Hand {
   }
 
   // ---- from the screen into the home ----
+  /** The ground that is seen under what the hand holds. */
+  #underHeld(h: Holding): Spot | null {
+    const { room, camera } = this.#p;
+    return room.place && spotSeen(room.place, camera.position, { x: h.at.x, y: h.at.y - h.feet, z: h.at.z }, h.kind === 'creature');
+  }
   #part(x: number, y: number): { x: number; y: number } {
     const { left, top, width, height } = this.#p.canvas.getBoundingClientRect();
     return { x: (x - left) / width - 0.5, y: 0.5 - (y - top) / height };

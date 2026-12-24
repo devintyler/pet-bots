@@ -95,5 +95,9 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     else return { ok: false, why: 'a recording cannot do that', lines: [] };
     return yes;
   };
-  return { tell: async (say) => answer(say), close: () => timer.stop(next) };
+  const afresh = () => {
+    timer.stop(next);
+    play(0); // a recording cannot say how things are now, so it begins again
+  };
+  return { tell: async (say) => answer(say), afresh, close: () => timer.stop(next) };
 }

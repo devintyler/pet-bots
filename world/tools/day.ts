@@ -13,7 +13,7 @@ import { advance } from '../run.ts';
 import { DAY, HOUR, MINUTE } from '../state.ts';
 import { sentence } from '../tell.ts';
 
-const { values: ask } = parseArgs({ options: { minutes: { type: 'string', default: '10' }, days: { type: 'string' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, alone: { type: 'boolean', default: false } } });
+const { values: ask } = parseArgs({ options: { minutes: { type: 'string', default: '10' }, days: { type: 'string' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, alone: { type: 'boolean', default: false } } });
 const start = Date.UTC(2027, 0, 1, Number(ask.hour));
 const life = makeLife({ now: start, seed: Number(ask.seed), place: ask.place, creatures: ['steepwell', ...ask.with!] });
 const w = life.world;

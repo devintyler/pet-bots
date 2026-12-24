@@ -26,6 +26,8 @@ export class Room {
   #clock: Clock;
   #events: RoomEvents;
   #later: News[] = [];
+  #waits = false;
+  #time = 0;
 
   constructor(stage: Stage, clock: Clock, events: RoomEvents) {
     this.#stage = stage;
@@ -33,7 +35,14 @@ export class Room {
     this.#events = events;
   }
 
+  /** Nobody has looked for a while: what has piled up is not played any more. The next welcome says how things are now. */
+  startAfresh(): void {
+    this.#later = [];
+    this.#waits = true;
+  }
+
   hear(news: News): void {
+    if (this.#waits && news.kind !== 'welcome') return;
     if (news.kind === 'welcome') {
       this.#later = [];
       this.#clock.set(news.when, news.hour);
@@ -47,6 +56,7 @@ export class Room {
   }
   /** Every frame: passes on whatever is due by now. */
   update(now: number): void {
+    this.#time = now;
     while (this.#later.length && this.#later[0].when <= now) this.#apply(this.#later.shift()!);
   }
   is(id: string): 'creature' | 'thing' | 'egg' | null {
@@ -65,6 +75,8 @@ export class Room {
     const first = !this.place;
     this.may = news.may;
     this.place = news.place;
+    if (this.#waits) this.#stage.afresh(); // everybody appears where they are now, instead of hurrying there
+    this.#waits = false;
     this.#stage.place(news.place);
     this.#stage.feel(news.feel);
     // After a break the same stage goes on, so that nobody flickers: take away who left, and update the rest.
@@ -119,7 +131,7 @@ export class Room {
   #act(act: Act): void {
     if (!this.creatures.has(act.who)) return;
     this.#stage.act(act);
-    this.#events.act(act);
+    if (act.ends > this.#time) this.#events.act(act); // what is over is not said any more
   }
   #creature(c: CreatureNow): void {
     this.creatures.set(c.id, c);

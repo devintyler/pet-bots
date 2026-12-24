@@ -12,7 +12,7 @@ import type { Life } from './life.ts';
 import { between, chance } from './luck.ts';
 import { MINUTE, SECOND, nearThings } from './state.ts';
 import type { Creature, Later, Step } from './state.ts';
-import { along, apart, findPath, freeSpot, pathLength } from './walk.ts';
+import { along, apart, dry, findPath, freeSpot, pathLength } from './walk.ts';
 import type { Round } from './walk.ts';
 import { shooOff } from './visitors.ts';
 import { visitorKind } from '../shared/visitor.ts';
@@ -218,7 +218,7 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
     const center = to ? life.spotOf(to) : undefined;
     const { size } = life.held(c)!.record;
     if (!center) return { drop: besideFeet(life, c, here, whereNow(c, w.now).facing, size) };
-    const drop = freeSpot(w.place, center, [...nearThings(w), ...crowd]);
+    const drop = freeSpot(w.place, dry(w.place, center), [...nearThings(w), ...crowd]);
     return { drop, look: drop, stand: standBeside(life, c, here, drop, half(c) + size + 0.05) ?? here };
   }
   const goes = verb in CLOSE || verb === 'guard';
@@ -263,7 +263,7 @@ function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: numb
 }
 function besideFeet(life: Life, c: Creature, at: Spot, facing: Creature['facing'], size: number): Spot {
   const ahead = { ...at, x: at.x + (facing === 'right' ? 1 : -1) * (half(c) + size + 0.02), z: at.z + 0.04 };
-  return freeSpot(life.world.place, ahead, nearThings(life.world));
+  return freeSpot(life.world.place, dry(life.world.place, ahead), nearThings(life.world));
 }
 function farFrom(life: Life, c: Creature, from: Spot): Spot | undefined {
   const { luck, place } = life.world, here = whereNow(c, life.world.now).at;

@@ -12,16 +12,43 @@ export function reach(place: Place): { left: number; right: number; top: number 
   return { left: Math.min(...xs), right: Math.max(...xs), top: Math.max(...place.patches.map((p) => p.height)) };
 }
 
+/**
+ * The ground that is seen right behind `feet` from the eye: the bank at the back, the top of a branch, the path in front. On
+ * the screen that is where somebody seems to stand, so it is where one expects them to land. Null: only sky or bushes there.
+ */
+export function spotSeen(place: Place, eye: Point, feet: Point, swims = true): Spot | null {
+  let best: Spot | null = null, near = Infinity;
+  for (const { id: patch, height, water } of place.patches) {
+    if ((water && !swims) || Math.abs(eye.y - feet.y) < 1e-4) continue;
+    const t = (eye.y - height) / (eye.y - feet.y); // 1 is at the feet, more is behind them
+    // A floor above the eye is only seen as an edge: then it is enough to be a little above it.
+    const spot = { patch, x: eye.x + (feet.x - eye.x) * t, z: eye.z + (feet.z - eye.z) * t };
+    if (t > 0.3 && t < near && canStand(place, spot)) [best, near] = [spot, t];
+  }
+  return best ?? edgeSeen(place, eye, feet);
+}
+/** Floors as high as the eye or higher, such as branches: seen from below, the feet only have to be just above their edge. */
+function edgeSeen(place: Place, eye: Point, feet: Point): Spot | null {
+  let best: Spot | null = null, near = 0.45;
+  for (const { id: patch, height, corners } of place.patches) {
+    if (height < 1) continue;
+    const z = mean(corners.map((c) => c.z)), t = (z - eye.z) / (feet.z - eye.z);
+    const spot = { patch, x: eye.x + (feet.x - eye.x) * t, z }, above = eye.y + (feet.y - eye.y) * t - height;
+    if (above > -0.12 && above < near && canStand(place, spot)) [best, near] = [spot, above];
+  }
+  return best;
+}
+
 /** Where something lands that is let go of here: the highest ground below it, or else the nearest free ground. */
 export function spotBelow(place: Place, at: Point): Spot {
-  const below = place.patches.filter((p) => p.height <= at.y + 0.15).sort((a, b) => b.height - a.height);
+  const below = place.patches.filter((p) => !p.water && p.height <= at.y + 0.15).sort((a, b) => b.height - a.height);
   for (const { id: patch } of below) {
     const spot = { patch, x: at.x, z: at.z };
     if (canStand(place, spot)) return spot;
   }
   let best: Spot = place.points[0].at; // always free ground: the checker of `Place` sees to that
   let far = Infinity;
-  const candidates = below.length ? below : place.patches;
+  const candidates = below.length ? below : place.patches.filter((p) => !p.water);
   for (const { id: patch } of candidates)
     for (const spot of nearby(place, patch, at)) {
       const d = Math.hypot(spot.x - at.x, spot.z - at.z); // height does not count: things fall down, not sideways
