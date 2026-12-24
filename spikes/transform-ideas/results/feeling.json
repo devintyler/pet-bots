@@ -1,0 +1,400 @@
+{
+ "job": "feeling",
+ "chosen": 2,
+ "said": "It is plainly the same creature: body, face, fangs and little cloud are all there, and nothing covers the face. But the outline tells the wrong story. Ten even rays all the way round make it a cheerful sun, not a storm, their upper ends are blunt, and the sky blue adds to the fair weather. I take away the ring. Now one great, sharp bolt sweeps up on each side with a smaller one under it, like wings thrown wide in front of its friend. Below, two heavy bolts strike down where the thin sparks used to hang. The body turns to a deeper thundery violet with a rosy glow underneath, and the gold is stronger so that it stands out.",
+ "record": {
+  "name": "Thunderpuff",
+  "note": "All bark, no lightning. It is working on the lightning.",
+  "body": {
+   "plan": "float",
+   "shape": "wide",
+   "tall": 0.8,
+   "size": 1.05
+  },
+  "head": {
+   "shape": "wide",
+   "size": 1
+  },
+  "skin": "cloud",
+  "colors": {
+   "main": "#7a70d2",
+   "second": "#c9c4fa",
+   "accent": "#ffcc1f",
+   "fade": "#d3a0ee",
+   "hands": "#ffd75a"
+  },
+  "pattern": [],
+  "eyes": {
+   "kind": "glossy",
+   "count": 2,
+   "size": 1.05,
+   "spread": 1.15,
+   "height": 0,
+   "tall": 1.05,
+   "pupil": "round",
+   "color": "#c08a1e",
+   "sleepy": 0,
+   "follow": "face"
+  },
+  "mouth": "fang",
+  "nose": "none",
+  "muzzle": false,
+  "cheeks": "none",
+  "top": {
+   "kind": "cloudlet",
+   "size": 1.3,
+   "color": "#fff0ae"
+  },
+  "arms": "nub",
+  "armLength": 1,
+  "legs": "stub",
+  "legLength": 1,
+  "own": [
+   {
+    "on": "body",
+    "at": 58,
+    "len": 1,
+    "widths": [
+     0.16,
+     0.25,
+     0.1,
+     0.19,
+     0.07,
+     0.03,
+     0
+    ],
+    "curl": -48,
+    "count": 1,
+    "both": true,
+    "behind": true,
+    "color": "#ffc814",
+    "mat": "glow",
+    "tip": "point",
+    "tipMat": "glow",
+    "wobble": 0.15
+   },
+   {
+    "on": "body",
+    "at": 82,
+    "len": 0.62,
+    "widths": [
+     0.12,
+     0.18,
+     0.07,
+     0.12,
+     0.03,
+     0
+    ],
+    "curl": -36,
+    "count": 1,
+    "both": true,
+    "behind": true,
+    "color": "#ffc814",
+    "mat": "glow",
+    "tip": "point",
+    "tipMat": "glow",
+    "wobble": 0.2
+   },
+   {
+    "on": "body",
+    "at": 180,
+    "len": 0.95,
+    "widths": [
+     0.16,
+     0.23,
+     0.09,
+     0.17,
+     0.05,
+     0
+    ],
+    "curl": 10,
+    "count": 2,
+    "spread": 56,
+    "both": false,
+    "behind": true,
+    "color": "#ffc814",
+    "mat": "glow",
+    "tip": "point",
+    "tipMat": "glow",
+    "wobble": 0.25
+   }
+  ],
+  "moves": {
+   "weight": 0.35,
+   "bounce": 0.8,
+   "tempo": 0.85,
+   "gait": "step"
+  },
+  "mind": {
+   "bold": 1,
+   "cheer": 0.8,
+   "curious": 0.45
+  },
+  "voice": {
+   "kind": "chirp",
+   "pitch": 0.42,
+   "speed": 0.8,
+   "wobble": 0.45
+  }
+ },
+ "versions": [
+  {
+   "record": {
+    "name": "Thunderpuff",
+    "note": "All bark, no lightning. It is working on the lightning.",
+    "body": {
+     "plan": "float",
+     "shape": "wide",
+     "tall": 0.8,
+     "size": 1.05
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "cloud",
+    "colors": {
+     "main": "#7488e6",
+     "second": "#c6d3ff",
+     "accent": "#ffe04a",
+     "fade": "#b79cf2",
+     "hands": "#ffe27a"
+    },
+    "pattern": [],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.05,
+     "spread": 1.15,
+     "height": 0,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#c08a1e",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "fang",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "none",
+    "top": {
+     "kind": "cloudlet",
+     "size": 1.35,
+     "color": "#fff0ae"
+    },
+    "arms": "nub",
+    "armLength": 1,
+    "legs": "stub",
+    "legLength": 1,
+    "own": [
+     {
+      "on": "body",
+      "at": 56,
+      "len": 0.68,
+      "widths": [
+       0.17,
+       0.1,
+       0.17,
+       0.07,
+       0.11,
+       0
+      ],
+      "curl": -18,
+      "count": 3,
+      "spread": 48,
+      "both": true,
+      "behind": true,
+      "color": "#ffe04a",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.2
+     },
+     {
+      "on": "body",
+      "at": 180,
+      "len": 0.9,
+      "widths": [
+       0.12,
+       0.15,
+       0.08,
+       0.13,
+       0.05,
+       0
+      ],
+      "curl": 16,
+      "count": 4,
+      "spread": 84,
+      "both": false,
+      "behind": true,
+      "color": "#ffd23a",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.3
+     }
+    ],
+    "moves": {
+     "weight": 0.35,
+     "bounce": 0.8,
+     "tempo": 0.85,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 1,
+     "cheer": 0.8,
+     "curious": 0.45
+    },
+    "voice": {
+     "kind": "chirp",
+     "pitch": 0.42,
+     "speed": 0.8,
+     "wobble": 0.45
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "The lightning it practised for weeks has finally come, because this time somebody needed it. Its dull grey turns a bright storm blue, with violet underneath where its own light shines through. The thin little sparks below have grown into real bolts, and broad golden ones burst from its shoulders like a proud mane, because it made itself as big as it could in front of its friend. Its small cloud has swollen and glows like a lamp in the dark, and its hands are still golden with charge. The round puffy body, the big amber eyes and the two tiny fangs are the same as ever. When the courage settles, the bolts shrink back to sparks and the grey returns."
+  },
+  {
+   "record": {
+    "name": "Thunderpuff",
+    "note": "All bark, no lightning. It is working on the lightning.",
+    "body": {
+     "plan": "float",
+     "shape": "wide",
+     "tall": 0.8,
+     "size": 1.05
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "cloud",
+    "colors": {
+     "main": "#7a70d2",
+     "second": "#c9c4fa",
+     "accent": "#ffcc1f",
+     "fade": "#d3a0ee",
+     "hands": "#ffd75a"
+    },
+    "pattern": [],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.05,
+     "spread": 1.15,
+     "height": 0,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#c08a1e",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "fang",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "none",
+    "top": {
+     "kind": "cloudlet",
+     "size": 1.3,
+     "color": "#fff0ae"
+    },
+    "arms": "nub",
+    "armLength": 1,
+    "legs": "stub",
+    "legLength": 1,
+    "own": [
+     {
+      "on": "body",
+      "at": 58,
+      "len": 1,
+      "widths": [
+       0.16,
+       0.25,
+       0.1,
+       0.19,
+       0.07,
+       0.03,
+       0
+      ],
+      "curl": -48,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#ffc814",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.15
+     },
+     {
+      "on": "body",
+      "at": 82,
+      "len": 0.62,
+      "widths": [
+       0.12,
+       0.18,
+       0.07,
+       0.12,
+       0.03,
+       0
+      ],
+      "curl": -36,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#ffc814",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.2
+     },
+     {
+      "on": "body",
+      "at": 180,
+      "len": 0.95,
+      "widths": [
+       0.16,
+       0.23,
+       0.09,
+       0.17,
+       0.05,
+       0
+      ],
+      "curl": 10,
+      "count": 2,
+      "spread": 56,
+      "both": false,
+      "behind": true,
+      "color": "#ffc814",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.25
+     }
+    ],
+    "moves": {
+     "weight": 0.35,
+     "bounce": 0.8,
+     "tempo": 0.85,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 1,
+     "cheer": 0.8,
+     "curious": 0.45
+    },
+    "voice": {
+     "kind": "chirp",
+     "pitch": 0.42,
+     "speed": 0.8,
+     "wobble": 0.45
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "It is plainly the same creature: body, face, fangs and little cloud are all there, and nothing covers the face. But the outline tells the wrong story. Ten even rays all the way round make it a cheerful sun, not a storm, their upper ends are blunt, and the sky blue adds to the fair weather. I take away the ring. Now one great, sharp bolt sweeps up on each side with a smaller one under it, like wings thrown wide in front of its friend. Below, two heavy bolts strike down where the thin sparks used to hang. The body turns to a deeper thundery violet with a rosy glow underneath, and the gold is stronger so that it stands out."
+  }
+ ]
+}

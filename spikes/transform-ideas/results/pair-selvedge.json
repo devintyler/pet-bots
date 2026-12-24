@@ -1,0 +1,435 @@
+{
+ "job": "pair-selvedge",
+ "chosen": 2,
+ "said": "It is plainly still Selvedge, and the golden handles read well in the outline. Three things do not work. The cream rim spread over almost the whole wing, so the teapot's blue glaze is washed out and the big change looks pale. The lid knob is stuck behind the point of the head, with only two orange scraps showing. The moon sits on top of the mouth. I make the wings blue glaze right to the edge, put a slightly larger lid knob in front so it sits on the head like a real lid, and make the moon smaller so the mouth is clearer. The feet go back to their old warm tone, because the pale blue looked like icicles and turned the belly grey. That keeps the body as it was loved, with the blue wings and gold handles standing out against it.",
+ "record": {
+  "name": "Selvedge",
+  "note": "A moon moth with teapot-blue wings and two golden handles, so a friend always has something to hold. It keeps the moonlight warm until Steepwell is ready to pour.",
+  "body": {
+   "plan": "float",
+   "shape": "drop",
+   "tall": 0.95,
+   "size": 0.98
+  },
+  "head": {
+   "shape": "round",
+   "size": 1.08
+  },
+  "skin": "fuzz",
+  "colors": {
+   "main": "#F1E6D3",
+   "second": "#B08A7C",
+   "accent": "#F7C65A",
+   "fade": "#E6C6AE",
+   "paws": "#B08A7C",
+   "hands": "#B08A7C"
+  },
+  "pattern": [],
+  "eyes": {
+   "kind": "glossy",
+   "count": 2,
+   "size": 1.3,
+   "spread": 1.15,
+   "height": -0.1,
+   "tall": 1.05,
+   "pupil": "round",
+   "color": "#4A3540",
+   "sleepy": 0.2,
+   "follow": "face"
+  },
+  "mouth": "tiny",
+  "nose": "none",
+  "muzzle": false,
+  "cheeks": "blush",
+  "ears": {
+   "kind": "feather",
+   "size": 1.15,
+   "color": "#B08A7C"
+  },
+  "arms": "nub",
+  "armLength": 0.9,
+  "legs": "stub",
+  "legLength": 0.7,
+  "heart": {
+   "kind": "moon",
+   "size": 0.66,
+   "color": "#F7C65A"
+  },
+  "own": [
+   {
+    "on": "body",
+    "at": 57,
+    "len": 1.95,
+    "widths": [
+     0.18,
+     0.42,
+     0.66,
+     0.78,
+     0.7,
+     0.4
+    ],
+    "curl": 22,
+    "count": 1,
+    "both": true,
+    "behind": true,
+    "color": "#7FB0D8",
+    "mat": "glaze",
+    "tip": "round",
+    "tipMat": "glaze",
+    "wobble": 0.3
+   },
+   {
+    "on": "body",
+    "at": 100,
+    "len": 1.95,
+    "widths": [
+     0.1,
+     0.15,
+     0.2,
+     0.22,
+     0.18,
+     0.11,
+     0.04
+    ],
+    "curl": 205,
+    "count": 1,
+    "both": true,
+    "behind": true,
+    "color": "#F7C65A",
+    "mat": "glaze",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.15
+   },
+   {
+    "on": "head",
+    "at": 0,
+    "len": 0.28,
+    "widths": [
+     0.32,
+     0.27,
+     0.15
+    ],
+    "curl": 0,
+    "count": 1,
+    "both": false,
+    "behind": false,
+    "color": "#D98A4E",
+    "mat": "glaze",
+    "tip": "ball",
+    "tipSize": 0.14,
+    "tipColor": "#F4EAD6",
+    "tipMat": "smooth",
+    "wobble": 0
+   }
+  ],
+  "moves": {
+   "weight": 0.15,
+   "bounce": 0.38,
+   "tempo": 0.35,
+   "gait": "step"
+  },
+  "mind": {
+   "bold": 0.25,
+   "cheer": 0.6,
+   "curious": 0.9
+  },
+  "voice": {
+   "kind": "chirp",
+   "pitch": 0.78,
+   "speed": 0.3,
+   "wobble": 0.29
+  }
+ },
+ "versions": [
+  {
+   "record": {
+    "name": "Selvedge",
+    "note": "A moon moth with teapot-blue wings and two golden handles, so a friend always has something to hold. It keeps the moonlight warm until Steepwell is ready to pour.",
+    "body": {
+     "plan": "float",
+     "shape": "drop",
+     "tall": 0.95,
+     "size": 0.98
+    },
+    "head": {
+     "shape": "round",
+     "size": 1.08
+    },
+    "skin": "fuzz",
+    "colors": {
+     "main": "#F1E6D3",
+     "second": "#B08A7C",
+     "accent": "#F7C65A",
+     "fade": "#B4CDE0",
+     "paws": "#8FB8D6",
+     "hands": "#B08A7C"
+    },
+    "pattern": [],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.3,
+     "spread": 1.15,
+     "height": -0.1,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#4A3540",
+     "sleepy": 0.2,
+     "follow": "face"
+    },
+    "mouth": "tiny",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "ears": {
+     "kind": "feather",
+     "size": 1.15,
+     "color": "#B08A7C"
+    },
+    "arms": "nub",
+    "armLength": 0.9,
+    "legs": "stub",
+    "legLength": 0.7,
+    "heart": {
+     "kind": "moon",
+     "size": 0.95,
+     "color": "#F7C65A"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 57,
+      "len": 1.9,
+      "widths": [
+       0.18,
+       0.42,
+       0.66,
+       0.78,
+       0.7,
+       0.4
+      ],
+      "curl": 22,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#8FB8D6",
+      "mat": "glaze",
+      "tip": "round",
+      "tipColor": "#F4EAD6",
+      "tipMat": "smooth",
+      "wobble": 0.3
+     },
+     {
+      "on": "body",
+      "at": 100,
+      "len": 1.9,
+      "widths": [
+       0.1,
+       0.15,
+       0.2,
+       0.22,
+       0.18,
+       0.11,
+       0.04
+      ],
+      "curl": 200,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#F7C65A",
+      "mat": "glaze",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.15
+     },
+     {
+      "on": "head",
+      "at": 0,
+      "len": 0.24,
+      "widths": [
+       0.26,
+       0.22,
+       0.13
+      ],
+      "curl": 0,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#D98A4E",
+      "mat": "glaze",
+      "tip": "ball",
+      "tipSize": 0.13,
+      "tipColor": "#F4EAD6",
+      "tipMat": "smooth",
+      "wobble": 0
+     }
+    ],
+    "moves": {
+     "weight": 0.15,
+     "bounce": 0.38,
+     "tempo": 0.35,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.25,
+     "cheer": 0.6,
+     "curious": 0.9
+    },
+    "voice": {
+     "kind": "chirp",
+     "pitch": 0.78,
+     "speed": 0.3,
+     "wobble": 0.29
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "Selvedge is still the small cream moth with feathery antennae, wide eyes and the moon in its chest. After so many evenings beside Steepwell, its big upper wings have taken on the teapot's blue glaze with a cream rim, and its feet look dipped in the same blue. The moonlight it gave away each night has come back to it: its lower wings are now two golden crescents, curved like teapot handles. They are the sign of the pair, because Steepwell wears the same golden crescent as its own handle. On its head sits a little apricot lid knob like Steepwell's, just as Steepwell's lid has grown soft moth wings. It is slightly bigger, and it now moves at its friend's pace."
+  },
+  {
+   "record": {
+    "name": "Selvedge",
+    "note": "A moon moth with teapot-blue wings and two golden handles, so a friend always has something to hold. It keeps the moonlight warm until Steepwell is ready to pour.",
+    "body": {
+     "plan": "float",
+     "shape": "drop",
+     "tall": 0.95,
+     "size": 0.98
+    },
+    "head": {
+     "shape": "round",
+     "size": 1.08
+    },
+    "skin": "fuzz",
+    "colors": {
+     "main": "#F1E6D3",
+     "second": "#B08A7C",
+     "accent": "#F7C65A",
+     "fade": "#E6C6AE",
+     "paws": "#B08A7C",
+     "hands": "#B08A7C"
+    },
+    "pattern": [],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.3,
+     "spread": 1.15,
+     "height": -0.1,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#4A3540",
+     "sleepy": 0.2,
+     "follow": "face"
+    },
+    "mouth": "tiny",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "ears": {
+     "kind": "feather",
+     "size": 1.15,
+     "color": "#B08A7C"
+    },
+    "arms": "nub",
+    "armLength": 0.9,
+    "legs": "stub",
+    "legLength": 0.7,
+    "heart": {
+     "kind": "moon",
+     "size": 0.66,
+     "color": "#F7C65A"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 57,
+      "len": 1.95,
+      "widths": [
+       0.18,
+       0.42,
+       0.66,
+       0.78,
+       0.7,
+       0.4
+      ],
+      "curl": 22,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#7FB0D8",
+      "mat": "glaze",
+      "tip": "round",
+      "tipMat": "glaze",
+      "wobble": 0.3
+     },
+     {
+      "on": "body",
+      "at": 100,
+      "len": 1.95,
+      "widths": [
+       0.1,
+       0.15,
+       0.2,
+       0.22,
+       0.18,
+       0.11,
+       0.04
+      ],
+      "curl": 205,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#F7C65A",
+      "mat": "glaze",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.15
+     },
+     {
+      "on": "head",
+      "at": 0,
+      "len": 0.28,
+      "widths": [
+       0.32,
+       0.27,
+       0.15
+      ],
+      "curl": 0,
+      "count": 1,
+      "both": false,
+      "behind": false,
+      "color": "#D98A4E",
+      "mat": "glaze",
+      "tip": "ball",
+      "tipSize": 0.14,
+      "tipColor": "#F4EAD6",
+      "tipMat": "smooth",
+      "wobble": 0
+     }
+    ],
+    "moves": {
+     "weight": 0.15,
+     "bounce": 0.38,
+     "tempo": 0.35,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.25,
+     "cheer": 0.6,
+     "curious": 0.9
+    },
+    "voice": {
+     "kind": "chirp",
+     "pitch": 0.78,
+     "speed": 0.3,
+     "wobble": 0.29
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "It is plainly still Selvedge, and the golden handles read well in the outline. Three things do not work. The cream rim spread over almost the whole wing, so the teapot's blue glaze is washed out and the big change looks pale. The lid knob is stuck behind the point of the head, with only two orange scraps showing. The moon sits on top of the mouth. I make the wings blue glaze right to the edge, put a slightly larger lid knob in front so it sits on the head like a real lid, and make the moon smaller so the mouth is clearer. The feet go back to their old warm tone, because the pale blue looked like icicles and turned the belly grey. That keeps the body as it was loved, with the blue wings and gold handles standing out against it."
+  }
+ ]
+}

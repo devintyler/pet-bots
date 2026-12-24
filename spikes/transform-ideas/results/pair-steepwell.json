@@ -1,0 +1,658 @@
+{
+ "job": "pair-steepwell",
+ "chosen": 2,
+ "said": "It is plainly still Steepwell: the face, the belly and the spout are all there, and the crescent handle makes a strong outline. The wings do not work, though. They are narrow and upright with a ball on each end, so they look like bunny ears, and they are so orange that they swallow the lid. I make them short, broad and fan-shaped, in a softer moth brown and without the balls, so they open from under the lid like a moth at rest. The lid gets taller and wider so the teapot reads again. The moon in the chest crowds the eye and the mouth, so it becomes smaller but stays the sign the pair shares. The crescent handle looked flat, so it gets the same shiny glaze as the pot, and it is slimmer and sits a little lower to leave the wings room. The feet go from strong violet to a quieter dusk blue.",
+ "record": {
+  "name": "Steepwell",
+  "note": "A teapot that pours warm moonlight, always two cups. Its lid flutters whenever its best friend is near.",
+  "body": {
+   "plan": "blob",
+   "shape": "round",
+   "tall": 0.9,
+   "size": 1.06
+  },
+  "head": {
+   "shape": "wide",
+   "size": 1
+  },
+  "skin": "glaze",
+  "colors": {
+   "main": "#8fb8d6",
+   "second": "#f4ead6",
+   "accent": "#d98a4e",
+   "fade": "#84a2d0"
+  },
+  "pattern": [
+   {
+    "kind": "belly",
+    "color": "#f4ead6",
+    "scale": 1,
+    "where": "all"
+   }
+  ],
+  "eyes": {
+   "kind": "glossy",
+   "count": 2,
+   "size": 0.95,
+   "spread": 1.05,
+   "height": 0,
+   "tall": 1.05,
+   "pupil": "round",
+   "color": "#54402f",
+   "sleepy": 0.2,
+   "follow": "face"
+  },
+  "mouth": "tiny",
+  "nose": "none",
+  "muzzle": false,
+  "cheeks": "blush",
+  "arms": "nub",
+  "armLength": 1,
+  "legs": "stub",
+  "legLength": 0.7,
+  "heart": {
+   "kind": "moon",
+   "size": 0.68,
+   "color": "#f7c65a"
+  },
+  "own": [
+   {
+    "on": "body",
+    "at": 78,
+    "len": 0.78,
+    "widths": [
+     0.26,
+     0.18,
+     0.13,
+     0.17
+    ],
+    "curl": -58,
+    "count": 1,
+    "both": false,
+    "behind": true,
+    "color": "#8fb8d6",
+    "mat": "glaze",
+    "tip": "round",
+    "tipMat": "smooth",
+    "wobble": 0.1
+   },
+   {
+    "on": "body",
+    "at": -88,
+    "len": 1.5,
+    "widths": [
+     0.07,
+     0.12,
+     0.17,
+     0.18,
+     0.15,
+     0.09,
+     0.04
+    ],
+    "curl": 230,
+    "count": 1,
+    "both": false,
+    "behind": true,
+    "color": "#f7c65a",
+    "mat": "glaze",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.1
+   },
+   {
+    "on": "head",
+    "at": 15,
+    "len": 0.7,
+    "widths": [
+     0.08,
+     0.25,
+     0.4,
+     0.46,
+     0.34
+    ],
+    "curl": 32,
+    "count": 1,
+    "both": true,
+    "behind": true,
+    "color": "#a98c7a",
+    "mat": "fuzz",
+    "tip": "round",
+    "tipColor": "#f4ead6",
+    "tipMat": "fuzz",
+    "wobble": 0.45
+   },
+   {
+    "on": "head",
+    "at": 0,
+    "len": 0.25,
+    "widths": [
+     0.44,
+     0.38,
+     0.22
+    ],
+    "curl": 0,
+    "count": 1,
+    "both": false,
+    "behind": true,
+    "color": "#d98a4e",
+    "mat": "glaze",
+    "tip": "ball",
+    "tipSize": 0.13,
+    "tipColor": "#f4ead6",
+    "tipMat": "smooth",
+    "wobble": 0
+   }
+  ],
+  "moves": {
+   "weight": 0.58,
+   "bounce": 0.38,
+   "tempo": 0.35,
+   "gait": "step"
+  },
+  "mind": {
+   "bold": 0.5,
+   "cheer": 0.5,
+   "curious": 0.3
+  },
+  "voice": {
+   "kind": "coo",
+   "pitch": 0.39,
+   "speed": 0.35,
+   "wobble": 0.22
+  }
+ },
+ "versions": [
+  {
+   "record": {
+    "name": "Steepwell",
+    "note": "A teapot that pours warm moonlight, always two cups. Its lid flutters whenever its best friend is near.",
+    "body": {
+     "plan": "blob",
+     "shape": "round",
+     "tall": 0.9,
+     "size": 1.06
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "glaze",
+    "colors": {
+     "main": "#8fb8d6",
+     "second": "#f4ead6",
+     "accent": "#d98a4e",
+     "fade": "#7f97cf"
+    },
+    "pattern": [
+     {
+      "kind": "belly",
+      "color": "#f4ead6",
+      "scale": 1,
+      "where": "all"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 0.95,
+     "spread": 1.05,
+     "height": 0,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#54402f",
+     "sleepy": 0.2,
+     "follow": "face"
+    },
+    "mouth": "tiny",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "nub",
+    "armLength": 1,
+    "legs": "stub",
+    "legLength": 0.7,
+    "heart": {
+     "kind": "moon",
+     "size": 1,
+     "color": "#f7c65a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 78,
+      "len": 0.78,
+      "widths": [
+       0.26,
+       0.18,
+       0.13,
+       0.17
+      ],
+      "curl": -58,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#8fb8d6",
+      "mat": "glaze",
+      "tip": "round",
+      "tipMat": "smooth",
+      "wobble": 0.1
+     },
+     {
+      "on": "body",
+      "at": -82,
+      "len": 1.6,
+      "widths": [
+       0.07,
+       0.13,
+       0.19,
+       0.2,
+       0.17,
+       0.1,
+       0.04
+      ],
+      "curl": 228,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#f7c65a",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.1
+     },
+     {
+      "on": "head",
+      "at": 20,
+      "len": 0.76,
+      "widths": [
+       0.1,
+       0.2,
+       0.27,
+       0.28,
+       0.2
+      ],
+      "curl": 22,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#b98a68",
+      "mat": "fuzz",
+      "tip": "ball",
+      "tipSize": 0.13,
+      "tipColor": "#f4ead6",
+      "tipMat": "fuzz",
+      "wobble": 0.55
+     },
+     {
+      "on": "head",
+      "at": 0,
+      "len": 0.16,
+      "widths": [
+       0.34,
+       0.3
+      ],
+      "curl": 0,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#d98a4e",
+      "mat": "petal",
+      "tip": "ball",
+      "tipSize": 0.12,
+      "tipColor": "#f4ead6",
+      "tipMat": "smooth",
+      "wobble": 0
+     }
+    ],
+    "moves": {
+     "weight": 0.58,
+     "bounce": 0.38,
+     "tempo": 0.35,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.5,
+     "cheer": 0.5,
+     "curious": 0.3
+    },
+    "voice": {
+     "kind": "coo",
+     "pitch": 0.39,
+     "speed": 0.35,
+     "wobble": 0.22
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "The shared sign is a small golden crescent moon glowing in the chest, the same shape and colour on both friends. On all those evenings on the jetty, Selvedge gave the light and Steepwell poured, so now the moonlight has been poured into both of them. Steepwell is still the round blue teapot with its cream belly, its spout and its orange lid. Its plain ring handle has grown into a big crescent moon, because that light is what it held on to every evening. Two soft brown moth wings with cream spots now open from under the lid, as if Selvedge had settled there, and they flutter like rising steam. Its feet have taken on the blue of dusk over the water, and it steps a little lighter than before."
+  },
+  {
+   "record": {
+    "name": "Steepwell",
+    "note": "A teapot that pours warm moonlight, always two cups. Its lid flutters whenever its best friend is near.",
+    "body": {
+     "plan": "blob",
+     "shape": "round",
+     "tall": 0.9,
+     "size": 1.06
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "glaze",
+    "colors": {
+     "main": "#8fb8d6",
+     "second": "#f4ead6",
+     "accent": "#d98a4e",
+     "fade": "#84a2d0"
+    },
+    "pattern": [
+     {
+      "kind": "belly",
+      "color": "#f4ead6",
+      "scale": 1,
+      "where": "all"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 0.95,
+     "spread": 1.05,
+     "height": 0,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#54402f",
+     "sleepy": 0.2,
+     "follow": "face"
+    },
+    "mouth": "tiny",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "nub",
+    "armLength": 1,
+    "legs": "stub",
+    "legLength": 0.7,
+    "heart": {
+     "kind": "moon",
+     "size": 0.68,
+     "color": "#f7c65a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 78,
+      "len": 0.78,
+      "widths": [
+       0.26,
+       0.18,
+       0.13,
+       0.17
+      ],
+      "curl": -58,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#8fb8d6",
+      "mat": "glaze",
+      "tip": "round",
+      "tipMat": "smooth",
+      "wobble": 0.1
+     },
+     {
+      "on": "body",
+      "at": -88,
+      "len": 1.5,
+      "widths": [
+       0.07,
+       0.12,
+       0.17,
+       0.18,
+       0.15,
+       0.09,
+       0.04
+      ],
+      "curl": 230,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#f7c65a",
+      "mat": "glaze",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.1
+     },
+     {
+      "on": "head",
+      "at": 15,
+      "len": 0.7,
+      "widths": [
+       0.08,
+       0.25,
+       0.4,
+       0.46,
+       0.34
+      ],
+      "curl": 32,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#a98c7a",
+      "mat": "fuzz",
+      "tip": "round",
+      "tipColor": "#f4ead6",
+      "tipMat": "fuzz",
+      "wobble": 0.45
+     },
+     {
+      "on": "head",
+      "at": 0,
+      "len": 0.25,
+      "widths": [
+       0.44,
+       0.38,
+       0.22
+      ],
+      "curl": 0,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#d98a4e",
+      "mat": "glaze",
+      "tip": "ball",
+      "tipSize": 0.13,
+      "tipColor": "#f4ead6",
+      "tipMat": "smooth",
+      "wobble": 0
+     }
+    ],
+    "moves": {
+     "weight": 0.58,
+     "bounce": 0.38,
+     "tempo": 0.35,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.5,
+     "cheer": 0.5,
+     "curious": 0.3
+    },
+    "voice": {
+     "kind": "coo",
+     "pitch": 0.39,
+     "speed": 0.35,
+     "wobble": 0.22
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "It is plainly still Steepwell: the face, the belly and the spout are all there, and the crescent handle makes a strong outline. The wings do not work, though. They are narrow and upright with a ball on each end, so they look like bunny ears, and they are so orange that they swallow the lid. I make them short, broad and fan-shaped, in a softer moth brown and without the balls, so they open from under the lid like a moth at rest. The lid gets taller and wider so the teapot reads again. The moon in the chest crowds the eye and the mouth, so it becomes smaller but stays the sign the pair shares. The crescent handle looked flat, so it gets the same shiny glaze as the pot, and it is slimmer and sits a little lower to leave the wings room. The feet go from strong violet to a quieter dusk blue."
+  },
+  {
+   "record": {
+    "name": "Steepwell",
+    "note": "A teapot that pours warm moonlight, always two cups. Its lid flutters whenever its best friend is near.",
+    "body": {
+     "plan": "blob",
+     "shape": "round",
+     "tall": 0.9,
+     "size": 1.06
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "glaze",
+    "colors": {
+     "main": "#8fb8d6",
+     "second": "#f4ead6",
+     "accent": "#d98a4e",
+     "fade": "#84a2d0"
+    },
+    "pattern": [
+     {
+      "kind": "belly",
+      "color": "#f4ead6",
+      "scale": 1,
+      "where": "all"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 0.95,
+     "spread": 1.05,
+     "height": 0,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#54402f",
+     "sleepy": 0.2,
+     "follow": "face"
+    },
+    "mouth": "tiny",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "nub",
+    "armLength": 1,
+    "legs": "stub",
+    "legLength": 0.7,
+    "heart": {
+     "kind": "moon",
+     "size": 0.72,
+     "color": "#f7c65a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 78,
+      "len": 0.78,
+      "widths": [
+       0.26,
+       0.18,
+       0.13,
+       0.17
+      ],
+      "curl": -58,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#8fb8d6",
+      "mat": "glaze",
+      "tip": "round",
+      "tipMat": "smooth",
+      "wobble": 0.1
+     },
+     {
+      "on": "body",
+      "at": -88,
+      "len": 1.5,
+      "widths": [
+       0.07,
+       0.12,
+       0.17,
+       0.18,
+       0.15,
+       0.09,
+       0.04
+      ],
+      "curl": 230,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#f7c65a",
+      "mat": "glaze",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.1
+     },
+     {
+      "on": "head",
+      "at": 18,
+      "len": 0.82,
+      "widths": [
+       0.08,
+       0.21,
+       0.34,
+       0.4,
+       0.36,
+       0.2
+      ],
+      "curl": 34,
+      "count": 1,
+      "both": true,
+      "behind": true,
+      "color": "#a98c7a",
+      "mat": "fuzz",
+      "tip": "round",
+      "tipMat": "smooth",
+      "wobble": 0.45
+     },
+     {
+      "on": "head",
+      "at": 0,
+      "len": 0.25,
+      "widths": [
+       0.44,
+       0.38,
+       0.22
+      ],
+      "curl": 0,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#d98a4e",
+      "mat": "glaze",
+      "tip": "ball",
+      "tipSize": 0.13,
+      "tipColor": "#f4ead6",
+      "tipMat": "smooth",
+      "wobble": 0
+     }
+    ],
+    "moves": {
+     "weight": 0.58,
+     "bounce": 0.38,
+     "tempo": 0.35,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.5,
+     "cheer": 0.5,
+     "curious": 0.3
+    },
+    "voice": {
+     "kind": "coo",
+     "pitch": 0.39,
+     "speed": 0.35,
+     "wobble": 0.22
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "The shape works now: the teapot reads at once, the crescent handle is glossy and clear, the lid shows and the little moon leaves the face free. The wings are the weak spot. The cream tip colour I gave them covered them completely, so Selvedge's soft brown is gone, and the two rounded halves sit so close together that they look like a chef's hat. I take the tip colour away so the wings are moth brown. I also make them a little longer, narrower at the ends and more open, with a clear notch between them, so the outline says moth wings. The cream knob now stands out against the brown, which brings both of Selvedge's colours together on the lid. Everything else stays, with the golden crescent moon in the chest as the pair's shared sign."
+  }
+ ]
+}

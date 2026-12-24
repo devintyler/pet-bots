@@ -1,0 +1,645 @@
+{
+ "job": "second-egg",
+ "chosen": 3,
+ "said": "This is now the same creature and a real event. The funnel has turned over into a wide, stepped whirl on two feet, the bundle has opened into a cloak, and the green leaf glows clearly. Three small things still get in the way. The lowest crown leaf sits right beside the far eye and tangles with the cloak, so crown and cloak run together. The gold leaves are mostly hidden behind the red ones. The light is so big that it crowds the smile and gets covered by the hands. I gather the crown on top as four red leaves with gold ones in the gaps, which leaves clear air between crown and cloak. I also make the light a little smaller, the arms a little shorter and the cloak a little stiffer, so that it crumples less when it sits. Everything else stays.",
+ "record": {
+  "name": "Rustlewhirl",
+  "note": "A grown-up whirlwind that has settled into its own treasure nest, cloaked in the leaves it loved best. It keeps one green leaf glowing in its chest, and still gets dizzy when it is happy.",
+  "body": {
+   "plan": "blob",
+   "shape": [
+    1.08,
+    1.36,
+    1.1,
+    1.22,
+    0.96,
+    1.06,
+    0.84,
+    0.88,
+    0.56
+   ],
+   "tall": 1.2,
+   "size": 1.2
+  },
+  "head": {
+   "shape": "wide",
+   "size": 1
+  },
+  "skin": "leaf",
+  "colors": {
+   "main": "#f3dfa8",
+   "second": "#fdf1cf",
+   "accent": "#d2452b",
+   "fade": "#e6b877",
+   "paws": "#b9683a",
+   "hands": "#dc8238"
+  },
+  "pattern": [
+   {
+    "kind": "bands",
+    "color": "#d0904f",
+    "scale": 1.1,
+    "where": "body"
+   }
+  ],
+  "eyes": {
+   "kind": "glossy",
+   "count": 2,
+   "size": 1.2,
+   "spread": 1,
+   "height": 0.2,
+   "tall": 1.05,
+   "pupil": "round",
+   "color": "#6b3a24",
+   "sleepy": 0,
+   "follow": "face"
+  },
+  "mouth": "smile",
+  "nose": "none",
+  "muzzle": false,
+  "cheeks": "blush",
+  "arms": "mitten",
+  "armLength": 0.98,
+  "legs": "stub",
+  "legLength": 0.8,
+  "heart": {
+   "kind": "leaf",
+   "size": 0.95,
+   "color": "#5cc06a"
+  },
+  "own": [
+   {
+    "on": "body",
+    "at": -2,
+    "len": 0.88,
+    "widths": [
+     0.05,
+     0.09,
+     0.18,
+     0.22,
+     0.14,
+     0.02
+    ],
+    "curl": 80,
+    "count": 4,
+    "spread": 84,
+    "both": false,
+    "behind": true,
+    "color": "#d2452b",
+    "mat": "leaf",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.6
+   },
+   {
+    "on": "body",
+    "at": 0,
+    "len": 0.66,
+    "widths": [
+     0.05,
+     0.07,
+     0.15,
+     0.18,
+     0.11,
+     0.02
+    ],
+    "curl": 80,
+    "count": 3,
+    "spread": 56,
+    "both": false,
+    "behind": true,
+    "color": "#eda233",
+    "mat": "leaf",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.75
+   },
+   {
+    "on": "body",
+    "at": 94,
+    "len": 1.25,
+    "widths": [
+     0.1,
+     0.2,
+     0.31,
+     0.34,
+     0.27,
+     0.16,
+     0.03
+    ],
+    "curl": 62,
+    "count": 2,
+    "spread": 34,
+    "both": true,
+    "behind": true,
+    "color": "#9c3f2e",
+    "mat": "leaf",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.35
+   }
+  ],
+  "moves": {
+   "weight": 0.3,
+   "bounce": 0.5,
+   "tempo": 0.5,
+   "gait": "slide"
+  },
+  "mind": {
+   "bold": 0.65,
+   "cheer": 0.88,
+   "curious": 0.8
+  },
+  "voice": {
+   "kind": "hum",
+   "pitch": 0.6,
+   "speed": 0.55,
+   "wobble": 0.85
+  }
+ },
+ "versions": [
+  {
+   "record": {
+    "name": "Rustlewhirl",
+    "note": "A grown-up whirlwind that has become its own treasure nest, wrapped in a mantle of every leaf it ever loved. It glides about crowning its friends, and still gets dizzy when it is happy.",
+    "body": {
+     "plan": "biped",
+     "shape": [
+      1.12,
+      1.28,
+      1.02,
+      1.1,
+      0.82,
+      0.88,
+      0.62
+     ],
+     "tall": 1,
+     "size": 1.22
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1.15
+    },
+    "skin": "leaf",
+    "colors": {
+     "main": "#f3dfa8",
+     "second": "#fdf1cf",
+     "accent": "#d2452b",
+     "fade": "#d99a55",
+     "paws": "#b9683a",
+     "hands": "#eeb04e"
+    },
+    "pattern": [
+     {
+      "kind": "bands",
+      "color": "#d0904f",
+      "scale": 1.1,
+      "where": "body"
+     },
+     {
+      "kind": "bands",
+      "color": "#dca565",
+      "scale": 0.9,
+      "where": "head"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.2,
+     "spread": 1,
+     "height": 0.2,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#6b3a24",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "smile",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "mitten",
+    "armLength": 1.2,
+    "legs": "stub",
+    "legLength": 0.8,
+    "heart": {
+     "kind": "leaf",
+     "size": 1.1,
+     "color": "#ffb52e"
+    },
+    "own": [
+     {
+      "on": "head",
+      "at": 4,
+      "len": 0.92,
+      "widths": [
+       0.07,
+       0.13,
+       0.24,
+       0.29,
+       0.18,
+       0.02
+      ],
+      "curl": 80,
+      "count": 5,
+      "spread": 144,
+      "both": false,
+      "behind": true,
+      "color": "#d2452b",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.6
+     },
+     {
+      "on": "head",
+      "at": -8,
+      "len": 0.62,
+      "widths": [
+       0.06,
+       0.1,
+       0.19,
+       0.22,
+       0.13,
+       0.02
+      ],
+      "curl": 80,
+      "count": 4,
+      "spread": 108,
+      "both": false,
+      "behind": true,
+      "color": "#eda233",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.75
+     },
+     {
+      "on": "body",
+      "at": 92,
+      "len": 1.3,
+      "widths": [
+       0.12,
+       0.24,
+       0.36,
+       0.38,
+       0.23,
+       0.03
+      ],
+      "curl": 48,
+      "count": 3,
+      "spread": 74,
+      "both": true,
+      "behind": true,
+      "color": "#b9552f",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.5
+     }
+    ],
+    "moves": {
+     "weight": 0.3,
+     "bounce": 0.5,
+     "tempo": 0.5,
+     "gait": "slide"
+    },
+    "mind": {
+     "bold": 0.65,
+     "cheer": 0.88,
+     "curious": 0.8
+    },
+    "voice": {
+     "kind": "hum",
+     "pitch": 0.6,
+     "speed": 0.55,
+     "wobble": 0.85
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "The funnel has turned upside down. It used to be narrow at the foot and always blowing away. Now it is broad and settled at the bottom, a stepped, whirling gown with room for everything it ever collected. The leaves it wound round itself every night have opened into a great russet mantle. The loose red and gold leaves on its head have become a full crown, like the ones it made for its friends, and every leaf still bends the same way round, as if the wind were in it. All that making has given it longer arms and big golden mitten hands. The spot under the old tree where it kept what it loved is now a warm leaf-shaped light in its chest. The face, the cream colour and the windblown bands are the ones its friends know."
+  },
+  {
+   "record": {
+    "name": "Rustlewhirl",
+    "note": "A grown-up whirlwind that has settled into its own treasure nest, cloaked in the leaves it loved best. It keeps one green leaf glowing in its chest, and still gets dizzy when it is happy.",
+    "body": {
+     "plan": "blob",
+     "shape": [
+      1.08,
+      1.36,
+      1.1,
+      1.22,
+      0.96,
+      1.06,
+      0.84,
+      0.88,
+      0.56
+     ],
+     "tall": 1.2,
+     "size": 1.2
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "leaf",
+    "colors": {
+     "main": "#f3dfa8",
+     "second": "#fdf1cf",
+     "accent": "#d2452b",
+     "fade": "#e6b877",
+     "paws": "#b9683a",
+     "hands": "#dc8238"
+    },
+    "pattern": [
+     {
+      "kind": "bands",
+      "color": "#d0904f",
+      "scale": 1.1,
+      "where": "body"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.2,
+     "spread": 1,
+     "height": 0.2,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#6b3a24",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "smile",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "mitten",
+    "armLength": 1.1,
+    "legs": "stub",
+    "legLength": 0.8,
+    "heart": {
+     "kind": "leaf",
+     "size": 1.2,
+     "color": "#5cc06a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 4,
+      "len": 0.85,
+      "widths": [
+       0.05,
+       0.09,
+       0.18,
+       0.22,
+       0.14,
+       0.02
+      ],
+      "curl": 80,
+      "count": 5,
+      "spread": 112,
+      "both": false,
+      "behind": true,
+      "color": "#d2452b",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.6
+     },
+     {
+      "on": "body",
+      "at": -8,
+      "len": 0.62,
+      "widths": [
+       0.05,
+       0.07,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 80,
+      "count": 2,
+      "spread": 54,
+      "both": false,
+      "behind": true,
+      "color": "#eda233",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.75
+     },
+     {
+      "on": "body",
+      "at": 92,
+      "len": 1.25,
+      "widths": [
+       0.1,
+       0.2,
+       0.31,
+       0.34,
+       0.27,
+       0.16,
+       0.03
+      ],
+      "curl": 62,
+      "count": 2,
+      "spread": 34,
+      "both": true,
+      "behind": true,
+      "color": "#9c3f2e",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.45
+     }
+    ],
+    "moves": {
+     "weight": 0.3,
+     "bounce": 0.5,
+     "tempo": 0.5,
+     "gait": "slide"
+    },
+    "mind": {
+     "bold": 0.65,
+     "cheer": 0.88,
+     "curious": 0.8
+    },
+    "voice": {
+     "kind": "hum",
+     "pitch": 0.6,
+     "speed": 0.55,
+     "wobble": 0.85
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "The face, the bands and the red and gold leaves are plainly the same creature, but the change went the wrong way. The big head on a tiny body looks younger instead of grown up, and more like a little lion than a whirlwind. The stepped whirl is hidden behind the head and arms, the mantle has broken up into six stubby flaps like crab legs, and the light in the chest is orange on orange, so nobody can see it. I put head and body back into one whirl, as before, but turned upside down: narrow above, and wide and stepped at the bottom where it holds its treasures. The mantle becomes two long, deep russet leaves on each side that sweep down like a cloak and stand apart from the bright crown. The crown keeps the old windblown lean, with only two gold leaves, as it always had. The light is now fresh green, the one leaf it kept that never dried."
+  },
+  {
+   "record": {
+    "name": "Rustlewhirl",
+    "note": "A grown-up whirlwind that has settled into its own treasure nest, cloaked in the leaves it loved best. It keeps one green leaf glowing in its chest, and still gets dizzy when it is happy.",
+    "body": {
+     "plan": "blob",
+     "shape": [
+      1.08,
+      1.36,
+      1.1,
+      1.22,
+      0.96,
+      1.06,
+      0.84,
+      0.88,
+      0.56
+     ],
+     "tall": 1.2,
+     "size": 1.2
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "leaf",
+    "colors": {
+     "main": "#f3dfa8",
+     "second": "#fdf1cf",
+     "accent": "#d2452b",
+     "fade": "#e6b877",
+     "paws": "#b9683a",
+     "hands": "#dc8238"
+    },
+    "pattern": [
+     {
+      "kind": "bands",
+      "color": "#d0904f",
+      "scale": 1.1,
+      "where": "body"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.2,
+     "spread": 1,
+     "height": 0.2,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#6b3a24",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "smile",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "mitten",
+    "armLength": 0.98,
+    "legs": "stub",
+    "legLength": 0.8,
+    "heart": {
+     "kind": "leaf",
+     "size": 0.95,
+     "color": "#5cc06a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": -2,
+      "len": 0.88,
+      "widths": [
+       0.05,
+       0.09,
+       0.18,
+       0.22,
+       0.14,
+       0.02
+      ],
+      "curl": 80,
+      "count": 4,
+      "spread": 84,
+      "both": false,
+      "behind": true,
+      "color": "#d2452b",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.6
+     },
+     {
+      "on": "body",
+      "at": 0,
+      "len": 0.66,
+      "widths": [
+       0.05,
+       0.07,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 80,
+      "count": 3,
+      "spread": 56,
+      "both": false,
+      "behind": true,
+      "color": "#eda233",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.75
+     },
+     {
+      "on": "body",
+      "at": 94,
+      "len": 1.25,
+      "widths": [
+       0.1,
+       0.2,
+       0.31,
+       0.34,
+       0.27,
+       0.16,
+       0.03
+      ],
+      "curl": 62,
+      "count": 2,
+      "spread": 34,
+      "both": true,
+      "behind": true,
+      "color": "#9c3f2e",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.35
+     }
+    ],
+    "moves": {
+     "weight": 0.3,
+     "bounce": 0.5,
+     "tempo": 0.5,
+     "gait": "slide"
+    },
+    "mind": {
+     "bold": 0.65,
+     "cheer": 0.88,
+     "curious": 0.8
+    },
+    "voice": {
+     "kind": "hum",
+     "pitch": 0.6,
+     "speed": 0.55,
+     "wobble": 0.85
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "This is now the same creature and a real event. The funnel has turned over into a wide, stepped whirl on two feet, the bundle has opened into a cloak, and the green leaf glows clearly. Three small things still get in the way. The lowest crown leaf sits right beside the far eye and tangles with the cloak, so crown and cloak run together. The gold leaves are mostly hidden behind the red ones. The light is so big that it crowds the smile and gets covered by the hands. I gather the crown on top as four red leaves with gold ones in the gaps, which leaves clear air between crown and cloak. I also make the light a little smaller, the arms a little shorter and the cloak a little stiffer, so that it crumples less when it sits. Everything else stays."
+  }
+ ]
+}

@@ -1,0 +1,446 @@
+{
+ "job": "journey",
+ "chosen": 2,
+ "said": "It is plainly still Beware, and the faceted teal skin, violet feet and glittering dust tell of the cave. Two things do not work. The lantern on the soft horn came out as a huge, flat apricot kite. It hides the curl, which is the heart of this creature, crowds the face and pulls the eye away from everything else. I replace it with a small glowing ball at the very end, so the whole soft curl can be seen again. The crystals on the back have melted into one pale, leafy fan, half hidden behind the head. I make them longer, slimmer and further apart, move them back towards the tail, and colour them violet with turquoise tips, so that they read as separate crystals in the outline. Skin, colours, dust and the straight horn stay as they are.",
+ "record": {
+  "name": "Beware",
+  "note": "It went through the ring of stones alone and charged at a whole cave of crystals. Now it sparkles, its soft horn is a lantern, and its charge still tickles.",
+  "body": {
+   "plan": "quad",
+   "shape": "loaf",
+   "tall": 0.95,
+   "size": 1.12
+  },
+  "head": {
+   "shape": "cheeky",
+   "size": 1.1
+  },
+  "skin": "gem",
+  "colors": {
+   "main": "#439DB8",
+   "second": "#B9A8F0",
+   "accent": "#FFB27A",
+   "fade": "#8C78D8",
+   "paws": "#B9A8F0"
+  },
+  "pattern": [
+   {
+    "kind": "freckles",
+    "color": "#A6F7EC",
+    "scale": 0.9,
+    "where": "body"
+   }
+  ],
+  "eyes": {
+   "kind": "glossy",
+   "count": 2,
+   "size": 1,
+   "spread": 1.1,
+   "height": -0.1,
+   "tall": 0.95,
+   "pupil": "round",
+   "color": "#23344F",
+   "sleepy": 0,
+   "follow": "face"
+  },
+  "mouth": "fang",
+  "nose": "none",
+  "muzzle": true,
+  "cheeks": "blush",
+  "tail": {
+   "kind": "long",
+   "size": 0.9,
+   "color": "#7F7AD6"
+  },
+  "arms": "paw",
+  "armLength": 1,
+  "legs": "stub",
+  "legLength": 0.85,
+  "own": [
+   {
+    "on": "head",
+    "at": -34,
+    "len": 1.12,
+    "widths": [
+     0.24,
+     0.23,
+     0.19,
+     0.13,
+     0.05
+    ],
+    "curl": 40,
+    "count": 1,
+    "both": false,
+    "behind": false,
+    "color": "#C3A6F7",
+    "mat": "gem",
+    "tip": "point",
+    "tipColor": "#FFB27A",
+    "tipMat": "gem",
+    "wobble": 0
+   },
+   {
+    "on": "head",
+    "at": 38,
+    "len": 1.6,
+    "widths": [
+     0.23,
+     0.22,
+     0.2,
+     0.17,
+     0.13,
+     0.1,
+     0.07
+    ],
+    "curl": 155,
+    "count": 1,
+    "both": false,
+    "behind": false,
+    "color": "#C3A6F7",
+    "mat": "gem",
+    "tip": "ball",
+    "tipSize": 0.2,
+    "tipColor": "#FFB27A",
+    "tipMat": "glow",
+    "wobble": 0.6
+   },
+   {
+    "on": "body",
+    "at": -34,
+    "len": 0.72,
+    "widths": [
+     0.11,
+     0.14,
+     0.11,
+     0.03
+    ],
+    "curl": 0,
+    "count": 3,
+    "spread": 58,
+    "both": false,
+    "behind": true,
+    "color": "#B08CF0",
+    "mat": "gem",
+    "tip": "point",
+    "tipColor": "#8FF5E6",
+    "tipMat": "gem",
+    "wobble": 0
+   }
+  ],
+  "moves": {
+   "weight": 0.85,
+   "bounce": 0.35,
+   "tempo": 0.58,
+   "gait": "step"
+  },
+  "mind": {
+   "bold": 0.95,
+   "cheer": 0.7,
+   "curious": 0.5
+  },
+  "voice": {
+   "kind": "growl",
+   "pitch": 0.26,
+   "speed": 0.65,
+   "wobble": 0.26
+  }
+ },
+ "versions": [
+  {
+   "record": {
+    "name": "Beware",
+    "note": "It went through the ring of stones alone and charged at a whole cave of crystals. Now it sparkles, its soft horn is a lantern, and its charge still tickles.",
+    "body": {
+     "plan": "quad",
+     "shape": "loaf",
+     "tall": 0.95,
+     "size": 1.12
+    },
+    "head": {
+     "shape": "cheeky",
+     "size": 1.1
+    },
+    "skin": "gem",
+    "colors": {
+     "main": "#439DB8",
+     "second": "#B9A8F0",
+     "accent": "#FFB27A",
+     "fade": "#8C78D8",
+     "paws": "#B9A8F0"
+    },
+    "pattern": [
+     {
+      "kind": "freckles",
+      "color": "#A6F7EC",
+      "scale": 0.9,
+      "where": "body"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1,
+     "spread": 1.1,
+     "height": -0.1,
+     "tall": 0.95,
+     "pupil": "round",
+     "color": "#23344F",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "fang",
+    "nose": "none",
+    "muzzle": true,
+    "cheeks": "blush",
+    "tail": {
+     "kind": "long",
+     "size": 0.9,
+     "color": "#7F7AD6"
+    },
+    "arms": "paw",
+    "armLength": 1,
+    "legs": "stub",
+    "legLength": 0.85,
+    "own": [
+     {
+      "on": "head",
+      "at": -34,
+      "len": 1.12,
+      "widths": [
+       0.24,
+       0.23,
+       0.19,
+       0.13,
+       0.05
+      ],
+      "curl": 40,
+      "count": 1,
+      "both": false,
+      "behind": false,
+      "color": "#C3A6F7",
+      "mat": "gem",
+      "tip": "point",
+      "tipColor": "#FFB27A",
+      "tipMat": "gem",
+      "wobble": 0
+     },
+     {
+      "on": "head",
+      "at": 38,
+      "len": 1.6,
+      "widths": [
+       0.23,
+       0.22,
+       0.2,
+       0.17,
+       0.13,
+       0.1,
+       0.07
+      ],
+      "curl": 155,
+      "count": 1,
+      "both": false,
+      "behind": false,
+      "color": "#C3A6F7",
+      "mat": "gem",
+      "tip": "diamond",
+      "tipSize": 0.9,
+      "tipColor": "#FFC48F",
+      "tipMat": "glow",
+      "wobble": 0.6
+     },
+     {
+      "on": "body",
+      "at": -22,
+      "len": 0.5,
+      "widths": [
+       0.13,
+       0.17,
+       0.15,
+       0.04
+      ],
+      "curl": 0,
+      "count": 3,
+      "spread": 44,
+      "both": false,
+      "behind": true,
+      "color": "#7FE6DF",
+      "mat": "gem",
+      "tip": "point",
+      "tipColor": "#D2FFF6",
+      "tipMat": "glow",
+      "wobble": 0
+     }
+    ],
+    "moves": {
+     "weight": 0.85,
+     "bounce": 0.35,
+     "tempo": 0.58,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.95,
+     "cheer": 0.7,
+     "curious": 0.5
+    },
+    "voice": {
+     "kind": "growl",
+     "pitch": 0.26,
+     "speed": 0.65,
+     "wobble": 0.26
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "It is still Beware: same body, same face, one horn straight and one gone soft. The cave has rubbed off on it, though. Its skin has taken on the facets and shine of crystal. It is still its old teal on top, but turns violet towards the feet, where it waded through the crystal floor. Bright turquoise dust from everything it charged at still glitters on its body. Both horns have turned to violet crystal and kept their apricot tips. The straight one has grown a little and is prouder than ever. The soft one still flops over in its old curl, but the light that came out of the stone now sits at its end, so it carries a small, warm lantern in front of its own nose. Three little turquoise crystals have begun to grow on its back, a souvenir it did not pack. It walks a touch heavier and slower, so that everybody has time to look."
+  },
+  {
+   "record": {
+    "name": "Beware",
+    "note": "It went through the ring of stones alone and charged at a whole cave of crystals. Now it sparkles, its soft horn is a lantern, and its charge still tickles.",
+    "body": {
+     "plan": "quad",
+     "shape": "loaf",
+     "tall": 0.95,
+     "size": 1.12
+    },
+    "head": {
+     "shape": "cheeky",
+     "size": 1.1
+    },
+    "skin": "gem",
+    "colors": {
+     "main": "#439DB8",
+     "second": "#B9A8F0",
+     "accent": "#FFB27A",
+     "fade": "#8C78D8",
+     "paws": "#B9A8F0"
+    },
+    "pattern": [
+     {
+      "kind": "freckles",
+      "color": "#A6F7EC",
+      "scale": 0.9,
+      "where": "body"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1,
+     "spread": 1.1,
+     "height": -0.1,
+     "tall": 0.95,
+     "pupil": "round",
+     "color": "#23344F",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "fang",
+    "nose": "none",
+    "muzzle": true,
+    "cheeks": "blush",
+    "tail": {
+     "kind": "long",
+     "size": 0.9,
+     "color": "#7F7AD6"
+    },
+    "arms": "paw",
+    "armLength": 1,
+    "legs": "stub",
+    "legLength": 0.85,
+    "own": [
+     {
+      "on": "head",
+      "at": -34,
+      "len": 1.12,
+      "widths": [
+       0.24,
+       0.23,
+       0.19,
+       0.13,
+       0.05
+      ],
+      "curl": 40,
+      "count": 1,
+      "both": false,
+      "behind": false,
+      "color": "#C3A6F7",
+      "mat": "gem",
+      "tip": "point",
+      "tipColor": "#FFB27A",
+      "tipMat": "gem",
+      "wobble": 0
+     },
+     {
+      "on": "head",
+      "at": 38,
+      "len": 1.6,
+      "widths": [
+       0.23,
+       0.22,
+       0.2,
+       0.17,
+       0.13,
+       0.1,
+       0.07
+      ],
+      "curl": 155,
+      "count": 1,
+      "both": false,
+      "behind": false,
+      "color": "#C3A6F7",
+      "mat": "gem",
+      "tip": "ball",
+      "tipSize": 0.2,
+      "tipColor": "#FFB27A",
+      "tipMat": "glow",
+      "wobble": 0.6
+     },
+     {
+      "on": "body",
+      "at": -34,
+      "len": 0.72,
+      "widths": [
+       0.11,
+       0.14,
+       0.11,
+       0.03
+      ],
+      "curl": 0,
+      "count": 3,
+      "spread": 58,
+      "both": false,
+      "behind": true,
+      "color": "#B08CF0",
+      "mat": "gem",
+      "tip": "point",
+      "tipColor": "#8FF5E6",
+      "tipMat": "gem",
+      "wobble": 0
+     }
+    ],
+    "moves": {
+     "weight": 0.85,
+     "bounce": 0.35,
+     "tempo": 0.58,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.95,
+     "cheer": 0.7,
+     "curious": 0.5
+    },
+    "voice": {
+     "kind": "growl",
+     "pitch": 0.26,
+     "speed": 0.65,
+     "wobble": 0.26
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "It is plainly still Beware, and the faceted teal skin, violet feet and glittering dust tell of the cave. Two things do not work. The lantern on the soft horn came out as a huge, flat apricot kite. It hides the curl, which is the heart of this creature, crowds the face and pulls the eye away from everything else. I replace it with a small glowing ball at the very end, so the whole soft curl can be seen again. The crystals on the back have melted into one pale, leafy fan, half hidden behind the head. I make them longer, slimmer and further apart, move them back towards the tail, and colour them violet with turquoise tips, so that they read as separate crystals in the outline. Skin, colours, dust and the straight horn stay as they are."
+  }
+ ]
+}

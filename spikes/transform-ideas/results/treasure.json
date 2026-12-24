@@ -1,0 +1,724 @@
+{
+ "job": "treasure",
+ "chosen": 3,
+ "said": "It is plainly the same creature, the chest star is now clear and leaves the smile free, and the outline shows that something happened. But the two stars on top are bigger than the one in the chest. They steal the moment from the real borrowed star and look like an insect's feelers, and the golden leaves have become stalks. I give those leaves their full, curling leaf shape back and shrink their stars to small sparks. The chest star gets slightly larger, so it is clearly the source and the sparks are only what the whirl has carried up from it.",
+ "record": {
+  "name": "Rustlewhirl",
+  "note": "A small whirlwind that hugged its borrowed star until the star moved in. Now it shines from the middle, and sparks ride up into its golden leaves.",
+  "body": {
+   "plan": "float",
+   "shape": [
+    0.22,
+    0.42,
+    0.38,
+    0.68,
+    0.62,
+    0.94,
+    0.88,
+    1.25,
+    1.12
+   ],
+   "tall": 0.88,
+   "size": 1.12
+  },
+  "head": {
+   "shape": "wide",
+   "size": 1
+  },
+  "skin": "leaf",
+  "colors": {
+   "main": "#f1dfae",
+   "second": "#fbf0cf",
+   "accent": "#c4432b",
+   "fade": "#b8743c",
+   "hands": "#ffd95e"
+  },
+  "pattern": [
+   {
+    "kind": "bands",
+    "color": "#c08048",
+    "scale": 1,
+    "where": "body"
+   }
+  ],
+  "eyes": {
+   "kind": "glossy",
+   "count": 2,
+   "size": 1.2,
+   "spread": 1,
+   "height": 0.2,
+   "tall": 1.05,
+   "pupil": "round",
+   "color": "#6b3a24",
+   "sleepy": 0,
+   "follow": "face"
+  },
+  "mouth": "smile",
+  "nose": "none",
+  "muzzle": false,
+  "cheeks": "blush",
+  "arms": "nub",
+  "armLength": 0.75,
+  "legs": "stub",
+  "legLength": 1,
+  "heart": {
+   "kind": "star",
+   "size": 1.15,
+   "color": "#ffe03a"
+  },
+  "own": [
+   {
+    "on": "body",
+    "at": 4,
+    "len": 0.95,
+    "widths": [
+     0.05,
+     0.08,
+     0.19,
+     0.24,
+     0.15,
+     0.02
+    ],
+    "curl": 85,
+    "count": 3,
+    "spread": 84,
+    "both": false,
+    "behind": true,
+    "color": "#c4432b",
+    "mat": "leaf",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.7
+   },
+   {
+    "on": "body",
+    "at": -8,
+    "len": 0.98,
+    "widths": [
+     0.05,
+     0.08,
+     0.18,
+     0.22,
+     0.13,
+     0.04
+    ],
+    "curl": 72,
+    "count": 2,
+    "spread": 50,
+    "both": false,
+    "behind": true,
+    "color": "#f5b820",
+    "mat": "leaf",
+    "tip": "star",
+    "tipSize": 0.18,
+    "tipColor": "#ffe03a",
+    "tipMat": "smooth",
+    "wobble": 0.85
+   },
+   {
+    "on": "body",
+    "at": -84,
+    "len": 0.55,
+    "widths": [
+     0.04,
+     0.06,
+     0.15,
+     0.18,
+     0.11,
+     0.02
+    ],
+    "curl": 70,
+    "count": 1,
+    "both": false,
+    "behind": true,
+    "color": "#b0703f",
+    "mat": "leaf",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.9
+   },
+   {
+    "on": "body",
+    "at": 80,
+    "len": 0.55,
+    "widths": [
+     0.04,
+     0.06,
+     0.15,
+     0.18,
+     0.11,
+     0.02
+    ],
+    "curl": 70,
+    "count": 1,
+    "both": false,
+    "behind": true,
+    "color": "#b0703f",
+    "mat": "leaf",
+    "tip": "point",
+    "tipMat": "smooth",
+    "wobble": 0.9
+   }
+  ],
+  "moves": {
+   "weight": 0.08,
+   "bounce": 0.6,
+   "tempo": 0.65,
+   "gait": "step"
+  },
+  "mind": {
+   "bold": 0.45,
+   "cheer": 0.85,
+   "curious": 0.8
+  },
+  "voice": {
+   "kind": "hum",
+   "pitch": 0.6,
+   "speed": 0.55,
+   "wobble": 0.85
+  }
+ },
+ "versions": [
+  {
+   "record": {
+    "name": "Rustlewhirl",
+    "note": "A small whirlwind that hugged its borrowed star until the star moved in. Now it glows from the middle, and its golden leaves glow along.",
+    "body": {
+     "plan": "float",
+     "shape": [
+      0.22,
+      0.42,
+      0.38,
+      0.68,
+      0.62,
+      0.94,
+      0.88,
+      1.25,
+      1.12
+     ],
+     "tall": 0.88,
+     "size": 1.12
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "leaf",
+    "colors": {
+     "main": "#f1dfae",
+     "second": "#fbf0cf",
+     "accent": "#c4432b",
+     "fade": "#cf9552",
+     "hands": "#ffd95e"
+    },
+    "pattern": [
+     {
+      "kind": "bands",
+      "color": "#c8925a",
+      "scale": 1,
+      "where": "body"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.2,
+     "spread": 1,
+     "height": 0.2,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#6b3a24",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "smile",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "nub",
+    "armLength": 0.75,
+    "legs": "stub",
+    "legLength": 1,
+    "heart": {
+     "kind": "star",
+     "size": 1.4,
+     "color": "#ffd83a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 4,
+      "len": 0.95,
+      "widths": [
+       0.05,
+       0.08,
+       0.19,
+       0.24,
+       0.15,
+       0.02
+      ],
+      "curl": 85,
+      "count": 3,
+      "spread": 84,
+      "both": false,
+      "behind": true,
+      "color": "#c4432b",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.7
+     },
+     {
+      "on": "body",
+      "at": -8,
+      "len": 0.76,
+      "widths": [
+       0.05,
+       0.07,
+       0.16,
+       0.2,
+       0.12,
+       0.02
+      ],
+      "curl": 85,
+      "count": 2,
+      "spread": 50,
+      "both": false,
+      "behind": true,
+      "color": "#ffd83a",
+      "mat": "glow",
+      "tip": "point",
+      "tipMat": "glow",
+      "wobble": 0.85
+     },
+     {
+      "on": "body",
+      "at": -84,
+      "len": 0.55,
+      "widths": [
+       0.04,
+       0.06,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 70,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#b0703f",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.9
+     },
+     {
+      "on": "body",
+      "at": 80,
+      "len": 0.55,
+      "widths": [
+       0.04,
+       0.06,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 70,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#b0703f",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.9
+     }
+    ],
+    "moves": {
+     "weight": 0.08,
+     "bounce": 0.6,
+     "tempo": 0.65,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.45,
+     "cheer": 0.85,
+     "curious": 0.8
+    },
+    "voice": {
+     "kind": "hum",
+     "pitch": 0.6,
+     "speed": 0.55,
+     "wobble": 0.85
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "The borrowed star has sunk into Rustlewhirl's chest, the spot where it hugged it every day and slept on it, and it now shines there as one big warm yellow light. The whirl carries that light upward, so the two small golden leaves on top glow in the same yellow. Its hands have stayed golden from all the holding. The funnel is a slightly deeper amber towards the feet, so the star stands out. The red leaves, the brown side leaves, the stripes and the face are just as they were."
+  },
+  {
+   "record": {
+    "name": "Rustlewhirl",
+    "note": "A small whirlwind that hugged its borrowed star until the star moved in. Now it shines from the middle, and sparks ride up into its golden leaves.",
+    "body": {
+     "plan": "float",
+     "shape": [
+      0.22,
+      0.42,
+      0.38,
+      0.68,
+      0.62,
+      0.94,
+      0.88,
+      1.25,
+      1.12
+     ],
+     "tall": 0.88,
+     "size": 1.12
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "leaf",
+    "colors": {
+     "main": "#f1dfae",
+     "second": "#fbf0cf",
+     "accent": "#c4432b",
+     "fade": "#b8743c",
+     "hands": "#ffd95e"
+    },
+    "pattern": [
+     {
+      "kind": "bands",
+      "color": "#c08048",
+      "scale": 1,
+      "where": "body"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.2,
+     "spread": 1,
+     "height": 0.2,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#6b3a24",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "smile",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "nub",
+    "armLength": 0.75,
+    "legs": "stub",
+    "legLength": 1,
+    "heart": {
+     "kind": "star",
+     "size": 1.08,
+     "color": "#ffe03a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 4,
+      "len": 0.95,
+      "widths": [
+       0.05,
+       0.08,
+       0.19,
+       0.24,
+       0.15,
+       0.02
+      ],
+      "curl": 85,
+      "count": 3,
+      "spread": 84,
+      "both": false,
+      "behind": true,
+      "color": "#c4432b",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.7
+     },
+     {
+      "on": "body",
+      "at": -8,
+      "len": 1.08,
+      "widths": [
+       0.05,
+       0.08,
+       0.16,
+       0.17,
+       0.1,
+       0.05
+      ],
+      "curl": 60,
+      "count": 2,
+      "spread": 50,
+      "both": false,
+      "behind": true,
+      "color": "#f5b820",
+      "mat": "leaf",
+      "tip": "star",
+      "tipSize": 0.3,
+      "tipColor": "#ffe03a",
+      "tipMat": "smooth",
+      "wobble": 0.85
+     },
+     {
+      "on": "body",
+      "at": -84,
+      "len": 0.55,
+      "widths": [
+       0.04,
+       0.06,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 70,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#b0703f",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.9
+     },
+     {
+      "on": "body",
+      "at": 80,
+      "len": 0.55,
+      "widths": [
+       0.04,
+       0.06,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 70,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#b0703f",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.9
+     }
+    ],
+    "moves": {
+     "weight": 0.08,
+     "bounce": 0.6,
+     "tempo": 0.65,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.45,
+     "cheer": 0.85,
+     "curious": 0.8
+    },
+    "voice": {
+     "kind": "hum",
+     "pitch": 0.6,
+     "speed": 0.55,
+     "wobble": 0.85
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "It is plainly still Rustlewhirl, and the star sits where it always hugged it. Three things fall short. The star is so big that it touches the mouth, and it melts into the cream and orange around it. The glowing leaves came out pale and washed out instead of golden. The outline is the same as before, so from a distance nobody would notice the change. I make the chest star a little smaller so the smile is free, and brighter against a deeper amber funnel. The two golden leaves become a rich yellow again, reach out past the red ones, and each ends in a small shining star, as if the whirl were carrying sparks up from its chest."
+  },
+  {
+   "record": {
+    "name": "Rustlewhirl",
+    "note": "A small whirlwind that hugged its borrowed star until the star moved in. Now it shines from the middle, and sparks ride up into its golden leaves.",
+    "body": {
+     "plan": "float",
+     "shape": [
+      0.22,
+      0.42,
+      0.38,
+      0.68,
+      0.62,
+      0.94,
+      0.88,
+      1.25,
+      1.12
+     ],
+     "tall": 0.88,
+     "size": 1.12
+    },
+    "head": {
+     "shape": "wide",
+     "size": 1
+    },
+    "skin": "leaf",
+    "colors": {
+     "main": "#f1dfae",
+     "second": "#fbf0cf",
+     "accent": "#c4432b",
+     "fade": "#b8743c",
+     "hands": "#ffd95e"
+    },
+    "pattern": [
+     {
+      "kind": "bands",
+      "color": "#c08048",
+      "scale": 1,
+      "where": "body"
+     }
+    ],
+    "eyes": {
+     "kind": "glossy",
+     "count": 2,
+     "size": 1.2,
+     "spread": 1,
+     "height": 0.2,
+     "tall": 1.05,
+     "pupil": "round",
+     "color": "#6b3a24",
+     "sleepy": 0,
+     "follow": "face"
+    },
+    "mouth": "smile",
+    "nose": "none",
+    "muzzle": false,
+    "cheeks": "blush",
+    "arms": "nub",
+    "armLength": 0.75,
+    "legs": "stub",
+    "legLength": 1,
+    "heart": {
+     "kind": "star",
+     "size": 1.15,
+     "color": "#ffe03a"
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 4,
+      "len": 0.95,
+      "widths": [
+       0.05,
+       0.08,
+       0.19,
+       0.24,
+       0.15,
+       0.02
+      ],
+      "curl": 85,
+      "count": 3,
+      "spread": 84,
+      "both": false,
+      "behind": true,
+      "color": "#c4432b",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.7
+     },
+     {
+      "on": "body",
+      "at": -8,
+      "len": 0.98,
+      "widths": [
+       0.05,
+       0.08,
+       0.18,
+       0.22,
+       0.13,
+       0.04
+      ],
+      "curl": 72,
+      "count": 2,
+      "spread": 50,
+      "both": false,
+      "behind": true,
+      "color": "#f5b820",
+      "mat": "leaf",
+      "tip": "star",
+      "tipSize": 0.18,
+      "tipColor": "#ffe03a",
+      "tipMat": "smooth",
+      "wobble": 0.85
+     },
+     {
+      "on": "body",
+      "at": -84,
+      "len": 0.55,
+      "widths": [
+       0.04,
+       0.06,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 70,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#b0703f",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.9
+     },
+     {
+      "on": "body",
+      "at": 80,
+      "len": 0.55,
+      "widths": [
+       0.04,
+       0.06,
+       0.15,
+       0.18,
+       0.11,
+       0.02
+      ],
+      "curl": 70,
+      "count": 1,
+      "both": false,
+      "behind": true,
+      "color": "#b0703f",
+      "mat": "leaf",
+      "tip": "point",
+      "tipMat": "smooth",
+      "wobble": 0.9
+     }
+    ],
+    "moves": {
+     "weight": 0.08,
+     "bounce": 0.6,
+     "tempo": 0.65,
+     "gait": "step"
+    },
+    "mind": {
+     "bold": 0.45,
+     "cheer": 0.85,
+     "curious": 0.8
+    },
+    "voice": {
+     "kind": "hum",
+     "pitch": 0.6,
+     "speed": 0.55,
+     "wobble": 0.85
+    }
+   },
+   "repairs": [],
+   "problems": [],
+   "said": "It is plainly the same creature, the chest star is now clear and leaves the smile free, and the outline shows that something happened. But the two stars on top are bigger than the one in the chest. They steal the moment from the real borrowed star and look like an insect's feelers, and the golden leaves have become stalks. I give those leaves their full, curling leaf shape back and shrink their stars to small sparks. The chest star gets slightly larger, so it is clearly the source and the sparks are only what the whirl has carried up from it."
+  }
+ ]
+}
