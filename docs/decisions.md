@@ -528,3 +528,18 @@ The owner's notes after the first look. No paid call was made. What the builder 
 - Two change together: now and then, from whatever forms they have then; can end on a new friend, a fight or time. Perhaps a
   form they can choose to wear again.
 - Designs: a mix of the hand-written and Opus's; find out by trying. Not built yet.
+- Wardrobe agreed: every earned form is kept; **the creature chooses what to wear, and the owner can override it for a
+  while**. Build after the checkup fixes are merged.
+- Notes after opening gifts (sent to the bonds session, `build/bonds3`): gifts repeat too much; the basket count reads like a
+  basket number; item pictures are cut off in thought bubbles; an approved wish should arrive as a present to open.
+
+## Handoff for the design session (2026-12-24)
+- The game: `node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json --paid scenes --paid away --paid
+  wishes`, started with `setsid nohup` from the main checkout, log `data/server.log`. Restart after merges; copy
+  `data/world.sqlite*` to `data/copies/` first. Test pages: port 8799 serves `build-web/web/`.
+- Merging: merge `origin/main` into the worktree, resolve `decisions.md`, **commit**, test a copy (`npm test`, about 5 min),
+  try it on a scratch port with a copy of `data/`, push, then update the main checkout and restart. Check the push worked.
+- Sessions cannot be answered by approval while the owner sleeps: launch before then, and tell them not to message back.
+  Remote Control holds 32 sessions; archive finished ones when a launch stays pending.
+- Open: transformations (above); systemd autostart not installed (`deploy/`); RTC clock fix is the owner's to run; reset to
+  the first egg at the very end (`docs/backlog.md`); world size to be talked about.
