@@ -109,6 +109,7 @@ ${SKINS_CODE}
     c*=1.-.25*mud*(1.-smoothstep(t,t+.05,n));
     gloss*=1.-.85*max(uDirt*.7,mud); glow*=1.-.6*mud;
   }
+  if(uGleam>=0.){ float g=r.x*.7+r.y-mix(-.8,1.9,uGleam); c+=vec3(1.,.97,.86)*(exp(-g*g*130.)+.5*exp(-(g+.2)*(g+.2)*700.))*.55; }
   if(uHeart.w>.5&&isBody>.5){ // the light in the chest
     vec2 q=(r-uHeart.xy-vec2(uYawBody*uBox.x*.3,0.))/uHeart.z;
     float d=emblem(q,uHeart.w), px=fwidth(q.x)*.8;

@@ -68,6 +68,8 @@ export class Mover {
   growth = 1;
   /** How dirty it looks, 0 to 1. */
   dirt = 0;
+  /** The light that passes over somebody clean, from 0 to 1. -1: none now. */
+  gleam = -1;
   raised: number | null = null;
 
   // ---- how it is now ----

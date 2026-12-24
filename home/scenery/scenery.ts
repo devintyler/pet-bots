@@ -144,6 +144,7 @@ export class Scenery {
     LIGHT.uWind.value = (0.75 + 0.35 * Math.sin(time * 0.21) + 0.2 * Math.sin(time * 0.57)) * (b.ownGround ? 0.35 : 1); // it freshens and drops, and in a cave there is hardly any
     [look.warmth, look.exposure] = [h.warmth, h.exposure];
     b.air.update(h, eye.x);
+    for (const move of b.moves ?? []) move(time);
 
     const flicker = 1 + 0.018 * Math.sin(time * 2.3) + 0.012 * Math.sin(time * 5.1); // a flame that hardly stirs
     LIGHT.uGlow.value = h.lamps * flicker;

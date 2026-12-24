@@ -7,6 +7,8 @@ import type { Garden } from './garden.ts';
 import type { Kit } from './glade.ts';
 import { WARM_INK } from './plants.ts';
 import { now } from './season.ts';
+import type { Snail } from './snail.ts';
+import { snail } from './snail.ts';
 
 const PLANK = colourOf('#a97f58'), BARK = colourOf('#7a5a45'), CREAM = colourOf('#fbf0dc'), RED = colourOf('#d9604f'), FOAM = colourOf('#f7fbff'), TUB = colourOf('#b98a5c'), HOOP = colourOf('#8f9aa6');
 const warm = (shapes: Shape[], line = 1): Drawing => sketch(shapes, { ink: WARM_INK, line });
@@ -47,19 +49,6 @@ function awning(wide: number): Drawing {
     ...(now.season === 'winter' ? [{ big: true, outline: roughen(closedCurve([[-h * 0.94, 0.39], [-h * 0.6, 0.36], [-h * 0.2, 0.4], [h * 0.25, 0.35], [h * 0.7, 0.39], [h * 0.94, 0.38], [h * 0.9, 0.5], [h * 0.3, 0.55], [-h * 0.4, 0.54], [-h * 0.9, 0.49]], 0.04), 'billows', 0.012, 5), length: 0.2, color: colourOf('#e6f0f8'), tip: colourOf('#ffffff'), surface: 'cloud', layer: 3 } satisfies Shape] : []),
   ], 1.1);
 }
-/** Whose shop it is. Nobody has ever seen it move, but every morning there is something new. */
-function snail(): Drawing {
-  const skin = colourOf('#d9c39a'), shell = colourOf('#b887b8'), cap = colourOf('#4f7f8f');
-  const spiral: Point[] = Array.from({ length: 22 }, (_, i): Point => { const a = i * 0.52, r = 0.012 + i * 0.0062; return [-0.07 + Math.cos(a) * r, 0.2 + Math.sin(a) * r]; });
-  const stalk = (x: number, lean: number): Shape => ({ x, y: 0.2, lean, outline: strip([0.016, 0.013, 0.02], 0.13), length: 0.13, color: shade(skin, -0.04), layer: 1 });
-  return warm([
-    { big: true, outline: closedCurve([[-0.33, 0.0], [-0.2, 0.06], [0.08, 0.07], [0.14, 0.18], [0.22, 0.27], [0.33, 0.25], [0.36, 0.16], [0.3, 0.05], [0.2, -0.01], [-0.1, -0.015]], 0.03), length: 0.3, color: shade(skin, -0.06), tip: skin, lines: [stroke(0.9, [0.24, 0.185], [0.265, 0.172], [0.29, 0.185]), stroke(0.7, [0.27, 0.12], [0.295, 0.11], [0.32, 0.125])] }, // asleep, and content
-    { big: true, outline: oval(-0.07, 0.2, 0.185, 0.175, 0.03), length: 0.4, color: shade(shell, -0.07), tip: shade(shell, 0.05), surface: 'glaze', layer: 2, lines: [stroke(1, ...spiral)] },
-    stalk(0.25, 8), stalk(0.31, 24),
-    { outline: closedCurve([[0.17, 0.3, 1], [0.19, 0.36], [0.25, 0.385], [0.31, 0.35], [0.33, 0.28, 1], [0.39, 0.265], [0.33, 0.262], [0.24, 0.275]], 0.015), color: shade(cap, -0.03), tip: shade(cap, 0.06), layer: 4 },
-  ], 0.9);
-}
-
 /** The half of the tub that is behind whoever sits in it: the inside, and foam. */
 function tubBack(): Drawing {
   return warm([
@@ -96,12 +85,17 @@ function foam(balls: [x: number, y: number, r: number][], layer: number): Shape 
   return { big: true, outline: points, length: 0.5, color: shade(FOAM, -0.05), tip: FOAM, surface: 'cloud', layer, lines: balls.filter((_, i) => i % 2).map(([x, y, r]) => stroke(0.5, [x - r * 0.4, y + r * 0.1], [x - r * 0.1, y + r * 0.35], [x + r * 0.3, y + r * 0.25])) };
 }
 
+/** Whose shop it is: it lies on the roof of the stall and is the only one of these pieces that moves. */
+export function keeperOf(place: Place): Snail[] {
+  const c = place.counter;
+  return c ? [snail(c.x + 0.05, 1.7 + (now.season === 'winter' ? 0.06 : 0), c.z + 0.16)] : [];
+}
 /** Stands whatever of it this place has. */
 export function putStallAndTub(g: Garden, place: Place, kit: Kit): void {
   const c = place.counter;
   if (c) {
     const wide = c.wide + 0.2;
-    g.put(back(wide, 1.32), c.x, c.z - 0.3).put(counter(wide, c.height), c.x, c.z).put(awning(wide), c.x, c.z + 0.1, { y: 1.28 }).put(snail(), c.x + 0.34, c.z + 0.05, { y: 1.7, size: 0.95 });
+    g.put(back(wide, 1.32), c.x, c.z - 0.3).put(counter(wide, c.height), c.x, c.z).put(awning(wide), c.x, c.z + 0.1, { y: 1.28 });
     for (const [dx, k] of [[-0.78, 0], [0.8, 2]]) g.put(kit.mushroom[k], c.x + dx, c.z + 0.12, { size: 0.8 });
     for (const dx of [-0.6, -0.2, 0.3, 0.66]) g.put(g.pick(kit.tuft), c.x + dx, c.z + 0.06, { size: 0.62, loose: 0.4 });
   }

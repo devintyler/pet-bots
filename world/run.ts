@@ -5,6 +5,7 @@ import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
 import { hasMade, keep, throwAway, unwrap, wrap } from './baskets.ts';
 import { FROM, bathes, hasEaten, soil } from './care.ts';
+import { letBe } from './enjoy.ts';
 import { eggGoesOn } from './eggs.ts';
 import { deliver, hasShop } from './shop.ts';
 import { formsGoOn, formsGoOnBy } from './forms.ts';
@@ -103,6 +104,10 @@ function happen(life: Life, l: Later): void {
       return;
     }
     case 'answer': return giveAnswer(life, l);
+    case 'let-be': {
+      const c = life.creature(l.who);
+      return c && letBe(life, c);
+    }
     case 'let-down': {
       const c = life.creature(l.who);
       if (c?.carried) drop(life, c.id, c.at);

@@ -20,7 +20,13 @@ export const whatGoodbyeMeans = (name: string): string[] => [
 ];
 
 /** Said as it is, and never as something that has to be done. */
-export const dirtWords = (dirt: number): string => (dirt >= 0.7 ? 'Covered in mud, and rather proud of it.' : dirt >= 0.4 ? 'A little muddy.' : dirt >= 0.15 ? 'A little dusty.' : '');
+export const dirtWords = (dirt: number): string => (dirt >= 0.7 ? 'Covered in mud, and rather proud of it.' : dirt >= 0.4 ? 'A little muddy.' : dirt >= 0.15 ? 'A little dusty.' : dirt > 0 ? 'Nearly clean.' : 'Clean and shining.');
+/** What the bar says while you have the brush. `was`: how dirty it was when you began with it. */
+export function brushWords(name: string | undefined, dirt: number, was: number): string {
+  if (!name) return 'Rub somebody with the brush.';
+  if (!dirt) return was > 0 ? `${name} is clean and shining!` : `${name} is clean already, and likes it all the same.`;
+  return dirt >= 0.4 ? `Keep rubbing: the mud on ${name} comes off.` : `${name} is nearly clean.`;
+}
 
 export class Card {
   #room: Room;

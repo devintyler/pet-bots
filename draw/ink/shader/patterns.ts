@@ -7,6 +7,7 @@ uniform vec4 uBox;                         // body half-width, height; head half
 uniform vec4 uHeart;                       // x, y, size, kind
 uniform vec3 uHeartColor;
 uniform float uHeartOn, uHeartLine, uSeed, uYawBody;
+uniform float uGleam;                      // a light that passes over it, from 0 at its feet to 1; below 0 there is none
 uniform float uDirt;                       // 0 clean, 1 as dirty as it gets
 
 float sdStar(vec2 p, float r){

@@ -197,7 +197,8 @@ export const Word = kinds({
   'answer-wish': { ...from, who: id(), yes: yesNo() }, // yes: it gets what it wished for
   buy: { ...from, thing: id() }, // from the counter into your basket; an egg goes into the nest
   'take-spark': { ...from, spark: id() },
-  brush: { ...from, who: id() }, // a few strokes with the brush. Said again as long as it goes on
+  brush: { ...from, who: id() }, // a few strokes with the brush. Said again as long as it goes on, like `pet`
+  'let-be': { ...from, who: id() }, // the hand or the brush is gone: until then it holds still
   seen: { ...from, number: whole(1, Number.MAX_SAFE_INTEGER) }, // one of `found` has been looked at
   'say-goodbye': { ...from, who: id() },
   'answer-form': { ...from, who: id(), keep: yesNo() }, // out of its second egg: keep the new form, or go back to the one before

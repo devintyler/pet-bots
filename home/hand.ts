@@ -64,7 +64,17 @@ export class Hand {
   #petted = { seen: 0, told: 0 };
   /** The owner has taken the brush. */
   brush = false;
-  #brushed = { seen: 0, told: 0, x: 0, y: 0 };
+  #brushed = { seen: 0, told: 0, x: 0, y: 0, who: null as string | null };
+  /** Whom it has brushed last. */
+  get brushed(): string | null {
+    return this.#brushed.who;
+  }
+  /** The brush is put away: whoever was brushed may go on. */
+  putBrushAway(): void {
+    this.brush = false;
+    if (this.#brushed.who) this.#p.tell({ kind: 'let-be', who: this.#brushed.who });
+    this.#brushed.who = null;
+  }
 
   constructor(parts: HandParts) {
     this.#p = parts;
@@ -149,7 +159,9 @@ export class Hand {
     if (!first && (Math.hypot(x - b.x, y - b.y) < STROKE || now - b.seen < BRUSH_AGAIN)) return;
     const id = stage.under(this.#ray(x, y));
     if (!id || room.is(id) !== 'creature') return;
-    Object.assign(b, { seen: now, x, y });
+    if (b.who && b.who !== id) tell({ kind: 'let-be', who: b.who }); // on to the next one
+    if (b.who !== id) b.told = 0;
+    Object.assign(b, { seen: now, x, y, who: id });
     stage.touch(id, 'brush', this.#onPlane(x, y, stage.where(id)?.middle.z ?? 0));
     if (now - b.told < TELL_BRUSH) return;
     b.told = now;
@@ -166,6 +178,7 @@ export class Hand {
     }
     if (this.#fingers.size) return;
     if (this.#mode === 'maybe-tap' && !cancelled) this.#tap(f);
+    if (this.#mode === 'pet' && this.#under) this.#p.tell({ kind: 'let-be', who: this.#under });
     if (this.#mode === 'carry') this.#letGo(cancelled, f);
     this.#mode = 'none';
   }

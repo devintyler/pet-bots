@@ -14,7 +14,8 @@ import { SEASONS, seasonNow } from '../shared/season.ts';
 import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
 import { Belongings, Pictures } from './together.ts';
-import { Card } from './card.ts';
+import { Card, brushWords } from './card.ts';
+import { peek } from './scenery/snail.ts';
 import { ShopPanel } from './shop.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
@@ -320,8 +321,9 @@ const pictures = new Pictures(stage);
 const stall = () => { const c = room.place?.counter; return c && !isLeap(c, eye.is) ? c : null; };
 const shop = new ShopPanel({
   room, tell, pictures, now: () => clock.now(), bell: () => sounds.bell(),
-  look: () => { const c = stall(); if (c) (eye.follow(null), eye.show(c.x, 0.95, 5.2)); },
+  look: () => { const c = stall(); if (c) (eye.follow(null), eye.show(c.x, 1.16, 6.2)); },
   bought: ({ thing, kind }) => {
+    peek(); // who was that?
     if (kind === 'egg') {
       belongings.closePanels();
       const nest = room.place?.points.find((p) => p.kind === 'nest')?.at;
@@ -340,9 +342,21 @@ function onStall(x: number, y: number): boolean {
   const [px, py] = [((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2];
   return px > a.x && px < b.x && py > a.y && py < b.y;
 }
+/** Whom you are brushing, and how dirty it was at first: for the words in the bar. */
+let brushing: { who: string | null; was: number } = { who: null, was: 0 };
+function sayBrush(): void {
+  const who = hand.brushed ? room.creatures.get(hand.brushed) : undefined, says = at('brush-says');
+  if (brushing.who !== (who?.id ?? null)) brushing = { who: who?.id ?? null, was: who?.dirt ?? 0 };
+  const words = brushWords(who?.record.name, who?.dirt ?? 0, brushing.was);
+  if (says.textContent === words) return;
+  says.textContent = words;
+  at('brushing').classList.toggle('shines', !!who && !who.dirt && brushing.was > 0);
+}
 /** With the brush in your hand: rub, until you put it away. */
 function takeBrush(on: boolean, who?: string): void {
-  hand.brush = on;
+  if (on) hand.brush = true;
+  else hand.putBrushAway();
+  brushing = { who: null, was: 0 };
   at('brushing').hidden = !on;
   document.body.classList.toggle('brushes', on);
   if (!on) return;
@@ -522,6 +536,7 @@ function frame(time: number): void {
   }, canvas.clientWidth);
   showOver();
   showCarried();
+  if (hand.brush) sayBrush();
   card.update();
   pictures.update();
   forms.update();

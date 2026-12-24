@@ -123,6 +123,7 @@ export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke' | 'brush', 
     const dirty = m.dirt > 0.04;
     for (let i = 0; i < (dirty ? 4 : 2); i++) m.around.signs.add(dirty ? 'crumb' : 'star', { x: at.x + (m.random() - 0.5) * 0.16, y: at.y, z: at.z }, { vx: (m.random() - 0.5) * 1.1, vy: 0.3 + m.random() * 0.6, fall: dirty ? 4.5 : 0, size: dirty ? 0.022 + m.random() * 0.02 : 0.05, life: 0.8, floor: undefined, ...(dirty && { color: MUD }) });
     if (dirty) m.around.signs.add('puff', at, { vx: 0.35 * side, vy: 0.2, size: 0.05, color: DUST });
+    for (let i = 0; i < 3; i++) m.around.signs.add('bubble', { x: at.x + (m.random() - 0.5) * 0.3, y: at.y + (m.random() - 0.5) * 0.14, z: at.z + 0.02 }, { vx: (m.random() - 0.5) * 0.35, vy: 0.2 + m.random() * 0.35, size: 0.025 + m.random() * 0.045, life: 1 + m.random() }); // soap
     layer.wants({ headA: 0.07 * side, lean: 0.06 * side, stretch: 0.97 });
     yield 0.16;
     layer.wants({ headA: -0.02 * side, lean: 0.02 * side, stretch: 1.01 });

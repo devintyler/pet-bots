@@ -46,6 +46,7 @@ export class CreatureDrawing {
     g.scale.set(m.facing * m.growth, m.growth, m.growth);
     g.rotation.y = round ? 0 : angle;
     this.look.uDirt.value = m.dirt;
+    this.look.uGleam.value = m.gleam;
     this.#layers(m);
     this.drawing.redraw(CreatureDrawing.fan(m), m.pose.turnC, m.bones.torso.cx[4]);
     this.#face(m);
@@ -120,7 +121,7 @@ function lookOf(b: Bones, p: Palette, inkWidth: number) {
     uOwnGlow: num(0),
     uClip: num(-99),
     uFade: num(1),
-    uDirt: num(0),
+    uDirt: num(0), uGleam: num(-1),
     uSeed: num((b.seed % 977) / 31),
     uPattern1, uPattern1Color, uPattern2, uPattern2Color,
     uBox: { value: new Vector4(b.half, b.height, b.head?.half ?? b.half, b.head?.height ?? b.height) },

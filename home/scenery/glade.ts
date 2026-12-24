@@ -17,7 +17,7 @@ import * as big from './landmarks.ts';
 import * as small from './plants.ts';
 import { GREEN } from './plants.ts';
 import { shimmer } from './portal.ts';
-import { putStallAndTub } from './stall.ts';
+import { keeperOf, putStallAndTub } from './stall.ts';
 import { inSeason, now } from './season.ts';
 
 export type Hanging = { x: number; y: number; z: number; size: number; paper?: string }; // a lantern on its hook
@@ -31,6 +31,7 @@ export type Built = {
   lanterns: Hanging[];
   lamps: Lamp[]; // light without a lantern of its own
   look?: (hour: number) => HourLook; // its own light, whatever the sky does
+  moves?: ((time: number) => void)[]; // what is alive in it: called for every picture, with the seconds of the creatures' time
   ownGround?: boolean; // it has floors everywhere, and needs no meadow under them
 };
 
@@ -195,9 +196,12 @@ export function* buildGlade(place: Place): Generator<void, Built> {
   for (const [x, what, size] of [[-13.2, 'broad', 1.2], [-12.8, 'daisy', 1.5], [-10.9, 'fern', 1.2], [10.6, 'bell', 1.3], [10.95, 'fern', 1.2], [13, 'poppy', 1.4], [13.4, 'broad', 1.15], [-8.7, 'fern', 1.3], [-8.2, 'bell', 1.2], [-5.6, 'daisy', 1.5], [-5.3, 'fern', 1.15], [-2.2, 'poppy', 1.2], [-1.9, 'broad', 1.1], [1.4, 'fern', 1.2], [1.75, 'daisy', 1.5], [4.2, 'bell', 1.3], [4.5, 'broad', 1.1], [7.6, 'poppy', 1.3], [8.1, 'fern', 1.3]] as const)
     if (!hasPool(place) || Math.abs(x - POOL.x) > 2.6) front.put(kit[what][0], x, 3.7 + front.luck() * 0.4, { y: -0.12, size, loose: 0.12, tint: big.tinted(0.62), flip: front.luck() < 0.5 });
 
+  const keeper = keeperOf(place);
   return {
     still: g.meshes(),
+    moves: keeper.map((k) => k.move),
     loose: [
+      ...keeper.map((k) => k.group),
       water(POND),
       fall({ x: -7.92, z: -4.85, wide: 0.75, high: 1.5 }),
       water(PUDDLE),

@@ -131,7 +131,8 @@ export function playBeat(life: Life): void {
   // Everybody it takes finishes what they are doing first.
   const involved = now.flatMap((b) => [life.creature(b.who), life.creature(b.to ?? undefined), life.creature(life.thing(b.to)?.heldBy)]).filter((c) => c !== undefined);
   const busy = Math.max(...involved.map((c) => (c.act && w.now < c.act.ends ? c.act.ends : 0)));
-  if (busy > w.now) return again(busy + 50);
+  p.waiting = busy > w.now;
+  if (p.waiting) return again(busy + 50);
 
   const moment = new Moment(situationNow(life, p.area));
   let last = w.now;
@@ -147,6 +148,7 @@ export function playBeat(life: Life): void {
     last = Math.max(last, c.act!.ends);
   }
   p.tries = 0;
+  p.last = p.next; // if you hold somebody up, this is where it goes on
   p.next = end;
   for (const id of p.cast) lookOn(life, life.creature(id)!, life.creature(now[0].who)!, last);
   again(last + 250);
