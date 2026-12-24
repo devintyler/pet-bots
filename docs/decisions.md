@@ -12,16 +12,15 @@ in a few lines at the end, under "Newest session notes"; how it works belongs in
 - **The game runs** on the mini PC, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories and wishes.
 - **Off:** growing up (a switch in the admin panel), new eggs by themselves (`--paid eggs`).
 - **Being built:** the shop and care (`build/shop`).
-- **Built, off:** transformations and the wardrobe. The owner's notes on the preview are done on `build/forms2`, not merged.
-- **Ready and not installed:** starting by itself after a reboot (`deploy/README.md`).
+- **Live and on:** transformations, the wardrobe and automatic new eggs (`--paid forms --paid eggs`), and the autostart.
+- **Building:** shop and care (`build/shop`).
 
 **Order agreed (owner, 2026-12-24):** 1. shop and care, 2. the smaller items, 3. housekeeping. All ideas go in before the owner lives with it for a while. Then the reset to
 the first egg; the handheld later.
 
 ## Waiting for the owner
-- **Look at the pair preview** (`build/forms2`). Then `--paid forms` and `--paid eggs` are switched on together: the owner has said yes to both, within $30 a month.
 - **Judge by eye and ear:** most of the newer motion and sounds, and the speed on a phone. No session can do this.
-- Install the autostart. Correct the PC's hardware clock, which is hours slow.
+- Correct the PC's hardware clock, which is hours slow.
 - Talk about: whether the world should be larger, or whether the cave is enough.
 
 ## The game
@@ -167,7 +166,7 @@ from inside a Claude session's own processes.
   again, three times: ghostly pale bubbles and rings come out of its mouth, smaller and fainter each time, and one hears the same voice,
   lower and hollow, with a trail.
 
-### Transformations and wardrobe (2026-12-24, branches `build/forms` and `build/forms2`, the second not merged)
+### Transformations and wardrobe (2026-12-24, merged)
 No paid call was made. What the builder chose; the owner may overrule it:
 - **Off until `--paid forms`** is written at the start. What has already begun, and every wardrobe, goes on without it.
 - **A second egg:** Opus draws the form first. Then the creature feels it coming for some hours, goes to the nest, wraps itself up in leaves, and lies there as an egg
