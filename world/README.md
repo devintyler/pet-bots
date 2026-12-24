@@ -123,6 +123,10 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **A thing** lies somewhere (`at`), is held (`heldBy`) or is in a basket (`in`: a creature, `OWNER`, or `DREAM` if it is only wished for).
   What a creature puts down at the point of the kind `gifts` is wrapped and is yours. What is in it never goes into any news:
   `thingNow` sends the paper instead.
+- **What is made** is chosen by `notLately` in `making.ts`: rather something that is not in `world.madeLately`. The place to add to is
+  `SMALL`, `VIEWS` and `WISHES` there. Look at every new thing before it goes in.
+- **A granted wish** is a wrapped thing that is `for` the wisher (`arrive` in `baskets.ts`, `itsPresent` in `ideas.ts`). `isYours` tells the
+  presents for the owner from those. No scene begins until it is open.
 - **Whoever plays in a scene is left alone** by the habits of the others. Before, a "hello" could make it drop what the story was about.
 - **A goodbye** goes on by itself (`farewell.ts`) and finds its end whatever you do meanwhile. The party is a scene written by
   code, with `from: owner`, so that `mind/` does not take it for one of its own. `/left` is the list for `home/left/`.

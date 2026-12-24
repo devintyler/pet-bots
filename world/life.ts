@@ -1,6 +1,7 @@
 // What every part of the world works with: the world itself, the news and events that come out of it, and a few small
 // questions that everybody asks. No clock, no network and no files in here: whoever runs the world says what time it is.
 import type { WorldEvent } from '../shared/event.ts';
+import { OWNER } from '../shared/together.ts';
 import { modelOf, paper } from './making.ts';
 import type { Act, CreatureNow, News, ThingNow } from '../shared/messages.ts';
 import { canStand, groundAt } from '../shared/place.ts';
@@ -138,8 +139,8 @@ export const asNow = (c: Creature, now: number): CreatureNow => ({
 /** What the page may know of a thing: not what is in a present. */
 export function thingNow(life: Pick<Life, 'creature'>, { made, record, ...t }: Thing): ThingNow {
   void made;
-  const maker = life.creature(t.from ?? t.by);
-  return { ...t, record: t.wrapped ? paper(maker && modelOf(maker.record)) : record };
+  const maker = life.creature(t.from ?? t.by), whose = t.for === OWNER ? undefined : life.creature(t.for)?.record.name;
+  return { ...t, record: t.wrapped ? paper(maker && modelOf(maker.record), whose) : record };
 }
 /** Half of how wide a creature stands. The world knows no drawings, so this is a rule of thumb. */
 export const half = (c: Creature) => 0.3 * c.record.body.size;

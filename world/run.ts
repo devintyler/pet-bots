@@ -3,7 +3,7 @@
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
-import { hasMade, keep, throwAway, wrap } from './baskets.ts';
+import { hasMade, keep, throwAway, unwrap, wrap } from './baskets.ts';
 import { eggGoesOn } from './eggs.ts';
 import { takeTurn } from './habits.ts';
 import { growAtNight, nextGrowing } from './growth.ts';
@@ -69,6 +69,10 @@ function happen(life: Life, l: Later): void {
       return life.tellThing(t);
     }
     case 'made': return hasMade(life, life.creature(l.who)!, l.about, l.meant);
+    case 'unwrapped': {
+      const t = life.thing(l.thing);
+      return t && unwrap(life, life.creature(l.who)!, t);
+    }
     case 'thrown-away': {
       const t = life.thing(l.thing);
       return t && throwAway(life, life.creature(l.who)!, t);

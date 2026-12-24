@@ -69,6 +69,8 @@ type Under = { x: number; z: number; ground: number };
 
 const isWater = (place: Place | null, patch: string) => !!place && water(place, patch);
 
+/** So high up a present appears before it comes down. */
+const PRESENT_FALLS = 2.3;
 /** After a longer pause than this (a hidden page), it does not play back what was missed. Milliseconds. */
 const PAUSE = 1500;
 /** Who comes late to an act sees it from the middle. No more than this much is made up for. */
@@ -162,6 +164,7 @@ export class LivingStage implements Stage {
       thing = new Thing(now.record, now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }, view.low);
     thing.sound = (what, strength) => this.#sound({ what, id: now.id, strength });
     if (holder) thing.give(holder, null, true);
+    if (fresh && now.wrapped) thing.fallsFrom(PRESENT_FALLS); // a wish that has come true
     this.#props.set(now.id, { id: now.id, now, thing, view, over: null, fresh });
     this.group.add(view.drawing.mesh);
   }
@@ -789,7 +792,7 @@ export class LivingStage implements Stage {
       view.dispose();
     } else if (item) {
       const view = new ItemDrawing(item);
-      picture = drawPortrait(this.#renderer, view.drawing.mesh, { x: 0, y: 0, half: item.size * 1.35 }, pixels);
+      picture = drawPortrait(this.#renderer, view.drawing.mesh, view.frame, pixels);
       view.drawing.dispose();
     } else if (small) {
       const { view, frame } = visitorPicture(id, this.#winter);

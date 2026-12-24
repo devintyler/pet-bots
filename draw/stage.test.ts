@@ -16,6 +16,7 @@ import { Turn } from './motion/turn.ts';
 import { png } from './paint/portrait.ts';
 import { createStage } from './stage.ts';
 import { FORMS } from './things/forms.ts';
+import { ItemDrawing } from './things/item.ts';
 
 const T = 1_800_000_000_000;
 const json = (name: string) => JSON.parse(fs.readFileSync(new URL(`../shared/examples/${name}.json`, import.meta.url), 'utf8'));
@@ -397,5 +398,15 @@ test('a thing the owner lets go of falls at an even gain, bounces as much as it 
     const plum = fall('bouncing-plum', answers), rock = fall('very-good-rock', answers);
     assert.ok(plum.up > plum.high * 0.3, `the plum: ${plum.up} of ${plum.high}`);
     assert.ok(rock.up < rock.high * 0.08, `the rock: ${rock.up} of ${rock.high}`);
+  }
+});
+
+test('the picture of a thing holds all of it, also the parts that stick out', () => {
+  for (const name of fs.readdirSync(new URL('../shared/examples/items/', import.meta.url))) {
+    const record = must(ItemRecord, json(`items/${name.replace('.json', '')}`), name);
+    for (const r of [record, { ...record, layers: [...record.layers, { ...record.layers[0], w: 0.4, x: 1.4, y: 1.2 }] }]) {
+      const { frame } = new ItemDrawing(r);
+      assert.ok(frame.half >= r.size * 0.5 && (r === record || frame.x + frame.half > r.size * 1.7), name);
+    }
   }
 });

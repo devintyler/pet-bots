@@ -5,12 +5,15 @@
 import type { Answer } from '../shared/messages.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { addFound, grow } from './bonds.ts';
-import { asleep } from './life.ts';
+import { begin, makeWay } from './acts.ts';
+import { asleep, half, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeSmall, modelOf, modelOfThing } from './making.ts';
-import { giveThing } from './owner.ts';
-import { SECOND } from './state.ts';
+import { SECOND, nearThings } from './state.ts';
+import { endScene } from './scenes.ts';
+import { apart, dry, findPath, freeSpot, pathLength } from './walk.ts';
+import { seasonNow } from '../shared/season.ts';
 import type { Creature, Thing, World } from './state.ts';
 import type { ItemRecord } from '../shared/item.ts';
 
@@ -27,6 +30,8 @@ const no = (why: string): Answer => ({ ok: false, why, lines: [] });
 
 export const basketOf = (w: World, who: string): Thing[] => w.things.filter((t) => t.in === who);
 export const full = (w: World, who: string): boolean => basketOf(w, who).length >= (who === OWNER ? YOUR_ROOM : ROOM);
+/** A present that waits for you. The others are wrapped wishes, and belong to whoever wished for them. */
+export const isYours = (t: Thing) => !!t.wrapped && t.for === OWNER;
 /** Something it may throw away: made here, and not a present from you. */
 export const isScrap = (t: Thing) => !!t.by && t.from !== OWNER;
 /** Things of their own making that anybody can see. */
@@ -51,11 +56,19 @@ export function takeAway(life: Life, t: Thing): void {
 
 // ---- creatures -------------------------------------------------------------------------------------------------------
 
+/** So that the next one is something else. Long enough for a few days, and shorter than there are kinds of things. */
+function remember(w: World, name: string): void {
+  w.madeLately = [...w.madeLately.filter((n) => n !== name), name].slice(-40);
+}
 /** It has finished, and holds what it has made. `about`: a drawing of that, or of you (OWNER). Otherwise some small thing. */
 export function hasMade(life: Life, c: Creature, about?: string, meant?: string): void {
   if (life.held(c) || c.carried || asleep(c)) return;
-  const { luck, now, playing } = life.world, me = modelOf(c.record), o = life.creature(about), thing = life.thing(about);
-  const record = !about ? makeSmall(luck, me) : about === OWNER ? drawYou(luck, me) : o ? drawSomebody(luck, modelOf(o.record)) : drawThing(luck, about, thing && !thing.wrapped ? modelOfThing(thing.record) : undefined);
+  const w = life.world, { luck, now, playing, madeLately: lately } = w, me = modelOf(c.record), o = life.creature(about), thing = life.thing(about);
+  const record = !about ? makeSmall(luck, me, lately, seasonNow(w.settings.feel.season, now))
+    : about === OWNER ? drawYou(luck, me, lately)
+    : o ? drawSomebody(luck, modelOf(o.record), me, lately)
+    : drawThing(luck, about, thing && !thing.wrapped ? modelOfThing(thing.record) : undefined, lately);
+  remember(w, record.name);
   const t = add(life, record, { heldBy: c.id, by: c.id, made: now, ...(meant && { for: meant }) });
   life.note({ kind: 'thing-made', from: playing ? 'scene' : 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
@@ -75,7 +88,7 @@ export function throwAway(life: Life, c: Creature, t: Thing): void {
 /** Laid down at the stone for presents: it is for you, and nobody else touches it. */
 export function wrap(life: Life, c: Creature, t: Thing): void {
   const { world: w } = life;
-  if (w.things.filter((x) => x.wrapped).length >= PRESENTS) return;
+  if (w.things.filter(isYours).length >= PRESENTS) return;
   Object.assign(t, { wrapped: true, from: c.id, for: OWNER });
   if (w.owner.watching) addFound(w, { kind: 'present', thing: t.id, who: [c.id] });
 }
@@ -83,8 +96,9 @@ export function wrap(life: Life, c: Creature, t: Thing): void {
 export function startWish(life: Life, c: Creature): Thing {
   const { world: w } = life;
   if (c.wish) dropWish(life, c);
-  const t = add(life, c.dream ?? dreamUp(w.luck, w.things.map((x) => x.record.name)), { id: `wish-${++w.count.thing}`, in: DREAM });
+  const t = add(life, c.dream ?? dreamUp(w.luck, [...w.things.map((x) => x.record.name), ...w.madeLately]), { id: `wish-${++w.count.thing}`, in: DREAM });
   delete c.dream;
+  remember(w, t.record.name);
   c.wish = { thing: t.id, since: w.now };
   life.note({ kind: 'wished', from: 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
@@ -101,6 +115,7 @@ export function dropWish(life: Life, c: Creature): void {
 export function openPresent(life: Life, id: string): Answer {
   const t = life.thing(id), c = life.creature(t?.from);
   if (!t?.wrapped) return no('there is nothing to open');
+  if (!isYours(t)) return no(`that one is for ${life.nameOf(t.for)}`);
   life.note({ kind: 'owner-opened', from: 'owner', who: t.from, thing: id });
   delete t.wrapped;
   life.tellThing(t);
@@ -117,6 +132,7 @@ export function keepThing(life: Life, id: string): Answer {
   if (t.in) return t.in === OWNER ? yes : no('that is in somebody else’s basket');
   if (holder) return no(`${holder.record.name} is holding it`);
   if (full(w, OWNER)) return no('your basket is full');
+  if (t.wrapped && !isYours(t)) return no(`that one is for ${life.nameOf(t.for)}`);
   if (t.wrapped) openPresent(life, id);
   delete t.at;
   t.in = OWNER;
@@ -132,15 +148,51 @@ export function tossThing(life: Life, id: string): Answer {
   takeAway(life, t);
   return yes;
 }
+/**
+ * You have said yes: it falls from above, wrapped, a few steps from whoever wished for it. That one runs there and opens it
+ * (`itsPresent` in ideas.ts). If something comes in between, the present waits, and nobody else touches it.
+ */
+function arrive(life: Life, c: Creature, t: Thing): void {
+  const w = life.world, { now } = w, here = whereNow(c, now).at;
+  const crowd = [...nearThings(w), ...w.creatures.map((o) => ({ ...whereNow(o, now).at, r: half(o) + 0.25, flat: 2 }))];
+  // Rather to a side where there is room; on a branch or in the hollow right beside it has to do.
+  const spots = [1.3, -1.3, 0.9, -0.9, 0.5, -0.5].map((dx) => freeSpot(w.place, dry(w.place, { ...here, x: here.x + dx }), crowd));
+  // Near on foot, not only as the crow flies: behind the bush would be a long way round.
+  const far = spots.map((s) => pathLength(findPath(w.place, here, s, crowd.filter((o) => apart(o, s) > 0.4 && apart(o, here) > 0.4)) ?? [here, { ...s, x: s.x + 99 }]));
+  const at = spots.find((s, i) => apart(s, here) > 0.8 && far[i] < 2.2) ?? spots[far.indexOf(Math.min(...far))];
+  c.wish = null;
+  delete t.in;
+  Object.assign(t, { at, wrapped: true, from: OWNER, for: c.id, made: now });
+  const because = life.note({ kind: 'owner-gave', from: 'owner', whom: c.id, thing: t.id });
+  life.tellThing(t);
+  grow(life, c, OWNER, 'wish');
+  c.mood.affection = Math.min(1, c.mood.affection + 0.1);
+  if (asleep(c)) return; // it finds it when it wakes up
+  if (w.playing?.cast.includes(c.id)) endScene(life, false, because); // this is more important than any story
+  Object.assign(c, { plan: null, owed: null }); // from here on `itsPresent` in ideas.ts
+  // It stops where it is, also in the middle of a walk, and looks.
+  begin(life, c, { do: 'attend', to: t.id, takes: 1.5, feel: 'surprised', faces: at.x < here.x ? 'left' : 'right' });
+  makeWay(life, c);
+}
+/** It is busy with the present it has wished for. Nobody disturbs it at that. */
+export const UNPACKS = 'open its present';
+export const unpacks = (c: Creature) => c.plan?.idea === UNPACKS;
+/** A wish has just come true, or is being unpacked. No scene begins then: it would take the happy one away from it. */
+export const wishComesTrue = (w: World) => w.creatures.some((c) => unpacks(c) || (!asleep(c) && w.things.some((t) => t.wrapped && t.for === c.id && w.now - (t.made ?? 0) < 60 * SECOND)));
+/** It has torn off the paper. */
+export function unwrap(life: Life, c: Creature, t: Thing): void {
+  if (!t.wrapped || t.for !== c.id || !t.at) return;
+  delete t.wrapped;
+  life.tellThing(t);
+  life.feels(c, 'joy', 'owner');
+}
 export function answerWish(life: Life, who: string, granted: boolean): Answer {
   const c = life.creature(who), t = life.thing(c?.wish?.thing);
   if (!c || t?.in !== DREAM) return no('it does not wish for anything at the moment');
   if (granted) {
     if (c.carried) return no('it has to stand on its feet for that');
-    c.wish = null;
-    t.made = life.world.now;
-    grow(life, c, OWNER, 'wish');
-    return giveThing(life, t.id, who, { wished: true });
+    arrive(life, c, t);
+    return yes;
   }
   dropWish(life, c);
   if (asleep(c) || c.carried || life.world.playing?.cast.includes(who)) return yes;

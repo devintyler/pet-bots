@@ -3,14 +3,14 @@
 import { isWater } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
 import { beingWatched, bondOf, grow, isClose, isLonely, longs } from './bonds.ts';
-import { dropWish } from './baskets.ts';
+import { dropWish, unpacks } from './baskets.ts';
 import { asleep, hatching, seconds, whereNow } from './life.ts';
 import { habitOf } from './growth.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { atTheNest } from './eggs.ts';
-import { IDEAS, REPLIES, View, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
+import { IDEAS, REPLIES, View, itsPresent, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
@@ -33,10 +33,10 @@ export function takeTurn(life: Life, c: Creature): void {
   if (c.stance === 'nap' && !c.plan && life.night) return sleepOn(life, c, untilItStirs(life, c)); // it has lain down for the night
 
   // What was just done to it comes before what it had in mind.
-  // You have brought it to somebody: it sees that through, and does not answer every little thing on the way.
-  const seesItThrough = c.plan?.idea === BROUGHT && c.plan.steps.length > 0 && (!c.owed || !!c.owed.by);
+  // You have brought it to somebody, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
+  const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
   if (seesItThrough) c.owed = null;
-  const urgent = seesItThrough ? null : answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : atTheNest(life, c));
+  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : atTheNest(life, c));
   if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
   else if (!c.plan?.steps.length) {
