@@ -14,6 +14,8 @@
 - Creatures should dip into the water with splashes, not float over it.
 - A creature was pulled quickly to another: it should run there.
 - The front of the scene feels thin: flowers, a small pond, or something new there.
+- Coming back to the tab: no veil after a short absence; after a long one, the same cute screen, never blank.
+- Goodbye: the party stops further in from the edge; sad but hopeful music, so it feels permanent.
 - A cute loading screen instead of black and grey: words about the place and creatures, a bar if real progress is known.
 
 ## Next round: bonds and making
