@@ -50,6 +50,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | --- | --- |
 | `page.ts` | Ties the parts together; every frame |
 | `link.ts`, `replay.ts` | The connection, and a recording that looks the same from the inside |
+| `loading.ts` | The screen while the page loads. Small, and first |
 | `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
 | `eye.ts` | The camera, as plain sums |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
@@ -57,7 +58,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
-| `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `air.ts` everything that flies |
+| `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts` |
 | `left/` | Who has left: everybody who was said goodbye to |
 | `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |

@@ -391,3 +391,20 @@ chose; the owner may overrule it:
   tab was hidden, and all of it was played in the first frame.
 - **Format 4:** a place can have `water`. Open pages load themselves again after the restart.
 - Open: nobody has heard the new sounds or watched the motion, and the speed on a phone is not measured.
+- Growth (owner agreed, 2026-12-23): the owner's bond shapes temperament and expressions; friendships shape habits and
+  looks. **Bonds also change how two creatures act together:** close friends greet and play differently from newcomers.
+
+## Third look round (2026-12-23, branch `build/look2`, not merged)
+The owner's notes after the second play. No paid call was made. What the builder chose; the owner may overrule it:
+- **Carrying into the depth,** creatures and things, with one finger or the mouse: up is back, down is forward. A ring on the ground
+  shows where it would land.
+- **Night light:** only six lamps could shine at once, so they were swapped while the camera moved. Now the light of all lanterns is
+  worked out once for the whole place, and none is ever switched off.
+- **Pulled like a fast forward:** the page's clock ran ahead of the server's, so every act came late. The clock now keeps in step, and
+  whoever has to catch up runs there. Not the same fault as the rush after a hidden tab, but a relative of it.
+- **Jumps** take their natural time: slow creatures no longer sail through the air. In the water nobody hops along.
+- **Water:** a jump goes right under, with a splash, and comes up again; rings show where the water touches.
+- **The front:** a small pool to swim in, seven flower beds, a ring of mushrooms. The camera can look a little further down.
+- **Loading screen:** the creatures at home (pictures from the last visit), a line about them or the place, floating lights, and a bar
+  that counts the files. Nothing about eggs.
+- Open: motion and sounds are not judged, and the speed on a phone is not measured.

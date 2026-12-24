@@ -12,6 +12,7 @@ import { VOICES } from '../../shared/creature.ts';
 import { Clock } from '../clock.ts';
 import { Eye } from '../eye.ts';
 import { spotBelow, spotSeen } from '../ground.ts';
+import { howFar, nextLine } from '../loading.ts';
 import { Pace } from '../pace.ts';
 import { changeRole, roleInWords, rounded, stepFor } from '../settings-form.ts';
 import { ago, howItIs } from '../status/words.ts';
@@ -30,6 +31,25 @@ test('the clock follows the server and carries the hour past midnight', () => {
   assert.equal(clock.hour(), 0.5);
 });
 
+test('the clock keeps in step with the server, little by little, and late news do not fool it', () => {
+  let watch = 0;
+  const clock = new Clock(() => watch), server = () => 1_000_000 + watch * 1.0; // the page thinks it is later than it is
+  clock.set(1_002_000, 12);
+  for (let i = 0; i < 400; i++) {
+    watch += 200;
+    const before = clock.now();
+    clock.heard(server() + 250 - (i % 3) * 40 - (i % 17 === 0 ? 900 : 0));
+    assert.ok(Math.abs(clock.now() - before) < 250, 'no jumps');
+  }
+  assert.ok(Math.abs(clock.now() - server()) < 200, `${clock.now() - server()}`);
+});
+test('the loading screen speaks of the place and of who is at home, and its bar never lies about being done', () => {
+  const lines = Array.from({ length: 60 }, (_, i) => nextLine(['Pim'], i, () => (i * 0.137) % 1));
+  assert.ok(lines.some((l) => l.startsWith('Pim ')) && lines.some((l) => !l.includes('Pim')));
+  assert.ok(lines.every((l) => !/egg|hatch|shell/i.test(l)));
+  assert.ok(!Array.from({ length: 20 }, (_, i) => nextLine([], i, () => 0.5)).some((l) => /undefined/.test(l)));
+  assert.ok(howFar(999, 100, 'files') < howFar(0, 100, 'answered') && howFar(0, 100, 'answered') < 1 && howFar(0, 0, 'ready') === 1);
+});
 test('whatever is dropped, wherever: it lands where one can stand', () => {
   for (const place of [corner, floors])
     for (let x = -12; x <= 12; x += 0.37)

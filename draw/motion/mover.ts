@@ -34,7 +34,7 @@ type Ground = { x: number; z: number; ground: number };
 
 const PATH_ENDS = 0.05; // so close is there
 /** If it is seen elsewhere than it should be, it runs there, no faster than this. Lengths per second at speed 1. */
-const CATCHES_UP = 1.9;
+const CATCHES_UP = 1.3;
 
 export class Mover {
   readonly bones: Bones;
