@@ -51,7 +51,7 @@ Opus is only asked if the home is started with \`--paid forms\`. That is off unl
 
 ## When it happens
 
-- **How often is up to you:** admin panel, "Transformations". It starts at: a first second egg after about a week and two hearts, three days between two for the
+- **How often is up to you:** admin panel, "Transformations". It starts at: a first second egg after a week at the earliest and with three hearts, three days between two for the
   whole home, ten days for the same one, and a matching pair four days after the last one, for two who are each other's best friend.
 - What can be seen of it begins only by day, and while you are really there: the page is open, and you have touched something in the last minutes.
 - Or when you press the button in the admin panel, under "Try a transformation".

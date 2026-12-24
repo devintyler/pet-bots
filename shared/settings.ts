@@ -79,7 +79,7 @@ export const Settings = also(
     }),
     forms: object({
       afterDays: about('Days at home before a first second egg, about', number(1, 60, 7)),
-      hearts: about('Hearts with you before a second egg', number(0.5, 5, 2)),
+      hearts: about('Hearts with you before a second egg', number(0.5, 5, 3)),
       apartDays: about('Days between two second eggs, for the whole home', number(1, 60, 3)),
       againDays: about('Days before the same one can have another', number(2, 120, 10)),
       pairHearts: about('Hearts between two best friends before they match', number(1, 5, 2.5)),

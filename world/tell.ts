@@ -50,6 +50,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'unmatched': return `${who} and ${whom} do not match any more.`;
     case 'owner-opened': return `You opened a present${e.who ? ` from ${who}` : ''}.`;
     case 'owner-kept': return `You put ${thing} into your basket.`;
+    case 'owner-took': return `You took ${thing} away from ${who}.`;
     case 'owner-tossed': return `You threw away ${thing}.`;
     case 'egg-found': return 'An egg was found.';
     case 'hatched': return `${who} hatched.`;

@@ -42,9 +42,9 @@ export function whirlNotes(swaps: number, ends: number): Tone[] {
   notes.push({ at: 0, hz: hz(36), long: swaps, loud: 0.24, kind: 'soft' }, { at: 0.2, hz: hz(43), long: swaps, loud: 0.16, kind: 'soft' });
   [0, 0.3, 0.55, 0.78].forEach((part, i) => notes.push({ at: calm * part, hz: hz(key(5 + i * 2)), long: 2.2, loud: 0.13 + 0.02 * i, kind: 'bell' }));
   // The runs: every note a little sooner than the one before, and each run of five begins higher.
-  const last = swaps - 0.35;
-  for (let at = calm, gap = 0.34, n = 0; at < last; at += gap, gap = Math.max(0.075, gap * 0.955), n++) {
-    const part = (at - calm) / (last - calm);
+  const last = swaps - 0.35, many = Math.max(24, Math.round((last - calm) * 4.4));
+  for (let n = 0; n < many; n++) {
+    const part = (n / many) ** 0.6, at = calm + (last - calm) * part;
     notes.push({ at, hz: hz(key((n % 5) + Math.floor(n / 5) + 1)), long: 0.7, loud: 0.08 + 0.14 * part, kind: 'bell' });
     if (n % 5 === 0) notes.push({ at, hz: hz(key(Math.floor(n / 5) - 5)), long: 1.1, loud: 0.12 + 0.1 * part, kind: 'soft' });
   }

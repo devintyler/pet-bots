@@ -744,7 +744,7 @@ export class LivingStage implements Stage {
       hit(id, m.root.z, blobs);
     }
     for (const { id, thing, now } of this.#props.values()) {
-      const r = now.record.size + (thing.holder ? 0 : FINGER);
+      const r = now.record.size + FINGER * (thing.holder ? 0.5 : 1);
       hit(id, thing.at.z + 0.02, [{ x: thing.at.x, y: thing.at.y, rx: r, ry: r }]);
     }
     for (const [id, { spot }] of this.#eggs) hit(id, spot.z, [{ x: spot.x, y: spot.ground + EGG.tall / 2, rx: EGG.half + FINGER, ry: EGG.tall / 2 + FINGER }]);

@@ -443,3 +443,40 @@ test('somebody wraps itself up: it shrinks away, the egg grows in its place, and
   stage.afresh();
   stage.dispose();
 });
+test('two whirl round each other: off the ground, new looks in the middle of it, and back on their own spots', () => {
+  for (const frame of [16, 47]) {
+    const stage = createStage();
+    stage.place(must(Place, json('places/corner'), 'corner'));
+    const [a, b] = [spot(-0.6), spot(0.6)], me = (id: string, at: object, record: object) => must(CreatureNow, { id, record, at, facing: at === a ? 'right' : 'left' }, id);
+    const other = must(CreatureFile, json('creatures/steepwell'), 'steepwell').record, changed = { ...beware, neck: { kind: 'bow', size: 1 } };
+    let now = T;
+    stage.creature(me('one', a, beware));
+    stage.creature(me('two', b, other));
+    stage.update(now);
+    const times = { starts: T + 500, swaps: T + 10_500, ends: T + 14_500 };
+    stage.whirl(['one', 'two'], times);
+    stage.whirl(['one', 'two'], times); // told twice after a new connection
+    let high = 0, crossed = 0, side = 0, swapped = false, before: { x: number; y: number } | null = null;
+    while (now < times.ends + 1500) {
+      stage.update((now += frame));
+      if (!swapped && now >= times.swaps) {
+        stage.creature(me('one', a, changed));
+        swapped = true;
+      }
+      const { actors } = stage.parts(), one = actors.find((x) => x.id === 'one')!.mover;
+      assert.ok(Object.values(one.root).every(Number.isFinite), `${now - T}`);
+      if (before) assert.ok(Math.hypot(one.root.x - before.x, one.root.y - before.y) < 0.03 * frame, `it jumps at ${now - T}`);
+      before = { ...one.root };
+      high = Math.max(high, one.root.y);
+      if (Math.abs(one.root.x) > 0.1 && Math.sign(one.root.x) !== side) [side, crossed] = [Math.sign(one.root.x), crossed + 1];
+    }
+    assert.ok(high > 0.4 && crossed > 10, `${high} high, ${crossed} times past the middle`);
+    for (const [id, x] of [['one', -0.6], ['two', 0.6]] as const) {
+      const m = stage.parts().actors.find((y) => y.id === id)!.mover;
+      near(m.root.x, x, 0.05);
+      near(m.root.y, 0, 0.05);
+      assert.equal(m.facing, x < 0 ? 1 : -1, 'face to face');
+    }
+    stage.dispose();
+  }
+});

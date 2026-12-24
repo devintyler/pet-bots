@@ -93,7 +93,7 @@ test('without a tailor nothing ever begins, however long and well they have live
   assert.equal(tryForm(life, 'steepwell', undefined, false).ok, false);
   assert.deepEqual(formsNow(life, false).on, false);
 });
-test('it takes about a week and two hearts, and the owner decides how often', () => {
+test('it takes at least a week and three hearts, and the owner decides how often', () => {
   const life = make(), w = life.world, tailor = new Quick();
   tailor.ready = false;
   const asks = (days: number) => { for (let i = 0; i < days * 4 && !w.forms?.order; i++) { w.now += DAY / 4; tendForms(life, tailor); } };
@@ -101,7 +101,10 @@ test('it takes about a week and two hearts, and the owner decides how often', ()
   assert.equal(tailor.orders.length, 0, 'too young');
   asks(60);
   assert.equal(tailor.orders.length, 0, 'not close to you');
-  w.creatures[1].bonds[OWNER] = 0.36; // two hearts
+  w.creatures[1].bonds[OWNER] = 0.42; // two and a half hearts
+  asks(20);
+  assert.equal(tailor.orders.length, 0);
+  w.creatures[1].bonds[OWNER] = 0.54; // three
   const before = w.now;
   asks(60);
   assert.ok(w.now - before < 3 * DAY, 'and then not long');
@@ -273,7 +276,7 @@ test('two whirl round each other for a while, and nobody can disturb them', () =
     const { starts, swaps, ends } = w.forms!.matching!.whirl!;
     assert.ok(Math.abs((swaps - starts) / SECOND - WHIRL.swaps / 0.7) < 0.01 && ends - starts > 15 * SECOND);
     assert.ok(Math.abs(a.at.x - b.at.x) > 0.8 && Math.abs(a.at.x - b.at.x) < 1.9, 'face to face');
-    assert.equal(a.facing === 'right', a.at.x < b.at.x);
+    assert.equal(a.act!.faces === 'right', a.at.x < b.at.x);
     assert.ok(must(Recording, JSON.parse(JSON.stringify({ about: 'x', news: [{ ...welcome(life, 'p', 'act'), number: 1 }] })), 'welcome'));
     const act = a.act;
     assert.equal(pickUp(life, 'steepwell').ok, false);

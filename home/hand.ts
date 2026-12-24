@@ -5,7 +5,7 @@
 //                     Held still over another one until a sign shows on that one: letting go brings the two together
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
 //   on a thing        tap: its card, and a present opens. Let go over the basket button: into the basket
-//                     Dragged out of the basket (`take`), it is carried in the same way
+//                     Dragged out of a basket (`take`), yours or on somebody's card, or out of somebody's hands, it is carried in the same way
 //                     drag: carry. Let go while moving: throw. Let go on a creature: give
 //   on an egg         tap
 //   two fingers, or the wheel: zoom
@@ -18,6 +18,7 @@ import type { Say } from './link.ts';
 import type { Eye } from './eye.ts';
 import { spotBelow, spotSeen } from './ground.ts';
 import type { Spot } from '../shared/place.ts';
+import { OWNER } from '../shared/together.ts';
 import type { Room } from './room.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
@@ -206,7 +207,8 @@ export class Hand {
     this.#holding = null;
     h?.back?.();
     if (!h || !room.place) return;
-    if (h.back && (cancelled || this.#p.basket?.(f.x, f.y))) return room.putBack(h.id); // it stays in the basket
+    const whose = room.things.get(h.id), basket = !cancelled && this.#p.basket?.(f.x, f.y);
+    if (h.back && (cancelled || (basket && whose?.in === OWNER))) return room.putBack(h.id); // it stays in the basket
     const onto = cancelled ? null : this.over;
     this.#meets = null;
     if (h.kind === 'creature') {
@@ -224,6 +226,8 @@ export class Hand {
     const taker = this.#near(h);
     if (taker && !cancelled) {
       stage.carry(h.id, null);
+      // Back to the one it was taken from: then nothing has happened.
+      if (whose?.heldBy === taker || whose?.in === taker) return room.putBack(h.id);
       if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker })).ok) room.putBack(h.id);
       return;
     }

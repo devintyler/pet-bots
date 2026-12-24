@@ -141,7 +141,7 @@ test('the live connection: broken news is passed over, words carry the page, and
     push({ kind: 'gone', number: 6, when: welcome.when, what: 'thing', id: welcome.things[0].id }); // twice
     assert.deepEqual(heard.map((n) => n.kind), ['welcome', 'gone']);
     await link.tell({ kind: 'poke', who: 'beware' });
-    assert.deepEqual(sent, [{ kind: 'watching', visible: true, page: 'page-1' }, { kind: 'poke', who: 'beware', page: 'page-1' }]);
+    assert.deepEqual(sent, [{ kind: 'watching', visible: true, active: true, page: 'page-1' }, { kind: 'poke', who: 'beware', page: 'page-1' }]);
     down = true;
     stream.onerror();
     assert.equal((await link.tell({ kind: 'poke', who: 'beware' })).ok, false);

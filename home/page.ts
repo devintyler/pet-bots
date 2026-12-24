@@ -321,7 +321,7 @@ const pictures = new Pictures(stage);
 const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
-const card: Card = new Card({ room, eye, stage, tell, pictures, forms, showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null) });
+const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null) });
 function chosen(id: string | null): void {
   if (id && room.is(id) === 'egg') return forms.showEgg(id);
   forms.showEgg(null);

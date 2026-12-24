@@ -62,6 +62,8 @@ export class Whirl {
       // Back at rest they stand exactly on their own spots, also if one stood a little behind the other.
       m.swept = { x: lerp(home.x, mid.x + x * near, up), y: home.y + HIGH * up * (1 + 0.16 * Math.sin(at * 2 + i)), z: lerp(home.z, mid.z + z * near * 0.55, up) };
       if (up < 0.02) m.swept = null;
+      // Drawn anew in the middle of it: it has been in the wind all along, and does not fly there from the ground.
+      else if (Math.hypot(m.root.x - m.swept.x, m.root.y - m.swept.y) > 0.3) m.root = { ...m.swept };
       const way = -z > 0 ? 1 : -1; // the way it is blown just now
       if (fast > 0.45) m.turn.set(way);
       else if (up > 0.02 && fast > 0.12) m.turn.to(way);
