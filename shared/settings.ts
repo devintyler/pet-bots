@@ -59,7 +59,7 @@ export const Settings = also(
     money: object({
       perMonth: about('Dollars a month for all models together', number(0, 100, 30)),
       perDay: about('Dollars a day', number(0, 20, 3)),
-      perCreature: about('Dollars for one new creature', number(0, 5, 1)),
+      perCreature: about('Dollars for one new creature or transformation', number(0, 5, 1)),
       paused: about('Pause all model calls', yesNo(false)),
     }),
     models: object({

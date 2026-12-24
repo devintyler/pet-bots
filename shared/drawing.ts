@@ -4,6 +4,7 @@
 // The stage has no window, no camera and no clock of its own. Whoever uses it says what time it is, so a studio can draw
 // a minute of life in a second, and the same news always gives the same pictures.
 import type { Group, Raycaster, Vector3 } from 'three';
+import type { CreatureRecord } from './creature.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from './messages.ts';
 import type { Place, Spot } from './place.ts';
 import type { FeelSettings } from './settings.ts';
@@ -20,6 +21,8 @@ export type Stage = {
   egg(now: EggNow): void;
   visitor(now: VisitorNow): void; // has come, or flies on
   hatch(egg: string, creature: CreatureNow, when: number): void;
+  /** It wraps itself up: it shrinks away among leaves and light, and the egg grows in its place. */
+  wrap(id: string, egg: EggNow, when: number): void;
   gone(id: string): void; // a creature walks on a little and fades; anything else is away at once
   /** Forgets everybody and everything at once, without goodbyes. The news that follow say who is here now, and where. */
   afresh(): void;
@@ -47,6 +50,8 @@ export type Stage = {
   light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]): void;
   /** A small picture for a bubble or a list. It may be null for a moment, until it has been drawn. */
   portrait(id: string, pixels: number): string | null;
+  /** The whole of somebody with this record, who need not be here: for a wardrobe. */
+  figure(record: CreatureRecord, pixels: number): string | null;
 
   /** Set this to hear what makes a sound, at the moment it is seen. Voices are not here: they come from `act.words`. */
   onSound: ((sound: Heard) => void) | null;

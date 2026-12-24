@@ -1,0 +1,230 @@
+{
+ "who": "selvedge",
+ "wears": "form-lid-moth",
+ "by": "itself",
+ "forms": [
+  {
+   "id": "original",
+   "kind": "original",
+   "record": {
+    "name": "Selvedge",
+    "note": "It nibbled one small hole in the coat lining, and the moon came in. It has carried that bit of light about ever since, in case anybody else's pocket is dark.",
+    "body": {
+     "plan": "float",
+     "shape": "drop",
+     "tall": 0.95,
+     "size": 0.92
+    },
+    "head": {
+     "shape": "round",
+     "size": 1.08
+    },
+    "skin": "fuzz",
+    "colors": {
+     "main": "#EFE4D2",
+     "second": "#B08A7C",
+     "accent": "#FFD877",
+     "fade": "#D9C0AC",
+     "hands": "#B08A7C",
+     "paws": "#B08A7C"
+    },
+    "eyes": {
+     "kind": "glossy",
+     "size": 1.3,
+     "spread": 1.15,
+     "height": -0.1,
+     "color": "#4A3540",
+     "sleepy": 0.2
+    },
+    "mouth": "tiny",
+    "cheeks": "blush",
+    "ears": {
+     "kind": "feather",
+     "size": 1.1,
+     "color": "#B08A7C"
+    },
+    "heart": {
+     "kind": "moon",
+     "color": "#FFD877",
+     "size": 1.15
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 64,
+      "len": 1.9,
+      "widths": [
+       0.18,
+       0.42,
+       0.66,
+       0.78,
+       0.7,
+       0.4
+      ],
+      "curl": 28,
+      "both": true,
+      "behind": true,
+      "color": "#B08A7C",
+      "mat": "petal",
+      "tip": "round",
+      "wobble": 0.35
+     },
+     {
+      "on": "body",
+      "at": 114,
+      "len": 1.25,
+      "widths": [
+       0.16,
+       0.36,
+       0.52,
+       0.5,
+       0.28
+      ],
+      "curl": 20,
+      "both": true,
+      "behind": true,
+      "color": "#E3BFA6",
+      "mat": "petal",
+      "tip": "round",
+      "wobble": 0.5
+     }
+    ],
+    "arms": "nub",
+    "armLength": 0.9,
+    "legs": "stub",
+    "legLength": 0.7,
+    "moves": {
+     "weight": 0.1,
+     "bounce": 0.45,
+     "tempo": 0.3
+    },
+    "mind": {
+     "bold": 0.25,
+     "cheer": 0.6,
+     "curious": 0.9
+    }
+   }
+  },
+  {
+   "id": "form-lid-moth",
+   "kind": "pair",
+   "record": {
+    "name": "Selvedge",
+    "note": "It keeps the moonlight warm under a lid until its friend is ready to pour.",
+    "body": {
+     "plan": "float",
+     "shape": "drop",
+     "tall": 0.95,
+     "size": 0.92
+    },
+    "head": {
+     "shape": "round",
+     "size": 1.08
+    },
+    "skin": "fuzz",
+    "colors": {
+     "main": "#EFE4D2",
+     "second": "#B08A7C",
+     "accent": "#FFD877",
+     "fade": "#D9C0AC",
+     "hands": "#6f8fd0",
+     "paws": "#6f8fd0"
+    },
+    "eyes": {
+     "kind": "glossy",
+     "size": 1.3,
+     "spread": 1.15,
+     "height": -0.1,
+     "color": "#4A3540",
+     "sleepy": 0.2
+    },
+    "mouth": "tiny",
+    "cheeks": "blush",
+    "ears": {
+     "kind": "feather",
+     "size": 1.1,
+     "color": "#B08A7C"
+    },
+    "heart": {
+     "kind": "moon",
+     "color": "#FFD877",
+     "size": 1.15
+    },
+    "own": [
+     {
+      "on": "body",
+      "at": 64,
+      "len": 1.9,
+      "widths": [
+       0.18,
+       0.42,
+       0.66,
+       0.78,
+       0.7,
+       0.4
+      ],
+      "curl": 28,
+      "both": true,
+      "behind": true,
+      "color": "#B08A7C",
+      "mat": "petal",
+      "tip": "round",
+      "wobble": 0.35
+     },
+     {
+      "on": "body",
+      "at": 114,
+      "len": 1.25,
+      "widths": [
+       0.16,
+       0.36,
+       0.52,
+       0.5,
+       0.28
+      ],
+      "curl": 20,
+      "both": true,
+      "behind": true,
+      "color": "#E3BFA6",
+      "mat": "petal",
+      "tip": "round",
+      "wobble": 0.5
+     },
+     {
+      "on": "head",
+      "at": 0,
+      "len": 0.28,
+      "widths": [
+       0.34,
+       0.28,
+       0.15
+      ],
+      "behind": false,
+      "color": "#d98a4e",
+      "mat": "glaze",
+      "tip": "ball",
+      "tipSize": 0.13,
+      "tipColor": "#f4ead6",
+      "wobble": 0
+     }
+    ],
+    "arms": "nub",
+    "armLength": 0.9,
+    "legs": "stub",
+    "legLength": 0.7,
+    "moves": {
+     "weight": 0.1,
+     "bounce": 0.45,
+     "tempo": 0.3
+    },
+    "mind": {
+     "bold": 0.25,
+     "cheer": 0.6,
+     "curious": 0.9
+    }
+   },
+   "since": 1797940800000,
+   "friend": "Steepwell"
+  }
+ ]
+}
