@@ -449,3 +449,9 @@ What now exists, and choices the builder made that the owner may overrule. No mo
 - Sessions: cave then seasons; growing up (base only, off by default; transformations are to be **talked through** with a
   page of ideas first; at most **$5** of Opus tonight); a checkup of the whole game; bonds round two with basket fixes.
 - The owner link is needed only once per browser; a visitor should be told they are only looking.
+
+## Checkup session (2026-12-24, branch `build/checkup`, not merged)
+- **The report:** `docs/reviews/2026-12-24-checkup.md`, most important first. Nothing in it was fixed. No paid call was made.
+- **Never start a second server on the same `data/`,** not even for a moment: the running one can then never save again (tried in a copy).
+- **Autostart, prepared and not installed:** `deploy/README.md` has the steps. It starts with the login, which this PC does by itself;
+  lingering stays off, as decided for the other service. The options are the ones of now, `--paid` included.

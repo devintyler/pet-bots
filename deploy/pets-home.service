@@ -1,0 +1,27 @@
+# The home, started by itself: after a reboot, and again if it dies. A systemd USER unit, so no root is needed.
+# Do not copy this file by hand: deploy/install-autostart.sh fills in @CHECKOUT@ and puts it in place. Steps: deploy/README.md.
+
+[Unit]
+Description=pet-bots: the home
+# Five failed starts within ten minutes, and it stays down until somebody looks. A fault that stays is not tried for ever.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+WorkingDirectory=@CHECKOUT@
+# Waits for the network address and the right time, and refuses if another server has this saved world open.
+ExecStartPre=@CHECKOUT@/deploy/before-start.sh 192.168.50.92 @CHECKOUT@/data
+ExecStart=/usr/bin/node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json --paid scenes --paid away --paid wishes
+# on-failure and not always: `kill` by hand ends it cleanly, and then it stays off. A crash or an "out of memory" brings it back.
+Restart=on-failure
+RestartSec=20
+# before-start.sh may wait up to ten minutes.
+TimeoutStartSec=12min
+# When it is stopped, it waits up to a minute for an answer that is paid for already.
+TimeoutStopSec=90
+# Its greeting holds the owner's link with the secret key, which must not end up in the system's log. Errors do go there.
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=default.target
