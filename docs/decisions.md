@@ -450,4 +450,9 @@ What now exists, and choices the builder made that the owner may overrule. No mo
   something that fits: strangers sniff and ask who that is, friends dance, chase or show things, close friends hug. Whoever is cross
   makes up. A sleeper is not woken. Moving the hand away cancels it. Mouse and touch.
 - After the merge the server has to be restarted: until then the new page's drop onto somebody is refused, and the creature goes back.
+- **Out of the basket:** things can be dragged out of the open basket and let go of anywhere, also onto somebody. Let go of over the
+  basket, they stay in it. What is dragged over a panel is drawn on top of it; for a creature the panels become see-through.
+- **Things fall naturally** when the owner lets go: faster and faster, without a pause, and they bounce as much as they are bouncy. A plum
+  jumps, a rock thuds. Before, the drop was played twice, by the hand and then as a small arc by the drawing.
+- **Visitors** see "Only looking" at the bottom right. A tap on it says that the owner's link makes a device the owner's.
 - Open: not tried on a real phone.
