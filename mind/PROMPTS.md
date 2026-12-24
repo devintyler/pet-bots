@@ -44,7 +44,7 @@ An answer that cannot be used is asked for again, at most twice from each model.
 
 ## While nobody watches (new, not tried yet)
 
-When you have been gone for three hours, and then every 3.5 to 6 hours by day, one bigger story is asked for, until the away days
+When you have been gone for three hours, and then every 2 to 3 hours by day, one bigger story is asked for, until the away days
 are over and everyone sleeps. The world plays it like any scene, and what lies somewhere else afterwards stays there until you come.
 
 | | Usually | The most that is set aside |
@@ -52,8 +52,8 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 | One happening, DeepSeek, busy hours | $0.0084 | $0.1047 |
 | The same from Claude Haiku, the backup | $0.0020 | $0.0116 |
 
-- **At most 3 calls in any 24 hours,** second tries and the backup included. So a day away costs about 3 cents, and three
-  days about 8 cents. If you were gone for long stretches of every single day: about $0.75 a month.
+- **At most 5 calls in any 24 hours,** second tries and the backup included. So a day away costs about 4 cents, and three
+  days about 13 cents. If you were gone for long stretches of every single day: about $1.25 a month.
 - **It is off until you say so:** the game asks for it only when started with `--paid scenes --paid away`.
 - It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
 - The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.

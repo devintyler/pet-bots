@@ -161,7 +161,7 @@ export class WorldServer {
     const scene = await this.options.mind!.happening(asked, (w.now - w.owner.since) / HOUR);
     if (!scene || !this.http.listening) return;
     this.tick();
-    w.nextHappening = w.now + between(w.luck, 3.5, 6) * HOUR;
+    w.nextHappening = w.now + between(w.luck, 2, 3) * HOUR;
     if (life.night) return;
     // If you came back meanwhile, you simply see it.
     startScene(life, { ...catchUp(scene, asked, situationNow(life)), leaves: [] }, { away: !w.owner.watching });

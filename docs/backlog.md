@@ -8,6 +8,17 @@
 - The cave, as a second place. To decide then: everybody moves together, or a portal they travel through alone. It
   can have depth and levels from the start, like the deep glade.
 
+## Second play (sent to the look session)
+- Move a creature or item forward and back in depth.
+- Night lights flicker as they come on screen.
+- Creatures should dip into the water with splashes, not float over it.
+- A creature was pulled quickly to another: it should run there.
+- The front of the scene feels thin: flowers, a small pond, or something new there.
+
+## Next round: bonds and making
+- Relationships panel; bonds grown by petting, play and gifts; neglected creatures say so.
+- Creations to find (piles, drawings, gifts), made at home and while away; statuses instead of text.
+
 ## Gaps and later rounds
 - Built, waiting for the owner's go for paid calls: happenings while the owner is away (`--paid away`). Bought eggs (`--paid eggs`)
   work too, if there is room at home.

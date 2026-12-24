@@ -110,8 +110,10 @@ test('what happens while nobody watches has to leave a trace, and is told that n
   assert.match(asked[1].moment, /nothing is left behind/);
   assert.doesNotMatch(mind.sceneQuestion(situation, 'show').moment, /Nobody is watching/);
   assert.ok(await mind.happening(situation, 12));
-  assert.equal(await mind.happening(situation, 17), null, 'three calls are used up');
-  assert.equal(asked.length, 3);
+  assert.ok(await mind.happening(situation, 14));
+  assert.ok(await mind.happening(situation, 15));
+  assert.equal(await mind.happening(situation, 17), null, 'five calls are used up');
+  assert.equal(asked.length, 5);
   at.now += 25 * 3_600_000;
   assert.ok(await mind.happening(situation, 40));
 });
