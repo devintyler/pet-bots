@@ -66,6 +66,7 @@ export const LINES = {
   newMe: ['me, but more', 'I have a new bit', 'still me', 'I like it in here'],
   oldMe: ['this fits', 'old me is good', 'my own skin', 'I keep the other one'],
   dressed: ['this one today', 'I felt like this', 'look at me', 'it still fits'],
+  soonAlike: ['do you feel it', 'my feet tickle', 'now? now', 'hold my hand', 'something comes', 'you too?'],
   alike: ['we match!', 'same same', 'you and me', 'two of us', 'who is who'],
   unlike: ['just me again', 'that was nice', 'I keep it. for later'],
   // ---- the pond ----

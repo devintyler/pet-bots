@@ -57,6 +57,14 @@ export class Eye {
   tall(far = this.is.far): number {
     return 2 * far * Math.tan((this.fov * Math.PI) / 360);
   }
+  /** Is this spot in the picture, sideways? What lies in another area never is. */
+  sees(x: number): boolean {
+    return !this.#elsewhere(x) && Math.abs(x - this.is.x) < (this.tall() * this.#wide) / 2 - 0.3;
+  }
+  /** From how far away so much of the place is seen from left to right: an upright phone has to go farther back. */
+  farFor(across: number): number {
+    return across / this.#wide / (2 * Math.tan((this.fov * Math.PI) / 360));
+  }
   /** The hand has moved the picture by a part of the screen's height. */
   pan(dx: number, dy: number): void {
     this.following = null;

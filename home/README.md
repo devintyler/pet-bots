@@ -64,10 +64,11 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
-| `notices.ts`, `notices-words.ts` | The sign at the top: what happens elsewhere, and the way there |
+| `notices.ts`, `notices-words.ts` | The sign at the top: what is about to happen, counting down, and the way there. The picture never goes there by itself |
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
+| `tools/takes/` | Four takes of the music for two who match, as notes, and what makes a listening page of them |
 | `music.ts` | The music for a goodbye and for two who whirl, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |

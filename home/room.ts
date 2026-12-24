@@ -17,7 +17,6 @@ export type RoomEvents = {
   together(): void; // hearts, wishes, or what is new
   farewell(who: CreatureNow): void; // it sets off for good
   left(who: CreatureNow): void; // and now it is gone
-  ceremony?(now: Ceremony): void; // nobody should miss this
   changed(): void; // somebody or something came, went, or changed
 };
 
@@ -190,7 +189,6 @@ export class Room {
   #ceremony(c: Ceremony): void {
     this.ceremony = c;
     if (c.whirl) this.#stage.whirl(c.who as [string, string], c.whirl);
-    this.#events.ceremony?.(c);
   }
   #creature(c: CreatureNow): void {
     this.creatures.set(c.id, c);

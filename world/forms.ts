@@ -41,9 +41,9 @@ export type Forms = {
   lastPair: number; // when the last two stopped matching
   order: (FormOrder & { at: number; tried?: true }) | null;
   last?: string; // what became of the last order, if nothing came of it
-  turning: { who: string; file: CreatureFile; wrapsAt: number; tries: number; tried?: true; told?: number } | null; // told: when it set off, and everybody heard of it
+  turning: { who: string; file: CreatureFile; wrapsAt: number; tries: number; tried?: true; begins?: number } | null; // begins: it sits in its place, and there is a sign
   wrapped: { creature: Creature; file: CreatureFile; egg: string; at: Spot; since: number; ready: number } | null;
-  matching: { who: [string, string]; files: CreatureFile[]; tries: number; spots?: [Spot, Spot]; since?: number; whirl?: NonNullable<Ceremony['whirl']>; swapped?: true } | null; // since: they were called together
+  matching: { who: [string, string]; files: CreatureFile[]; tries: number; spots?: [Spot, Spot]; since?: number; begins?: number; whirl?: NonNullable<Ceremony['whirl']>; swapped?: true } | null; // since: they set off to meet. begins: they stand face to face, and there is a sign
   pair: { who: [string, string]; looks: [string, string]; until: number; sore: number } | null; // sore: until when the last quarrel lasts
 };
 const formsOf = (w: World): Forms => (w.forms ??= { asksAt: 0, turned: {}, lastTurn: 0, lastPair: 0, order: null, turning: null, wrapped: null, matching: null, pair: null });
@@ -55,8 +55,8 @@ const WRAPS = 'wraps itself up', ALIKE = 'two alike';
 /** So long after it was begun by hand, an egg can be tapped. Otherwise after a day or so. */
 export const TRIED_READY = 10 * MINUTE;
 const TRIES = 5; // then it happens where they are
-/** So long they wait for you, if you look at the other part of the place. */
-export const WAITS = 22 * SECOND;
+/** So long before it begins there is a sign on the page: time to go there, for whoever wants to. */
+export const AHEAD = 15 * SECOND;
 /** Two that whirl, in seconds at speed 1: from the first spark to their new looks, and from there until they stand still. */
 export const WHIRL = { swaps: 9, ends: 12.5 };
 const GATHER = 45 * SECOND; // if they have not met by then, they try again
@@ -165,12 +165,21 @@ export function formsGoOn(life: Life): void {
   if (f.turning && w.now >= f.turning.wrapsAt) {
     const c = life.creature(f.turning.who)!;
     if (canBegin(life, c)) {
-      if (c.plan?.idea !== WRAPS) {
+      const place = spotBesideNest(w), here = whereNow(c, w.now).at;
+      if (f.turning.begins && c.plan?.idea !== WRAPS && here.patch === place.patch && apart(here, place) < 0.8 && !walking(c, w.now)) {
+        // You have poked it, and it answers. It stays where it is, and the sign holds.
+        if (!c.plan?.steps.length) setOff(life, c, { idea: WRAPS, steps: [{ do: 'sit', feel: 'sleepy', stay: AHEAD / SECOND }] });
+      } else if (c.plan?.idea !== WRAPS) {
         f.turning.tries++;
-        f.turning.told ??= w.now;
-        announce(life, { what: 'wrapping', who: [c.id], at: spotBesideNest(w), until: w.now + 90 * SECOND });
-        setOff(life, c, { idea: WRAPS, steps: [{ do: 'go', at: spotBesideNest(w), how: 'heavy', feel: 'sleepy' }, { do: 'look', stay: 1.5, feel: 'love' }, says(life, 'wrapping'), { do: 'wave', feel: 'happy' }, { do: 'sit', stay: 1.5, feel: 'sleepy' }] });
+        callOff(life, f.turning);
+        setOff(life, c, { idea: WRAPS, steps: [{ do: 'go', at: spotBesideNest(w), how: 'heavy', feel: 'sleepy' }] });
       }
+      // The sign has said when: then it happens, whatever it is just doing there.
+      const { begins } = f.turning;
+      if (begins && w.now >= begins) wrapUp(life, c);
+      wait = begins && w.now < begins ? Math.min(500, begins - w.now) : 3 * SECOND;
+    } else if (f.turning.begins) {
+      callOff(life, f.turning);
       wait = 3 * SECOND;
     } else wait = Math.min(wait, w.owner.watching ? 5 * SECOND : MINUTE);
   } else if (f.turning) wait = Math.min(wait, f.turning.wrapsAt - w.now);
@@ -196,8 +205,17 @@ export function comingOn(life: Life, c: Creature): Plan | null {
 export function planIsThrough(life: Life, c: Creature): boolean {
   const f = life.world.forms;
   if (c.plan?.idea === WRAPS && f?.turning?.who === c.id) wrapUp(life, c);
+  else if (c.plan?.idea === ALIKE && f?.matching?.who.includes(c.id)) staysThere(life, c);
   else return false;
   return true;
+}
+/** In its place, or on its way there: what the others say or do to it can wait. You it still answers (habits.ts). */
+export const waitsForIt = (c: Creature): boolean => c.plan?.idea === WRAPS || c.plan?.idea === ALIKE;
+/** It has nothing more to do until the wind rises, and does not think of anything else either. */
+function staysThere(life: Life, c: Creature): void {
+  const other = life.world.forms!.matching!.who.find((id) => id !== c.id)!;
+  c.plan = { idea: ALIKE, steps: [{ do: 'look', to: other, feel: 'love', stay: 3 }] };
+  c.freeAt = life.world.now + 50;
 }
 /** Not yet where it should be, for instance because somebody stood in the way: once more, but not for ever. */
 function onceMore(life: Life, c: Creature): void {
@@ -215,8 +233,16 @@ function spotBesideNest(w: World): Spot {
 function wrapUp(life: Life, c: Creature): void {
   const w = life.world, f = w.forms!, t = f.turning!, here = whereNow(c, w.now).at, spot = spotBesideNest(w);
   if (t.tries < TRIES && !(here.patch === spot.patch && apart(here, spot) < 0.8)) return onceMore(life, c);
-  if (!isWatched(w, spot) && w.now < (t.told ?? 0) + WAITS) {
-    c.plan = { idea: WRAPS, steps: [{ do: 'look', stay: 1, feel: 'sleepy' }] }; // it looks round for you
+  if (!t.begins) {
+    // It is in its place. Now there is a sign, and it says goodbye for a while.
+    t.begins = w.now + AHEAD;
+    announce(life, { what: 'wrapping', who: [c.id], at: here, begins: t.begins, until: t.begins + 20 * SECOND });
+    c.plan = { idea: WRAPS, steps: [{ do: 'look', stay: 1, feel: 'love' }, says(life, 'wrapping'), { do: 'wave', feel: 'happy' }] };
+    c.freeAt = w.now + 50;
+    return;
+  }
+  if (w.now < t.begins) {
+    c.plan = { idea: WRAPS, steps: [{ do: 'sit', feel: 'sleepy', stay: AHEAD / SECOND }] };
     c.freeAt = w.now + 50;
     return;
   }
@@ -236,7 +262,7 @@ function wrapUp(life: Life, c: Creature): void {
   f.wrapped = { creature: c, file: t.file, egg: `second-egg-${because}`, at, since: w.now, ready };
   f.turning = null;
   f.lastWrap = w.now;
-  announce(life, { what: 'wrapping', who: [c.id], at, until: w.now + 8 * SECOND });
+  announce(life, { what: 'wrapping', who: [c.id], at, begins: t.begins, until: w.now + 4 * SECOND });
   const egg = secondEgg(w)!;
   w.eggs = [...w.eggs, egg];
   life.tell({ kind: 'wrap', who: c.id, egg });
@@ -271,7 +297,7 @@ export function comesOut(life: Life): Creature {
 
 // ---- two that match ----------------------------------------------------------------------------------------------------
 
-// They are called together, stand face to face, and wait a moment for you. Then the air begins to move: `whirl`. The page draws it,
+// They meet, and nothing is said of it. When they stand face to face there is a sign, and AHEAD later the air begins to move: `whirl`. The page draws it,
 // with music (draw/stage.ts, home/music.ts); here are only its times. In the middle of it they have their new looks.
 
 /** Gives how long to wait before looking again. */
@@ -284,7 +310,10 @@ function matchingGoesOn(life: Life): number {
     rejoice(life, a, b);
     return MINUTE;
   }
-  if (!canBegin(life, a) || !canBegin(life, b)) return w.owner.watching ? 3 * SECOND : MINUTE;
+  if (!canBegin(life, a) || !canBegin(life, b)) {
+    callOff(life, m);
+    return w.owner.watching ? 3 * SECOND : MINUTE;
+  }
   if (m.tries >= TRIES) {
     // There is no way for them to meet: then it happens where they are, without the show.
     match(life, a, b);
@@ -292,13 +321,12 @@ function matchingGoesOn(life: Life): number {
     rejoice(life, a, b);
     return MINUTE;
   }
-  if (!m.spots || (w.now > m.since! + GATHER && ![a, b].some((c) => walking(c, w.now)))) {
+  if (!m.spots || (!m.begins && w.now > m.since! + GATHER && ![a, b].some((c) => walking(c, w.now)))) {
     for (const c of [a, b]) if (c.plan?.idea === ALIKE) c.plan = null;
     m.tries++;
     m.spots = meetingSpots(life, a, b);
     m.since = w.now;
-    const at = { ...m.spots[0], x: (m.spots[0].x + m.spots[1].x) / 2 };
-    announce(life, { what: 'matching', who: m.who, at, until: w.now + GATHER + 60 * SECOND });
+    callOff(life, m);
   }
   let there = true;
   [a, b].forEach((c, i) => {
@@ -307,8 +335,23 @@ function matchingGoesOn(life: Life): number {
     there = false;
     if (c.plan?.idea !== ALIKE) setOff(life, c, { idea: ALIKE, steps: [{ do: 'look', to: o.id, feel: 'love' }, { do: 'go', at: spot, how: 'bouncy' }, { do: 'look', to: o.id, feel: 'love', stay: 60 }] });
   });
-  if (!there || (!isWatched(w, m.spots[0]) && w.now < m.since! + WAITS)) return 500;
-  return beginWhirl(life, a, b);
+  if (!there) {
+    callOff(life, m);
+    return 500;
+  }
+  // You have poked one of them, and it has answered: back to the other one, before it thinks of something else.
+  if (m.begins) for (const c of [a, b]) if (c.plan?.idea !== ALIKE && !c.plan?.steps.length) staysThere(life, c);
+  if (!m.begins) {
+    m.begins = w.now + AHEAD;
+    announce(life, { what: 'matching', who: m.who, at: middle(m.spots), begins: m.begins, until: m.begins + 30 * SECOND });
+    // They cannot stand still any more: the one laughs, the other one waves and says something.
+    [a, b].forEach((c, i) => {
+      const to = (i ? a : b).id;
+      c.plan = { idea: ALIKE, steps: [...(i ? [{ do: 'wave', to, feel: 'joy' } as const, says(life, 'soonAlike', to), { do: 'laugh' } as const] : [{ do: 'look', to, stay: 2 } as const, { do: 'laugh', feel: 'joy' } as const, says(life, 'soonAlike', to)]), { do: 'look', to, stay: 30, feel: 'love' }] };
+      c.freeAt = w.now + 100;
+    });
+  }
+  return w.now < m.begins ? Math.min(500, m.begins - w.now) : beginWhirl(life, a, b);
 }
 function beginWhirl(life: Life, a: Creature, b: Creature): number {
   const w = life.world, m = w.forms!.matching!, long = (seconds: number) => Math.round((seconds / w.settings.feel.speed) * SECOND), starts = Math.round(w.now) + 300;
@@ -320,8 +363,8 @@ function beginWhirl(life: Life, a: Creature, b: Creature): number {
     begin(life, c, { do: 'attend', to: o.id, takes: (whirl.ends - w.now) / SECOND, feel: 'love', faces: m.spots![i].x < m.spots![1 - i].x ? 'right' : 'left' });
     Object.assign(c, { plan: null, owed: null, whirls: whirl.ends, freeAt: whirl.ends + 100 });
   });
-  const at = { ...m.spots![0], x: (m.spots![0].x + m.spots![1].x) / 2 };
-  announce(life, { what: 'matching', who: m.who, at, until: whirl.ends + 6 * SECOND, whirl });
+  const at = middle(m.spots!);
+  announce(life, { what: 'matching', who: m.who, at, begins: starts, until: whirl.ends, whirl });
   // Whoever is near stops, and cannot look away.
   for (const o of w.creatures) {
     if (o === a || o === b || o.carried || asleep(o) || !together(w.place, whereNow(o, w.now).at, at) || apart(whereNow(o, w.now).at, at) > 7) continue;
@@ -373,12 +416,18 @@ export const whirling = (w: World): boolean => !!w.forms?.matching?.whirl && w.n
 // ---- so that nobody misses it ------------------------------------------------------------------------------------------
 
 function announce(life: Life, ceremony: Ceremony): void {
-  const whole = { ...ceremony, until: Math.round(ceremony.until) };
+  const whole = { ...ceremony, begins: Math.round(ceremony.begins), until: Math.round(ceremony.until) };
   life.world.ceremony = whole;
   life.tell({ kind: 'ceremony', ceremony: whole });
 }
-/** Do you look at this part of the place? */
-const isWatched = (w: World, at: Spot): boolean => !w.owner.area || (areaAt(w.place, at.x)?.id ?? w.owner.area) === w.owner.area;
+/** Something came in between: the sign goes away, and there will be a new one when they are ready again. */
+function callOff(life: Life, story: { begins?: number }): void {
+  const { ceremony, now } = life.world;
+  if (!story.begins) return;
+  delete story.begins;
+  if (ceremony) announce(life, { ...ceremony, until: Math.min(ceremony.until, now - 1) });
+}
+const middle = ([a, b]: [Spot, Spot]): Spot => ({ ...a, x: (a.x + b.x) / 2 });
 /** It needs its hands for something else now. */
 function putDown(life: Life, c: Creature): void {
   const w = life.world, held = life.held(c), { at } = whereNow(c, w.now);
