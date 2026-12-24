@@ -6,6 +6,7 @@ import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
 import { keepStory, lying } from './away.ts';
+import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
 import { linesFor } from './tell.ts';
 import { DAY, MINUTE, SECOND } from './state.ts';
@@ -15,18 +16,22 @@ export function situationNow(life: Life): Situation {
   const w = life.world, at = (c: Creature) => whereNow(c, w.now).at;
   const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => Number(b.id === w.farewell?.who) - Number(a.id === w.farewell?.who)).slice(0, 6);
   const name = (id?: string) => life.nameOf(id);
+  // How they stand with each other, if there is something to say about it: most have known each other for a while.
+  const pairs = here.flatMap((c, i) => here.slice(i + 1).map((o) => ({ c, o, close: closeness(life, c.id, o.id) }))).flatMap(({ c, o, close }) => (close >= CLOSE ? [`${c.record.name} and ${o.record.name} are close friends.`] : close < NEW ? [`${c.record.name} and ${o.record.name} hardly know each other yet.`] : []));
   const facts = here.flatMap((c) => {
     const p = c.project, thing = life.held(c);
     return [
       thing ? `${c.record.name} is holding the ${thing.record.name}.` : '',
       c.sore ? `${c.record.name} is cross with ${name(c.sore.who)}.` : '',
       missing(c, w.now) > 0.1 ? `${c.record.name} misses ${name(c.misses.at(-1)!.who)}, who said goodbye and left for good.` : '',
+      isLonely(c) ? `${c.record.name} feels left alone, because you have not stroked it for a long time.` : '',
+      c.wish ? `${c.record.name} would love to have the ${name(c.wish.thing)}, and has asked you for it.` : '',
       p && !p.finished && p.kind === 'gather' ? `${c.record.name} is collecting things.` : '',
       p && !p.finished && p.kind === 'stash' ? `${c.record.name} is hiding the ${name(p.thing)} and hopes nobody noticed.` : '',
     ].filter(Boolean);
   });
   return {
-    text: (facts.join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
+    text: ([...facts, ...pairs].join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
     hour: Math.min(24, life.hour()),
     cast: here.map((c) => {
       const p = c.project && !c.project.finished ? c.project : null;
@@ -40,7 +45,11 @@ export function situationNow(life: Life): Situation {
       };
     }),
     things: [
-      ...w.things.filter((t) => t.at || here.some((c) => c.id === t.heldBy)).slice(0, 9).map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
+      // What somebody holds has to be in it. Of the rest: what was here from the beginning, and the newest things they made.
+      ...[...w.things.filter((t) => here.some((c) => c.id === t.heldBy)), ...w.things.filter((t) => t.at && !t.wrapped && !t.made), ...w.things.filter((t) => t.at && !t.wrapped && t.made).reverse()].slice(0, 9)
+        .map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
+      // One present that waits for you: they may look at it, and nobody opens it.
+      ...w.things.filter((t) => t.wrapped).slice(-1).map((t) => ({ id: t.id, name: 'A present', at: t.at!, fixed: true })),
       ...w.eggs.slice(0, 1).map((e) => ({ id: e.id, name: 'The egg', at: e.at, fixed: true })),
       // Whoever writes the scene may let them look at a butterfly, but nobody can put one in their pocket.
       ...w.visitors.filter((v) => !v.going).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),

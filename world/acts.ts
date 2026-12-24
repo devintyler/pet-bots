@@ -6,7 +6,10 @@ import type { Act } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
+import { OWNER } from '../shared/together.ts';
 import { isTrace } from './away.ts';
+import { full, isScrap } from './baskets.ts';
+import { DEED_OF, bondOf, grow } from './bonds.ts';
 import { asleep, below, half, walking, whereNow, whereTo } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance } from './luck.ts';
@@ -87,16 +90,26 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const holding = life.held(c);
   const o = life.creature(step.to), thing = life.thing(step.to);
   if (step.do === 'take') {
-    if (!thing || thing.heldBy === c.id) return 'cannot';
+    if (!thing || thing.heldBy === c.id || thing.wrapped || (thing.in && thing.in !== c.id)) return 'cannot';
     if (from === 'habit' && isTrace(life, thing.id)) return 'cannot'; // you should find it as it was left
     if (holding) {
       // Hands full: first it sets down what it has.
       return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
     }
   }
+  if (step.do === 'take' && thing!.in) {
+    // Out of its own basket: it is in its hands where it stands.
+    const act = begin(life, c, { do: 'receive', about: thing!.id, takes: scale(life, 1.6) });
+    life.later({ when: act.starts + Math.round((act.ends - act.starts) * 0.3), by: { who: c.id, act: act.act }, kind: 'hold', thing: thing!.id, who: c.id, gift: false });
+    return 'done';
+  }
+  if (step.do === 'make' && holding) return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
   if (['give', 'show', 'put', 'toss', 'kick'].includes(step.do) && !holding) return 'cannot';
   if (step.do === 'give' && o && life.held(o)) return 'cannot';
   if (o?.carried || (o && step.do !== 'go' && step.do !== 'look' && asleep(o) && ['give', 'show', 'bow', 'dance', 'chase'].includes(step.do))) return 'cannot';
+  // Whoever plays in a scene is not to be disturbed by those who do not: it would let go of what the story is about.
+  const plays = (who: string | undefined) => !!who && !!w.playing?.cast.includes(who);
+  if (from === 'habit' && !plays(c.id) && !['go', 'look'].includes(step.do) && plays(o?.id ?? thing?.heldBy)) return 'cannot';
   if (step.do === 'chase') return chase(life, c, o!, step, from, because);
 
   const robbed = thing?.heldBy ? life.creature(thing.heldBy)! : undefined;
@@ -126,8 +139,10 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const stand = path.at(-1) ?? here;
   let faces = facingTo(stand, aim.look, whereNow(c, now).facing);
   if (step.do === 'sulk') faces = partner ? (faces === 'left' ? 'right' : 'left') : faces;
+  if (step.away && !isScrap(holding!)) step = { ...step, away: undefined };
   const { do: verb, to, mark, words, how } = step;
-  const about = visitorKind(step.about) && !life.visitor(step.about) ? undefined : step.about; // it has flown away meanwhile
+  // It has flown away meanwhile, or it is you: then there is no picture of it.
+  const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER ? undefined : step.about;
   if (verb === 'think' && !about) return 'cannot';
   const act = begin(life, c, { do: verb, to, about, mark, words, how, works, path, walk, takes: scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
@@ -138,7 +153,9 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (step.main || from === 'scene' || !works) life.later({ when: act.arrives, by, kind: 'did', who: c.id, step, works, from, because });
   if (verb === 'take' && works) life.later({ when: middle(0.4), by, kind: 'hold', thing: thing!.id, who: c.id, from: thing!.heldBy, gift: false });
   if (verb === 'give' && o) life.later({ when: middle(0.5), by, kind: 'hold', thing: holding!.id, who: o.id, from: c.id, gift: true });
-  if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop! });
+  if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop!, ...(step.keep && !full(w, c.id) && { keep: true }), ...(w.place.points.some((p) => p.id === to && p.kind === 'gifts') && { present: true }) });
+  if (verb === 'make') life.later({ when: middle(0.78), by, kind: 'made', who: c.id, about: step.about, meant: step.meant });
+  if (verb === 'toss' && step.away) life.later({ when: middle(0.6), by, kind: 'thrown-away', who: c.id, thing: holding!.id });
   if (verb === 'toss' && !works) life.later({ when: middle(0.75), by, kind: 'put', thing: holding!.id, who: c.id, at: besideFeet(life, c, stand, faces, holding!.record.size) });
   // Jumping at a butterfly has never caught one. A frog does not always like to be sniffed at either.
   if (life.visitor(to) && (verb === 'hop' || (verb === 'inspect' && chance(w.luck, 0.4)))) life.later({ when: middle(verb === 'hop' ? 0.22 : 0.8), by, kind: 'startle', who: to! });
@@ -165,12 +182,13 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   const end = act.ends + 300;
   if (robs) answer(act.arrives, works ? 'startled' : 'tug', end, works ? (bold > 0.5 ? 'cross' : 'sad') : 'cross');
   if (verb === 'give') answer(act.arrives, 'receive', end, 'happy');
-  if (verb === 'hug') answer(act.arrives, 'hugged', end, cheer > 0.45 ? 'love' : 'shy');
+  if (verb === 'hug') answer(act.arrives, 'hugged', end, bondOf(o, c.id) + 0.4 * cheer > 0.55 ? 'love' : 'shy');
   if (verb === 'comfort') answer(act.arrives, 'patted', end, 'calm');
   if (verb === 'bump') answer(middle(0.3), 'pushed', end, step.how === 'rough' ? 'cross' : 'surprised', step.how === 'rough' ? 0.45 : 0.22);
   if (verb === 'scare') answer(middle(0.3), 'startled', end, bold < 0.55 ? 'scared' : 'surprised', 0.18);
   if (verb === 'dance') answer(act.arrives, 'dance-along', act.ends, 'happy');
-  o.bonds[c.id] = Math.min(1, Math.max(0, (o.bonds[c.id] ?? 0.4) + ({ give: 0.12, hug: 0.08, comfort: 0.1, dance: 0.05, show: 0.03, wave: 0.02, bow: 0.1, take: -0.1, bump: step.how === 'rough' ? -0.1 : 0.01, scare: -0.03 }[verb as string] ?? 0)));
+  const deed = robs ? (works ? 'rob' : undefined) : verb === 'bump' ? (step.how === 'rough' ? 'shove' : 'chase') : DEED_OF[verb];
+  if (deed) grow(life, o, c.id, deed);
   if ((robs && works) || (verb === 'bump' && step.how === 'rough')) o.sore = { who: c.id, until: w.now + between(w.luck, 6, 25) * MINUTE };
   if (verb === 'bow' || verb === 'give') o.sore = o.sore?.who === c.id ? null : o.sore;
   if (from === 'habit') o.owed = { to: robs ? (works ? 'robbed' : 'kept') : verb, by: c.id, until: act.ends + 6 * SECOND };
@@ -388,6 +406,7 @@ function chase(life: Life, c: Creature, o: Creature, step: Step, from: 'habit' |
     c.freeAt = act.ends + 400;
     o.freeAt = flees.ends + 400;
     c.stirred = o.stirred = 1;
+    grow(life, o, c.id, 'chase');
     o.plan = null;
     if (from === 'habit') o.owed = { to: caught ? 'caught' : 'chase', by: c.id, until: flees.ends + 6 * SECOND };
     life.later({ when: act.arrives, by: { who: c.id, act: act.act }, kind: 'did', who: c.id, step, works: caught, from, because });

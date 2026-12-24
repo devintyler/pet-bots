@@ -29,7 +29,7 @@ export async function firstDays({ incubator, time, log = () => {} }: { incubator
   const life = new Life(newWorld({ now: began, offset, seed: 7, place: loadPlace(GLADE), settings: startingSettings(), creatures: [], things: THINGS.map(loadThing) })),
     w = life.world;
   w.count.news = 1; // the welcome is the first news
-  const news: News[] = [welcome(w, 'page-1', 'act')];
+  const news: News[] = [welcome(life, 'page-1', 'act')];
   const hatched: Told['hatched'] = [];
   const day = () => 1 + Math.floor((time.now + offset * MINUTE) / 86_400_000) - Math.floor((began + offset * MINUTE) / 86_400_000);
   const residents = () => [...w.creatures.map((c) => c.record), ...(nestOf(w).egg ? [nestOf(w).egg!.creature.record] : [])];

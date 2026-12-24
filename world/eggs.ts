@@ -187,7 +187,7 @@ function welcomeParty(life: Life, c: Creature): void {
     const near: Step = { do: cheer > 0.6 ? 'hug' : bold < 0.45 ? 'bow' : 'dance', to: c.id, feel: 'love', main: true };
     f.plan = { idea: 'a new friend', because, steps: [{ do: 'wave', to: c.id, feel: 'joy', main: true }, says(life, 'welcome', c.id), ...(i ? [{ do: 'look', to: c.id, stay: long(w, turn * i) / SECOND - 2 } as Step] : []), near, { do: 'laugh', feel: 'happy' }] };
     Object.assign(f, { owed: null, freeAt: w.now + 50 + 500 * i });
-    f.bonds[c.id] = c.bonds[f.id] = 0.55; // a good beginning
+    f.bonds[c.id] = c.bonds[f.id] = 0.25; // a good beginning
   });
   // Nobody else is here: then you are the one it says hello to.
   c.plan = { idea: 'new here', because, steps: friends.length ? [{ do: 'look', to: friends[0].id, feel: 'shy' }, { do: 'wave', to: friends[0].id, feel: 'happy' }] : [{ do: 'look', stay: 1.5, feel: 'curious' }, { do: 'wave', feel: 'happy', main: true }] };

@@ -40,7 +40,7 @@ if (ask.egg) {
 // Life before the recording begins, for instance until something worth seeing is near.
 advance(life, w.now + Number(ask.after) * SECOND);
 life.news = [];
-const first = welcome(w, 'page-1', 'act');
+const first = welcome(life, 'page-1', 'act');
 w.count.news = first.number;
 const until = w.now + Number(ask.minutes) * MINUTE;
 if (ask.egg) {

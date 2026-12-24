@@ -26,6 +26,9 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   stay?: number; // seconds it stays like that afterwards
   fails?: true; // it tries, and it goes wrong
   main?: true; // what the idea is about: this step is written in the log
+  keep?: true; // `put`: into its own basket. `take` gets it out again
+  away?: true; // `toss`: it lets go of it for good
+  meant?: string; // `make`: whom it is for
 };
 /** A small intention with a beginning and an end. */
 export type Plan = { idea: string; steps: Step[]; because?: number };
@@ -57,7 +60,11 @@ export type Creature = {
   skill: number; // at tossing things; grows with practice
   noticed: string | null; // a thing that was moved or is new
   lastTime: Record<string, number>; // when it last had each idea
-  bonds: Record<string, number>; // how much it likes the others, 0 to 1
+  bonds: Record<string, number>; // how much it likes the others, and you (OWNER), 0 to 1: see bonds.ts
+  longing: number; // 0 to 1: how much it misses being stroked and played with. It passes as soon as you do
+  lately: Record<string, { times: number; at: number }>; // what was done to it, by whom, and how fresh that is
+  past: Record<string, number>; // the same, counted for good. For growing up, later
+  wish: { thing: string; since: number } | null;
   sore: { who: string; until: number; because?: number } | null;
   metAt: Record<string, number>;
   opinions: { text: string; since: number }[];
@@ -69,7 +76,8 @@ export type Creature = {
 };
 /** Somebody is gone for good. It is sad about that for a day or three, less and less. */
 export type Missed = { who: string; since: number; until: number; share: number; point: string }; // share: how much, 0 to 1. point: the other one's favourite spot
-export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string };
+/** `in`: whose basket (OWNER, a creature), or DREAM. `record` is what it is, also while it is `wrapped`. See baskets.ts. */
+export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string; in?: string; by?: string; from?: string; for?: string; wrapped?: true; made?: number };
 
 /** A small animal that drops by. See visitors.ts. */
 export type Visitor = VisitorNow & {
@@ -81,7 +89,9 @@ export type Visitor = VisitorNow & {
 /** Something that happens at its time in the middle of an act. If that act is broken off, it does not happen. */
 export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'hold'; thing: string; who: string; from?: string; gift: boolean }
-  | { kind: 'put'; thing: string; who: string; at: Spot }
+  | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true }
+  | { kind: 'made'; who: string; about?: string; meant?: string }
+  | { kind: 'thrown-away'; who: string; thing: string }
   | { kind: 'did'; who: string; step: Step; works: boolean; from: 'habit' | 'scene'; because?: number }
   | { kind: 'answer'; who: string; do: 'startled' | 'pushed' | 'hugged' | 'patted' | 'receive' | 'tug' | 'dance-along'; to: string; ends: number; feel?: Feel; push?: number }
   | { kind: 'let-down'; who: string }
@@ -134,8 +144,12 @@ export type World = {
   nextHappening: number; // no model is asked for the next one before this
   farewell: Farewell | null;
   left: Left[];
+  reached: Record<string, number>; // the most hearts every pair has ever had
+  before: Record<string, number>; // the same, when you left
+  found: { number: number; kind: 'present' | 'made' | 'closer'; thing?: string; who: string[]; when: number }[]; // new for you
+  names: Record<string, string>; // of things that are gone, for the log
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
-  count: { news: number; event: number; act: number; scene: number; visitor: number };
+  count: { news: number; event: number; act: number; scene: number; visitor: number; thing: number; found: number };
 };
 
 export type Start = { now: number; offset: number; seed: number; place: Place; settings: Settings; creatures: CreatureFile[]; things: { id: string; record: ItemRecord }[] };
@@ -145,7 +159,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0 },
+    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);
@@ -167,7 +181,7 @@ export function addCreature(w: World, file: CreatureFile): Creature {
     mood: { joy: 0.4 + 0.3 * cheer, energy: 0.85, curiosity: 0.8, affection: 0.4 }, moodAt: w.now,
     feel: { is: 'calm', until: 0 }, owed: null, stirred: 0,
     bent: {}, dear: { thing: w.things.length ? one(luck, w.things).id : undefined, point: one(luck, w.place.points.filter((p) => p.kind !== 'hide')).id },
-    project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, strolls: 0, misses: [],
+    project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, longing: 0, lately: {}, past: {}, wish: null, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, strolls: 0, misses: [],
   };
   w.creatures.push(c);
   return c;

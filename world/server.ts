@@ -15,6 +15,8 @@ import type { Incubator } from '../studio/incubator.ts';
 import type { Shelf } from '../studio/shelf.ts';
 import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { happeningDue, storiesToTell, storyLine } from './away.ts';
+import { answerWish, keepThing, openPresent, tossThing } from './baskets.ts';
+import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { nestOf, openEgg, tendNest } from './eggs.ts';
 import { sayGoodbye, whoLeft } from './farewell.ts';
@@ -125,6 +127,7 @@ export class WorldServer {
     this.life.world.offset = this.options.offset?.(now) ?? -new Date(now).getTimezoneOffset();
     advance(this.life, now + AHEAD);
     this.tendEggs(now);
+    if (now - this.toldTogether > SECOND) this.tellTogether(now);
     this.send();
     if (now - this.lastLine > 20_000) {
       this.lastLine = now;
@@ -135,6 +138,17 @@ export class WorldServer {
     if (this.options.mind && this.options.away && this.http.listening && happeningDue(this.life)) this.meanwhile(this.askAway());
     const wall = new Date(now + this.life.world.offset * MINUTE); // read with the UTC functions, it shows the wall clock
     if (wall.getUTCHours() >= 4 && !this.copied(wall.toISOString().slice(0, 10))) this.save();
+  }
+
+  private toldTogether = -Infinity;
+  private together = '';
+  /** Hearts, wishes and what is new, whenever any of it has changed. */
+  private tellTogether(now: number): void {
+    this.toldTogether = now;
+    const together = togetherNow(this.life), text = JSON.stringify(together);
+    if (text === this.together) return;
+    this.together = text;
+    this.life.tell({ kind: 'together', together });
   }
 
   // ---- models and eggs: the world never waits for them ---------------------------------------------------------------
@@ -257,7 +271,7 @@ export class WorldServer {
     this.pages.set(page.id, page);
     answer.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' });
     answer.write('retry: 2000\n\n');
-    answer.write((missed || [welcome(this.life.world, page.id, may, this.clock())]).map((n) => say(n, page)).join(''));
+    answer.write((missed || [welcome(this.life, page.id, may, this.clock())]).map((n) => say(n, page)).join(''));
     answer.on('close', () => {
       if (page.line !== answer) return;
       page.line = null;
@@ -331,6 +345,7 @@ export class WorldServer {
     if (word.value.kind !== 'watching' && !(page.may === 'act' && this.door.isOwner(ask))) return json(answer, 403, no('only the owner may do things here'));
     this.tick();
     const reply = this.hear(word.value, page);
+    this.tellTogether(this.clock());
     this.send();
     this.save();
     return json(answer, 200, reply);
@@ -349,10 +364,16 @@ export class WorldServer {
       case 'move-thing': return moveThing(life, word.thing, word.at);
       case 'give-thing': return giveThing(life, word.thing, word.to);
       case 'open-egg': return openEgg(life, word.egg);
+      case 'open-present': return openPresent(life, word.thing);
+      case 'keep-thing': return keepThing(life, word.thing);
+      case 'toss-thing': return tossThing(life, word.thing);
+      case 'answer-wish': return answerWish(life, word.who, word.yes);
+      case 'seen':
+        seen(life.world, word.number);
+        return yes;
       case 'say-goodbye': return sayGoodbye(life, word.who);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
-      default: return no('not yet'); // baskets, presents and wishes follow
     }
   }
   private whatHappened(who?: string): string[] {

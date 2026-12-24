@@ -1,6 +1,7 @@
 // What every part of the world works with: the world itself, the news and events that come out of it, and a few small
 // questions that everybody asks. No clock, no network and no files in here: whoever runs the world says what time it is.
 import type { WorldEvent } from '../shared/event.ts';
+import { modelOf, paper } from './making.ts';
 import type { Act, CreatureNow, News, ThingNow } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
@@ -54,7 +55,7 @@ export class Life {
   }
   /** For sentences. Whoever has said goodbye keeps the name, and a visitor that has long left is still called what it was. */
   nameOf(id: string | undefined): string | undefined {
-    return this.creature(id)?.record.name ?? this.world.left.find((l) => l.creature.id === id)?.creature.record.name ?? this.thing(id)?.record.name ?? visitorKind(id) ?? id;
+    return this.creature(id)?.record.name ?? this.world.left.find((l) => l.creature.id === id)?.creature.record.name ?? (this.thing(id)?.wrapped ? 'Present' : this.thing(id)?.record.name) ?? this.world.names[id ?? ''] ?? visitorKind(id) ?? id;
   }
   held(c: Creature): Thing | undefined {
     return this.world.things.find((t) => t.heldBy === c.id);
@@ -64,7 +65,7 @@ export class Life {
     const c = this.creature(id);
     if (c) return whereNow(c, this.world.now).at;
     const t = this.thing(id);
-    if (t) return t.at ?? this.spotOf(t.heldBy);
+    if (t) return t.at ?? this.spotOf(t.heldBy ?? t.in); // OWNER's basket is nowhere in the home
     const v = this.visitor(id);
     if (v) return v.sits ? this.spotOf(v.on) : below(this.world, visitorAt(v, this.world.now));
     return (this.world.eggs.find((e) => e.id === id) ?? this.world.place.points.find((p) => p.id === id))?.at;
@@ -73,7 +74,7 @@ export class Life {
     this.tell({ kind: 'creature', creature: asNow(c, this.world.now) });
   }
   tellThing(t: Thing): void {
-    this.tell({ kind: 'thing', thing: { ...t } as ThingNow });
+    this.tell({ kind: 'thing', thing: thingNow(this, t) });
   }
   /** The hour in the home, 0 to 24. */
   hour(at = this.world.now): number {
@@ -129,6 +130,12 @@ export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act &&
 export const asNow = (c: Creature, now: number): CreatureNow => ({
   id: c.id, record: c.record, ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
 });
+/** What the page may know of a thing: not what is in a present. */
+export function thingNow(life: Pick<Life, 'creature'>, { made, record, ...t }: Thing): ThingNow {
+  void made;
+  const maker = life.creature(t.from ?? t.by);
+  return { ...t, record: t.wrapped ? paper(maker && modelOf(maker.record)) : record };
+}
 /** Half of how wide a creature stands. The world knows no drawings, so this is a rule of thumb. */
 export const half = (c: Creature) => 0.3 * c.record.body.size;
 export const seconds = (n: number) => n * SECOND;
