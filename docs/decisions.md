@@ -575,6 +575,8 @@ No paid call was made. What the builder chose; the owner may overrule it:
   can open or take it, and passers-by make way. If the wisher sleeps, the present waits.
 - **The tune** is heard at the moment a present is opened, whoever opens it.
 - `world/server.ts` and `world/store.ts` were not changed. In `world/acts.ts`, `inTheWay` now says who is in the way.
+- Owner, 2026-12-24: **yes** to transformations and new eggs happening on their own (`--paid forms` and `--paid eggs`, within
+  $30 a month). Turn both on together once the owner has seen the transformation preview.
 
 ## Transformations and wardrobe session (2026-12-24, branch `build/forms`, not merged)
 What now exists, and choices the builder made that the owner may overrule. **No paid call was made,** and the running game was not touched.
