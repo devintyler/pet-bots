@@ -352,6 +352,7 @@ export class WorldServer {
       case 'say-goodbye': return sayGoodbye(life, word.who);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
+      default: return no('not yet'); // baskets, presents and wishes follow
     }
   }
   private whatHappened(who?: string): string[] {

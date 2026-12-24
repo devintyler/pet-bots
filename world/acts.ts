@@ -22,7 +22,7 @@ type Answer = (typeof ANSWERS)[number];
 /** How long the verb itself takes once it is there, in seconds at speed 0.7. The walk comes on top. */
 const TAKES: Record<Verb, number> = {
   go: 0.4, look: 2, think: 2.8, say: 2.6, nod: 1.8, refuse: 2, wave: 2.2, take: 1.8, give: 3, show: 2.8, put: 1.6, toss: 3.2, kick: 5,
-  inspect: 3.2, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, hop: 4.4, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
+  inspect: 3.2, make: 6.5, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, hop: 4.4, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
   stomp: 2, sulk: 3, sit: 2, nap: 3.6, wait: 1.6,
 };
 /** Verbs that happen right beside somebody: how much air is left between the two. The other one stands still for it. */

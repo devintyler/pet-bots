@@ -38,6 +38,7 @@ export const VERBS = {
   toss: { needs: 'hold', seconds: 3, text: 'throw it up and catch it' },
   kick: { needs: 'hold', seconds: 6, text: 'kick it away, run after it and catch it' },
   inspect: { to: { kinds: ['creature', 'thing'] }, seconds: 4, text: 'go close, sniff and study it from both sides' },
+  make: { about: 'optional', needs: 'free', seconds: 9, text: 'sit down to it and make something, which it then holds: a drawing of `about`, or without `about` some small thing, such as a stack of pebbles or a bunch of flowers' },
   guard: { to: thing, seconds: 4, text: 'stand in front of it, hands on hips, until its next beat' },
   chase: { to: creature, seconds: 4, text: 'run after somebody, who runs away' },
   flee: { to: creature, seconds: 4, text: 'run away from somebody' },

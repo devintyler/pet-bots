@@ -120,6 +120,29 @@ export const toss: Performance = function* ({ m, layer, cast, left }) {
   yield left();
 };
 
+/** Bent over something on the ground, busy with both hands; now and then it leans back and has a look. */
+export const make: Performance = function* ({ m, layer, cast, left }) {
+  const work = () => m.toWorld(0.42 * m.bones.size, 0.08);
+  layer.looks({ up: 0.4, low: 0.4, brow: 1, tilt: 0.2, pupil: 1.1 });
+  for (let i = 0; left() > 1.1 && !cast.heldBy(m); i++) {
+    if (i % 7 === 6) {
+      layer.wants({ look: work, stretch: 1.04, lean: -0.1, headA: i % 2 ? 0.16 : -0.16, hands: 'mouth' }); // hm. is that right?
+      yield 0.6;
+      continue;
+    }
+    layer.wants({ look: work, stretch: i % 2 ? 0.78 : 0.84, lean: 0.24, leg: 0.6, hands: 'reach', headA: i % 2 ? 0.1 : -0.04 });
+    if (i % 3 === 0) m.around.signs.add('puff', work(), { vx: (m.random() - 0.5) * 0.5, vy: 0.25, size: 0.04 });
+    yield 0.24;
+  }
+  while (!cast.heldBy(m) && left() > 0.2) yield;
+  layer.plain();
+  const thing = cast.heldBy(m);
+  m.sign('star', 3, { spread: 0.8 });
+  layer.looks({ ...HAPPY, open: 0.4 });
+  layer.wants({ lift: 0.2, look: thing?.point });
+  yield left();
+};
+
 /** Kicks it away, runs after it, and catches it. It ends where it began, or at the end of its path if it has one. */
 export const kick: Performance = function* (p) {
   const { m, layer, cast, left } = p,

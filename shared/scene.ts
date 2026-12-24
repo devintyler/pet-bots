@@ -194,6 +194,7 @@ export class Moment {
     if (to && WAKES.includes(verb)) this.asleep.delete(to);
     if (verb === 'nap') this.asleep.add(who);
     if (verb === 'put') this.holds.delete(who);
+    if (verb === 'make') this.holds.set(who, `made-by-${who}`); // it has no name before the world makes it
     if (verb === 'give') {
       this.holds.set(to!, this.holds.get(who)!);
       this.holds.delete(who);

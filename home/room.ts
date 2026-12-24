@@ -103,6 +103,8 @@ export class Room {
       case 'feel':
         this.#stage.feel(news.feel);
         return this.#events.feel(news.feel);
+      case 'together':
+        return;
       case 'creature':
         this.#creature(news.creature);
         break;

@@ -85,6 +85,8 @@ export class LivingStage implements Stage {
   readonly #renderer: WebGLRenderer | undefined;
   readonly #actors = new Map<string, Actor>();
   readonly #props = new Map<string, Prop>();
+  /** Put away in a basket: not to be seen, but there is a picture of it. */
+  readonly #stowed = new Map<string, ThingNow>();
   #leaving: Leaving[] = [];
   readonly #ripples = new Ripples();
   readonly #eggs = new Map<string, Egg>();
@@ -132,6 +134,8 @@ export class LivingStage implements Stage {
     if (now.stance !== was.stance) this.#settle(actor);
   }
   thing(now: ThingNow): void {
+    if (now.in) return this.#stow(now);
+    this.#stowed.delete(now.id);
     const known = this.#props.get(now.id),
       holder = now.heldBy ? (this.#actors.get(now.heldBy)?.mover ?? null) : null;
     if (known && JSON.stringify(known.now.record) === JSON.stringify(now.record)) {
@@ -140,13 +144,28 @@ export class LivingStage implements Stage {
       if (!same) known.thing.give(holder, now.at ? this.#ground(now.at) : null);
       return;
     }
-    if (known) this.#removeProp(known);
+    if (known) {
+      this.#twinkle(known.thing.at); // it has been unwrapped
+      this.#removeProp(known);
+    }
     const view = new ItemDrawing(now.record),
       thing = new Thing(now.record, now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }, view.low);
     thing.sound = (what, strength) => this.#sound({ what, id: now.id, strength });
     if (holder) thing.give(holder, null, true);
     this.#props.set(now.id, { id: now.id, now, thing, view });
     this.group.add(view.drawing.mesh);
+  }
+  /** Into a basket with it. */
+  #stow(now: ThingNow): void {
+    const prop = this.#props.get(now.id);
+    if (prop) {
+      this.#twinkle(prop.thing.at);
+      this.#removeProp(prop);
+    }
+    this.#stowed.set(now.id, now);
+  }
+  #twinkle({ x, y, z }: Vec): void {
+    if (!this.#muted) for (let i = 0; i < 6; i++) this.#signs.add('star', { x, y, z: z + 0.05 }, { vx: Math.cos(i * 1.05) * 0.5, vy: 0.35 + Math.sin(i * 1.05) * 0.4, size: 0.05, life: 0.8 });
   }
   egg(now: EggNow): void {
     let egg = this.#eggs.get(now.id);
@@ -211,7 +230,11 @@ export class LivingStage implements Stage {
       if (actor.view.group.visible && !actor.mover.carried) this.#walkOff(actor);
       else actor.view.dispose();
     }
-    if (prop) this.#removeProp(prop);
+    if (prop) {
+      if (!prop.thing.holder) this.#twinkle(prop.thing.at);
+      this.#removeProp(prop);
+    }
+    if (this.#stowed.delete(id)) this.#forgetPortraits(id);
     if (egg) this.#removeEgg(egg);
     this.#visitors.get(id)?.view.dispose();
     this.#visitors.delete(id);
@@ -223,7 +246,7 @@ export class LivingStage implements Stage {
     }
     for (const { actor } of this.#leaving) actor.view.dispose();
     this.#leaving = [];
-    for (const id of [...this.#props.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
+    for (const id of [...this.#props.keys(), ...this.#stowed.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
     this.#signs.list = [];
     this.#ripples.clear();
     this.#interest = null;
@@ -696,7 +719,7 @@ export class LivingStage implements Stage {
       ready = this.#portraits.get(key);
     if (ready || !this.#renderer) return ready ?? null;
     const actor = this.#actors.get(id),
-      prop = this.#props.get(id),
+      item = this.#props.get(id)?.now.record ?? this.#stowed.get(id)?.record,
       egg = this.#eggs.get(id);
     let picture: string | null = null;
     if (actor && !actor.egg) {
@@ -713,9 +736,9 @@ export class LivingStage implements Stage {
         mid = (bones.head?.ribbon ?? bones.torso).at(0, f.y + f.ry * 0.15);
       picture = drawPortrait(this.#renderer, view.group, { x: at.x + mid.x, y: at.y + mid.y, half: Math.max(f.rx, f.ry) * 1.6 }, pixels);
       view.dispose();
-    } else if (prop) {
-      const view = new ItemDrawing(prop.now.record);
-      picture = drawPortrait(this.#renderer, view.drawing.mesh, { x: 0, y: 0, half: prop.now.record.size * 1.35 }, pixels);
+    } else if (item) {
+      const view = new ItemDrawing(item);
+      picture = drawPortrait(this.#renderer, view.drawing.mesh, { x: 0, y: 0, half: item.size * 1.35 }, pixels);
       view.drawing.dispose();
     } else if (small) {
       const { view, frame } = visitorPicture(id);
