@@ -6,7 +6,8 @@ import { must } from '../shared/check.ts';
 import * as W from '../shared/creature.ts';
 import { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { Heard } from '../shared/drawing.ts';
-import { FORMS as FORM_WORDS } from '../shared/item.ts';
+import { FORMS as FORM_WORDS, ItemRecord } from '../shared/item.ts';
+import { Place } from '../shared/place.ts';
 import { Act, CreatureNow, Recording } from '../shared/messages.ts';
 import { build } from './body/build.ts';
 import { Course } from './motion/course.ts';
@@ -317,4 +318,30 @@ test('a slow one waits at the edge and jumps in its own time, and in the water n
   assert.ok(air > 400 && air < 1300, `${air} ms in the air`);
   const wet = new Course([{ x: 0, z: 0, ground: -0.3, wet: true }, { x: 2, z: 0, ground: -0.3, wet: true }], 0, 3000, { kind: 'hops', count: 5, height: 0.2 });
   assert.ok(Array.from({ length: 300 }, (_, i) => wet.at(i * 10)).every((w) => !w.lift));
+});
+
+test('a thing the owner lets go of falls at an even gain, bounces as much as it is bouncy, and rests at its spot', () => {
+  const fall = (name: string, answers: boolean) => {
+    const stage = createStage(), record = must(ItemRecord, json(`items/${name}`), name), at = { patch: 'path', x: 0.6, z: 0.2 };
+    stage.place(must(Place, json('places/corner'), 'corner'));
+    stage.thing({ id: 'it', record, at: { patch: 'path', x: 0, z: 0 } });
+    stage.update(1_000_000);
+    for (let t = 1; t < 40; t++) (stage.carry('it', new Vector3(0.6, 1.8, 0.2)), stage.update(1_000_000 + t * 16));
+    stage.release('it', new Vector3(), at);
+    const ys: number[] = [];
+    for (let t = 40; t < 400; t++) {
+      if (answers && t === 46) stage.thing({ id: 'it', record, at: { ...at, x: 0.61 } }); // the server, a moment later
+      stage.update(1_000_000 + t * 16);
+      ys.push(stage.where('it')!.middle.y);
+    }
+    const low = ys.at(-1)!, hit = ys.findIndex((y) => y < low + 0.03), far = (i: number) => ys[i] - ys[i + 6]; // over six frames, because frames and ticks do not match
+    for (let i = 1; i + 12 < hit; i++) assert.ok(far(i + 6) > far(i), `${name} slows down before it lands`);
+    assert.ok(Math.abs(stage.where('it')!.middle.x - 0.6) < 0.03);
+    return { up: Math.max(...ys.slice(hit)) - low, high: ys[0] - low };
+  };
+  for (const answers of [false, true]) {
+    const plum = fall('bouncing-plum', answers), rock = fall('very-good-rock', answers);
+    assert.ok(plum.up > plum.high * 0.3, `the plum: ${plum.up} of ${plum.high}`);
+    assert.ok(rock.up < rock.high * 0.08, `the rock: ${rock.up} of ${rock.high}`);
+  }
 });

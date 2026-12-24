@@ -3,6 +3,7 @@
 //
 //   it grows     by what is done: stroking, playing, gifts, hugs, and simply being together (DEEDS)
 //   less each    time the same thing is done again soon after: ten strokes in a row are nice, and not ten times as nice
+//   slowly       a day has room for only so much (A_DAY), so five hearts take three to four weeks of care, however busy a day is
 //   it falls     a little, by rough things. Never because you were away: that makes it lonely, and lonely passes
 //   and each     pair gets on differently well: that is rolled once (`gettingOn`) and kept
 //
@@ -20,17 +21,21 @@ import type { Creature, World } from './state.ts';
 /** How much somebody likes a complete stranger. */
 export const STRANGERS = 0.1;
 /** From here on they are close, and up to here they are still new to each other: it changes how they greet, play and comfort. */
-export const CLOSE = 0.6, NEW = 0.28;
+export const CLOSE = 0.6, NEW = 0.16;
 /** Above this it shows that it feels left alone. */
 export const LONELY = 0.4;
 
 export type Deed = 'pet' | 'gift' | 'play' | 'lift' | 'wish' | 'pester' | 'give' | 'hug' | 'comfort' | 'dance' | 'chase' | 'show' | 'wave' | 'say' | 'sorry' | 'meet' | 'sit' | 'rob' | 'shove' | 'scare';
 /** How much closer it brings the one to whom it is done. The first ones are yours, the others are among creatures. */
 const DEEDS: Record<Deed, number> = {
-  pet: 0.03, gift: 0.07, play: 0.04, lift: 0.015, wish: 0.09, pester: -0.02,
-  give: 0.035, hug: 0.022, comfort: 0.03, dance: 0.015, chase: 0.015, show: 0.007, wave: 0.004, say: 0.004, sorry: 0.03, meet: 0.008, sit: 0.012,
-  rob: -0.03, shove: -0.025, scare: -0.008,
+  pet: 0.006, gift: 0.014, play: 0.008, lift: 0.003, wish: 0.018, pester: -0.002,
+  give: 0.008, hug: 0.005, comfort: 0.007, dance: 0.004, chase: 0.004, show: 0.002, wave: 0.001, say: 0.001, sorry: 0.006, meet: 0.002, sit: 0.003,
+  rob: -0.002, shove: -0.002, scare: -0.0005,
 };
+/** The most that a bond can grow in a day. The nearer it is to that, the less the next thing counts. */
+const A_DAY = 0.034;
+/** Where a saved world begins again when bonds became slow, and where one heart is. */
+export const ONE_HEART = 0.2;
 export const DEED_OF: Partial<Record<Verb, Deed>> = { give: 'give', hug: 'hug', comfort: 'comfort', dance: 'dance', chase: 'chase', show: 'show', wave: 'wave', say: 'say', bow: 'sorry', scare: 'scare' };
 /** What helps against feeling alone, and how much of it: a few strokes, or one present. */
 const CHEERS: Partial<Record<Deed, number>> = { pet: 0.14, gift: 0.5, play: 0.25, lift: 0.08, wish: 0.8 };
@@ -47,7 +52,7 @@ export function grow(life: Life, c: Creature, by: string, deed: Deed): void {
   c.past[key] = (c.past[key] ?? 0) + 1;
   const lately = c.lately[key], often = lately ? lately.times * 0.5 ** ((now - lately.at) / (yours ? FORGETS.yours : FORGETS.theirs)) : 0;
   c.lately[key] = { times: often + 1, at: now };
-  const much = DEEDS[deed] * (deed === 'pet' ? 0.5 ** (often / 5) : 0.5 ** often); // stroking goes on for a while: that is what it is
+  const much = DEEDS[deed] / (1 + (deed === 'pet' ? often / 5 : often)); // stroking goes on for a while: that is what it is
   change(life, c, by, much);
   const o = life.creature(by);
   if (o && much > 0) change(life, o, c.id, much / 2);
@@ -55,15 +60,19 @@ export function grow(life: Life, c: Creature, by: string, deed: Deed): void {
   newHeart(life, c, by);
 }
 function change(life: Life, c: Creature, to: string, much: number): void {
-  const is = bondOf(c, to);
-  c.bonds[to] = much > 0 ? is + much * (1 - is) * (to === OWNER ? 1 : gettingOn(life, c, to)) : Math.max(0, is + much);
+  const is = bondOf(c, to), { now } = life.world;
+  if (much <= 0) return void (c.bonds[to] = Math.max(0, is + much));
+  const most = A_DAY * (to === OWNER ? 1 : gettingOn(life, c, to)), today = c.grown[to], had = today ? Math.max(0, today.much - (most * (now - today.at)) / DAY) : 0;
+  const more = Math.min(much * Math.max(0, 1 - had / most), most - had, 1 - is);
+  c.grown[to] = { much: had + Math.max(0, more), at: now };
+  c.bonds[to] = is + Math.max(0, more);
 }
-/** Some simply get on well, and others do not so much. */
-const gettingOn = (life: Life, c: Creature, to: string) => (c.bent[`with ${to}`] ??= between(life.world.luck, 0.5, 1.5));
+/** Some simply get on a little better than others. */
+const gettingOn = (life: Life, c: Creature, to: string) => 0.85 + 0.35 * ((c.bent[`with ${to}`] ??= between(life.world.luck, 0.5, 1.5)) - 0.5);
 
 /** You were there, and it was awake. Watching counts, but it is slow. */
-export function beingWatched(c: Creature, hours: number): void {
-  c.bonds[OWNER] = bondOf(c, OWNER) + (1 - bondOf(c, OWNER)) * Math.min(0.5, 0.012 * hours);
+export function beingWatched(life: Life, c: Creature, hours: number): void {
+  change(life, c, OWNER, 0.004 * hours);
   c.past.watched = (c.past.watched ?? 0) + hours;
 }
 
@@ -107,6 +116,12 @@ function newHeart(life: Life, c: Creature, other: string): void {
   life.note({ kind: 'closer', from: 'world', who: c.id, whom: o?.id });
   // At the first heart there is nothing to celebrate yet: they have only just met.
   if (has > 1 && w.owner.watching) addFound(w, { kind: 'closer', who: o ? [c.id, o.id] : [c.id] });
+}
+/** Once, for a world in which bonds went up within days: everybody begins again at about one heart. The old numbers are kept. */
+export function beginAgain(w: World): void {
+  w.bondsBefore = Object.fromEntries(w.creatures.map((c) => [c.id, c.bonds]));
+  for (const c of w.creatures) Object.assign(c, { lately: {}, grown: {}, bonds: Object.fromEntries([...w.creatures.filter((o) => o !== c).map((o) => o.id), OWNER].map((id) => [id, ONE_HEART])) });
+  Object.assign(w, { slowBonds: true, reached: {}, before: {}, found: w.found.filter((f) => f.kind !== 'closer') });
 }
 /** Whoever is in the world already, or comes in, does not begin with a celebration. */
 export function countHearts(life: Life): void {

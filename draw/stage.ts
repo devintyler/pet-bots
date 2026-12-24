@@ -60,7 +60,7 @@ type Actor = {
 };
 /** Somebody who has gone: it walks on for a moment and fades. The news know nothing of it any more. */
 type Leaving = { actor: Actor; since: number };
-type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing; over: Under | null };
+type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing; over: Under | null; fresh: boolean };
 /** Where on the ground something would land that is held in the air. */
 type Under = { x: number; z: number; ground: number };
 
@@ -141,7 +141,7 @@ export class LivingStage implements Stage {
   }
   thing(now: ThingNow): void {
     if (now.in) return this.#stow(now);
-    this.#stowed.delete(now.id);
+    const fresh = this.#stowed.delete(now.id) && !!now.at; // out of a basket
     const known = this.#props.get(now.id),
       holder = now.heldBy ? (this.#actors.get(now.heldBy)?.mover ?? null) : null;
     if (known && JSON.stringify(known.now.record) === JSON.stringify(now.record)) {
@@ -158,7 +158,7 @@ export class LivingStage implements Stage {
       thing = new Thing(now.record, now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }, view.low);
     thing.sound = (what, strength) => this.#sound({ what, id: now.id, strength });
     if (holder) thing.give(holder, null, true);
-    this.#props.set(now.id, { id: now.id, now, thing, view, over: null });
+    this.#props.set(now.id, { id: now.id, now, thing, view, over: null, fresh });
     this.group.add(view.drawing.mesh);
   }
   /** Into a basket with it. */
@@ -343,6 +343,10 @@ export class LivingStage implements Stage {
       if (p.now.heldBy && !p.thing.holder) {
         const holder = this.#actors.get(p.now.heldBy);
         if (holder) p.thing.give(holder.mover, null, true);
+      }
+      if (p.fresh && !p.thing.carried) {
+        p.fresh = false;
+        this.#twinkle(p.thing.at); // where it is let go of, or appears
       }
       p.thing.tick(dt, time);
     }
@@ -676,6 +680,18 @@ export class LivingStage implements Stage {
       }
       this.#look(id, prop.thing.point, 1500);
     }
+  }
+  release(id: string, speed: Vector3, at: Spot): void {
+    const prop = this.#props.get(id);
+    if (!prop) return;
+    prop.over = null;
+    // The news that will say so is the same as what we do already; if it is refused, the old news puts it back.
+    const { heldBy, in: basket, ...now } = prop.now;
+    void heldBy, basket;
+    prop.now = { ...now, at };
+    const k = 1 / this.#settings.speed; // a second of the watcher is less than one of its own
+    prop.thing.release(speed.x * k, speed.y * k, this.#ground(at));
+    this.#look(id, prop.thing.point, 1500);
   }
   #lift(actor: Actor, at: Vec | null): void {
     const m = actor.mover;
