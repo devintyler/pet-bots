@@ -73,6 +73,7 @@ export const Settings = also(
       nightFrom: about('Night begins (hour)', number(0, 24, 23)),
       nightTo: about('Night ends (hour)', number(0, 24, 7)),
       eggDays: about('Days between found eggs, about', number(1, 60, 7)),
+      growing: about('Growing up: small changes from how each one lives. Off: everybody is as they hatched', yesNo(false)),
     }),
     pace: object({
       sceneMinutes: about('Minutes between scenes', number(0.5, 60, 3)),

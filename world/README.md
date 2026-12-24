@@ -38,6 +38,7 @@ start and the same touches always give the same week.
 | `ideas.ts` | **What they may take into their heads.** The place to read first, and to add to |
 | `visitors.ts` | Butterflies, fireflies, a frog: who comes by, where it flies, when it lands on somebody |
 | `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
+| `growth.ts` | Growing up: small steps every night, from your bond and a close friend. Off at the start |
 | `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for |
 | `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts` |
 | `words.ts` | What they mutter without a model, and how it is made imperfect |
@@ -98,8 +99,11 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   A day has room for only so much (`A_DAY`), so five hearts take three to four weeks of care, however much is done at once.
 - **Brought together by hand:** `held-over` makes the one below stop and look up; `drop` with `onto` starts what stands under
   'brought together' in the replies of `ideas.ts`, by how close they are.
-- **For growing up, later:** `creature.past` counts for good what was done to it and by whom (`owner pet`, `beware hug`), and the hours you
-  watched (`watched`). Nothing reads it yet. The plan: your bond shapes temperament and expressions, friendships shape habits and looks.
+- **Growing up** (`growth.ts`) is off until the owner turns on `world.growing`. Then, once a night, each creature that something was done with
+  changes a little. `growth.born` is the record it hatched with and never changes; what it is now is always worked out from that and a few
+  numbers, so switching it off shows everybody as they hatched, and on again as far as they were. It reads `creature.past`, which counts for good
+  what was done to it and by whom (`owner pet`, `beware hug`), and the hours you watched (`watched`).
+- **A grown record was not looked at** by anybody before it is shown. That is why growing may only touch what cannot hide a face.
 - **A thing** lies somewhere (`at`), is held (`heldBy`) or is in a basket (`in`: a creature, `OWNER`, or `DREAM` if it is only wished for).
   What a creature puts down at the point of the kind `gifts` is wrapped and is yours. What is in it never goes into any news:
   `thingNow` sends the paper instead.

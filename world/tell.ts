@@ -40,6 +40,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'thing-kept': return `${who} put ${thing} into its basket.`;
     case 'wished': return `${who} wished for ${thing}.`;
     case 'closer': return `${who} and ${whom ?? 'you'} grew closer.`;
+    case 'grew': return whom ? `${who} has taken a liking to the ways of ${whom}, and it begins to show.` : `${who} has grown a little.`;
     case 'owner-opened': return `You opened a present${e.who ? ` from ${who}` : ''}.`;
     case 'owner-kept': return `You put ${thing} into your basket.`;
     case 'owner-tossed': return `You threw away ${thing}.`;

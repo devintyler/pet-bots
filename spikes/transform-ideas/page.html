@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How could a creature transform?</title>
+<style>
+  @font-face { font-family: 'Kiwi Maru'; src: url('kiwi-maru-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+  @font-face { font-family: 'Zen Maru Gothic'; src: url('zen-maru-gothic-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+  @font-face { font-family: 'Zen Maru Gothic'; src: url('zen-maru-gothic-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+  /* The paper is the one that the studio films on, so the creatures stand on the page itself. */
+  :root { --paper: #d8e3d6; --ink: #1e3b3a; --soft: #43605c; --line: #9fb3a2; --leaf: #b8462c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 500 17px/1.55 'Zen Maru Gothic', system-ui, sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.1rem 5rem; }
+  h1, h2 { font-family: 'Kiwi Maru', Georgia, serif; font-weight: 500; line-height: 1.15; text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2rem, 7vw, 3.4rem); max-width: 15ch; }
+  h2 { font-size: clamp(1.55rem, 4.6vw, 2.2rem); }
+  h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+  p { max-width: 62ch; margin: 0.6rem 0; }
+  a { color: inherit; text-underline-offset: 0.2em; }
+  a:focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; }
+  section { margin-top: 4.5rem; }
+
+  /* two films on one ground */
+  .change { display: grid; grid-template-columns: 1fr 1fr; margin: 0.8rem -0.6rem 0; }
+  .change.pair { grid-template-columns: 1fr; }
+  .change.three { grid-template-columns: repeat(3, 1fr); }
+  figure { margin: 0; text-align: center; }
+  video { display: block; width: 100%; height: auto; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+  figcaption { font-size: 0.95rem; color: var(--soft); margin-top: -0.2rem; }
+
+  .lead { font-size: 1.1rem; }
+  dl { display: grid; gap: 0.9rem 2.2rem; margin: 1.4rem 0 0; }
+  dt { font-weight: 700; }
+  dd { margin: 0; max-width: 46ch; }
+  .think { border-left: 3px solid var(--leaf); padding-left: 0.9rem; margin-top: 1.4rem; }
+
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.65rem 0.8rem 0.65rem 0; border-top: 1.5px solid var(--line); font-weight: 500; }
+  thead th { border-top: 0; font-weight: 700; padding-bottom: 0.3rem; }
+  ol { padding-left: 1.4rem; max-width: 62ch; }
+  li { margin: 0.7rem 0; }
+
+  @media (min-width: 44rem) {
+    dl { grid-template-columns: 1fr 1fr; }
+    .change.pair { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 43.9rem) {
+    table, tbody, tr, td, th { display: block; }
+    thead { display: none; }
+    tr { border-top: 1.5px solid var(--line); padding: 0.7rem 0; }
+    th, td { border: 0; padding: 0; }
+    td::before { content: attr(data-is) ': '; font-weight: 700; }
+    .change.pair video { max-width: 26rem; margin: 0 auto; }
+  }
+</style>
+<main>
+  <h1>How could a creature transform?</h1>
+  <p class="lead">Five ideas to talk about. None of them is built. The “before” creatures are real ones from the tests and from your home. The “after” forms and the life stories are made up for this page, to show what each idea could lead to.</p>
+
+  <table>
+    <thead><tr><th>Idea</th><th>What sets it off</th><th>How much stays</th><th>For how long</th></tr></thead>
+    <tbody>
+      <tr><th><a href="#egg">A second egg</a></th><td data-is="Set off by">a full life so far</td><td data-is="Stays">face, name, voice</td><td data-is="Lasts">for good</td></tr>
+      <tr><th><a href="#treasure">What it never lets go of</a></th><td data-is="Set off by">one treasured thing</td><td data-is="Stays">nearly everything</td><td data-is="Lasts">for good</td></tr>
+      <tr><th><a href="#journey">Back from a journey</a></th><td data-is="Set off by">a place it longs for</td><td data-is="Stays">face, body, temperament</td><td data-is="Lasts">for good</td></tr>
+      <tr><th><a href="#feeling">A feeling runs over</a></th><td data-is="Set off by">one great moment</td><td data-is="Stays">face, body, skin</td><td data-is="Lasts">some hours, and it can return</td></tr>
+      <tr><th><a href="#pair">Two change together</a></th><td data-is="Set off by">a full friendship</td><td data-is="Stays">face, voice, temperament</td><td data-is="Lasts">for good</td></tr>
+    </tbody>
+  </table>
+
+  <section id="egg">
+    <h2>A second egg</h2>
+    <p>It wraps itself up and comes out as something new. What it did most in its life decides what it becomes. Here Rustlewhirl collected and made things for months, and turned into a little keeper in a coat of leaves.</p>
+    <div class="change">
+      <figure><video data-film="second-egg-before"></video><figcaption>Rustlewhirl now</figcaption></figure>
+      <figure><video data-film="second-egg-after"></video><figcaption>after the second egg</figcaption></figure>
+    </div>
+    <dl>
+      <div><dt>What sets it off</dt><dd>Time and a full life: some weeks at home, close to you or to a friend, and one thing it has done far more than others.</dd></div>
+      <div><dt>The build-up</dt><dd>About five days. It gets sleepy, carries what it likes to one spot, and winds itself in a bit more each night. The others look after it and bring it things.</dd></div>
+      <div><dt>The moment</dt><dd>A bundle lies there for a day. You tap it, everybody comes running, and it opens, as at a hatching.</dd></div>
+      <div><dt>What stays</dt><dd>The face, the name, the voice, its bonds and memories, and one sign of what it was. Body, parts and colours may all be new.</dd></div>
+    </dl>
+    <p class="think"><strong>Good:</strong> the biggest event, with days to look forward to. <strong>Risky:</strong> you may miss the old form. This one loses its whirl.</p>
+  </section>
+
+  <section id="treasure">
+    <h2>What it never lets go of</h2>
+    <p>A thing it has carried for weeks becomes a part of it. The same Rustlewhirl with another life: you once gave it a small star.</p>
+    <div class="change">
+      <figure><video data-film="treasure-before"></video><figcaption>Rustlewhirl now</figcaption></figure>
+      <figure><video data-film="treasure-after"></video><figcaption>with the star in it</figcaption></figure>
+    </div>
+    <dl>
+      <div><dt>What sets it off</dt><dd>One thing that it keeps choosing: a present from you or a friend, or something it found.</dd></div>
+      <div><dt>The build-up</dt><dd>It carries the thing everywhere, sleeps on it and will not swap it. Now and then the thing glows a little in its arms.</dd></div>
+      <div><dt>The moment</dt><dd>Quiet. One morning the thing is gone, and the creature stands there and shines. It shows everybody.</dd></div>
+      <div><dt>What stays</dt><dd>Nearly everything. The thing itself is used up.</dd></div>
+    </dl>
+    <p class="think"><strong>Good:</strong> your presents matter, but you never know which one will. <strong>Risky:</strong> once you know the rule, you could steer it on purpose.</p>
+  </section>
+
+  <section id="journey">
+    <h2>Back from a journey</h2>
+    <p>It goes away alone and comes home changed by the place where it was. Beware charged at the crystal cave. One horn turned to crystal; the soft one is still soft, but now it shines.</p>
+    <div class="change">
+      <figure><video data-film="journey-before"></video><figcaption>Beware before</figcaption></figure>
+      <figure><video data-film="journey-after"></video><figcaption>back from the cave</figcaption></figure>
+    </div>
+    <dl>
+      <div><dt>What sets it off</dt><dd>A place it cannot stop looking at: the ring of stones, the pond, the gate, later the cave.</dd></div>
+      <div><dt>The build-up</dt><dd>It stares at the place for days, packs its basket and says goodbye to its friends, who are not sure they like this.</dd></div>
+      <div><dt>The moment</dt><dd>It is gone for a day or two, and small signs arrive, such as a crystal by the ring. Then it comes back, and the others look twice before they know it.</dd></div>
+      <div><dt>What stays</dt><dd>Face, body, temperament. Skin, colours and what grows on it come from the place.</dd></div>
+    </dl>
+    <p class="think"><strong>Good:</strong> it fits the cave that is being built, and coming home is a second event. <strong>Risky:</strong> a creature you love is away for a day or two.</p>
+  </section>
+
+  <section id="feeling">
+    <h2>A feeling runs over</h2>
+    <p>One great moment, and it has another form for some hours. Thunderpuff has always worked on its lightning. When a friend was frightened it flew in between, and this time the lightning came.</p>
+    <div class="change">
+      <figure><video data-film="feeling-before"></video><figcaption>Thunderpuff, all bark</figcaption></figure>
+      <figure><video data-film="feeling-after"></video><figcaption>full of courage</figcaption></figure>
+    </div>
+    <dl>
+      <div><dt>What sets it off</dt><dd>A strong feeling at the right moment: courage for a friend, joy at your return, a fifth heart.</dd></div>
+      <div><dt>The build-up</dt><dd>Nearly none that you would notice: a flicker of the other colours now and then, some days before.</dd></div>
+      <div><dt>The moment</dt><dd>Ten seconds in the middle of a story, without a warning. The others stop and stare. By night it is itself again, and tired.</dd></div>
+      <div><dt>What stays</dt><dd>Everything, because it changes back. It can happen again when the feeling returns.</dd></div>
+    </dl>
+    <p class="think"><strong>Good:</strong> a real surprise, and nothing is lost. <strong>Risky:</strong> you could miss it, so it should happen only while you watch. If it comes often, it becomes ordinary.</p>
+  </section>
+
+  <section id="pair">
+    <h2>Two change together</h2>
+    <p>Best friends change in the same moment and become a matching pair. Steepwell pours, Selvedge gives the light: now both wear the moon and the feathers, and each has something of the other.</p>
+    <div class="change pair">
+      <figure><video data-film="pair-before" width="640" height="400"></video><figcaption>Steepwell and Selvedge before</figcaption></figure>
+      <figure><video data-film="pair-after" width="640" height="400"></video><figcaption>as a pair</figcaption></figure>
+    </div>
+    <dl>
+      <div><dt>What sets it off</dt><dd>The fifth heart between two creatures.</dd></div>
+      <div><dt>The build-up</dt><dd>They begin to do the same things at the same time, and build something together over some days.</dd></div>
+      <div><dt>The moment</dt><dd>They dance and spin faster and faster until one cannot tell them apart, and then stand there, changed.</dd></div>
+      <div><dt>What stays</dt><dd>Face, voice and temperament. Each takes over one or two things from the other, and both wear one sign.</dd></div>
+    </dl>
+    <p class="think"><strong>Good:</strong> it makes a friendship visible for ever. <strong>Risky:</strong> a third friend is left out, and if one of them leaves, the other still wears the sign.</p>
+  </section>
+
+  <section id="growing">
+    <h2>For comparison: growing up</h2>
+    <p>This is not a transformation. It is built, and turned off. Small steps every night, chosen by code from how a creature lives: you shape its temperament, a close friend its habits and looks. Selvedge has Steepwell as its friend here, and Beware has Rustlewhirl.</p>
+    <div class="change three">
+      <figure><video data-film="grown-selvedge-0"></video><figcaption>as it hatched</figcaption></figure>
+      <figure><video data-film="grown-selvedge-1"></video><figcaption>after 24 nights</figcaption></figure>
+      <figure><video data-film="grown-selvedge-2"></video><figcaption>after 80 nights</figcaption></figure>
+      <figure><video data-film="grown-beware-0"></video><figcaption>as it hatched</figcaption></figure>
+      <figure><video data-film="grown-beware-1"></video><figcaption>after 24 nights</figcaption></figure>
+      <figure><video data-film="grown-beware-2"></video><figcaption>after 80 nights</figcaption></figure>
+    </div>
+    <p>Once it is in your game there is a switch in the admin panel, “Growing up”. If you do not like it, turn it off again, and everybody looks as they hatched.</p>
+  </section>
+
+  <section id="suggestion">
+    <h2>What I would do</h2>
+    <p>Build <a href="#egg">the second egg</a> first, as the one great event in a life. It can use the hatching that you already like, and the new form can be drawn and checked in peace while the bundle lies there. A treasured thing or a journey could then decide what comes out, instead of being events of their own.</p>
+    <p>Keep <a href="#feeling">the feeling that runs over</a> for later, as the small surprise in between.</p>
+  </section>
+
+  <section id="questions">
+    <h2>Questions for you</h2>
+    <ol>
+      <li>Which of the five would you like to see happen in your home? Two can be mixed.</li>
+      <li>How much must stay, so that it is still your creature: only the face, or the body too?</li>
+      <li>For good, or should there be a way back?</li>
+      <li>Once in a life, or a few times? After weeks, or after months?</li>
+      <li>May you say no when you see it coming, or does it simply happen?</li>
+      <li>Should it be a secret what sets it off?</li>
+      <li>Shall growing up be turned on now?</li>
+    </ol>
+  </section>
+</main>
+<script>
+  // A film runs only while it can be seen, and not at all for whoever has asked for less motion: then it has controls.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seen = new IntersectionObserver((list) => {
+    for (const { target, isIntersecting } of list) isIntersecting ? target.play().catch(() => (target.controls = true)) : target.pause();
+  }, { rootMargin: '80px' });
+  for (const film of document.querySelectorAll('video')) {
+    const name = film.dataset.film;
+    Object.assign(film, { muted: true, loop: true, playsInline: true, preload: calm ? 'none' : 'metadata', poster: `films/${name}.jpg`, src: `films/${name}.mp4`, controls: calm });
+    film.width ||= 480;
+    film.height ||= 480;
+    film.setAttribute('aria-label', film.parentElement.querySelector('figcaption').textContent);
+    if (!calm) seen.observe(film);
+  }
+</script>
+</html>

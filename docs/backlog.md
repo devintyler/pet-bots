@@ -10,7 +10,8 @@
   crammed with more creatures. The cave as a second place may be the answer.
 
 ## Bonds and making: left for later
-- Growing up from bonds (`creature.past` is counted already): your bond shapes temperament and expressions, friendships habits and looks.
+- Growing up is built and off (`world.growing`). Later: speech that improves, ear shape and markings, a sign on the page when somebody has grown.
+- Transformations: to be talked through with the page of ideas (`spikes/transform-ideas/`).
 - Things a model has made up in a scene get no name of their own yet: code draws and names them.
 - A real basket that stands in the home, instead of a button; the shelf in the glade is still empty.
 

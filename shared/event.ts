@@ -19,6 +19,7 @@ export const EVENTS = {
   // what creatures do
   did: { needs: ['who', 'verb', 'works'], text: 'a beat was played; `works` says whether it turned out as meant' },
   closer: { needs: ['who'], text: 'one more heart between `who` and `whom`, or the owner if `whom` is missing' },
+  grew: { needs: ['who'], text: 'has changed a little by growing up; with `whom`, it has taken something over from this friend' },
   met: { needs: ['who', 'whom'], text: 'the two came near each other and noticed' },
   felt: { needs: ['who', 'feel'], text: 'a feeling began' },
   slept: { needs: ['who'], text: 'fell asleep' },
