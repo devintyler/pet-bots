@@ -466,3 +466,9 @@ What now exists, and choices the builder made that the owner may overrule. No mo
   jumps, a rock thuds. Before, the drop was played twice, by the hand and then as a small arc by the drawing.
 - **Visitors** see "Only looking" at the bottom right. A tap on it says that the owner's link makes a device the owner's.
 - Open: not tried on a real phone.
+
+## Checkup session (2026-12-24, branch `build/checkup`, not merged)
+- **The report:** `docs/reviews/2026-12-24-checkup.md`, most important first. Nothing in it was fixed. No paid call was made.
+- **Never start a second server on the same `data/`,** not even for a moment: the running one can then never save again (tried in a copy).
+- **Autostart, prepared and not installed:** `deploy/README.md` has the steps. It starts with the login, which this PC does by itself;
+  lingering stays off, as decided for the other service. The options are the ones of now, `--paid` included.
