@@ -439,6 +439,9 @@ export class WorldServer {
         seen(life.world, word.number);
         return yes;
       case 'say-goodbye': return sayGoodbye(life, word.who);
+      case 'answer-form':
+      case 'wear':
+      case 'try-form': return no('that is not built yet');
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }

@@ -61,8 +61,8 @@ type Actor = {
   below: Under | null; // where it would land, while you hold it
   wet: { is: boolean; ring: number; sinks: number; last: number }; // in the water; when the next ring goes out from it
 };
-/** Somebody who has gone: it walks on for a moment and fades. The news know nothing of it any more. */
-type Leaving = { actor: Actor; since: number };
+/** Somebody who has gone: it walks on for a moment and fades, or shrinks away `into` its second egg. The news know nothing of it any more. */
+type Leaving = { actor: Actor; since: number; into?: Egg };
 type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing; over: Under | null; fresh: boolean };
 /** Where on the ground something would land that is held in the air. */
 type Under = { x: number; z: number; ground: number };
@@ -78,6 +78,9 @@ const CATCH_UP = 5000;
 /** Seconds in which whoever leaves fades away, and how far it still walks. */
 const FADES = 3.2,
   WALKS_ON = 1.9;
+/** Seconds in which somebody wraps itself up, and when the egg begins to grow in its place. */
+const WRAPS = 2.6,
+  EGG_GROWS = 1.3;
 /** How deep somebody sinks into the water, as a part of its height: the head and the arms stay above. */
 const SINKS = 0.34;
 const TICKS = 120; // for every second at speed 1
@@ -233,6 +236,29 @@ export class LivingStage implements Stage {
     );
     this.#look(creature.id, () => ({ x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.6, z: egg.spot.z }), 9000);
   }
+  wrap(id: string, now: EggNow, when: number): void {
+    const actor = this.#actors.get(id);
+    this.egg(now);
+    if (!actor) return;
+    this.#takeOut(actor);
+    this.#forgetPortraits(id);
+    if (this.#muted || this.#time > when + 4000 || !actor.view.group.visible) return actor.view.dispose();
+    const { mover: m } = actor,
+      egg = this.#eggs.get(now.id)!;
+    egg.size = 0;
+    m.layers.act.start(null);
+    m.layers.act.looks({ squeeze: 1 });
+    this.#leaving.push({ actor, since: this.#time, into: egg });
+    // Leaves in its own colours, round and round, closer and closer.
+    const colours = [now.main, now.accent, '#fbf0cf'].map(colourOf);
+    for (let i = 0; i < 46; i++) {
+      const a = i * 0.72,
+        far = m.bones.half * (1.9 - i / 46);
+      this.#signs.add('leaf', { x: m.root.x + Math.cos(a) * far, y: m.root.y + m.tall * (0.05 + 0.95 * ((i * 0.37) % 1)), z: m.root.z + 0.1 + Math.sin(a) * 0.12 }, { vx: -Math.sin(a) * 0.9, vy: 0.25, fall: 0.3, size: 0.045 + 0.02 * (i % 3), life: 1.1, delay: i * 0.034, color: colours[i % 3] });
+    }
+    this.#sound({ what: 'leaves', id, strength: 0.7 });
+    this.#look(id, () => ({ x: egg.spot.x, y: egg.spot.ground + EGG.tall * 0.5, z: egg.spot.z }), 5000);
+  }
   gone(id: string): void {
     const actor = this.#actors.get(id),
       prop = this.#props.get(id),
@@ -257,7 +283,10 @@ export class LivingStage implements Stage {
       this.#takeOut(actor);
       actor.view.dispose();
     }
-    for (const { actor } of this.#leaving) actor.view.dispose();
+    for (const { actor, into } of this.#leaving) {
+      actor.view.dispose();
+      if (into) into.size = 1;
+    }
     this.#leaving = [];
     for (const id of [...this.#props.keys(), ...this.#stowed.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
     this.#signs.list = [];
@@ -342,14 +371,18 @@ export class LivingStage implements Stage {
       if (!actor.egg) actor.view.look.uFade.value = clamp(1.25 * (1 - mover.gone), 0, 1);
       if (mover.gone > 0.1 && mover.random() < dt * 14) this.#signs.add('star', mover.toWorld((mover.random() - 0.5) * 0.9, mover.tall * mover.random()), { vx: (mover.random() - 0.5) * 0.5, vy: 0.3, size: 0.05, life: 0.9 });
     }
-    for (const { actor, since } of this.#leaving) {
+    for (const { actor, since, into } of this.#leaving) {
       actor.mover.tick(dt, time);
+      if (into) {
+        this.#wrapUp(actor, into, ((time - since) / 1000) * this.#settings.speed, dt);
+        continue;
+      }
       const u = (((time - since) / 1000) * this.#settings.speed) / FADES;
       actor.view.look.uFade.value = clamp(1.35 * (1 - u), 0, 1);
       if (u >= 1) actor.view.dispose();
       else if (u > 0.2 && actor.mover.random() < dt * 4) actor.mover.sign('star', 1, { spread: 0.7, size: 0.045, life: 1.3 });
     }
-    this.#leaving = this.#leaving.filter((l) => ((time - l.since) / 1000) * this.#settings.speed < FADES);
+    this.#leaving = this.#leaving.filter((l) => ((time - l.since) / 1000) * this.#settings.speed < (l.into ? WRAPS : FADES));
     this.#ripples.step(dt);
     for (const p of this.#props.values()) {
       // whoever holds it may have come later than the thing
@@ -370,6 +403,24 @@ export class LivingStage implements Stage {
       v.tick(dt, time, head);
     }
     this.#signs.step(dt);
+  }
+  /** Smaller and smaller, while the egg grows a little too large and then settles. */
+  #wrapUp({ mover: m, view }: Actor, egg: Egg, seconds: number, dt: number): void {
+    const u = clamp(seconds / (EGG_GROWS + 0.35), 0, 1),
+      g = clamp((seconds - EGG_GROWS) / 0.9, 0, 1);
+    m.growth = 1 - 0.75 * u * u;
+    view.look.uFade.value = clamp(4 * (1 - u), 0, 1);
+    const before = egg.size;
+    egg.size = g >= 1 ? 1 : 1 - Math.exp(-5.5 * g) * Math.cos(g * 9);
+    if (!before && egg.size > 0) {
+      egg.nudge(1.5);
+      this.#sound({ what: 'egg-moves', id: egg.now.id, strength: 0.6 });
+    }
+    if (seconds > 0.4 && m.random() < dt * 9) this.#signs.add('star', m.toWorld((m.random() - 0.5) * 0.7, m.tall * m.random() * 0.8), { vx: (m.random() - 0.5) * 0.4, vy: 0.35, size: 0.045, life: 1 });
+    if (seconds >= WRAPS) {
+      egg.size = 1;
+      view.dispose();
+    }
   }
   /** Into the water with a splash, rings round whoever is in it, bobbing up and down, and drops when it climbs out. */
   #swim(actor: Actor, dt: number): void {
@@ -500,7 +551,11 @@ export class LivingStage implements Stage {
   // ---- who is here -------------------------------------------------------------------------------------------------------
 
   #enter(now: CreatureNow): Actor {
-    for (const l of this.#leaving) if (l.actor.id === now.id) l.actor.view.dispose(); // back already
+    for (const l of this.#leaving) {
+      if (l.actor.id !== now.id) continue;
+      l.actor.view.dispose(); // back already
+      if (l.into) l.into.size = 1;
+    }
     this.#leaving = this.#leaving.filter((l) => l.actor.id !== now.id);
     const built = build(now.record),
       facing = now.facing === 'left' ? -1 : 1;
@@ -778,13 +833,8 @@ export class LivingStage implements Stage {
     let picture: string | null = null;
     if (actor && !actor.egg) {
       // a second copy of it that stands still, or it would be caught in the middle of a blink
-      const built = build(actor.now.record),
-        { bones } = built,
-        view = new CreatureDrawing(built),
-        settings = { ...this.#settings, turn: 'card' as const };
-      const m = new Mover(bones, { signs: new Signs(), settings, sound: () => {} }, { x: 0, z: 0, ground: 0 }, 1);
-      for (let i = 0; i < 40; i++) m.tick(1 / TICKS, 0);
-      view.show(m);
+      const { built, view, m } = this.#alone(actor.now.record),
+        { bones } = built;
       const f = bones.face,
         at = m.toWorld(0, 0),
         mid = (bones.head?.ribbon ?? bones.torso).at(0, f.y + f.ry * 0.15);
@@ -806,6 +856,37 @@ export class LivingStage implements Stage {
     }
     if (picture) this.#portraits.set(key, picture);
     return picture;
+  }
+  /** Everything that sticks out is in the picture: for choosing between forms, a head says too little. */
+  figure(record: CreatureNow['record'], pixels: number): string | null {
+    if (!this.#renderer) return null;
+    const key = `figure ${JSON.stringify(record)}/${pixels}`,
+      ready = this.#portraits.get(key);
+    if (ready) return ready;
+    const { view, m } = this.#alone(record),
+      { positions } = view.drawing,
+      at = m.toWorld(0, 0);
+    let [left, right, low, high] = [0, 0, 0, 0.5];
+    for (let i = 0; i < positions.length; i += 3) {
+      left = Math.min(left, positions[i]);
+      right = Math.max(right, positions[i]);
+      low = Math.min(low, positions[i + 1]);
+      high = Math.max(high, positions[i + 1]);
+    }
+    const picture = drawPortrait(this.#renderer, view.group, { x: at.x + (left + right) / 2, y: at.y + (low + high) / 2, half: Math.max(right - left, high - low) * 0.53 }, pixels);
+    view.dispose();
+    this.#portraits.set(key, picture);
+    return picture;
+  }
+  /** A copy that stands still, apart from everybody. */
+  #alone(record: CreatureNow['record']): { built: Built; view: CreatureDrawing; m: Mover } {
+    const built = build(record),
+      view = new CreatureDrawing(built),
+      settings = { ...this.#settings, turn: 'card' as const };
+    const m = new Mover(built.bones, { signs: new Signs(), settings, sound: () => {} }, { x: 0, z: 0, ground: 0 }, 1);
+    for (let i = 0; i < 40; i++) m.tick(1 / TICKS, 0);
+    view.show(m);
+    return { built, view, m };
   }
   #forgetPortraits(id: string): void {
     for (const key of this.#portraits.keys()) if (key.startsWith(`${id}/`)) this.#portraits.delete(key);
@@ -858,7 +939,7 @@ export class LivingStage implements Stage {
     }
     for (const egg of this.#eggs.values()) {
       egg.show();
-      shadows.push({ x: egg.spot.x, z: egg.spot.z, ground: egg.spot.ground, half: EGG.half * (1 - egg.faded), tall: egg.open ? EGG.tall * 0.5 : EGG.tall, up: 0 });
+      shadows.push({ x: egg.spot.x, z: egg.spot.z, ground: egg.spot.ground, half: EGG.half * egg.size * (1 - egg.faded), tall: egg.open ? EGG.tall * 0.5 : EGG.tall, up: 0 });
     }
     for (const v of this.#visitors.values()) {
       v.show();
