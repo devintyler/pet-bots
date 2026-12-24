@@ -23,18 +23,20 @@ What the owner opens on PC and phone. Built by the **home page and sound** sessi
 node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=stroll                  Steepwell visits every spot of the glade
   /home/?recording=hatching                an egg is tapped, everybody comes, and they welcome the newcomer
-  /home/?recording=deep                    AN EXPERIMENT: the glade with more room behind; compare it with recording=glade
+  /home/?recording=deep                    eight ordinary minutes with three creatures
+  /home/?recording=swim                    they go for a swim in the pond
+  /home/?recording=goodbye                 a party at the gate, and somebody leaves
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
       &look                                as somebody who may only look
       &hour=21                             at another time of day
   /home/voices/                            every voice with every feeling, and three creatures for each kind
-node world/main.ts 8802 192.168.50.92 --place home/places/glade.json     the real thing
+node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json     the real thing
   /home/   /home/admin/   /home/status/   /home/left/
 ```
 
-**The deep glade** (`places/glade-deep.json`) is an experiment for the owner to compare; no world lives there. It is made from
-`glade.json` by `tools/deepen.ts`, and its bank is drawn by `scenery/bank.ts`. If a recording should show a changed place, make it
-again with `world/tools/record.ts`: a recording carries its own copy of the place.
+**The place is the deep glade** (`places/glade-deep.json`); change that file by hand. `glade.json` is the older one without the bank,
+the pond to swim in and the branches: it stays so that worlds saved in it still load. A recording carries its own copy of the
+place: if one should show a changed place, make it again with `world/tools/record.ts` or `tools/stroll.ts`.
 
 ## How it works
 
@@ -62,10 +64,16 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
 
 **A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
-builder it becomes a plain meadow. If a point moves in `glade.json`, what belongs to it moves in `glade.ts`.
+builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what belongs to it moves in `glade.ts`.
 
 **Touch:** a tap pokes; holding still strokes; dragging picks up. A thing let go of in motion flies, and on a creature it is
 given. Dragging the ground moves the view.
+
+Carried upwards, somebody goes back into the depth: it is always over the ground that is seen under its feet (`spotSeen` in
+`ground.ts`), and lands there. So it can be put on the bank, on a branch or into the pond.
+
+**Coming back:** a hidden page gets no frames while its news pile up. After more than three seconds nothing of that is played:
+the page asks for a new `welcome` and shows everybody where they are now, under a veil that fades (`comeBack` in `page.ts`).
 
 **Speed:** the pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.

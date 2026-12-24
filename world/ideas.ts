@@ -299,6 +299,23 @@ const ALONE: Record<string, Idea> = {
     calm: true, rest: 90, wants: (v) => { const h = (v.w.now - v.w.owner.since) / 3.6e6; return v.watched || h < 5 ? 0 : Math.min(2.5, h / 12); },
     steps: (v) => [v.go(front(v), 'heavy'), { do: 'look', stay: 4, main: true, ...v.feel('sad') }, ...v.say('missing', undefined, 1.2), v.sit(15, 40), { do: 'look', stay: 3 }],
   },
+  // ---- the pond ----
+  swim: {
+    only: (v) => !!pond(v), rest: 20, wants: (v) => (v.life.night || v.dusk ? 0 : 0.4 + v.mind.bold + 0.8 * v.mood.joy * v.mind.cheer),
+    steps: (v) => {
+      const { patch, from } = pond(v)!, edge = v.one(...from.slice(0, 2)); // from up high: the jetty, or the bank
+      const somewhere = (): Spot => ({ patch: patch.id, x: v.between(Math.min(...patch.corners.map((c) => c.x)), Math.max(...patch.corners.map((c) => c.x))), z: v.between(Math.min(...patch.corners.map((c) => c.z)), Math.max(...patch.corners.map((c) => c.z))) });
+      const dive = (): Step => ({ do: 'go', at: edge.in, how: 'hurried', main: true, ...v.feel('joy') });
+      return [
+        ...(v.hand ? [{ do: 'put' } as Step] : []), { do: 'go', at: edge.dry }, { do: 'look', stay: v.between(0.5, 2) }, ...v.say('dive', undefined, 1.2),
+        ...v.maybe(0.35 * (1 - v.mind.bold), { do: 'refuse' }, { do: 'wait', stay: 1 }), // is it cold?
+        dive(), { do: 'laugh', ...v.feel('joy') }, { do: 'go', at: somewhere() }, ...v.say('swim', undefined, 1.4), { do: 'look', to: v.point(), stay: v.between(2, 6) },
+        ...v.maybe(0.6, { do: 'go', at: somewhere() }, { do: 'hop', ...v.feel('happy') }), ...v.maybe(0.5, { do: 'go', at: somewhere() }, { do: 'look', stay: v.between(2, 5) }),
+        ...outOfWater(v), ...v.maybe(0.3 + 0.4 * v.mind.bold, { do: 'go', at: edge.dry, how: 'hurried' }, dive(), { do: 'laugh' }, ...outOfWater(v)), // again!
+        v.sit(4, 10),
+      ];
+    },
+  },
   // ---- somebody who has said goodbye ----
   'miss a friend': {
     only: (v) => v.me.misses.length > 0, calm: true, rest: 40, wants: (v) => 0.5 + 2 * missing(v.me, v.w.now),
@@ -313,6 +330,18 @@ const ALONE: Record<string, Idea> = {
   },
 };
 
+/** The water, if there is any, and the ways into it: the highest first. */
+function pond(v: View) {
+  const { place } = v.w, patch = place.patches.find((p) => p.water), high = (id: string) => place.patches.find((p) => p.id === id)!.height;
+  if (!patch) return null;
+  const from = place.joins.flatMap((j) => (j.to.patch === patch.id ? [{ dry: j.from, in: j.to }] : j.from.patch === patch.id ? [{ dry: j.to, in: j.from }] : []));
+  return { patch, from: from.sort((a, b) => high(b.dry.patch) - high(a.dry.patch)) };
+}
+/** Up the bank, and it shakes the drops off. */
+export function outOfWater(v: View): Step[] {
+  const all = pond(v)?.from ?? [], banks = all.filter((f) => f.dry.patch === v.w.place.patches[0].id), ways = banks.length ? banks : all;
+  return ways.length ? [{ do: 'go', at: v.one(...ways).dry }, { do: 'stomp', ...v.feel('happy') }] : [];
+}
 /** A few throws. How they end depends on practice; the last word is always a good one, or a cross one. */
 function juggle(v: View, t: Thing, throws = 1 + Math.floor(v.between(0, 2.6))): Step[] {
   const out: Step[] = [];

@@ -11,7 +11,7 @@ import { blurFor } from '../lens.ts';
 import { VOICES } from '../../shared/creature.ts';
 import { Clock } from '../clock.ts';
 import { Eye } from '../eye.ts';
-import { spotBelow } from '../ground.ts';
+import { spotBelow, spotSeen } from '../ground.ts';
 import { Pace } from '../pace.ts';
 import { changeRole, roleInWords, rounded, stepFor } from '../settings-form.ts';
 import { ago, howItIs } from '../status/words.ts';
@@ -47,6 +47,25 @@ test('let go of high above a bush, it lands beside the bush and not on something
   const spot = spotBelow(glade, { x: 1.25, y: 0.9, z: -0.58 });
   assert.equal(spot.patch, 'glade');
   assert.ok(Math.hypot(spot.x - 1.25, spot.z + 0.58) < 0.15);
+});
+
+test('held up, somebody is over the ground that is seen under its feet: the bank, a branch, the pond', () => {
+  const deep = must(Place, JSON.parse(fs.readFileSync(new URL('../places/glade-deep.json', import.meta.url), 'utf8')), 'the deep glade');
+  for (const [x, y, far] of [[0, 1.8, 8.2], [-2, 4, 14], [2, 3, 22]]) {
+    const eye = { x, y: y + 0.1 * far, z: far };
+    for (const { patch, ...at } of [{ patch: 'glade', x: 1, z: 1 }, { patch: 'bank', x: 2.2, z: -3.8 }, { patch: 'branch-long', x: 0, z: -1.84 }, { patch: 'loft', x: -1.2, z: -0.8 }, { patch: 'tree-top', x: -2.8, z: -1.84 }]) {
+      const ground = deep.patches.find((p) => p.id === patch)!.height;
+      // the hand holds it nearer to the watcher, at the same spot of the screen
+      const k = 0.85, feet = { x: eye.x + (at.x - eye.x) * k, y: eye.y + (ground + 0.03 - eye.y) * k, z: eye.z + (at.z - eye.z) * k };
+      const seen = spotSeen(deep, eye, feet);
+      assert.equal(seen?.patch, patch, `${patch} from ${far}`);
+      assert.ok(Math.abs(seen!.x - at.x) < 0.5);
+    }
+  }
+  const over = { x: -6, y: 1.8 + 0.82 - (2.62 * 10.9) / 10.9, z: -2.7 }, eye = { x: -6, y: 2.62, z: 8.2 };
+  assert.equal(spotSeen(deep, eye, { ...over, y: 0.01 })?.patch, 'pond');
+  assert.notEqual(spotSeen(deep, eye, { ...over, y: 0.01 }, false)?.patch, 'pond', 'a thing would float away');
+  assert.notEqual(spotBelow(deep, { x: -6, y: 1, z: -3 }).patch, 'pond');
 });
 
 test('the camera never leaves the place, however it is pushed', () => {

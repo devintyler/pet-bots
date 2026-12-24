@@ -92,6 +92,8 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   code, with `from: owner`, so that `mind/` does not take it for one of its own. `/left` is the list for `home/left/`.
 - **Eggs are bought** only if there will be room: the egg in the nest has the next free place.
 - **Eggs:** finished ones are found in `data/studio/`, read at most once a minute. The nightly copy takes that folder along.
+- **Water** (a patch with `water`): `findPath` leads through it only for whoever wants to go in or out, and `dry` in `walk.ts` keeps
+  things off it. Whoever has nothing more to do there climbs out.
 - **While an egg opens** (`world.opening`) no scene is asked for or begun, and one that is being played is broken off. A scene that
   was already on its way from a model is then lost.
 - **Scenes from a model** come in through `life.onScene` and `startScene`. The answer may take its time: it is read again

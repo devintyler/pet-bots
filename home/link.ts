@@ -6,7 +6,12 @@ import type { Word } from '../shared/messages.ts';
 
 /** A word without the name of the page: the link adds that. */
 export type Say = Word extends infer W ? (W extends Word ? Omit<W, 'page'> : never) : never;
-export type Link = { tell(say: Say): Promise<Answer>; close(): void };
+export type Link = {
+  tell(say: Say): Promise<Answer>;
+  /** Asks for a new welcome: how everything is now, without what was missed. */
+  afresh(): void;
+  close(): void;
+};
 export type Listener = {
   news(news: News): void;
   /** True while the server cannot be reached. The page carries on calmly; only a small sign may say so. */
@@ -24,9 +29,11 @@ export function live(listener: Listener, { watches = true } = {}): Link {
   let again: ReturnType<typeof setTimeout> | undefined;
   let hidden: ReturnType<typeof setTimeout> | undefined;
   let wait = 1000;
+  let opened = -Infinity;
 
   const open = () => {
     clearTimeout(again);
+    opened = Date.now();
     stream?.close();
     const mine = (stream = new EventSource('/news'));
     mine.onmessage = ({ data }) => {
@@ -80,6 +87,9 @@ export function live(listener: Listener, { watches = true } = {}): Link {
   open();
   return {
     tell,
+    afresh() {
+      if (Date.now() - opened > 1000) open(); // `seen` may just have done it
+    },
     close() {
       document.removeEventListener('visibilitychange', seen);
       clearTimeout(again);

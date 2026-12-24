@@ -3,6 +3,10 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #picture { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; outline-offset: -4px; }
 #picture:active { cursor: grabbing; }
 
+/* over the picture for a moment when one comes back to the page */
+#veil { position: fixed; inset: 0; background: #b9cfc4; pointer-events: none; }
+#veil.lifts { opacity: 0; transition: opacity .7s ease-out; }
+
 /* ---- bubbles ---- */
 #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .bubble { position: absolute; left: 0; top: 0; padding-bottom: 11px; --tail: 0px; will-change: transform; }
@@ -34,6 +38,8 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #card { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); max-height: 50vh; overflow: auto; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
 #card h2 { font-size: 21px; overflow-wrap: anywhere; }
 #card p { margin: 4px 0 12px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+#card ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.4; }
+#card ul li { margin-bottom: 5px; }
 #card [hidden] { display: none; }
 #card ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }

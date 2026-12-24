@@ -49,6 +49,19 @@ test('a second welcome takes away only who has left', () => {
   assert.deepEqual([...r.creatures.keys()], [stays.id]);
 });
 
+test('after a long pause nothing of what piled up is played: only the next welcome counts', () => {
+  const { room: r, notes, events } = room();
+  r.hear(welcome);
+  for (const n of star.news.slice(1)) r.hear(n);
+  notes.length = events.length = 0;
+  r.startAfresh();
+  for (const n of star.news.slice(1, 5)) r.hear(n); // the old connection still talks
+  r.update(welcome.when + 60_000);
+  assert.deepEqual([notes, events], [[], []]);
+  r.hear(welcome);
+  assert.match(notes[0], /^afresh/);
+  assert.ok(events.includes('welcome'));
+});
 test('a recording plays to its end and starts again, and a looker may do nothing', async () => {
   const heard: News[] = [];
   const queue: { run: () => void; ms: number }[] = [];

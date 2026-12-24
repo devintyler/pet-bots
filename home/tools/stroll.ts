@@ -14,7 +14,7 @@ import { VISITOR_KINDS } from '../../shared/visitor.ts';
 import { findPath } from '../../world/walk.ts';
 
 const read = (file: string) => JSON.parse(fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
-const place = must(Place, read('home/places/glade.json'), 'glade');
+const place = must(Place, read('home/places/glade-deep.json'), 'the deep glade');
 const { id: who, record } = must(CreatureFile, read('shared/examples/creatures/steepwell.json'), 'steepwell');
 const start = Date.UTC(2026, 11, 23, 21, 0);
 const news: unknown[] = [];
@@ -42,7 +42,7 @@ const way = (to: Spot): Spot[] => {
   here = to;
   return path;
 };
-const order = ['puddle', 'willow', 'leaf-pile', 'log', 'island', 'toadstool', 'moss-bed', 'nest', 'stone-ring', 'lookout', 'gate', 'lamp-post', 'flowers', 'gift-stone', 'bush', 'loft', 'hollow', 'mossy-stone', 'shelf', 'jetty-end', 'shore', 'middle'];
+const order = ['puddle', 'willow', 'leaf-pile', 'log', 'island', 'toadstool', 'moss-bed', 'nest', 'stone-ring', 'lookout', 'gate', 'lamp-post', 'flowers', 'gift-stone', 'bush', 'loft', 'hollow', 'mossy-stone', 'low-branch', 'long-branch', 'high-branch', 'tree-top', 'shelf', 'high-bank', 'bank-right', 'behind-blossom', 'jetty-end', 'shore', 'middle'];
 const does: Record<string, [{ do: string } & Record<string, unknown>, number]> = {
   log: [{ do: 'look', to: 'butterfly-1', feel: 'curious' }, 4], nest: [{ do: 'think', about: 'egg', mark: 'ask', feel: 'curious' }, 3], bush: [{ do: 'hide', feel: 'shy' }, 4], 'mossy-stone': [{ do: 'hide', feel: 'shy' }, 4],
   hollow: [{ do: 'nap', feel: 'sleepy' }, 6], 'jetty-end': [{ do: 'say', words: 'wata go plip plip?', feel: 'curious' }, 4], gate: [{ do: 'wave' }, 2], loft: [{ do: 'say', words: 'me so BIG!', feel: 'proud' }, 3],

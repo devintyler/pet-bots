@@ -8,7 +8,7 @@ import { begin, makeWay, others, wake } from './acts.ts';
 import { endScene } from './scenes.ts';
 import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import { timePasses } from './habits.ts';
-import { freeSpot } from './walk.ts';
+import { dry, freeSpot } from './walk.ts';
 import { shooOff, visitorsSoon } from './visitors.ts';
 
 const yes: Answer = { ok: true, lines: [] };
@@ -128,7 +128,7 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   const t = life.thing(id), w = life.world;
   if (!t) return no('there is no such thing here');
   delete t.heldBy;
-  t.at = freeSpot(w.place, at, nearThings(w, id));
+  t.at = freeSpot(w.place, dry(w.place, at), nearThings(w, id));
   life.note({ kind: 'owner-moved', from: 'owner', thing: id, at: t.at });
   life.tellThing(t);
   for (const c of w.creatures) if (!asleep(c)) c.noticed = id;
@@ -144,14 +144,14 @@ export function giveThing(life: Life, id: string, to: string): Answer {
   const feet: Spot = { ...at, x: at.x + half(c) + 0.2 };
   if (has) {
     delete has.heldBy;
-    has.at = freeSpot(w.place, feet, nearThings(w));
+    has.at = freeSpot(w.place, dry(w.place, feet), nearThings(w));
     life.tellThing(has);
   }
   const because = life.note({ kind: 'owner-gave', from: 'owner', whom: to, thing: id });
   if (asleep(c)) {
     // It finds the present beside it when it wakes up.
     delete t.heldBy;
-    t.at = freeSpot(w.place, feet, nearThings(w, id));
+    t.at = freeSpot(w.place, dry(w.place, feet), nearThings(w, id));
     c.noticed = id;
     life.tellThing(t);
     return yes;

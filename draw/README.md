@@ -34,6 +34,8 @@ stage.update(serverNow);
   comes earlier ends the hatching at once.
 - It lays the shadows of creatures, things and eggs on the ground itself, as see-through patches.
 - `portrait` knows creatures, things and eggs. For a point of the place it answers null: that is scenery.
+- `gone` is soft for creatures: they walk on, out of the place, and fade. `afresh` takes everybody away at once.
+- In a patch with `water` a creature sinks in a little; splash, rings and drops come by themselves.
 - Who is carried and let go lies where it fell until the act `land` comes.
 
 ## Looking and testing

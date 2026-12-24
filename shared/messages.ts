@@ -20,7 +20,7 @@ import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
-export const FORMAT = 3; // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody
+export const FORMAT = 4; // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

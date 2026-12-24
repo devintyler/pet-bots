@@ -7,7 +7,7 @@ import type { WebGLRenderer } from 'three';
 import type { Heard, Stage } from '../shared/drawing.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
-import { canStand } from '../shared/place.ts';
+import { canStand, isWater as water } from '../shared/place.ts';
 import { FeelSettings } from '../shared/settings.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
@@ -17,6 +17,8 @@ import type { Cast } from './acts/play.ts';
 import { gaitOf } from './acts/ways.ts';
 import { build } from './body/build.ts';
 import type { Built } from './body/build.ts';
+import { standing } from './body/bones.ts';
+import type { Bones } from './body/bones.ts';
 import { LAYER, colourOf } from './ink/index.ts';
 import { LIGHT, lightHour, lightLamps } from './ink/light.ts';
 import type { Lamp } from './ink/light.ts';
@@ -32,6 +34,7 @@ import { CreatureDrawing } from './paint/creature.ts';
 import { drawPortrait } from './paint/portrait.ts';
 import { Shadows } from './paint/shadows.ts';
 import type { Shadow } from './paint/shadows.ts';
+import { Ripples } from './paint/ripples.ts';
 import { SignsDrawing } from './paint/signs.ts';
 import { EGG, Egg } from './things/egg.ts';
 import { finishHatching, hatching } from './things/hatching.ts';
@@ -49,13 +52,23 @@ type Actor = {
   over: boolean; // that one has ended
   next: Act[]; // known already, but they begin later
   egg: Egg | null; // it is hatching out of this one
+  wet: { is: boolean; ring: number }; // in the water; when the next ring goes out from it
 };
+/** Somebody who has gone: it walks on for a moment and fades. The news know nothing of it any more. */
+type Leaving = { actor: Actor; since: number };
 type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing };
+
+const isWater = (place: Place | null, patch: string) => !!place && water(place, patch);
 
 /** After a longer pause than this (a hidden page), it does not play back what was missed. Milliseconds. */
 const PAUSE = 1500;
 /** Who comes late to an act sees it from the middle. No more than this much is made up for. */
 const CATCH_UP = 5000;
+/** Seconds in which whoever leaves fades away, and how far it still walks. */
+const FADES = 3.2,
+  WALKS_ON = 1.9;
+/** How deep somebody sinks into the water, as a part of its height: the head and the arms stay above. */
+const SINKS = 0.28;
 const TICKS = 120; // for every second at speed 1
 
 /**
@@ -72,6 +85,8 @@ export class LivingStage implements Stage {
   readonly #renderer: WebGLRenderer | undefined;
   readonly #actors = new Map<string, Actor>();
   readonly #props = new Map<string, Prop>();
+  #leaving: Leaving[] = [];
+  readonly #ripples = new Ripples();
   readonly #eggs = new Map<string, Egg>();
   readonly #visitors = new Map<string, Visitor>();
   readonly #signs = new Signs();
@@ -89,7 +104,7 @@ export class LivingStage implements Stage {
 
   constructor(renderer?: WebGLRenderer) {
     this.#renderer = renderer;
-    this.group.add(this.#shadows.mesh, this.#signsView.mesh, this.#signsView.sharp);
+    this.group.add(this.#ripples.mesh, this.#shadows.mesh, this.#signsView.mesh, this.#signsView.sharp);
   }
 
   // ---- told by the news ------------------------------------------------------------------------------------------------
@@ -111,7 +126,7 @@ export class LivingStage implements Stage {
     const busy = !!actor.next.length || (actor.act && this.#time < actor.act.ends);
     if (now.carried !== was.carried) this.#lift(actor, now.carried ? this.#overSpot(now) : null);
     if (busy || actor.egg) return; // then the act says where it is
-    const at = this.#ground(now.at);
+    const at = this.#ground(now.at, m);
     if (Math.hypot(at.x - m.spot.x, at.z - m.spot.z) > 0.01 && !now.carried) m.waitsForGround ? m.landAt(at) : m.standAt(at);
     if (now.facing !== was.facing) m.turn.to(now.facing === 'left' ? -1 : 1);
     if (now.stance !== was.stance) this.#settle(actor);
@@ -170,7 +185,7 @@ export class LivingStage implements Stage {
     const stage = this;
     const around = {
       now: () => this.#time,
-      sound: (what: 'egg-moves' | 'egg-cracks' | 'egg-opens', strength: number) => this.#sound({ what, id, strength }),
+      sound: (what: 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer', strength: number) => this.#sound({ what, id, strength }),
       reveal: (from: number | null) => {
         actor.view.group.visible = true;
         actor.view.look.uClip.value = from ?? -99;
@@ -191,17 +206,48 @@ export class LivingStage implements Stage {
       prop = this.#props.get(id),
       egg = this.#eggs.get(id);
     if (actor) {
-      for (const p of this.#props.values()) if (p.thing.holder === actor.mover) p.thing.give(null, { ...actor.mover.spot });
-      this.#releaseMeshes(actor);
-      actor.view.dispose();
-      if (actor.egg) this.#removeEgg(actor.egg);
-      this.#actors.delete(id);
+      this.#takeOut(actor);
       this.#forgetPortraits(id);
+      if (actor.view.group.visible && !actor.mover.carried) this.#walkOff(actor);
+      else actor.view.dispose();
     }
     if (prop) this.#removeProp(prop);
     if (egg) this.#removeEgg(egg);
     this.#visitors.get(id)?.view.dispose();
     this.#visitors.delete(id);
+  }
+  afresh(): void {
+    for (const actor of [...this.#actors.values()]) {
+      this.#takeOut(actor);
+      actor.view.dispose();
+    }
+    for (const { actor } of this.#leaving) actor.view.dispose();
+    this.#leaving = [];
+    for (const id of [...this.#props.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
+    this.#signs.list = [];
+    this.#ripples.clear();
+    this.#interest = null;
+  }
+  /** It is no longer one of them. What it held falls down. */
+  #takeOut(actor: Actor): void {
+    for (const p of this.#props.values()) if (p.thing.holder === actor.mover) p.thing.give(null, { ...actor.mover.spot });
+    this.#releaseMeshes(actor);
+    if (actor.egg) this.#removeEgg(actor.egg);
+    this.#actors.delete(actor.id);
+  }
+  /** Through the gate and on, out at the nearer end of the place, fainter and fainter, like somebody far down the path. */
+  #walkOff(actor: Actor): void {
+    const { mover: m } = actor,
+      { spot } = m;
+    for (const layer of [m.layers.act, m.layers.reflex]) layer.start(null);
+    m.stance = 'stand';
+    m.sees = null;
+    const xs = this.#place?.patches.flatMap((p) => p.corners.map((c) => c.x)) ?? [0],
+      way = spot.x > (Math.min(...xs) + Math.max(...xs)) / 2 ? 1 : -1,
+      far = way * WALKS_ON * m.record.body.size;
+    m.turn.to(way);
+    m.follow(new Course([{ ...spot }, { ...spot, x: spot.x + far }], this.#time, this.#time + (FADES / this.#settings.speed) * 1000, { kind: 'walk' }));
+    this.#leaving.push({ actor, since: this.#time });
   }
   act(act: Act): void {
     const actor = this.#actors.get(act.who);
@@ -233,7 +279,7 @@ export class LivingStage implements Stage {
       const missed = actor.next.filter((a) => a.starts <= time);
       if (missed.length > 1) actor.next = actor.next.slice(missed.length - 1); // only the last of them still matters
       const at = missed.length ? missed.at(-1)!.path[0] : null;
-      if (at) actor.mover.standAt(this.#ground(at), true);
+      if (at) actor.mover.standAt(this.#ground(at, actor.mover), true);
     }
     // everybody has had time to come to rest
     this.#quietly(() => {
@@ -250,8 +296,18 @@ export class LivingStage implements Stage {
         const { act: layer } = mover.layers;
         if (!GOES_ON.includes(act.do)) layer.start(mover.stance === 'nap' ? slumber(mover, layer) : null);
       }
+      this.#swim(actor, dt);
       mover.tick(dt, time);
     }
+    for (const { actor, since } of this.#leaving) {
+      actor.mover.tick(dt, time);
+      const u = (((time - since) / 1000) * this.#settings.speed) / FADES;
+      actor.view.look.uFade.value = clamp(1.35 * (1 - u), 0, 1);
+      if (u >= 1) actor.view.dispose();
+      else if (u > 0.2 && actor.mover.random() < dt * 4) actor.mover.sign('star', 1, { spread: 0.7, size: 0.045, life: 1.3 });
+    }
+    this.#leaving = this.#leaving.filter((l) => ((time - l.since) / 1000) * this.#settings.speed < FADES);
+    this.#ripples.step(dt);
     for (const p of this.#props.values()) {
       // whoever holds it may have come later than the thing
       if (p.now.heldBy && !p.thing.holder) {
@@ -267,6 +323,34 @@ export class LivingStage implements Stage {
       v.tick(dt, time, head);
     }
     this.#signs.step(dt);
+  }
+  /** Into the water with a splash, rings round whoever is in it, bobbing up and down, and drops when it climbs out. */
+  #swim(actor: Actor, dt: number): void {
+    const { mover: m, wet } = actor,
+      over = m.spot.ground < -0.03; // over the water, or in it
+    if (over) m.dusty = false;
+    const is = over && !m.carried && m.root.y < m.tall * 0.02;
+    if (is && !wet.is) this.#splash(m);
+    if (!is && wet.is) for (let i = 0; i < 9; i++) this.#signs.add('drop', m.toWorld((m.random() - 0.5) * m.bones.half * 2, m.tall * 0.4 * m.random()), { vx: (m.random() - 0.5) * 0.8, vy: 0.3, fall: 5, size: 0.025, life: 0.8, delay: i * 0.07 });
+    wet.is = is;
+    if (!m.floats) {
+      const bob = is ? Math.sin(m.time * 2.1) * 0.035 + m.tall * 0.22 * Math.max(m.sitting, m.asleep) : 0; // whoever sits is shorter, and should not go under
+      m.hover += (bob - m.hover) * Math.min(1, dt * 6);
+    }
+    if (!is) return;
+    wet.ring -= dt * (Math.hypot(m.root.x - m.before.x, m.root.z - m.before.z) > 0.0015 ? 3.2 : 1);
+    if (wet.ring > 0) return;
+    wet.ring = 1.3;
+    if (!this.#muted) this.#ripples.add(m.root.x, 0.014, m.root.z, m.bones.half * 2.1);
+  }
+  #splash(m: Mover): void {
+    this.#sound({ what: 'splash', id: [...this.#actors.values()].find((a) => a.mover === m)!.id, strength: 1 });
+    if (this.#muted) return;
+    for (let i = 0; i < 3; i++) this.#ripples.add(m.root.x, 0.014, m.root.z, m.bones.half * (2 + i * 0.9), 1.4 + i * 0.5);
+    for (let k = 0; k < 22; k++) {
+      const side = (k / 21) * 2 - 1;
+      this.#signs.add('drop', { x: m.root.x + side * m.bones.half * 1.1, y: 0.03, z: m.root.z + 0.05 }, { vx: side * (0.6 + m.random() * 0.9), vy: 1.5 + (1 - side * side) * 1.3 * m.random() + m.random() * 0.7, fall: 6.5, size: 0.035 + m.random() * 0.035, life: 1.4, floor: 0 });
+    }
   }
   /**
    * An egg shines softly and stirs now and then. One that is ready does both more, and one that was tapped cannot keep still
@@ -290,7 +374,7 @@ export class LivingStage implements Stage {
   #begin(actor: Actor, act: Act): void {
     if (actor.egg) {
       finishHatching(actor.egg, actor.mover, { reveal: (from) => (actor.view.look.uClip.value = from ?? -99) });
-      actor.mover.standAt(this.#ground(actor.now.at), true);
+      actor.mover.standAt(this.#ground(actor.now.at, actor.mover), true);
       this.#endHatching(actor);
     }
     actor.act = act;
@@ -308,7 +392,7 @@ export class LivingStage implements Stage {
       if (late < 1000) announce(m, act.feel);
     }
     if (act.path.length) {
-      const corners = act.path.map((spot, i): Corner => ({ ...this.#ground(spot), hop: i > 0 && this.#mustHop(act.path[i - 1], spot) }));
+      const corners = act.path.map((spot, i): Corner => ({ ...this.#ground(spot, m), hop: i > 0 && this.#mustHop(act.path[i - 1], spot) }));
       if (act.do === 'land') m.landAt(corners.at(-1)!, ((act.arrives - this.#time) / 1000) * this.#settings.speed);
       else {
         const length = new Course(corners, 0, 0, { kind: 'walk' }).length;
@@ -355,15 +439,17 @@ export class LivingStage implements Stage {
   // ---- who is here -------------------------------------------------------------------------------------------------------
 
   #enter(now: CreatureNow): Actor {
+    for (const l of this.#leaving) if (l.actor.id === now.id) l.actor.view.dispose(); // back already
+    this.#leaving = this.#leaving.filter((l) => l.actor.id !== now.id);
     const built = build(now.record),
       facing = now.facing === 'left' ? -1 : 1;
     const mover = new Mover(
       built.bones,
       { signs: this.#signs, settings: this.#settings, sound: (what, strength) => this.#sound({ what, id: now.id, strength }) },
-      this.#ground(now.at),
+      this.#ground(now.at, built),
       facing,
     );
-    const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null };
+    const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null, wet: { is: isWater(this.#place, now.at.patch), ring: 0 } };
     mover.feel = now.feel;
     mover.sees = () => {
       const i = this.#interest;
@@ -433,8 +519,11 @@ export class LivingStage implements Stage {
 
   // ---- the place ---------------------------------------------------------------------------------------------------------
 
-  #ground({ patch, x, z }: Spot): { x: number; z: number; ground: number } {
-    return { x, z, ground: this.#place?.patches.find((p) => p.id === patch)?.height ?? 0 };
+  /** `who` sinks a little into water; anything else floats on it. */
+  #ground({ patch, x, z }: Spot, who?: { bones: Bones }): { x: number; z: number; ground: number } {
+    const p = this.#place?.patches.find((q) => q.id === patch),
+      deep = p?.water && who ? standing(who.bones) * SINKS : 0;
+    return { x, z, ground: (p?.height ?? 0) - deep };
   }
   #mustHop(from: Spot, to: Spot): boolean {
     if (from.patch === to.patch) return false;
@@ -467,7 +556,7 @@ export class LivingStage implements Stage {
       gives: (m) => this.#place?.points.find((p) => p.gives && this.#ground(p.at).ground === m.spot.ground && Math.hypot(p.at.x - m.spot.x, p.at.z - m.spot.z) < 0.5)?.gives ?? null,
       free: (m, x, z) => {
         if (!this.#place) return true;
-        const patch = this.#place.patches.find((p) => p.height === m.spot.ground && canStand(this.#place!, { patch: p.id, x: m.spot.x, z: m.spot.z }))?.id;
+        const patch = this.#place.patches.find((p) => (p.height === m.spot.ground || (p.water && m.spot.ground < 0)) && canStand(this.#place!, { patch: p.id, x: m.spot.x, z: m.spot.z }))?.id;
         return !!patch && canStand(this.#place, { patch, x, z });
       },
       watcher: (m) => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }),
@@ -586,9 +675,9 @@ export class LivingStage implements Stage {
   #shine(): void {
     const own: Lamp[] = [],
       k = clamp(this.#lampsWanted, 0.15, 1.6);
-    for (const { spot, glow, breath, light, faded } of this.#eggs.values()) {
-      const much = Math.max(glow * 2, breath * 0.5 * k);
-      if (much > 0.02 && !faded) own.push({ x: spot.x, y: spot.ground + EGG.tall * 0.6, z: spot.z + 0.3, reach: 2.4, color: light.map((c) => c * much) });
+    for (const { spot, glow, breath, flash, light, faded } of this.#eggs.values()) {
+      const much = Math.max(glow * 2 * (1 - faded), breath * 0.5 * k, flash * 3.2);
+      if (much > 0.02) own.push({ x: spot.x, y: spot.ground + EGG.tall * 0.6, z: spot.z + 0.3, reach: 2.4 + 2.2 * flash, color: light.map((c) => c * much) });
     }
     for (const { thing, now } of this.#props.values())
       if (now.record.light) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
@@ -649,10 +738,19 @@ export class LivingStage implements Stage {
 
   #draw(part: number): void {
     const shadows: Shadow[] = [];
+    this.#ripples.show();
+    for (const { actor } of this.#leaving) {
+      const { mover: m, view } = actor,
+        { x, y, z } = view.group.position,
+        left = view.look.uFade.value;
+      view.show(m, part);
+      if (left > 0.05) shadows.push({ x, z, ground: m.spot.ground, half: m.bones.half * 1.15 * left, tall: m.tall * left, up: y - m.spot.ground });
+    }
     for (const { mover: m, view, egg } of this.#actors.values()) {
       if (!view.group.visible) continue;
       view.show(m, part);
       if (egg && m.raised !== null) continue; // still in its shell
+      if (m.spot.ground < 0) continue; // over the water: rings instead of a shadow
       const { half, head } = m.bones,
         p = view.group.position;
       shadows.push({ x: p.x, z: p.z, ground: m.spot.ground, half: Math.max(half, (head?.half ?? 0) * 0.8) * m.growth * (1.15 + m.asleep * 0.25), tall: m.tall, up: p.y - m.spot.ground });
@@ -711,6 +809,8 @@ export class LivingStage implements Stage {
   }
   dispose(): void {
     for (const id of [...this.#actors.keys(), ...this.#props.keys(), ...this.#eggs.keys(), ...this.#visitors.keys()]) this.gone(id);
+    this.afresh();
+    this.#ripples.dispose();
     this.#signsView.dispose();
     this.#shadows.dispose();
     this.group.removeFromParent();

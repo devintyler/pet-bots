@@ -66,6 +66,9 @@ export class StandIn implements Stage {
     doll.mesh.material.dispose();
     this.#dolls.delete(id);
   }
+  afresh() {
+    for (const id of [...this.#dolls.keys()]) this.gone(id);
+  }
   act(act: Act) {
     const doll = this.#dolls.get(act.who);
     if (doll) Object.assign(doll, { act, arrived: false });

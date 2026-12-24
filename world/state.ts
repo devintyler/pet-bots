@@ -175,7 +175,7 @@ export function addCreature(w: World, file: CreatureFile): Creature {
 export const nearThings = (w: World, but?: string) => w.things.flatMap((t) => (t.at && t.id !== but ? [{ ...t.at, r: 0.32, flat: 1.6 }] : []));
 /** Any open spot, not too close to the edge of its patch. Large patches come up more often than a stone in the pond. */
 export function somewhere(w: World): Spot {
-  const patch = weighted(w.luck, w.place.patches.map((p) => {
+  const patch = weighted(w.luck, w.place.patches.filter((p) => !p.water).map((p) => {
     const xs = p.corners.map((c) => c.x), zs = p.corners.map((c) => c.z);
     return [{ id: p.id, xs, zs }, Math.sqrt((Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)))];
   }))!;

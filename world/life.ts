@@ -97,7 +97,7 @@ export class Life {
 
 /** The ground below a point in the air. It may be water: whoever goes there looks for the nearest free spot. */
 export function below(w: World, { x, y, z }: { x: number; y: number; z: number }): Spot {
-  const able = w.place.patches.filter((p) => p.height <= y + 0.1 && canStand(w.place, { patch: p.id, x, z })).sort((a, b) => b.height - a.height);
+  const able = w.place.patches.filter((p) => !p.water && p.height <= y + 0.1 && canStand(w.place, { patch: p.id, x, z })).sort((a, b) => b.height - a.height);
   return { patch: (able[0] ?? w.place.patches[0]).id, x, z };
 }
 

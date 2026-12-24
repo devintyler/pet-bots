@@ -3,7 +3,7 @@
 // The way is a line with corners. Possible corners are a ring of points around everything round, the joins between
 // patches, and the inner corners of a patch. Two corners are connected if the straight line between them is free, and
 // the shortest chain wins. Most walks are one straight line and never get that far.
-import { canStand } from '../shared/place.ts';
+import { canStand, isWater } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { roll } from './luck.ts';
 import type { Luck } from './luck.ts';
@@ -68,7 +68,9 @@ export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = [
   others = others.map((o) => ({ ...o, r: Math.min(o.r, ...[from, to].filter((s) => s.patch === o.patch).map((s) => apart(s, o, o.flat))) }));
   if (open(place, from, to, others)) return [from, to];
 
-  const joins = place.joins.flatMap((j) => [[j.from, j.to], [j.to, j.from]] as const);
+  // Through water only for whoever wants to go in or out: nobody swims because it is shorter.
+  const swims = (patch: string) => !isWater(place, patch) || patch === from.patch || patch === to.patch;
+  const joins = place.joins.filter((j) => swims(j.from.patch) && swims(j.to.patch)).flatMap((j) => [[j.from, j.to], [j.to, j.from]] as const);
   const spots = [from, to, ...joins.map(([a]) => a), ...corners(place, others)];
   const far = spots.map(() => Infinity), via = spots.map(() => -1), done = spots.map(() => false);
   far[0] = 0;
@@ -112,6 +114,10 @@ export function along(path: Spot[], share: number): { at: Spot; dx: number } {
   return { at: path[0], dx: 0 };
 }
 
+/** Where a thing comes to lie: on the water it would drift away, so it is washed up on the bank. */
+export function dry(place: Place, spot: Spot): Spot {
+  return isWater(place, spot.patch) ? ontoGround(place, { ...spot, patch: place.patches[0].id }) : spot;
+}
 /** The nearest spot where one can stand without being in anybody's space; searched in growing rings. */
 export function freeSpot(place: Place, near: Spot, others: Round[], luck?: Luck): Spot {
   const patch = place.patches.some((p) => p.id === near.patch) ? near.patch : place.patches[0].id;

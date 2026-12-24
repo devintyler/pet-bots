@@ -542,7 +542,7 @@ test('two fit into the tree house, however large they are, and the second one ca
   assert.ok(apart(beside, loft, 2) >= round.r);
   assert.ok(findPath(life.world.place, { patch: 'glade', x: 3, z: 0.4 }, beside, [round]));
 });
-test('in the deep glade, the experiment, they use all of the room and nobody gets stuck', () => {
+test('in the deep glade they use all of the room and nobody gets stuck', () => {
   const life = make({ place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'], seed: 5 });
   withDice(life);
   ownerWatches(life, true);
@@ -552,4 +552,41 @@ test('in the deep glade, the experiment, they use all of the room and nobody get
   must(Recording, { about: 'a test', news: [first, ...life.news] }, 'the deep glade');
   const ends = acts(life).flatMap((a) => (a.path.length ? [a.path.at(-1)!] : []));
   assert.ok(ends.filter((s) => s.patch === 'bank').length > 15 && ends.filter((s) => s.patch === 'glade' && s.z < -1.4).length > 5);
+});
+
+test('they swim because they want to: nobody takes the pond as a short cut, and all of them come out again', () => {
+  const place = loadPlace('home/places/glade-deep.json');
+  const way = findPath(place, { patch: 'jetty', x: -6.75, z: -1.5 }, { patch: 'bank', x: -3.9, z: -4 })!;
+  assert.ok(way && way.every((s) => s.patch !== 'pond'));
+  let swims = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const life = make({ place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'], seed }), { world } = life;
+    ownerWatches(life, true);
+    const since = new Map<string, number>();
+    for (let t = 0; t < 1.5 * HOUR; t += SECOND) {
+      run(life, SECOND);
+      for (const c of world.creatures) {
+        if (whereNow(c, world.now).at.patch !== 'pond') { since.delete(c.id); continue; }
+        if (!since.has(c.id)) { since.set(c.id, world.now); swims++; }
+        assert.ok(world.now - since.get(c.id)! < 8 * MINUTE, `${c.id} never comes out`);
+      }
+      for (const t of world.things) assert.notEqual(t.at?.patch, 'pond', 'nothing is left on the water');
+    }
+    assert.ok(life.events.every((e) => check(WorldEvent, e).ok));
+  }
+  assert.ok(swims > 8, `${swims}`);
+});
+test('dropped into the pond it swims out, and a thing is washed up on the bank', () => {
+  const life = make({ place: 'home/places/glade-deep.json' }), pond = { patch: 'pond', x: -6, z: -3 };
+  pickUp(life, 'steepwell');
+  drop(life, 'steepwell', pond);
+  assert.equal(life.world.creatures[0].at.patch, 'pond');
+  moveThing(life, 'boat', pond);
+  assert.equal(life.thing('boat')!.at!.patch, 'glade');
+  for (let s = 0; s < 120; s++) run(life, SECOND);
+  assert.notEqual(whereNow(life.world.creatures[0], life.world.now).at.patch, 'pond');
+});
+test('every level of the old tree can be reached, by large ones too', () => {
+  const place = loadPlace('home/places/glade-deep.json');
+  for (const id of ['low-branch', 'long-branch', 'high-branch', 'tree-top']) assert.ok(findPath(place, { patch: 'glade', x: 3, z: 0.4 }, place.points.find((p) => p.id === id)!.at), id);
 });

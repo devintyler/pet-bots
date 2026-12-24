@@ -7,6 +7,14 @@ import type { Room } from './room.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** In plain words, because it cannot be taken back. */
+export const whatGoodbyeMeans = (name: string): string[] => [
+  'Everybody comes to the gate for a small party, right away.',
+  `Then ${name} walks out through the gate and is gone for good. It cannot be stopped or undone from the game.`,
+  `The others will miss ${name} for a few days, and then feel better.`,
+  `The picture of ${name} and its last words stay under “Look”, in “Who has left”.`,
+];
+
 export class Card {
   #room: Room;
   #eye: Eye;
@@ -86,10 +94,12 @@ export class Card {
   #goodbye(asking: boolean): void {
     const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
     at('goodbye').hidden = !asking;
-    at('card-buttons').hidden = asking;
+    at('card-buttons').hidden = at('card-note').hidden = asking;
     if (!asking) return;
     at('card-lines').hidden = true;
-    at('goodbye-text').textContent = `Say goodbye to ${name}? Everybody comes to a small party, and then ${name} leaves for good. The others will miss it for a few days.`;
+    at('goodbye-text').textContent = `Say goodbye to ${name}? This is what will happen:`;
+    at('goodbye-list').hidden = at('goodbye-end').hidden = false;
+    at('goodbye-list').replaceChildren(...whatGoodbyeMeans(name).map((line) => Object.assign(document.createElement('li'), { textContent: line })));
     at('goodbye-no').focus();
   }
   async #sayGoodbye(): Promise<void> {
@@ -100,6 +110,7 @@ export class Card {
     if (this.#id !== who) return;
     if (ok) return this.show(null);
     at('goodbye-text').textContent = why ?? 'That did not work.';
+    at('goodbye-list').hidden = at('goodbye-end').hidden = true;
   }
   async #ask(): Promise<void> {
     const who = this.#id;
