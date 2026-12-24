@@ -28,8 +28,8 @@ import { VisitorNow } from './visitor.ts';
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
 // portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes.
 // 11: two whirl round each other, and what somebody is setting out for. 12: the shop, sparks,
-// dirt, a bath, and the verb `eat`
-export const FORMAT = 12;
+// dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins
+export const FORMAT = 13;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

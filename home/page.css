@@ -249,6 +249,8 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .notice .go { gap: 8px; padding: 5px 4px 5px 12px; text-align: left; line-height: 1.25; overflow-wrap: anywhere; }
 .notice .go .portrait { width: 36px; height: 36px; }
 .notice .go .portrait + .portrait { margin-left: -14px; }
+.notice .soon { flex: none; min-width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fffdf5; font-weight: 700; font-variant-numeric: tabular-nums; }
+.notice .soon:empty { display: none; }
 .notice .away { padding: 0 14px; font-size: 20px; }
 
 /* ---- what is new since you were here ---- */

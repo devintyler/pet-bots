@@ -84,7 +84,7 @@ if (ask.forms || ask.match) {
     openEgg(life, w.forms!.wrapped!.egg);
     goOn(() => life.creature('thunderpuff') && !w.opening);
     advance(life, w.now + 20 * SECOND);
-  } else advance(life, w.now + 4 * SECOND);
+  } else advance(life, w.now + 8 * SECOND);
   for (const [a, b] of [['steepwell', 'selvedge'], ['selvedge', 'steepwell']]) life.creature(a)!.bonds[b] = 0.85;
   tryForm(life, 'steepwell', 'selvedge', true);
   goOn(() => w.forms?.pair && !w.forms.matching);

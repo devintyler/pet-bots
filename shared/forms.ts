@@ -31,16 +31,18 @@ export const Wardrobe = object({
 export type Wardrobe = Typed<typeof Wardrobe>;
 
 /**
- * Something that nobody should miss is about to happen, here, to these. The page says so wherever one is looking, and leads there.
+ * Something that nobody should miss is about to happen, here, to these: at `begins`, some 15 seconds after this is told. The page says so
+ * wherever one is looking, and leads there if one wants. Nobody is made to look.
  * `wrapping`: somebody goes to wrap itself up. `matching`: two friends come together to change, and `whirl` says when: from `starts` on
  * they draw together and spin, at `swaps` they have their new looks (told as `creature`), and at `ends` they stand still again.
- * They wait a little for whoever has to come from elsewhere, so `whirl` is told later than the rest. `until`: it is over by then.
+ * `whirl` is told when it begins. `until`: it is over by then. If something came in between, it is told again with an `until` that is past.
  */
 export const Ceremony = also(
   object({
     what: oneOf(['wrapping', 'matching']),
     who: list(id(), { least: 1, most: 2 }),
     at: Spot,
+    begins: moment(),
     until: moment(),
     whirl: maybe(object({ starts: moment(), swaps: moment(), ends: moment() })),
   }),
