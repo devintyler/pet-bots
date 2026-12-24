@@ -146,3 +146,10 @@ What now exists, and choices the builder made that the owner may overrule. **No 
 - Second egg timing: at least one week and **three** hearts. Agreed: a declined form is never put on by the creature itself.
 - New notes: the cave's echo hole reads like a portal (make it clear, move it in); the owner wants to take items from a
   creature (hands or basket) and give them to another or put them out.
+
+## The game's own service (2026-12-24)
+The mini PC ran out of memory and Linux took down the whole Remote Control service, the game with it. The game now runs as a
+transient user unit of its own: `systemd-run --user --unit=pets-game --collect --working-directory=<main checkout>
+-p Restart=on-failure ... node world/main.ts <the usual options>`, log appended to `data/server.log`. Restart after a merge:
+`systemctl --user restart pets-game`. It does not survive a reboot (`deploy/` still not installed). Do not start the game
+from inside a Claude session's own processes.
