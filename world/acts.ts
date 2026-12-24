@@ -399,7 +399,7 @@ function chase(life: Life, c: Creature, o: Creature, step: Step, from: 'habit' |
       if (gone < long * share) cut.push(run[i]);
     }
     const last = along(run, share).at;
-    if (last.patch !== run.at(-1)!.patch) continue;
+    if (last.patch !== run.at(-1)!.patch || !canStand(place, last)) continue; // rounded, it can lie a hair beyond a slanting edge
     const after = [...there, ...cut.slice(1), last];
     const flight = walkSeconds(long, o.record, speed, 'hurried');
     const hunt = Math.max(walkSeconds(pathLength(after), c.record, speed, 'hurried'), flight + 0.3);

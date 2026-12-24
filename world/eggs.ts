@@ -128,7 +128,9 @@ function seatFor(life: Life, c: Creature): Spot {
   for (const [far, dz] of [[1.15, 0.3], [2.1, 0.55], [2.1, 0.95], [3, 0.7]])
     for (const s of [side, -side]) {
       const spot = { patch: nest.patch, x: nest.x + s * far, z: nest.z + dz };
-      if (canStand(w.place, spot) && taken.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
+      // Not at the foot of the ledge or right in front of the ring either: somebody may still have to come out there.
+      const inTheWay = w.place.joins.some((j) => [j.from, j.to].some((e) => e.patch === spot.patch && apart(e, spot) < 0.7));
+      if (!inTheWay && canStand(w.place, spot) && taken.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
     }
   return freeSpot(w.place, { ...nest, z: nest.z + 0.6 }, taken.map((o) => ({ ...o, flat: 2 })));
 }
