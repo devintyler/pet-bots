@@ -172,7 +172,7 @@ export function formsGoOn(life: Life): void {
         setOff(life, c, { idea: WRAPS, steps: [{ do: 'go', at: spotBesideNest(w), how: 'heavy', feel: 'sleepy' }, { do: 'look', stay: 1.5, feel: 'love' }, says(life, 'wrapping'), { do: 'wave', feel: 'happy' }, { do: 'sit', stay: 1.5, feel: 'sleepy' }] });
       }
       wait = 3 * SECOND;
-    } else wait = 5 * SECOND;
+    } else wait = Math.min(wait, w.owner.watching ? 5 * SECOND : MINUTE);
   } else if (f.turning) wait = Math.min(wait, f.turning.wrapsAt - w.now);
   if (f.matching) wait = Math.min(wait, matchingGoesOn(life));
   life.later({ when: w.now + Math.max(200, wait), kind: 'forms' });
@@ -284,7 +284,7 @@ function matchingGoesOn(life: Life): number {
     rejoice(life, a, b);
     return MINUTE;
   }
-  if (!canBegin(life, a) || !canBegin(life, b)) return 3 * SECOND;
+  if (!canBegin(life, a) || !canBegin(life, b)) return w.owner.watching ? 3 * SECOND : MINUTE;
   if (m.tries >= TRIES) {
     // There is no way for them to meet: then it happens where they are, without the show.
     match(life, a, b);

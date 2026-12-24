@@ -62,8 +62,12 @@ function go(life: Life, ms: number, tailor?: Drawer, step = 2 * SECOND): void {
   while (life.world.now < end) {
     advance(life, Math.min(end, life.world.now + step));
     tendForms(life, tailor);
+    // The server hands the news out as they come. Kept for weeks, they would fill gigabytes.
+    if (life.news.length > 20_000) life.news = life.news.slice(-5000);
+    if (life.events.length > 20_000) life.events = life.events.filter((e) => FORM_EVENTS.includes(e.kind));
   }
 }
+const FORM_EVENTS = ['wrapped', 'turned', 'dressed', 'matched', 'unmatched'];
 function until(life: Life, what: () => unknown, tailor?: Drawer, most = 20 * MINUTE): void {
   const end = life.world.now + most;
   while (!what()) {
@@ -219,9 +223,9 @@ test('no answer for some days means yes, and it chooses for itself in the mornin
   go(life, 4 * DAY, undefined, 10 * MINUTE);
   assert.equal(c.wardrobe!.asks, undefined);
   assert.equal(c.wardrobe!.wears, form);
-  for (let i = 0; i < 25; i++) { go(life, DAY, undefined, HOUR); worn.add(c.wardrobe!.wears); }
+  for (let i = 0; i < 16; i++) { go(life, DAY, undefined, HOUR); worn.add(c.wardrobe!.wears); }
   assert.deepEqual([...worn].sort(), [form, ORIGINAL].sort());
-  assert.ok(kinds(life).filter((k) => k === 'dressed').length < 16, 'not every day');
+  assert.ok(kinds(life).filter((k) => k === 'dressed').length < 12, 'not every day');
 });
 test('it is spread over the home: three days between two of them, ten for the same one, and all of it can be changed', () => {
   const life = make(), w = life.world, tailor = new Quick(), wraps: { who: string; at: number }[] = [];

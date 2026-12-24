@@ -458,11 +458,13 @@ test('two whirl round each other: off the ground, new looks in the middle of it,
     stage.whirl(['one', 'two'], times); // told twice after a new connection
     let high = 0, crossed = 0, side = 0, swapped = false, before: { x: number; y: number } | null = null;
     while (now < times.ends + 1500) {
-      stage.update((now += frame));
+      now += frame;
+      // As the page does it: first the news, then the picture.
       if (!swapped && now >= times.swaps) {
         stage.creature(me('one', a, changed));
         swapped = true;
       }
+      stage.update(now);
       const { actors } = stage.parts(), one = actors.find((x) => x.id === 'one')!.mover;
       assert.ok(Object.values(one.root).every(Number.isFinite), `${now - T}`);
       if (before) assert.ok(Math.hypot(one.root.x - before.x, one.root.y - before.y) < 0.03 * frame, `it jumps at ${now - T}`);
