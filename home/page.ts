@@ -3,7 +3,7 @@
 //
 //   /home/                        the real home, from the server that sent this page
 //   /home/?recording=star         a recorded piece of life, without a server (`stroll` walks through the whole glade)
-//   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day
+//   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
 import type { Stage } from '../shared/drawing.ts';
@@ -15,6 +15,8 @@ import { Belongings, Pictures } from './together.ts';
 import { Card } from './card.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
+import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
+import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
@@ -64,9 +66,14 @@ const room = new Room(stage, clock, {
     bubbles.clear();
     if (waiting) isBack();
     scenery.place(news.place);
-    eye.place(news.place);
-    deep = 0.35 - Math.min(...news.place.patches.flatMap((p) => p.corners.map((c) => c.z)));
-    if (first) eye.jump(news.creatures[0]?.at.x ?? 0);
+    if (first) {
+      // Where most of them are; if there is nothing to choose, the first area.
+      const areas = areasOf(news.place), many = (a: (typeof areas)[number]) => news.creatures.filter((c) => areaAt(news.place, c.at.x)?.id === a.id).length;
+      const start = areas.find((a) => a.id === wishes.get('area')) ?? areas.reduce((best, a) => (many(a) > many(best) ? a : best));
+      eye.place(news.place, start.id);
+      eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
+    } else eye.place(news.place, eye.area);
+    showArea();
     at('look').hidden = news.may !== 'act';
     if (news.may !== 'act') at('sheet').hidden = true;
   },
@@ -109,11 +116,16 @@ function useFeel(): void {
   blur = feel.blur;
   sounds.volume(feel.volume);
 }
+/** Is it in the part of the place that is shown? The others are not heard either. */
+const isNear = (id: string): boolean => {
+  const where = stage.where(id);
+  return !where || !isLeap(where.middle, eye.is);
+};
 function speak(act: Act, words: string): void {
   const who = room.creatures.get(act.who);
-  if (who) sounds.say(words, who.record.voice, act.feel ?? who.feel, from(act.who), act.who);
+  if (who && isNear(act.who)) sounds.say(words, who.record.voice, act.feel ?? who.feel, from(act.who), act.who);
 }
-stage.onSound = (heard) => sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
+stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
 /** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */
 function from(id: string): From {
   const where = stage.where(id);
@@ -172,6 +184,72 @@ function isBack(): void {
   covered = 0;
 }
 
+// ---- the other side of the portal ----
+/** Everything that depends on which part of the place is shown. */
+function showArea(): void {
+  const { place } = room, zone = place && areasOf(place).find((a) => a.id === eye.area);
+  if (!zone) return;
+  scenery.show(eye.area);
+  deep = 0.35 - Math.min(...onlyArea(place, zone).patches.flatMap((p) => p.corners.map((c) => c.z)));
+  const other = otherArea(), short = other?.name.split(' ').at(-1) ?? '';
+  at('through').hidden = !other;
+  at('through-name').textContent = short.replace(/^./, (x) => x.toUpperCase());
+  at('through').setAttribute('aria-label', `Go to ${other?.name ?? ''}`);
+  link?.shows(eye.area);
+}
+const otherArea = () => (room.place ? (areasOf(room.place).find((a) => a.id !== eye.area) ?? null) : null);
+/** The ring that is in the picture, as a circle on the screen; and where it leads to. */
+function ring() {
+  const { place } = room, j = place?.joins.find((x) => x.by === 'portal');
+  if (!place || !j) return null;
+  const [here, there] = areaAt(place, j.from.x)?.id === eye.area ? [j.from, j.to] : [j.to, j.from];
+  const middle = new THREE.Vector3(here.x, groundAt(place, here.x).height + 0.57, here.z).project(camera), { left, top, width, height } = canvas.getBoundingClientRect();
+  return { there, x: left + (middle.x * 0.5 + 0.5) * width, y: top + (0.5 - middle.y * 0.5) * height, r: (0.75 / eye.tall()) * height };
+}
+let travels = false;
+/** To another part of the place: the picture sinks into light for a moment, and comes back over there. */
+function travel(area: string, to: { x: number; y?: number; far?: number }, then = () => {}): void {
+  if (travels) return;
+  travels = true;
+  at('veil').classList.add('on');
+  setTimeout(() => {
+    eye.enter(area, to.x, to.y, to.far);
+    showArea();
+    then();
+    // Only when the first picture of the other side has been drawn: building it may take a moment.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      at('veil').classList.remove('on');
+      travels = false;
+    }));
+  }, 260);
+}
+function goThrough(): void {
+  const other = otherArea(), door = ring();
+  if (!other || !door) return;
+  eye.follow(null);
+  // To somebody, if there is anybody over there; otherwise to the ring.
+  const who = [...room.creatures.keys()].map((id) => stage.where(id)?.middle).find((m) => m && m.x >= other.left && m.x <= other.right);
+  travel(other.id, { x: who?.x ?? door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 3 });
+}
+at('through').addEventListener('click', goThrough);
+/** Held in front of the ring for a moment, somebody or something goes through it in your hand. */
+let held = 0, armed = true;
+function carryThrough(seconds: number): void {
+  const finger = hand.at, door = finger && ring(), inside = !!finger && !!door && Math.hypot(finger.x - door.x, finger.y - door.y) < door.r;
+  if (!inside) armed = true; // it has to come out of the ring before it can go back
+  held = inside && armed ? held + seconds : 0;
+  EAGER.value += ((inside && armed ? 1 : 0) - EAGER.value) * (1 - Math.exp(-seconds * 6));
+  const other = otherArea();
+  if (held < 0.7 || !door || !other) return;
+  held = 0;
+  armed = false;
+  sounds.noise({ what: 'portal', id: 'ring', strength: 1 }, { side: 0, near: 1 });
+  travel(other.id, { x: door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 2, far: Math.min(eye.wants.far, 9) }, () => {
+    aimCamera();
+    hand.through(door.there.z + 0.5);
+  });
+}
+
 // ---- hands and buttons ----
 const pictures = new Pictures(stage);
 const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)) });
@@ -181,7 +259,7 @@ function chosen(id: string | null): void {
   belongings.show(null);
   card.show(id);
 }
-const hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, firstTouch: () => soundOn && sounds.wake() });
+const hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, scenery: (x, y) => { const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
 canvas.addEventListener('keydown', (e) => {
   const step = 0.12;
   if (e.key === 'ArrowLeft') eye.pan(step, 0);
@@ -232,6 +310,12 @@ at('look').addEventListener('click', () => {
 });
 
 // ---- every frame ----
+function aimCamera(): void {
+  const { x, y, far } = eye.is;
+  camera.position.set(x, y + 0.1 * far, far); // a little from above, so that the ground can be seen
+  camera.lookAt(x, y, 0);
+  camera.updateMatrixWorld();
+}
 function fit(): void {
   const [w, h] = [canvas.clientWidth, canvas.clientHeight];
   gl.setPixelRatio(pace.sharpness);
@@ -277,13 +361,13 @@ function frame(time: number): void {
 
   const watched = eye.following ? stage.where(eye.following) : null;
   eye.update(short, watched && { x: watched.middle.x, y: watched.middle.y, z: watched.middle.z, height: watched.height });
-  const { x, y, far } = eye.is;
-  camera.position.set(x, y + 0.1 * far, far); // a little from above, so that the ground can be seen
-  camera.lookAt(x, y, 0);
-  camera.updateMatrixWorld();
+  if (eye.goes && !travels && room.place) travel(areaAt(room.place, eye.goes.x)?.id ?? eye.area, eye.goes);
+  carryThrough(short);
+  const { far } = eye.is;
+  aimCamera();
 
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
-  stage.light(hour, []); // the lanterns belong to the scenery, which has worked out their light
+  stage.light(scenery.lampHour(hour), []); // the lanterns belong to the scenery, which has worked out their light
   scenery.update(hour, lens.look, eye.is);
   const sharp = camera.position.z - (watched?.middle.z ?? 0.35);
   focus += (sharp - focus) * (1 - Math.exp(-short * 5));

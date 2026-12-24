@@ -38,13 +38,14 @@ const AGAIN = 10 * MINUTE; // so long after a butterfly has sat on somebody, non
 /** The lanterns burn. This is earlier than the hour at which creatures go to bed, so they do meet the fireflies. */
 export const isDark = (hour: number) => hour >= 19.5 || hour < 5.5;
 /**
- * Does this kind come to the area around x at this moment? In the cave it is always dark, and in winter whoever does not like
- * the snow is there too.
+ * Does this kind come to the area around x at this moment? In the cave it is always dark. In winter frogs and dragonflies are down
+ * there too; butterflies do not mind the snow, and are white then (draw/things/visitor.ts).
  */
 function comes(life: Life, kind: VisitorKind, x: number): boolean {
   const w = life.world, roof = !!areaAt(w.place, x)?.roof, winter = seasonNow(w.settings.feel.season, w.now) === 'winter';
   if (WAYS[kind].night) return roof || isDark(life.hour());
-  return roof ? winter && kind !== 'ladybird' : !winter && !isDark(life.hour());
+  if (roof) return winter && kind !== 'ladybird';
+  return !isDark(life.hour()) && (!winter || kind === 'butterfly');
 }
 /** Where the next one comes to: near somebody, and if you look, to the part of the place that you look at. */
 function goesTo(life: Life): Spot {

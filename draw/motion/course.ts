@@ -1,6 +1,7 @@
 // Where a creature is while it follows a path. The server gives the corners and the times, and this works out the rest:
 // it is always at the right spot in time, and hops fit in between.
 import { clamp, lerp, smooth } from '../ink/maths.ts';
+import { isLeap, stepLength } from '../../shared/place.ts';
 
 /** A corner of the path. `ground` is the height of the patch there, `hop` says that one jumps to get here. */
 export type Corner = { x: number; z: number; ground: number; hop?: boolean; wet?: boolean }; // wet: it swims here
@@ -12,6 +13,7 @@ export type Where = {
   flying: boolean;
   crouch: number; // 0 to 1: winding up for the next hop
   going: boolean;
+  gone?: number; // in a portal: 0 all there, 1 halfway between the two sides, where nobody sees it
 };
 export type Gait =
   | { kind: 'walk' }
@@ -19,7 +21,7 @@ export type Gait =
   | { kind: 'leap'; height: number; share: number }; // one leap over the whole path, `share` of the time in the air
 
 /** A stretch of the way: one jump from corner to corner, or everything between two jumps. `hops`: in how many, 0 for a walk. */
-type Stretch = { from: number; to: number; jump?: { a: Corner; b: Corner }; hops: number };
+type Stretch = { from: number; to: number; jump?: { a: Corner; b: Corner }; portal?: true; hops: number };
 /**
  * How long a jump may last, in ms at the usual speed of 0.7. The server only knows an even pace, and somebody slow would sail
  * through the air as if on the moon: so it waits at the edge, ducks, jumps in its own time, and stands for a moment.
@@ -45,7 +47,7 @@ export class Course {
     this.starts = starts;
     this.arrives = arrives;
     this.gait = gait;
-    for (let i = 1; i < corners.length; i++) this.#along.push(this.#along[i - 1] + Math.hypot(corners[i].x - corners[i - 1].x, corners[i].z - corners[i - 1].z));
+    for (let i = 1; i < corners.length; i++) this.#along.push(this.#along[i - 1] + stepLength(corners[i], corners[i - 1]));
     this.length = this.#along.at(-1)!;
     if (gait.kind === 'leap') return;
     for (let i = 1; i < corners.length; i++) {
@@ -53,7 +55,8 @@ export class Course {
         [from, to] = [this.#along[i - 1], this.#along[i]],
         last = this.#stretches.at(-1),
         swims = !!(a.wet && b.wet);
-      if (b.hop || Math.abs(b.ground - a.ground) > 0.12) this.#stretches.push({ from, to, jump: { a, b }, hops: 0 }); // too high for a step
+      if (isLeap(a, b)) this.#stretches.push({ from, to, jump: { a, b }, portal: true, hops: 0 });
+      else if (b.hop || Math.abs(b.ground - a.ground) > 0.12) this.#stretches.push({ from, to, jump: { a, b }, hops: 0 }); // too high for a step
       else if (last && !last.jump && last.hops < 0 === swims) last.to = to;
       else this.#stretches.push({ from, to, hops: swims ? -1 : 0 });
     }
@@ -78,6 +81,11 @@ export class Course {
     if (!s) return { ...this.#spot(1), lift: 0, flying: false, going, crouch: 0 };
     const long = s.to - s.from,
       part = long ? clamp((even - s.from) / long, 0, 1) : 1;
+    if (s.jump && s.portal) {
+      // Into the ring and out of the other one: it stays on one side until nobody can see it, and then it is on the other.
+      const { a, b } = s.jump, { x, z, ground } = part < 0.5 ? a : b;
+      return { x, z, ground, lift: 0, flying: false, going, crouch: 0, gone: 1 - Math.abs(2 * part - 1) };
+    }
     if (s.jump) {
       const { a, b } = s.jump,
         up = b.ground - a.ground,
@@ -105,7 +113,7 @@ export class Course {
     const here = this.at(now),
       soon = this.at(now + Math.max(120, (this.arrives - this.starts) * 0.1));
     const dx = (soon.going ? soon : this.corners.at(-1)!).x - here.x;
-    return Math.abs(dx) > 0.02 ? Math.sign(dx) : 0;
+    return Math.abs(dx) > 0.02 && !isLeap(here, { x: here.x + dx }) ? Math.sign(dx) : 0;
   }
   /** The spot at a part of its length, 0 to 1. */
   #spot(s: number): { x: number; z: number; ground: number } {

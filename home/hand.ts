@@ -34,6 +34,8 @@ export type HandParts = {
   tell: (say: Say) => Promise<{ ok: boolean }>;
   chosen: (id: string | null) => void; // tapped somebody, something, or the ground
   basket?: (x: number, y: number) => boolean; // is this spot of the screen over the owner's basket?
+  /** Something of the scenery that answers to a tap, such as the stone ring. True if it did. */
+  scenery?: (x: number, y: number) => boolean;
   firstTouch: () => void; // sound may start now
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
@@ -62,6 +64,22 @@ export class Hand {
   }
   get carrying(): string | null {
     return this.#holding?.id ?? null;
+  }
+
+  /** Where on the screen the finger is that carries somebody or something. */
+  get at(): { x: number; y: number } | null {
+    const [f] = this.#fingers.values();
+    return this.#holding && f ? { x: f.x, y: f.y } : null;
+  }
+  /** What it holds has been carried through the portal: it goes on at this depth, over there. */
+  through(z: number): void {
+    const h = this.#holding, [f] = this.#fingers.values();
+    if (!h || !f) return;
+    h.depth = z + IN_FRONT;
+    h.at.copy(this.#onPlane(f.x, f.y, h.depth));
+    h.finger.copy(h.at);
+    h.speed.set(0, 0, 0);
+    this.#landsAt = null;
   }
 
   #down(e: PointerEvent): void {
@@ -125,6 +143,7 @@ export class Hand {
     const { room, stage, tell, chosen } = this.#p;
     const id = this.#under;
     const kind = id && room.is(id);
+    if ((!id || !kind) && this.#p.scenery?.(f.x, f.y)) return;
     if (!id || !kind) return chosen(null);
     if (kind === 'creature' || kind === 'thing') chosen(id);
     if (room.may !== 'act') return;

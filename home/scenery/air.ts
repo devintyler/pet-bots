@@ -8,7 +8,7 @@ export type Area = { left: number; right: number };
 const spread = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /** Many small cards at once. `each` gives four numbers for every one; the vertex text puts it somewhere. */
-function many(count: number, each: (i: number) => [number, number, number, number], place: string, colour: string, uniforms: Record<string, THREE.IUniform> = {}, glows = true): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
+export function many(count: number, each: (i: number) => [number, number, number, number], place: string, colour: string, uniforms: Record<string, THREE.IUniform> = {}, glows = true): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -27,7 +27,9 @@ function many(count: number, each: (i: number) => [number, number, number, numbe
   return mesh;
 }
 
-export class Air {
+/** What a place needs of its air: something to put into the scene, and to be told the hour. */
+export type Airs = { readonly group: THREE.Group; update(look: HourLook, eyeX: number): void };
+export class Air implements Airs {
   readonly group = new THREE.Group();
   #sky: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   #shafts: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];

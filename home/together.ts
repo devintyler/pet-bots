@@ -4,6 +4,7 @@ import type { Stage } from '../shared/drawing.ts';
 import type { ThingNow } from '../shared/messages.ts';
 import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
 import type { Together } from '../shared/together.ts';
+import { groundAt } from '../shared/place.ts';
 import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
 import type { Room } from './room.ts';
@@ -235,7 +236,7 @@ export class Belongings {
   }
   /** Out of the basket, into the middle of what is being looked at. */
   #putDown(): void {
-    const { room, eye } = this.#p, ground = room.place?.patches[0];
+    const { room, eye } = this.#p, ground = room.place && groundAt(room.place, eye.is.x);
     if (!this.#thing || !ground) return;
     this.#act({ kind: 'move-thing', thing: this.#thing, at: { patch: ground.id, x: Math.round(eye.is.x * 100) / 100, z: 0.7 } });
   }

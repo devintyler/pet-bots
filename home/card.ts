@@ -1,5 +1,6 @@
 // The row of small portraits, and the card about whoever was tapped. Names, notes and answers come from a model or the
 // server, so they are only ever set as plain text.
+import { isLeap } from '../shared/place.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
@@ -141,6 +142,8 @@ export class Card {
     if (ask) this.#asked = now;
     for (const [id, button] of this.#faces) {
       press(button, following === id);
+      const at = this.#stage.where(id)?.middle;
+      if (at) button.classList.toggle('elsewhere', isLeap(at, this.#eye.is));
       if (!ask || button.firstElementChild) continue;
       const picture = this.#stage.portrait(id, 128);
       if (!picture) continue; // for instance, it is still in its egg

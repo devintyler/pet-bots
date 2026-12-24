@@ -412,7 +412,8 @@ const ALONE: Record<string, Idea> = {
     only: (v) => !!v.portal && mayLeave(v), rest: 22,
     wants: (v) => {
       const friend = v.w.creatures.filter((o) => o !== v.me && !v.others.includes(o)).map((o) => bondOf(v.me, o.id));
-      return 0.3 + 0.5 * v.mind.curious + (v.missed ? 0.6 + v.mood.affection : 0) + 0.7 * Math.max(0, ...friend);
+      const curious = (0.3 + 0.5 * v.mind.curious) * (v.watched ? 0.35 : 1); // where you are is a good place to be
+      return curious + (v.missed ? 1.5 + 2 * v.mood.affection : 0) + 0.7 * Math.max(0, ...friend);
     },
     steps: (v) => {
       const goal = v.beyond()!;

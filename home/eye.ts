@@ -1,6 +1,7 @@
 // Where the camera is and where it is going, as plain numbers, so that it can be tested without a picture.
 // The view never turns: it slides sideways and up, and comes nearer. That keeps the drawings facing the watcher.
 import { reach } from './ground.ts';
+import { areaAt, areasOf, onlyArea } from '../shared/place.ts';
 import type { Place } from '../shared/place.ts';
 
 export type Watched = { x: number; y: number; z: number; height: number };
@@ -21,10 +22,30 @@ export class Eye {
   fov = 24;
   #wide = 16 / 9;
   #edge = { left: -3, right: 3, top: 0 };
+  #place: Place | null = null;
+  /** The part of the place that is shown. The camera never leaves it by itself. */
+  area = '';
+  /** What it should look at lies in another area: whoever draws the picture has to change over first, with `enter`. */
+  goes: { x: number; y?: number; far?: number } | null = null;
 
-  place(place: Place): void {
-    this.#edge = reach(place);
+  place(place: Place, area = areasOf(place)[0].id): void {
+    this.#place = place;
+    const zone = areasOf(place).find((a) => a.id === area) ?? areasOf(place)[0];
+    this.area = zone.id;
+    this.#edge = reach(onlyArea(place, zone));
     this.#keepInside();
+  }
+  /** Shows another area, at once. Whoever it follows it goes on following. */
+  enter(area: string, x: number, y = this.wants.y, far = this.wants.far): void {
+    if (!this.#place) return;
+    this.goes = null;
+    this.wants = { x, y, far };
+    this.place(this.#place, area);
+    this.is = { ...this.wants };
+  }
+  #elsewhere(x: number): boolean {
+    const area = this.#place?.areas && areaAt(this.#place, x);
+    return !!area && area.id !== this.area;
   }
   /** A narrow screen (a phone held upright) sees a little more height, or it would show almost nothing. */
   shape(width: number, height: number): void {
@@ -61,6 +82,7 @@ export class Eye {
   /** Glides there: something is happening that one should see. */
   show(x: number, y: number, far: number): void {
     this.following = null;
+    if (this.#elsewhere(x)) return void (this.goes = { x, y, far });
     this.wants = { x, y, far };
     this.#keepInside();
   }
@@ -71,7 +93,8 @@ export class Eye {
     this.is = { ...this.wants };
   }
   update(seconds: number, watched: Watched | null): void {
-    if (this.following && watched) {
+    if (this.following && watched && this.#elsewhere(watched.x)) this.goes = { x: watched.x };
+    else if (this.following && watched) {
       this.wants.x = watched.x;
       // Near by, look at its middle; from far away, leave more of the ground and trees in the picture.
       this.wants.y = watched.y + watched.height * 0.15 + (this.wants.far - NEAR) * 0.06;

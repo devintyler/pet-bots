@@ -79,7 +79,7 @@ export class Ground {
 }
 
 /** A pond in the shape of a soft oval. It carries the colour of the sky, ripples, and the glints of the lamps. */
-export function water({ x, z, wide, deep }: { x: number; z: number; wide: number; deep: number }): THREE.Mesh {
+export function water({ x, y = 0.008, z, wide, deep }: { x: number; y?: number; z: number; wide: number; deep: number }): THREE.Mesh {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(wide * 2.4, deep * 2.4).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
@@ -104,7 +104,7 @@ export function water({ x, z, wide, deep }: { x: number; z: number; wide: number
         }`,
     }),
   );
-  mesh.position.set(x, 0.008, z);
+  mesh.position.set(x, y, z);
   return mesh;
 }
 /** Water running down over a stone, `high` from top to bottom. */
@@ -128,7 +128,7 @@ export function fall({ x, z, wide, high }: { x: number; z: number; wide: number;
   return mesh;
 }
 /** The top of something one can stand on, seen from a little above: planks, or moss. */
-export function floorOf(corners: { x: number; z: number }[], height: number, kind: 'planks' | 'moss' | 'grass'): THREE.Mesh {
+export function floorOf(corners: { x: number; z: number }[], height: number, kind: 'planks' | 'moss' | 'grass' | 'cave'): THREE.Mesh {
   const shape = new THREE.Shape(corners.map((c) => new THREE.Vector2(c.x, -c.z)));
   const colour = {
     planks: 'vec3 c=vec3(.42,.26,.14)*(.8+.35*vn(p*vec2(3.,40.))); float gap=abs(fract(p.x*2.5)-.5); c*=1.-.65*smoothstep(.47,.49,gap);',
@@ -136,6 +136,11 @@ export function floorOf(corners: { x: number; z: number }[], height: number, kin
     grass: `float n=fbm(p*1.1); vec3 c=mix(vec3(.105,.205,.052),vec3(.235,.345,.085),smoothstep(.3,.62,n)); c=mix(c,vec3(.40,.44,.13),smoothstep(.56,.74,n+fbm(p*5.)*.16)*.7);
       vec2 s=p*vec2(15.,30.); s.x+=vn(p*8.)*2.; float blades=vn(s); c*=.88+.26*smoothstep(.5,.72,blades); c*=1.-.2*smoothstep(.36,.22,blades);
       c=mix(c,mix(vec3(.43,.285,.155),vec3(.62,.45,.27),fbm(p*2.7)),smoothstep(.34,.2,abs(p.y+3.75-.08*sin(p.x*1.3))+.12*fbm(p*3.))*.85);`,
+    // trodden earth with pebbles, and moss that creeps in from the edges
+    cave: `float n=fbm(p*1.3); vec3 c=mix(vec3(.36,.26,.20),vec3(.56,.44,.34),smoothstep(.3,.7,n))*(.88+.2*vn(p*vec2(8.,20.)));
+      vec2 q=p*vec2(2.1,3.4), cell=floor(q); float k=h21(cell+3.1); vec2 v=(q-(cell+.5+(vec2(k,h21(cell+9.))-.5)*.5)); float r=length(v)-mix(.1,.34,k)*step(.5,k);
+      c=mix(c,mix(vec3(.42,.38,.42),vec3(.60,.54,.55),h21(cell+5.)),1.-smoothstep(-.02,.02,r)); c=mix(c,vec3(.10,.07,.08),(1.-smoothstep(.015,.05,abs(r)))*.6*step(.5,k));
+      c=mix(c,mix(vec3(.13,.22,.09),vec3(.26,.36,.14),fbm(p*6.)),smoothstep(.52,.62,fbm(p*.8+7.)+.10*vn(p*14.)));`,
     moss: 'vec3 c=mix(vec3(.15,.25,.06),vec3(.27,.36,.10),fbm(p*vec2(2.,5.)));',
   }[kind];
   const mesh = new THREE.Mesh(

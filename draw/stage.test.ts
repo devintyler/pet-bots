@@ -318,3 +318,42 @@ test('a slow one waits at the edge and jumps in its own time, and in the water n
   const wet = new Course([{ x: 0, z: 0, ground: -0.3, wet: true }, { x: 2, z: 0, ground: -0.3, wet: true }], 0, 3000, { kind: 'hops', count: 5, height: 0.2 });
   assert.ok(Array.from({ length: 300 }, (_, i) => wet.at(i * 10)).every((w) => !w.lift));
 });
+const twoAreas = () => {
+  const box = (x: number) => [{ x: x - 3, z: -1 }, { x: x + 3, z: -1 }, { x: x + 3, z: 1 }, { x: x - 3, z: 1 }];
+  const stage = createStage(), sounds: Heard[] = [];
+  stage.onSound = (s) => sounds.push(s);
+  stage.place({ id: 'p', name: 'p', areas: [{ id: 'a', name: 'a', left: -4, right: 4 }, { id: 'b', name: 'b', left: 96, right: 104 }], patches: [{ id: 'path', height: 0, corners: box(0) }, { id: 'rock', height: 0.5, corners: box(100) }], joins: [{ from: spot(2), to: { patch: 'rock', x: 98, z: 0 }, by: 'portal' }], blocks: [], points: [] });
+  let now = T;
+  const run = (ms: number, look = () => {}) => { for (const end = now + ms; now < end; now += 20) (stage.update(now), look()); };
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: spot(0) }, 'creature'));
+  run(200);
+  return { stage, sounds, run, now: () => now };
+};
+test('through a portal somebody fades on one side and comes out on the other, and is never seen in between', () => {
+  const { stage, sounds, run, now } = twoAreas(), { mover, view } = stage.parts().actors[0];
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'go', path: [spot(0), spot(2), { patch: 'rock', x: 98, z: 0 }, { patch: 'rock', x: 100, z: 0 }], starts: now(), arrives: now() + 6000, ends: now() + 6200 }, 'act'));
+  let faint = 1;
+  run(9000, () => {
+    const { x } = stage.where('beware')!.middle;
+    assert.ok(x < 3 || x > 97, `${x}`);
+    assert.ok(Math.abs(mover.root.x - mover.before.x) < 1);
+    faint = Math.min(faint, view.look.uFade.value);
+  });
+  near(stage.where('beware')!.middle.x, 100, 0.05);
+  assert.ok(faint < 0.1 && view.look.uFade.value === 1);
+  assert.equal(sounds.filter((s) => s.what === 'portal').length, 1);
+});
+test('carried through a portal it is at once on the other side, and lands there', () => {
+  const { stage, run, now } = twoAreas();
+  stage.carry('beware', new Vector3(2, 1.4, 0));
+  run(500);
+  stage.carry('beware', new Vector3(98, 1.9, 0));
+  run(100);
+  near(stage.where('beware')!.middle.x, 98, 0.3);
+  stage.carry('beware', null);
+  run(100);
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: { patch: 'rock', x: 98.2, z: 0 } }, 'creature'));
+  stage.act(must(Act, { act: 2, who: 'beware', do: 'land', path: [], starts: now(), arrives: now(), ends: now() + 1400 }, 'act'));
+  run(3000);
+  near(stage.where('beware')!.middle.x, 98.2, 0.2);
+});

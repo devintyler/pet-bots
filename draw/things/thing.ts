@@ -1,6 +1,7 @@
 // A thing in motion: it lies, is held, flies from hand to hand, bounces. Who has it is decided by the server; everything
 // in between is worked out here. Nothing here draws.
 import type { ItemRecord } from '../../shared/item.ts';
+import { isLeap } from '../../shared/place.ts';
 import { clamp, closing, lerp } from '../ink/maths.ts';
 import type { Course } from '../motion/course.ts';
 import type { Mover } from '../motion/mover.ts';
@@ -60,6 +61,7 @@ export class Thing {
       this.before = { ...this.at };
       return;
     }
+    if (isLeap(this.#goal(), this.at)) this.at = this.#goal(); // on the other side of the portal
     const to = this.#goal(),
       far = Math.hypot(to.x - this.at.x, to.z - this.at.z, to.y - this.at.y);
     // dropped by the owner: it falls. Everything else is passed on in a small arc
@@ -96,11 +98,14 @@ export class Thing {
   }
 
   tick(dt: number, now: number): void {
+    if (this.#flight && isLeap(this.#flight.from, this.#goal())) this.#flight = null;
+    if (!this.holder && !this.carried && isLeap(this.spot, this.at)) this.at = { x: this.spot.x, y: this.spot.ground + this.low, z: this.spot.z };
     this.before = { ...this.at };
     this.#squash += ((1 - this.stretch) * 900 - this.#squash * 14) * dt;
     this.stretch = clamp(this.stretch + this.#squash * dt, 0.6, 1.4);
     if (this.carried) {
       this.inHand = null;
+      if (isLeap(this.carried, this.at)) this.before = { ...(this.at = { ...this.carried }) };
       for (const k of ['x', 'y', 'z'] as const) this.at[k] += (this.carried[k] - this.at[k]) * 0.25;
       this.turned *= 1 - closing(dt, 6);
       return;

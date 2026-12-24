@@ -10,6 +10,8 @@ import type { Vec } from '../motion/pose.ts';
 
 /** Two colours of wings for each. Which one it gets depends on its number, so every page shows the same. */
 const WINGS = [['#f0a23c', '#fff0c0'], ['#6f9fe0', '#e4f1ff'], ['#e983a8', '#fff1c4'], ['#f5e6b8', '#e8764f'], ['#9b86dc', '#ffd98a']];
+/** In winter they are as white as the snow, with a little colour in it. */
+const WINTER_WINGS = [['#e8f2ff', '#9cc4ee'], ['#f6f1ff', '#b9a6e8'], ['#ffffff', '#f2b8cf'], ['#dff3f4', '#7fc3cf'], ['#fdf6e6', '#c9d8f0']];
 const DARK = colourOf('#3a2c3a');
 /** Half of how large the picture in a bubble is. */
 const HALF: Record<VisitorKind, number> = { butterfly: 0.17, dragonfly: 0.2, firefly: 0.12, ladybird: 0.075, frog: 0.17 };
@@ -23,7 +25,7 @@ export class VisitorDrawing {
   readonly #glow: Mesh<PlaneGeometry, ShaderMaterial> | null = null;
   readonly #own: number; // no two beat their wings together
 
-  constructor(id: string) {
+  constructor(id: string, winter = false) {
     this.kind = visitorKind(id) ?? 'butterfly';
     const number = Number(id.split('-').at(-1)) || 0;
     this.#own = (number * 2.399) % 6.28;
@@ -39,7 +41,7 @@ export class VisitorDrawing {
       this.#wings.push({ mesh, side, back });
     };
     if (this.kind === 'butterfly') {
-      const [a, b] = WINGS[number % WINGS.length].map((c) => colourOf(c));
+      const [a, b] = (winter ? WINTER_WINGS : WINGS)[number % WINGS.length].map((c) => colourOf(c));
       const shapes: Shape[] = [
         { outline: closedCurve([[0, 0.005], [0.055, 0], [0.095, -0.035], [0.075, -0.085], [0.035, -0.07]], 0.012), length: 0.1, color: shade(a, -0.06), tip: b, surface: 'petal' },
         { outline: closedCurve([[0, 0], [0.025, 0.065], [0.085, 0.12], [0.135, 0.1], [0.12, 0.045], [0.06, 0]], 0.012), length: 0.12, color: a, tip: shade(a, 0.06), surface: 'petal', over: [{ outline: oval(0.098, 0.078, 0.018, 0.016, 0.006), color: b }, { outline: oval(0.062, 0.045, 0.012, 0.01, 0.005), color: b }] },
@@ -136,9 +138,9 @@ export class Visitor {
   #hop = 0;
   #croaked = 0;
 
-  constructor(now: VisitorNow, time: number) {
+  constructor(now: VisitorNow, time: number, winter = false) {
     this.now = now;
-    this.view = new VisitorDrawing(now.id);
+    this.view = new VisitorDrawing(now.id, winter);
     this.at = { ...visitorAt(now, time) };
   }
   point = (): Vec => this.at;
@@ -182,8 +184,8 @@ export class Visitor {
   sits = false;
 }
 /** For a bubble: one that holds still, and what part of it to show. */
-export function visitorPicture(id: string): { view: VisitorDrawing; frame: { x: number; y: number; half: number } } {
-  const view = new VisitorDrawing(id);
+export function visitorPicture(id: string, winter = false): { view: VisitorDrawing; frame: { x: number; y: number; half: number } } {
+  const view = new VisitorDrawing(id, winter);
   view.pose(0.12, true, 1);
   if (view.kind === 'butterfly') view.pose(0, false, 1);
   return { view, frame: { x: 0, y: -LOW[view.kind] * 0.7, half: HALF[view.kind] } };

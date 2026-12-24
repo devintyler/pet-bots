@@ -36,6 +36,7 @@ stage.update(serverNow);
 - A thing that is `in` a basket is not drawn, but `portrait` still knows it.
 - `portrait` knows creatures, things and eggs. For a point of the place it answers null: that is scenery.
 - `gone` is soft for creatures: they walk on, out of the place, and fade. `afresh` takes everybody away at once.
+- A step of a path from one area to another leads through a portal: it fades on one side and comes out on the other (`gone` in motion/course.ts).
 - In a patch with `water` a creature sinks in a little; splash, rings and drops come by themselves.
 - Who is carried and let go lies where it fell until the act `land` comes.
 

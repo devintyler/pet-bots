@@ -2,8 +2,10 @@
 // Rich scenery is slow scenery, so: what is far away is drawn once on cards, the ground is painted once, shadows are drawn
 // again only when the sun has moved, and strips outside the picture are skipped.
 import * as THREE from 'three';
-import { LIGHT, SceneryShadow, bakeLamps, colourOf, hourLook, inkMaterial, smooth } from '../../draw/ink/index.ts';
-import type { Place } from '../../shared/place.ts';
+import { LIGHT, SceneryShadow, bakeLamps, colourOf, hourLook, inkMaterial, smooth, useLook } from '../../draw/ink/index.ts';
+import { areasOf, onlyArea } from '../../shared/place.ts';
+import type { Area, Place } from '../../shared/place.ts';
+import { buildCave } from './cave.ts';
 import type { Look } from '../lens.ts';
 import { buildGlade } from './glade.ts';
 import type { Built } from './glade.ts';
@@ -13,57 +15,81 @@ import { buildMeadow } from './meadow.ts';
 import { WARM_INK } from './plants.ts';
 
 const BUILDERS: Record<string, (place: Place) => Built> = { glade: buildGlade, 'glade-deep': buildGlade };
+/** Areas with scenery of their own, by their id. */
+const AREAS: Record<string, (place: Place) => Built> = { cave: buildCave };
+
+type Lantern = { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> };
+/** One area, ready to be shown. */
+type View = { built: Built; group: THREE.Group; front: THREE.Group; hanging: Lantern[]; middle: number };
 
 export class Scenery {
   readonly group = new THREE.Group();
   #gl: THREE.WebGLRenderer;
   #ground = new Ground();
   #shadow: SceneryShadow;
-  #built: Built | null = null;
-  #hanging: { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; }[] = [];
-  #front = new THREE.Group();
+  #place: Place | null = null;
+  #views = new Map<string, View>();
+  #now: View | null = null; // the one that is shown
   #id = '';
   #lastHour = -9;
 
   constructor(gl: THREE.WebGLRenderer, { shadowPixels = 4096 } = {}) {
     this.#gl = gl;
     this.#shadow = new SceneryShadow({ middle: new THREE.Vector3(0, 0.9, -0.8), half: { x: 15.5, y: 4 }, pixels: Math.min(shadowPixels, gl.capabilities.maxTextureSize) });
-    this.group.add(this.#ground.mesh);
   }
-  /** Builds the scenery of this place. It takes a moment, but the same place is not built twice. */
+  /** A new place, or the same one again: then nothing is built anew. Call `show` afterwards. */
   place(place: Place): void {
     const id = JSON.stringify(place);
     if (id === this.#id) return;
     this.#id = id;
     this.#clear();
-    const b = (this.#built = (BUILDERS[place.id] ?? buildMeadow)(place));
-    this.#front = new THREE.Group();
-    for (const bunch of b.front) this.#front.add(bunch);
-    this.group.add(...b.still, ...b.loose, ...b.cards.map((c) => c.card), this.#front, b.air.group);
-    b.cards.forEach((c, i) => (c.card.renderOrder = i)); // the farthest first, so that they lie over each other
-    this.#hanging = b.lanterns.map(({ x, y, z, size, paper }) => {
+    this.#place = place;
+  }
+  /** Shows this area, and builds it if that has not been done yet, which takes a moment. */
+  show(area: string): void {
+    const place = this.#place, zone = place && areasOf(place).find((a) => a.id === area);
+    if (!zone) return;
+    if (!this.#views.has(area)) this.#views.set(area, this.#build(onlyArea(place, zone), zone));
+    const v = this.#views.get(area)!;
+    if (v === this.#now) return;
+    this.#now = v;
+    this.group.clear().add(v.group);
+    if (!v.built.ownGround) this.group.add(this.#ground.mesh);
+    // Lanterns only swing a little, so their light is worked out once for the whole area, and none is ever switched off.
+    const lamp = (x: number, y: number, z: number, color: string, strength: number) => ({ x, y, z, reach: 1.4 + 3.6 * Math.sqrt(strength), color: colourOf(color).map((c) => c * 1.5 * strength) });
+    bakeLamps([...v.built.lanterns.map(({ x, y, z, size, paper }) => lamp(x, y - 0.6 * size, z + 0.35, paper ?? '#ffb869', 0.95)), ...v.built.lamps.map((l) => lamp(l.x, l.y, l.z, l.color, l.strength))], v.middle);
+    this.#shadow.aim(new THREE.Vector3(v.middle, 0.9, -0.8));
+    this.#lastHour = -9;
+  }
+  #build(place: Place, zone: Area): View {
+    const built = (AREAS[zone.id] ?? BUILDERS[place.id] ?? buildMeadow)(place), group = new THREE.Group(), front = new THREE.Group();
+    for (const bunch of built.front) front.add(bunch);
+    group.add(...built.still, ...built.loose, ...built.cards.map((c) => c.card), front, built.air.group);
+    built.cards.forEach((c, i) => (c.card.renderOrder = i)); // the farthest first, so that they lie over each other
+    const hanging = built.lanterns.map(({ x, y, z, size, paper }): Lantern => {
       const { geometry } = big.lantern(paper).mesh;
       const mesh = new THREE.Mesh(geometry, inkMaterial({ uniforms: { uInk: { value: new THREE.Vector3(...WARM_INK) }, uOwnGlow: { value: 0.5 } } }));
       mesh.position.y = -0.82 * size;
       mesh.scale.setScalar(size);
       const hook = new THREE.Group().add(mesh);
       hook.position.set(x, y, z);
-      this.group.add(hook);
+      group.add(hook);
       return { hook, mesh };
     });
-    // Lanterns only swing a little, so their light is worked out once for the whole place, and none is ever switched off.
-    const lamp = (x: number, y: number, z: number, color: string, strength: number) => ({ x, y, z, reach: 1.4 + 3.6 * Math.sqrt(strength), color: colourOf(color).map((c) => c * 1.5 * strength) });
-    bakeLamps([...b.lanterns.map(({ x, y, z, size, paper }) => lamp(x, y - 0.6 * size, z + 0.35, paper ?? '#ffb869', 0.95)), ...b.lamps.map((l) => lamp(l.x, l.y, l.z, l.color, l.strength))]);
-    this.#shadow.changed();
-    this.#lastHour = -9;
+    return { built, group, front, hanging, middle: AREAS[zone.id] ? (zone.left + zone.right) / 2 : 0 };
+  }
+  /** The hour as far as lamps, eggs and glowing hearts are concerned: under the ground it is always evening. */
+  lampHour(hour: number): number {
+    return this.#now?.built.look ? 21 : hour;
   }
   /** Every frame, after the stage has set the light and the time and before the scene is drawn. */
   update(hour: number, look: Look, eye: { x: number; far: number }): void {
-    const b = this.#built;
-    if (!b) return;
+    const v = this.#now;
+    if (!v) return;
+    const b = v.built;
     const time = LIGHT.uTime.value; // the stage sets it, so that wind and water keep the pace of the creatures
-    const h = hourLook(hour);
-    LIGHT.uWind.value = 0.75 + 0.35 * Math.sin(time * 0.21) + 0.2 * Math.sin(time * 0.57); // it freshens and drops
+    const h = b.look ? useLook(b.look(hour)) : hourLook(hour);
+    LIGHT.uWind.value = (0.75 + 0.35 * Math.sin(time * 0.21) + 0.2 * Math.sin(time * 0.57)) * (b.look ? 0.35 : 1); // it freshens and drops, and in a cave there is hardly any
     [look.warmth, look.exposure] = [h.warmth, h.exposure];
     b.air.update(h, eye.x);
 
@@ -72,15 +98,15 @@ export class Scenery {
     // The mist begins behind the creatures, wherever the camera is: otherwise zooming out would put everything in fog.
     const mist = Math.max(0, eye.far - 8.2);
     LIGHT.uMist.value.set(9.5 + mist, 27 + mist);
-    this.#hanging.forEach(({ hook, mesh }, i) => {
+    v.hanging.forEach(({ hook, mesh }, i) => {
       hook.rotation.z = Math.sin(time * 1.1 + i * 1.7) * 0.045 * LIGHT.uWind.value + Math.sin(time * 2.3 + i * 2) * 0.012;
       mesh.material.uniforms.uOwnGlow.value = 0.15 + 0.9 * Math.min(h.lamps, 1.4) * flicker;
     });
     // Whatever stands right in front of the lens sinks away when the camera comes nearer, or it would fill the picture.
-    this.#front.position.y = -1.6 * (1 - smooth(6.2, 8, eye.far));
-    this.#front.visible = eye.far > 6.2;
+    v.front.position.y = -1.6 * (1 - smooth(6.2, 8, eye.far));
+    v.front.visible = eye.far > 6.2;
 
-    this.#ground.paint(this.#gl);
+    if (!b.ownGround) this.#ground.paint(this.#gl);
     this.#shadow.update(this.#gl, b.still);
     if (Math.abs(hour - this.#lastHour) > 0.03) {
       this.#lastHour = hour;
@@ -89,14 +115,16 @@ export class Scenery {
     for (const c of b.cards) c.update(this.#gl);
   }
   #clear(): void {
-    const b = this.#built;
-    if (!b) return;
-    for (const c of b.cards) c.dispose();
-    this.group.traverse((o) => {
-      if (!(o instanceof THREE.Mesh) || o === this.#ground.mesh) return;
-      o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
-    });
-    this.group.clear().add(this.#ground.mesh);
+    for (const { built, group } of this.#views.values()) {
+      for (const c of built.cards) c.dispose();
+      group.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      });
+    }
+    this.#views.clear();
+    this.#now = null;
+    this.group.clear();
   }
 }

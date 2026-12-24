@@ -22,6 +22,11 @@ export class SceneryShadow {
     depthTexture.magFilter = depthTexture.minFilter = LinearFilter;
     this.#target = new WebGLRenderTarget(depthTexture.image.width, depthTexture.image.height, { depthTexture });
   }
+  /** From now on another part of the place gets the shadows. */
+  aim(middle: Vector3): void {
+    this.#middle.copy(middle);
+    this.changed();
+  }
   /** Something in the scenery is new or has moved. */
   changed(): void {
     this.#drawnFor.set(0, 0, 0);

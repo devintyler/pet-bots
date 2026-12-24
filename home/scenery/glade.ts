@@ -4,10 +4,11 @@
 //   left meadow     pond            left            middle          right               ledge     right meadow
 //   willow, puddle  jetty, island   old tree, loft  bush, toadstool blossom tree, nest  crystals  maple, leaves, log, gate
 import { DrawnOnce, Still, colourOf, sketch } from '../../draw/ink/index.ts';
-import type { Drawing } from '../../draw/ink/index.ts';
+import type { Drawing, HourLook } from '../../draw/ink/index.ts';
 import * as THREE from 'three';
 import type { Place } from '../../shared/place.ts';
 import { Air } from './air.ts';
+import type { Airs } from './air.ts';
 import { bankOf, makeRoom, raiseBank } from './bank.ts';
 import { POOL, hasPool, plantFront } from './front.ts';
 import { Garden } from './garden.ts';
@@ -15,6 +16,7 @@ import { fall, floorOf, water } from './grounds.ts';
 import * as big from './landmarks.ts';
 import * as small from './plants.ts';
 import { GREEN } from './plants.ts';
+import { shimmer } from './portal.ts';
 
 export type Hanging = { x: number; y: number; z: number; size: number; paper?: string }; // a lantern on its hook
 export type Lamp = { x: number; y: number; z: number; color: string; strength: number };
@@ -23,9 +25,11 @@ export type Built = {
   loose: THREE.Object3D[]; // water, floors, and whatever else is in the scene
   cards: DrawnOnce[]; // far away, drawn once
   front: THREE.Mesh[]; // right in front of the lens
-  air: Air;
+  air: Airs;
   lanterns: Hanging[];
   lamps: Lamp[]; // light without a lantern of its own
+  look?: (hour: number) => HourLook; // its own light, whatever the sky does
+  ownGround?: boolean; // it has floors everywhere, and needs no meadow under them
 };
 
 const POND = { x: -7, z: -2.95, wide: 2.35, deep: 2.2 };
@@ -163,6 +167,7 @@ export function buildGlade(place: Place): Built {
       ...['jetty', 'loft', 'hollow', 'tree-top'].flatMap((id) => floor(id, 'planks')),
       ...['ledge', 'log', 'island', 'stone-1', 'stone-2', 'stone-3', 'stone-4', 'branch-low', 'branch-long', 'branch-high'].flatMap((id) => floor(id, 'moss')),
       ...bank.floors,
+      ...(place.points.some((p) => p.kind === 'portal' && p.id === 'stone-ring') ? [shimmer(5.7, 0, -1.6, 0.95, ['#8f7fe0', '#7fd0f0'])] : []),
     ],
     cards: farAway(kit),
     front: front.meshes(),
