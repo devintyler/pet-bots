@@ -15,7 +15,7 @@ import type { Life } from './life.ts';
 import { between, chance } from './luck.ts';
 import { MINUTE, SECOND, nearThings } from './state.ts';
 import type { Creature, Later, Step } from './state.ts';
-import { along, apart, dry, findPath, freeSpot, pathLength } from './walk.ts';
+import { along, apart, dry, findPath, freeSpot, pathLength, together } from './walk.ts';
 import type { Round } from './walk.ts';
 import { shooOff } from './visitors.ts';
 import { visitorKind } from '../shared/visitor.ts';
@@ -106,6 +106,15 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (step.do === 'make' && holding) return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
   if (['give', 'show', 'put', 'toss', 'kick'].includes(step.do) && !holding) return 'cannot';
   if (step.do === 'give' && o && life.held(o)) return 'cannot';
+  const there = step.to && life.spotOf(step.to);
+  if (there && !together(w.place, here, there)) {
+    // On the other side of a portal nobody can be seen or hugged. One can only go there, or fetch or bring something.
+    if (step.do === 'look') {
+      c.freeAt = now + 50;
+      return 'done';
+    }
+    if (o ? step.do !== 'go' : !['go', 'take', 'put'].includes(step.do)) return 'cannot';
+  }
   if (o?.carried || (o && step.do !== 'go' && step.do !== 'look' && asleep(o) && ['give', 'show', 'bow', 'dance', 'chase'].includes(step.do))) return 'cannot';
   // Whoever plays in a scene is not to be disturbed by those who do not: it would let go of what the story is about.
   const plays = (who: string | undefined) => !!who && !!w.playing?.cast.includes(who);
@@ -191,7 +200,7 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   if (deed) grow(life, o, c.id, deed);
   if ((robs && works) || (verb === 'bump' && step.how === 'rough')) o.sore = { who: c.id, until: w.now + between(w.luck, 6, 25) * MINUTE };
   if (verb === 'bow' || verb === 'give') o.sore = o.sore?.who === c.id ? null : o.sore;
-  if (from === 'habit') o.owed = { to: robs ? (works ? 'robbed' : 'kept') : verb, by: c.id, until: act.ends + 6 * SECOND };
+  if (from === 'habit') o.owed = { to: step.invites ? 'invited' : robs ? (works ? 'robbed' : 'kept') : verb, by: c.id, until: act.ends + 6 * SECOND };
 }
 
 /** `attend`: it stands still and faces the one who is coming, until that is over. */

@@ -37,7 +37,7 @@ function printTold({ events }: Life): void {
 function printActs({ news }: Life): void {
   let quiet = start;
   for (const n of news) {
-    if (n.kind === 'thing') console.log(`${clock(n.when)}      (the ${n.thing.record.name} ${n.thing.heldBy ? `is now held by ${name(n.thing.heldBy)}` : `lies at ${n.thing.at!.x}, ${n.thing.at!.z}`})`);
+    if (n.kind === 'thing') console.log(`${clock(n.when)}      (the ${n.thing.record.name} ${n.thing.heldBy ? `is now held by ${name(n.thing.heldBy)}` : n.thing.at ? `lies at ${n.thing.at.x}, ${n.thing.at.z}` : 'is put away'})`);
     if (n.kind === 'visitor') console.log(`${clock(n.when)}          ~ ${n.visitor.id} ${n.visitor.on ? `lands on ${name(n.visitor.on)}` : 'flies on'}`);
     if (n.kind === 'gone') console.log(`${clock(n.when)}          ~ ${n.id} has gone`);
     if (n.kind !== 'act') continue;

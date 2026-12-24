@@ -19,7 +19,7 @@ import { between, chance, one, roll } from './luck.ts';
 import { endScene } from './scenes.ts';
 import { SECOND, addCreature } from './state.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
-import { apart, freeSpot } from './walk.ts';
+import { apart, freeSpot, together } from './walk.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
 
@@ -74,7 +74,7 @@ export function openEgg(life: Life, id: string): Answer {
   const able = open(nestOf(w), id, home(w), w.now);
   if ('why' in able) return { ok: false, why: able.why, lines: [] };
   if (w.playing) endScene(life, false);
-  w.opening = { egg: id, stage: 'coming', until: w.now + long(w, WAITS) };
+  w.opening = { egg: id, stage: 'coming', until: w.now + long(w, w.creatures.every((c) => together(w.place, whereNow(c, w.now).at, nestSpot(w))) ? WAITS : 2 * WAITS) }; // through the portal it is twice as far
   w.later = w.later.filter((l) => l.kind !== 'egg');
   tellEgg(life);
   eggGoesOn(life);

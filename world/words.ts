@@ -71,6 +71,9 @@ export const LINES = {
   noWish: ['oh', 'maybe later', 'I did not want it. much', 'all right'],
   lonely: ['my head is cold', 'nobody strokes me', 'do you see me', 'I was good today', 'one stroke? small one', 'are your hands busy'],
   cheered: ['that is better', 'warm again', 'more? no. yes', 'I knew you would come'],
+  ring: ['it hums', 'where does it go', 'hole with light in', 'in I go'],
+  otherSide: ['oh. other place', 'same me, other air', 'I went through', 'hello new here'],
+  comeAlong: ['come with!', 'through the ring!', 'we go look', 'you and me and the ring'],
   invite: ['come sit', 'look what I have', 'play?'],
 } as const;
 export type Topic = keyof typeof LINES;

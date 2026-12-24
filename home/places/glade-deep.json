@@ -1,6 +1,10 @@
 {
   "id": "glade-deep",
   "name": "The deep glade",
+  "areas": [
+    {"id": "glade", "name": "The deep glade", "left": -16, "right": 16},
+    {"id": "cave", "name": "The crystal cave", "left": 88, "right": 112, "roof": true}
+  ],
   "patches": [
     {"id": "glade", "height": 0, "corners": [{"x": -13.4, "z": -1.25}, {"x": -9.9, "z": -1.25}, {"x": -9.5, "z": -0.5}, {"x": -5.1, "z": -0.5}, {"x": -4.7, "z": -1.15}, {"x": -1, "z": -1.15}, {"x": -0.8, "z": -2.5}, {"x": 6.2, "z": -2.5}, {"x": 6.4, "z": -0.3}, {"x": 8.9, "z": -0.3}, {"x": 9.3, "z": -2.5}, {"x": 13.4, "z": -2.5}, {"x": 13.4, "z": 1.55}, {"x": -13.4, "z": 1.55}]},
     {"id": "jetty", "height": 0.4, "corners": [{"x": -7.1, "z": -1.8}, {"x": -6.4, "z": -1.8}, {"x": -6.4, "z": -0.62}, {"x": -7.1, "z": -0.62}]},
@@ -23,7 +27,20 @@
     {"id": "step-3", "height": 4.5, "corners": [{"x": -3.1, "z": -2.0}, {"x": -2.5, "z": -2.0}, {"x": -2.5, "z": -1.68}, {"x": -3.1, "z": -1.68}]},
     {"id": "branch-high", "height": 5.1, "corners": [{"x": -5.0, "z": -2.0}, {"x": -3.5, "z": -2.0}, {"x": -3.5, "z": -1.68}, {"x": -5.0, "z": -1.68}]},
     {"id": "tree-top", "height": 6.05, "corners": [{"x": -3.3, "z": -2.0}, {"x": -2.3, "z": -2.0}, {"x": -2.3, "z": -1.68}, {"x": -3.3, "z": -1.68}]},
-    {"id": "pool", "height": 0, "water": true, "corners": [{"x": 1.35, "z": 2.5}, {"x": 1.8, "z": 2.22}, {"x": 3.6, "z": 2.22}, {"x": 4.05, "z": 2.5}, {"x": 3.6, "z": 2.86}, {"x": 1.8, "z": 2.86}]}
+    {"id": "pool", "height": 0, "water": true, "corners": [{"x": 1.35, "z": 2.5}, {"x": 1.8, "z": 2.22}, {"x": 3.6, "z": 2.22}, {"x": 4.05, "z": 2.5}, {"x": 3.6, "z": 2.86}, {"x": 1.8, "z": 2.86}]},
+    {"id": "cave", "height": 0.5, "corners": [{"x": 89.2, "z": -1.25}, {"x": 97.8, "z": -1.25}, {"x": 98.1, "z": -3.5}, {"x": 101.5, "z": -3.5}, {"x": 101.7, "z": -0.5}, {"x": 103.5, "z": -0.5}, {"x": 103.7, "z": -1.25}, {"x": 110.8, "z": -1.25}, {"x": 110.8, "z": 0.62}, {"x": 89.2, "z": 0.62}]},
+    {"id": "low-left", "height": 0, "corners": [{"x": 91.4, "z": 1.0}, {"x": 100.7, "z": 1.0}, {"x": 100.7, "z": 2.55}, {"x": 91.4, "z": 2.55}]},
+    {"id": "low-right", "height": 0, "corners": [{"x": 104.7, "z": 1.0}, {"x": 109.6, "z": 1.0}, {"x": 109.6, "z": 2.55}, {"x": 104.7, "z": 2.55}]},
+    {"id": "cave-pool", "height": 0, "water": true, "corners": [{"x": 101.25, "z": 1.75}, {"x": 101.6, "z": 1.1}, {"x": 102.2, "z": 0.95}, {"x": 103.1, "z": 0.95}, {"x": 103.8, "z": 1.1}, {"x": 104.15, "z": 1.75}, {"x": 103.8, "z": 2.5}, {"x": 103.1, "z": 2.75}, {"x": 102.2, "z": 2.75}, {"x": 101.6, "z": 2.5}]},
+    {"id": "burrow-left", "height": 0.5, "corners": [{"x": 92.5, "z": -2.35}, {"x": 93.7, "z": -2.35}, {"x": 93.7, "z": -1.6}, {"x": 92.5, "z": -1.6}]},
+    {"id": "burrow-right", "height": 0.5, "corners": [{"x": 108.3, "z": -2.35}, {"x": 109.5, "z": -2.35}, {"x": 109.5, "z": -1.6}, {"x": 108.3, "z": -1.6}]},
+    {"id": "shelf-low", "height": 1.2, "corners": [{"x": 94.4, "z": -2.0}, {"x": 96.0, "z": -2.0}, {"x": 96.0, "z": -1.45}, {"x": 94.4, "z": -1.45}]},
+    {"id": "shelf-mid", "height": 1.95, "corners": [{"x": 95.8, "z": -2.5}, {"x": 97.1, "z": -2.5}, {"x": 97.1, "z": -2.05}, {"x": 95.8, "z": -2.05}]},
+    {"id": "balcony", "height": 2.75, "corners": [{"x": 93.6, "z": -2.75}, {"x": 95.7, "z": -2.75}, {"x": 95.7, "z": -2.25}, {"x": 93.6, "z": -2.25}]},
+    {"id": "terrace-low", "height": 1.1, "corners": [{"x": 104.3, "z": -1.95}, {"x": 105.7, "z": -1.95}, {"x": 105.7, "z": -1.45}, {"x": 104.3, "z": -1.45}]},
+    {"id": "terrace-mid", "height": 1.75, "corners": [{"x": 105.7, "z": -2.25}, {"x": 107.1, "z": -2.25}, {"x": 107.1, "z": -1.7}, {"x": 105.7, "z": -1.7}]},
+    {"id": "terrace-high", "height": 2.5, "corners": [{"x": 104.4, "z": -2.75}, {"x": 105.9, "z": -2.75}, {"x": 105.9, "z": -2.25}, {"x": 104.4, "z": -2.25}]},
+    {"id": "bouncy-cap", "height": 0.5, "corners": [{"x": 94.9, "z": 1.75}, {"x": 95.05, "z": 1.548}, {"x": 95.4, "z": 1.47}, {"x": 95.75, "z": 1.548}, {"x": 95.9, "z": 1.75}, {"x": 95.75, "z": 1.952}, {"x": 95.4, "z": 2.03}, {"x": 95.05, "z": 1.952}]}
   ],
   "joins": [
     {"from": {"patch": "glade", "x": -6.75, "z": -0.35}, "to": {"patch": "jetty", "x": -6.75, "z": -0.75}, "by": "hop"},
@@ -59,7 +76,24 @@
     {"from": {"patch": "step-3", "x": -2.98, "z": -1.84}, "to": {"patch": "branch-high", "x": -3.65, "z": -1.84}, "by": "hop"},
     {"from": {"patch": "branch-high", "x": -3.65, "z": -1.84}, "to": {"patch": "tree-top", "x": -3.05, "z": -1.84}, "by": "hop"},
     {"from": {"patch": "glade", "x": 2.0, "z": 1.46}, "to": {"patch": "pool", "x": 2.15, "z": 2.35}, "by": "hop"},
-    {"from": {"patch": "glade", "x": 3.45, "z": 1.46}, "to": {"patch": "pool", "x": 3.3, "z": 2.35}, "by": "hop"}
+    {"from": {"patch": "glade", "x": 3.45, "z": 1.46}, "to": {"patch": "pool", "x": 3.3, "z": 2.35}, "by": "hop"},
+    {"from": {"patch": "glade", "x": 5.7, "z": -1.5}, "to": {"patch": "cave", "x": 90.7, "z": -1.05}, "by": "portal"},
+    {"from": {"patch": "cave", "x": 92.6, "z": 0.5}, "to": {"patch": "low-left", "x": 92.6, "z": 1.15}, "by": "hop"},
+    {"from": {"patch": "cave", "x": 97.4, "z": 0.5}, "to": {"patch": "low-left", "x": 97.4, "z": 1.15}, "by": "hop"},
+    {"from": {"patch": "cave", "x": 106.0, "z": 0.5}, "to": {"patch": "low-right", "x": 106.0, "z": 1.15}, "by": "hop"},
+    {"from": {"patch": "cave", "x": 108.9, "z": 0.5}, "to": {"patch": "low-right", "x": 108.9, "z": 1.15}, "by": "hop"},
+    {"from": {"patch": "cave", "x": 102.6, "z": 0.5}, "to": {"patch": "cave-pool", "x": 102.6, "z": 1.3}, "by": "hop"},
+    {"from": {"patch": "low-left", "x": 100.55, "z": 1.75}, "to": {"patch": "cave-pool", "x": 101.55, "z": 1.75}, "by": "hop"},
+    {"from": {"patch": "low-right", "x": 104.85, "z": 1.75}, "to": {"patch": "cave-pool", "x": 103.85, "z": 1.75}, "by": "hop"},
+    {"from": {"patch": "cave", "x": 93.1, "z": -1.15}, "to": {"patch": "burrow-left", "x": 93.1, "z": -1.72}, "by": "walk"},
+    {"from": {"patch": "cave", "x": 108.9, "z": -1.15}, "to": {"patch": "burrow-right", "x": 108.9, "z": -1.72}, "by": "walk"},
+    {"from": {"patch": "cave", "x": 95.1, "z": -1.15}, "to": {"patch": "shelf-low", "x": 95.1, "z": -1.6}, "by": "hop"},
+    {"from": {"patch": "shelf-low", "x": 95.8, "z": -1.75}, "to": {"patch": "shelf-mid", "x": 96.1, "z": -2.2}, "by": "hop"},
+    {"from": {"patch": "shelf-mid", "x": 95.95, "z": -2.3}, "to": {"patch": "balcony", "x": 95.5, "z": -2.45}, "by": "hop"},
+    {"from": {"patch": "cave", "x": 104.9, "z": -1.15}, "to": {"patch": "terrace-low", "x": 104.9, "z": -1.6}, "by": "hop"},
+    {"from": {"patch": "terrace-low", "x": 105.5, "z": -1.75}, "to": {"patch": "terrace-mid", "x": 105.95, "z": -1.95}, "by": "hop"},
+    {"from": {"patch": "terrace-mid", "x": 105.9, "z": -2.1}, "to": {"patch": "terrace-high", "x": 105.6, "z": -2.45}, "by": "hop"},
+    {"from": {"patch": "low-left", "x": 94.4, "z": 1.8}, "to": {"patch": "bouncy-cap", "x": 95.1, "z": 1.75}, "by": "hop"}
   ],
   "blocks": [
     {"patch": "glade", "x": -4.1, "z": -0.5, "r": 0.3},
@@ -78,7 +112,13 @@
     {"patch": "glade", "x": 1.75, "z": -1.3, "r": 0.3},
     {"patch": "glade", "x": 0.24, "z": -1.12, "r": 0.1},
     {"patch": "pond", "x": -6.75, "z": -3.25, "r": 0.36},
-    {"patch": "pond", "x": -5.45, "z": -3.75, "r": 0.36}
+    {"patch": "pond", "x": -5.45, "z": -3.75, "r": 0.36},
+    {"patch": "cave", "x": 104.1, "z": -0.5, "r": 0.3},
+    {"patch": "low-left", "x": 95.4, "z": 1.75, "r": 0.42},
+    {"patch": "cave", "x": 90.05, "z": -1.0, "r": 0.17},
+    {"patch": "cave", "x": 91.35, "z": -1.0, "r": 0.17},
+    {"patch": "cave", "x": 98.55, "z": -3.2, "r": 0.3},
+    {"patch": "cave", "x": 101.15, "z": -3.25, "r": 0.25}
   ],
   "points": [
     {"id": "shore", "kind": "water", "at": {"patch": "glade", "x": -7.9, "z": -0.3}, "text": "the bank of the pond, far left, where the reeds are"},
@@ -93,7 +133,7 @@
     {"id": "toadstool", "kind": "play", "at": {"patch": "toadstool", "x": 2.5, "z": -0.55}, "text": "on top of the big red toadstool, which is springy", "gives": "spring"},
     {"id": "moss-bed", "kind": "sleep", "at": {"patch": "glade", "x": 3.45, "z": -0.9}, "text": "a soft cushion of moss under the blossom tree"},
     {"id": "nest", "kind": "nest", "at": {"patch": "glade", "x": 4.45, "z": -0.8}, "text": "the straw nest under the blossom tree, where eggs lie"},
-    {"id": "stone-ring", "kind": "portal", "at": {"patch": "glade", "x": 5.7, "z": -0.9}, "text": "the old ring of stones, half overgrown, very quiet"},
+    {"id": "stone-ring", "kind": "portal", "at": {"patch": "glade", "x": 5.7, "z": -0.9}, "text": "the old ring of stones, half overgrown; it shimmers, and leads to the crystal cave"},
     {"id": "flowers", "kind": "open", "at": {"patch": "glade", "x": 5, "z": 0.8}, "text": "among the flowers at the front, right of the middle"},
     {"id": "lookout", "kind": "view", "at": {"patch": "ledge", "x": 7.6, "z": -0.8}, "text": "the top of the rocky ledge, beside the glowing crystals"},
     {"id": "lamp-post", "kind": "shop", "at": {"patch": "glade", "x": 7.7, "z": 0.45}, "text": "the open spot in front of the ledge, by the lamp post"},
@@ -111,6 +151,19 @@
     {"id": "long-branch", "kind": "view", "at": {"patch": "branch-long", "x": 0.1, "z": -1.84}, "text": "the long branch of the old tree, high above the tree house"},
     {"id": "high-branch", "kind": "view", "at": {"patch": "branch-high", "x": -4.5, "z": -1.84}, "text": "the high branch of the old tree, among the leaves"},
     {"id": "tree-top", "kind": "view", "at": {"patch": "tree-top", "x": -2.7, "z": -1.84}, "text": "the lookout at the very top of the old tree, from where everything can be seen"},
-    {"id": "mushroom-ring", "kind": "open", "at": {"patch": "glade", "x": -4.6, "z": 1.12}, "text": "inside the ring of small mushrooms at the front, left of the middle"}
+    {"id": "mushroom-ring", "kind": "open", "at": {"patch": "glade", "x": -4.6, "z": 1.12}, "text": "inside the ring of small mushrooms at the front, left of the middle"},
+    {"id": "cave-ring", "kind": "portal", "at": {"patch": "cave", "x": 90.7, "z": -0.5}, "text": "the ring of stones in the cave, far left, that leads back to the glade"},
+    {"id": "burrow-left", "kind": "sleep", "at": {"patch": "burrow-left", "x": 93.1, "z": -1.95}, "text": "the left burrow, lit by a lantern, with a bed of moss; good for sleeping"},
+    {"id": "burrow-right", "kind": "sleep", "at": {"patch": "burrow-right", "x": 108.9, "z": -1.95}, "text": "the right burrow, small and warm; good for sleeping"},
+    {"id": "great-crystal", "kind": "open", "at": {"patch": "cave", "x": 99.8, "z": -2.75}, "text": "the hall in the middle, at the foot of the great shining crystal"},
+    {"id": "bridge", "kind": "view", "at": {"patch": "cave", "x": 102.6, "z": 0.05}, "text": "the little wooden bridge over the stream"},
+    {"id": "pool-edge", "kind": "water", "at": {"patch": "low-left", "x": 100.35, "z": 1.7}, "text": "the edge of the clear pool, below the waterfall"},
+    {"id": "balcony", "kind": "view", "at": {"patch": "balcony", "x": 94.4, "z": -2.5}, "text": "the balcony of rock, high up on the left; one can see the whole cave"},
+    {"id": "terrace-top", "kind": "view", "at": {"patch": "terrace-high", "x": 105.1, "z": -2.5}, "text": "the highest terrace on the right, among glowing mushrooms"},
+    {"id": "mushroom-grove", "kind": "open", "at": {"patch": "low-left", "x": 93.0, "z": 1.85}, "text": "the grove of blue glowing mushrooms, down on the left"},
+    {"id": "bouncy-cap", "kind": "play", "at": {"patch": "bouncy-cap", "x": 95.4, "z": 1.75}, "text": "on top of the wide blue mushroom, which is springy", "gives": "spring"},
+    {"id": "drip-puddle", "kind": "play", "at": {"patch": "low-right", "x": 108.0, "z": 1.75}, "text": "the shallow puddle where drops fall from the ceiling; it splashes", "gives": "splash"},
+    {"id": "boulder", "kind": "hide", "at": {"patch": "cave", "x": 104.1, "z": -0.98}, "text": "behind the boulder with crystals on it; a place to hide"},
+    {"id": "fern-corner", "kind": "open", "at": {"patch": "low-right", "x": 105.7, "z": 1.95}, "text": "among the pale ferns by the pool, down on the right"}
   ]
 }

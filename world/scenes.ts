@@ -2,6 +2,7 @@
 // acts one after the other. What cannot happen any more by the time it is due is left out, and the story goes on.
 import { Moment, readScene } from '../shared/scene.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
+import { areaAt } from '../shared/place.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
@@ -12,9 +13,23 @@ import { linesFor } from './tell.ts';
 import { DAY, MINUTE, SECOND } from './state.ts';
 import type { Creature, Step } from './state.ts';
 
-export function situationNow(life: Life): Situation {
-  const w = life.world, at = (c: Creature) => whereNow(c, w.now).at;
-  const here = w.creatures.filter((c) => !c.carried && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => Number(b.id === w.farewell?.who) - Number(a.id === w.farewell?.who)).slice(0, 6);
+/** Who can be in a scene together: they have to be in the same area. The one that you look at, or else where most of them are. */
+export function areaForScene(life: Life): string | undefined {
+  const w = life.world, { place, owner } = w;
+  if (!place.areas) return undefined;
+  const of = (id?: string) => { const c = life.creature(id); return c && areaAt(place, whereNow(c, w.now).at.x)?.id; };
+  if (w.farewell) return of(w.farewell.who);
+  if (w.playing?.area) return w.playing.area;
+  if (owner.watching && owner.area) return owner.area;
+  const up = w.creatures.filter((c) => !c.carried && !asleep(c)).map((c) => of(c.id));
+  const many = (id: string) => up.filter((x) => x === id).length;
+  return place.areas.map((a) => a.id).reduce((best, id) => (many(id) > many(best) ? id : best));
+}
+
+export function situationNow(life: Life, area = areaForScene(life)): Situation {
+  const w = life.world, at = (c: Creature) => whereNow(c, w.now).at, zone = w.place.areas?.find((a) => a.id === area);
+  const inside = (spot?: { x: number }) => !!spot && (!zone || (spot.x >= zone.left && spot.x <= zone.right));
+  const here = w.creatures.filter((c) => !c.carried && inside(at(c)) && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => Number(b.id === w.farewell?.who) - Number(a.id === w.farewell?.who)).slice(0, 6);
   const name = (id?: string) => life.nameOf(id);
   // How they stand with each other, if there is something to say about it: most have known each other for a while.
   const pairs = here.flatMap((c, i) => here.slice(i + 1).map((o) => ({ c, o, close: closeness(life, c.id, o.id) }))).flatMap(({ c, o, close }) => (close >= CLOSE ? [`${c.record.name} and ${o.record.name} are close friends.`] : close < NEW ? [`${c.record.name} and ${o.record.name} hardly know each other yet.`] : []));
@@ -31,7 +46,7 @@ export function situationNow(life: Life): Situation {
     ].filter(Boolean);
   });
   return {
-    text: ([...facts, ...pairs].join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
+    text: ([zone?.roof ? `They are in ${zone.name.replace(/^./, (x) => x.toLowerCase())}, under the ground.` : '', ...facts, ...pairs].filter(Boolean).join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
     hour: Math.min(24, life.hour()),
     cast: here.map((c) => {
       const p = c.project && !c.project.finished ? c.project : null;
@@ -46,15 +61,15 @@ export function situationNow(life: Life): Situation {
     }),
     things: [
       // What somebody holds has to be in it. Of the rest: what was here from the beginning, and the newest things they made.
-      ...[...w.things.filter((t) => here.some((c) => c.id === t.heldBy)), ...w.things.filter((t) => t.at && !t.wrapped && !t.made), ...w.things.filter((t) => t.at && !t.wrapped && t.made).reverse()].slice(0, 9)
+      ...[...w.things.filter((t) => here.some((c) => c.id === t.heldBy)), ...w.things.filter((t) => inside(t.at) && !t.wrapped && !t.made), ...w.things.filter((t) => inside(t.at) && !t.wrapped && t.made).reverse()].slice(0, 9)
         .map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
       // One present that waits for you: they may look at it, and nobody opens it.
-      ...w.things.filter((t) => t.wrapped).slice(-1).map((t) => ({ id: t.id, name: 'A present', at: t.at!, fixed: true })),
-      ...w.eggs.slice(0, 1).map((e) => ({ id: e.id, name: 'The egg', at: e.at, fixed: true })),
+      ...w.things.filter((t) => t.wrapped && inside(t.at)).slice(-1).map((t) => ({ id: t.id, name: 'A present', at: t.at!, fixed: true })),
+      ...w.eggs.filter((e) => inside(e.at)).slice(0, 1).map((e) => ({ id: e.id, name: 'The egg', at: e.at, fixed: true })),
       // Whoever writes the scene may let them look at a butterfly, but nobody can put one in their pocket.
-      ...w.visitors.filter((v) => !v.going).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
+      ...w.visitors.filter((v) => !v.going && inside(life.spotOf(v.id))).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
     ],
-    points: w.place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
+    points: w.place.points.filter((p) => inside(p.at)).map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
     lately: linesFor(w.recent, name).slice(-12).map((l) => l.slice(0, 160)),
   };
 }
@@ -64,18 +79,19 @@ export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
   if (!life.onScene || !w.owner.watching || w.playing || w.farewell || w.opening || life.night) return;
-  if (w.creatures.some((c) => !c.carried && !asleep(c) && !c.missed)) life.onScene(situationNow(life));
+  const situation = situationNow(life), up = (id: string) => { const c = life.creature(id)!; return !asleep(c) && !c.missed; };
+  if (situation.cast.some((c) => up(c.who))) life.onScene(situation); // nobody there: a scene somewhere else would not be seen
 }
 
 /**
  * Takes what was written. It is read again against this very moment, because a model needs time to answer.
  * `from` owner: the party of a goodbye. `away`: nobody watches, and it becomes a story.
  */
-export function startScene(life: Life, written: unknown, { from = 'world', away = false }: { from?: 'world' | 'owner'; away?: boolean } = {}): { ok: true } | { ok: false; problems: string[] } {
+export function startScene(life: Life, written: unknown, { from = 'world', away = false, area = areaForScene(life) }: { from?: 'world' | 'owner'; away?: boolean; area?: string } = {}): { ok: true } | { ok: false; problems: string[] } {
   const w = life.world;
   if (w.playing || (w.farewell && from === 'world')) return { ok: false, problems: ['something else is being played'] };
   if (w.opening) return { ok: false, problems: ['an egg is opening, and everybody is watching'] };
-  const situation = situationNow(life);
+  const situation = situationNow(life, area);
   if (!situation.cast.length) return { ok: false, problems: ['nobody is there'] };
   const read = readScene(written, situation);
   if (!read.ok) return read;
@@ -84,7 +100,7 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   const cast = [...new Set(scene.beats.flatMap((b) => [b.who, b.to, w.things.find((t) => t.id === b.to)?.heldBy]))].filter((x) => x !== undefined && isHere(x)) as string[];
   const number = ++w.count.scene;
   const because = life.note({ kind: 'scene-began', from, who: scene.beats[0].who, scene: number });
-  w.playing = { number, scene, next: 0, cast, because, tries: 0, ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
+  w.playing = { number, scene, next: 0, cast, because, tries: 0, area, ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
   for (const id of cast) Object.assign(life.creature(id)!, { plan: null, owed: null });
   life.later({ when: w.now, kind: 'beat' });
   return { ok: true };
@@ -106,7 +122,7 @@ export function playBeat(life: Life): void {
   const busy = Math.max(...involved.map((c) => (c.act && w.now < c.act.ends ? c.act.ends : 0)));
   if (busy > w.now) return again(busy + 50);
 
-  const moment = new Moment(situationNow(life));
+  const moment = new Moment(situationNow(life, p.area));
   let last = w.now;
   for (const [i, beat] of now.entries()) {
     const c = life.creature(beat.who)!, has = life.held(c);
