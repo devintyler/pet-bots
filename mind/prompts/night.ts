@@ -32,7 +32,7 @@ Answer with one JSON object and nothing else. Leave out what there is nothing fo
 \`about\` and \`means\` are short names from the lists. For the one who watches, \`about\` is \`${YOU}\`.`;
 
 /** Everybody who lives here, sleeping or not, and what there is. The same for all creatures of one night. */
-export const nightHome = (s: Pick<Situation, 'cast' | 'points' | 'things'> & { gone?: { who: string; name: string }[] }): string => `${home(s)}
+export const nightHome = (s: Pick<Situation, 'cast' | 'points' | 'things'> & { gone?: { who: string; name: string }[] }, called = ''): string => `${home(s, called)}
 
 **Things**
 ${[...s.things].sort((a, b) => (a.id < b.id ? -1 : 1)).map((t) => `- \`${t.id}\`: ${t.name}`).join('\n') || '- none'}${s.gone?.length ? `\n\n**Said goodbye not long ago, and gone for good**\n${s.gone.map((g) => `- \`${g.who}\`: ${g.name}. They may miss it.`).join('\n')}` : ''}`;

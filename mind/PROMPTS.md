@@ -18,7 +18,8 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
   call the most it could cost is written down and must fit, or nobody is asked. What was spent is kept in a file, so the cap
   also holds when a run is started again.
 - **What is sent:** the texts below, with the names and notes of the creatures, places and things, and what happened to
-  them. The one who watches is "the one who watches": nothing about you, your name or the project.
+  them. The one who watches is "the one who watches": nothing about you or the project. **The one exception is yours to make:** if
+  you fill in "What they call you" in the settings, that name is sent along (see "If they have a name for you").
 
 ## What it costs
 
@@ -160,6 +161,22 @@ Answer with one JSON object and nothing else, like this one:
 
 **There already, so something else:** Bouncing plum, Paper boat, Very good rock, Bunch of flowers.
 ~~~
+
+## If they have a name for you (new, not tried yet)
+
+The setting "What they call you" is empty at first, and then nothing below is sent. If you fill it in, this stands in
+part 2, right below the places, in every scene, every story while you are away, and every look back at night. **So the name goes
+to whichever company's model is asked** (Anthropic or DeepSeek). It is not sent when they think up wishes or make new creatures.
+Everywhere else in the prompts you stay "the one who watches". It is about 101 tokens more, mostly reread from the cache:
+less than a hundredth of a cent a scene. An example with a made-up name:
+
+~~~text
+**The name of the one who watches**
+The creatures call the one who watches Pim. They may use that name when they want to: when they speak to that person, miss them or think about them. Now and then, not in every line and not in every scene. It is spelled exactly like this.
+~~~
+
+- **If you change or empty it,** nothing new is sent. A thought or a line in a diary from before may still hold the old name, until it fades
+  after about a week, and may be sent along until then.
 
 ## Scenes
 

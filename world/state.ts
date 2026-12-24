@@ -159,6 +159,7 @@ export type World = {
   slowBonds: boolean; // bonds grow over weeks here. A world without this begins again, once
   bondsBefore?: Record<string, Record<string, number>>; // how they were until then
   madeLately: string[]; // names of what was made or wished for, the newest last: rather something else next time
+  called: string[]; // every name they have had for the owner. PRIVATE, like the setting: see called.ts
   names: Record<string, string>; // of things that are gone, for the log
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
   count: { news: number; event: number; act: number; scene: number; visitor: number; thing: number; found: number };
@@ -171,7 +172,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, madeLately: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
+    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, madeLately: [], called: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);

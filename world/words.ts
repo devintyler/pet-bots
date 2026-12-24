@@ -2,6 +2,7 @@
 // has not learned much says less, and says it wrong. {it} is the thing it is busy with.
 import { chance, one, roll } from './luck.ts';
 import type { Luck } from './luck.ts';
+import { SIGN } from './called.ts';
 
 export const LINES = {
   look: ['what is that', 'hm. {it}', 'oh. {it}', 'it is still there'],
@@ -83,8 +84,29 @@ export const LINES = {
 } as const;
 export type Topic = keyof typeof LINES;
 
-/** `skill` 0 has only just learned to speak; 1 speaks almost properly. */
-export function mutter(luck: Luck, topic: Topic, it: string | undefined, skill: number): string {
+/** Lines for whoever has told them a name. {you} is that name. They come up now and then, instead of one of the lines above. */
+const NAMED: Partial<Record<Topic, readonly string[]>> = {
+  watcher: ['{you}!', 'hello {you}', '{you} is big', 'I see you, {you}', 'is {you} still there', 'look, {you}'],
+  glad: ['{you}! {you}!', '{you} is back!', 'I waited, {you}'],
+  sulk: ['hmpf, {you}', 'oh. now {you} comes'],
+  missing: ['where is {you}', '{you}?', 'maybe {you} comes tomorrow'],
+  lonely: ['{you}, my head is cold', 'does {you} see me', 'one stroke, {you}? small one'],
+  cheered: ['that is better, {you}', '{you} has warm hands', 'I knew it, {you}'],
+  thanks: ['for me, {you}?', 'oh! {you}!'],
+  wishCame: ['{you} knew it', '{you}! it is real'],
+  forYou: ['this is for {you}', 'do not peek, {you}'],
+  opened: ['does {you} like it', 'I made that, {you}!'],
+  noWish: ['oh. all right, {you}'],
+  song: ['la la {you} la', '{you} dum di dum'],
+  goodbye: ['bye bye, {you}', '{you}, keep my place warm'],
+};
+const NOW_AND_THEN = 0.35;
+
+/** `skill` 0 has only just learned to speak; 1 speaks almost properly. `named`: they have a name for the owner. */
+export function mutter(luck: Luck, topic: Topic, it: string | undefined, skill: number, named = false): string {
+  const own = named && NAMED[topic];
+  // Only a sign stands for the name (called.ts), and no rule of `blur` touches it: a name is said right.
+  if (own && chance(luck, NOW_AND_THEN)) return blur(luck, one(luck, own).replaceAll('{you}', SIGN), skill);
   const lines = LINES[topic].filter((l) => it || !l.includes('{it}'));
   const line = one(luck, lines.length ? lines : LINES.look).replaceAll('{it}', shortName(it ?? 'it'));
   return blur(luck, line, skill);

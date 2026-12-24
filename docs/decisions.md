@@ -596,3 +596,13 @@ The owner's notes on the cave. No paid call was made. What the builder chose; th
   squeeze by each other.
 - **Format 8.** Open pages load themselves again after the restart.
 - Open: the sound of the crystals and the echo, and the flight of the bats, are not judged.
+
+## What they call you (2026-12-24, branch `build/bonds4`, not merged)
+- **A setting in the admin panel,** "What they call you", empty at first: then everything is as before, to the letter. With a name in it,
+  they use it in about a third of the lines that are meant for the owner (greeting, missing, thanking, wishes, a lonely word, a song,
+  goodbye), and never when they talk to each other. A name is always said right, though everything around it may come out wrong.
+- **The models** are told it in one short paragraph, for scenes, away stories and nights. So the name goes to the companies whose models
+  are asked (`mind/PROMPTS.md`, "If they have a name for you"). Not for wishes or new creatures.
+- **It is private:** it stands only in the saved world and its copies. Inside the world only a sign stands for it. The name
+  is filled in when something is sent to the owner's own page; a visitor's page gets "you" (`world/called.ts`), also for earlier names.
+- At most 20 letters. If it is changed or emptied, a thought or diary line from before may hold the old one for about a week.

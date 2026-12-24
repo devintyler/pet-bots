@@ -53,6 +53,7 @@ export type Options = {
   offset: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   models: Partial<Record<ModelName, Asker>>;
   seed?: number;
+  called?: () => readonly string[]; // every name they have had for the owner. In what is said a sign stands for it (world/called.ts)
   elsewhere?: () => Spent; // what `studio/` has spent: one budget for everything
   purse?: { db: DatabaseSync; cap?: number }; // the spending log in a file of its own; for trials also the most it may ever hold
   // For trials, where a week goes by in minutes:
@@ -157,7 +158,7 @@ export class Mind {
     const heads = here.flatMap((who) => this.state.heads.filter((h) => h.who === who));
     const games = this.state.games.filter((g) => g.know.some((k) => here.includes(k))).slice(-4);
     return {
-      job: 'scenes', what: `scene: ${spark}`, rules: SCENE_RULES, home: home(situation), patience: 120, longest: 20_000, keep: keepFor(pace.sceneMinutes),
+      job: 'scenes', what: `scene: ${spark}`, rules: SCENE_RULES, home: home(situation, this.o.settings().world.callsYou), patience: 120, longest: 20_000, keep: keepFor(pace.sceneMinutes),
       moment: moment({ situation, heads, games, played: this.state.played, spark, talk: pace.talk, names: namesIn(situation), away }), facts: { situation, heads, spark, away },
     };
   }
@@ -170,7 +171,7 @@ export class Mind {
       ...scene,
       beats: scene.beats.map((b) => {
         if (!b.words) return b;
-        const { words, ...rest } = b, said = childlike(words, own(b.who), this.luck);
+        const { words, ...rest } = b, said = childlike(words, own(b.who), this.luck, this.o.called?.() ?? [this.o.settings().world.callsYou]);
         return said ? { ...rest, words: said } : rest.about ? rest : { who: b.who, do: 'wait', with: b.with };
       }),
     };
@@ -270,7 +271,7 @@ export class Mind {
   }
   nightQuestion(night: Pick<Night, 'cast' | 'things' | 'points' | 'gone'>, head: Head, day: ReturnType<typeof dayOf>, several: boolean): Question {
     return {
-      job: 'nights', what: `night: ${head.who}`, rules: NIGHT_RULES, home: nightHome(night), moment: nightMoment(head.who, head, this.state.games, day, namesIn(night)),
+      job: 'nights', what: `night: ${head.who}`, rules: NIGHT_RULES, home: nightHome(night, this.o.settings().world.callsYou), moment: nightMoment(head.who, head, this.state.games, day, namesIn(night)),
       longest: 12_000, patience: 300, keep: several ? '5m' : 'no', facts: { night, head, day, played: this.state.played },
     };
   }

@@ -1,6 +1,7 @@
 // How they speak. The owner likes it a little wrong and full of wonder, and that must not depend on which model writes or
 // on its mood. So a model writes the *thought*, in short plain words, and code makes it wrong: with the same rules as for
 // what they mutter without a model (world/words.ts), so that a creature has one voice and not two.
+import { SIGN, hide } from '../world/called.ts';
 import { blur } from '../world/words.ts';
 import type { Luck } from '../world/luck.ts';
 
@@ -13,9 +14,9 @@ const GROWN = /\b(however|although|because of|therefore|perhaps|actually|indeed|
  * Makes a line sound like somebody who has been in the world for a few days. `own` are words this creature made up: those
  * it says right, always the same way, because they are its own.
  */
-export function childlike(line: string, own: string[], luck: Luck): string {
-  let plain = line
-    .replace(/[^\p{L}\p{N}\s'?!.,-]/gu, '') // no quotes, emoji, stage directions in stars
+export function childlike(line: string, own: string[], luck: Luck, called: readonly string[] = []): string {
+  let plain = hide(line.replaceAll(SIGN, ''), called) // the name of the owner: one sign that nothing below touches or cuts
+    .replace(/[^\p{L}\p{M}\p{N}\s'?!.,¤-]/gu, '') // no quotes, emoji, stage directions in stars
     .replace(/[;:,–—]|\.{2,}/g, '.')
     .replace(GROWN, '')
     .replace(/\s+/g, ' ')

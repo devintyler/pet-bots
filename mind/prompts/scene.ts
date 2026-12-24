@@ -78,14 +78,19 @@ const describe = ({ who, name, note, mind: m }: { who: string; name: string; not
   `- \`${who}\`: ${name}. ${note} (${level(m.bold, 'timid', 'neither timid nor bold', 'bold')}, ${level(m.cheer, 'grumpy', 'even-tempered', 'cheerful')}, ${level(m.curious, 'not very curious', 'fairly curious', 'very curious')})`;
 
 /** Who lives here and where: the same text as long as the same creatures are there. The order must not depend on chance. */
-export function home(s: Pick<Situation, 'cast' | 'points'>): string {
+export function home(s: Pick<Situation, 'cast' | 'points'>, called = ''): string {
   const cast = [...s.cast].sort((a, b) => (a.who < b.who ? -1 : 1));
   return `**Who is there**
 ${cast.map(describe).join('\n')}
 
 **Places**
-${s.points.map((p) => `- \`${p.id}\`: ${p.text}`).join('\n')}`;
+${s.points.map((p) => `- \`${p.id}\`: ${p.text}`).join('\n')}${theirName(called)}`;
 }
+/** Only if the owner has told them a name. It stands behind what is the same for everybody, so the start can still be cached. */
+const theirName = (called: string) => called && `
+
+**The name of the one who watches**
+The creatures call the one who watches ${called}. They may use that name when they want to: when they speak to that person, miss them or think about them. Now and then, not in every line and not in every scene. It is spelled exactly like this.`;
 
 export type Asked = { situation: Situation; heads: Head[]; games: Game[]; played: Played[]; spark: string; talk: number; names: (id: string) => string; away?: number }; // away: nobody has been watching for so many hours
 

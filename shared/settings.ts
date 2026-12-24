@@ -3,7 +3,7 @@
 //
 // Not here, on purpose: keys, exact model names and prices (they are in `mind/`), and the limits that protect the drawing
 // and the saved data.
-import { about, also, check, number, object, oneOf, whole, yesNo } from './check.ts';
+import { about, also, check, nameOrNothing, number, object, oneOf, whole, yesNo } from './check.ts';
 import type { Result, Typed } from './check.ts';
 import { SEASON_WISHES } from './season.ts';
 
@@ -68,6 +68,8 @@ export const Settings = also(
       creatures: about('New creatures and transformations', role('opus', 'nobody')), // must be able to look at pictures
     }),
     world: object({
+      // Private: it stays in the saved world, and only the owner's own pages and the models get to see it.
+      callsYou: about('What they call you. It may stay empty. The models are told it too', nameOrNothing(20)),
       creatures: about('Creatures at home', whole(1, 12, 3)),
       awayDays: about('Days it goes on without you before everyone sleeps', whole(0, 14, 3)),
       nightFrom: about('Night begins (hour)', number(0, 24, 23)),

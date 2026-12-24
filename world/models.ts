@@ -51,12 +51,12 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
   let mind: Mind;
   if (paid.includes('scenes')) {
     models ??= (await import('../mind/ask/real.ts')).realModels(keys);
-    mind = new Mind({ db: store.db, settings, clock, offset, seed, models, purse: { db: store.spending }, elsewhere: () => purse.spent() });
+    mind = new Mind({ db: store.db, settings, clock, offset, seed, models, purse: { db: store.spending }, elsewhere: () => purse.spent(), called: () => world.called });
   } else {
     // The pretend model keeps its memory and its play money to itself: nothing of it may stay in the creatures' heads, or
     // in the spending log, when a real one takes over.
     const play = pretend(seed, { clock });
-    mind = new Mind({ db: new DatabaseSync(':memory:'), settings, clock, offset, seed, models: { haiku: play, deepseek: play } });
+    mind = new Mind({ db: new DatabaseSync(':memory:'), settings, clock, offset, seed, models: { haiku: play, deepseek: play }, called: () => world.called });
   }
 
   let incubator: Incubator | undefined;
