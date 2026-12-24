@@ -51,9 +51,10 @@ export function find(nest: Nest, shelf: readonly CreatureFile[], m: Moment, luck
   const left = shelf.filter((c) => !nest.given.includes(c.id));
   // The first egg waits until all three are finished, so that none of the first days can be late.
   if (!left.length || (nest.foundAt === null && left.length < FIRST)) return null;
-  const [creature] = left;
-  return { egg: { id: `egg-${nest.given.length + 1}`, creature }, given: [...nest.given, creature.id], foundAt: m.now, hatchedAt: nest.hatchedAt, stretch: 0.7 + 0.6 * luck };
+  return lay(nest, left[0], m.now, luck);
 }
+/** This one lies in the nest from now on: found, or bought. */
+export const lay = (nest: Nest, creature: CreatureFile, now: number, luck: number): Nest => ({ egg: { id: `egg-${nest.given.length + 1}`, creature }, given: [...nest.given, creature.id], foundAt: now, hatchedAt: nest.hatchedAt, stretch: 0.7 + 0.6 * luck });
 
 /** What the page may know: two colours, and whether it can be opened. */
 export function shown({ egg }: Nest, at: EggNow['at'], home: { creatures: number; most: number }): EggNow | null {

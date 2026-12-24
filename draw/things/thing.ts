@@ -20,6 +20,8 @@ export class Thing {
   before: Vec;
   turned = 0;
   stretch = 1;
+  /** How much of it has been eaten, 0 to 1. */
+  bitten = 0;
   /** Who has it, or null: then it is at its spot. */
   holder: Mover | null = null;
   spot: Ground;

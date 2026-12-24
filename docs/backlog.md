@@ -4,7 +4,7 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 `docs/decisions.md`. The list before it was tidied is in `docs/archive/backlog-2026-12-24.md`.
 
 ## 1. Now
-- **Shop and care** (`build/shop`): a small random stock, sometimes with an egg; sparks, with a quick switch that turns them off; dirt and grooming; food as comfort.
+- **Shop and care** (`build/shop`): built, waits to be merged and looked at.
 - **Transformations and wardrobe** (`build/forms`): built. The owner looks at the preview, then it is merged, and `--paid forms` and `--paid eggs` are switched
   on together.
 
@@ -18,6 +18,7 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 **Things and baskets**
 - The shelf in the glade is still empty.
 - A real basket that stands in the home, instead of a button.
+- Shop and care, left for later: creatures that buy something themselves, a towel after the bath, food that two share.
 - Things that a model has made up in a scene get no name of their own yet: code draws and names them.
 
 **Growing up** (built, and off until the owner turns it on)

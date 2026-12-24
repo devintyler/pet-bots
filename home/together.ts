@@ -1,8 +1,10 @@
 // What the owner sees of friendships and belongings: the panel with the hearts, their own basket, the card about a thing,
 // and the row of what is new. Pictures first, and only a few words. Names and notes are only ever set as plain text.
 import type { Stage } from '../shared/drawing.ts';
+import type { Taste } from '../shared/item.ts';
 import type { ThingNow } from '../shared/messages.ts';
 import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
+import { SHOP } from '../shared/shop.ts';
 import type { Together } from '../shared/together.ts';
 import { groundAt } from '../shared/place.ts';
 import type { Eye } from './eye.ts';
@@ -19,6 +21,8 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
 const HEART = 'M12 20.500C5 15 2.5 11.5 2.5 8a4.7 4.7 0 0 1 9.5-1.500A4.7 4.7 0 0 1 21.5 8c0 3.5-2.5 7-9.5 12.500z';
 const EYES = '<circle cx="24" cy="29" r="3.2"/><circle cx="40" cy="29" r="3.2"/><path d="M25 39c4 4 10 4 14 0" fill="none" stroke="#1e3b3a" stroke-width="2.5" stroke-linecap="round"/>';
 
+/** What the card says of food. Who likes what has to be found out. */
+const TASTE_WORDS: Record<Taste, string> = { sweet: 'To eat. It smells sweet.', fresh: 'To eat. It smells fresh.', warm: 'To eat, while it is warm. It stays warm.', strange: 'To eat, for whoever dares. It smells strange.' };
 /** Five hearts, of which so many are filled; half ones too. */
 export function hearts(has: number): HTMLElement {
   const row = make('span', 'hearts');
@@ -63,7 +67,10 @@ export class Pictures {
   }
 }
 
-type Parts = { room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void };
+/** The buttons in the corner, and the panel that each of them opens. One at a time. */
+const PANELS = [['friends', 'hearts'], ['basket-open', 'basket'], ['shop-open', 'shop']] as const;
+type Panel = (typeof PANELS)[number][1];
+type Parts = { shop: { refresh(): void; choose(id: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void };
 
 export class Belongings {
   #p: Parts;
@@ -74,7 +81,7 @@ export class Belongings {
 
   constructor(parts: Parts) {
     this.#p = parts;
-    for (const [button, panel] of [['friends', 'hearts'], ['basket-open', 'basket']]) at(button).addEventListener('click', () => this.#toggle(panel));
+    for (const [button, panel] of PANELS) at(button).addEventListener('click', () => this.#toggle(panel));
     at('thing-close').addEventListener('click', () => this.show(null));
     at('thing-keep').addEventListener('click', () => this.#act({ kind: 'keep-thing', thing: this.#thing! }));
     at('thing-out').addEventListener('click', () => this.#putDown());
@@ -101,7 +108,9 @@ export class Belongings {
     const { room } = this.#p, { together } = room, owner = room.may === 'act';
     at('friends').hidden = !together;
     at('basket-open').hidden = !owner;
-    if (!owner) at('basket').hidden = true;
+    if (!owner) at('basket').hidden = at('shop').hidden = true;
+    at('shop-open').hidden = !owner || !room.shop;
+    this.#p.shop.refresh();
     const mine = this.#mine;
     at('basket-count').textContent = mine.length ? String(mine.length) : '';
     at('basket-open').setAttribute('aria-label', `Your basket: ${mine.length || 'no'} thing${mine.length === 1 ? '' : 's'} in it`);
@@ -125,19 +134,26 @@ export class Belongings {
     this.#drawn[what] = now;
     draw();
   }
-  #toggle(panel: string): void {
+  #toggle(panel: Panel): void {
     const open = at(panel).hidden;
-    for (const [button, other] of [['friends', 'hearts'], ['basket-open', 'basket']]) {
+    for (const [button, other] of PANELS) {
       at(other).hidden = !(open && other === panel);
       at(button).setAttribute('aria-expanded', String(!at(other).hidden));
     }
     if (open) at('sheet').hidden = true;
     this.#drawn.hearts = this.#drawn.basket = '';
+    if (open && panel === 'shop') this.#p.shop.opened();
     this.refresh();
   }
   closePanels(): void {
-    if (!at('hearts').hidden) this.#toggle('hearts');
-    if (!at('basket').hidden) this.#toggle('basket');
+    for (const [, panel] of PANELS) if (!at(panel).hidden) this.#toggle(panel);
+  }
+  /** The stall was tapped, or something on its counter. */
+  openShop(thing?: string): void {
+    if (at('shop-open').hidden) return;
+    this.show(null);
+    if (at('shop').hidden) this.#toggle('shop');
+    if (thing) this.#p.shop.choose(thing);
   }
 
   // ---- hearts --------------------------------------------------------------------------------------------------------
@@ -174,7 +190,7 @@ export class Belongings {
         button.append(pictures.of(f.who[0], names[0]), heart, pictures.of(f.who[1] ?? OWNER, names[1] ?? 'You'));
       } else if (f.thing) button.append(pictures.of(f.thing, '?'));
       button.addEventListener('click', () => {
-        this.#goTo(f.thing ?? f.who[0]);
+        this.goTo(f.thing ?? f.who[0]);
         if (f.kind === 'made') this.show(f.thing!);
         if (f.kind === 'closer' && at('hearts').hidden) this.#toggle('hearts');
         if (f.kind !== 'present') this.#p.tell({ kind: 'seen', number: f.number }); // a present is new until it has been opened
@@ -182,7 +198,7 @@ export class Belongings {
       return button;
     }));
   }
-  #goTo(id: string): void {
+  goTo(id: string): void {
     const { stage, eye } = this.#p, where = stage.where(id);
     if (where) eye.show(where.middle.x, where.middle.y + 0.35, 5);
   }
@@ -226,6 +242,7 @@ export class Belongings {
   /** A thing was tapped, here or in the home. A present opens at once. */
   tapped(id: string): void {
     const t = this.#p.room.things.get(id);
+    if (t?.in === SHOP) return this.openShop(id);
     if (t?.wrapped && t.for === OWNER && this.#p.room.may === 'act') this.#p.tell({ kind: 'open-present', thing: id });
     this.show(id);
   }
@@ -243,7 +260,7 @@ export class Belongings {
     const { room, pictures } = this.#p, owner = room.may === 'act' && !t.wrapped, mine = t.in === OWNER;
     at('thing-picture').replaceChildren(pictures.of(t.id, t.record.name));
     at('thing-name').textContent = t.record.name;
-    at('thing-note').textContent = t.record.note;
+    at('thing-note').textContent = `${t.record.note}${t.record.food && !t.wrapped ? ` ${TASTE_WORDS[t.record.food]}` : ''}`;
     const from = t.from && t.from !== t.by ? `${t.from === OWNER ? 'From you' : `From ${this.#name(t.from)}`}${t.for && t.for !== t.from ? `, for ${t.for === OWNER ? 'you' : this.#name(t.for)}` : ''}.` : '';
     at('thing-from').textContent = [t.by ? `Made by ${this.#name(t.by)}${t.for === OWNER && t.from === t.by ? ', for you' : ''}.` : '', from].filter(Boolean).join(' ');
     at('thing-why').textContent = '';
@@ -272,7 +289,7 @@ export class Belongings {
     const id = this.#thing, { ok, why } = await this.#p.tell(say);
     if (this.#thing !== id) return;
     if (!ok) return void (at('thing-why').textContent = why ?? 'That did not work.');
-    if (say.kind === 'give-thing') this.#goTo(say.to);
+    if (say.kind === 'give-thing') this.goTo(say.to);
     this.show(null);
   }
   /** Is this spot on the screen over the basket? Something may be let go of there. */

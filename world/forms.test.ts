@@ -275,6 +275,20 @@ test('nothing begins before the owner is really there, and it is told fifteen se
     if (mate) assert.equal(w.ceremony!.until, w.forms!.matching!.whirl!.ends, 'when it is over the sign is gone');
   }
 });
+test('the countdown is kept: they wave and talk to each other, others come by, you poke them, and nobody wanders off', () => {
+  for (const place of ['cave', 'glade']) for (let seed = 1; seed <= 10; seed++) {
+    const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'] }), w = life.world, tailor = new Quick();
+    ownerWatches(life, true, place);
+    go(life, seed * 40 * SECOND, tailor);
+    tryForm(life, 'steepwell', seed % 3 ? 'selvedge' : undefined, true);
+    until(life, () => w.ceremony, tailor);
+    const { begins } = w.ceremony! as Ceremony;
+    go(life, 6 * SECOND, tailor, 500);
+    if (seed % 2) poke(life, 'steepwell');
+    until(life, () => w.forms!.wrapped || w.forms!.matching?.whirl, tailor);
+    assert.ok(Math.abs(w.now - begins) < 2 * SECOND, `${place} ${seed}: ${(w.now - begins) / SECOND} s beside it`);
+  }
+});
 test('if one of them is carried away in those seconds, the sign goes too, and later there is a new one', () => {
   for (const mate of [undefined, 'selvedge']) {
     const life = make(), w = life.world, tailor = new Quick();

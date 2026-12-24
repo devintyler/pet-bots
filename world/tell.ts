@@ -8,7 +8,7 @@ const DID: Record<string, (whom: string, how: string) => string> = {
   go: (x) => `went to ${x}`, look: (x) => `had a long look at ${x}`, think: () => 'was lost in thought', say: (x) => (x === 'you' ? 'had something to say' : `talked to ${x}`),
   nod: () => 'was satisfied', refuse: () => 'would have none of it', wave: (x) => `waved at ${x}`, take: (x) => `took ${x}`, give: (x) => `gave a present to ${x}`,
   show: (x) => `showed ${x} what it had`, put: (x) => (x === 'you' ? 'set something down' : `carried something to ${x}`), toss: () => 'threw something up and caught it', kick: () => 'kicked something about',
-  make: () => 'made something', inspect: (x) => `studied ${x} from both sides`, guard: (x) => `stood guard over ${x}`, chase: (x) => `ran after ${x}`, flee: (x) => `ran away from ${x}`, hide: () => 'hid',
+  make: () => 'made something', eat: () => 'ate something', inspect: (x) => `studied ${x} from both sides`, guard: (x) => `stood guard over ${x}`, chase: (x) => `ran after ${x}`, flee: (x) => `ran away from ${x}`, hide: () => 'hid',
   scare: (x) => `jumped out at ${x}`, bump: (x, how) => (how === 'rough' ? `shoved ${x}` : `nudged ${x}`), hug: (x) => `hugged ${x}`, comfort: (x) => `comforted ${x}`, bow: (x) => `said sorry to ${x}`,
   hop: (x) => (x === 'you' ? 'hopped up and down' : `jumped about at ${x}`),
   dance: (x) => (x === 'you' ? 'danced' : `danced with ${x}`), laugh: () => 'laughed', stomp: () => 'stamped its feet', sulk: () => 'sulked', sit: () => 'sat down for a while', nap: () => 'lay down', wait: () => 'stood there for a while',
@@ -24,9 +24,10 @@ export function sentence(e: WorldEvent, name: Name): string | null {
       if (e.verb === 'go' && e.point === 'pond') return `${who} went for a swim in the pond.`;
       if (e.verb === 'go' && e.point === 'pool') return `${who} splashed about in the little pool.`;
       if (e.verb === 'go' && e.point === 'cave-pool') return `${who} jumped into the pool in the cave.`;
+      if (e.verb === 'hop' && e.point === 'tub') return `${who} sat in the bathtub.`;
       if (e.verb === 'hop' && e.point === 'singing-crystals') return `${who} played on the singing crystals.`;
       if (e.verb === 'look' && (e.point === 'echo-stone' || e.point === 'echo-hole')) return `${who} called to the echo stone, and it answered.`; // echo-hole: its first shape, still in the log
-      if (!e.verb || ['take', 'give', 'put', 'nap', 'make'].includes(e.verb) && e.works) return null; // their own events say it better
+      if (!e.verb || ['take', 'give', 'put', 'nap', 'make', 'eat'].includes(e.verb) && e.works) return null; // their own events say it better
       if (e.works === false) return `${who} ${FAILED[e.verb] ?? `tried to ${e.verb}, and it did not work`}.`;
       return `${who} ${DID[e.verb](name(e.whom) ?? (e.thing ? thing : e.point ? `the ${e.point}` : 'you'), e.how ?? '')}.`;
     }
@@ -40,6 +41,9 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'thing-made': return e.who ? `${who} made ${thing}.` : `${thing} turned up.`;
     case 'thing-gone': return e.who ? `${who} threw away ${thing}.` : `${thing} is gone.`;
     case 'thing-kept': return `${who} put ${thing} into its basket.`;
+    case 'thing-eaten': return `${who} ate ${thing}.`;
+    case 'owner-bought': return `You got ${thing} from the shop.`;
+    case 'washed': return `You washed ${who}, who shines now.`;
     case 'wished': return `${who} wished for ${thing}.`;
     case 'closer': return `${who} and ${whom ?? 'you'} grew closer.`;
     case 'grew': return whom ? `${who} has taken a liking to the ways of ${whom}, and it begins to show.` : `${who} has grown a little.`;

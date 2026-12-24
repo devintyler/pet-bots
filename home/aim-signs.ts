@@ -21,6 +21,8 @@ export const AIM_SIGNS: Record<NonNullable<Aim['sign']>, string> = {
   sit: '<path d="M4 14c0-3 3-4 8-4s8 1 8 4-3 4-8 4-8-1-8-4z" fill="#d9a55b"/><path d="M6 17.500V21M18 17.500V21"/>',
   love: '<path d="M12 20C5 15 3 11 3 8a4.500 4.500 0 0 1 9-1.500A4.500 4.500 0 0 1 21 8c0 3-2 7-9 12z" fill="#e0506c"/>',
   give: '<path d="M4 10h16v10H4z" fill="#f3bf4b"/><path d="M12 10v10M12 10C8 9 7 4 9.500 4S12 8 12 10zm0 0c4-1 5-6 2.500-6S12 8 12 10z" fill="#e0707f"/>',
+  bath: '<path d="M3 12h18l-2 8H5z" fill="#d9a55b"/><path d="M3 12c0-3 3-3.500 4-2 1-2.500 4-2.500 5 0 1-2.500 4-2.500 5 0 1-1.500 4-1 4 2z" fill="#fffdf5"/><circle cx="9" cy="4.500" r="1.800" fill="#cfeaf5"/><circle cx="15" cy="3.500" r="1.300" fill="#cfeaf5"/>',
+  eat: '<path d="M4 12h16c0 5-3.500 8-8 8s-8-3-8-8z" fill="#8fa7d8"/><path d="M5.500 12c0-3 3-5 6.500-5s6.500 2 6.500 5" fill="#ef8f5b"/><path d="M10 4.500c-1-1 1-1.500 0-2.500M14 4.500c-1-1 1-1.500 0-2.500"/>',
 };
 export const drawn = (sign: NonNullable<Aim['sign']>): string => `<svg viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round">${AIM_SIGNS[sign]}</svg>`;
 

@@ -1,5 +1,6 @@
 // Taking, giving, holding, throwing. Who has a thing is news from the server and comes when it comes. So these scripts
 // hold out their hands and wait for the moment.
+import { colourOf } from '../ink/colour.ts';
 import { Course } from '../motion/course.ts';
 import { hop, HAPPY, SMUG, turnTo } from '../motion/moves.ts';
 import type { Performance, Play } from './play.ts';
@@ -140,6 +141,45 @@ export const make: Performance = function* ({ m, layer, cast, left }) {
   m.sign('star', 3, { spread: 0.8 });
   layer.looks({ ...HAPPY, open: 0.4 });
   layer.wants({ lift: 0.2, look: thing?.point });
+  yield left();
+};
+
+/** Bite after bite, with crumbs, until it is gone; and then it has to be chewed. */
+export const eat: Performance = function* ({ m, layer, cast, left }) {
+  const thing = cast.heldBy(m);
+  const chew = function* (times: number) {
+    for (let i = 0; i < times; i++) {
+      layer.looks({ open: 0.05, wide: 1.25, blush: 1.4 });
+      layer.wants({ stretch: 0.96, headA: 0.04 });
+      yield 0.12;
+      layer.looks({ open: 0.3, wide: 0.9, blush: 1.4 });
+      layer.wants({ stretch: 1.02, headA: -0.02 });
+      yield 0.12;
+    }
+  };
+  if (thing) {
+    layer.wants({ lift: 0.14, look: thing.point });
+    layer.looks({ pupil: 1.18, shine: 1.3 });
+    yield 0.35;
+    const crumb = colourOf(thing.record.layers[0].color);
+    for (let bite = 1; thing.holder === m && left() > 0.4; bite++) {
+      layer.wants({ lift: 0.2, headA: 0.16, lean: 0.08, look: thing.point });
+      layer.looks({ open: 1.1, wide: 1.2, up: 0.3 });
+      yield 0.17;
+      thing.bitten = Math.min(0.75, bite * 0.24);
+      thing.jolt(-4);
+      m.jolt(0.35);
+      m.around.sound('munch', 0.7);
+      for (let k = 0; k < 5; k++) m.around.signs.add('crumb', thing.point(), { vx: (m.random() - 0.5) * 1.1, vy: 0.4 + m.random() * 0.6, fall: 5.5, size: 0.016 + m.random() * 0.014, life: 0.9, color: crumb });
+      layer.plain();
+      layer.wants({ lift: 0.1 });
+      yield* chew(2);
+    }
+  }
+  layer.plain();
+  yield* chew(3);
+  layer.looks({ ...HAPPY, blush: 1.7 });
+  if (!m.held) layer.wants({ hands: 'belly' });
   yield left();
 };
 

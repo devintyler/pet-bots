@@ -11,9 +11,8 @@ in a few lines at the end, under "Newest session notes"; how it works belongs in
 ## Where things stand (2026-12-24)
 - **The game runs** on the mini PC, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories and wishes.
 - **Off:** growing up (a switch in the admin panel), new eggs by themselves (`--paid eggs`).
-- **Being built:** the shop and care (`build/shop`).
+- **Built and not merged:** the shop and care (`build/shop`).
 - **Live and on:** transformations, the wardrobe and automatic new eggs (`--paid forms --paid eggs`), and the autostart.
-- **Building:** shop and care (`build/shop`).
 
 **Order agreed (owner, 2026-12-24):** 1. shop and care, 2. the smaller items, 3. housekeeping. All ideas go in before the owner lives with it for a while. Then the reset to
 the first egg; the handheld later.
@@ -186,9 +185,42 @@ No paid call was made. What the builder chose; the owner may overrule it:
 - **Cost:** about 30 cents for a second egg and 40 for a pair. A home of three: about $4 to $5 a month at the pace it starts with. `studio/PROMPTS-FORMS.md`.
 - **Previews:** `/home/?recording=pair` and `/home/?recording=forms`; with `&area=cave` one sees the sign.
 - **Tests used 2.6 GB** in one file, because they kept weeks of news in memory. Fixed: 0.3 GB. The game itself does not grow: 20 days stay at 15 MB.
-- **Format 12** (`build/forms3`; 10 is the shop, 11 the whirl). Open pages load themselves again after the restart. The saved world loads.
+- **Format 13** (`build/forms3`; 11 was the whirl, 12 the shop). Open pages load themselves again after the restart. The saved world loads.
 - Open: motion and music are not judged by eye and ear, and nothing was tried on a real phone. Opus has not been asked with these words yet.
 - New note, not done here: the cave's echo hole reads like a portal; make it clear and move it in.
 - Owner, 2026-12-24: the sleeping snail shopkeeper is liked. **Performance on the phone is now poor**: to be worked on.
 - **Music for two who match:** four takes to choose from at http://192.168.50.92:8799/music/ (also opens as a file; made by `node home/tools/takes/render.ts FOLDER`).
   The game keeps the old one until the owner picks. Nobody has heard them yet: the tuning and the timing are checked by numbers.
+
+### Shop and care session (2026-12-24, branch `build/shop`, not merged)
+What now exists, and choices the builder made that the owner may overrule. **No paid call was made,** and the running game was not touched.
+- **The snail's shop** stands right of the lamp post: four places on the counter, two for food, one for something odd, and one more, now and then an egg. New
+  every morning; in the afternoon only the empty places are filled. 19 kinds of food and 15 odd things, some only in their season. Tap the stall, or the star at
+  the top. What you take goes into your basket, and its card asks at once whom it is for.
+- **An egg** (30 sparks, on about one morning in four, for a day and a half) is one of the finished ones, so there is one only if some are in reserve. The nest
+  comes first, the first three are never for sale, and with an egg in the nest there is none in the shop. **Buying one can lead to a new paid egg**, but only
+  as before: with `--paid eggs`, room at home, and within the budget.
+- **Surprises by the model:** when nobody needs a new wish, one of the three calls a day of `--paid wishes` thinks up something for the counter. Same prompt,
+  no new kind of call.
+- **Sparks:** little stars that content creatures leave behind; a tap takes them. In trials with three creatures and an hour and a half of watching a day: about three a day if you only watch, 12 to 14 if you also brush and stroke them.
+  Food costs 2 to 4, odd things 4 to 9. At most eight lie about. You begin with five.
+- **The switch** "Pay with sparks" is in the shop and in the admin panel. Off: everything is free, no new ones come, and those you have and those that
+  lie about are kept.
+- **Dirt** comes by itself, and quicker from puddles, leaves and handicraft: after a day or two without care one sees it well. It is only to be seen, and
+  a clean one leaves a few more sparks. Nobody asks for a bath, except whoever has just had half a one by itself.
+- **Washing:** the brush (on the card, then rub), the bathtub between puddle and pond (hold somebody in front of it), or the pond. In the tub it splashes, sings
+  and comes out shining. By themselves they only get the worst off.
+- **Food** is a present, and nobody gets hungry. Each has a taste it loves and one it finds odd, to be found out. After three helpings it keeps the next for later.
+  They also eat berries, petal soup and moon biscuits that they made or wished for.
+- **What it had looked at in the shop** it cannot forget: given that, it is as glad as over a granted wish.
+- **Format 12.** Open pages load themselves again after the restart. The saved world loads; everybody begins a little dusty.
+- The points of the place that a scene model is told changed by two lines (the shop and the tub).
+- Open: motion and sounds are not judged, and nothing was tried on a real phone.
+- For whoever works on the speed on a phone: this adds a stall and a tub to the glade, and some more work in the shader for a dirty creature. Not measured.
+
+## Where things stand (design session, 2026-12-24 afternoon)
+- Merged and live: shop with sparks and care, transformations and wardrobe, cave echo stone, eggs and forms on.
+- Running: `pet-bots build: transformations and wardrobe` on `build/forms3` (notice 15 s ahead, no forced camera, four takes of
+  the transformation music at port 8799 `/music/`; the owner picks).
+- Open for the owner: should one spare egg always be kept for the shop (up to $1 each)? Performance on the phone. Then the
+  smaller items. At most two building sessions at once.

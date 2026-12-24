@@ -15,6 +15,7 @@ import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
 import { Belongings, Pictures } from './together.ts';
 import { Card } from './card.ts';
+import { ShopPanel } from './shop.ts';
 import { Clock } from './clock.ts';
 import { Eye } from './eye.ts';
 import { Forms } from './forms.ts';
@@ -315,10 +316,46 @@ function carryThrough(seconds: number): void {
 
 // ---- hands and buttons ----
 const pictures = new Pictures(stage);
-const belongings: Belongings = new Belongings({ room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
+/** The stall, if it is in this part of the place: the middle of the picture, or where on the screen it is. */
+const stall = () => { const c = room.place?.counter; return c && !isLeap(c, eye.is) ? c : null; };
+const shop = new ShopPanel({
+  room, tell, pictures, now: () => clock.now(), bell: () => sounds.bell(),
+  look: () => { const c = stall(); if (c) (eye.follow(null), eye.show(c.x, 0.95, 5.2)); },
+  bought: ({ thing, kind }) => {
+    if (kind === 'egg') {
+      belongings.closePanels();
+      const nest = room.place?.points.find((p) => p.kind === 'nest')?.at;
+      if (nest && !isLeap(nest, eye.is)) eye.show(nest.x, 0.8, 4.5);
+      return;
+    }
+    if (innerWidth < 720) belongings.closePanels(); // no room for both
+    belongings.show(thing); // whom is it for?
+  },
+});
+/** Was the stall itself tapped, and not something on it? */
+function onStall(x: number, y: number): boolean {
+  const c = stall(), { left, top, width, height } = canvas.getBoundingClientRect();
+  if (!c || room.may !== 'act') return false;
+  const [a, b] = [new THREE.Vector3(c.x - c.wide * 0.62, 0, c.z), new THREE.Vector3(c.x + c.wide * 0.62, 1.95, c.z)].map((p) => p.project(camera));
+  const [px, py] = [((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2];
+  return px > a.x && px < b.x && py > a.y && py < b.y;
+}
+/** With the brush in your hand: rub, until you put it away. */
+function takeBrush(on: boolean, who?: string): void {
+  hand.brush = on;
+  at('brushing').hidden = !on;
+  document.body.classList.toggle('brushes', on);
+  if (!on) return;
+  belongings.closePanels();
+  card.show(null);
+  if (who) eye.follow(who);
+}
+at('brush-done').addEventListener('click', () => takeBrush(false));
+addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
+const belongings: Belongings = new Belongings({ shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
-const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null) });
+const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   if (id && room.is(id) === 'egg') return forms.showEgg(id);
   forms.showEgg(null);
@@ -326,7 +363,7 @@ function chosen(id: string | null): void {
   belongings.show(null);
   card.show(id);
 }
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, scenery: (x, y) => { const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, scenery: (x, y) => { if (onStall(x, y)) return belongings.openShop(), true; const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
 canvas.addEventListener('keydown', (e) => {
   const step = 0.12;
   if (e.key === 'ArrowLeft') eye.pan(step, 0);

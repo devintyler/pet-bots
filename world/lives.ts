@@ -17,6 +17,7 @@ const LOVES: Record<string, string> = {
   stroll: 'wandering about', 'sit and look': 'sitting and looking', study: 'studying things from both sides', toss: 'throwing things up and catching them', kick: 'kicking things about', 'jump out': 'jumping out at others',
   dance: 'dancing by itself', patrol: 'walking its rounds', nap: 'napping', 'evening light': 'watching the evening light', play: 'jumping into heaps and puddles', 'watch a visitor': 'watching butterflies and other small visitors', 'after a visitor': 'running after butterflies',
   'sit still': 'sitting so still that butterflies land on it', make: 'making things', swim: 'swimming', 'through the ring': 'going through the old stone ring to the crystal cave', gather: 'collecting things in one spot',
+  snack: 'eating', 'takes a bath': 'sitting in the bathtub', 'at the shop': 'looking at what the little shop has',
 };
 
 const often = <T>(list: readonly T[], much: (x: T) => number) => list.filter((x) => much(x) > 0).sort((a, b) => much(b) - much(a));

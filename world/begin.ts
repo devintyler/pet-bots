@@ -12,7 +12,7 @@ import { Settings, changeSetting, startingSettings } from '../shared/settings.ts
 import { beginAgain, countHearts } from './bonds.ts';
 import { moveEgg } from './forms.ts';
 import { Life } from './life.ts';
-import { DAY, HOUR, behindCover, nearThings, newWorld } from './state.ts';
+import { DAY, HOUR, behindCover, nearThings, newShop, newWorld } from './state.ts';
 import type { World } from './state.ts';
 import { whereNow } from './life.ts';
 import { freeSpot } from './walk.ts';
@@ -76,10 +76,12 @@ export function fillIn(world: World): World {
   if (world.ceremony && world.ceremony.begins === undefined) delete world.ceremony; // from before it was told ahead of time
   world.called ??= [world.settings.world.callsYou].filter(Boolean);
   world.madeLately ??= world.things.filter((t) => t.made).map((t) => t.record.name);
+  world.shop ??= newShop(world.luck.at);
   world.count.thing ??= 0;
   world.count.found ??= 0;
   for (const c of world.creatures) {
     c.misses ??= [];
+    if (c.dirt === undefined) Object.assign(c, { dirt: 0.2, washing: 0, brushedAt: 0, meals: [], glow: 0 });
     if (c.longing !== undefined) continue;
     Object.assign(c, { longing: 0, lately: {}, past: {}, wish: null });
     // Whatever is put down at the stone for presents becomes one, so nobody collects things there any more.

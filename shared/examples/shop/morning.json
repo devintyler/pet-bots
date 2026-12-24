@@ -1,0 +1,10 @@
+{
+  "offers": [
+    { "thing": "good-1", "kind": "food", "price": 2 },
+    { "thing": "good-2", "kind": "food", "price": 4 },
+    { "thing": "good-3", "kind": "odd", "price": 7 },
+    { "thing": "good-4", "kind": "egg", "price": 30 }
+  ],
+  "sparks": 12,
+  "next": 1798801200000
+}

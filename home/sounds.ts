@@ -93,6 +93,12 @@ export class Sounds {
     this.#endMusic?.();
     this.#endMusic = null;
   }
+  /** The small bell of the shop. */
+  bell(): void {
+    if (!this.awake) return;
+    const audio = this.#audio!, out = this.#place({ side: 0, near: 1 }, 0.35);
+    for (const [hz, wait] of [[1760, 0], [1397, 0.13]]) for (const [k, loud, long] of [[1, 0.24, 0.9], [2.76, 0.07, 0.4], [5.4, 0.03, 0.2]]) tone(audio, out, audio.currentTime + wait, hz * k, hz * k, long, loud);
+  }
   noise({ what, id, strength }: Heard, from: From, item?: ItemRecord): void {
     if (!this.awake) return;
     const audio = this.#audio!;
@@ -136,6 +142,16 @@ export class Sounds {
       case 'croak':
         for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) note(170 + 20 * i, 130, 0.035, 0.3, i * 0.24 + k * 0.036);
         return;
+      case 'munch':
+        for (let i = 0; i < 3; i++) puff(audio, out, now + i * 0.03, { long: 0.03, hz: 1500 + Math.random() * 1400, loud: 0.5, sharp: 2 });
+        return note(240, 190, 0.05, 0.16);
+      case 'foam':
+        for (let i = 0; i < 9; i++) note(420 + Math.random() * 700, 900 + Math.random() * 900, 0.04, 0.11, Math.random() * 0.4); // bubbles
+        return soft(1500, 0.3, 0.45);
+      case 'brush':
+        return puff(audio, out, now, { long: 0.13, hz: 2300 + Math.random() * 700, loud: 0.3 });
+      case 'spark':
+        return [[1047, 0], [1568, 0.07], [2093, 0.15]].forEach(([hz, wait]) => (note(hz, hz, 0.45, 0.16, wait), note(hz * 2.01, hz * 2.01, 0.2, 0.03, wait)));
       case 'egg-moves':
         return (soft(900, 0.04, 0.3), note(300, 260, 0.05, 0.15));
       case 'egg-cracks':

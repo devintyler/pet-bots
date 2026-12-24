@@ -41,6 +41,8 @@ stage.update(serverNow);
 - `gone` is soft for creatures: they walk on, out of the place, and fade. `afresh` takes everybody away at once.
 - A step of a path from one area to another leads through a portal: it fades on one side and comes out on the other (`gone` in motion/course.ts).
 - `carry` with `over` shows where it would land (`paint/landing.ts`): on any level, and through whatever stands in front.
+- `dirt` of a creature is mud in its shader (`uDirt`); it comes and goes softly by itself. In a place that gives `foam` there are bubbles.
+- A thing `in` the SHOP is drawn on the counter of the place; `spark` shows one, and `gone` lets it fly up.
 - In a patch with `water` a creature sinks in a little; splash, rings and drops come by themselves.
 - A thing that the owner lets go of (`release`) falls and bounces by itself, and the news about it do not disturb that.
 - Who is carried and let go lies where it fell until the act `land` comes.
@@ -52,6 +54,7 @@ stage.update(serverNow);
 | The page for the owner | `node tools/serve.ts 8801 192.168.50.92`, then `/draw/look/` |
 | Short soak test | part of `npm test` |
 | Long soak test, some minutes | `node draw/soak/run.ts 40` |
+| Any things side by side | `draw/look/things.html#...`, see `world/tools/goods-page.ts` |
 | Every pixel | `node draw/look/firefox.ts "/draw/soak/pixels.html?dice=60"` |
 | Stills and film strips without a screen | `node draw/look/firefox.ts "/draw/look/sheet.html?film=turn&who=beware" out.png` |
 

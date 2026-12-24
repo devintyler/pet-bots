@@ -127,6 +127,14 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
         signs.add('drop', m.toWorld(side * 0.28, 0.05), { vx: side * (0.7 + r() * 0.7), vy: 1.3 + r() * 1.3, fall: 6.5, size: 0.034 + r() * 0.03, life: 1.2, floor: m.spot.ground });
       }
     }
+    if (gives === 'foam') {
+      m.around.sound('foam', 0.9);
+      for (let k = 0; k < 9; k++) {
+        const side = k / 4 - 1;
+        signs.add('bubble', m.toWorld(side * 0.42, 0.3 + r() * 0.25), { vx: side * 0.5 + (r() - 0.5) * 0.3, vy: 0.5 + r() * 0.7, size: 0.035 + r() * 0.05, life: 1.6 + r() * 1.4 });
+        signs.add('drop', m.toWorld(side * 0.3, 0.3), { vx: side * (0.6 + r() * 0.6), vy: 1.1 + r(), fall: 6.5, size: 0.028 + r() * 0.02, life: 1, floor: m.spot.ground });
+      }
+    }
     if (gives === 'chime') {
       m.around.sound('chime', (i % 5) / 5 + 0.1); // each landing rings the next crystal
       for (let k = 0; k < 5; k++) signs.add(k % 2 ? 'note' : 'star', m.toWorld((r() - 0.5) * 1.3, 0.4 + r() * 0.5), { vx: (r() - 0.5) * 0.5, vy: 0.45 + r() * 0.3, size: 0.06 + r() * 0.03, life: 1.3, delay: k * 0.05, color: CRYSTAL[(i + k) % CRYSTAL.length] });

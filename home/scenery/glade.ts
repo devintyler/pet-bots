@@ -17,6 +17,7 @@ import * as big from './landmarks.ts';
 import * as small from './plants.ts';
 import { GREEN } from './plants.ts';
 import { shimmer } from './portal.ts';
+import { putStallAndTub } from './stall.ts';
 import { inSeason, now } from './season.ts';
 
 export type Hanging = { x: number; y: number; z: number; size: number; paper?: string }; // a lantern on its hook
@@ -144,6 +145,7 @@ export function* buildGlade(place: Place): Generator<void, Built> {
   for (let x = 6.55; x < 8; x += 0.16) g.put(pick(kit.tuft), x, -1.32, { y: 0.54, size: between(0.6, 0.95), loose: 0.4 });
   for (const [x, z] of [[6.72, -0.42], [6.5, -0.38], [8.12, -0.36], [7.9, -0.4]]) g.put(pick(kit.tuft), x, z, { size: 0.8, loose: 0.4 });
   g.put(big.lanternPost(), 8.0, -0.32);
+  putStallAndTub(g, place, kit);
 
   yield;
   // ---- the bank behind: bushes, stones, mushrooms, ferns ----

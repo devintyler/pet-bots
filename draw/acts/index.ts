@@ -27,6 +27,7 @@ export const PERFORMANCES: Record<Act['do'], Performance> = {
   kick: withThings.kick,
   inspect: withThings.inspect,
   make: withThings.make,
+  eat: withThings.eat,
   guard: withThings.guard,
   chase: together.chase,
   flee: together.flee,
@@ -60,7 +61,7 @@ export const PERFORMANCES: Record<Act['do'], Performance> = {
 /** These go on after `ends`, until the next act. */
 export const GOES_ON: readonly Act['do'][] = ['guard', 'hide', 'sulk', 'sit', 'nap'];
 /** These look away from the one they are about, or do not care. */
-const FACES_NOBODY: readonly Act['do'][] = ['sulk', 'hide', 'nap', 'sit', 'wait', 'laugh', 'stomp', 'land', 'wake', 'tug', 'guard', 'kick', 'toss', 'think', 'make'];
+const FACES_NOBODY: readonly Act['do'][] = ['sulk', 'hide', 'nap', 'sit', 'wait', 'laugh', 'stomp', 'land', 'wake', 'tug', 'guard', 'kick', 'toss', 'think', 'make', 'eat'];
 
 /** The whole act: get up, go there, turn the right way, do it. */
 export function* perform(p: Play): Script {
@@ -96,8 +97,10 @@ export function announce(m: Mover, feel: Feel): void {
   }
 }
 
+/** What comes off it. */
+const MUD: [number, number, number] = [0.3, 0.19, 0.1], DUST: [number, number, number] = [0.72, 0.6, 0.45];
 /** The answer to the owner's finger, at once and on top of whatever it was doing. */
-export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke', point: () => { x: number; y: number; z: number }): Script {
+export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke' | 'brush', point: () => { x: number; y: number; z: number }): Script {
   const asleep = m.stance === 'nap';
   if (how === 'pet') {
     layer.looks(asleep ? { mouth: 1.2, blush: 1.4 } : { ...HAPPY, blush: 1.6, open: 0.15 });
@@ -111,6 +114,19 @@ export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke', point: () 
       yield 0.25;
     }
     return;
+  }
+  if (how === 'brush') {
+    // it holds quite still for this, and leans against the brush
+    const side = Math.sign(point().x - m.root.x) * m.facing || 1, at = point();
+    layer.looks(asleep ? { mouth: 1.2 } : { ...HAPPY, blush: 1.3, open: 0.1 });
+    m.around.sound('brush', 0.6);
+    const dirty = m.dirt > 0.04;
+    for (let i = 0; i < (dirty ? 4 : 2); i++) m.around.signs.add(dirty ? 'crumb' : 'star', { x: at.x + (m.random() - 0.5) * 0.16, y: at.y, z: at.z }, { vx: (m.random() - 0.5) * 1.1, vy: 0.3 + m.random() * 0.6, fall: dirty ? 4.5 : 0, size: dirty ? 0.022 + m.random() * 0.02 : 0.05, life: 0.8, floor: undefined, ...(dirty && { color: MUD }) });
+    if (dirty) m.around.signs.add('puff', at, { vx: 0.35 * side, vy: 0.2, size: 0.05, color: DUST });
+    layer.wants({ headA: 0.07 * side, lean: 0.06 * side, stretch: 0.97 });
+    yield 0.16;
+    layer.wants({ headA: -0.02 * side, lean: 0.02 * side, stretch: 1.01 });
+    return yield 0.2;
   }
   m.jolt(1.3);
   if (asleep) {

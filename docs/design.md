@@ -63,7 +63,7 @@ The limit is on lasting harm: no death and no permanent side effects.
    the store, get new ones, dismiss old ones. Watch them in real time play, fight, talk, make things for you or each other.
    Spontaneity over fixed interactions: what they decide should almost shock you. Close the browser, and life goes on
    more coarsely; next time there are things to see.
-   ✅ Built, except the store (🔨).
+   ✅ Built.
 2. **Pocket.** Pick one pet; it is "teleported" to the handheld for a one-at-a-time interaction that is still unpredictable.
    Swap which pet you carry over the internet without booting a PC. The handheld is a core part of the experience: efficient
    and just as nice, not a cut-down toy. ⬜ Not built.
@@ -90,7 +90,7 @@ that the model decides, **with no input from the owner**. Creatures can always b
 - ✅ **A full home.** The egg rests in the nest until there is room, and never spoils. "Creatures at home" is a setting: 3 at the start.
 - 🟡 **New eggs by themselves** (`--paid eggs`). The owner has said yes; to be switched on together with transformations. Until then
   only eggs that are finished already can hatch.
-- 🔨 **Bought eggs:** come with the store.
+- ✅ **Bought eggs:** now and then one of the finished ones lies in the store.
 - ⬜ **Found by a creature, or from an event.** Today an egg simply lies in the nest one morning.
 - ⬜ **A day of incubation.** Today an egg can be tapped as soon as it is there, if there is room.
 
@@ -100,7 +100,7 @@ model a way to put surprises in front of the owner. Currency plays a small part 
 everything: it could be sparks that creatures generate (more when well cared for or clean) or be left out in favour of
 limited stock alone.
 
-- 🔨 **Being built** (`build/shop`). The place for it is kept by the lamp post.
+- ✅ **Built:** the snail's shop, right of the lamp post. Four places, new things every morning.
 - Sparks were to be earned by play and by the creatures' own creations; the egg is a mystery egg, so the owner gets a little say over chance and no more.
 - **Decided since:** try sparks, with a quick switch that turns them off. Off keeps the count as it is and makes everything in
   the store free.
@@ -136,8 +136,8 @@ Play and changing emotions lead; basic care is optional and shapes mood and appe
 | **Absence** | A creature is sad or lonely when you are gone and glad when you return. After a few days it falls asleep and is never harmed | ✅ They greet you, may sulk first, and always come round. Everyone sleeps after 3 days (a setting) |
 | **Attention** | Watching counts. A creature may still choose to nap | ✅ After about a day and a half without a touch, or some hours of being only watched, one says so. A few strokes, a present or a game help |
 | **Play and company** | Playing with the owner and with each other feeds its state of mind | ✅ Moods: joy, energy, curiosity, affection, and passing feelings that have a cause |
-| **Cleaning** | It gets dirty if you do not groom it. That changes how it looks, not how it is | 🔨 Next, with the store |
-| **Feeding** | Optional comfort and a way to give gifts, not a clock | 🔨 Next, with the store |
+| **Cleaning** | It gets dirty if you do not groom it. That changes how it looks, not how it is | ✅ Brush, bathtub, pond |
+| **Feeding** | Optional comfort and a way to give gifts, not a clock | ✅ Each has a taste; nobody gets hungry |
 
 **What you can do now** (✅): poke, stroke, pick up and carry (also into the depth, onto a branch, into the pond or through the portal), drop
 one onto another to bring them together, give and throw things, follow somebody, tell them what to call you.
@@ -243,7 +243,7 @@ makes creatures. $30 a month at the start, with limits for a day and for one cre
 model or money, habits simply go on. ⬜ Wanted from the beginning: when money runs low, big moments go before everyday ones.
 
 ## Open questions for the owner
-- Store: contents, prices, how often the stock changes.
+- Store: whether prices and stock feel right, now that it is built.
 - Eggs: should a creature find them, and should an egg need about a day before it can be opened? Both are in the text above and not built.
 - Does the world need to be larger, or is the cave enough?
 - The handheld: how it draws, and how it reaches the owner with news.

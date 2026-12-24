@@ -8,6 +8,8 @@
 //                     Dragged out of a basket (`take`), yours or on somebody's card, or out of somebody's hands, it is carried in the same way
 //                     drag: carry. Let go while moving: throw. Let go on a creature: give
 //   on an egg         tap
+//   on a spark        tap: it is yours
+//   with the brush    rub somebody. Everything else is as always
 //   two fingers, or the wheel: zoom
 //
 // The page answers every touch at once and then tells the server, which decides what it means.
@@ -16,10 +18,11 @@ import type { PerspectiveCamera } from 'three';
 import type { Stage } from '../shared/drawing.ts';
 import type { Say } from './link.ts';
 import type { Eye } from './eye.ts';
-import { spotBelow, spotSeen } from './ground.ts';
+import { heightAt, spotBelow, spotSeen } from './ground.ts';
 import type { Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
 import type { Room } from './room.ts';
+import { SHOP } from '../shared/shop.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
 const HOLD = 320; // ms: longer than this without moving is petting
@@ -27,6 +30,9 @@ const PET_AGAIN = 550; // ms between two strokes that can be seen
 const TELL_PETS = 2500; // ms between two strokes that the server hears of
 const STILL = 420; // ms that somebody has to be held still over another one, not to be just passing by
 const TELL_OVER = 2000; // ms between two words to the server that it still hangs there
+const STROKE = 24; // pixels that the brush has to move for the next stroke
+const BRUSH_AGAIN = 160; // ms between two strokes that can be seen
+const TELL_BRUSH = 550; // ms between two strokes that the server hears of
 const CALM = 12; // pixels a finger may move and still be still
 const IN_FRONT = 0.25; // carried this much nearer than the ground under it, so that a tuft of grass does not hide it
 const GRAVITY = 9; // for a thrown thing, in lengths per second per second: only to guess where it will come down
@@ -51,11 +57,14 @@ export class Hand {
   #p: HandParts;
   #fingers = new Map<number, Finger>();
   #under: string | null = null; // what the first finger came down on
-  #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'carry' | 'pinch' = 'none';
+  #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'brush' | 'carry' | 'pinch' = 'none';
   #holding: Holding | null = null;
   #landsAt: Spot | null = null; // where it would come down now
   #meets: { id: string; since: number; x: number; y: number; sure: boolean; told: number } | null = null; // whom it is held over
   #petted = { seen: 0, told: 0 };
+  /** The owner has taken the brush. */
+  brush = false;
+  #brushed = { seen: 0, told: 0, x: 0, y: 0 };
 
   constructor(parts: HandParts) {
     this.#p = parts;
@@ -112,6 +121,10 @@ export class Hand {
     if (this.#fingers.size === 1) {
       this.#under = this.#p.stage.under(this.#ray(e.clientX, e.clientY));
       this.#mode = 'maybe-tap';
+      if (this.brush && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') {
+        this.#mode = 'brush';
+        this.#stroke(e.clientX, e.clientY, true);
+      }
     } else if (this.#mode !== 'carry') this.#mode = 'pinch'; // a second finger does not take anything out of the hand
   }
   #move(e: PointerEvent): void {
@@ -122,12 +135,25 @@ export class Hand {
     [f.x, f.y] = [e.clientX, e.clientY];
     if (this.#mode === 'maybe-tap' && Math.hypot(f.x - f.fromX, f.y - f.fromY) > FAR_ENOUGH) {
       const kind = this.#under && this.#p.room.is(this.#under);
-      if (this.#p.room.may === 'act' && (kind === 'creature' || kind === 'thing')) this.#pickUp(this.#under!, kind);
+      if (this.#p.room.may === 'act' && (kind === 'creature' || (kind === 'thing' && this.#p.room.things.get(this.#under!)?.in !== SHOP))) this.#pickUp(this.#under!, kind);
       else this.#mode = 'pan';
     }
     const { eye, canvas } = this.#p;
     if (this.#mode === 'pan') eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight);
     if (this.#mode === 'carry') this.#carry(f);
+    if (this.#mode === 'brush') this.#stroke(f.x, f.y);
+  }
+  /** Over whoever is under the brush now: one can go from one to the next. */
+  #stroke(x: number, y: number, first = false): void {
+    const { stage, room, tell } = this.#p, b = this.#brushed, now = performance.now();
+    if (!first && (Math.hypot(x - b.x, y - b.y) < STROKE || now - b.seen < BRUSH_AGAIN)) return;
+    const id = stage.under(this.#ray(x, y));
+    if (!id || room.is(id) !== 'creature') return;
+    Object.assign(b, { seen: now, x, y });
+    stage.touch(id, 'brush', this.#onPlane(x, y, stage.where(id)?.middle.z ?? 0));
+    if (now - b.told < TELL_BRUSH) return;
+    b.told = now;
+    tell({ kind: 'brush', who: id });
   }
   #up(e: PointerEvent, cancelled: boolean): void {
     const f = this.#fingers.get(e.pointerId);
@@ -169,6 +195,11 @@ export class Hand {
     if (!id || !kind) return chosen(null);
     if (kind === 'creature' || kind === 'thing' || room.eggs.get(id)?.of) chosen(id);
     if (room.may !== 'act') return;
+    if (kind === 'spark') {
+      room.takeSpark(id);
+      return void tell({ kind: 'take-spark', spark: id });
+    }
+    if (kind === 'thing' && room.things.get(id)?.in === SHOP) return;
     stage.touch(id, 'poke', this.#point(id, f));
     if (kind === 'creature') tell({ kind: 'poke', who: id });
     if (kind === 'egg' && room.eggs.get(id)!.ready) tell({ kind: 'open-egg', egg: id });
@@ -281,8 +312,16 @@ export class Hand {
   // ---- from the screen into the home ----
   /** The ground that is seen under what the hand holds. */
   #underHeld(h: Holding): Spot | null {
-    const { room, camera } = this.#p;
-    return room.place && spotSeen(room.place, camera.position, { x: h.finger.x, y: h.finger.y - h.feet, z: h.finger.z }, h.kind === 'creature');
+    const { room, camera } = this.#p, tub = h.kind === 'creature' && this.#overTub(h);
+    return tub || (room.place && spotSeen(room.place, camera.position, { x: h.finger.x, y: h.finger.y - h.feet, z: h.finger.z }, h.kind === 'creature'));
+  }
+  /** Held in front of the bathtub it goes in, wherever its feet dangle: measured on the screen, as the eye does it. */
+  #overTub(h: Holding): Spot | null {
+    const { room, camera } = this.#p, tub = room.place?.points.find((p) => p.gives === 'foam')?.at;
+    if (!room.place || !tub) return null;
+    const look = (y: number) => new Vector3(tub.x, heightAt(room.place!, tub) + y, tub.z).project(camera), low = look(0.1), one = look(1.1).y - low.y, held = h.finger.clone().project(camera);
+    const side = (Math.abs(held.x - low.x) * camera.aspect) / one, up = (held.y - low.y) / one;
+    return side < 0.62 && up > -0.15 && up < 1.15 ? { ...tub } : null;
   }
   /** Where it lands if no ground is seen under it, only sky or bushes. */
   #straightDown(h: Holding): Spot | null {

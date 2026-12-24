@@ -7,6 +7,10 @@ import { SURFACES } from './creature.ts';
 export const FORMS = ['round', 'oval', 'drop', 'star', 'heart', 'moon', 'box', 'gem', 'leaf', 'pebble', 'jar', 'cup', 'boat', 'cap', 'stick'] as const;
 export const SOUNDS = ['none', 'ring', 'squeak', 'rattle', 'hum', 'plop'] as const;
 
+/** What food tastes of. Everybody has a taste of their own, and nobody ever has to eat. */
+export const TASTES = ['sweet', 'fresh', 'warm', 'strange'] as const;
+export type Taste = (typeof TASTES)[number];
+
 export const ItemRecord = object({
   name: text(24),
   note: text(120, 'It is what it is.'),
@@ -31,5 +35,6 @@ export const ItemRecord = object({
   floats: yesNo(false), // on water, and it falls slowly
   light: maybe(colour()), // it glows in this colour
   sound: oneOf(SOUNDS, 'none'), // when it is shaken, dropped or thrown
+  food: maybe(oneOf(TASTES)), // it can be eaten, and then it is gone. Left out: it cannot
 });
 export type ItemRecord = Typed<typeof ItemRecord>;

@@ -15,8 +15,8 @@ const LONG = 2.6;
 const REST = 18 * SECOND;
 const SHOWN = 'shows what it is up to';
 
-const OF_PLACE: Record<Place['points'][number]['kind'], Aim['sign']> = { sleep: 'bed', water: 'water', view: 'view', portal: 'portal', nest: 'nest', gifts: 'gifts', play: 'play', hide: 'hide', shelf: 'shelf', shop: 'shop', farewell: 'gate', open: 'stroll' };
-const TO_DO: Partial<Record<Verb, Aim['sign']>> = { nap: 'bed', make: 'make', dance: 'dance', hop: 'play', toss: 'play', kick: 'play', hide: 'hide', hug: 'love', comfort: 'love', bow: 'love', give: 'give', show: 'give' };
+const OF_PLACE: Record<Place['points'][number]['kind'], Aim['sign']> = { sleep: 'bed', water: 'water', view: 'view', portal: 'portal', nest: 'nest', gifts: 'gifts', play: 'play', hide: 'hide', shelf: 'shelf', shop: 'shop', bath: 'bath', farewell: 'gate', open: 'stroll' };
+const TO_DO: Partial<Record<Verb, Aim['sign']>> = { nap: 'bed', make: 'make', dance: 'dance', hop: 'play', toss: 'play', kick: 'play', hide: 'hide', hug: 'love', comfort: 'love', bow: 'love', give: 'give', eat: 'eat', show: 'give' };
 /** These say nothing about why it went there. */
 const ON_THE_WAY: readonly Verb[] = ['look', 'wait', 'say', 'think', 'nod', 'wave', 'laugh', 'refuse'];
 
@@ -39,7 +39,7 @@ export function aimOf(life: Life, c: Creature, step: Step, from: 'habit' | 'scen
 
     const held = life.held(c)?.id;
     const where = point ? OF_PLACE[point.kind] : step.at && isWater(place, step.at.patch) ? 'water' : undefined;
-    const sign = over ? 'portal' : ((deed && TO_DO[deed.do]) ?? (c.plan?.idea === 'wraps itself up' ? 'nest' : deed?.do === 'sit' && (!where || where === 'stroll') ? 'sit' : where));
+    const sign = over ? 'portal' : where === 'bath' ? where : ((deed && TO_DO[deed.do]) ?? (c.plan?.idea === 'wraps itself up' ? 'nest' : deed?.do === 'sit' && (!where || where === 'stroll') ? 'sit' : where));
     // Bringing something: that is what it thinks of. Otherwise whom or what it goes to.
     const to = (deed && ['give', 'show', 'put'].includes(deed.do) ? held : undefined) ?? known(step.to) ?? known(deed?.to) ?? (deed?.do === 'make' ? known(deed.about) : undefined);
     if (to === undefined && sign === undefined) return undefined;

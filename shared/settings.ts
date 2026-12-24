@@ -75,6 +75,7 @@ export const Settings = also(
       nightFrom: about('Night begins (hour)', number(0, 24, 23)),
       nightTo: about('Night ends (hour)', number(0, 24, 7)),
       eggDays: about('Days between found eggs, about', number(1, 60, 7)),
+      sparks: about('Sparks: the shop costs some. Off: everything in it is free, and the ones you have are kept', yesNo(true)),
       growing: about('Growing up: small changes from how each one lives. Off: everybody is as they hatched', yesNo(false)),
     }),
     forms: object({

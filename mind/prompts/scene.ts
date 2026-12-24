@@ -38,7 +38,7 @@ You get a moment: who is there, what they are like, what they carry in their hea
 Only \`who\` and \`do\` are always needed. Use the short names from the moment.
 
 **The verbs** (with about how long each takes, walking there included)
-${Object.entries(VERBS).map(verbLine).join('\n')}
+${Object.entries(VERBS).filter(([, rules]) => !('own' in rules)).map(verbLine).join('\n')}
 
 **The other fields**
 - \`how\`: changes the way it moves. Only the words listed with that verb.

@@ -165,7 +165,11 @@ export function formsGoOn(life: Life): void {
   if (f.turning && w.now >= f.turning.wrapsAt) {
     const c = life.creature(f.turning.who)!;
     if (canBegin(life, c)) {
-      if (c.plan?.idea !== WRAPS) {
+      const place = spotBesideNest(w), here = whereNow(c, w.now).at;
+      if (f.turning.begins && c.plan?.idea !== WRAPS && here.patch === place.patch && apart(here, place) < 0.8 && !walking(c, w.now)) {
+        // You have poked it, and it answers. It stays where it is, and the sign holds.
+        if (!c.plan?.steps.length) setOff(life, c, { idea: WRAPS, steps: [{ do: 'sit', feel: 'sleepy', stay: AHEAD / SECOND }] });
+      } else if (c.plan?.idea !== WRAPS) {
         f.turning.tries++;
         callOff(life, f.turning);
         setOff(life, c, { idea: WRAPS, steps: [{ do: 'go', at: spotBesideNest(w), how: 'heavy', feel: 'sleepy' }] });
@@ -173,7 +177,7 @@ export function formsGoOn(life: Life): void {
       // The sign has said when: then it happens, whatever it is just doing there.
       const { begins } = f.turning;
       if (begins && w.now >= begins) wrapUp(life, c);
-      wait = begins && w.now < begins ? Math.min(3 * SECOND, begins - w.now) : 3 * SECOND;
+      wait = begins && w.now < begins ? Math.min(500, begins - w.now) : 3 * SECOND;
     } else if (f.turning.begins) {
       callOff(life, f.turning);
       wait = 3 * SECOND;
@@ -201,8 +205,17 @@ export function comingOn(life: Life, c: Creature): Plan | null {
 export function planIsThrough(life: Life, c: Creature): boolean {
   const f = life.world.forms;
   if (c.plan?.idea === WRAPS && f?.turning?.who === c.id) wrapUp(life, c);
+  else if (c.plan?.idea === ALIKE && f?.matching?.who.includes(c.id)) staysThere(life, c);
   else return false;
   return true;
+}
+/** In its place, or on its way there: what the others say or do to it can wait. You it still answers (habits.ts). */
+export const waitsForIt = (c: Creature): boolean => c.plan?.idea === WRAPS || c.plan?.idea === ALIKE;
+/** It has nothing more to do until the wind rises, and does not think of anything else either. */
+function staysThere(life: Life, c: Creature): void {
+  const other = life.world.forms!.matching!.who.find((id) => id !== c.id)!;
+  c.plan = { idea: ALIKE, steps: [{ do: 'look', to: other, feel: 'love', stay: 3 }] };
+  c.freeAt = life.world.now + 50;
 }
 /** Not yet where it should be, for instance because somebody stood in the way: once more, but not for ever. */
 function onceMore(life: Life, c: Creature): void {
@@ -326,6 +339,8 @@ function matchingGoesOn(life: Life): number {
     callOff(life, m);
     return 500;
   }
+  // You have poked one of them, and it has answered: back to the other one, before it thinks of something else.
+  if (m.begins) for (const c of [a, b]) if (c.plan?.idea !== ALIKE && !c.plan?.steps.length) staysThere(life, c);
   if (!m.begins) {
     m.begins = w.now + AHEAD;
     announce(life, { what: 'matching', who: m.who, at: middle(m.spots), begins: m.begins, until: m.begins + 30 * SECOND });

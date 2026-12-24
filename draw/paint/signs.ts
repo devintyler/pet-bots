@@ -31,12 +31,18 @@ void main(){
     d=min(r,min(seg(p,vec2(.0,.0),vec2(0.,-.2))-.14,length(p+vec2(0.,.68))-.19));
   }
   else if(IS(LEAF)){ float n=p.y*.5+.5; d=(abs(p.x)-.55*sqrt(max(0.,n*(1.-n)*4.))*(1.15-.5*n))*.8; if(abs(p.y)>1.) d=.3; }
+  else if(IS(BUBBLE)) d=length(p)-.72;
   else d=length(p)-.5;
   float w=fwidth(p.x)*1.1, all=1.-smoothstep(-w,w,d-.13), within=1.-smoothstep(-w,w,d);
   vec3 c=mix(vColor*.22+vec3(.0,.01,.05),vColor*(1.05+.2*smoothstep(-.4,.8,p.y)),within);
   if(IS(PUFF)||IS(STEAM)||IS(CRUMB)) c=mix(vColor*.72,vColor,within); // soft: no ink
   if(IS(TEAR)||IS(DROP)) c=mix(c,vec3(1.),1.-smoothstep(.1,.16,length(p-vec2(-.15,-.3))));
   float a=all*vLook.y;
+  if(IS(BUBBLE)){ // thin and clear, with a rim and two small lights on it
+    float rim=smoothstep(-.24,-.02,d), light=1.-smoothstep(.10,.17,min(length(p-vec2(-.26,.28)),length(p-vec2(.3,-.3))+.05));
+    c=mix(mix(vColor,vec3(1.,.86,.96),smoothstep(-.6,.6,p.x+p.y)),vec3(1.05),light);
+    a*=max(.22+.6*rim,light);
+  }
   #ifdef SHARP
   if(a<.4||IS(PUFF)||IS(STEAM)) discard;
   gl_FragColor=vec4(0.);

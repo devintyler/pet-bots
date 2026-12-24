@@ -2,6 +2,7 @@
 import type { Act, CreatureNow, EggNow, News, ThingNow } from '../shared/messages.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Place, Spot } from '../shared/place.ts';
+import type { ShopNow, SparkNow } from '../shared/shop.ts';
 import type { FeelSettings } from '../shared/settings.ts';
 import type { Together } from '../shared/together.ts';
 import type { Ceremony, Wardrobe } from '../shared/forms.ts';
@@ -31,6 +32,8 @@ export class Room {
   hatched = new Set<string>(); // came out of an egg while this page was open
   together: Together | null = null;
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
+  sparks = new Map<string, SparkNow>();
+  shop: ShopNow | null = null; // null: there is none here
   #stage: Stage;
   #clock: Clock;
   #events: RoomEvents;
@@ -68,8 +71,12 @@ export class Room {
     this.#time = now;
     while (this.#later.length && this.#later[0].when <= now) this.#apply(this.#later.shift()!);
   }
-  is(id: string): 'creature' | 'thing' | 'egg' | null {
-    return this.creatures.has(id) ? 'creature' : this.things.has(id) ? 'thing' : this.eggs.has(id) ? 'egg' : null;
+  is(id: string): 'creature' | 'thing' | 'egg' | 'spark' | null {
+    return this.creatures.has(id) ? 'creature' : this.things.has(id) ? 'thing' : this.eggs.has(id) ? 'egg' : this.sparks.has(id) ? 'spark' : null;
+  }
+  /** It has been tapped: it flies up at once, before the server has heard of it. */
+  takeSpark(id: string): void {
+    if (this.sparks.delete(id)) this.#stage.gone(id);
   }
   /** The server said no, or nothing at all: shows it again as it was last known. */
   putBack(id: string): void {
@@ -89,8 +96,8 @@ export class Room {
     this.#stage.place(news.place);
     this.#stage.feel(news.feel);
     // After a break the same stage goes on, so that nobody flickers: take away who left, and update the rest.
-    const here = new Set([...news.creatures, ...news.things, ...news.eggs, ...news.visitors].map((x) => x.id));
-    for (const store of [this.creatures, this.things, this.eggs, this.visitors])
+    const here = new Set([...news.creatures, ...news.things, ...news.eggs, ...news.visitors, ...(news.sparks ?? [])].map((x) => x.id));
+    for (const store of [this.creatures, this.things, this.eggs, this.visitors, this.sparks])
       for (const id of [...store.keys()])
         if (!here.has(id)) {
           store.delete(id);
@@ -102,6 +109,8 @@ export class Room {
     for (const t of news.things) this.#thing(t);
     for (const e of news.eggs) this.#egg(e);
     for (const v of news.visitors) this.#visitor(v);
+    for (const s of news.sparks ?? []) this.#spark(s);
+    this.shop = news.shop ?? null;
     this.together = news.together ?? null;
     this.wardrobes = new Map((news.wardrobes ?? []).map((w) => [w.who, w]));
     this.#events.welcome(news, first);
@@ -130,6 +139,11 @@ export class Room {
       case 'egg':
         this.#egg(news.egg);
         break;
+      case 'spark':
+        return this.#spark(news.spark);
+      case 'shop':
+        this.shop = news.shop;
+        break;
       case 'wardrobe':
         this.wardrobes.set(news.wardrobe.who, news.wardrobe);
         break;
@@ -157,6 +171,7 @@ export class Room {
       }
       case 'gone': {
         const who = this.creatures.get(news.id);
+        if (news.what === 'spark') return this.takeSpark(news.id);
         for (const store of [this.creatures, this.things, this.eggs, this.visitors]) store.delete(news.id);
         this.#stage.gone(news.id);
         if (who && this.#time - news.when < 3000) this.#events.left(who);
@@ -186,6 +201,10 @@ export class Room {
   #visitor(v: VisitorNow): void {
     this.visitors.set(v.id, v);
     this.#stage.visitor(v);
+  }
+  #spark(s: SparkNow): void {
+    this.sparks.set(s.id, s);
+    this.#stage.spark(s);
   }
   #egg(e: EggNow): void {
     this.eggs.set(e.id, e);

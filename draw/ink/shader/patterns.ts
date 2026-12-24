@@ -7,6 +7,7 @@ uniform vec4 uBox;                         // body half-width, height; head half
 uniform vec4 uHeart;                       // x, y, size, kind
 uniform vec3 uHeartColor;
 uniform float uHeartOn, uHeartLine, uSeed, uYawBody;
+uniform float uDirt;                       // 0 clean, 1 as dirty as it gets
 
 float sdStar(vec2 p, float r){
   const float an=.628318, en=.5;
