@@ -13,7 +13,7 @@ import type { Life } from './life.ts';
 import { chance } from './luck.ts';
 import { holdsName } from './called.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeNamed, makeSmall, tidyName, modelOf, modelOfThing } from './making.ts';
-import { SECOND, nearThings } from './state.ts';
+import { SECOND, nearThings, DAY, MINUTE } from './state.ts';
 import { endScene } from './scenes.ts';
 import { apart, dry, findPath, freeSpot, pathLength } from './walk.ts';
 import { seasonNow } from '../shared/season.ts';
@@ -63,10 +63,29 @@ export function takeAway(life: Life, t: Thing): void {
 function remember(w: World, name: string): void {
   w.madeLately = [...w.madeLately.filter((n) => n !== name), name].slice(-40);
 }
+// ---- not too much ----------------------------------------------------------------------------------------------------
+
+/** So many things a creature makes in a day at most: one day one, another two. Wherever the idea came from: a habit, a scene, a story, or a wish of its own. */
+export const MADE_A_DAY = 2;
+/** A drawing only after so many things that were not one: they are sweet, and soon too many. */
+export const BETWEEN_DRAWINGS = 6;
+
+const dayOf = (w: World) => Math.floor((w.now + w.offset * MINUTE) / DAY);
+export const madeToday = (w: World, c: Creature): number => (c.made?.day === dayOf(w) ? c.made.count : 0);
+/** How many it has in it today. From its name and the day, so that it is the same after a restart and takes no dice. */
+export const mayMakeToday = (w: World, c: Creature): number => 1 + ([...c.id].reduce((sum, x) => sum + x.charCodeAt(0), dayOf(w)) % MADE_A_DAY);
+export const hasMadeEnough = (w: World, c: Creature): boolean => madeToday(w, c) >= mayMakeToday(w, c);
+export const drawingIsDue = (w: World): boolean => (w.sinceDrawing ?? BETWEEN_DRAWINGS) >= BETWEEN_DRAWINGS;
+function counted(w: World, c: Creature): void {
+  c.made = { day: dayOf(w), count: madeToday(w, c) + 1, at: w.now };
+}
+
 /** It has finished, and holds what it has made. `about`: a drawing of that, or of you (OWNER). Otherwise some small thing. */
 export function hasMade(life: Life, c: Creature, about?: string, meant?: string, words?: string): void {
-  if (life.held(c) || c.carried || asleep(c)) return;
-  const w = life.world, { luck, now, playing, madeLately: lately } = w, me = modelOf(c.record), o = life.creature(about), thing = life.thing(about);
+  if (life.held(c) || c.carried || asleep(c) || hasMadeEnough(life.world, c)) return;
+  const w = life.world, { luck, now, playing, madeLately: lately } = w, me = modelOf(c.record);
+  if (!drawingIsDue(w)) about = undefined; // a small thing instead, whoever proposed it
+  const o = life.creature(about), thing = life.thing(about);
   // What a scene has called it. Everybody sees a thing, so it never holds what you are called, whoever wrote it.
   const tidied = words ? tidyName(words) : '', name = holdsName(tidied, w.called) ? '' : tidied;
   const record = !about ? (name ? makeNamed(luck, name, me) : makeSmall(luck, me, lately, seasonNow(w.settings.feel.season, now)))
@@ -74,6 +93,8 @@ export function hasMade(life: Life, c: Creature, about?: string, meant?: string,
     : o ? drawSomebody(luck, modelOf(o.record), me, lately)
     : drawThing(luck, about, thing && !thing.wrapped ? modelOfThing(thing.record) : undefined, lately);
   remember(w, record.name);
+  w.sinceDrawing = about ? 0 : (w.sinceDrawing ?? BETWEEN_DRAWINGS) + 1;
+  counted(w, c);
   const t = add(life, name ? { ...record, name } : record, { heldBy: c.id, by: c.id, made: now, ...(meant && { for: meant }) });
   life.note({ kind: 'thing-made', from: playing ? 'scene' : 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
@@ -104,6 +125,7 @@ export function startWish(life: Life, c: Creature): Thing {
   const t = add(life, c.dream ?? dreamUp(w.luck, [...w.things.map((x) => x.record.name), ...w.madeLately]), { id: `wish-${++w.count.thing}`, in: DREAM });
   delete c.dream;
   remember(w, t.record.name);
+  counted(w, c); // what it wishes for is one of its things of the day
   c.wish = { thing: t.id, since: w.now };
   life.note({ kind: 'wished', from: 'habit', who: c.id, thing: t.id });
   life.tellThing(t);

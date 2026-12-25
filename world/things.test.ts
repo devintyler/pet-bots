@@ -1,23 +1,25 @@
 // The shelf and the basket of the home, and the names that things are given.
 import assert from 'node:assert/strict';
+import { perform } from './acts.ts';
 import { test } from 'node:test';
 import { SHELF, SHELF_SLOTS } from '../shared/furniture.ts';
 import { OWNER } from '../shared/together.ts';
 import { News } from '../shared/messages.ts';
 import { must } from '../shared/check.ts';
 import { makeLife } from './begin.ts';
-import { hasMade, keepThing, shelveThing } from './baskets.ts';
+import { hasMade, BETWEEN_DRAWINGS, keepThing, shelveThing } from './baskets.ts';
 import { newsFor } from './called.ts';
 import type { Life } from './life.ts';
 import { giveThing, moveThing, ownerWatches } from './owner.ts';
 import { advance } from './run.ts';
-import { MINUTE } from './state.ts';
+import { MINUTE, DAY } from './state.ts';
 
 const make = () => makeLife({ now: Date.UTC(2027, 0, 1, 9), seed: 7, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] });
 /** Somebody makes a thing and it is at once set down. */
 function thing(life: Life): string {
   const c = life.world.creatures[0];
   Object.assign(c, { plan: null, act: null, stance: 'stand' });
+  delete c.made; // as on a new day
   hasMade(life, c);
   const t = life.world.things.at(-1)!;
   moveThing(life, t.id, { patch: 'glade', x: 3, z: 1 });
@@ -42,7 +44,7 @@ test('left alone for a while, they show some of what they make on the shelf, and
   const life = make();
   ownerWatches(life, true);
   let most = 0;
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 3000; i++) { // two days: they do not make much
     const before = life.world.things.filter((t) => t.in === SHELF).map((t) => t.id);
     advance(life, life.world.now + MINUTE);
     for (const id of before) assert.equal(life.thing(id)?.in, SHELF);
@@ -57,6 +59,8 @@ test('a thing that a scene has named keeps that name, and looks like what it say
   const madeAs = (words: string, about?: string) => {
     Object.assign(c, { plan: null, act: null });
     for (const t of life.world.things) if (t.heldBy === c.id) { delete t.heldBy; t.at = { patch: 'glade', x: 3, z: 1 }; }
+    delete c.made;
+    delete life.world.sinceDrawing;
     hasMade(life, c, about, undefined, words);
     return life.world.things.at(-1)!.record;
   };
@@ -76,6 +80,7 @@ test('a name for a thing never holds what you are called, however it is written,
   for (const words of ['for mary   ann', 'Ann\u0000 soup', 'MARY pebble', 'ann', 'Maryannpebble', 'the mary-anns']) {
     Object.assign(c, { plan: null, act: null });
     for (const t of w.things) if (t.heldBy === c.id) { delete t.heldBy; t.at = { patch: 'glade', x: 3, z: 1 }; }
+    delete c.made;
     hasMade(life, c, undefined, undefined, words);
     assert.doesNotMatch(w.things.at(-1)!.record.name, /mary|\bann/i, words);
   }
@@ -84,4 +89,26 @@ test('a name for a thing never holds what you are called, however it is written,
   life.tellThing(t);
   const news = life.news.at(-1)!, seen = (name: string) => { const n = newsFor(news, name, w.called); return n.kind === 'thing' ? n.thing.record.name : ''; };
   assert.deepEqual([seen(''), seen('Mary Ann')], ['Something', 'Ann pebble']);
+});
+
+test('a creature makes one or two things a day, whoever proposes it, and a drawing is rare', () => {
+  const life = make(), w = life.world, [c] = w.creatures;
+  let drawings = 0, most = 0;
+  for (let day = 0; day < 12; day++) {
+    let today = 0;
+    for (let i = 0; i < 6; i++) {
+      Object.assign(c, { plan: null, act: null, stance: 'stand' });
+      for (const t of w.things) if (t.heldBy === c.id) { delete t.heldBy; t.at = { patch: 'glade', x: 3, z: 1 }; }
+      const before = w.things.length;
+      hasMade(life, c, 'view'); // always a drawing, if it were up to whoever asks
+      if (w.things.length === before) continue;
+      today++;
+      if (w.things.at(-1)!.record.layers[0].w === 0.98) drawings++;
+    }
+    assert.ok(today === 1 || today === 2, `${today} on day ${day}`);
+    assert.equal(perform(life, c, { do: 'make' }, 'scene'), 'cannot');
+    most += today;
+    w.now += DAY;
+  }
+  assert.ok(drawings <= Math.ceil(most / (BETWEEN_DRAWINGS + 1)), `${drawings} drawings of ${most}`);
 });

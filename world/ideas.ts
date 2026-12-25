@@ -17,7 +17,7 @@ import { behindCover, somewhere } from './state.ts';
 import { missing } from './habits.ts';
 import { OWNER } from '../shared/together.ts';
 import { VIEW } from './making.ts';
-import { LYING_ABOUT, PRESENTS, UNPACKS, basketOf, freeOnShelf, full, isScrap, isYours, lyingAbout, startWish } from './baskets.ts';
+import { LYING_ABOUT, PRESENTS, UNPACKS, basketOf, drawingIsDue, freeOnShelf, hasMadeEnough, full, isScrap, isYours, lyingAbout, startWish } from './baskets.ts';
 import { SHELF } from '../shared/furniture.ts';
 import { SNOWMAN_DONE } from '../shared/sky.ts';
 import { canBuild, isWinter, outside } from './sky.ts';
@@ -27,6 +27,8 @@ import type { Creature, Plan, Step, Thing, Visitor, World } from './state.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
 
+/** Between two things that somebody makes of its own accord. */
+const APART = 5 * 60 * 60_000;
 /** Where one stands to build on the snowman: just behind it, so that it is not in the way of the watcher's eye. */
 const snowmanSpot = (w: World): Spot | undefined => w.place.snowman && { patch: 'glade', x: w.place.snowman.x, z: w.place.snowman.z - 0.35 };
 
@@ -389,7 +391,7 @@ const ALONE: Record<string, Idea> = {
   },
   /** It asks for something that nobody here can make. Your answer is on its card. */
   wish: {
-    only: (v) => v.watched && !v.me.wish && !isLonely(v.me) && bondOf(v.me, OWNER) > 0.15, rest: 14 * 60, wants: (v) => 0.5 + 0.5 * v.mind.curious,
+    only: (v) => v.watched && !v.me.wish && !hasMadeEnough(v.w, v.me) && !isLonely(v.me) && bondOf(v.me, OWNER) > 0.15, rest: 14 * 60, wants: (v) => 0.5 + 0.5 * v.mind.curious,
     steps: (v) => {
       const t = startWish(v.life, v.me);
       return [v.think(t.id, 'love'), v.go(front(v)), { do: 'look', stay: 1 }, { do: 'say', about: t.id, mark: 'love', words: v.mutter('wish', t.record.name, 0.45), main: true, ...v.feel('shy') }, { do: 'look', stay: 5 }];
@@ -431,13 +433,15 @@ const ALONE: Record<string, Idea> = {
   },
   // ---- making things, and what becomes of them ----
   make: {
-    only: (v) => !v.life.night && lyingAbout(v.w).length < LYING_ABOUT, rest: 110,
-    wants: (v) => 0.5 + 0.5 * v.mind.curious + 0.4 * v.me.longing + (v.watched ? 0 : 0.4),
+    // Rarely, and hours apart: of its own accord about one a day, so that there is room for what a scene brings.
+    only: (v) => !v.life.night && !hasMadeEnough(v.w, v.me) && v.w.now - (v.me.made?.at ?? -Infinity) > APART && lyingAbout(v.w).length < LYING_ABOUT, rest: 5 * 60,
+    wants: (v) => 0.15 + 0.15 * v.mind.curious + 0.15 * v.me.longing + (v.watched ? 0 : 0.1),
     steps: (v) => {
       const best = v.others.filter((o) => !isNew(v.me, o)).sort((a, b) => bondOf(v.me, b.id) - bondOf(v.me, a.id))[0], stone = v.giftStone;
       const who = weighted(v.luck, [[OWNER, stone ? 0.5 + 1.2 * bondOf(v.me, OWNER) + v.me.longing : 0], [best?.id ?? '', best ? 0.9 * bondOf(v.me, best.id) + (isClose(v.me, best) ? 0.4 : 0) : 0], ['', 0.6]] as const)!;
-      // Mostly things, now and then a drawing.
-      const seen = v.visitor()?.id, about = v.one(undefined, undefined, undefined, undefined, VIEW, who || undefined, v.one(...v.others.map((o) => o.id), OWNER), seen ?? v.w.eggs[0]?.id);
+      // Mostly things, rarely a drawing.
+      const seen = v.visitor()?.id, drawn = drawingIsDue(v.w) && v.chance(0.6);
+      const about = drawn ? v.one(VIEW, who || undefined, v.one(...v.others.map((o) => o.id), OWNER), seen ?? v.w.eggs[0]?.id) : undefined;
       const work: Step[] = [
         ...(v.hand ? [{ do: 'put' } as Step] : []), ...(about && about !== OWNER && v.life.spotOf(about) ? [{ do: 'look', to: about, how: 'hard', stay: 1 } as Step] : []),
         v.go(v.point('water', 'open', 'play', 'view') ?? somewhere(v.w, v.at.x)), ...v.say('make', undefined, 1.3), { do: 'make', about, meant: who || undefined, main: true, ...v.feel('curious') }, ...v.say('made', undefined, 1.4, v.feel('proud')),

@@ -79,6 +79,7 @@ export type Creature = {
   wardrobe?: Wardrobe; // its forms, if it has more than the one it hatched with: see wardrobe.ts
   growth?: Growth; // how far it has grown up: see growth.ts. Missing until its first night of growing
   wish: { thing: string; since: number } | null;
+  made?: { day: number; count: number; at: number }; // what it has made today (baskets.ts), and when the last
   dream?: ItemRecord; // what it will wish for next, if a model has thought something up
   sore: { who: string; until: number; because?: number } | null;
   metAt: Record<string, number>;
@@ -205,6 +206,7 @@ export type World = {
   found: { number: number; kind: 'present' | 'made' | 'closer'; thing?: string; who: string[]; when: number }[]; // new for you
   slowBonds: boolean; // bonds grow over weeks here. A world without this begins again, once
   bondsBefore?: Record<string, Record<string, number>>; // how they were until then
+  sinceDrawing?: number; // things made since the last drawing
   madeLately: string[]; // names of what was made or wished for, the newest last: rather something else next time
   shop: Shop;
   sky: Sky;

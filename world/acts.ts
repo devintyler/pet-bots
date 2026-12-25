@@ -10,7 +10,7 @@ import { OWNER } from '../shared/together.ts';
 import { VIEW } from './making.ts';
 import { aimOf } from './aims.ts';
 import { isTrace } from './away.ts';
-import { full, isScrap, unpacks } from './baskets.ts';
+import { full, isScrap, unpacks, hasMadeEnough } from './baskets.ts';
 import { hasBath } from './care.ts';
 import { DEED_OF, bondOf, grow } from './bonds.ts';
 import { asleep, below, half, hatching, walking, whereNow, whereTo } from './life.ts';
@@ -114,6 +114,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
     life.later({ when: act.starts + Math.round((act.ends - act.starts) * 0.3), by: { who: c.id, act: act.act }, kind: 'hold', thing: thing!.id, who: c.id, gift: false });
     return 'done';
   }
+  if (step.do === 'make' && hasMadeEnough(w, c)) return 'cannot'; // enough for today, also if a scene says so
   if (step.do === 'make' && holding) return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
   if (['give', 'show', 'put', 'toss', 'kick', 'eat'].includes(step.do) && !holding) return 'cannot';
   if (step.do === 'eat' && !holding!.record.food) return 'cannot';

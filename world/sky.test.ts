@@ -37,7 +37,7 @@ test('the weather turns by itself while somebody looks: snow in winter, rain oth
     const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
     life.news = [];
     let wet = 0;
-    const HOURS = 24;
+    const HOURS = 48; // long enough that both kinds of weather turn up
     for (let i = 0; i < HOURS * 60; i++) {
       run(life, MINUTE);
       seen.add(life.world.sky.weather);

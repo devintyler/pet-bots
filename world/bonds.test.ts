@@ -329,6 +329,8 @@ test('a wish that comes true while the wisher sleeps waits until it is up', () =
 test('what is made is something else every time, for a good while', () => {
   const life = make(['steepwell']), w = life.world, [c] = w.creatures, made: string[] = [];
   for (let i = 0; i < 80; i++) {
+    delete c.made; // as if each were made on a day of its own
+    delete w.sinceDrawing;
     hasMade(life, c, [undefined, undefined, 'view', OWNER][i % 4]);
     const t = life.held(c)!;
     made.push(t.record.name);

@@ -251,9 +251,11 @@ test('dirt comes slowly, is only to be seen, and nobody stays as dirty as can be
 test('brushing makes clean, little by little, and it is glad; also somebody clean likes it, and a sleeper sleeps on', () => {
   const life = make(), { world: w } = life, [c] = w.creatures;
   run(life, 5 * SECOND);
+  Object.assign(c, { plan: null, act: null, freeAt: w.now + 60 * SECOND }); // standing about, not on its way somewhere
   c.dirt = 0.8;
   const bond = bondOf(c, OWNER);
   let strokes = 0;
+  life.news = []; // the hop may begin already while the loop lets the last moment pass
   for (; c.dirt > 0; strokes++) {
     assert.ok(brush(life, c.id).ok && strokes < 20);
     brush(life, c.id); // at once again: counts as the same
@@ -262,7 +264,6 @@ test('brushing makes clean, little by little, and it is glad; also somebody clea
   assert.ok(strokes >= 4 && strokes <= 9, `${strokes} strokes`);
   assert.equal(life.events.filter((e) => e.kind === 'washed').length, 1);
   assert.ok(bondOf(c, OWNER) > bond && c.glow >= 1);
-  life.news = [];
   run(life, 12 * SECOND);
   assert.ok(acts(life).some((a) => a.do === 'dance' || a.do === 'hop'), 'it shows how it shines');
   assert.ok(brush(life, c.id).ok);
