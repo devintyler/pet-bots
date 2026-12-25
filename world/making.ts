@@ -6,7 +6,7 @@ import type { CreatureRecord } from '../shared/creature.ts';
 import { ItemRecord } from '../shared/item.ts';
 import type { Season } from '../shared/season.ts';
 import { visitorKind } from '../shared/visitor.ts';
-import { between, one } from './luck.ts';
+import { between, chance, one } from './luck.ts';
 import type { Luck } from './luck.ts';
 
 export type Layer = Partial<ItemRecord['layers'][number]> & { color: string };
@@ -138,6 +138,39 @@ export function makeSmall(luck: Luck, m: Model, lately: string[] = [], season?: 
   return notLately(luck, SMALL.filter((x) => !x.only || x.only === season), lately).make(luck, m);
 }
 export const SMALL_NAMES = SMALL.map((x) => x.name);
+
+// ---- what a model names ----------------------------------------------------------------------------------------------------
+
+/** Words in a name that say which of the drawings above fits it. The first that is found counts. */
+const LOOKS_LIKE: [RegExp, string][] = [
+  [/soup|stew|tea|broth/, 'Petal soup'], [/crown|hat/, 'Leaf crown'], [/boat|ship/, 'Leaf boat'], [/raft/, 'Raft'], [/flower|bunch|bouquet|posy/, 'Bunch of flowers'],
+  [/berr|jam/, 'Heap of berries'], [/chain|necklace|bracelet/, 'Daisy chain'], [/wreath/, 'Blossom wreath'], [/cake|pie|bread|biscuit/, 'Mud cake'],
+  [/pillow|cushion/, 'Pillow out of moss'], [/bed|nest|cradle/, 'Bed in a nutshell'], [/house|home|hut|castle/, 'House for a snail'], [/pipe|whistle|flute|horn/, 'Pipes out of reeds'],
+  [/drum/, 'Drum'], [/feather|quill/, 'Very good feather'], [/kite|flag/, 'Kite that stays down'], [/mask|face/, 'Mask'], [/ladder|stairs|bridge/, 'Ladder for an ant'],
+  [/windmill|spinner|wheel|fan/, 'Windmill for no wind'], [/umbrella|roof|tent/, 'Umbrella for one'], [/pot|jar|cup|bowl|vase/, 'Pot with a face'], [/snow/, 'Snow friend'],
+  [/star/, 'Star out of twigs'], [/hedgehog|cone/, 'Pine cone hedgehog'], [/doll|person|friend|guard|king|queen/, 'Acorn person'], [/tower|stack|pile|heap/, 'Stack of pebbles'],
+  [/stone|rock|pebble/, 'Painted stone'],
+];
+/** The name, as it can stand on the card of a thing: one line, at most 24 letters, cut between words. Empty if nothing is left. */
+export function tidyName(words: string): string {
+  let name = words.replace(/[\p{C}\s]+/gu, ' ').trim().replace(/[.!?,;:]+$/, '');
+  if (name.length > 24) name = name.slice(0, 25).replace(/\s+\S*$/, '').slice(0, 24);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+/** Something that nothing above fits: a few odd parts in the colours of whoever made it, different every time. */
+function whatsit(luck: Luck, name: string, m: Model): ItemRecord {
+  const body = one(luck, ['round', 'oval', 'drop', 'pebble', 'box', 'jar', 'gem'] as const), top = one(luck, ['leaf', 'star', 'heart', 'moon', 'cap', 'round', 'drop'] as const);
+  const feet: Layer[] = chance(luck, 0.5) ? [-0.36, 0.36].map((x): Layer => ({ form: 'round', w: 0.2, h: 0.16, x, y: -0.82, color: m.colors.accent })) : [{ form: 'stick', w: 0.4, h: 0.5, x: one(luck, [-0.6, 0.6]), y: -0.1, rot: one(luck, [-55, 55]), color: '#8a6a45', surface: 'wood' }];
+  return item({ name, note: one(luck, ['It was made on purpose.', 'Nobody has seen one before.', 'It is exactly right.', 'It has a use. Nobody remembers it.']), size: 0.16, bounce: between(luck, 0.1, 0.5), rolls: body === 'round', floats: chance(luck, 0.5), layers: [
+    ...feet, { form: body, w: between(luck, 0.66, 0.84), h: between(luck, 0.6, 0.8), y: -0.18, color: m.colors.main },
+    { form: top, w: between(luck, 0.32, 0.5), x: between(luck, -0.2, 0.2), y: 0.66, rot: between(luck, -20, 20), color: one(luck, [m.colors.accent, '#f3bf4b', '#e98fae', '#8fd8e8']) },
+    { form: 'round', w: between(luck, 0.14, 0.26), x: between(luck, -0.3, 0.3), y: between(luck, -0.35, 0.05), color: '#fbf5e4' }] });
+}
+/** What somebody has made and given a name of its own: drawn like something that the name says, and otherwise like nothing else. */
+export function makeNamed(luck: Luck, name: string, m: Model): ItemRecord {
+  const like = LOOKS_LIKE.find(([words]) => words.test(name.toLowerCase()))?.[1];
+  return like ? { ...SMALL.find((x) => x.name === like)!.make(luck, m), name } : whatsit(luck, name, m);
+}
 
 /** The paper round a present. It shows who it is from, and nothing else. `whose`: it is not for you. */
 export const paper = (from: Model | undefined, whose?: string): ItemRecord => {

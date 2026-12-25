@@ -114,7 +114,7 @@ export type Visitor = VisitorNow & {
 export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'hold'; thing: string; who: string; from?: string; gift: boolean }
   | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true; shelve?: true }
-  | { kind: 'made'; who: string; about?: string; meant?: string }
+  | { kind: 'made'; who: string; about?: string; meant?: string; words?: string }
   | { kind: 'thrown-away'; who: string; thing: string }
   | { kind: 'eaten'; who: string; thing: string }
   | { kind: 'unwrapped'; who: string; thing: string }

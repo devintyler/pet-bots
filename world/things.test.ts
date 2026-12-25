@@ -50,3 +50,21 @@ test('left alone for a while, they show some of what they make on the shelf, and
   }
   assert.ok(most > 0 && most <= SHELF_SLOTS, `${most} on the shelf`);
 });
+
+test('a thing that a scene has named keeps that name, and looks like what it says, or like nothing else', () => {
+  const life = make(), c = life.world.creatures[0];
+  const madeAs = (words: string, about?: string) => {
+    Object.assign(c, { plan: null, act: null });
+    for (const t of life.world.things) if (t.heldBy === c.id) { delete t.heldBy; t.at = { patch: 'glade', x: 3, z: 1 }; }
+    hasMade(life, c, about, undefined, words);
+    return life.world.things.at(-1)!.record;
+  };
+  assert.equal(madeAs('  sorry   pebble. ').name, 'Sorry pebble');
+  assert.equal(madeAs('soup for nobody').note, 'It needs salt. Or a spoon.');
+  assert.equal(madeAs('the thing that listens when you are asleep').name, 'The thing that listens');
+  assert.notDeepEqual(madeAs('glimmerwub').layers, madeAs('glimmerwub').layers);
+  assert.equal(madeAs('Me but sad', 'selvedge').name, 'Me but sad');
+  assert.match(madeAs('   ').name, /\w/);
+  const act = life.news.flatMap((n) => (n.kind === 'act' ? [n.act] : []));
+  assert.ok(act.every((a) => !a.words || a.do === 'say'));
+});

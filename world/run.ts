@@ -79,7 +79,7 @@ function happen(life: Life, l: Later): void {
       if (l.present) wrap(life, life.creature(l.who)!, t);
       return life.tellThing(t);
     }
-    case 'made': return hasMade(life, life.creature(l.who)!, l.about, l.meant);
+    case 'made': return hasMade(life, life.creature(l.who)!, l.about, l.meant, l.words);
     case 'unwrapped': {
       const t = life.thing(l.thing);
       return t && unwrap(life, life.creature(l.who)!, t);

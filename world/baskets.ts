@@ -11,7 +11,7 @@ import { begin, makeWay } from './acts.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
-import { drawSomebody, drawThing, drawYou, dreamUp, makeSmall, modelOf, modelOfThing } from './making.ts';
+import { drawSomebody, drawThing, drawYou, dreamUp, makeNamed, makeSmall, tidyName, modelOf, modelOfThing } from './making.ts';
 import { SECOND, nearThings } from './state.ts';
 import { endScene } from './scenes.ts';
 import { apart, dry, findPath, freeSpot, pathLength } from './walk.ts';
@@ -63,15 +63,16 @@ function remember(w: World, name: string): void {
   w.madeLately = [...w.madeLately.filter((n) => n !== name), name].slice(-40);
 }
 /** It has finished, and holds what it has made. `about`: a drawing of that, or of you (OWNER). Otherwise some small thing. */
-export function hasMade(life: Life, c: Creature, about?: string, meant?: string): void {
+export function hasMade(life: Life, c: Creature, about?: string, meant?: string, words?: string): void {
   if (life.held(c) || c.carried || asleep(c)) return;
   const w = life.world, { luck, now, playing, madeLately: lately } = w, me = modelOf(c.record), o = life.creature(about), thing = life.thing(about);
-  const record = !about ? makeSmall(luck, me, lately, seasonNow(w.settings.feel.season, now))
+  const name = words ? tidyName(words) : ''; // what a scene has called it
+  const record = !about ? (name ? makeNamed(luck, name, me) : makeSmall(luck, me, lately, seasonNow(w.settings.feel.season, now)))
     : about === OWNER ? drawYou(luck, me, lately)
     : o ? drawSomebody(luck, modelOf(o.record), me, lately)
     : drawThing(luck, about, thing && !thing.wrapped ? modelOfThing(thing.record) : undefined, lately);
   remember(w, record.name);
-  const t = add(life, record, { heldBy: c.id, by: c.id, made: now, ...(meant && { for: meant }) });
+  const t = add(life, name ? { ...record, name } : record, { heldBy: c.id, by: c.id, made: now, ...(meant && { for: meant }) });
   life.note({ kind: 'thing-made', from: playing ? 'scene' : 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
 }

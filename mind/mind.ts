@@ -171,7 +171,10 @@ export class Mind {
       ...scene,
       beats: scene.beats.map((b) => {
         if (!b.words) return b;
-        const { words, ...rest } = b, said = childlike(words, own(b.who), this.luck, this.o.called?.() ?? [this.o.settings().world.callsYou]);
+        const { words, ...rest } = b, names = this.o.called?.() ?? [this.o.settings().world.callsYou];
+        // The name of a thing is kept as it was written. But a thing is seen by everybody, so it never holds what you are called.
+        if (b.do !== 'say') return names.some((n) => n && words.toLowerCase().includes(n.toLowerCase())) ? rest : b;
+        const said = childlike(words, own(b.who), this.luck, names);
         return said ? { ...rest, words: said } : rest.about ? rest : { who: b.who, do: 'wait', with: b.with };
       }),
     };
