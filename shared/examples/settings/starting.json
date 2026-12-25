@@ -5,7 +5,7 @@
     "nights": { "use": "haiku", "backup": "deepseek", "tries": 2, "badJobs": 3, "ofLast": 10, "restMinutes": 60 },
     "creatures": { "use": "opus", "backup": "nobody", "tries": 2, "badJobs": 3, "ofLast": 10, "restMinutes": 60 }
   },
-  "world": { "callsYou": "", "creatures": 3, "awayDays": 3, "nightFrom": 23, "nightTo": 7, "eggDays": 7, "sparks": true, "growing": false },
+  "world": { "callsYou": "", "creatures": 3, "awayDays": 3, "nightFrom": 23, "nightTo": 7, "eggDays": 7, "sparks": true, "growing": false, "weather": true },
   "forms": { "afterDays": 7, "hearts": 3, "apartDays": 3, "againDays": 10, "pairHearts": 2.5, "pairApartDays": 4, "pairLasts": 3 },
   "pace": { "sceneMinutes": 3, "talk": 0.5 },
   "feel": {

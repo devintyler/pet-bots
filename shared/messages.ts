@@ -19,6 +19,7 @@ import { ItemRecord } from './item.ts';
 import { Place, Spot, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
 import { SHELF_SLOTS } from './furniture.ts';
+import { SkyNow } from './sky.ts';
 import { SLOTS, ShopNow, SparkNow } from './shop.ts';
 import { Together } from './together.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
@@ -29,7 +30,8 @@ import { VisitorNow } from './visitor.ts';
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
 // portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes.
 // 11: two whirl round each other, and what somebody is setting out for. 12: the shop, sparks,
-// dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home
+// dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home,
+// weather and a snowman, falling leaves and soap bubbles
 export const FORMAT = 14;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
@@ -144,6 +146,7 @@ export const News = kinds({
     feel: FeelSettings,
     together: maybe(Together),
     shop: maybe(ShopNow), // left out: there is no shop here
+    sky: maybe(SkyNow), // left out: clear, and no snowman
     sparks: maybe(list(SparkNow, { most: 24 })),
     ceremony: maybe(Ceremony), // if one is going on
     wardrobes: maybe(list(Wardrobe, { most: 12 })), // of those who have more than their original form
@@ -172,6 +175,8 @@ export const News = kinds({
   spark: { ...head, spark: SparkNow },
   gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor', 'spark']), id: id() },
   feel: { ...head, feel: FeelSettings }, // the owner changed the settings
+  /** The weather has turned, or the snowman has grown. */
+  sky: { ...head, sky: SkyNow },
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
   together: { ...head, together: Together },
 });
