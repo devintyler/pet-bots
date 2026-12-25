@@ -62,7 +62,7 @@ start and the same touches always give the same week.
 | `models.ts` | Pretend or real models, one budget for all of them, the shelf with finished eggs |
 | `dice/roll.ts` | Writes scenes with dice |
 | `tell.ts` | Events as sentences, for "What happened?" |
-| `store.ts`, `door.ts`, `server.ts`, `main.ts` | Saving; who may come in; the server; starting it |
+| `store.ts`, `door.ts`, `password.ts`, `server.ts`, `main.ts` | Saving; who may come in; signing in; the server; starting it |
 | `restore.ts` | Putting a copy back |
 
 **An idea** is a small intention with an end: `study` looks at a thing, sniffs at it, says something and nods. How much a
@@ -109,7 +109,12 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 
 ## Good to know
 - **A page nobody sits at** (no touch, no mouse, for an hour) gets a scene every 15 minutes instead of every few, until somebody stirs.
-- **A new key for the owner:** stop the home, delete `data/owner-key`, start it, and open the new link on each device. Old cookies stop working.
+- **A new key for the owner:** "Sign out every other browser" in the admin panel (the new link is printed in the log), or stop the home, delete
+  `data/owner-key`, start it, and open the new link on each device. Old cookies stop working.
+- **The password** (`password.ts`) is a second way in: the owner sets it in the admin panel, and a browser that only looks gets the same cookie with it
+  (`/sign-in`, from our own page only). `data/owner-password` holds a salted `scrypt` hash, readable by its user only; deleting the file removes the
+  password. Wrong tries are counted per address and all together and make one wait; a restart forgets the counts. Over plain http the password crosses the
+  home network readably, as the cookie does; over Tailscale it is encrypted.
 - **The saved world notes which code saved it,** and code older than that refuses it: then put back a `before-` copy.
 - **The link** with the key makes a browser the owner's. Without it one may look, which counts as no attention.
 - **When nobody has the page open,** pauses are twelve times longer. That keeps the log short. A day away with three creatures in

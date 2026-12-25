@@ -5,6 +5,7 @@ import type { Format } from '../../shared/check.ts';
 import { Settings, changeSetting, startingSettings } from '../../shared/settings.ts';
 import { live } from '../link.ts';
 import { tryBox } from './try-forms.ts';
+import { signingBox } from './signing.ts';
 import type { Link } from '../link.ts';
 import { changeRole, element, roleInWords, settingsForm } from '../settings-form.ts';
 import type { Role } from '../settings-form.ts';
@@ -61,6 +62,8 @@ for (const [key, format] of Object.entries(groups) as [keyof Settings, Format<an
 }
 const forms = tryBox((say) => link.tell(say));
 document.getElementById('groups')!.append(forms.box);
+const signing = signingBox();
+document.getElementById('groups')!.append(signing.box);
 
 function roleBox(job: keyof Settings['models'], format: Format<any>): HTMLElement {
   const box = element('div', 'role');
@@ -119,6 +122,8 @@ link = live({
     const loaded = await load();
     show();
     if (state === 'owner') void forms.refresh();
+    if (state === 'owner') void signing.refresh();
+    else signing.box.hidden = true;
     say(!loaded ? 'The settings cannot be read at the moment.' : state === 'looker' ? 'You can look at the settings, but only the owner can change them.' : '');
   },
   away(away) {

@@ -38,6 +38,7 @@ import { Room } from './room.ts';
 import { Scenery } from './scenery/scenery.ts';
 import type { SkyNow, Weather } from '../shared/sky.ts';
 import { settingsForm } from './settings-form.ts';
+import { signInNote } from './sign-in.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
 
@@ -275,7 +276,7 @@ function joinWhirl(): void {
   at('hush').classList.toggle('falls', sees);
   if (!sees || !w || heardWhirl === w.starts) return;
   heardWhirl = w.starts;
-  sounds.whirl((w.starts - now) / 1000, (w.swaps - now) / 1000, (w.ends - now) / 1000);
+  sounds.whirl((w.starts - now) / 1000, (w.swaps - now) / 1000);
 }
 setInterval(joinWhirl, 200);
 
@@ -288,6 +289,8 @@ const listener: Listener = {
   away: (away) => (at('away').hidden = !away),
 };
 let link: Link | null = null;
+// Signed in: the home is asked for again, and this time it greets the owner.
+signInNote(at<HTMLDetailsElement>('looker'), () => link?.afresh());
 const tell: Link['tell'] = async (say) => link?.tell(say) ?? { ok: false, lines: [] };
 const recording = wishes.get('recording');
 if (recording && /^[a-z0-9-]+$/.test(recording)) {

@@ -1,6 +1,8 @@
 // Four takes of the music for two who whirl round each other, for the owner to choose from. Each is a list of notes, written for the
 // two moments that one sees: `swaps`, when they match, and `ends`, when they stand still again. They differ in kind, and most of all in
-// how they end. render.ts makes files of them. The game goes on using `whirlNotes` in home/music.ts until one is chosen.
+// how they end. render.ts makes files of them. The owner picked the third, "the night sky" (2026-12-25): it is the game's music now,
+// and its notes stand in home/music.ts.
+import { whirlNotes } from '../../music.ts';
 export type Sound = 'box' | 'pluck' | 'flute' | 'strings' | 'choir' | 'harp' | 'marimba' | 'reed' | 'drum' | 'shaker' | 'clap' | 'pop';
 export type Note = { at: number; key: number; long: number; loud: number; sound: Sound; side?: number }; // key: 60 is the C in the middle. side: -1 left, 1 right
 export type Take = { id: string; name: string; about: string; ending: string; notes: (swaps: number, ends: number) => Note[] };
@@ -88,24 +90,6 @@ function reel(swaps: number): Note[] {
   return out;
 }
 
-// ---- 3. the night sky --------------------------------------------------------------------------------------------------------------
-function sky(swaps: number): Note[] {
-  const out: Note[] = [], part = swaps / 4;
-  const add = (at: number, key: number, long: number, loud: number, sound: Sound, side = 0) => out.push({ at, key, long, loud, sound, side });
-  const chords = [[40, 52, 59, 66], [37, 52, 56, 63], [45, 52, 59, 64], [47, 54, 59, 64]], scale = [0, 2, 4, 7, 9];
-  chords.forEach((chord, i) => chord.forEach((key, n) => add(i * part, key, part * 1.25, 0.12 + 0.07 * i, 'strings', (n - 1.5) * 0.35)));
-  [[1, 71], [1.55, 73], [2, 76], [2.6, 75], [3, 78], [3.5, 80]].forEach(([at, key], i) => add(at * part, key, part * 0.62, 0.12 + 0.035 * i, 'choir'));
-  // Single drops from a harp, closer and closer, and at the end one long sweep upwards.
-  for (let n = 0; n < 34; n++) add((swaps - 1.5) * (n / 34) ** 0.62, 64 + 12 * Math.floor(((n * 3) % 10) / 5) + scale[(n * 3) % 5], 1.8, 0.1 + 0.005 * n, 'harp', Math.sin(n * 1.7) * 0.6);
-  for (let n = 0; n < 24; n++) add(swaps - 1.35 + (1.25 * n) / 24, 52 + 12 * Math.floor(n / 5) + scale[n % 5], 1.4, 0.14 + 0.011 * n, 'harp', -0.6 + n / 20);
-  // They match: everything opens. It does not close again: the last chord hangs in the air, and drops go on falling out of it.
-  for (const [n, key] of [28, 40, 47, 52, 56, 59, 66, 71, 76].entries()) add(swaps, key, 7.5, 0.3, 'strings', ((n % 3) - 1) * 0.5);
-  [[0, 83, 1.5], [1.25, 80, 1.2], [2.25, 85, 1.5], [3.5, 83, 1.4], [4.7, 90, 4]].forEach(([at, key, long]) => (add(swaps + at, key, long, 0.36, 'choir', 0.1), add(swaps + at, key - 12, long, 0.2, 'choir', -0.3)));
-  for (const key of [45, 57, 61, 64, 71]) add(swaps + 2.25, key, 5.5, 0.16, 'strings', 0.2);
-  [[0.1, 88], [0.5, 83], [0.95, 80], [1.6, 76], [2.4, 92], [3, 88], [3.7, 85], [4.8, 95], [5.7, 90], [6.8, 88], [8.1, 95]].forEach(([at, key], i) => add(swaps + at, key, 2.6, 0.24 - 0.012 * i, 'harp', Math.sin(i * 2.1) * 0.6));
-  return out;
-}
-
 // ---- 4. two who talk ---------------------------------------------------------------------------------------------------------------
 function talk(swaps: number): Note[] {
   const out: Note[] = [], when = hurrying(swaps, 32, 0.42);
@@ -140,6 +124,6 @@ function talk(swaps: number): Note[] {
 export const TAKES: Take[] = [
   { id: 'music-box', name: 'The music box', about: 'A small waltz that turns faster and faster, on a music box with plucked strings.', ending: 'Nobody winds the box up again: it gets slower and slower, and three single notes are left.', notes: waltz },
   { id: 'village-dance', name: 'The village dance', about: 'Flute, plucked strings, hand drum and clapping. More people join in with every round.', ending: 'At full speed, and then all at once: three strokes, and stop.', notes: reel },
-  { id: 'night-sky', name: 'The night sky', about: 'No beat at all. Strings and voices swell, and a harp drips and then sweeps upwards.', ending: 'Everything opens wide and stays open: a last high note hangs in the air while drops fall out of it. The longest one.', notes: sky },
+  { id: 'night-sky', name: 'The night sky', about: 'No beat at all. Strings and voices swell, and a harp drips and then sweeps upwards.', ending: 'Everything opens wide and stays open: a last high note hangs in the air while drops fall out of it. The longest one.', notes: whirlNotes },
   { id: 'two-who-talk', name: 'Two who talk', about: 'A high one and a low one on tiptoe. They say the same small thing in turns, interrupt each other, and finally say it together.', ending: 'A joke between the two: a question, the same back, a giggle, a breath, and a small pop.', notes: talk },
 ];

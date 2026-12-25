@@ -24,6 +24,7 @@ import { buy, hasShop, sparksSwitched, takeSpark, tendShop } from './shop.ts';
 import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
 import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
+import { LONGEST, Password } from './password.ts';
 import { atHome, nestOf, openEgg, tellEgg, tendNest } from './eggs.ts';
 import { formsNow, tendForms, tryForm } from './forms.ts';
 import { answerForm, wear } from './wardrobe.ts';
@@ -74,6 +75,7 @@ export type ServerOptions = {
 export class WorldServer {
   life: Life;
   door: Door;
+  password: Password;
   store: Store;
   http: http.Server;
   private more: http.Server[] = []; // listening on the `also` addresses
@@ -104,6 +106,7 @@ export class WorldServer {
     this.life.onScene = options.mind ? (situation) => this.meanwhile(this.askMind(situation)) : (options.onScene?.(this.life) ?? null);
     this.life.onHatched = this.life.onGrown = (c) => store.keepRecord(c.id, world.now, c.record);
     this.door = new Door(store.folder, []);
+    this.password = new Password(store.folder, this.clock);
     this.http = this.listener();
     if (!(options.also ?? []).every(mayListenOn)) throw new Error('the server listens on named addresses of this machine, not on all of them');
     world.count.news += 1000; // pages from before a restart hold numbers that were never saved: do not give them out twice
@@ -433,10 +436,13 @@ export class WorldServer {
     answer.setHeader('content-security-policy', "frame-ancestors 'none'"); // nobody may put our page inside theirs
     if (!this.door.knows(ask)) return void answer.writeHead(421, { 'content-type': 'text/plain' }).end('Nobody of that name lives here.');
     if (ask.method === 'POST' && url.pathname === '/tell') return this.tell(ask, answer);
+    if (ask.method === 'POST' && SIGNING.includes(url.pathname)) return this.signing(ask, answer, url.pathname);
     if (ask.method !== 'GET' && ask.method !== 'HEAD') return void answer.writeHead(405).end();
     switch (url.pathname) {
       case '/': return void answer.writeHead(302, { location: '/home/' }).end();
       case '/owner': return this.door.letIn(url.searchParams.get('key'), answer);
+      // Anybody may ask whether there is a password: the page has to know what to offer somebody who only looks.
+      case '/sign-in': return json(answer, 200, { set: this.password.set });
       case '/news': return ask.method === 'GET' ? this.connect(ask, answer) : void answer.writeHead(405).end();
       case '/settings': return this.door.isOwner(ask) ? json(answer, 200, this.life.world.settings) : json(answer, 403, no('only the owner sees the settings'));
       case '/left': return this.door.isOwner(ask) ? json(answer, 200, whoLeft(this.life, (id) => this.store.firstSeen(id))) : json(answer, 403, no('only the owner sees this'));
@@ -453,16 +459,8 @@ export class WorldServer {
     };
   }
   private async tell(ask: IncomingMessage, answer: ServerResponse): Promise<void> {
-    if (!this.door.fromOurPage(ask)) return json(answer, 403, no('this word did not come from our own page'));
-    if (!/^application\/json\s*(;|$)/i.test(ask.headers['content-type'] ?? '')) return json(answer, 415, no('a word is sent as application/json'));
-    const text = await body(ask, 10_000);
-    if (text === null) return json(answer, 413, no('that is too long'));
-    let data: unknown;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      return json(answer, 400, no('that is not JSON'));
-    }
+    const data = await this.fromPage(ask, answer, 10_000);
+    if (data === undefined) return;
     const word = check(Word, data);
     if (!word.ok) return json(answer, 400, no(word.problems.join('; ').slice(0, 200)));
     const page = this.pages.get(word.value.page);
@@ -475,6 +473,53 @@ export class WorldServer {
     this.send();
     this.save();
     return json(answer, 200, reply);
+  }
+  /** What our own page has sent, as JSON; or undefined, and then the refusal is on its way already. */
+  private async fromPage(ask: IncomingMessage, answer: ServerResponse, most: number): Promise<unknown> {
+    if (!this.door.fromOurPage(ask)) return void json(answer, 403, no('this word did not come from our own page'));
+    if (!/^application\/json\s*(;|$)/i.test(ask.headers['content-type'] ?? '')) return void json(answer, 415, no('a word is sent as application/json'));
+    const text = await body(ask, most);
+    if (text === null) return void json(answer, 413, no('that is too long'));
+    try {
+      return JSON.parse(text);
+    } catch {
+      return void json(answer, 400, no('that is not JSON'));
+    }
+  }
+  /** Signing in with the password, and what the owner does about it. A password is in no log and no answer. */
+  private async signing(ask: IncomingMessage, answer: ServerResponse, path: string): Promise<void> {
+    const data = await this.fromPage(ask, answer, 2000);
+    if (data === undefined) return;
+    const word = (data as { password?: unknown } | null)?.password;
+    if (path === '/sign-in') {
+      if (typeof word !== 'string' || word.length > 2 * LONGEST) return json(answer, 400, no('a password is missing'));
+      const tried = await this.password.try(word, ask.socket.remoteAddress ?? '');
+      if (!tried.ok) return json(answer, tried.status, no(tried.why));
+      answer.setHeader('set-cookie', this.door.cookie);
+      return json(answer, 200, yes);
+    }
+    if (!this.door.isOwner(ask)) return json(answer, 403, no('only the owner may do this'));
+    if (path === '/password') {
+      if (typeof word !== 'string' && word !== null) return json(answer, 400, no('a password is missing'));
+      const problem = await this.password.change(word);
+      return json(answer, 200, problem ? no(problem) : yes);
+    }
+    this.signOutOthers(answer);
+  }
+  /** A new owner key. Only the browser that asked gets the new cookie. */
+  private signOutOthers(answer: ServerResponse): void {
+    this.door.newKey();
+    answer.setHeader('set-cookie', this.door.cookie);
+    json(answer, 200, yes);
+    // Pages that are open would go on hearing what only the owner hears. They are cut off and come back as what they now are.
+    for (const p of this.pages.values()) {
+      if (p.may !== 'act') continue;
+      p.line?.end();
+      this.pages.delete(p.id);
+    }
+    this.attention();
+    const at = [...this.door.hosts][0];
+    console.log(`The owner has a new key, and every other browser is signed out. The new link: http://${at}/owner?key=${this.door.key}`);
   }
   private hear(word: Word, page: Page): Answer {
     const { life } = this;
@@ -541,6 +586,7 @@ export class WorldServer {
   }
 }
 
+const SIGNING = ['/sign-in', '/password', '/sign-out-others'];
 const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
 const at = (settings: Settings, path: string): unknown => path.split('.').reduce((group: any, key) => group[key], settings);

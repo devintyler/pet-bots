@@ -4,7 +4,6 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { whirlNotes } from '../../music.ts';
 import { TAKES } from './notes.ts';
 import type { Note, Sound } from './notes.ts';
 
@@ -146,8 +145,7 @@ function save(file: string, [left, right]: [Float32Array, Float32Array]): number
 
 function page(folder: string): void {
   fs.mkdirSync(folder, { recursive: true });
-  const today: Note[] = whirlNotes(SWAPS, ENDS).map((t) => ({ at: t.at, key: 69 + 12 * Math.log2(t.hz / 440), long: t.long, loud: t.loud, sound: t.kind === 'bell' ? 'box' : 'harp' }));
-  for (const { id, notes } of [...TAKES.map((t) => ({ id: t.id, notes: t.notes(SWAPS, ENDS) })), { id: 'today', notes: today }]) {
+  for (const { id, notes } of TAKES.map((t) => ({ id: t.id, notes: t.notes(SWAPS, ENDS) }))) {
     const loud = save(path.join(folder, `${id}.mp3`), mix(notes));
     console.log(id.padEnd(14), `${(loud.length / 2).toFixed(1)} s`, loud.map((v) => ' ▁▂▃▄▅▆▇█'[Math.min(8, Math.round(v * 26))]).join(''));
   }
@@ -163,8 +161,7 @@ function page(folder: string): void {
   <button type="button">Only the ending</button>
 </section>`;
   fs.writeFileSync(path.join(folder, 'index.html'), fs.readFileSync(new URL('./page.html', import.meta.url), 'utf8')
-    .replace('<!-- takes -->', () => TAKES.map((t, i) => card(t.id, `${i + 1}. ${t.name}`, t.about, t.ending)).join('\n'))
-    .replace('<!-- today -->', () => card('today', 'As it is in the game now', 'To compare with. On your phone it sounds a little different, because the game makes it by itself.', 'A small tune while they are set down.')));
+    .replace('<!-- takes -->', () => TAKES.map((t, i) => card(t.id, `${i + 1}. ${t.name}`, t.about, t.ending)).join('\n')));
   console.log(`The page is in ${folder}`);
 }
 if (import.meta.main) {

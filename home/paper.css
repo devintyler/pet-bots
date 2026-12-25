@@ -39,7 +39,7 @@ input[type='range']::-webkit-slider-thumb {
   appearance: none; width: 19px; height: 24px; margin-top: -11px; background: var(--yolk); border: var(--line); border-radius: 50% 50% 50% 50% / 60% 60% 42% 42%;
 }
 input[type='range']::-moz-range-thumb { width: 16px; height: 21px; background: var(--yolk); border: var(--line); border-radius: 50% 50% 50% 50% / 60% 60% 42% 42%; }
-input[type='text'] { font: inherit; color: var(--ink); background: #fff; border: var(--line); border-radius: var(--blob); min-height: 40px; padding: 6px 14px; width: 100%; }
+input[type='text'], input[type='password'] { font: inherit; color: var(--ink); background: #fff; border: var(--line); border-radius: var(--blob); min-height: 40px; padding: 6px 14px; width: 100%; }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 [aria-pressed='true'] { background: var(--berry); color: #fff; }
 [aria-pressed='true']:hover { background: var(--berry); }
@@ -63,6 +63,8 @@ input[type='text'] { font: inherit; color: var(--ink); background: #fff; border:
 .facts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; }
 .facts dt { color: var(--soft); }
 .facts dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.word { display: grid; gap: 2px; margin: 8px 0; }
+#signing .choices { margin: 8px 0 14px; }
 .try { display: flex; gap: 10px; align-items: baseline; margin: 6px 0; }
 .try > span { min-width: 34px; }
 .try select { font: inherit; color: var(--ink); background: var(--paper); border: var(--line); border-radius: var(--blob); min-height: 40px; padding: 6px 10px; }
