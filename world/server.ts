@@ -518,8 +518,8 @@ export class WorldServer {
       this.pages.delete(p.id);
     }
     this.attention();
-    const at = [...this.door.hosts][0];
-    console.log(`The owner has a new key, and every other browser is signed out. The new link: http://${at}/owner?key=${this.door.key}`);
+    // The key itself stays out of the log: who needs the new link finds the key in the data folder.
+    console.log('The owner has a new key, and every other browser is signed out. The new key is in the owner-key file of the data folder.');
   }
   private hear(word: Word, page: Page): Answer {
     const { life } = this;

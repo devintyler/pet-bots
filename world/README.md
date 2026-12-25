@@ -109,8 +109,8 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 
 ## Good to know
 - **A page nobody sits at** (no touch, no mouse, for an hour) gets a scene every 15 minutes instead of every few, until somebody stirs.
-- **A new key for the owner:** "Sign out every other browser" in the admin panel (the new link is printed in the log), or stop the home, delete
-  `data/owner-key`, start it, and open the new link on each device. Old cookies stop working.
+- **A new key for the owner:** "Sign out every other browser" in the admin panel (the new key is in `data/owner-key`; the next start prints the
+  link), or stop the home, delete `data/owner-key`, start it, and open the new link on each device. Old cookies stop working.
 - **The password** (`password.ts`) is a second way in: the owner sets it in the admin panel, and a browser that only looks gets the same cookie with it
   (`/sign-in`, from our own page only). `data/owner-password` holds a salted `scrypt` hash, readable by its user only; deleting the file removes the
   password. Wrong tries are counted per address and all together and make one wait; a restart forgets the counts. Over plain http the password crosses the

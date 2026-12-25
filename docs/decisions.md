@@ -287,6 +287,6 @@ No paid call was made, and the running game was not touched. What the builder ch
 - **Password:** at least 6 characters; only a slow salted hash of it in `data/owner-password`. After 3 wrong tries from one address, or 10 from anywhere, one
   waits 5 seconds, then twice as long each time, up to an hour for that address and 10 minutes for all together. The wait holds for the right password too, so somebody
   at home who keeps guessing can keep this way shut; the link and browsers already signed in are not affected.
-- **Signed-in browsers stay signed in** when it is changed or removed. "Sign out every other browser" makes a new owner key, so the old link stops working too.
+- **Signed-in browsers stay signed in** when it is changed or removed. "Sign out every other browser" makes a new owner key, so the old link stops working too; the next start prints the new one.
 - **Music:** made by the browser from the notes of the take, not from its file. It follows the moment of matching; its last chord outlasts the ceremony, as in the take.
 - Open: not heard on a speaker, and nothing was tried on a real phone.
