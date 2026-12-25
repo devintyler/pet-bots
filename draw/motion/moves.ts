@@ -1,5 +1,5 @@
 // Small movements that scripts are put together from. They work for every creature, whatever its body.
-import { clamp, lerp } from '../ink/maths.ts';
+import { lerp } from '../ink/maths.ts';
 import type { FaceAsk, Vec } from './pose.ts';
 import type { Mover } from './mover.ts';
 import type { Layer, Script } from './script.ts';
@@ -135,6 +135,3 @@ export function* giggle(m: Mover, layer: Layer, times: number): Script {
   }
   layer.plain();
 }
-export const sideOf = (m: Mover, p: Vec | null): number => (p ? Math.sign(p.x - m.root.x) || m.facing : m.facing);
-/** How firmly somebody holds on, or how bold it goes about things: -1 to 1. */
-export const boldness = (m: Mover): number => clamp(m.record.mind.bold * 2 - 1, -1, 1);

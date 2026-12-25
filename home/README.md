@@ -84,7 +84,6 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `stall.ts` the shop and the bathtub, `snail.ts` its keeper, which moves, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money. `admin/signing.ts`: the password, and signing other browsers out |
 | `left/` | Who has left: everybody who was said goodbye to |
-| `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
 
 **Two areas, one picture:** only one is shown (`eye.area`), and each has its scenery, lamps and light in `scenery/scenery.ts`, built when it is

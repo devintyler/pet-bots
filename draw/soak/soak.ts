@@ -7,7 +7,7 @@ import { ItemRecord } from '../../shared/item.ts';
 import { Act, CreatureNow, EggNow, ThingNow } from '../../shared/messages.ts';
 import { Place } from '../../shared/place.ts';
 import { FeelSettings } from '../../shared/settings.ts';
-import { ANSWERS, FEELS, HOWS, VERB_NAMES, rulesOf } from '../../shared/verbs.ts';
+import { ANSWERS, FEELS, VERB_NAMES, rulesOf } from '../../shared/verbs.ts';
 import type { How, Verb } from '../../shared/verbs.ts';
 import { Vector3 } from 'three';
 import { tipOf } from '../motion/trails.ts';

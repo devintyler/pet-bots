@@ -163,7 +163,7 @@ function playAir(audio: BaseAudioContext, out: AudioNode, when: number, swaps: n
     shape.gain.setValueAtTime(0, start);
     for (const [t, v] of CURVE) shape.gain.linearRampToValueAtTime(loud * v, start + rise * t);
     shape.gain.setValueAtTime(loud, start + long);
-    for (const [t, v] of CURVE) shape.gain.linearRampToValueAtTime(loud * (t === 1 ? 0 : CURVE[t < 0.5 ? 1 : 0][1]), start + long + fade * t);
+    for (const [t] of CURVE) shape.gain.linearRampToValueAtTime(loud * (t === 1 ? 0 : CURVE[t < 0.5 ? 1 : 0][1]), start + long + fade * t);
     shape.connect(place(n.side));
     if (strings) {
       // Three players: one a hair high, one a hair low, and one who lets the bow tremble.

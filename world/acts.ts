@@ -1,7 +1,7 @@
 // Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
 import { SEATED, walkSeconds } from '../shared/verbs.ts';
-import type { ANSWERS, Feel, How, Verb } from '../shared/verbs.ts';
+import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
@@ -22,8 +22,6 @@ import { along, apart, dry, findPath, freeSpot, pathLength, together } from './w
 import type { Round } from './walk.ts';
 import { shooOff } from './visitors.ts';
 import { visitorKind } from '../shared/visitor.ts';
-
-type Answer = (typeof ANSWERS)[number];
 
 /** How long the verb itself takes once it is there, in seconds at speed 0.7. The walk comes on top. */
 const TAKES: Record<Verb, number> = {

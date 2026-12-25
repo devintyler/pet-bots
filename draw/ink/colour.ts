@@ -10,8 +10,6 @@ export function colourOf(hex: string): Colour {
   return [v >> 16, (v >> 8) & 255, v & 255].map((c) => toLight(c / 255)) as Colour;
 }
 const toLight = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-/** From a light value to what a screen or a picture file wants, 0 to 1. */
-export const toScreen = (c: number): number => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 
 export type Lch = [lightness: number, strength: number, hue: number]; // hue in degrees
 export function toLch([r, g, b]: Colour): Lch {

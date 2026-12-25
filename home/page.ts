@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
 import type { Stage } from '../shared/drawing.ts';
+import { createStage } from '../draw/stage.ts';
 import { Recording } from '../shared/messages.ts';
 import type { Act } from '../shared/messages.ts';
 import { SEASONS, seasonNow } from '../shared/season.ts';
@@ -63,13 +64,7 @@ const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
 const scene = new THREE.Scene();
 const eye = new Eye();
 const clock = new Clock();
-// The living drawings, or egg shapes as long as `draw/stage.ts` is not in `main`. Once it is, this becomes an ordinary
-// import and stand-in.ts can go. (The address is a variable so that the type check does not look for a missing file.)
-const drawings = '../draw/stage.ts';
-const stage: Stage = await import(drawings).then(
-  (draw) => draw.createStage({ renderer: gl }),
-  async () => new (await import('./stand-in.ts')).StandIn(),
-);
+const stage: Stage = createStage({ renderer: gl });
 const scenery = new Scenery(gl, phone ? { shadowPixels: 2816 } : {});
 scene.add(scenery.group, stage.group);
 

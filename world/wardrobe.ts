@@ -173,7 +173,7 @@ export function matchingLook(life: Life, c: Creature): string | undefined {
 // ---- for the page ------------------------------------------------------------------------------------------------------
 
 export function wardrobeNow(life: Life, c: Creature): Shown | null {
-  const w = c.wardrobe, { now } = life.world;
+  const w = c.wardrobe;
   if (!w) return null;
   // As many as the format takes: the original, and the newest.
   const forms = w.forms.slice(-39);

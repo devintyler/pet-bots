@@ -1,5 +1,5 @@
-// What `draw/` offers and `home/` and `studio/` use: one stage with everybody and everything on it. Only types, so that
-// the page can be built with a simple stand-in while the real drawings are being made.
+// What `draw/` offers and `home/` and `studio/` use: one stage with everybody and everything on it. Only types: the
+// drawing itself is `createStage` in draw/stage.ts.
 //
 // The stage has no window, no camera and no clock of its own. Whoever uses it says what time it is, so a studio can draw
 // a minute of life in a second, and the same news always gives the same pictures.

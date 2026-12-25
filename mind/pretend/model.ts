@@ -6,7 +6,7 @@ import { FEELS, MARK_NAMES } from '../../shared/verbs.ts';
 import { between, chance, one, roll, weighted } from '../../world/luck.ts';
 import type { Luck } from '../../world/luck.ts';
 import { CallFailed, wholeText } from '../ask/question.ts';
-import type { Asker, Question } from '../ask/question.ts';
+import type { Asker } from '../ask/question.ts';
 import type { Line } from '../day.ts';
 import type { Head, Played } from '../memory.ts';
 import { ALONE, AWAY_ALONE, AWAY_TOGETHER, DIARY, PROJECTS, THOUGHTS, TOGETHER, WORDS } from './stories.ts';

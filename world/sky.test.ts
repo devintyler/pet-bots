@@ -77,7 +77,7 @@ test('they answer to rain: they say so, catch drops or get under cover, and get 
 });
 
 test('a storm blows them about a little, and never into each other', () => {
-  const life = make(WINTER, 3), { world: w } = life;
+  const life = make(WINTER, 3);
   ownerWatches(life, true);
   run(life, MINUTE);
   begins(life, 'storm', 40);

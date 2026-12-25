@@ -402,7 +402,7 @@ export class Mover {
 
   // ---- the pose: stance, feeling, walking, and what the scripts ask for ----
   #compose(dt: number, now: number): Target {
-    const { weight, tempo, gait } = this.record.moves,
+    const { tempo, gait } = this.record.moves,
       M = this.#mood,
       feeling: BodyFeel = { ...CALM_BODY, ...FEELINGS[this.feel].body };
     for (const k in M) M[k as keyof BodyFeel] += (feeling[k as keyof BodyFeel] - M[k as keyof BodyFeel]) * closing(dt, 7);
