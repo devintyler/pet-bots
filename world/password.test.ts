@@ -59,6 +59,12 @@ test('without a password nobody gets in by one; the owner sets it, and only a sl
   assert.ok(await isOwner(right.cookie!));
 });
 
+test('a change that is still being worked out when its browser is signed out changes nothing', async (t) => {
+  const password = new Password(temp(t), () => MORNING);
+  assert.match((await password.change(WORD, () => false))!, /signed out/);
+  assert.equal(password.set, false);
+});
+
 test('it is taken only from our own page, under a name we know, and as JSON', async (t) => {
   const { owner, post } = await open(t);
   await post('/password', { password: WORD }, { cookie: owner });

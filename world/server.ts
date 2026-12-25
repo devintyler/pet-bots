@@ -501,7 +501,7 @@ export class WorldServer {
     if (!this.door.isOwner(ask)) return json(answer, 403, no('only the owner may do this'));
     if (path === '/password') {
       if (typeof word !== 'string' && word !== null) return json(answer, 400, no('a password is missing'));
-      const problem = await this.password.change(word);
+      const problem = await this.password.change(word, () => this.door.isOwner(ask));
       return json(answer, 200, problem ? no(problem) : yes);
     }
     this.signOutOthers(answer);

@@ -62,7 +62,7 @@ export function signingBox(): { box: HTMLElement; refresh: () => Promise<void> }
   });
   twice(others, 'Sign out every other browser', async () => {
     const problem = await send('/sign-out-others', {});
-    says.textContent = problem ?? 'Done. Only this browser is the owner’s now, and the old owner’s link no longer works.';
+    says.textContent = problem ?? 'Done. Only this browser is signed in now, and the old owner’s link no longer works. A password that is set still works: change it if somebody else knows it.';
   });
 
   box.append(

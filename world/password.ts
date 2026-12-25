@@ -50,8 +50,11 @@ export class Password {
   get set(): boolean {
     return !!this.stored();
   }
-  /** Sets it, or removes it with null. Gives back why not, in words for the owner. */
-  async change(word: string | null): Promise<string | null> {
+  /**
+   * Sets it, or removes it with null. Gives back why not, in words for the owner. `still` is asked after the slow part: whoever
+   * was signed out in the meantime changes nothing.
+   */
+  async change(word: string | null, still: () => boolean = () => true): Promise<string | null> {
     if (word === null) {
       fs.rmSync(this.file, { force: true });
       return null;
@@ -60,6 +63,7 @@ export class Password {
     if (long < SHORTEST) return `The password needs at least ${SHORTEST} characters.`;
     if (long > LONGEST) return `The password can have at most ${LONGEST} characters.`;
     const salt = crypto.randomBytes(16), made: Stored = { salt: salt.toString('base64'), hash: (await hash(word, salt)).toString('base64') };
+    if (!still()) return 'This browser has been signed out, so nothing was changed.';
     // Written beside it and then moved over it, so that there is never half a file.
     const next = `${this.file}.new`;
     fs.rmSync(next, { force: true });
