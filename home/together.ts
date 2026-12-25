@@ -79,10 +79,15 @@ export class Belongings {
   #wrapped = new Set<string>();
   #sure = false; // asked once whether it should really be thrown away
   #drawn = { hearts: '', basket: '', thing: '', found: '' };
+  #allNew = false; // the row of what is new is unfolded
 
   constructor(parts: Parts) {
     this.#p = parts;
     for (const [button, panel] of PANELS) at(button).addEventListener('click', () => this.#toggle(panel));
+    addEventListener('resize', () => {
+      this.#drawn.found = ''; // another number fits into the row now
+      this.refresh();
+    });
     at('thing-close').addEventListener('click', () => this.show(null));
     at('thing-keep').addEventListener('click', () => this.#act({ kind: 'keep-thing', thing: this.#thing! }));
     at('thing-shelf').addEventListener('click', () => this.#act({ kind: 'shelve-thing', thing: this.#thing! }));
@@ -138,6 +143,7 @@ export class Belongings {
   }
   #toggle(panel: Panel): void {
     const open = at(panel).hidden;
+    this.#foldNew(); // one thing open at a time
     for (const [button, other] of PANELS) {
       at(other).hidden = !(open && other === panel);
       at(button).setAttribute('aria-expanded', String(!at(other).hidden));
@@ -147,7 +153,14 @@ export class Belongings {
     if (open && panel === 'shop') this.#p.shop.opened();
     this.refresh();
   }
+  #foldNew(): void {
+    if (!this.#allNew) return;
+    this.#allNew = false;
+    this.#drawn.found = '';
+  }
   closePanels(): void {
+    this.#foldNew();
+    this.refresh();
     for (const [, panel] of PANELS) if (!at(panel).hidden) this.#toggle(panel);
   }
   /** The basket that stands in the home was tapped. */
@@ -184,27 +197,58 @@ export class Belongings {
 
   // ---- what is new ----------------------------------------------------------------------------------------------------
 
-  /** A few round pictures. A tap leads there, and then it is not new any more. */
+  /**
+   * Round pictures in one line. A tap leads there, and then it is not new any more. If they do not all fit, the last place says
+   * how many more there are, and unfolds them all.
+   */
   #found(found: Together['found']): void {
+    const row = at('found');
+    if (!found.length) this.#allNew = false;
+    row.classList.toggle('all', this.#allNew);
+    row.replaceChildren();
+    // One after the other, and only as far as there is room: no picture is drawn for what nobody sees.
+    const spills = () => !this.#allNew && row.clientWidth > 0 && row.scrollWidth > row.clientWidth + 1;
+    let shown = 0;
+    for (; shown < found.length && !spills(); shown++) row.append(this.#newOne(found[shown]));
+    const more = make('button', 'more');
+    more.type = 'button';
+    more.addEventListener('click', () => {
+      this.#allNew = !this.#allNew;
+      this.#drawn.found = '';
+      this.refresh();
+    });
+    if (this.#allNew) {
+      more.textContent = 'Less';
+      row.append(more);
+    } else if (spills()) {
+      row.append(more);
+      do {
+        row.children[--shown].remove();
+        more.textContent = `+${found.length - shown}`;
+      } while (shown > 0 && spills());
+      more.title = `${found.length - shown} more new`;
+      more.setAttribute('aria-label', more.title);
+    }
+  }
+  #newOne(f: Together['found'][number]): HTMLElement {
     const { pictures } = this.#p;
-    at('found').replaceChildren(...found.map((f) => {
-      const button = make('button', `new ${f.kind}`), names = f.who.map((id) => this.#name(id)), thing = f.thing && this.#p.room.things.get(f.thing);
-      button.type = 'button';
-      button.title = f.kind === 'closer' ? `${names.join(' and ')}${names.length < 2 ? ' and you' : ''}: closer than before` : f.kind === 'present' ? `A present from ${names[0] ?? 'somebody'}` : `${thing ? thing.record.name : 'Something'}, made by ${names[0] ?? 'somebody'}`;
-      button.setAttribute('aria-label', button.title);
-      if (f.kind === 'closer') {
-        const heart = make('span', 'heart');
-        heart.innerHTML = `<svg viewBox="0 0 24 24"><path d="${HEART}" class="filled"/><path d="${HEART}" class="line"/></svg>`;
-        button.append(pictures.of(f.who[0], names[0]), heart, pictures.of(f.who[1] ?? OWNER, names[1] ?? 'You'));
-      } else if (f.thing) button.append(pictures.of(f.thing, '?'));
-      button.addEventListener('click', () => {
-        this.goTo(f.thing ?? f.who[0]);
-        if (f.kind === 'made') this.show(f.thing!);
-        if (f.kind === 'closer' && at('hearts').hidden) this.#toggle('hearts');
-        if (f.kind !== 'present') this.#p.tell({ kind: 'seen', number: f.number }); // a present is new until it has been opened
-      });
-      return button;
-    }));
+    const button = make('button', `new ${f.kind}`), names = f.who.map((id) => this.#name(id)), thing = f.thing && this.#p.room.things.get(f.thing);
+    button.type = 'button';
+    button.title = f.kind === 'closer' ? `${names.join(' and ')}${names.length < 2 ? ' and you' : ''}: closer than before` : f.kind === 'present' ? `A present from ${names[0] ?? 'somebody'}` : `${thing ? thing.record.name : 'Something'}, made by ${names[0] ?? 'somebody'}`;
+    button.setAttribute('aria-label', button.title);
+    if (f.kind === 'closer') {
+      const heart = make('span', 'heart');
+      heart.innerHTML = `<svg viewBox="0 0 24 24"><path d="${HEART}" class="filled"/><path d="${HEART}" class="line"/></svg>`;
+      button.append(pictures.of(f.who[0], names[0]), heart, pictures.of(f.who[1] ?? OWNER, names[1] ?? 'You'));
+    } else if (f.thing) button.append(pictures.of(f.thing, '?'));
+    button.addEventListener('click', () => {
+      this.#foldNew(); // one wants to see where it leads
+      this.goTo(f.thing ?? f.who[0]);
+      if (f.kind === 'made') this.show(f.thing!);
+      if (f.kind === 'closer' && at('hearts').hidden) this.#toggle('hearts');
+      if (f.kind !== 'present') this.#p.tell({ kind: 'seen', number: f.number }); // a present is new until it has been opened
+    });
+    return button;
   }
   goTo(id: string): void {
     const { stage, eye } = this.#p, where = stage.where(id);

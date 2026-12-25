@@ -259,7 +259,11 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .notice .away { padding: 0 14px; font-size: 20px; }
 
 /* ---- what is new since you were here ---- */
-#found { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 8px; max-width: min(46vw, 420px); }
+#found { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; max-width: min(46vw, 420px); overflow: hidden; }
+#found > * { flex: none; }
+#found .more { min-width: 54px; justify-content: center; font-weight: 700; background: var(--yolk); }
+/* Unfolded: all of them, over whatever else is there, and scrolled if even that is too much. */
+#found.all { flex-wrap: wrap; z-index: 4; overflow: auto; max-height: calc(100dvh - 150px); padding: 8px; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); }
 #found button { padding: 4px 8px; min-height: 54px; background: rgb(237 244 234 / .9); animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
 #found .present { background: var(--yolk); }
 #found .heart { margin: 0 -7px; z-index: 1; }
