@@ -57,7 +57,6 @@ ${Object.entries(VERBS).filter(([, rules]) => !('own' in rules)).map(verbLine).j
 **What the code decides**
 - A creature holds one thing at a time. Things stay where they are put.
 - What somebody makes with \`make\` it holds afterwards, and can then give away, show or set down like anything else. A drawing shows whatever \`about\` names. With \`words\` you may give the thing a name of its own, at most 24 letters, as the creature would call it, such as "Sorry pebble" or "Soup for nobody": it keeps that name. Code draws it, after what the name says where it can.
-- **Making is rare.** A creature makes only one or two things in a whole day, and a drawing is rarer still. Most scenes make nothing: they use what is there already.
 - A thing set down at the flat stone for presents (\`gift-stone\`, if it is among the places) is wrapped up and is for the one who watches. Nobody else touches it. Presents are special: not in every scene.
 - Pulling a thing out of somebody's hands only works if you are at least as bold, or if the other is asleep. Otherwise there is a short tug of war and the owner keeps it. The moment tells you who can pull from whom.
 - The one something is done to reacts for a second by itself (it is startled, hugs back, is pushed aside). What it does about it is up to you.

@@ -10,7 +10,7 @@ export const AWAY: SparkBook = {
   // both
   'pile': { text: 'Things are brought to one place, for a reason that made sense at the time.', when: (s) => loose(s) > 1 },
   'present': { text: 'Something is laid out for the one who watches, to be found later. Choosing it was not easy.', weight: 1.5 },
-  'made': { text: 'Something is made with great care, for somebody. It does not look as planned, and is given or laid out all the same.', weight: 0.5 },
+  'made': { text: 'Something is made with great care, for somebody. It does not look as planned, and is given or laid out all the same.', weight: 2 },
   'wrong place': { text: 'A thing ends up in the last place where anybody would put it.' },
   'expedition': { text: 'A long way to the far end of the place, with a thing that had to come along. It is left there as proof.' },
   'waiting': { text: 'Somebody misses the one who watches, does something about it, and is a little sad all the same.', weight: 1.5 },
@@ -29,7 +29,7 @@ export const AWAY: SparkBook = {
 export const awayMoment = (hours: number): string => `**Nobody is watching**
 The one who watches has been gone for about ${Math.max(1, Math.round(hours))} hours, and sees nothing of this. When they come back they find what is left of it, and can read your \`why\`. So this once:
 - Something bigger happens than in an everyday scene: about 14 to 20 beats, also for one alone.
-- **It leaves a trace.** At the end at least one thing lies somewhere else than before, set down with \`put\` at a place, and not picked up again. Somebody who finds it there should wonder how it got there. A thing that was there already, in a surprising place or laid out on the flat stone, is a good trace. Something newly made (\`make\`) is a rare one.
+- **It leaves a trace.** At the end at least one thing lies somewhere else than before, set down with \`put\` at a place, and not picked up again. Somebody who finds it there should wonder how it got there. Something they have made (\`make\`) is the best trace of all: a drawing, or a present on the flat stone.
 - It need not end well. Somebody may still be cross or sad about it hours later. By and by it passes.
 - Nobody talks to the one who watches, waves at them or shows them anything: they are not there. The creatures may miss them.
 - \`why\` is the story itself, as one would tell it afterwards to the one who watches, who is "you" there: past tense, one or two plain sentences, at most 180 characters. Only what the beats show, with names, and without saying what it means.`;

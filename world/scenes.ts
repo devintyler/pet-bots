@@ -10,7 +10,7 @@ import { asleep, hatching, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
 import { keepStory, lying } from './away.ts';
-import { hasMadeEnough, wishComesTrue } from './baskets.ts';
+import { wishComesTrue } from './baskets.ts';
 import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
 import { linesFor } from './tell.ts';
@@ -56,7 +56,6 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
     const p = c.project, thing = life.held(c);
     return [
       thing ? `${c.record.name} is holding the ${thing.record.name}.` : '',
-      hasMadeEnough(w, c) ? `${c.record.name} has made enough for today, and makes nothing more.` : '',
       c.sore ? `${c.record.name} is cross with ${name(c.sore.who)}.` : '',
       missing(c, w.now) > 0.1 ? `${c.record.name} misses ${name(c.misses.at(-1)!.who)}, who said goodbye and left for good.` : '',
       isLonely(c) ? `${c.record.name} feels left alone, because you have not stroked it for a long time.` : '',

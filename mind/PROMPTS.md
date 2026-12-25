@@ -25,8 +25,8 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| Three scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0028) | $0.0117 |
-| The same from DeepSeek, only as the backup, busy hours | $0.0091 | $0.1048 |
+| Three scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0028) | $0.0116 |
+| The same from DeepSeek, only as the backup, busy hours | $0.0091 | $0.1047 |
 | One creature's look back at night, Claude Haiku | $0.0015 | $0.0069 |
 
 - An hour of watching, 20 scenes: about 5 cents. An hour and a half a day and three nights' looks: about $2.2 a month.
@@ -54,7 +54,7 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 | The same from Claude Haiku, the backup | $0.0021 | $0.0118 |
 
 - **At most 5 calls in any 24 hours,** second tries and the backup included. So a day away costs about 4 cents, and three
-  days about 13 cents. If you were gone for long stretches of every single day: about $1.28 a month.
+  days about 13 cents. If you were gone for long stretches of every single day: about $1.27 a month.
 - **It is off until you say so:** the game asks for it only when started with `--paid scenes --paid away`.
 - It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
 - The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.
@@ -88,7 +88,7 @@ Beware is holding the Paper boat. Steepwell is cross with Beware. Beware feels l
 **Nobody is watching**
 The one who watches has been gone for about 5 hours, and sees nothing of this. When they come back they find what is left of it, and can read your `why`. So this once:
 - Something bigger happens than in an everyday scene: about 14 to 20 beats, also for one alone.
-- **It leaves a trace.** At the end at least one thing lies somewhere else than before, set down with `put` at a place, and not picked up again. Somebody who finds it there should wonder how it got there. A thing that was there already, in a surprising place or laid out on the flat stone, is a good trace. Something newly made (`make`) is a rare one.
+- **It leaves a trace.** At the end at least one thing lies somewhere else than before, set down with `put` at a place, and not picked up again. Somebody who finds it there should wonder how it got there. Something they have made (`make`) is the best trace of all: a drawing, or a present on the flat stone.
 - It need not end well. Somebody may still be cross or sad about it hours later. By and by it passes.
 - Nobody talks to the one who watches, waves at them or shows them anything: they are not there. The creatures may miss them.
 - `why` is the story itself, as one would tell it afterwards to the one who watches, who is "you" there: past tense, one or two plain sentences, at most 180 characters. Only what the beats show, with names, and without saying what it means.
@@ -259,7 +259,6 @@ Only `who` and `do` are always needed. Use the short names from the moment.
 **What the code decides**
 - A creature holds one thing at a time. Things stay where they are put.
 - What somebody makes with `make` it holds afterwards, and can then give away, show or set down like anything else. A drawing shows whatever `about` names. With `words` you may give the thing a name of its own, at most 24 letters, as the creature would call it, such as "Sorry pebble" or "Soup for nobody": it keeps that name. Code draws it, after what the name says where it can.
-- **Making is rare.** A creature makes only one or two things in a whole day, and a drawing is rarer still. Most scenes make nothing: they use what is there already.
 - A thing set down at the flat stone for presents (`gift-stone`, if it is among the places) is wrapped up and is for the one who watches. Nobody else touches it. Presents are special: not in every scene.
 - Pulling a thing out of somebody's hands only works if you are at least as bold, or if the other is asleep. Otherwise there is a short tug of war and the owner keeps it. The moment tells you who can pull from whom.
 - The one something is done to reacts for a second by itself (it is startled, hugs back, is pushed aside). What it does about it is up to you.
