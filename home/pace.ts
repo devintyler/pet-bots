@@ -14,6 +14,23 @@ export function atMost(rate: number): (time: number) => boolean {
   };
 }
 
+/**
+ * A new portrait takes a tenth of a second on a phone, and lists ask for many at once. This lets one through at a time, with
+ * a rest between them, and none while `busy`. Whoever gets null asks again, as with any picture that is not ready.
+ */
+export function oneAtATime(draw: (id: string, pixels: number) => string | null, rest: number, busy: () => boolean, clock: () => number = () => performance.now()) {
+  const drawn = new Set<string>(); // these are kept by the stage and cost nothing
+  let next = 0;
+  return (id: string, pixels: number): string | null => {
+    const key = `${id}/${pixels}`;
+    if (!drawn.has(key) && (busy() || clock() < next)) return null;
+    const began = clock(), picture = draw(id, pixels);
+    if (clock() - began > 8) next = clock() + rest; // it had to be drawn
+    if (picture) drawn.add(key);
+    return picture;
+  };
+}
+
 export class Pace {
   sharpness: number; // pixels drawn for each pixel of the layout
   #most: number;

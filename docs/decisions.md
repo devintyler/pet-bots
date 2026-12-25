@@ -264,3 +264,9 @@ No paid call was made; the running game was not touched.
 - **Found on the mini PC:** recorded from the first picture on, the long frames of the first 16 seconds were the steps that build the other area. **Changed on phones:**
   it is built when first gone to (about 1 s of veil here, probably more on the phone). `&other=early` builds it behind the loading screen instead: the owner may
   choose. The PC builds it bit by bit as before. **Not yet measured on the phone.**
+- **Owner, after trying both (2026-12-25):** building everything behind the loading screen is **clearly better**; building on the first visit of an area made them wait
+  far too long. **Phones now do the first.** The loading screen took about 30 s and its bar looked stuck; a normal visit takes about 15 s, which is also long.
+- **On the iPhone 17 building takes** 9 s for the cave and about 15 s for the glade: the main job now. **Done:** the bar has a light that keeps moving; both areas
+  are also drawn once behind the screen (the first trip stalled 1.3 s there); new portraits come one at a time (ten in a row froze the page for over a second).
+  Movement on the phone went from 8.9 to 3.5 ms a frame. **Next:** `/home/bench/` on the phone, to see which work is slow there before changing the builders or
+  keeping their result between visits.

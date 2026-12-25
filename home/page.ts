@@ -24,12 +24,12 @@ import { Forms } from './forms.ts';
 import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
 import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
-import { answered, cover, ready, remember } from './loading.ts';
+import { answered, building, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
 import { Notices } from './notices.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
-import { Pace, atMost } from './pace.ts';
+import { Pace, atMost, oneAtATime } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
 import { Scenery } from './scenery/scenery.ts';
@@ -51,7 +51,8 @@ gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step
 const corner = gl.getContext().getExtension('WEBGL_provoking_vertex') as { provokingVertexWEBGL(mode: number): void; FIRST_VERTEX_CONVENTION_WEBGL: number } | null;
 corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
 const lens = new Lens(gl, phone ? { points: 38 } : {});
-const pace = new Pace(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
+// &sharp=1.25 draws with that many pixels for each pixel of the layout, to compare by feel.
+const pace = new Pace(Number(wishes.get('sharp')) || Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
 lens.fine = !phone; // the pixels of a phone are too small to see the difference
 pace.giveUpFirst = () => lens.fine && !(lens.fine = false);
 const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
@@ -86,8 +87,8 @@ const room = new Room(stage, clock, {
       eye.place(news.place, start.id);
       eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
     } else eye.place(news.place, eye.area);
-    showArea();
-    if (first && other === 'early') while (scenery.prepare());
+    if (first && other === 'early') void buildAll();
+    else showArea();
     at('look').hidden = news.may !== 'act';
     at('looker').hidden = news.may === 'act';
     if (news.may !== 'act') at('sheet').hidden = true;
@@ -136,7 +137,7 @@ function useFeel(): void {
 /** Snow, blossom or falling leaves: by the calendar, or as chosen under "Look". */
 function season(): void {
   const wish = SEASONS.find((s) => s === wishes.get('season')) ?? feel.season;
-  if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels) return;
+  if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels || building_) return;
   // It is built anew, which takes a moment: under the veil.
   at('veil').classList.add('on');
   setTimeout(() => {
@@ -144,11 +145,59 @@ function season(): void {
     requestAnimationFrame(() => requestAnimationFrame(() => at('veil').classList.remove('on')));
   }, 260);
 }
+// The first picture of a new stage portrait is slow on a phone: one at a time, and not under a moving finger.
+const portrait = stage.portrait.bind(stage);
+let pressed = false;
+if (phone) {
+  canvas.addEventListener('pointerdown', () => (pressed = true));
+  for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => (pressed = false));
+  stage.portrait = oneAtATime(portrait, 300, () => pressed);
+}
+
 // The other side of the portal has to be built, which holds the page up for seconds on a phone, step by step. On a PC a step is
-// short: `back`, bit by bit while one looks around. On a phone: `late`, when one first goes there, under the veil. `early`: all of
-// it before the loading screen lifts. &other=back (or late, early) to compare.
-const other = wishes.get('other') ?? (phone ? 'late' : 'back');
+// short: `back`, bit by bit while one looks around. On a phone: `early`, all of it behind the loading screen (the owner's choice;
+// `late`, only when one first goes there, made that first trip too long). &other=back or late to compare.
+const other = wishes.get('other') ?? (phone ? 'early' : 'back');
 if (other === 'back') setInterval(() => !document.hidden && !travels && scenery.prepare(), 700);
+let building_ = false; // behind the loading screen: nothing is drawn meanwhile
+/**
+ * Everything that would hold the page up later is done now, in steps, so that the loading screen moves in between: both areas
+ * are built and drawn once (which sends them to the graphics), and the faces of those who live here.
+ */
+async function buildAll(): Promise<void> {
+  building_ = true;
+  const breathe = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
+  try {
+    const areas = areasOf(room.place!), expected = Number(localStorage.getItem('loading-steps')) || 34;
+    let steps = 0;
+    await breathe();
+    while (scenery.prepare(eye.area)) {
+      building(Math.min(0.85, (0.85 * ++steps) / expected));
+      await breathe();
+    }
+    localStorage.setItem('loading-steps', String(steps));
+    fit();
+    aimCamera();
+    // The other side first, so that the one that is shown is the last to set its light.
+    for (const zone of [...areas.filter((a) => a.id !== eye.area), ...areas.filter((a) => a.id === eye.area)]) {
+      scenery.show(zone.id);
+      const hidden: THREE.Object3D[] = [];
+      scene.traverse((o) => o.frustumCulled && (hidden.push(o), (o.frustumCulled = false))); // also what is outside the picture
+      scenery.update(clock.hour(), lens.look, eye.is);
+      lens.draw(scene, camera);
+      for (const o of hidden) o.frustumCulled = true;
+      await breathe();
+    }
+    building(0.9);
+    for (const id of room.creatures.keys()) {
+      portrait(id, 128);
+      await breathe();
+    }
+  } finally {
+    building_ = false;
+    showArea();
+  }
+}
 setInterval(season, 60_000); // a new season may begin while the page is open
 /** Is it in the part of the place that is shown? The others are not heard either. */
 const isNear = (id: string): boolean => {
@@ -492,7 +541,7 @@ let focus = eye.is.far;
 let before = performance.now();
 let lastFrame = Date.now();
 let shown = false; // the first picture with somebody in it
-const due = phone ? atMost(60) : () => true; // a phone draws at most 60 pictures a second, a PC all that its screen shows
+const due = phone && wishes.get('limit') !== 'off' ? atMost(60) : () => true; // a phone draws at most 60 pictures a second, a PC all that its screen shows
 function frame(time: number): void {
   requestAnimationFrame(frame);
   if (!due(time)) return;
@@ -500,6 +549,7 @@ function frame(time: number): void {
   before = time;
   const gap = Date.now() - lastFrame; // by the clock on the wall: the other one may stand still while the computer sleeps
   lastFrame = Date.now();
+  if (building_) return;
   // A recording cannot say how things are now. It goes on by itself, and the stage leaves out what was missed.
   if (room.place && !recording && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack(gap);
   wasHidden = document.hidden; // a last frame may still come after the page was hidden

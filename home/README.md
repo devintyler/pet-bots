@@ -35,7 +35,11 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
       &other=late                          when the other side of the portal is built: `back` (bit by bit while one looks; a PC), `late` (when
-                                           first gone to; a phone) or `early` (before the loading screen lifts)
+                                           first gone to) or `early` (all of it behind the loading screen; a phone)
+      &sharp=1.25                          so many pixels for each pixel of the layout, to compare by feel
+      &limit=off                           a phone draws as often as its screen shows, not at most 60 times
+  /home/bench/                             one tap: what building the place costs on this device (with the speed server below);
+                                           `node home/bench/measure.ts` gives the same numbers for this machine
       &speed                               how fast this device draws it (speed.ts). The first 90 seconds are recorded from the first picture
                                            on and sent by themselves; the button is the longer test. To get the numbers, serve the page with
                                            `node home/tools/speed-server.ts 8810 ADDRESS` (kept in speed-results/); from another

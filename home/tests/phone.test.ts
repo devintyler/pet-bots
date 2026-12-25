@@ -15,7 +15,8 @@ import type { Built } from '../scenery/glade.ts';
 import { paintFor } from '../scenery/season.ts';
 import { loadPlace } from '../../world/begin.ts';
 import { Eye } from '../eye.ts';
-import { atMost } from '../pace.ts';
+import { atMost, oneAtATime } from '../pace.ts';
+import { howFar } from '../loading.ts';
 
 const eye = () => {
   const e = new Eye();
@@ -126,4 +127,24 @@ test('the light of lamps that stand still is worked out once, and is there again
   assert.equal(LIGHT.uGlowMap.value, first);
   bakeLamps([]);
   assert.equal(LIGHT.uGlowMap.value, null);
+});
+
+test('new portraits come one at a time, with a rest, and not under a finger; drawn ones at once', () => {
+  let now = 1000, busy = false;
+  const drawn = new Set<string>();
+  const ask = oneAtATime((id) => { if (!drawn.has(id)) { drawn.add(id); now += 100; } return id; }, 300, () => busy, () => now);
+  assert.equal(ask('a', 128), 'a');
+  assert.equal(ask('b', 128), null);
+  assert.equal(ask('a', 128), 'a');
+  now += 300;
+  busy = true;
+  assert.equal(ask('b', 128), null);
+  assert.equal(ask('a', 128), 'a');
+  busy = false;
+  assert.equal(ask('b', 128), 'b');
+});
+test('a phone that builds everything behind the loading screen shows that on the bar', () => {
+  const along = [howFar(0, 100, 'files', 0), howFar(100, 100, 'files', 0), howFar(100, 100, 'answered', 0), howFar(100, 100, 'answered', 0.5), howFar(100, 100, 'answered', 1), howFar(100, 100, 'ready', 1)];
+  assert.deepEqual(along, [...along].sort((a, b) => a - b));
+  assert.ok(along[1] <= 0.2 && along[3] > 0.5 && along[5] === 1);
 });

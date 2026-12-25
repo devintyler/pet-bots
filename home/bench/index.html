@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Building speed</title>
+    <script type="importmap">
+      { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
+    </script>
+    <script type="module" src="./bench.ts"></script>
+    <style>body { font: 18px/1.5 system-ui; margin: 24px; } button { font: bold 20px system-ui; padding: 14px 20px; } progress { width: 100%; }</style>
+  </head>
+  <body>
+    <button type="button">Measure (about a minute)</button>
+    <p>Keeps the screen busy for a while. If it dims, tap it.</p>
+    <progress value="0" max="1"></progress>
+  </body>
+</html>

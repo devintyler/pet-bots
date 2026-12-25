@@ -89,16 +89,18 @@ export class Scenery {
     this.#lastHour = -9;
   }
   /**
-   * One step of building an area that is not shown yet, so that going there does not have to wait. Call it now and then, when
-   * there is time. A step takes a tenth of a second or so. True if there was something to do.
+   * One step of building an area that is not there yet, `first` before the others. So going there does not have to wait, or
+   * the loading screen can move between the steps. A step takes a tenth of a second or so on a PC, seconds on a phone.
+   * True if there was something to do.
    */
-  prepare(): boolean {
-    const place = this.#place, zone = place && areasOf(place).find((a) => !this.#views.has(a.id));
-    if (!zone || !this.#shown) return false;
+  prepare(first?: string): boolean {
+    const place = this.#place, missing = place ? areasOf(place).filter((a) => !this.#views.has(a.id)) : [];
+    const zone = missing.find((a) => a.id === first) ?? missing[0];
+    if (!place || !zone) return false;
     this.#paint(zone);
     const step = this.#start(place, zone).next();
     if (step.done) this.#views.set(zone.id, this.#finish(step.value, zone));
-    this.#paint(this.#shown);
+    if (this.#shown) this.#paint(this.#shown);
     return true;
   }
   #shown: Area | null = null;
