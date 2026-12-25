@@ -34,7 +34,10 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &hour=21                             at another time of day
       &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
-      &speed                               how fast this device draws it (speed.ts). To get its numbers, serve the page with
+      &other=late                          when the other side of the portal is built: `back` (bit by bit while one looks; a PC), `late` (when
+                                           first gone to; a phone) or `early` (before the loading screen lifts)
+      &speed                               how fast this device draws it (speed.ts). The first 90 seconds are recorded from the first picture
+                                           on and sent by themselves; the button is the longer test. To get the numbers, serve the page with
                                            `node home/tools/speed-server.ts 8810 ADDRESS` (kept in speed-results/); from another
                                            server, such as a scratch game, add &report=8810
   /home/voices/                            every voice with every feeling, and three creatures for each kind

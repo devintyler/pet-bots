@@ -90,15 +90,16 @@ export class Scenery {
   }
   /**
    * One step of building an area that is not shown yet, so that going there does not have to wait. Call it now and then, when
-   * there is time. A step takes a tenth of a second or so.
+   * there is time. A step takes a tenth of a second or so. True if there was something to do.
    */
-  prepare(): void {
+  prepare(): boolean {
     const place = this.#place, zone = place && areasOf(place).find((a) => !this.#views.has(a.id));
-    if (!zone || !this.#shown) return;
+    if (!zone || !this.#shown) return false;
     this.#paint(zone);
     const step = this.#start(place, zone).next();
     if (step.done) this.#views.set(zone.id, this.#finish(step.value, zone));
     this.#paint(this.#shown);
+    return true;
   }
   #shown: Area | null = null;
   #paint(zone: Area): void {

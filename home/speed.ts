@@ -19,6 +19,7 @@ type Parts = {
   creatures: THREE.Object3D;
   room: { hear(news: never): void; update(now: number): void };
   stage: { update(now: number): void; portrait(id: string, pixels: number): string | null };
+  other: string; // when the other side of the portal is built (page.ts)
   refit: () => void; // the sharpness was changed: set the size anew before the next picture
 };
 type Variant = {
@@ -41,8 +42,10 @@ const BURST = 8; // pictures drawn back to back for `ms`
 const LOOK = 30_000; // ms of dragging around
 const LONG = 25; // ms: a frame that took longer has been missed
 const WARM = 900, WATCH = 2000; // ms of every variant: settling, then watching
+const START = 90; // seconds: so long is the start of a visit recorded, and sent every `EACH` of them
+const EACH = 10;
 
-export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }: Parts): void {
+export function speed({ gl, lens, pace, scenery, creatures, room, stage, other, refit }: Parts): void {
   const wishes = new URLSearchParams(location.search);
   const context = gl.getContext() as WebGL2RenderingContext;
   // The page asks for `flat` values from the first corner of a triangle (page.ts). This switches back, to see what it is worth.
@@ -89,15 +92,28 @@ export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }
     const before = count;
     run(time);
     const js = performance.now() - jsStarted;
-    if (count === before) return; // no picture was drawn in this one
+    const second = Math.floor(performance.now() / 1000), tally = starting && second < START ? (start.seconds[second] ??= [0, 0, 0]) : null;
+    if (count === before) return void (tally && tally[1]++); // no picture was drawn in this one
     const ran = between, blocked = Math.round(stood), has = [gl.info.programs?.length ?? 0, gl.info.memory.textures, gl.info.memory.geometries], news = has.map((n, i) => n - made[i]);
     between = {};
     stood = 0;
     made = has;
-    if (!recording) return;
+    const gap = drawnAt ? performance.now() - drawnAt : 0;
+    drawnAt = performance.now();
+    const what = () => ({ gap: Math.round(gap), js: Math.round(js), ...Object.fromEntries(Object.entries(spent).map(([k, v]) => [k, Math.round(v)])), touching, blocked, ran: Object.fromEntries(Object.entries(ran).filter(([, v]) => v >= 5).map(([k, v]) => [k, Math.round(v)])), made: news.some(Boolean) ? news : undefined });
+    if (tally) {
+      tally[0]++;
+      tally[2] = Math.max(tally[2], Math.round(gap));
+      if (gap > LONG && start.long.length < 300) start.long.push({ at: +(drawnAt / 1000).toFixed(2), ...what() });
+      if (touching && drawnAt - moved_at < 100) start.drag[Math.min(2, moves)]++;
+    }
+    moves = 0;
+    if (!recording) {
+      for (const k of ['update', 'draw', 'portrait'] as const) spent[k] = 0;
+      return;
+    }
     whole.push(js);
-    const gap = frames[frames.length - 1] ?? 0;
-    if (gap > LONG && long.length < 80) long.push({ at: Math.round(performance.now() - recording), gap: Math.round(gap), js: Math.round(js), ...Object.fromEntries(Object.entries(spent).map(([k, v]) => [k, Math.round(v)])), touching, blocked, ran: Object.fromEntries(Object.entries(ran).filter(([, v]) => v >= 5).map(([k, v]) => [k, Math.round(v)])), made: news.some(Boolean) ? news : undefined });
+    if (gap > LONG && long.length < 80) long.push({ at: Math.round(performance.now() - recording), ...what() });
     for (const k of ['update', 'draw', 'portrait'] as const) total[k] += spent[k], (spent[k] = 0);
     total.drawn++;
   });
@@ -145,6 +161,15 @@ export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }
     ticked = now;
   }, 20);
   let made = [0, 0, 0]; // shader programs, textures, shapes: whether something new was made for the graphics
+
+  // ---- the start of a visit, from the first picture on ----
+  const start = {
+    long: [] as object[],
+    seconds: [] as [drawn: number, skipped: number, longest: number][], // for each second since the page was asked for
+    drag: [0, 0, 0], // pictures drawn under a moving finger, by how often the finger was heard from since the one before: 0, 1, more
+  };
+  let starting = !wishes.get('speed'), moves = 0, moved_at = 0, drawnAt = 0;
+  addEventListener('pointermove', () => (moves++, (moved_at = performance.now())), { capture: true, passive: true });
 
   const own = lens.draw.bind(lens), update = stage.update.bind(stage);
   stage.update = (now) => {
@@ -222,7 +247,7 @@ export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }
   const renderer = String((seen && context.getParameter(seen.UNMASKED_RENDERER_WEBGL)) || context.getParameter(context.RENDERER));
 
   setInterval(() => {
-    if (variant || recording) return;
+    if (variant || recording || starting) return;
     text.textContent = `${fps()} fps, frame ${part(frames, 0.5)} ms (slow ones ${part(frames, 0.95)})\ncanvas ${canvas()}, sharpness ${pace.sharpness.toFixed(2)} of ${devicePixelRatio}\n${renderer}`;
     frames = [];
     sent = [];
@@ -232,16 +257,36 @@ export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }
   const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
   const nextPicture = () => new Promise<number>((ok) => (burst = ok));
 
+  const device = () => ({
+    agent: navigator.userAgent, renderer, ratio: devicePixelRatio, screen: `${screen.width}x${screen.height}`,
+    window: `${innerWidth}x${innerHeight}`, offersFirstCorner: !!provoke, corner: atLoad,
+  });
+  const post = async (runs: unknown[]) => !!(await fetch(`${report}/speed-result`, { method: 'POST', body: JSON.stringify(runs) }).catch(() => null))?.ok;
+
+  if (starting) {
+    const id = `start-${new Date().toISOString().replace(/[:.]/g, '-')}`, asked = +(performance.now() / 1000).toFixed(2);
+    let sent = 'not yet sent', seconds = 0;
+    const tick = setInterval(async () => {
+      if (!starting) return clearInterval(tick);
+      seconds++;
+      const last = seconds >= START;
+      text.textContent = last ? `Done: ${sent}.\nThe long test below is not needed.` : `Recording the start: ${START - seconds} s left, ${sent}.\nUse the page as you like: drag around.`;
+      if (seconds % EACH && !last) return;
+      if (last) clearInterval(tick), (starting = false);
+      // performance.now() counts from the moment the page was asked for, so loading is in it.
+      sent = (await post([{ id, other, place: wishes.get('recording') ?? 'live', device: device(), firstFrameFrom: asked, loaded: loaded(), calls, ...start, canvas: canvas(), sharpness: pace.sharpness, changes, hidden }])) ? 'numbers sent' : 'sending failed';
+      if (last) text.textContent = `Done: ${sent}.\nThe long test below is not needed.`;
+    }, 1000);
+  }
+
   async function run(id: string, before: unknown[]): Promise<void> {
     button.hidden = true;
+    starting = false;
     const place = wishes.get('recording') ?? 'live';
     const used = await lookAround();
     const result = {
       id, place,
-      device: {
-        agent: navigator.userAgent, renderer, ratio: devicePixelRatio, screen: `${screen.width}x${screen.height}`,
-        window: `${innerWidth}x${innerHeight}`, offersFirstCorner: !!provoke, corner: atLoad, extensions: context.getSupportedExtensions(),
-      },
+      device: { ...device(), extensions: context.getSupportedExtensions() },
       // How the page ran by itself before the test: what it had lowered, and when.
       before: { canvas: canvas(), sharpness: pace.sharpness, fine: lens.fine, seconds: +(performance.now() / 1000).toFixed(0), changes },
       loaded: loaded(),
@@ -252,8 +297,7 @@ export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }
     };
     const send = async () => {
       result.hidden = hidden;
-      const answer = await fetch(`${report}/speed-result`, { method: 'POST', body: JSON.stringify([...before, result]) }).catch(() => null);
-      return !!answer?.ok;
+      return post([...before, result]);
     };
     pace.frame = () => false; // from here on the sharpness is what the variant says
     let arrived = false;

@@ -259,3 +259,8 @@ No paid call was made; the running game was not touched.
   and there were freezes of 0.2 to 2.3 s, mostly early. **Done since:** things that lie still are no longer redrawn every frame (the update is about four times
   cheaper on the mini PC, the same motion); the lamp light of an area is kept, so going through the portal does not work it out again; scenery builds somewhat
   faster. **The freezes are not proven:** building the other area in the background is the main suspect (steps of up to 0.6 s on the mini PC). The next run records it.
+- **The owner on the iPhone (2026-12-25, on the copy):** still very choppy for the first 15 to 30 seconds, then better; dragging still stutters a little, though
+  less than before. **The start of a visit comes first.**
+- **Found on the mini PC:** recorded from the first picture on, the long frames of the first 16 seconds were the steps that build the other area. **Changed on phones:**
+  it is built when first gone to (about 1 s of veil here, probably more on the phone). `&other=early` builds it behind the loading screen instead: the owner may
+  choose. The PC builds it bit by bit as before. **Not yet measured on the phone.**

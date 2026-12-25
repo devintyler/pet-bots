@@ -87,6 +87,7 @@ const room = new Room(stage, clock, {
       eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
     } else eye.place(news.place, eye.area);
     showArea();
+    if (first && other === 'early') while (scenery.prepare());
     at('look').hidden = news.may !== 'act';
     at('looker').hidden = news.may === 'act';
     if (news.may !== 'act') at('sheet').hidden = true;
@@ -143,7 +144,11 @@ function season(): void {
     requestAnimationFrame(() => requestAnimationFrame(() => at('veil').classList.remove('on')));
   }, 260);
 }
-setInterval(() => !document.hidden && !travels && scenery.prepare(), 700); // the other side of the portal, bit by bit
+// The other side of the portal has to be built, which holds the page up for seconds on a phone, step by step. On a PC a step is
+// short: `back`, bit by bit while one looks around. On a phone: `late`, when one first goes there, under the veil. `early`: all of
+// it before the loading screen lifts. &other=back (or late, early) to compare.
+const other = wishes.get('other') ?? (phone ? 'late' : 'back');
+if (other === 'back') setInterval(() => !document.hidden && !travels && scenery.prepare(), 700);
 setInterval(season, 60_000); // a new season may begin while the page is open
 /** Is it in the part of the place that is shown? The others are not heard either. */
 const isNear = (id: string): boolean => {
@@ -550,6 +555,8 @@ function frame(time: number): void {
   forms.update();
   notices.update();
 }
+// How fast is this device? Only with &speed in the address. Before the first picture, so that the start is measured too.
+if (wishes.has('speed')) (await import('./speed.ts')).speed({ gl, lens, pace, scenery, creatures: stage.group, room, stage, other, refit: () => (resized = true) });
 requestAnimationFrame(frame);
 
 // The loading screen of the next visit shows who lives here now. Whoever still sits in its egg has no portrait yet, and is left
@@ -562,9 +569,6 @@ if (!recording)
     });
     if (faces.length) remember(faces);
   }, 20_000);
-
-// How fast is this device? Only with &speed in the address.
-if (wishes.has('speed')) void import('./speed.ts').then(({ speed }) => speed({ gl, lens, pace, scenery, creatures: stage.group, room, stage, refit: () => (resized = true) }));
 
 // For looking at the page from a script (home/tools), and for the curious.
 Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });
