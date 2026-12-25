@@ -9,6 +9,8 @@ export const OWNER = 'owner';
 export const DREAM = 'dream';
 export const MOST_HEARTS = 5;
 
+/** How many new things are remembered and told at most. The page shows as many as fit, and the rest behind a button. */
+export const MOST_NEW = 24;
 export const Together = object({
   /** Everybody with everybody, and with the owner (then `b` is OWNER). `hearts` in halves. */
   pairs: list(object({ a: id(), b: id(), hearts: number(0, MOST_HEARTS), text: text(80), cross: yesNo(false) }), { most: 100 }),
@@ -22,6 +24,6 @@ export const Together = object({
     { most: 12 },
   ),
   /** New since the owner was last here, until it has been looked at. `closer`: the two in `who` have one more heart. */
-  found: list(object({ number: whole(1, Number.MAX_SAFE_INTEGER), kind: oneOf(['present', 'made', 'closer']), thing: maybe(id()), who: list(id(), { most: 2 }) }), { most: 12 }),
+  found: list(object({ number: whole(1, Number.MAX_SAFE_INTEGER), kind: oneOf(['present', 'made', 'closer']), thing: maybe(id()), who: list(id(), { most: 2 }) }), { most: MOST_NEW }),
 });
 export type Together = Typed<typeof Together>;

@@ -8,7 +8,7 @@
 //   and each     pair gets on differently well: that is rolled once (`gettingOn`) and kept
 //
 // What is done is also counted for good, in `creature.past`. Growing up reads it (growth.ts).
-import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
+import { DREAM, MOST_HEARTS, OWNER, MOST_NEW } from '../shared/together.ts';
 import type { Together } from '../shared/together.ts';
 import type { Verb } from '../shared/verbs.ts';
 import { full, isYours } from './baskets.ts';
@@ -134,7 +134,7 @@ export function countHearts(life: Life): void {
 type Found = World['found'][number];
 export function addFound(w: World, f: Pick<Found, 'kind' | 'who' | 'thing'>): void {
   const same = (x: Found) => x.kind === f.kind && x.thing === f.thing && x.who.join() === f.who.join();
-  w.found = [...w.found.filter((x) => !same(x)), { ...f, number: ++w.count.found, when: w.now }].slice(-12);
+  w.found = [...w.found.filter((x) => !same(x)), { ...f, number: ++w.count.found, when: w.now }].slice(-MOST_NEW);
 }
 export function ownerLeaves(life: Life): void {
   countHearts(life);
@@ -147,7 +147,7 @@ export function ownerReturns(life: Life, since: number): void {
     const who = pair.split(' ');
     if (has > (w.before[pair] ?? has) && who.every((x) => x !== OWNER && life.creature(x))) addFound(w, { kind: 'closer', who });
   }
-  for (const t of w.things.filter((x) => x.at && !x.wrapped && x.made && x.by && x.made > since).slice(-8)) addFound(w, { kind: 'made', thing: t.id, who: t.by ? [t.by] : [] });
+  for (const t of w.things.filter((x) => x.at && !x.wrapped && x.made && x.by && x.made > since).slice(-16)) addFound(w, { kind: 'made', thing: t.id, who: t.by ? [t.by] : [] });
 }
 /** Every present that waits for you, also an old thing that somebody has wrapped, and for as long as it waits. */
 function listPresents(w: World): void {
@@ -185,6 +185,6 @@ export function togetherNow(life: Life): Together {
       ...here.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: hearts(closeness(life, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
     ]),
     each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), full: full(w, c.id) })),
-    found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).slice(0, 7).map(({ number, kind, thing, who }) => ({ number, kind, who, ...(thing && { thing }) })),
+    found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).map(({ number, kind, thing, who }) => ({ number, kind, who, ...(thing && { thing }) })),
   };
 }
