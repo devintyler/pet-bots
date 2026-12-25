@@ -1,6 +1,7 @@
 // Opus, behind a small face that a pretend model has too (pretend.ts).
-import fs from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
+import { readKey as readNamedKey } from '../mind/ask/key.ts';
+import { CallFailed } from '../mind/ask/question.ts';
 import { KEY_FILE, KEY_NAME } from './limits.ts';
 import type { Usage } from './money.ts';
 import type { Request } from './prompts.ts';
@@ -12,24 +13,11 @@ export type Model = {
   ask(request: Request): Promise<Reply>;
 };
 
-/** What went wrong, in the two senses that matter: may it have cost money, and is it worth trying again? */
-export class CallFailed extends Error {
-  billed: boolean;
-  again: boolean;
-  constructor(message: string, { billed, again }: { billed: boolean; again: boolean }) {
-    super(message);
-    this.billed = billed;
-    this.again = again;
-  }
-}
+/** What went wrong, in the two senses that matter: may it have cost money, and is it worth trying again? The same one as for scenes. */
+export { CallFailed };
 
 /** Takes one line out of the file and looks at nothing else in it. The key is never printed, stored or put in a message. */
-export function readKey(file = KEY_FILE): string {
-  const line = fs.readFileSync(file, 'utf8').split('\n').find((l) => l.startsWith(`${KEY_NAME}=`));
-  const key = line?.slice(KEY_NAME.length + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
-  if (!key) throw new Error(`${KEY_NAME} is not in ${file}. No other key is tried.`);
-  return key;
-}
+export const readKey = (file = KEY_FILE): string => readNamedKey(KEY_NAME, file);
 
 export class Opus implements Model {
   readonly real = true;
