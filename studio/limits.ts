@@ -10,7 +10,7 @@ export const BAD_ANSWERS = 5; // useless answers for one egg, before other dice 
 
 /** Creatures for the first days, one a day. All are finished before the first egg is laid in the nest. */
 export const FIRST = 3;
-/** After that, so many finished eggs are kept back. */
+/** After that, so many finished eggs are kept back for the nest, and one more for the shop. */
 export const RESERVE = 1;
 
 /**

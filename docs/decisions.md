@@ -278,3 +278,12 @@ No paid call was made, and the running game was not touched. What the builder ch
 - Creatures should make 1 to 2 things a day each, with fewer drawings; the row of new things must show that there is more.
 - Next extras: spare egg in the shop, dust-ball tussle, eggs that creatures find. The others are saved in `backlog.md`.
 - The new scene prompt (names for made things, weather, snowman, shelf) is approved for paid use.
+
+### Fewer things, the row of new things, a spare egg (2026-12-25, not merged)
+No paid call was made. What the builder chose; the owner may overrule it:
+- **One or two things a day each** (which of the two changes from day to day), wherever it comes from, wishes of their own included. A habit makes at
+  most one every five hours. In trials: from 6 to 9 a day to about 1.5.
+- **A drawing** only after six other things: from 37 to 51 % to about 12 %.
+- **Words for the models** about making less are in a commit of their own and wait for the owner's approval.
+- **The row of new things** is one line with a "+N" button that unfolds all of them; up to 24 are told to the page (it was 7).
+- **A spare egg** for the shop is kept with `--paid eggs`, also while the home is full.

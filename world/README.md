@@ -152,6 +152,9 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **What they call the owner** (`settings.world.callsYou`) is private. Lines with it are `NAMED` in `words.ts`, for topics meant for the owner.
   In what is said only a sign stands for it; `called.ts` fills it in when news are written, for the owner's own pages alone, and
   "you" for everybody else. Any new text that could hold it has to go through there. Never log it.
+- **Not too much:** a creature makes one or two things a day (`mayMakeToday` in `baskets.ts`), whether a habit, a scene or a wish of its own asks; a
+  refused `make` is left out like any beat that cannot happen. A drawing only after `BETWEEN_DRAWINGS` other things, else it becomes a small thing.
+  `node world/tools/made.ts` counts it over two weeks.
 - **What is made** is chosen by `notLately` in `making.ts`: rather something that is not in `world.madeLately`. The place to add to is
   `SMALL`, `VIEWS` and `WISHES` there. Look at every new thing before it goes in.
 - **A granted wish** is a wrapped thing that is `for` the wisher (`arrive` in `baskets.ts`, `itsPresent` in `ideas.ts`). `isYours` tells the
@@ -163,7 +166,8 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **Eggs:** finished ones are found in `data/studio/`, read at most once a minute. The nightly copy takes that folder along.
 - **The shop** is there if the place has a `counter`. What is for sale are things `in` SHOP, with a `slot`. It has dice of its own (`shop.luck`), so it
   changes nothing in what the creatures do. The egg comes from the finished ones on the shelf; who is in it stays in `shop.egg`, and the nest comes
-  first. What a model has thought up lies in `shop.dream` until the next morning: one of the three calls a day of `--paid wishes`, when nobody needs it.
+  first, and it leaves that one alone while it has another. With a shop one finished egg is kept spare for it, also while the home is full (`--paid eggs`).
+  What a model has thought up lies in `shop.dream` until the next morning: one of the three calls a day of `--paid wishes`, when nobody needs it.
 - **Sparks:** `glow` grows while somebody is content (more if fond of you, clean and watched), and from 1 on one is left behind when an idea is
   over. At most eight lie about. With `world.sparks` off nothing grows, everything is free, and what there was is kept.
 - **Dirt** (`creature.dirt`) goes to the page in steps, as `dirt` of `CreatureNow`. Nothing else may read it, except for the sparks and the bath.

@@ -67,7 +67,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
 | `eye.ts` | The camera, as plain sums |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
-| `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
+| `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
 | `furniture.ts` | Where the basket and the shelf of the home are on the screen: to let go there, and to tap the basket |
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |

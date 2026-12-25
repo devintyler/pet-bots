@@ -10,8 +10,8 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 
 ## 2. Smaller items
 **Asked for by the owner, 2026-12-25 (next)**
-- Creatures make far too much: 1 to 2 things a day each, fewer drawings; the row of new things top left must show that there is more.
-- A spare egg for the shop; the tussle as a dust ball; eggs that creatures find.
+- The words for the models about making less: to be approved, then merged with the rest.
+- The tussle as a dust ball; eggs that creatures find.
 - Then a review of the whole game by a strong model (code, speed, prompts and memory, what keeps it fun, variety).
 
 **Saved for later at the owner's request: bring these up again**

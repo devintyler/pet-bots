@@ -20,7 +20,7 @@ import type { Tailor } from '../studio/tailor.ts';
 import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { happeningDue, storiesToTell, storyLine } from './away.ts';
 import { brush } from './care.ts';
-import { buy, hasShop, sparksSwitched, takeSpark, tendShop } from './shop.ts';
+import { buy, hasShop, sparksSwitched, takeSpark, tendShop, forNest } from './shop.ts';
 import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
 import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
@@ -291,15 +291,17 @@ export class WorldServer {
   private tendEggs(now: number): void {
     const { shelf, incubator } = this.options, { world } = this.life;
     if (!shelf) return tellEgg(this.life);
-    // The nest takes the oldest egg and the shop the newest, so the two want the same one only if it is the last.
-    tendNest(this.life, () => shelf.ready(nestOf(world).given));
+    // The nest takes the oldest egg and the shop the newest. The nest leaves the one on the counter alone as long as it has another.
+    tendNest(this.life, () => forNest(shelf.ready(nestOf(world).given), world.shop.egg?.creature.id));
     tendShop(this.life, () => shelf.ready(nestOf(world).given));
-    // A new one is only bought if there will be room for it: the egg in the nest has the next free place.
-    if (atHome(world) + (nestOf(world).egg ? 1 : 0) >= world.settings.world.creatures) return;
+    // One is made for the nest if there will be room for it (the egg in the nest has the next free place), and one is kept spare
+    // for the shop, also while the home is full: a bought egg rests in the nest until there is room.
+    const room = atHome(world) + (nestOf(world).egg ? 1 : 0) < world.settings.world.creatures, shop = hasShop(world);
+    if (!room && !shop) return;
     if (!incubator || now - this.tendedAt < MINUTE || world.settings.models.creatures.use !== 'opus') return; // only Opus is known there
     this.tendedAt = now;
     const { given, egg } = nestOf(world);
-    incubator.tend({ given, residents: [...world.creatures.map((c) => c.record), ...(world.forms?.wrapped ? [world.forms.wrapped.creature.record] : []), ...(egg ? [egg.creature.record] : [])] });
+    incubator.tend({ given, room, shop, residents: [...world.creatures.map((c) => c.record), ...(world.forms?.wrapped ? [world.forms.wrapped.creature.record] : []), ...(egg ? [egg.creature.record] : [])] });
   }
 
   private copiedDay = '';

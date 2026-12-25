@@ -58,7 +58,10 @@ test('in a full home the egg rests, and no other is laid', () => {
   assert.ok('why' in open(nest, 'egg-5', { creatures: 0, most: 3 }, NOON));
 });
 test('one is always kept in reserve, and nothing is made without need', async (t) => {
-  assert.deepEqual([0, 1, 2, 3, 9].map(wanted), [3, 2, 1, 1, 1]);
+  assert.deepEqual([0, 1, 2, 3, 9].map((n) => wanted(n)), [3, 2, 1, 1, 1]);
+  // A spare for the shop, also while there is no room at home; but never before the first ones.
+  assert.deepEqual([0, 2, 3, 9].map((n) => wanted(n, { shop: true })), [3, 1, 2, 2]);
+  assert.deepEqual([0, 3, 9].map((n) => wanted(n, { room: false, shop: true })), [0, 1, 1]);
   const { tools } = desk(t);
   const model = new PretendOpus(), incubator = new Incubator({ ...tools, model, studio: new BlankStudio() });
   incubator.tend({ given: ['a', 'b', 'c'], residents: [] });

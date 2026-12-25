@@ -106,6 +106,11 @@ function takeEggBack(life: Life): void {
   delete shop.egg;
   if (good) remove(life, good);
 }
+/** The finished eggs that the nest may choose from: not the one on the counter, unless there is no other. It comes first. */
+export function forNest(ready: readonly CreatureFile[], onSale: string | undefined): readonly CreatureFile[] {
+  const others = ready.filter((c) => c.id !== onSale);
+  return others.length ? others : ready;
+}
 /** Call it with every tick, after the nest: whether there can be an egg on the counter depends on the finished ones there are. */
 export function tendShop(life: Life, shelf: () => readonly CreatureFile[]): void {
   const w = life.world, { shop } = w;

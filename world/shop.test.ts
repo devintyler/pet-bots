@@ -22,7 +22,7 @@ import type { Life } from './life.ts';
 import { whereNow } from './life.ts';
 import { drop, giveThing, moveThing, ownerWatches, pickUp, poke } from './owner.ts';
 import { advance } from './run.ts';
-import { MOST_LYING, buy, shopNow, sparksNow, sparksSwitched, takeSpark, tendShop } from './shop.ts';
+import { MOST_LYING, buy, shopNow, sparksNow, sparksSwitched, takeSpark, tendShop, forNest } from './shop.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { World } from './state.ts';
 import { welcome } from './welcome.ts';
@@ -401,4 +401,11 @@ test('a thought of the bathtub goes with the way there, and the brush leaves som
   const before = c.act;
   brush(life, c.id);
   assert.ok(c.dirt === 0.8 && c.act === before);
+});
+
+test('the nest leaves the egg on the counter alone as long as it has another', () => {
+  const [a, b] = finished('a', 'b');
+  assert.deepEqual(forNest([a, b], 'a'), [b]);
+  assert.deepEqual(forNest([a], 'a'), [a], 'the nest comes first');
+  assert.deepEqual(forNest([a, b], undefined), [a, b]);
 });

@@ -12,11 +12,15 @@ import type { Egg, Tools } from './maker.ts';
 
 const HOUR = 3_600_000;
 
-/** How many should be ready, when so many have been laid in the nest already. */
-export const wanted = (given: number) => Math.max(RESERVE, FIRST - given);
+/**
+ * How many should be ready, when so many have been laid in the nest already. `room`: the nest will need one for the home.
+ * `shop`: there is a shop, which has one to sell only if it need not be the nest's. The first ones are never for sale.
+ */
+export const wanted = (given: number, { room = true, shop = false } = {}) =>
+  given < FIRST ? (room ? Math.max(RESERVE, FIRST - given) : 0) : (room ? RESERVE : 0) + Number(shop);
 
 /** `given` from the nest, and everybody who lives here (the one in the nest too): a new one should be unlike them. */
-export type Home = { given: readonly string[]; residents: readonly CreatureRecord[] };
+export type Home = { given: readonly string[]; residents: readonly CreatureRecord[]; room?: boolean; shop?: boolean };
 
 export class Incubator {
   readonly maker: Maker;
@@ -45,7 +49,7 @@ export class Incubator {
   }
   /** Call it about once a minute. Starts working if an egg is missing, and comes back at once. Never throws. */
   tend(home: Home): void {
-    if (this.maker.stopping || this.working || this.#clock() < this.#restUntil || this.shelf(home.given).length >= wanted(home.given.length)) return;
+    if (this.maker.stopping || this.working || this.#clock() < this.#restUntil || this.shelf(home.given).length >= wanted(home.given.length, home)) return;
     this.working = this.#fill(home)
       .then(() => void (this.#failed = 0))
       .catch((error: unknown) => {
@@ -68,7 +72,7 @@ export class Incubator {
     try {
       this.#eggs = this.maker.eggs(); // another program may have made some meanwhile
       let givenUp = 0;
-      while (this.shelf(home.given).length < wanted(home.given.length)) {
+      while (this.shelf(home.given).length < wanted(home.given.length, home)) {
         const egg = this.#eggs.find((e) => e.state === 'making' && e.real === this.#t.model.real) ?? this.#lay(home);
         await this.maker.make(egg);
         if (egg.state === 'given-up' && ++givenUp >= 2) throw new Error('two eggs in a row came to nothing');

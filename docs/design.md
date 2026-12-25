@@ -90,7 +90,7 @@ that the model decides, **with no input from the owner**. Creatures can always b
 - ✅ **A full home.** The egg rests in the nest until there is room, and never spoils. "Creatures at home" is a setting: 3 at the start.
 - 🟡 **New eggs by themselves** (`--paid eggs`). The owner has said yes; to be switched on together with transformations. Until then
   only eggs that are finished already can hatch.
-- ✅ **Bought eggs:** now and then one of the finished ones lies in the store.
+- ✅ **Bought eggs:** now and then one of the finished ones lies in the store. With `--paid eggs` one is kept spare for it.
 - ⬜ **Found by a creature, or from an event.** Today an egg simply lies in the nest one morning.
 - ⬜ **A day of incubation.** Today an egg can be tapped as soon as it is there, if there is room.
 
@@ -119,8 +119,8 @@ It can be passed on, fed or displayed.
   way to this.
 - ✅ **Baskets:** four places for a creature, in practice no limit for the owner. A full one gives something away or throws it away,
   but never anything the owner gave.
-- ✅ **Making and giving:** about three things a day each: drawings of each other, of the owner and of what they see, and 26 kinds of small
-  things. What is for the owner lies wrapped by the flat stone, and a tap opens it.
+- ✅ **Making and giving:** one or two things a day each, mostly the 26 kinds of small things, now and then a drawing of each other, of the owner
+  or of what they see. What is for the owner lies wrapped by the flat stone, and a tap opens it.
 - ✅ **Playing with things:** carried, tossed, kicked, shown, given, guarded, pulled out of somebody's hands. Each thing bounces, rolls, floats,
   glows or makes a noise in its own way.
 - ✅ **Wishes** (`--paid wishes`): a model thinks up something that nobody there can make. Yes or no is on the creature's card; no costs

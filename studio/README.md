@@ -26,7 +26,7 @@ dice.ts -> Opus writes a record -> studio.ts draws it and runs the soak test -> 
 | `alike.ts` | Is it too much like somebody who is here already? Opus is told, and decides |
 | `money.ts` | The locks: month, day and creature (settings), "pause", and a hard cap for the first eggs |
 | `model.ts`, `pretend.ts` | Opus, and a pretend one that rolls dice and makes mistakes |
-| `incubator.ts` | Keeps eggs in store: three before the first day, then always one |
+| `incubator.ts` | Keeps eggs in store: three before the first day, then one for the nest and a spare for the shop |
 | `nest.ts` | **For `world/`:** when an egg turns up, when it can be opened, who is in it. Rules only |
 | `shelf.ts` | **For `world/`:** the finished eggs in the folder. Needs no model, so they hatch also without paid calls |
 | `limits.ts` | The numbers that are not settings |
