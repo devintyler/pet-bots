@@ -31,8 +31,8 @@ import { VisitorNow } from './visitor.ts';
 // portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes.
 // 11: two whirl round each other, and what somebody is setting out for. 12: the shop, sparks,
 // dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home,
-// weather and a snowman, falling leaves and soap bubbles
-export const FORMAT = 14;
+// weather and a snowman, falling leaves and soap bubbles. 15: more than twelve new things at once
+export const FORMAT = 15;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
