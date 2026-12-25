@@ -1,5 +1,19 @@
 // Keeps the picture smooth: when frames take too long it lowers the sharpness, and carefully raises it again later.
 // Only sums. Whoever changes the sharpness must draw again in the same moment, or one frame is blank.
+/**
+ * Says for every frame of the screen whether to draw it, so that no more than `rate` are drawn in a second. For phones: a
+ * screen may show 120, and drawing them all only warms the phone and empties it.
+ */
+export function atMost(rate: number): (time: number) => boolean {
+  const step = 1000 / rate, early = 3; // ms: a frame never comes exactly on time
+  let next = 0;
+  return (time) => {
+    if (time < next - early) return false;
+    next = Math.max(next + step, time + step - early);
+    return true;
+  };
+}
+
 export class Pace {
   sharpness: number; // pixels drawn for each pixel of the layout
   #most: number;

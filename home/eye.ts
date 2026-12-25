@@ -12,6 +12,7 @@ const FAR = 22; // a creature is then still about a twelfth of the picture: smal
 const START = 8.2; // the distance the owner liked in the visual test
 const FOLLOW = 5.6; // following somebody comes at least this near
 const EASE = 5; // how quickly it gets where it wants to be; higher is quicker
+const SLOWS = 3; // a swipe loses its speed this quickly: it travels on for about a third of a second's worth of its speed
 
 const clamp = (v: number, least: number, most: number) => Math.min(Math.max(v, least), Math.max(least, most));
 
@@ -39,6 +40,7 @@ export class Eye {
   enter(area: string, x: number, y = this.wants.y, far = this.wants.far): void {
     if (!this.#place) return;
     this.goes = null;
+    this.stop();
     this.wants = { x, y, far };
     this.place(this.#place, area);
     this.is = { ...this.wants };
@@ -65,12 +67,24 @@ export class Eye {
   farFor(across: number): number {
     return across / this.#wide / (2 * Math.tan((this.fov * Math.PI) / 360));
   }
-  /** The hand has moved the picture by a part of the screen's height. */
-  pan(dx: number, dy: number): void {
+  /**
+   * The hand has moved the picture by a part of the screen's height. `atOnce`: without gliding after it, for a finger, which
+   * expects the ground to stay under it.
+   */
+  pan(dx: number, dy: number, atOnce = false): void {
     this.following = null;
     this.wants.x -= dx * this.tall();
     this.wants.y += dy * this.tall();
     this.#keepInside();
+    if (atOnce) [this.is.x, this.is.y] = [this.wants.x, this.wants.y];
+  }
+  #coasts: { x: number; y: number } | null = null;
+  /** A finger has let go of the picture while moving: it carries on by itself. In screen heights for each second. */
+  fling(x: number, y: number): void {
+    this.#coasts = { x, y };
+  }
+  stop(): void {
+    this.#coasts = null;
   }
   /** Comes nearer (`by` below 1) or goes back. What is under the finger stays there: x and y from -0.5 to 0.5. */
   zoom(by: number, at = { x: 0, y: 0 }): void {
@@ -84,11 +98,13 @@ export class Eye {
     this.#keepInside();
   }
   follow(id: string | null): void {
+    this.stop();
     this.following = id;
     if (id) this.wants.far = Math.min(this.wants.far, FOLLOW);
   }
   /** Glides there: something is happening that one should see. */
   show(x: number, y: number, far: number): void {
+    this.stop();
     this.following = null;
     if (this.#elsewhere(x)) return void (this.goes = { x, y, far });
     this.wants = { x, y, far };
@@ -107,6 +123,14 @@ export class Eye {
       // Near by, look at its middle; from far away, leave more of the ground and trees in the picture.
       this.wants.y = watched.y + watched.height * 0.15 + (this.wants.far - NEAR) * 0.06;
       this.#keepInside();
+    }
+    const coast = this.#coasts;
+    if (coast) {
+      const t = Math.min(seconds, 0.1);
+      this.pan(coast.x * t, coast.y * t, true);
+      coast.x *= Math.exp(-SLOWS * t);
+      coast.y *= Math.exp(-SLOWS * t);
+      if (Math.hypot(coast.x, coast.y) < 0.02) this.stop();
     }
     const part = 1 - Math.exp(-Math.min(seconds, 0.1) * EASE);
     for (const k of ['x', 'y', 'far'] as const) this.is[k] += (this.wants[k] - this.is[k]) * part;

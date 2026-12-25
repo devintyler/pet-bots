@@ -34,6 +34,9 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &hour=21                             at another time of day
       &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
+      &speed                               how fast this device draws it (speed.ts). To get its numbers, serve the page with
+                                           `node home/tools/speed-server.ts 8810 ADDRESS` (kept in speed-results/); from another
+                                           server, such as a scratch game, add &report=8810
   /home/voices/                            every voice with every feeling, and three creatures for each kind
 node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json     the real thing
   /home/   /home/admin/   /home/status/   /home/left/
@@ -71,7 +74,8 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `tools/takes/` | Four takes of the music for two who match, as notes, and what makes a listening page of them |
 | `music.ts` | The music for a goodbye and for two who whirl, as notes |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
-| `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow |
+| `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow; at most 60 pictures a second on a phone |
+| `speed.ts`, `tools/speed-server.ts` | Measuring on a phone, and taking the numbers. Never part of the game server |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `stall.ts` the shop and the bathtub, `snail.ts` its keeper, which moves, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money |
 | `left/` | Who has left: everybody who was said goodbye to |
@@ -102,6 +106,9 @@ Signs on the round portraits: a tear for whoever feels left alone, a small cloud
 **The shop:** a tap on the stall, on something on it, or on the button with the star opens the panel. **A spark** is taken with a tap. **The brush** is on the
 card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoever is held in front of it and let go of sits in it (`#overTub` in `hand.ts`).
 
+**Panning:** a finger takes the ground with it at once, and a swipe carries on (`fling` in `eye.ts`, `SWIPE` in `hand.ts`, `SLOWS`
+in `eye.ts`). The mouse glides after, without swipes.
+
 **Touch:** a tap pokes; holding still strokes; dragging picks up. A thing let go of in motion flies, and on a creature it is
 given. Dragging the ground moves the view.
 
@@ -112,5 +119,5 @@ Carried upwards, somebody goes back into the depth: it is always over the ground
 the page asks for a new `welcome`, holds its last picture for that moment, and shows everybody where they are now. The loading
 screen comes back only after half an hour away, or when the answer takes more than a second and a half (`comeBack` in `page.ts`).
 
-**Speed:** the pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
+**Speed:** a phone (a coarse pointer) draws at most 60 times a second. The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.

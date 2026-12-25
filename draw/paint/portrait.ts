@@ -7,22 +7,25 @@ import { inStudioLight } from '../ink/light.ts';
 
 export type Frame = { x: number; y: number; half: number }; // the middle of the picture, and half its width
 
+// The last step of every portrait. It stays: made and thrown away each time, its shader would be compiled anew for every
+// portrait, which a phone feels as a stutter.
+const screen = new Mesh(
+  new BufferGeometry().setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)),
+  new ShaderMaterial({
+    uniforms: { uPicture: { value: null } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: `precision highp float; varying vec2 v; uniform sampler2D uPicture; ${TONE_CODE}
+      void main(){ vec4 c=texture2D(uPicture,v); gl_FragColor=c.a<.004?vec4(0.):vec4(onScreen(c.rgb/c.a),c.a); }`,
+  }),
+);
+screen.frustumCulled = false;
+
 export function drawPortrait(renderer: WebGLRenderer, thing: Object3D, { x, y, half }: Frame, pixels: number): string {
   const target = new WebGLRenderTarget(pixels, pixels, { type: HalfFloatType, samples: 4 }),
     last = new WebGLRenderTarget(pixels, pixels, { depthBuffer: false });
   const camera = new OrthographicCamera(x - half, x + half, y + half, y - half, -10, 10);
   const parent = thing.parent;
-  const triangle = new BufferGeometry().setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const screen = new Mesh(
-    triangle,
-    new ShaderMaterial({
-      uniforms: { uPicture: { value: target.texture } }, depthTest: false, depthWrite: false,
-      vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `precision highp float; varying vec2 v; uniform sampler2D uPicture; ${TONE_CODE}
-        void main(){ vec4 c=texture2D(uPicture,v); gl_FragColor=c.a<.004?vec4(0.):vec4(onScreen(c.rgb/c.a),c.a); }`,
-    }),
-  );
-  screen.frustumCulled = false;
+  screen.material.uniforms.uPicture.value = target.texture;
   const before = renderer.getRenderTarget(),
     alpha = renderer.getClearAlpha(),
     auto = renderer.autoClear;
@@ -41,7 +44,7 @@ export function drawPortrait(renderer: WebGLRenderer, thing: Object3D, { x, y, h
     renderer.autoClear = auto;
     if (parent) parent.add(thing);
     else thing.removeFromParent();
-    for (const x of [target, last, triangle, screen.material]) x.dispose();
+    for (const x of [target, last]) x.dispose();
   }
   return `data:image/png;base64,${toBase64(png(bytes, pixels))}`;
 }

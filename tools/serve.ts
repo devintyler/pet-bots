@@ -4,11 +4,13 @@
 //   node tools/serve.ts 8801 192.168.50.92    the home network too, for a phone
 //
 // `world/` can use `sendFile` in its own server, so that there is one way of doing this.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import type { ServerResponse } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 // Only these can be asked for: never `.env`, the saved world, or the code that spends money.
@@ -50,19 +52,40 @@ function isFile(file: string): string | null {
   }
 }
 
-/** Never throws: one bad address, or a file somebody is still typing in, must not stop the server. */
+type Ready = { changed: string; etag: string; plain: Buffer; small: Buffer | null };
+const ready = new Map<string, Ready>(); // each file as it is sent, so that it is prepared only once
+const PACKED = new Set(['.png', '.jpg', '.webp', '.woff2']); // compressed already
+
+function prepare(file: string): Ready {
+  const { mtimeMs, size } = fs.statSync(file), changed = `${mtimeMs} ${size}`, known = ready.get(file);
+  if (known?.changed === changed) return known;
+  const kind = path.extname(file);
+  const plain = kind === '.ts' ? Buffer.from(stripTypeScriptTypes(fs.readFileSync(file, 'utf8'))) : fs.readFileSync(file);
+  const made = { changed, etag: createHash('sha1').update(plain).digest('base64url'), plain, small: PACKED.has(kind) ? null : gzipSync(plain) };
+  ready.set(file, made);
+  return made;
+}
+
+/**
+ * Never throws: one bad address, or a file somebody is still typing in, must not stop the server. The browser may keep what
+ * it got, but asks every time whether it has changed: then only that answer comes over the line.
+ */
 export function sendFile(address: string, answer: ServerResponse): void {
   const file = findFile(address);
   if (!file) return void answer.writeHead(404, { 'content-type': 'text/plain' }).end('There is nothing here.');
-  const kind = path.extname(file);
-  let body: string | Buffer;
+  let now: Ready;
   try {
-    body = kind === '.ts' ? stripTypeScriptTypes(fs.readFileSync(file, 'utf8')) : fs.readFileSync(file);
+    now = prepare(file);
   } catch (error) {
     console.error(`${address} cannot be sent:`, error);
     return void answer.writeHead(500, { 'content-type': 'text/plain' }).end('This file cannot be read.');
   }
-  answer.writeHead(200, { 'content-type': `${TYPES[kind]}; charset=utf-8`, 'cache-control': 'no-cache' }).end(body);
+  const { headers } = answer.req;
+  const small = now.small && /\bgzip\b/.test(String(headers['accept-encoding'] ?? '')) ? now.small : null;
+  const etag = `"${now.etag}${small ? '-gz' : ''}"`;
+  const about = { 'cache-control': 'no-cache', etag, vary: 'accept-encoding' };
+  if (headers['if-none-match'] === etag) return void answer.writeHead(304, about).end();
+  answer.writeHead(200, { ...about, 'content-type': `${TYPES[path.extname(file)]}; charset=utf-8`, ...(small && { 'content-encoding': 'gzip' }) }).end(small ?? now.plain);
 }
 
 /** Our servers listen on one address that was named, and never on all of them. */

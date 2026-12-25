@@ -5,6 +5,7 @@
 //   /home/?recording=star         a recorded piece of life, without a server (`stroll` walks through the whole glade)
 //   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins,
 //                                 &season=summer shows another season than the real one (only here, nothing is saved)
+//   &speed                        how fast this device draws it, with a test that sends its numbers (speed.ts)
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
 import type { Stage } from '../shared/drawing.ts';
@@ -28,7 +29,7 @@ import { Lens, blurFor } from './lens.ts';
 import { Notices } from './notices.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
-import { Pace } from './pace.ts';
+import { Pace, atMost } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
 import { Scenery } from './scenery/scenery.ts';
@@ -44,6 +45,11 @@ const phone = matchMedia('(pointer: coarse)').matches;
 // ---- the picture ----
 const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step to the screen's colours itself
+// Apple's graphics take a `flat` value from the first corner of a triangle, WebGL from the last. Unless a page asks for the
+// first, the browser rewrites the list of corners at every draw. All corners of our triangles agree (home/tests/phone.test.ts),
+// so the picture is the same either way.
+const corner = gl.getContext().getExtension('WEBGL_provoking_vertex') as { provokingVertexWEBGL(mode: number): void; FIRST_VERTEX_CONVENTION_WEBGL: number } | null;
+corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
 const lens = new Lens(gl, phone ? { points: 38 } : {});
 const pace = new Pace(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
 lens.fine = !phone; // the pixels of a phone are too small to see the difference
@@ -481,8 +487,10 @@ let focus = eye.is.far;
 let before = performance.now();
 let lastFrame = Date.now();
 let shown = false; // the first picture with somebody in it
+const due = phone ? atMost(60) : () => true; // a phone draws at most 60 pictures a second, a PC all that its screen shows
 function frame(time: number): void {
   requestAnimationFrame(frame);
+  if (!due(time)) return;
   const seconds = Math.max(0, (time - before) / 1000);
   before = time;
   const gap = Date.now() - lastFrame; // by the clock on the wall: the other one may stand still while the computer sleeps
@@ -554,6 +562,9 @@ if (!recording)
     });
     if (faces.length) remember(faces);
   }, 20_000);
+
+// How fast is this device? Only with &speed in the address.
+if (wishes.has('speed')) void import('./speed.ts').then(({ speed }) => speed({ gl, lens, pace, scenery: scenery.group, creatures: stage.group, stage, refit: () => (resized = true) }));
 
 // For looking at the page from a script (home/tools), and for the curious.
 Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });

@@ -10,3 +10,5 @@ __pycache__/
 .superpowers/
 build-web/
 build-asan/
+/speed-results/
+/phone-copy/

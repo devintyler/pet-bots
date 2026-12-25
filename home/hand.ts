@@ -35,6 +35,8 @@ const BRUSH_AGAIN = 160; // ms between two strokes that can be seen
 const TELL_BRUSH = 550; // ms between two strokes that the server hears of
 const CALM = 12; // pixels a finger may move and still be still
 const IN_FRONT = 0.25; // carried this much nearer than the ground under it, so that a tuft of grass does not hide it
+const SWIPE = 1.4; // a swipe of a finger travels on this much faster than the finger was
+const FRESH = 90; // ms: a finger that rested this long before it let go has not swiped
 const GRAVITY = 9; // for a thrown thing, in lengths per second per second: only to guess where it will come down
 
 export type HandParts = {
@@ -62,6 +64,8 @@ export class Hand {
   #landsAt: Spot | null = null; // where it would come down now
   #meets: { id: string; since: number; x: number; y: number; sure: boolean; told: number } | null = null; // whom it is held over
   #petted = { seen: 0, told: 0 };
+  #touch = false; // the last move was a finger's
+  #trail: { x: number; y: number; at: number }[] = []; // where a panning finger has just been: for its speed
   /** The owner has taken the brush. */
   brush = false;
   #brushed = { seen: 0, told: 0, x: 0, y: 0, who: null as string | null };
@@ -126,6 +130,8 @@ export class Hand {
   #down(e: PointerEvent): void {
     if (e.button > 0) return;
     this.#p.firstTouch();
+    this.#p.eye.stop();
+    this.#trail = [];
     this.#p.canvas.setPointerCapture?.(e.pointerId);
     this.#fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, fromX: e.clientX, fromY: e.clientY, since: performance.now() });
     if (this.#fingers.size === 1) {
@@ -141,6 +147,7 @@ export class Hand {
     const f = this.#fingers.get(e.pointerId);
     if (!f) return;
     const [dx, dy] = [e.clientX - f.x, e.clientY - f.y];
+    this.#touch = e.pointerType === 'touch';
     if (this.#mode === 'pinch') return this.#pinch(f, e.clientX, e.clientY);
     [f.x, f.y] = [e.clientX, e.clientY];
     if (this.#mode === 'maybe-tap' && Math.hypot(f.x - f.fromX, f.y - f.fromY) > FAR_ENOUGH) {
@@ -149,7 +156,11 @@ export class Hand {
       else this.#mode = 'pan';
     }
     const { eye, canvas } = this.#p;
-    if (this.#mode === 'pan') eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight);
+    if (this.#mode === 'pan') {
+      const touch = e.pointerType === 'touch';
+      eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight, touch);
+      if (touch) this.#trail = [...this.#trail.filter((t) => e.timeStamp - t.at < FRESH), { x: f.x, y: f.y, at: e.timeStamp }];
+    }
     if (this.#mode === 'carry') this.#carry(f);
     if (this.#mode === 'brush') this.#stroke(f.x, f.y);
   }
@@ -180,7 +191,17 @@ export class Hand {
     if (this.#mode === 'maybe-tap' && !cancelled) this.#tap(f);
     if (this.#mode === 'pet' && this.#under) this.#p.tell({ kind: 'let-be', who: this.#under });
     if (this.#mode === 'carry') this.#letGo(cancelled, f);
+    if (this.#mode === 'pan' && !cancelled) this.#swipe(e.timeStamp);
     this.#mode = 'none';
+  }
+  /** The view carries on as fast as the finger was in its last moment. */
+  #swipe(now: number): void {
+    const { eye, canvas } = this.#p;
+    const recent = this.#trail.filter((t) => now - t.at < FRESH), first = recent[0], last = recent.at(-1);
+    this.#trail = [];
+    if (!first || !last || last.at - first.at < 8) return;
+    const by = (SWIPE * 1000) / (last.at - first.at) / canvas.clientHeight;
+    eye.fling((last.x - first.x) * by, (last.y - first.y) * by);
   }
   #pinch(moved: Finger, x: number, y: number): void {
     const [a, b] = [...this.#fingers.values()];
@@ -190,7 +211,7 @@ export class Hand {
     if (moved !== a && moved !== b) return; // a third finger
     const now = Math.hypot(a.x - b.x, a.y - b.y);
     const [toX, toY] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-    if (!eye.following) eye.pan((toX - midX) / canvas.clientHeight, (toY - midY) / canvas.clientHeight);
+    if (!eye.following) eye.pan((toX - midX) / canvas.clientHeight, (toY - midY) / canvas.clientHeight, this.#touch);
     if (apart > 10 && now > 10) eye.zoom(apart / now, this.#part(toX, toY));
   }
   #wheel(e: WheelEvent): void {

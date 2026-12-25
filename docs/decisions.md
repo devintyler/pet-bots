@@ -22,6 +22,11 @@ the first egg; the handheld later.
 - Correct the PC's hardware clock, which is hours slow.
 - Talk about: whether the world should be larger, or whether the cave is enough.
 
+## Phone speed (owner, 2026-12-24 and 25)
+- **The phone to build for is an iPhone 17,** for now.
+- **At most 60 pictures a second, on phones only.** The PC keeps its higher rate and loses nothing.
+- **Panning on the phone must keep up with the finger,** and a quick swipe travels farther. The mouse stays as it is (2026-12-25).
+
 ## The game
 - **Every game idea stays:** eggs, store, items and gifting, requests, development, transformation. None is cut or shrunk. What each is for stands in
   `docs/design.md`.
@@ -238,3 +243,12 @@ The owner's notes on shop and care. No paid call was made. What the builder chos
   and says it. Whoever is quite clean gleams for a moment now and then, and the card says "Clean and shining."
 - **No new format number:** the new word `let-be` is only sent by new pages. Reload an open page after the restart.
 - Open: motion and the new sound are not judged.
+
+### Phone speed session (2026-12-25, branch of the session, not merged)
+No paid call was made; the running game was not touched.
+- **Reported by the owner:** recordings run smoothly on the iPhone 17 over Tailscale (Low Power Mode off); the live game was choppy from the start while only
+  looking around, and panning was too slow. **The cause of the choppiness is not known yet:** it waits for numbers from the phone.
+- **Built:** at most 60 pictures a second on phones; a finger moves the view at once (before, it followed with an easing of 200 ms), with swipes; files are sent
+  compressed and only again when changed (3.3 MB to 0.8 MB the first time); the graphics are asked for `flat` values from the first corner (a known cost on
+  Apple's graphics; same picture); the portrait shader is compiled once.
+- **Measuring:** `&speed` in the address (`home/README.md`).
