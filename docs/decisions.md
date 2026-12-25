@@ -27,6 +27,9 @@ the first egg; the handheld later.
 - **At most 60 pictures a second, on phones only.** The PC keeps its higher rate and loses nothing.
 - **Panning on the phone must keep up with the finger,** and a quick swipe travels farther. The mouse stays as it is (2026-12-25).
 
+## Copies of the world (owner, 2026-12-25)
+- **Copies off the mini PC's disk will go to Backblaze,** later, when the owner is home. Nothing is set up yet.
+
 ## The game
 - **Every game idea stays:** eggs, store, items and gifting, requests, development, transformation. None is cut or shrunk. What each is for stands in
   `docs/design.md`.
@@ -252,3 +255,7 @@ No paid call was made; the running game was not touched.
   compressed and only again when changed (3.3 MB to 0.8 MB the first time); the graphics are asked for `flat` values from the first corner (a known cost on
   Apple's graphics; same picture); the portrait shader is compiled once.
 - **Measuring:** `&speed` in the address (`home/README.md`).
+- **First numbers from the iPhone 17 (2026-12-25):** drawing a picture takes 2 to 4 ms and sharpness was never lowered. Moving everybody (`stage.update`) took 4 to 10 ms,
+  and there were freezes of 0.2 to 2.3 s, mostly early. **Done since:** things that lie still are no longer redrawn every frame (the update is about four times
+  cheaper on the mini PC, the same motion); the lamp light of an area is kept, so going through the portal does not work it out again; scenery builds somewhat
+  faster. **The freezes are not proven:** building the other area in the background is the main suspect (steps of up to 0.6 s on the mini PC). The next run records it.

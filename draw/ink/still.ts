@@ -1,6 +1,6 @@
 // Many drawings that never change shape, melted into one mesh: a meadow of grass costs as much as one creature.
 // They can still sway in the wind, because the graphics card does that by itself.
-import { BufferGeometry, Float32BufferAttribute, Mesh } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh } from 'three';
 import type { ShaderMaterial } from 'three';
 import type { Colour } from './colour.ts';
 import type { Drawing } from './drawing.ts';
@@ -18,13 +18,30 @@ export type Put = {
   tint?: Colour; // multiplies its colours, so that no two bushes are the same green
 };
 
+/** A list of numbers that grows, kept the way the graphics wants it: plain lists of this length are slow to fill and to copy. */
+class Numbers {
+  #all = new Float32Array(4096);
+  #length = 0;
+  push(...values: number[]): void {
+    if (this.#length + values.length > this.#all.length) {
+      const more = new Float32Array((this.#all.length + values.length) * 2);
+      more.set(this.#all);
+      this.#all = more;
+    }
+    for (let i = 0; i < values.length; i++) this.#all[this.#length++] = values[i];
+  }
+  all(): Float32Array {
+    return this.#all.slice(0, this.#length);
+  }
+}
+
 export class Still {
-  #position: number[] = [];
-  #slope: number[] = [];
-  #rest: number[] = [];
-  #color: number[] = [];
-  #surface: number[] = [];
-  #sway: number[] = [];
+  #position = new Numbers();
+  #slope = new Numbers();
+  #rest = new Numbers();
+  #color = new Numbers();
+  #surface = new Numbers();
+  #sway = new Numbers();
   #pieces: { z: number; first: number; index: ArrayLike<number> }[] = [];
   #count = 0;
 
@@ -56,12 +73,12 @@ export class Still {
     // nearest first, so that the graphics card can skip what is hidden
     for (const p of this.#pieces.sort((a, b) => b.z - a.z)) for (let i = 0; i < p.index.length; i++) index.push(p.index[i] + p.first);
     const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute(this.#position, 3));
-    g.setAttribute('aSlope', new Float32BufferAttribute(this.#slope, 2));
-    g.setAttribute('aRest', new Float32BufferAttribute(this.#rest, 4));
-    g.setAttribute('aColor', new Float32BufferAttribute(this.#color, 3));
-    g.setAttribute('aSurface', new Float32BufferAttribute(this.#surface, 4));
-    g.setAttribute('aSway', new Float32BufferAttribute(this.#sway, 4));
+    g.setAttribute('position', new BufferAttribute(this.#position.all(), 3));
+    g.setAttribute('aSlope', new BufferAttribute(this.#slope.all(), 2));
+    g.setAttribute('aRest', new BufferAttribute(this.#rest.all(), 4));
+    g.setAttribute('aColor', new BufferAttribute(this.#color.all(), 3));
+    g.setAttribute('aSurface', new BufferAttribute(this.#surface.all(), 4));
+    g.setAttribute('aSway', new BufferAttribute(this.#sway.all(), 4));
     g.setIndex(index);
     return new Mesh(g, inkMaterial({ ...options, sway: true }));
   }

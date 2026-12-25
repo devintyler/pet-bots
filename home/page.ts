@@ -564,7 +564,7 @@ if (!recording)
   }, 20_000);
 
 // How fast is this device? Only with &speed in the address.
-if (wishes.has('speed')) void import('./speed.ts').then(({ speed }) => speed({ gl, lens, pace, scenery: scenery.group, creatures: stage.group, stage, refit: () => (resized = true) }));
+if (wishes.has('speed')) void import('./speed.ts').then(({ speed }) => speed({ gl, lens, pace, scenery, creatures: stage.group, room, stage, refit: () => (resized = true) }));
 
 // For looking at the page from a script (home/tools), and for the curious.
 Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });

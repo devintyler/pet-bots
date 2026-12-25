@@ -24,12 +24,15 @@ function blowUp(o: Outline, puff: number): (x: number, y: number) => Point {
   const within = new Uint8Array(W * H),
     height = new Float32Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) within[j * W + i] = inside(o, b.left + (i - 1) * cell, b.low + (j - 1) * cell) ? 1 : 0;
+  // Only the points inside are worked on, row by row: listed once, or every round would look at all of them again.
+  const list: number[] = [];
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) if (within[j * W + i]) list.push(j * W + i);
+  const cells = Int32Array.from(list);
   for (let round = 0; round < 90; round++)
-    for (let j = 1; j < H - 1; j++)
-      for (let i = 1; i < W - 1; i++) {
-        const k = j * W + i;
-        if (within[k]) height[k] += 1.72 * ((height[k - 1] + height[k + 1] + height[k - W] + height[k + W] + 1) / 4 - height[k]);
-      }
+    for (let n = 0; n < cells.length; n++) {
+      const k = cells[n];
+      height[k] += 1.72 * ((height[k - 1] + height[k + 1] + height[k - W] + height[k + W] + 1) / 4 - height[k]);
+    }
   const at = (x: number, y: number) => {
     const fx = clamp((x - b.left) / cell + 1, 0, W - 1.001),
       fy = clamp((y - b.low) / cell + 1, 0, H - 1.001);

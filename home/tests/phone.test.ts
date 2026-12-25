@@ -3,8 +3,11 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import { build } from '../../draw/body/build.ts';
 import { CreatureDrawing } from '../../draw/paint/creature.ts';
+import { ItemDrawing } from '../../draw/things/item.ts';
+import { LIGHT, bakeLamps } from '../../draw/ink/index.ts';
 import { must } from '../../shared/check.ts';
 import { CreatureRecord } from '../../shared/creature.ts';
+import { ItemRecord } from '../../shared/item.ts';
 import { Place, areasOf, onlyArea } from '../../shared/place.ts';
 import { buildCave } from '../scenery/cave.ts';
 import { buildGlade } from '../scenery/glade.ts';
@@ -99,4 +102,28 @@ test('the three corners of every triangle agree about what kind of surface it is
     }
   }
   assert.ok(triangles > 100_000);
+});
+
+test('a thing that has not changed is not worked out again, and not sent to the graphics again', () => {
+  const thing = new ItemDrawing(must(ItemRecord, JSON.parse(fs.readFileSync(new URL('../../shared/examples/items/paper-boat.json', import.meta.url), 'utf8')), 'the boat'));
+  const { position } = thing.drawing.mesh.geometry.attributes as unknown as { position: { version: number; array: Float32Array } };
+  const [first, shape] = [position.version, position.array.slice()];
+  thing.show(1);
+  assert.equal(position.version, first);
+  thing.show(0.7);
+  assert.equal(position.version, first + 1);
+  assert.notDeepEqual(position.array, shape);
+  thing.show(1);
+  assert.deepEqual(position.array, shape);
+});
+test('the light of lamps that stand still is worked out once, and is there again after other lamps', () => {
+  const some = [{ x: 0, y: 1, z: 0, reach: 3, color: [1, 0.6, 0.3] }], others = [{ x: 4, y: 1, z: 0, reach: 3, color: [0.2, 0.3, 1] }];
+  bakeLamps(some);
+  const first = LIGHT.uGlowMap.value;
+  bakeLamps(others);
+  assert.notEqual(LIGHT.uGlowMap.value, first);
+  bakeLamps(some);
+  assert.equal(LIGHT.uGlowMap.value, first);
+  bakeLamps([]);
+  assert.equal(LIGHT.uGlowMap.value, null);
 });

@@ -103,48 +103,79 @@ export function lightLamps(lamps: Lamp[]): void {
 
 /** Where light is worked out for lamps that stand still, and how finely: steps in x, y and z. */
 const GLOW = { from: [-17, -0.5, -6.5], size: [34, 9, 11], steps: [136, 36, 40] } as const;
+type Glow = { map: Data3DTexture; aim: Data3DTexture; from: number[] };
+const glows = new Map<string, Glow>(); // what has been worked out, the newest last
+const KEPT = 4; // two areas, and room for a change of season
+
 /**
  * Lamps that never move, as many as one likes: works out once how much light reaches every point of the place, and from
  * where. Afterwards only `LIGHT.uGlow` changes, with the hour. An empty list puts all of them out. `middle`: the x around which
- * the place lies.
+ * the place lies. The last few are kept, so that going to and fro between two areas costs nothing.
  */
 export function bakeLamps(lamps: Lamp[], middle = 0): void {
-  LIGHT.uGlowMap.value?.dispose();
-  LIGHT.uGlowAim.value?.dispose();
   LIGHT.uGlow.value = 0;
   LIGHT.uGlowMap.value = LIGHT.uGlowAim.value = null;
   if (!lamps.length) return;
+  const key = JSON.stringify([middle, lamps.map((l) => [l.x, l.y, l.z, l.reach, l.color[0], l.color[1], l.color[2]])]);
+  const glow = glows.get(key) ?? workOut(lamps, middle);
+  glows.delete(key);
+  glows.set(key, glow);
+  for (const [old, g] of glows) {
+    if (glows.size <= KEPT) break;
+    g.map.dispose();
+    g.aim.dispose();
+    glows.delete(old);
+  }
+  LIGHT.uGlowMap.value = glow.map;
+  LIGHT.uGlowAim.value = glow.aim;
+  LIGHT.uGlowFrom.value.fromArray(glow.from);
+  LIGHT.uGlowSize.value.fromArray(GLOW.size);
+}
+function workOut(lamps: Lamp[], middle: number): Glow {
   const { size, steps } = GLOW,
     from = [GLOW.from[0] + middle, GLOW.from[1], GLOW.from[2]],
     [nx, ny, nz] = steps,
-    light = new Uint16Array(nx * ny * nz * 4),
-    aim = new Uint16Array(nx * ny * nz * 4),
-    half = DataUtils.toHalfFloat;
-  for (let i = 0, k = 0; k < nz; k++)
-    for (let j = 0; j < ny; j++)
-      for (let n = 0; n < nx; n++, i += 4) {
-        const at = [from[0] + ((n + 0.5) / nx) * size[0], from[1] + ((j + 0.5) / ny) * size[1], from[2] + ((k + 0.5) / nz) * size[2]];
-        let r = 0, g = 0, b = 0, x = 0, y = 0, z = 0, all = 0;
-        for (const l of lamps) {
-          const d = [l.x - at[0], l.y - at[1], l.z - at[2]], far = Math.hypot(d[0], d[1], d[2]) + 1e-3;
+    points = nx * ny * nz,
+    sums = new Float64Array(points * 7); // red, green, blue, the way the light comes from, and how much of it
+  // Lamp by lamp, and only the points in the box that it can reach: most of the place is far from any one lamp.
+  for (const l of lamps) {
+    const at = [l.x, l.y, l.z];
+    const [first, end] = [-1, 1].map((side) => at.map((v, a) => Math.min(steps[a], Math.max(0, Math.floor(((v + side * l.reach - from[a]) / size[a]) * steps[a]) + (side > 0 ? 1 : 0)))));
+    for (let k = first[2]; k < end[2]; k++) {
+      const dz = l.z - (from[2] + ((k + 0.5) / nz) * size[2]);
+      for (let j = first[1]; j < end[1]; j++) {
+        const dy = l.y - (from[1] + ((j + 0.5) / ny) * size[1]);
+        for (let n = first[0]; n < end[0]; n++) {
+          const dx = l.x - (from[0] + ((n + 0.5) / nx) * size[0]);
+          const far = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-3;
           if (far >= l.reach) continue;
-          const f = (1 - far / l.reach) ** 2, w = (f * (l.color[0] + l.color[1] + l.color[2])) / far;
-          r += l.color[0] * f; g += l.color[1] * f; b += l.color[2] * f;
-          x += d[0] * w; y += d[1] * w; z += d[2] * w;
-          all += w * far;
+          const f = (1 - far / l.reach) ** 2, w = (f * (l.color[0] + l.color[1] + l.color[2])) / far, i = ((k * ny + j) * nx + n) * 7;
+          sums[i] += l.color[0] * f; sums[i + 1] += l.color[1] * f; sums[i + 2] += l.color[2] * f;
+          sums[i + 3] += dx * w; sums[i + 4] += dy * w; sums[i + 5] += dz * w;
+          sums[i + 6] += w * far;
         }
-        light.set([half(r), half(g), half(b), half(1)], i);
-        if (all) aim.set([half(x / all), half(y / all), half(z / all), half(1)], i);
       }
+    }
+  }
+  const light = new Uint16Array(points * 4), aim = new Uint16Array(points * 4), half = DataUtils.toHalfFloat, one = half(1), none = half(0);
+  for (let p = 0, i = 0, s = 0; p < points; p++, i += 4, s += 7) {
+    const all = sums[s + 6];
+    light[i] = sums[s] ? half(sums[s]) : none;
+    light[i + 1] = sums[s + 1] ? half(sums[s + 1]) : none;
+    light[i + 2] = sums[s + 2] ? half(sums[s + 2]) : none;
+    light[i + 3] = one;
+    if (!all) continue;
+    aim[i] = half(sums[s + 3] / all);
+    aim[i + 1] = half(sums[s + 4] / all);
+    aim[i + 2] = half(sums[s + 5] / all);
+    aim[i + 3] = one;
+  }
   const picture = (data: Uint16Array) => {
     const t = new Data3DTexture(data, nx, ny, nz);
     Object.assign(t, { format: RGBAFormat, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     return t;
   };
-  LIGHT.uGlowMap.value = picture(light);
-  LIGHT.uGlowAim.value = picture(aim);
-  LIGHT.uGlowFrom.value.fromArray(from);
-  LIGHT.uGlowSize.value.fromArray(size);
+  return { map: picture(light), aim: picture(aim), from };
 }
 
 /** Runs something in a calm, even daylight without shadows or mist, for portraits, and then puts the light back. */

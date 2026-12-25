@@ -12,6 +12,7 @@ export class ItemDrawing {
   readonly frame: { x: number; y: number; half: number };
   readonly #ribbon: Ribbon;
   readonly #size: number;
+  #drawn = NaN; // the stretch it was last drawn with
 
   constructor(record: ItemRecord) {
     const S = (this.#size = record.size);
@@ -44,6 +45,9 @@ export class ItemDrawing {
   }
   /** `stretch` below 1 is flatter and wider. Its middle stays where it is. */
   show(stretch: number): void {
+    // Most things lie still, and there may be many: working one out again, and sending it to the graphics, costs a phone.
+    if (stretch === this.#drawn) return;
+    this.#drawn = stretch;
     const R = this.#ribbon;
     R.py[0] = -this.#size * stretch;
     R.py[1] = this.#size * stretch;

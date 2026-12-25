@@ -218,7 +218,7 @@ export class Drawing {
         b = j + 1 < count ? j + 1 : l.closed ? 0 : count - 1;
       const dx = X[b] - X[a],
         dy = Y[b] - Y[a],
-        length = Math.hypot(dx, dy) || 1;
+        length = Math.sqrt(dx * dx + dy * dy) || 1; // not Math.hypot, which some browsers work out far more slowly
       const ox = (dy / length) * side,
         oy = (-dx / length) * side,
         z = l.layer * depth + y[j] * l.tilt * depth;

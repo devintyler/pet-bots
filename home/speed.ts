@@ -6,7 +6,7 @@
 // Two measures for every variant, because a phone never shows more than 60 pictures a second and so hides how much room
 // is left:  `fps` as it really runs,  and `ms`: what one picture costs when several are drawn back to back and then waited for.
 import * as THREE from 'three';
-import { LIGHT } from '../draw/ink/index.ts';
+import { Drawing, LIGHT } from '../draw/ink/index.ts';
 import { shadowMaterial } from '../draw/ink/material.ts';
 import type { Lens } from './lens.ts';
 import type { Pace } from './pace.ts';
@@ -15,8 +15,9 @@ type Parts = {
   gl: THREE.WebGLRenderer;
   lens: Lens;
   pace: Pace;
-  scenery: THREE.Object3D;
+  scenery: { group: THREE.Object3D; show(area: string): void; prepare(): void; place(place: never): void; season(season: never): boolean };
   creatures: THREE.Object3D;
+  room: { hear(news: never): void; update(now: number): void };
   stage: { update(now: number): void; portrait(id: string, pixels: number): string | null };
   refit: () => void; // the sharpness was changed: set the size anew before the next picture
 };
@@ -37,11 +38,11 @@ type Variant = {
 };
 
 const BURST = 8; // pictures drawn back to back for `ms`
-const LOOK = 20_000; // ms of dragging around
+const LOOK = 30_000; // ms of dragging around
 const LONG = 25; // ms: a frame that took longer has been missed
 const WARM = 900, WATCH = 2000; // ms of every variant: settling, then watching
 
-export function speed({ gl, lens, pace, scenery, creatures, stage, refit }: Parts): void {
+export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }: Parts): void {
   const wishes = new URLSearchParams(location.search);
   const context = gl.getContext() as WebGL2RenderingContext;
   // The page asks for `flat` values from the first corner of a triangle (page.ts). This switches back, to see what it is worth.
@@ -88,22 +89,62 @@ export function speed({ gl, lens, pace, scenery, creatures, stage, refit }: Part
     const before = count;
     run(time);
     const js = performance.now() - jsStarted;
-    if (!recording || count === before) return; // no picture was drawn in this one
+    if (count === before) return; // no picture was drawn in this one
+    const ran = between, blocked = Math.round(stood), has = [gl.info.programs?.length ?? 0, gl.info.memory.textures, gl.info.memory.geometries], news = has.map((n, i) => n - made[i]);
+    between = {};
+    stood = 0;
+    made = has;
+    if (!recording) return;
     whole.push(js);
     const gap = frames[frames.length - 1] ?? 0;
-    if (gap > LONG && long.length < 80) long.push({ at: Math.round(performance.now() - recording), gap: Math.round(gap), js: Math.round(js), ...Object.fromEntries(Object.entries(spent).map(([k, v]) => [k, Math.round(v)])), touching });
+    if (gap > LONG && long.length < 80) long.push({ at: Math.round(performance.now() - recording), gap: Math.round(gap), js: Math.round(js), ...Object.fromEntries(Object.entries(spent).map(([k, v]) => [k, Math.round(v)])), touching, blocked, ran: Object.fromEntries(Object.entries(ran).filter(([, v]) => v >= 5).map(([k, v]) => [k, Math.round(v)])), made: news.some(Boolean) ? news : undefined });
     for (const k of ['update', 'draw', 'portrait'] as const) total[k] += spent[k], (spent[k] = 0);
     total.drawn++;
   });
   addEventListener('pointerdown', (e) => (touching ||= (e.target as HTMLElement).id === 'picture'), { capture: true });
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => (touching = false), { capture: true });
-  const portrait = stage.portrait.bind(stage);
+  // What else runs, also between frames. A long frame says what ran since the one before it; what none of this explains is
+  // the browser's own work: collecting garbage, compiling a shader, waiting for the graphics.
+  const calls: [seconds: number, what: string, ms: number][] = []; // every slow one since the page was loaded
+  let between: Record<string, number> = {}; // ms of each since the last picture
+  const timed = <A extends unknown[], R>(what: string, run: (...a: A) => R) => (...a: A): R => {
+    const t = performance.now();
+    try {
+      return run(...a);
+    } finally {
+      const ms = performance.now() - t;
+      if (ms) between[what] = (between[what] ?? 0) + ms;
+      if (ms >= 20 && calls.length < 200) calls.push([+(t / 1000).toFixed(1), what, Math.round(ms)]);
+    }
+  };
+  for (const name of ['show', 'prepare', 'place', 'season'] as const) scenery[name] = timed(`scenery.${name}`, scenery[name].bind(scenery) as (...a: unknown[]) => never);
+  room.hear = timed('news', room.hear.bind(room));
+  room.update = timed('room', room.update.bind(room));
+  gl.readRenderTargetPixels = timed('readback', gl.readRenderTargetPixels.bind(gl)); // the end of a portrait: waits for the graphics
+  const portrait = timed('portrait', stage.portrait.bind(stage));
   stage.portrait = (id, pixels) => {
     const t = performance.now();
     const picture = portrait(id, pixels);
     spent.portrait += performance.now() - t;
     return picture;
   };
+  // How much of the motion is writing out the drawings, and how many corners that is.
+  let written = { ms: 0, corners: 0 };
+  const redraw = Drawing.prototype.redraw;
+  Drawing.prototype.redraw = function (this: Drawing, ...a: Parameters<typeof redraw>) {
+    const t = performance.now();
+    redraw.apply(this, a);
+    written.ms += performance.now() - t;
+    written.corners += this.positions.length / 3;
+  };
+  // A clock that should tick every 20 ms: if it stands still too, the page itself was busy; if not, the picture was waiting.
+  let ticked = performance.now(), stood = 0;
+  setInterval(() => {
+    const now = performance.now();
+    stood = Math.max(stood, now - ticked - 20);
+    ticked = now;
+  }, 20);
+  let made = [0, 0, 0]; // shader programs, textures, shapes: whether something new was made for the graphics
 
   const own = lens.draw.bind(lens), update = stage.update.bind(stage);
   stage.update = (now) => {
@@ -123,7 +164,7 @@ export function speed({ gl, lens, pace, scenery, creatures, stage, refit }: Part
         gl.render(scene, camera);
       } else own(scene, camera);
     };
-    scenery.visible = v.scenery !== false;
+    scenery.group.visible = v.scenery !== false;
     creatures.visible = v.creatures !== false;
     scene.overrideMaterial = v.plain ? plain : null;
     if (v.blur === false) lens.look.blur = 0;
@@ -205,6 +246,7 @@ export function speed({ gl, lens, pace, scenery, creatures, stage, refit }: Part
       before: { canvas: canvas(), sharpness: pace.sharpness, fine: lens.fine, seconds: +(performance.now() / 1000).toFixed(0), changes },
       loaded: loaded(),
       used,
+      calls,
       variants: [] as object[],
       hidden: false,
     };
@@ -224,14 +266,16 @@ export function speed({ gl, lens, pace, scenery, creatures, stage, refit }: Part
       refit();
       await sleep(WARM);
       frames = [], sent = [], moved = [];
+      written = { ms: 0, corners: 0 };
       await sleep(WATCH);
+      const writing = { redraw: +(written.ms / Math.max(1, frames.length)).toFixed(2), corners: Math.round(written.corners / Math.max(1, frames.length)) };
       const seenAs = { name: v.name, canvas: canvas(), fps: fps(), frame: part(frames, 0.5), slow: part(frames, 0.95), worst: part(frames, 1), send: part(sent, 0.5), motion: part(moved, 0.5) };
       const ms: number[] = [];
       for (let k = 0; k < 5 && v.draw !== false; k++) {
         ms.push(await nextPicture());
         await sleep(120);
       }
-      result.variants.push({ ...seenAs, ms: part(ms, 0.5), triangles: gl.info.render.triangles });
+      result.variants.push({ ...seenAs, ...writing, ms: part(ms, 0.5), triangles: gl.info.render.triangles });
       arrived = await send();
     }
     variant = null;
@@ -252,14 +296,15 @@ export function speed({ gl, lens, pace, scenery, creatures, stage, refit }: Part
     whole.length = long.length = 0;
     total = { update: 0, draw: 0, portrait: 0, drawn: 0 };
     spent.update = spent.draw = spent.portrait = 0;
+    written = { ms: 0, corners: 0 };
     recording = performance.now();
     for (let left = LOOK / 1000; left > 0; left--) {
-      text.textContent = `Now drag and swipe around, as you like to look: ${left} s\n${part(frames.slice(-60), 0.5)} ms a frame`;
+      text.textContent = `Now drag and swipe around, as you like to look: ${left} s\nIf there is a Cave button: go there and back.\n${part(frames.slice(-60), 0.5)} ms a frame`;
       await sleep(1000);
     }
     recording = 0;
     const each = (ms: number) => +(ms / Math.max(1, total.drawn)).toFixed(2);
-    return { fps: fps(), frame: part(frames, 0.5), slow: part(frames, 0.95), worst: part(frames, 1), longFrames: frames.filter((f) => f > LONG).length, frames: frames.length, js: part(whole, 0.5), jsSlow: part(whole, 0.95), update: each(total.update), draw: each(total.draw), portrait: each(total.portrait), long };
+    return { fps: fps(), frame: part(frames, 0.5), slow: part(frames, 0.95), worst: part(frames, 1), longFrames: frames.filter((f) => f > LONG).length, frames: frames.length, js: part(whole, 0.5), jsSlow: part(whole, 0.95), update: each(total.update), draw: each(total.draw), portrait: each(total.portrait), redraw: each(written.ms), corners: Math.round(written.corners / Math.max(1, total.drawn)), long };
   }
 
   /** How much came over the line to show this page, and how long it took. */
