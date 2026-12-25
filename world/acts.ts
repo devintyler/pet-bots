@@ -86,13 +86,25 @@ export function wake(life: Life, c: Creature, because?: number): void {
 
 const facingTo = (from: Spot, to: Spot | undefined, or: Creature['facing']) => (!to || Math.abs(to.x - from.x) < 0.05 ? or : to.x > from.x ? 'right' : 'left');
 
-/** Does one step. */
+/**
+ * Does one step. The answer: 'done' (an act has begun), 'later' (something else had to come first, such as waking up or
+ * putting down what it holds: ask again), or 'cannot' (leave the step out).
+ *
+ * It goes in four parts, and **their order matters**: each part counts on what the ones before it have ruled out.
+ *   1. May it happen at all? Asleep, hands full or empty, somebody who is changing, the other side of the portal, a scene
+ *      that must not be disturbed. Nothing in the world has changed until here, except that a full hand is emptied first.
+ *   2. Where to stand, and the way there. No room or no way: 'cannot'. Somebody in the way: it waits (`letPass`).
+ *   3. The act itself begins: the feeling, which way it faces, how long it takes.
+ *   4. What follows from it, each at its moment within the act: the thing changes hands, is set down, made, eaten; and
+ *      the one it was done to answers.
+ */
 export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'scene', because?: number): Outcome {
   const w = life.world, { now } = w;
   if (asleep(c)) {
     wake(life, c, because);
     return 'later';
   }
+  // ---- 1. may it happen at all? ----
   const here = whereNow(c, now).at;
   const holding = life.held(c);
   const o = life.creature(step.to), thing = life.thing(step.to), planned = step;
@@ -132,6 +144,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (from === 'habit' && !plays(c.id) && !['go', 'look'].includes(step.do) && (plays(o?.id ?? thing?.heldBy) || (o && o !== c && (unpacks(o) || hasBath(o))))) return 'cannot';
   if (step.do === 'chase') return chase(life, c, o!, step, from, because);
 
+  // ---- 2. where to stand, and the way there ----
   const robbed = thing?.heldBy ? life.creature(thing.heldBy)! : undefined;
   if (robbed?.carried) return 'cannot';
   const partner = o ?? robbed;
@@ -159,6 +172,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   c.waited = 0;
   if (path.some((p, i) => i > 0 && !together(w.place, p, path[i - 1]))) c.lastTime[CROSSED] = now;
 
+  // ---- 3. the act begins ----
   if (step.feel) life.feels(c, step.feel, from, because);
   let works = !step.fails;
   if (step.do === 'take' && robbed) works = canPull(c.record.mind.bold, robbed.record.mind.bold, asleep(robbed));
@@ -176,6 +190,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));
   c.mood.energy = Math.max(0, c.mood.energy - (LIVELY[verb] ?? 0) * 0.02);
 
+  // ---- 4. what follows from it, each at its moment within the act ----
   const by = { who: c.id, act: act.act }, middle = (share: number) => act.arrives + Math.round((act.ends - act.arrives) * share);
   if (step.main || from === 'scene' || !works) life.later({ when: act.arrives, by, kind: 'did', who: c.id, step, works, from, because });
   if (verb === 'take' && works) life.later({ when: middle(0.4), by, kind: 'hold', thing: thing!.id, who: c.id, from: thing!.heldBy, gift: false });

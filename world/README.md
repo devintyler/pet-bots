@@ -65,6 +65,16 @@ start and the same touches always give the same week.
 | `store.ts`, `door.ts`, `password.ts`, `server.ts`, `main.ts` | Saving; who may come in; signing in; the server; starting it |
 | `restore.ts` | Putting a copy back |
 
+**Where to begin reading.** Many of these files use each other in a circle, so there is no natural first one. This order works:
+1. `state.ts`: what a creature, a thing and the world are. Only data.
+2. `life.ts`, then `run.ts`: how news and events are noted, and how time passes (`advance`: whatever is due next happens next).
+3. `habits.ts`: what a creature does when its turn comes. It picks an idea.
+4. `ideas.ts` and `ideas/view.ts`, then a few ideas in `ideas/alone.ts`: an idea is a list of steps.
+5. `acts.ts`, `perform`: one step becomes an act with a way and times. Its comment says in which order it decides.
+6. `scenes.ts`: the same steps, written by a model or by dice, played beat by beat.
+7. `owner.ts`: what your touches do. After that, whatever you are curious about: `bonds.ts`, `baskets.ts`, `eggs.ts`, `shop.ts`.
+`server.ts` and `main.ts` come last: they only add the clock, the network and the saving.
+
 **An idea** is a small intention with an end: `study` looks at a thing, sniffs at it, says something and nods. How much a
 creature feels like it depends on its mood, its `mind`, its own taste (rolled once and kept), and how long ago it last did
 it. After something lively, calm ideas win. One idea at a time is a **running story** that lasts a day or so: collecting
