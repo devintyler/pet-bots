@@ -349,7 +349,7 @@ test('the shelf and the basket of the home have a spot for each thing, and witho
 });
 
 test('a thing that is made in a scene may be given a name; with any other verb than `make` and `say`, words mean nothing', () => {
-  const situation = must(Situation, { text: 'Morning.', hour: 9, cast: [{ who: 'a', name: 'A', note: 'Small.', mind: {}, at: { patch: 'glade', x: 0, z: 0 } }], things: [], points: [], lately: [] }, 'alone');
+  const situation = must(Situation, { text: 'Morning.', hour: 9, cast: [{ who: 'a', name: 'A', note: 'Small.', mind: { bold: 0.5, cheer: 0.5, curious: 0.5 }, at: { patch: 'glade', x: 0, z: 0 } }], things: [], points: [], lately: [] }, 'alone');
   const read = readScene({ why: 'it makes something', beats: [{ who: 'a', do: 'make', words: 'Sorry pebble' }, { who: 'a', do: 'sit', words: 'no' }] }, situation);
   assert.ok(read.ok);
   assert.deepEqual(read.scene.beats.map((b) => b.words), ['Sorry pebble', undefined]);
