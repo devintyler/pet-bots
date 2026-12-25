@@ -13,7 +13,7 @@ is happening right now in `docs/decisions.md`. Where they differ, the newest dec
 | 🔨 **Being built** | A session is working on it, or it waits on a branch. Not in `main` |
 | ⬜ **Not built** | Wanted, and nobody has started. Nothing here has been dropped |
 
-"Built" does not mean that the owner has judged how it moves or sounds, and speed on a phone has not been measured.
+"Built" does not mean that the owner has judged how it moves or sounds. Speed was measured on the owner's phone on 2026-12-25 (`docs/decisions.md`).
 
 ## Intent
 Creatures that feel real, unique and full of personality, that live in a place, get up to things with each other, make
@@ -88,8 +88,7 @@ that the model decides, **with no input from the owner**. Creatures can always b
 - ✅ **Who comes out.** Dice give a starting point (a place, a thing, a material, an odd word). Opus writes the creature, sees it
   drawn, changes it, and only then may it hatch. Nothing the owner likes or does is passed on.
 - ✅ **A full home.** The egg rests in the nest until there is room, and never spoils. "Creatures at home" is a setting: 3 at the start.
-- 🟡 **New eggs by themselves** (`--paid eggs`). The owner has said yes; to be switched on together with transformations. Until then
-  only eggs that are finished already can hatch.
+- ✅ **New eggs by themselves** (`--paid eggs`): on since 2026-12-24. When none is in reserve and there will be room, Opus makes one.
 - ✅ **Bought eggs:** now and then one of the finished ones lies in the store. With `--paid eggs` one is kept spare for it.
 - ⬜ **Found by a creature, or from an event.** Today an egg simply lies in the nest one morning.
 - ⬜ **A day of incubation.** Today an egg can be tapped as soon as it is there, if there is room.
@@ -197,7 +196,7 @@ as a fighter, a lover or a maker); the model names the new form and says how it 
 - 🟡 **Growing up:** small changes every night, off until the owner turns on "Growing up" in the admin panel. The bond with the owner shapes temperament,
   a first close friend leaves a pastime, a colour and something to wear, and time makes a creature a little bigger. Switched off, everybody looks as they hatched.
   ⬜ Later: ear shape, markings, and a sign on the page when somebody has grown.
-- 🔨 **Transformation:** built; the owner's notes on the preview are on `build/forms2`. Off until `--paid forms`.
+- ✅ **Transformation** (`--paid forms`): built, and on since 2026-12-24. The first can come after a week at home and with three hearts, so nobody has changed yet.
   - **A second egg:** the creature wraps itself up and hatches in a new form. The original stays recognizable: colours change, something is
     added, little is taken away. The owner can decline the form and go back.
   - **Two change together** now and then, for some days.

@@ -54,6 +54,9 @@ Nothing. Everything built so far is merged and live (2026-12-24). The owner has 
 shopkeeper, holding still while stroked or brushed, the clean shine, the transformation notice.
 
 ## First job
+**(2026-12-25: phone performance is done, see `docs/decisions.md`. The first job now is to take the owner through the review,
+`docs/reviews/2026-12-25-fable.md`, and its questions. What follows is as it was written.)**
+
 **Phone performance.** The owner, on their phone, says it does not run well; it got worse with the latest additions (cave,
 seasons with snow and petals, more lamps, bigger trees). Measure first (speed on a phone is unknown: nothing was measured
 on a real one), then give it to one session. `docs/reviews/2026-12-24-checkup.md` section 5 has the earlier findings (page

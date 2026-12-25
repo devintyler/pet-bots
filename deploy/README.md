@@ -1,7 +1,8 @@
 # deploy: the home starts by itself
 
-After a reboot of the mini PC, and again when it has died, with the same options as when it was started by hand:
-`8802 192.168.50.92 --place home/places/glade-deep.json --paid scenes --paid away --paid wishes`, and `data/` of the main checkout.
+After a reboot of the mini PC, and again when it has died. Installed since 2026-12-24. The options are in `pets-home.service`:
+port 8802 on the home address and the Tailscale one, the deep glade, and all five paid jobs (`scenes`, `away`, `wishes`, `forms`, `eggs`);
+`data/` of the main checkout.
 
 | File | What it does |
 | --- | --- |

@@ -8,11 +8,11 @@ The full log of 2026-12-22 to 24, with every session's notes and everything that
 **Adding to this file:** the owner's decisions go into the part they belong to, with the date, and replace what they change. What a session built goes
 in a few lines at the end, under "Newest session notes"; how it works belongs in the README of its folder. When a note there is old, it moves to the archive.
 
-## Where things stand (2026-12-24)
-- **The game runs** on the mini PC, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories and wishes.
-- **Off:** growing up (a switch in the admin panel), new eggs by themselves (`--paid eggs`).
-- **Built and not merged:** the shop and care (`build/shop`).
-- **Live and on:** transformations, the wardrobe and automatic new eggs (`--paid forms --paid eggs`), and the autostart.
+## Where things stand (2026-12-25)
+- **The game runs** on the mini PC as the unit `pets-home`, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories,
+  wishes, transformations and new eggs. Everything built so far is in `main`.
+- **Off:** growing up (a switch in the admin panel).
+- **To read:** the review of the whole game, `docs/reviews/2026-12-25-fable.md`, with questions for the owner at its end.
 
 **Order agreed (owner, 2026-12-24):** 1. shop and care, 2. the smaller items, 3. housekeeping. All ideas go in before the owner lives with it for a while. Then the reset to
 the first egg; the handheld later.
@@ -301,3 +301,12 @@ No paid call was made, and the running game was not touched. What the builder ch
 - The wording about making less (one or two things a day, drawings rarer) is approved for paid use.
 - Password sign-in does not ask for the current password to change it: to be sorted out later.
 - A review of the whole game by Fable was started once all of the above was live.
+
+### The review, and a cleanup of the code (2026-12-25, branch of the session, not merged)
+No paid call was made, and the running game was not touched. Nothing in how the game behaves, looks, saves or counts money has changed.
+- **The review** is `docs/reviews/2026-12-25-fable.md`. It recommends and builds nothing; its questions for the owner are at its end.
+- **Cleanup:** `world/ideas.ts` is split into `world/ideas/` with one step on a line (the same events line for line in trials); `perform` says in
+  which order it decides; the stand-in for the drawings and a few unused functions are gone; the price of Opus, reading a key and `CallFailed`
+  exist once; notes and documents are up to date. `mind/PROMPTS.md` and `studio/PROMPTS.md` are made anew, with every prompt the same to the letter.
+- **Left for the owner:** the two spending logs, `art/`, and splitting `draw/stage.ts` (the review, part 0).
+- **No new format number.** The saved world loads as before.

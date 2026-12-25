@@ -37,9 +37,10 @@ pocket device. Code runs the world and language models write what happens. Caref
 - The browser page stays on the home network and Tailscale. Only the handheld will get its own narrow way in.
 
 ## The running game
-- `node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json --paid scenes --paid away --paid wishes`, from the
-  main checkout, with its `data/`. The place is the deep glade with the crystal cave.
-- **Paid calls happen only with `--paid`** and a word: `scenes`, `away`, `wishes`, `eggs`. Without it a pretend model writes the scenes. Try things
+- It is the systemd user unit `pets-home` (`deploy/pets-home.service` has its options; restart with `systemctl --user restart pets-home`):
+  `node world/main.ts 8802 192.168.50.92 --also <the Tailscale address> --place home/places/glade-deep.json --paid scenes --paid away --paid wishes --paid forms --paid eggs`,
+  from the main checkout, with its `data/`. The place is the deep glade with the crystal cave.
+- **Paid calls happen only with `--paid`** and a word: `scenes`, `away`, `wishes`, `eggs`, `forms`. Without it a pretend model writes the scenes. Try things
   without it, on another port, with another `--data` folder.
 - **Never start a second server on the running game's `data/`.** Port 8799 and `build-web/` are the owner's test pages: leave both alone.
 

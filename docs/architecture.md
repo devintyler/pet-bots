@@ -1,6 +1,6 @@
 # Architecture
 
-How the game is built, as of 2026-12-24. It follows the plan agreed on 2026-12-22, which is kept with its reasons, first cost estimates and
+How the game is built, as of 2026-12-25. It follows the plan agreed on 2026-12-22, which is kept with its reasons, first cost estimates and
 tests in `docs/archive/architecture-plan-2026-12-22.md`. What the game is for stands in `docs/design.md`. Details of each part
 are in the README of its folder; this file only says how they fit together.
 
@@ -36,14 +36,14 @@ flowchart LR
 
 | Folder | What it holds | State |
 | --- | --- | --- |
-| `shared/` | The formats: creature, item, scene, event, place, messages, settings. Each with a checker and examples | Built, format 8 |
+| `shared/` | The formats: creature, item, scene, event, place, messages, settings. Each with a checker and examples | Built (`FORMAT` in `shared/messages.ts` is the number an open page checks) |
 | `draw/` | Creatures, items, eggs, light, as living drawings; `creature-guide.md` | Built |
 | `home/` | The page: the places, camera, touch, sound, hearts and basket, admin panel, status page | Built |
 | `world/` | The server: habits, playing scenes, bonds, making things, eggs, time away, goodbyes, growing up, saving | Built |
 | `mind/` | What the everyday models are asked, memory, spending | Built |
 | `studio/` | A browser without a window that draws and tests what Opus writes; the store of finished eggs | Built |
-| `tools/` | The small web server for pages | Built |
-| `deploy/` | Starts the home by itself after a reboot | Ready, **not installed** |
+| `tools/` | The small web server for pages; shapes worked out ahead for the page (`made.ts`) | Built |
+| `deploy/` | Starts the home by itself after a reboot | Installed: the user unit `pets-home` |
 | `spikes/`, `art/` | Tests and pictures from before. Read them, do not import from them | Kept as a record |
 
 **Two examples**
@@ -52,8 +52,6 @@ flowchart LR
 - *A scene.* The server hands `mind/` a situation: who is there, what they want, what lies about, what happened lately. A model answers
   with a short scene made of the 32 verbs in `shared/verbs.ts`. Code throws out what is impossible and plays the rest beat by beat. If
   the plum is held too tightly, that step fails.
-
-**Being built, not in `main`:** the shop and care (`build/shop`); transformations and the wardrobe (`build/forms`, which brings format 9).
 
 ## Who writes what
 
@@ -64,9 +62,9 @@ flowchart LR
 | Bigger stories while the owner is away, at most 5 calls in 24 hours | as for scenes | as for scenes | `--paid away` |
 | What somebody wishes for, at most 3 calls in 24 hours | as for scenes | none | `--paid wishes` |
 | New creatures | Opus | none | `--paid eggs` |
-| Transformations 🔨 | Opus | none | `--paid forms`, on `build/forms` only |
+| Transformations | Opus | none | `--paid forms` |
 
-- Without a word, that job makes no paid call. `--paid away` and `--paid wishes` need `--paid scenes`. **The running game has scenes, away and wishes.**
+- Without a word, that job makes no paid call. `--paid away` and `--paid wishes` need `--paid scenes`. **The running game has all five.**
 - Which model does which job is a setting in the admin panel. Exact models and prices are in `mind/models.ts`.
 - **Backup:** after two bad answers the job goes to the backup; after three such jobs in ten the first model rests for an hour. "Bad" means no
   answer, or one that cannot be played. Code cannot tell a dull one.
@@ -80,7 +78,7 @@ flowchart LR
 - The keys are in `.env`, under names of their own (`PETS_CLAUDE_KEY`, `DEEPSEEK_API_KEY`). The outer lock is a spend limit in the Claude Console, with auto-reload
   off; nobody has checked from here that it is set.
 - **Seen so far:** the first three creatures cost $0.71 together. A two-day trial of scenes came to about $2.6 a month at that rate of watching, with the
-  models as they were then set.
+  models as they were then set. The running game spent $0.14 on scenes, stories, wishes and nights in its first two and a half days (to 2026-12-25).
 
 ## Creatures
 A creature is a **record**: words and numbers that `draw/` turns into a drawing. Nothing is painted.
@@ -98,9 +96,9 @@ the creature hatched with.
   on the same disk; a copy elsewhere is still open.
 - **One server for each `data/`.** A second start is refused.
 - **Time is passed in,** so the same start and the same touches give the same week. Missed time is worked out at the start.
-- **News** goes to the page over a plain web connection that reconnects by itself. The server listens on the one address it is given.
-  That is the home address now, so Tailscale probably does not reach the game (`docs/backlog.md`).
-- **The owner's link** makes a browser the owner's, once. Everybody else may look.
+- **News** goes to the page over a plain web connection that reconnects by itself. The server listens only on the addresses it is given:
+  the home address, and with `--also` the Tailscale one (tailnet only).
+- **The owner's link** makes a browser the owner's, once, and so does the short password. Everybody else may look.
 
 ## Rules between the parts
 - Each session owns its folders and does not edit another's. It works on a branch, commits as it goes, and merges when its part passes.
@@ -131,16 +129,18 @@ They can be mixed: films or chip drawing offline, live frames when connected.
   the internet for the device alone.
 
 ## Order of work
-Done: formats, drawing, world, home page and sound; mind, studio and eggs; and from the third round making things, baskets, wishes, bonds, stories
-while away, goodbyes, the cave and seasons, growing up (off).
-1. **Now:** the shop and care; transformations, once the owner has seen the preview.
-2. The smaller items in `docs/backlog.md`.
-3. Housekeeping.
-4. The owner lives with it for a while. Then the reset to the first egg.
-5. The handheld.
+Done: formats, drawing, world, home page and sound; mind, studio and eggs; making things, baskets, wishes, bonds, stories
+while away, goodbyes, the cave and seasons, growing up (off); the shop and care; transformations and the wardrobe; the smaller items;
+speed on the phone; signing in with a password.
+1. **Now:** what the owner picks from the review of 2026-12-25 (`docs/reviews/2026-12-25-fable.md`), and the extras in `docs/backlog.md`.
+2. Housekeeping.
+3. The owner lives with it for a while. Then the reset to the first egg.
+4. The handheld.
 
 ## Known weak spots
-From the checkup of 2026-12-24 (`docs/reviews/2026-12-24-checkup.md`), and still open. The list is in `docs/backlog.md`.
-- Speed on a phone has never been measured.
-- An open page counts as somebody who watches, also when nobody sits there, and asks for scenes all day.
+From the checkup of 2026-12-24 (`docs/reviews/2026-12-24-checkup.md`) and the review of 2026-12-25 (`docs/reviews/2026-12-25-fable.md`), and
+still open. The list is in `docs/backlog.md`.
 - The running game uses the files of the main checkout, so a merge changes the page at once and the server only at its restart.
+- Copies of the world are on the same disk as the world, and that disk is nearly full.
+- A scene is asked for by a timer and takes about half a minute to arrive, so a short visit sees none, and an answer that arrives
+  after the owner has gone is paid for and thrown away (the review, part 2).
