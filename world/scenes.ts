@@ -1,5 +1,6 @@
 // Playing a scene: a situation goes out, a scene comes back (from the dice, or later from a model), and its beats become
 // acts one after the other. What cannot happen any more by the time it is due is left out, and the story goes on.
+import { SNOWMAN_DONE } from '../shared/sky.ts';
 import { Moment, readScene } from '../shared/scene.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
 import { areaAt } from '../shared/place.ts';
@@ -29,6 +30,14 @@ export function areaForScene(life: Life): string | undefined {
   return place.areas.map((a) => a.id).reduce((best, id) => (many(id) > many(best) ? id : best));
 }
 
+/** What the sky is doing, for whoever writes the scene, and how far the snowman is. */
+function overhead(w: Life['world'], season: Season): string[] {
+  const { weather, snowman } = w.sky;
+  return [
+    weather === 'snow' ? 'Snow is falling.' : weather === 'rain' ? 'It is raining.' : weather === 'storm' ? (season === 'winter' ? 'A snowstorm is blowing, and it is hard to stand.' : 'It is raining hard, and the wind blows.') : '',
+    snowman === SNOWMAN_DONE ? 'The snowman that they built stands by the old tree.' : snowman ? 'A snowman by the old tree is half built.' : '',
+  ].filter(Boolean);
+}
 /** What is said of the season, and points that are something else then. */
 const OUTSIDE: Record<Season, string> = { spring: 'It is spring, and petals drift about.', summer: '', autumn: 'It is autumn, and leaves are falling.', winter: 'It is winter, and snow lies everywhere.' };
 const IN_SEASON: Record<string, Partial<Record<Season, string>>> = {
@@ -56,7 +65,7 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
     ].filter(Boolean);
   });
   return {
-    text: ([zone?.roof ? `They are in ${zone.name.replace(/^./, (x) => x.toLowerCase())}, under the ground.` : OUTSIDE[season], ...facts, ...pairs].filter(Boolean).join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
+    text: ([zone?.roof ? `They are in ${zone.name.replace(/^./, (x) => x.toLowerCase())}, under the ground.` : OUTSIDE[season], ...(zone?.roof ? [] : overhead(w, season)), ...facts, ...pairs].filter(Boolean).join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
     hour: Math.min(24, life.hour()),
     cast: here.map((c) => {
       const p = c.project && !c.project.finished ? c.project : null;

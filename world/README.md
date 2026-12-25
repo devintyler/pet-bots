@@ -37,7 +37,8 @@ start and the same touches always give the same week.
 | `run.ts` | Lets time pass: whatever is due next happens next |
 | `habits.ts` | A creature's turn: go on with the plan, answer, greet, sleep, or think of something new |
 | `ideas.ts` | **What they may take into their heads.** The place to read first, and to add to |
-| `visitors.ts` | Butterflies, fireflies, a frog: who comes by, where it flies, when it lands on somebody |
+| `visitors.ts` | Butterflies, fireflies, a frog, a falling leaf, soap bubbles: who comes by, where it flies, when it lands on somebody |
+| `sky.ts` | Rain, snow and gusts of wind now and then, and the snowman that they build in winter. What they make of it unasked is in `ideas.ts` |
 | `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
 | `forms.ts` | **Transformations:** when it is time for a second egg or a matching pair, and how each goes on. Nothing begins without `--paid forms` |
 | `aims.ts` | What somebody has in mind when it sets off on a long way: the small thought on the page |

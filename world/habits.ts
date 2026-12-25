@@ -6,6 +6,7 @@ import { beingWatched, bondOf, grow, isClose, isLonely, longs } from './bonds.ts
 import { dropWish, unpacks } from './baskets.ts';
 import { AN_HOUR as A_DIRTY_HOUR, hasBath, soil } from './care.ts';
 import { maybeSpark, warmsUp } from './shop.ts';
+import { rainedOn } from './sky.ts';
 import { asleep, hatching, seconds, whereNow } from './life.ts';
 import { habitOf } from './growth.ts';
 import type { Life } from './life.ts';
@@ -236,6 +237,7 @@ export function timePasses(life: Life, c: Creature): void {
   if (owner.watching && !asleep(c)) beingWatched(life, c, Math.min(hours, 1));
   longs(c, hours, owner.watching);
   warmsUp(life.world, c, hours);
+  if (owner.watching) rainedOn(life, c, hours);
   if (!asleep(c)) soil(life, c, A_DIRTY_HOUR * hours);
   if (c.wish && now - c.wish.since > 2 * DAY) dropWish(life, c); // it has long forgotten
   if (asleep(c)) m.energy = Math.min(1, m.energy + hours * 0.25);

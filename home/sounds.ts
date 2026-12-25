@@ -1,4 +1,5 @@
 // Everything that can be heard: the voices, and the small noises of steps, landings and things. Quiet ones.
+import type { Weather } from '../shared/sky.ts';
 import type { Heard } from '../shared/drawing.ts';
 import type { ItemRecord } from '../shared/item.ts';
 import type { Feel } from '../shared/verbs.ts';
@@ -18,6 +19,8 @@ export class Sounds {
   #volume = 1;
   #endMusic: (() => void) | null = null;
   #lately = new Map<string, number>();
+  #sky: Weather = 'clear';
+  #outdoors: { of: Weather; stop: () => void } | null = null;
 
   /** Phones allow sound only after a first touch, so this has to be called from one. */
   wake(): void {
@@ -29,6 +32,7 @@ export class Sounds {
       this.volume(this.#volume);
     }
     if (this.#audio.state === 'suspended') this.#audio.resume();
+    this.weather(this.#sky); // it may have begun before the first touch
   }
   sleep(): void {
     this.#audio?.suspend();
@@ -40,6 +44,35 @@ export class Sounds {
     this.#volume = volume;
     // Ears hear steps of loudness, not of strength: squared, the slider feels even.
     this.#out?.gain.setTargetAtTime(volume ** 2, this.#audio!.currentTime, 0.05);
+  }
+  /** Rain patters and a storm howls, softly and for as long as it lasts. Snow that only falls is not heard. */
+  weather(sky: Weather): void {
+    this.#sky = sky;
+    if (!this.#audio || this.#outdoors?.of === sky) return;
+    this.#outdoors?.stop();
+    this.#outdoors = null;
+    if (sky !== 'rain' && sky !== 'storm') return;
+    const audio = this.#audio, noise = audio.createBufferSource(), filter = audio.createBiquadFilter(), loud = audio.createGain(), swell = audio.createOscillator(), much = audio.createGain();
+    noise.buffer = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
+    const samples = noise.buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    noise.loop = true;
+    const storm = sky === 'storm';
+    [filter.type, filter.frequency.value, filter.Q.value] = storm ? ['bandpass', 420, 1.2] : ['highpass', 2600, 0.4];
+    // It comes up slowly, and the wind rises and falls.
+    loud.gain.setValueAtTime(0, audio.currentTime);
+    loud.gain.linearRampToValueAtTime(storm ? 0.09 : 0.022, audio.currentTime + 2);
+    [swell.frequency.value, much.gain.value] = storm ? [0.13, 180] : [0.4, 250];
+    swell.connect(much).connect(filter.frequency);
+    noise.connect(filter).connect(loud).connect(this.#out!);
+    noise.start();
+    swell.start();
+    this.#outdoors = { of: sky, stop: () => {
+      loud.gain.cancelScheduledValues(audio.currentTime);
+      loud.gain.setTargetAtTime(0, audio.currentTime, 0.5);
+      noise.stop(audio.currentTime + 2.5);
+      swell.stop(audio.currentTime + 2.5);
+    } };
   }
   say(words: string, voice: Voice, feel: Feel, from: From, who = ''): void {
     if (!this.awake) return;

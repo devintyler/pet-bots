@@ -1,5 +1,6 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
+import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
@@ -123,6 +124,8 @@ function happen(life: Life, l: Later): void {
     case 'farewell': return farewellGoesOn(life);
     case 'grow': return growAtNight(life);
     case 'shop': return deliver(life);
+    case 'gust': return gust(life);
+    case 'built': return built(life, life.creature(l.who)!);
     case 'forms': return formsGoOnBy(w) ? formsGoOn(life) : undefined;
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);

@@ -14,8 +14,8 @@ const WINGS = [['#f0a23c', '#fff0c0'], ['#6f9fe0', '#e4f1ff'], ['#e983a8', '#fff
 const WINTER_WINGS = [['#e8f2ff', '#9cc4ee'], ['#f6f1ff', '#b9a6e8'], ['#ffffff', '#f2b8cf'], ['#dff3f4', '#7fc3cf'], ['#fdf6e6', '#c9d8f0']];
 const DARK = colourOf('#3a2c3a');
 /** Half of how large the picture in a bubble is. */
-const HALF: Record<VisitorKind, number> = { butterfly: 0.17, dragonfly: 0.2, firefly: 0.12, ladybird: 0.075, frog: 0.17, bat: 0.2 };
-const LOW: Record<VisitorKind, number> = { butterfly: 0, dragonfly: 0, firefly: 0, ladybird: -0.05, frog: -0.1, bat: 0 }; // the middle of that picture
+const HALF: Record<VisitorKind, number> = { butterfly: 0.17, dragonfly: 0.2, firefly: 0.12, ladybird: 0.075, frog: 0.17, bat: 0.2, leaf: 0.13, bubble: 0.14 };
+const LOW: Record<VisitorKind, number> = { butterfly: 0, dragonfly: 0, firefly: 0, ladybird: -0.05, frog: -0.1, bat: 0, leaf: 0, bubble: 0 }; // the middle of that picture
 
 export class VisitorDrawing {
   readonly group = new Group();
@@ -88,6 +88,29 @@ export class VisitorDrawing {
         eye(-0.022), eye(0.024),
         { outline: closedCurve([[-0.008, 0.002], [0.01, 0.002], [0.001, -0.008]], 0.004), color: colourOf('#e8a9b8'), layer: 7 },
       ], 0.6);
+    } else if (this.kind === 'leaf') {
+      if (winter) add([{ outline: closedCurve([[-0.1, -0.02], [-0.085, 0.04], [-0.035, 0.035], [0.005, 0.075], [0.05, 0.045], [0.095, 0.035], [0.09, -0.025], [0, -0.045]], 0.012), length: 0.12, color: colourOf('#d5e4f4'), tip: colourOf('#ffffff'), surface: 'cloud' }], 0.6);
+      else {
+        const c = colourOf(['#dd8a35', '#c9553a', '#8fb95a', '#e3b04a'][number % 4]);
+        add([
+          { outline: strip([0.004, 0.004, 0.003], 0.06), x: -0.075, y: -0.012, lean: -96, length: 0.06, color: shade(c, -0.18) },
+          { outline: closedCurve([[-0.09, 0, 1], [-0.04, 0.052], [0.04, 0.048], [0.105, 0.004, 1], [0.04, -0.044], [-0.04, -0.046]], 0.01), length: 0.1, color: shade(c, -0.05), tip: shade(c, 0.08), surface: 'leaf', lines: [{ points: [[-0.08, 0], [0, 0.004], [0.085, 0.002]], width: 0.6 }] },
+        ], 0.6);
+      }
+    } else if (this.kind === 'bubble') {
+      // nothing but its rim and two spots of light
+      this.#glow = new Mesh(
+        new PlaneGeometry(0.23, 0.23),
+        new ShaderMaterial({
+          transparent: true, depthWrite: false, uniforms: { uOn: { value: 1 } },
+          vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: `varying vec2 q; void main(){ float r=length(q); if(r>1.) discard;
+            vec3 c=.62+.38*cos(vec3(0.,2.1,4.2)+atan(q.y,q.x)*2.+r*5.);
+            float rim=smoothstep(.62,.93,r)*smoothstep(1.,.95,r), shine=smoothstep(.2,.08,length(q-vec2(-.38,.42)))+smoothstep(.1,.03,length(q-vec2(.42,-.36)));
+            gl_FragColor=vec4(mix(c,vec3(1.3),shine),max(max(rim*.95,shine),.1)); }`,
+        }),
+      );
+      this.group.add(this.#glow);
     } else if (this.kind === 'ladybird') {
       const red = colourOf(number % 2 ? '#dd4536' : '#f0a23c');
       add([
@@ -121,6 +144,15 @@ export class VisitorDrawing {
       this.group.rotation.z = -side * (busy ? 0.35 + 0.12 * Math.sin(t * 3) : 0.12);
       return;
     }
+    if (this.kind === 'leaf') {
+      // rocking as it comes down, and lying flat where it has got to
+      this.group.rotation.z = busy ? 0.6 * Math.sin(t * 2.6) : 0.06;
+      return;
+    }
+    if (this.kind === 'bubble') {
+      this.group.scale.set(1 + 0.06 * Math.sin(t * 5.3), 1 - 0.06 * Math.sin(t * 5.3), 1);
+      return;
+    }
     if (this.kind === 'bat') {
       // on the wing it beats them; at rest it hangs by its feet, folded up, and now and then has a stretch
       const open = busy ? 0.62 + 0.38 * Math.sin(t * 17) : 0.3 + 0.35 * Math.max(0, Math.sin(t * 0.7) - 0.86) / 0.14;
@@ -133,7 +165,7 @@ export class VisitorDrawing {
       return;
     }
     if (this.kind === 'dragonfly') for (const w of this.#wings) w.mesh.scale.y = 0.55 + 0.45 * Math.sin(t * 41 + (w.back ? 2 : 0));
-    if (this.#glow) this.#glow.material.uniforms.uOn.value = blink(t);
+    if (this.#glow && this.kind === 'firefly') this.#glow.material.uniforms.uOn.value = blink(t);
     const breath = this.kind === 'frog' ? 1 + 0.025 * Math.sin(t * 5) : 1, long = 1 + hop * 0.18;
     this.group.scale.set(side / Math.sqrt(long), breath * long, 1);
   }
@@ -149,7 +181,7 @@ const blink = (t: number) => 0.12 + 0.88 * Math.max(0, Math.sin(t * 1.7)) ** 1.6
 
 const JUMP = 0.34; // one hop of a frog
 /** How often it flutters off its line, and how far. */
-const DETOUR: Record<VisitorKind, [far: number, often: number]> = { butterfly: [0.07, 1], dragonfly: [0.018, 2.2], firefly: [0.06, 0.45], ladybird: [0, 1], frog: [0, 1], bat: [0.035, 1.3] };
+const DETOUR: Record<VisitorKind, [far: number, often: number]> = { butterfly: [0.07, 1], dragonfly: [0.018, 2.2], firefly: [0.06, 0.45], ladybird: [0, 1], frog: [0, 1], bat: [0.035, 1.3], leaf: [0.09, 0.45], bubble: [0.05, 0.6] };
 
 export class Visitor {
   now: VisitorNow;

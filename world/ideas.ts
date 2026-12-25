@@ -19,11 +19,16 @@ import { OWNER } from '../shared/together.ts';
 import { VIEW } from './making.ts';
 import { LYING_ABOUT, PRESENTS, UNPACKS, basketOf, freeOnShelf, full, isScrap, isYours, lyingAbout, startWish } from './baskets.ts';
 import { SHELF } from '../shared/furniture.ts';
+import { SNOWMAN_DONE } from '../shared/sky.ts';
+import { canBuild, isWinter, outside } from './sky.ts';
 import { BATH, besideTub, isFull, isIts, tasteOf, tubAt, tubOf } from './care.ts';
 import { bondOf, isClose, isLonely, isNew } from './bonds.ts';
-import type { Creature, Plan, Step, Thing, Visitor } from './state.ts';
+import type { Creature, Plan, Step, Thing, Visitor, World } from './state.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
+
+/** Where one stands to build on the snowman: just behind it, so that it is not in the way of the watcher's eye. */
+const snowmanSpot = (w: World): Spot | undefined => w.place.snowman && { patch: 'glade', x: w.place.snowman.x, z: w.place.snowman.z - 0.35 };
 
 /** The moment, as one creature sees it. */
 export class View {
@@ -96,6 +101,13 @@ export class View {
   get shelf(): string | undefined {
     const at = this.w.place.points.find((p) => p.kind === 'shelf')?.id;
     return at && this.here(at) && freeOnShelf(this.w) !== null ? at : undefined;
+  }
+  /** Is it out in the weather? */
+  get out(): boolean { return outside(this.life, this.me); }
+  /** Somewhere to get out of the rain and the wind, on this side of the portal. */
+  get cover(): string | undefined {
+    const all = this.w.place.points.filter((p) => (p.kind === 'sleep' || p.kind === 'hide') && this.here(p.id));
+    return all.find((p) => p.at.patch === 'hollow')?.id ?? (all.length ? this.one(...all).id : undefined);
   }
   /** It came through the portal only a while ago. The cave is worth a longer stay. */
   get justCame(): boolean {
@@ -480,6 +492,35 @@ const ALONE: Record<string, Idea> = {
     calm: true, rest: 90, wants: (v) => { const h = (v.w.now - v.w.owner.since) / 3.6e6; return v.watched || h < 5 ? 0 : Math.min(2.5, h / 12); },
     steps: (v) => [v.go(front(v), 'heavy'), { do: 'look', stay: 4, main: true, ...v.feel('sad') }, ...v.say('missing', undefined, 1.2), v.sit(15, 40), { do: 'look', stay: 3 }],
   },
+  // ---- what the sky does, and the snow that lies there ----
+  'catch drops': {
+    only: (v) => (v.w.sky.weather === 'rain' || v.w.sky.weather === 'snow') && v.out, rest: 3, wants: (v) => 0.8 + v.mind.curious,
+    steps: (v) => {
+      const snow = isWinter(v.w);
+      return [v.go(v.point('open', 'view', 'play') ?? somewhere(v.w, v.at.x)), { do: 'look', stay: 1.5, ...v.feel('curious') }, { do: 'hop', main: true, ...v.feel('joy') }, ...v.say(snow ? 'snowing' : 'raining', undefined, 1.6), ...v.maybe(0.5, { do: 'dance', ...v.feel('happy') }), { do: 'look', stay: 2 }];
+    },
+  },
+  'under cover': {
+    only: (v) => (v.w.sky.weather === 'rain' || v.w.sky.weather === 'storm') && v.out && !!v.cover, rest: 4, wants: (v) => (v.w.sky.weather === 'storm' ? 2.4 : 1.4) - v.mind.bold,
+    steps: (v) => [{ do: 'go', to: v.cover, how: 'hurried', ...v.feel(v.w.sky.weather === 'storm' ? 'scared' : 'surprised') }, ...v.say('shelter', undefined, 1.3, { main: true }), v.sit(12, 30), { do: 'look', stay: 4, ...v.feel('calm') }],
+  },
+  'shake dry': {
+    only: (v) => v.w.sky.weather === 'rain' && !isWinter(v.w) && v.out, rest: 6, wants: () => 0.8,
+    steps: (v) => [{ do: 'refuse' }, { do: 'hop', main: true }, ...v.say('wet', undefined, 1.4), { do: 'laugh', ...v.feel('happy') }],
+  },
+  'build the snowman': {
+    only: (v) => canBuild(v.w) && v.out && !v.hand && !v.life.night && together(v.w.place, snowmanSpot(v.w)!, v.at), rest: 7,
+    // One that has been begun draws the others too.
+    wants: (v) => (v.w.sky.snowman ? 1.5 : 0.7) + 0.4 * v.mind.curious,
+    steps: (v) => {
+      const s = v.w.place.snowman!, side = v.at.x < s.x ? -1 : 1, beside = { patch: snowmanSpot(v.w)!.patch, x: s.x + side * v.between(0.5, 0.75), z: snowmanSpot(v.w)!.z };
+      return [{ do: 'go', at: beside, how: 'bouncy' }, ...v.say('snowman', undefined, 1.1), { do: 'stomp', ...v.feel('curious') }, { do: 'hop', builds: true, main: true, ...v.feel('happy') }, { do: 'look', stay: 2.5, ...v.feel('proud') }];
+    },
+  },
+  'see the snowman': {
+    only: (v) => v.w.sky.snowman === SNOWMAN_DONE && v.out && together(v.w.place, snowmanSpot(v.w)!, v.at), calm: true, rest: 80, wants: () => 0.6,
+    steps: (v) => [{ do: 'go', at: { ...snowmanSpot(v.w)!, x: v.w.place.snowman!.x + v.one(-0.75, 0.75) } }, { do: 'wave', main: true, ...v.feel('happy') }, ...v.say('snowmanDone', undefined, 1.6), { do: 'look', stay: 3 }],
+  },
   // ---- the pond ----
   /** A friend is in its second egg. Somebody has to keep it company. */
   'wait for it': {
@@ -857,6 +898,15 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
     [v.mind.bold, [{ do: 'look', how: 'hard' }]],
   ],
   // ---- a butterfly on its head ----
+  'rain begins': (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('surprised') }, ...v.say('raining', undefined, 1.8, { main: true }), { do: 'hop', ...v.feel('happy') }]], [1.2 - v.mind.bold, [{ do: 'look', stay: 1, ...v.feel('surprised') }, { do: 'refuse' }, ...v.say('wet', undefined, 1.5)]]],
+  'snow begins': (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('surprised') }, ...v.say('snowing', undefined, 1.8, { main: true }), { do: 'hop', ...v.feel('joy') }, { do: 'dance' }]]],
+  'storm begins': (v) => [[1, [{ do: 'look', stay: 0.5, ...v.feel(v.mind.bold > 0.6 ? 'joy' : 'scared') }, ...v.say('storm', undefined, 2, { main: true }), ...(v.cover && v.out ? [{ do: 'go', to: v.cover, how: 'hurried' } as Step, v.sit(10, 25)] : [{ do: 'stomp' } as Step])]]],
+  'it clears': (v) => [[1, [{ do: 'look', stay: 1.5, ...v.feel('calm') }, ...v.say('cleared', undefined, 1.6, { main: true }), ...v.maybe(0.5, { do: 'hop', ...v.feel('happy') })]]],
+  'blown': (v) => [[1, [...v.say('blown', undefined, 1.8, { main: true }), { do: 'look', stay: 1, ...v.feel(v.mind.cheer > 0.5 ? 'joy' : 'cross') }]]],
+  'snowman done': (v) => [[1, [{ do: 'look', stay: 0.5, ...v.feel('surprised') }, ...v.say('snowmanDone', undefined, 1.8, { main: true }), { do: 'dance', ...v.feel('joy') }]]],
+  'snowman blown': (v) => [[1, [{ do: 'look', stay: 2, ...v.feel('sad') }, ...v.say('snowmanBlown', undefined, 2, { main: true }), { do: 'sit', stay: 3 }]]],
+  'leaf on head': (v) => [[1, [{ do: 'look', stay: 1.5, ...v.feel('surprised') }, ...v.say(isWinter(v.w) ? 'snowOnHead' : 'leafOnHead', undefined, 1.8, { main: true }), { do: 'wait', stay: 3 }, { do: 'refuse' }, { do: 'laugh', ...v.feel('happy') }]]],
+  'bubble on nose': (v) => [[1, [{ do: 'look', stay: 0.5, ...v.feel('surprised') }, ...v.say('bubbleOnNose', undefined, 2, { main: true }), { do: 'laugh', ...v.feel('joy') }]], [1.1 - v.mind.cheer, [{ do: 'refuse', ...v.feel('cross') }, ...v.say('bubbleOnNose', undefined, 1.5, { main: true }), { do: 'stomp' }]]],
   'something landed': (v) => {
     const b = v.w.visitors.find((x) => x.on === v.me.id);
     return b ? [[1, [{ do: 'look', to: b.id, stay: 1.5, ...v.feel('surprised') }, ...v.say('onMe', b.id, 2.4), { do: 'sit', stay: 3, ...v.feel('love') }, { do: 'look', to: b.id, stay: 5, main: true }]]] : [];

@@ -263,7 +263,7 @@ export class LivingStage implements Stage {
     let v = this.#visitors.get(now.id);
     if (v) v.now = now;
     else {
-      this.#visitors.set(now.id, (v = new Visitor(now, Math.max(this.#time, now.starts), this.#winter)));
+      this.#visitors.set(now.id, (v = new Visitor(now, Math.max(this.#time, now.starts), seasonNow(this.#settings.season, Math.max(this.#time, now.starts)) === 'winter') /* at the first news the stage has no time yet */));
       v.sound = (strength) => this.#sound({ what: 'croak', id: now.id, strength });
       this.group.add(v.view.group);
     }
@@ -375,7 +375,12 @@ export class LivingStage implements Stage {
       this.#heap(); // the next one comes up
     }
     if (egg) this.#removeEgg(egg);
-    this.#visitors.get(id)?.view.dispose();
+    const visitor = this.#visitors.get(id);
+    if (visitor?.view.kind === 'bubble' && !this.#muted) {
+      this.#twinkle(visitor.at); // pop
+      this.#sound({ what: 'hop', id, strength: 0.6 });
+    }
+    visitor?.view.dispose();
     this.#visitors.delete(id);
   }
   afresh(): void {

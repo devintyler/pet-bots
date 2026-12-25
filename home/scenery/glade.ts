@@ -31,6 +31,7 @@ export type Built = {
   lanterns: Hanging[];
   lamps: Lamp[]; // light without a lantern of its own
   look?: (hour: number) => HourLook; // its own light, whatever the sky does
+  snowman?: (stage: number) => void; // shows it as far as they have built it
   moves?: ((time: number) => void)[]; // what is alive in it: called for every picture, with the seconds of the creatures' time
   ownGround?: boolean; // it has floors everywhere, and needs no meadow under them
 };
@@ -202,11 +203,13 @@ export function* buildGlade(place: Place): Generator<void, Built> {
   for (const [x, what, size] of [[-13.2, 'broad', 1.2], [-12.8, 'daisy', 1.5], [-10.9, 'fern', 1.2], [10.6, 'bell', 1.3], [10.95, 'fern', 1.2], [13, 'poppy', 1.4], [13.4, 'broad', 1.15], [-8.7, 'fern', 1.3], [-8.2, 'bell', 1.2], [-5.6, 'daisy', 1.5], [-5.3, 'fern', 1.15], [-2.2, 'poppy', 1.2], [-1.9, 'broad', 1.1], [1.4, 'fern', 1.2], [1.75, 'daisy', 1.5], [4.2, 'bell', 1.3], [4.5, 'broad', 1.1], [7.6, 'poppy', 1.3], [8.1, 'fern', 1.3]] as const)
     if (!hasPool(place) || Math.abs(x - POOL.x) > 2.6) front.put(kit[what][0], x, 3.7 + front.luck() * 0.4, { y: -0.12, size, loose: 0.12, tint: big.tinted(0.62), flip: front.luck() < 0.5 });
 
-  const keeper = keeperOf(place);
+  const keeper = keeperOf(place), man = snow && place.snowman ? growingSnowman(place.snowman) : null;
   return {
     still: g.meshes(),
     moves: keeper.map((k) => k.move),
+    ...(man && { snowman: man.show }),
     loose: [
+      ...(man ? [man.group] : []),
       ...keeper.map((k) => k.group),
       water(POND),
       fall({ x: -7.92, z: -4.85, wide: 0.75, high: 1.5 }),
@@ -252,8 +255,24 @@ function winterThings(g: Garden, place: Place, kit: Kit): void {
   // Icicles under the tree house, the branches, the ledge and the shelf.
   const ice = [small.icicles(1.1, 0.3, 1), small.icicles(0.7, 0.52, 12), small.icicles(1.5, 0.24, 23), small.icicles(0.45, 0.66, 34), small.icicles(0.9, 0.38, 45)];
   for (const [x, y, z, k] of [[-1.45, 1.06, -0.41, 0], [0.05, 1.06, -0.41, 4], [-5.0, 2.14, -1.66, 3], [-4.35, 2.14, -1.66, 4], [-1.2, 3.58, -1.66, 1], [-0.1, 3.58, -1.66, 2], [0.8, 3.58, -1.66, 3], [-4.6, 4.93, -1.66, 1], [-3.85, 4.93, -1.66, 0]] as const) if (place.patches.some((p) => p.id === 'branch-low') || y < 2) g.put(ice[k], x, z, { y, hangs: true });
-  g.put(small.snowman(), -3.1, 2.15, { size: 1.05 });
+  if (!place.snowman) g.put(small.snowman(), -3.1, 2.15, { size: 1.05 }); // the older glade has one that simply stands there
   g.put(pick(kit.tuft), -3.4, 2.2, { size: 0.7, loose: 0.3 });
+}
+
+/** The one that they build themselves: a drawing for each stage, made when it is first needed. It throws no shadow. */
+function growingSnowman(at: { x: number; z: number }): { group: THREE.Group; show: (stage: number) => void } {
+  const group = new THREE.Group(), made = new Map<number, THREE.Mesh>();
+  return {
+    group,
+    show(stage) {
+      if (stage && !made.has(stage)) {
+        const mesh = new Still().add(small.snowman(stage), { x: at.x, y: -0.012, z: at.z, size: 1.05 }).mesh();
+        made.set(stage, mesh);
+        group.add(mesh);
+      }
+      for (const [k, mesh] of made) mesh.visible = k === stage;
+    },
+  };
 }
 
 /** One drawing of every kind, or a few that differ: the copies are what makes a place full. */

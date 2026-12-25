@@ -33,6 +33,7 @@ import { Pace } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
 import { Scenery } from './scenery/scenery.ts';
+import type { SkyNow, Weather } from '../shared/sky.ts';
 import { settingsForm } from './settings-form.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
@@ -73,6 +74,7 @@ const room = new Room(stage, clock, {
     bubbles.clear();
     if (waiting) isBack();
     scenery.place(news.place);
+    setSky(news.sky ?? { weather: 'clear', snowman: 0 });
     scenery.season(seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? news.feel.season, news.when));
     if (first) {
       // Where most of them are; if there is nothing to choose, the first area.
@@ -116,6 +118,7 @@ const room = new Room(stage, clock, {
     belongings.refresh();
     forms.refresh();
   },
+  sky: setSky,
   together() {
     card.together();
     belongings.refresh();
@@ -126,6 +129,16 @@ function useFeel(): void {
   blur = feel.blur;
   sounds.volume(feel.volume);
   season();
+}
+/** Rain and snow are seen by the scenery and heard out of doors. */
+let weather: Weather = 'clear';
+function setSky(sky: SkyNow): void {
+  weather = sky.weather;
+  scenery.sky(sky);
+  hearSky();
+}
+function hearSky(): void {
+  sounds.weather(room.place && areaAt(room.place, eye.is.x)?.roof ? 'clear' : weather);
 }
 /** Snow, blossom or falling leaves: by the calendar, or as chosen under "Look". */
 function season(): void {
@@ -262,6 +275,7 @@ function showArea(): void {
   at('through-name').textContent = short.replace(/^./, (x) => x.toUpperCase());
   at('through').setAttribute('aria-label', `Go to ${other?.name ?? ''}`);
   link?.shows(eye.area);
+  hearSky();
 }
 const otherArea = () => (room.place ? (areasOf(room.place).find((a) => a.id !== eye.area) ?? null) : null);
 /** The ring that is in the picture, as a circle on the screen; and where it leads to. */

@@ -11,6 +11,7 @@ import { begin, makeWay } from './acts.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
+import { holdsName } from './called.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeNamed, makeSmall, tidyName, modelOf, modelOfThing } from './making.ts';
 import { SECOND, nearThings } from './state.ts';
 import { endScene } from './scenes.ts';
@@ -66,7 +67,8 @@ function remember(w: World, name: string): void {
 export function hasMade(life: Life, c: Creature, about?: string, meant?: string, words?: string): void {
   if (life.held(c) || c.carried || asleep(c)) return;
   const w = life.world, { luck, now, playing, madeLately: lately } = w, me = modelOf(c.record), o = life.creature(about), thing = life.thing(about);
-  const name = words ? tidyName(words) : ''; // what a scene has called it
+  // What a scene has called it. Everybody sees a thing, so it never holds what you are called, whoever wrote it.
+  const tidied = words ? tidyName(words) : '', name = holdsName(tidied, w.called) ? '' : tidied;
   const record = !about ? (name ? makeNamed(luck, name, me) : makeSmall(luck, me, lately, seasonNow(w.settings.feel.season, now)))
     : about === OWNER ? drawYou(luck, me, lately)
     : o ? drawSomebody(luck, modelOf(o.record), me, lately)
