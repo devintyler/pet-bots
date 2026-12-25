@@ -238,3 +238,14 @@ The owner's notes on shop and care. No paid call was made. What the builder chos
   and says it. Whoever is quite clean gleams for a moment now and then, and the card says "Clean and shining."
 - **No new format number:** the new word `let-be` is only sent by new pages. Reload an open page after the restart.
 - Open: motion and the new sound are not judged.
+
+### The smaller items and some housekeeping (2026-12-25, not merged)
+No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
+- **Basket and shelf:** a basket in the glade (the newest five of yours peek out; tap opens it, drop a thing on it). The shelf holds six; you put things
+  there, creatures show some of what they make, only you take them down.
+- **Names:** a scene may name what is made (`words` with `make`; one new line in the scene prompt). Never your name.
+- **Weather:** every half hour to two hours, for 6 to 16 minutes, only while somebody looks: snow or snowstorm in winter, else rain (less in summer).
+  A switch in the admin panel. The snowman is built in four pieces, lasts 20 hours, and a storm may take its face off.
+- **Falling leaf or clump of snow, soap bubbles:** they land on heads and noses.
+- **Nobody at the page:** after an hour without a touch a scene only every 15 minutes.
+- **Saved world:** it notes the format of the code that saved it, and older code refuses it.

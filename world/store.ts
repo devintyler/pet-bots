@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { CreatureRecord } from '../shared/creature.ts';
 import type { EventKind, WorldEvent } from '../shared/event.ts';
 import type { World } from './state.ts';
+import { FORMAT } from '../shared/messages.ts';
 
 const COPIES = 14; // nightly copies that are kept
 const BEFORE = 5; // copies from before new code that are kept
@@ -56,7 +57,10 @@ export class Store {
   load(): World | null {
     const row = this.db.prepare('SELECT world FROM state').get();
     if (!row) return null;
-    const world = JSON.parse(row.world as string) as World;
+    const world = JSON.parse(row.world as string) as World & { madeBy?: number };
+    // Older code would load a newer world without complaint, and drop or break what it does not know.
+    if ((world.madeBy ?? 0) > FORMAT) throw new Refused(`The saved world in ${this.folder} was last saved by newer code (format ${world.madeBy}, this code knows ${FORMAT}). Start the newer code, or put back a copy from before it: node world/tools/restore.ts`);
+    delete world.madeBy;
     if (world.version !== 1) throw new Error(`the saved world has version ${world.version}, and this code reads version 1`);
     return world;
   }
@@ -64,7 +68,7 @@ export class Store {
     this.together(() => {
       const add = this.db.prepare('INSERT INTO events (number, at, kind, who, event) VALUES (?, ?, ?, ?, ?)');
       for (const e of events) add.run(e.number, e.when, e.kind, e.who ?? e.whom ?? null, JSON.stringify(e));
-      this.db.prepare('INSERT INTO state VALUES (1, ?, ?) ON CONFLICT (one) DO UPDATE SET at = excluded.at, world = excluded.world').run(Math.round(world.now), JSON.stringify(world));
+      this.db.prepare('INSERT INTO state VALUES (1, ?, ?) ON CONFLICT (one) DO UPDATE SET at = excluded.at, world = excluded.world').run(Math.round(world.now), JSON.stringify({ ...world, madeBy: FORMAT }));
     });
   }
   private together(work: () => void): void {

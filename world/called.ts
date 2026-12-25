@@ -18,7 +18,10 @@ export function hide(text: string, names: readonly string[]): string {
 /** Does it hold one of these names, or a part of one, or the sign that stands for it? Ask with the text as it will be shown. */
 export function holdsName(text: string, names: readonly string[]): boolean {
   const plain = text.normalize('NFC'); // as `hide` gives it back
-  return plain.includes(SIGN) || hide(plain, names) !== plain;
+  if (plain.includes(SIGN) || hide(plain, names) !== plain) return true;
+  // A whole name is also found inside a longer word, and written without its spaces. Very short ones would be found everywhere.
+  const squeeze = (s: string) => s.normalize('NFC').toLowerCase().replace(/[ '-]/g, ''), all = squeeze(plain);
+  return names.some((n) => squeeze(n).length >= 3 && all.includes(squeeze(n)));
 }
 /** What a thing is called on a page that is not to know your name: one made before you told it may hold it. */
 const unnamed = <T extends { record: { name: string } }>(t: T, names: readonly string[]): T => (holdsName(t.record.name, names) ? { ...t, record: { ...t.record, name: 'Something' } } : t);

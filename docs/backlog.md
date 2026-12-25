@@ -10,16 +10,13 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 
 ## 2. Smaller items
 **World**
-- More things in the world that act on a creature and that it answers to, like the butterfly landing on a head.
-- Weather (rain, a snowstorm), and creatures that build the snowman themselves.
+- More things in the world that act on a creature: there are now weather, gusts, falling leaves and snow, soap bubbles and a snowman (branch of
+  the smaller items). Further ideas are welcome.
 - **To talk about, no decision yet:** the world should probably be a little larger, or it will feel crammed with more creatures. The cave as a
   second place may be the answer.
 
 **Things and baskets**
-- The shelf in the glade is still empty.
-- A real basket that stands in the home, instead of a button.
 - Shop and care, left for later: creatures that buy something themselves, a towel after the bath, food that two share.
-- Things that a model has made up in a scene get no name of their own yet: code draws and names them.
 
 **Growing up** (built, and off until the owner turns it on)
 - Ear shape and markings; a sign on the page when somebody has grown.
@@ -34,17 +31,16 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 From `docs/reviews/2026-12-24-checkup.md`, which explains each; the number is its part there. Still open:
 
 **Money and safety**
-- An open page that nobody sits at asks for a scene every three minutes, all day (3.4).
-- A slow DeepSeek uses up the day's money on paper (3.3).
-- Check that the spend limit in the Claude Console is set (3).
-- The owner's cookie is the key itself, and other pages on the same address get to see it (4).
-- The game listens on the home address only, so Tailscale probably does not reach it, though it is meant to (4).
+- A slow DeepSeek uses up the day's money on paper (3.3). Left as it is: changing it changes how the money lock counts. For the owner to decide.
+- Check that the spend limit in the Claude Console is set (3). Only the owner can.
+- The owner's cookie is the key itself, and other pages on the same address get to see it (4). A new key is made by deleting `data/owner-key`. A
+  cookie of its own would not help much: whoever receives it can still use it.
+- The game listens on the home address only, so Tailscale probably does not reach it, though it is meant to (4). Not touched.
 
 **The saved world**
-- Copies are on the same disk as the world, and that disk is nearly full (2.4).
-- Older code would load a newer world without complaint (2.2).
+- Copies are on the same disk as the world, and that disk is nearly full (2.4). A copy that fails is now tried again every hour. Where else to put
+  them is the owner's to say.
 - The running game uses the files of the main checkout; one of its own would be safer (2.5).
-- Install the autostart (`deploy/README.md`).
 
 **Speed**
 - Measure it on a phone (5.3). Compress the page and let the browser keep it (5.2).

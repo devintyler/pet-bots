@@ -73,11 +73,11 @@ test('a thing that a scene has named keeps that name, and looks like what it say
 test('a name for a thing never holds what you are called, however it is written, and visitors never read it', () => {
   const life = make(), w = life.world, c = w.creatures[0];
   w.called = ['Mary Ann'];
-  for (const words of ['for mary   ann', 'Ann\u0000 soup', 'MARY pebble', 'ann']) {
+  for (const words of ['for mary   ann', 'Ann\u0000 soup', 'MARY pebble', 'ann', 'Maryannpebble', 'the mary-anns']) {
     Object.assign(c, { plan: null, act: null });
     for (const t of w.things) if (t.heldBy === c.id) { delete t.heldBy; t.at = { patch: 'glade', x: 3, z: 1 }; }
     hasMade(life, c, undefined, undefined, words);
-    assert.doesNotMatch(w.things.at(-1)!.record.name, /mary|\bann\b/i, words);
+    assert.doesNotMatch(w.things.at(-1)!.record.name, /mary|\bann/i, words);
   }
   const t = w.things.at(-1)!;
   t.record = { ...t.record, name: 'Ann pebble' }; // made before you told them

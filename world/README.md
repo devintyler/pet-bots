@@ -107,6 +107,9 @@ only by the owner's hand.
 Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, start with another `--data` folder.
 
 ## Good to know
+- **A page nobody sits at** (no touch, no mouse, for an hour) gets a scene every 15 minutes instead of every few, until somebody stirs.
+- **A new key for the owner:** stop the home, delete `data/owner-key`, start it, and open the new link on each device. Old cookies stop working.
+- **The saved world notes which code saved it,** and code older than that refuses it: then put back a `before-` copy.
 - **The link** with the key makes a browser the owner's. Without it one may look, which counts as no attention.
 - **When nobody has the page open,** pauses are twelve times longer. That keeps the log short. A day away with three creatures in
   the deep glade is worked out in about two seconds.

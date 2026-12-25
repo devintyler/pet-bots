@@ -193,7 +193,7 @@ export type World = {
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
-  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean }; // active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
+  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean; idleSince?: number; askedAt?: number }; // active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
   // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   stories: Story[]; // what happened while you were away, as long as it can be told

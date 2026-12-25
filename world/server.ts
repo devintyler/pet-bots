@@ -277,13 +277,15 @@ export class WorldServer {
   }
 
   private copiedDay = '';
+  private copyAgain = 0; // after a copy that did not work, such as on a full disk: not before this
   private copied(day: string): boolean {
-    if (this.copiedDay === day) return true;
-    this.copiedDay = day;
+    if (this.copiedDay === day || this.clock() < this.copyAgain) return true;
     try {
       this.store.copy(day);
+      this.copiedDay = day;
     } catch (error) {
-      console.error('the nightly copy did not work:', error);
+      this.copyAgain = this.clock() + 60 * MINUTE;
+      console.error('the nightly copy did not work, and is tried again in an hour:', error);
     }
     return false;
   }

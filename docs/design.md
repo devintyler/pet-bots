@@ -125,8 +125,8 @@ It can be passed on, fed or displayed.
   glows or makes a noise in its own way.
 - ✅ **Wishes** (`--paid wishes`): a model thinks up something that nobody there can make. Yes or no is on the creature's card; no costs
   nothing. A granted wish falls from above as a present.
-- ⬜ **Display:** the shelf in the glade is still empty. A real basket that stands in the home, instead of a button.
-- ⬜ **Things that a model makes up in a scene** get no name of their own yet; code draws and names them.
+- ✅ **Display:** a basket stands in the glade with the newest of yours peeking out, and the shelf shows six things, yours and theirs.
+- ✅ **Things that a model makes up in a scene** keep the name it gives them; code draws them.
 
 ## Care (carefree)
 Play and changing emotions lead; basic care is optional and shapes mood and appearance, never health.
@@ -164,7 +164,7 @@ Three layers, so that there is always something going on:
 - **Away** (✅ `--paid away`): up to five bigger stories a day, for up to three days. What the owner most wants to find on coming back is
   **creations and new friendships, as tangible things in the world, not a wall of text**.
 - **Things in the world that act on a creature and that it answers to.** ✅ Butterflies, fireflies, frogs, bats, puddles, heaps of leaves or
-  snow, singing crystals, an echo. ⬜ More of it, such as weather.
+  snow, singing crystals, an echo, rain, snowstorms, gusts, falling leaves and snow, soap bubbles.
 
 ### What they do with each other
 The model chooses what, with whom, the manner (playful, grumpy, shy) and what is said; that is where the surprise comes from. At first
@@ -224,7 +224,7 @@ are a little harder to find. Liveliness also comes from motion in code (leaves, 
 - ✅ **The deep glade:** a pond with a waterfall and a jetty to jump from, a tall old tree with branches and a hollow to sleep in, a tree house, the nest, a gate, and a bank
   behind the trees. Day and night.
 - ✅ **The crystal cave,** through the old stone ring.
-- ✅ **Seasons** by the calendar. ⬜ Weather, and creatures that build the snowman themselves.
+- ✅ **Seasons** by the calendar, weather now and then, and a snowman that they build themselves.
 - ⬜ A cottage yard: a later idea.
 
 ## The handheld

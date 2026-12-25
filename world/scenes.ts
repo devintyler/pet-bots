@@ -93,11 +93,19 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
   };
 }
 
+/** Nobody has stirred for so long; from then on a scene at most so often. */
+const IDLE = 60 * MINUTE, IDLE_EVERY = 15 * MINUTE;
 /** Comes round every few minutes. A scene is only asked for while you watch, and when somebody is up. */
 export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
   if (!life.onScene || !w.owner.watching || w.playing || w.farewell || w.opening || wishComesTrue(w) || life.night) return;
+  // A page that stands open on a screen with nobody in front of it would use up the month's money. After an hour without a touch or a
+  // movement of the mouse, scenes are asked for much more rarely, until somebody stirs.
+  if (w.owner.active !== false) delete w.owner.idleSince;
+  else w.owner.idleSince ??= w.now;
+  if (w.owner.idleSince !== undefined && w.now - w.owner.idleSince >= IDLE && w.now - (w.owner.askedAt ?? 0) < IDLE_EVERY) return;
+  w.owner.askedAt = w.now;
   const situation = situationNow(life), up = (id: string) => { const c = life.creature(id)!; return !asleep(c) && !c.missed; };
   if (situation.cast.some((c) => up(c.who))) life.onScene(situation); // nobody there: a scene somewhere else would not be seen
 }
