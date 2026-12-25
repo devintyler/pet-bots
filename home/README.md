@@ -34,10 +34,6 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &hour=21                             at another time of day
       &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
-      &other=late                          when the other side of the portal is built: `back` (bit by bit while one looks; a PC), `late` (when
-                                           first gone to) or `early` (all of it behind the loading screen; a phone)
-      &sharp=1.25                          so many pixels for each pixel of the layout, to compare by feel
-      &limit=off                           a phone draws as often as its screen shows, not at most 60 times
   /home/bench/                             one tap: what building the place costs on this device (with the speed server below);
                                            `node home/bench/measure.ts` gives the same numbers for this machine
       &speed                               how fast this device draws it (speed.ts). The first 90 seconds are recorded from the first picture
@@ -126,5 +122,6 @@ Carried upwards, somebody goes back into the depth: it is always over the ground
 the page asks for a new `welcome`, holds its last picture for that moment, and shows everybody where they are now. The loading
 screen comes back only after half an hour away, or when the answer takes more than a second and a half (`comeBack` in `page.ts`).
 
-**Speed:** a phone (a coarse pointer) draws at most 60 times a second. The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
+**Speed:** a phone (a coarse pointer) draws at most 60 times a second, builds both areas and draws them once behind the loading
+screen (`buildAll` in `page.ts`), and draws new portraits one at a time (`oneAtATime`). A PC builds the other area bit by bit while one looks. The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.

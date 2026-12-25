@@ -19,7 +19,6 @@ type Parts = {
   creatures: THREE.Object3D;
   room: { hear(news: never): void; update(now: number): void };
   stage: { update(now: number): void; portrait(id: string, pixels: number): string | null };
-  other: string; // when the other side of the portal is built (page.ts)
   refit: () => void; // the sharpness was changed: set the size anew before the next picture
 };
 type Variant = {
@@ -45,7 +44,7 @@ const WARM = 900, WATCH = 2000; // ms of every variant: settling, then watching
 const START = 90; // seconds: so long is the start of a visit recorded, and sent every `EACH` of them
 const EACH = 10;
 
-export function speed({ gl, lens, pace, scenery, creatures, room, stage, other, refit }: Parts): void {
+export function speed({ gl, lens, pace, scenery, creatures, room, stage, refit }: Parts): void {
   const wishes = new URLSearchParams(location.search);
   const context = gl.getContext() as WebGL2RenderingContext;
   // The page asks for `flat` values from the first corner of a triangle (page.ts). This switches back, to see what it is worth.
@@ -274,7 +273,7 @@ export function speed({ gl, lens, pace, scenery, creatures, room, stage, other, 
       if (seconds % EACH && !last) return;
       if (last) clearInterval(tick), (starting = false);
       // performance.now() counts from the moment the page was asked for, so loading is in it.
-      sent = (await post([{ id, other, place: wishes.get('recording') ?? 'live', device: device(), firstFrameFrom: asked, loaded: loaded(), calls, ...start, canvas: canvas(), sharpness: pace.sharpness, changes, hidden }])) ? 'numbers sent' : 'sending failed';
+      sent = (await post([{ id, place: wishes.get('recording') ?? 'live', device: device(), firstFrameFrom: asked, loaded: loaded(), calls, ...start, canvas: canvas(), sharpness: pace.sharpness, changes, hidden }])) ? 'numbers sent' : 'sending failed';
       if (last) text.textContent = `Done: ${sent}.\nThe long test below is not needed.`;
     }, 1000);
   }

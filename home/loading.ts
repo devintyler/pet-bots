@@ -3,8 +3,8 @@
 //
 // The bar is honest as far as that is possible: it counts the files that have come and compares with how many there were last
 // time. The last part is for the world's answer and for growing the trees. A phone builds the whole place behind this screen,
-// which is most of its wait: there the files are a short first part and the steps of building fill the rest. A light runs
-// along the bar all the time (page.css), also while the page is too busy to move the bar itself.
+// which is most of its wait: there the files are a short first part and the steps of building fill the rest. The filled
+// part breathes (page.css), also while the page is too busy to move the bar. Nothing else moves along it.
 //
 // Only creatures that could be SEEN here are remembered. Nothing about eggs: who is in one is a secret.
 export type Face = { name: string; picture: string };
@@ -81,6 +81,7 @@ function liven(): void {
 }
 if (inBrowser) {
   liven();
+  at('loading').classList.toggle('stepped', built !== undefined);
   new PerformanceObserver((list) => {
     files += list.getEntries().length;
     if (step === 'files') showBar();

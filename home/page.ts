@@ -51,8 +51,7 @@ gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step
 const corner = gl.getContext().getExtension('WEBGL_provoking_vertex') as { provokingVertexWEBGL(mode: number): void; FIRST_VERTEX_CONVENTION_WEBGL: number } | null;
 corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
 const lens = new Lens(gl, phone ? { points: 38 } : {});
-// &sharp=1.25 draws with that many pixels for each pixel of the layout, to compare by feel.
-const pace = new Pace(Number(wishes.get('sharp')) || Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
+const pace = new Pace(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2));
 lens.fine = !phone; // the pixels of a phone are too small to see the difference
 pace.giveUpFirst = () => lens.fine && !(lens.fine = false);
 const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
@@ -87,7 +86,7 @@ const room = new Room(stage, clock, {
       eye.place(news.place, start.id);
       eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
     } else eye.place(news.place, eye.area);
-    if (first && other === 'early') void buildAll();
+    if (first && phone) void buildAll();
     else showArea();
     at('look').hidden = news.may !== 'act';
     at('looker').hidden = news.may === 'act';
@@ -137,7 +136,7 @@ function useFeel(): void {
 /** Snow, blossom or falling leaves: by the calendar, or as chosen under "Look". */
 function season(): void {
   const wish = SEASONS.find((s) => s === wishes.get('season')) ?? feel.season;
-  if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels || building_) return;
+  if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels || preparing) return;
   // It is built anew, which takes a moment: under the veil.
   at('veil').classList.add('on');
   setTimeout(() => {
@@ -154,18 +153,16 @@ if (phone) {
   stage.portrait = oneAtATime(portrait, 300, () => pressed);
 }
 
-// The other side of the portal has to be built, which holds the page up for seconds on a phone, step by step. On a PC a step is
-// short: `back`, bit by bit while one looks around. On a phone: `early`, all of it behind the loading screen (the owner's choice;
-// `late`, only when one first goes there, made that first trip too long). &other=back or late to compare.
-const other = wishes.get('other') ?? (phone ? 'early' : 'back');
-if (other === 'back') setInterval(() => !document.hidden && !travels && scenery.prepare(), 700);
-let building_ = false; // behind the loading screen: nothing is drawn meanwhile
+// The other side of the portal has to be built, which holds a phone up for seconds, step by step. A PC does it bit by bit
+// while one looks around. A phone does all of it behind the loading screen (the owner's choice, buildAll).
+if (!phone) setInterval(() => !document.hidden && !travels && scenery.prepare(), 700);
+let preparing = false; // behind the loading screen: nothing is drawn meanwhile
 /**
  * Everything that would hold the page up later is done now, in steps, so that the loading screen moves in between: both areas
  * are built and drawn once (which sends them to the graphics), and the faces of those who live here.
  */
 async function buildAll(): Promise<void> {
-  building_ = true;
+  preparing = true;
   const breathe = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
   try {
     const areas = areasOf(room.place!), expected = Number(localStorage.getItem('loading-steps')) || 34;
@@ -194,7 +191,7 @@ async function buildAll(): Promise<void> {
       await breathe();
     }
   } finally {
-    building_ = false;
+    preparing = false;
     showArea();
   }
 }
@@ -541,7 +538,7 @@ let focus = eye.is.far;
 let before = performance.now();
 let lastFrame = Date.now();
 let shown = false; // the first picture with somebody in it
-const due = phone && wishes.get('limit') !== 'off' ? atMost(60) : () => true; // a phone draws at most 60 pictures a second, a PC all that its screen shows
+const due = phone ? atMost(60) : () => true; // a phone draws at most 60 pictures a second, a PC all that its screen shows
 function frame(time: number): void {
   requestAnimationFrame(frame);
   if (!due(time)) return;
@@ -549,7 +546,7 @@ function frame(time: number): void {
   before = time;
   const gap = Date.now() - lastFrame; // by the clock on the wall: the other one may stand still while the computer sleeps
   lastFrame = Date.now();
-  if (building_) return;
+  if (preparing) return;
   // A recording cannot say how things are now. It goes on by itself, and the stage leaves out what was missed.
   if (room.place && !recording && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack(gap);
   wasHidden = document.hidden; // a last frame may still come after the page was hidden
@@ -606,7 +603,7 @@ function frame(time: number): void {
   notices.update();
 }
 // How fast is this device? Only with &speed in the address. Before the first picture, so that the start is measured too.
-if (wishes.has('speed')) (await import('./speed.ts')).speed({ gl, lens, pace, scenery, creatures: stage.group, room, stage, other, refit: () => (resized = true) });
+if (wishes.has('speed')) (await import('./speed.ts')).speed({ gl, lens, pace, scenery, creatures: stage.group, room, stage, refit: () => (resized = true) });
 requestAnimationFrame(frame);
 
 // The loading screen of the next visit shows who lives here now. Whoever still sits in its egg has no portrait yet, and is left

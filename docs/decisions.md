@@ -18,7 +18,8 @@ in a few lines at the end, under "Newest session notes"; how it works belongs in
 the first egg; the handheld later.
 
 ## Waiting for the owner
-- **Judge by eye and ear:** most of the newer motion and sounds, and the speed on a phone. No session can do this.
+- **Judge by eye and ear:** most of the newer motion and sounds. No session can do this.
+- **Whether to make loading on the phone much faster** (see the phone speed session at the end).
 - Correct the PC's hardware clock, which is hours slow.
 - Talk about: whether the world should be larger, or whether the cave is enough.
 
@@ -249,24 +250,11 @@ The owner's notes on shop and care. No paid call was made. What the builder chos
 
 ### Phone speed session (2026-12-25, branch of the session, not merged)
 No paid call was made; the running game was not touched.
-- **Reported by the owner:** recordings run smoothly on the iPhone 17 over Tailscale (Low Power Mode off); the live game was choppy from the start while only
-  looking around, and panning was too slow. **The cause of the choppiness is not known yet:** it waits for numbers from the phone.
-- **Built:** at most 60 pictures a second on phones; a finger moves the view at once (before, it followed with an easing of 200 ms), with swipes; files are sent
-  compressed and only again when changed (3.3 MB to 0.8 MB the first time); the graphics are asked for `flat` values from the first corner (a known cost on
-  Apple's graphics; same picture); the portrait shader is compiled once.
-- **Measuring:** `&speed` in the address (`home/README.md`).
-- **First numbers from the iPhone 17 (2026-12-25):** drawing a picture takes 2 to 4 ms and sharpness was never lowered. Moving everybody (`stage.update`) took 4 to 10 ms,
-  and there were freezes of 0.2 to 2.3 s, mostly early. **Done since:** things that lie still are no longer redrawn every frame (the update is about four times
-  cheaper on the mini PC, the same motion); the lamp light of an area is kept, so going through the portal does not work it out again; scenery builds somewhat
-  faster. **The freezes are not proven:** building the other area in the background is the main suspect (steps of up to 0.6 s on the mini PC). The next run records it.
-- **The owner on the iPhone (2026-12-25, on the copy):** still very choppy for the first 15 to 30 seconds, then better; dragging still stutters a little, though
-  less than before. **The start of a visit comes first.**
-- **Found on the mini PC:** recorded from the first picture on, the long frames of the first 16 seconds were the steps that build the other area. **Changed on phones:**
-  it is built when first gone to (about 1 s of veil here, probably more on the phone). `&other=early` builds it behind the loading screen instead: the owner may
-  choose. The PC builds it bit by bit as before. **Not yet measured on the phone.**
-- **Owner, after trying both (2026-12-25):** building everything behind the loading screen is **clearly better**; building on the first visit of an area made them wait
-  far too long. **Phones now do the first.** The loading screen took about 30 s and its bar looked stuck; a normal visit takes about 15 s, which is also long.
-- **On the iPhone 17 building takes** 9 s for the cave and about 15 s for the glade: the main job now. **Done:** the bar has a light that keeps moving; both areas
-  are also drawn once behind the screen (the first trip stalled 1.3 s there); new portraits come one at a time (ten in a row froze the page for over a second).
-  Movement on the phone went from 8.9 to 3.5 ms a frame. **Next:** `/home/bench/` on the phone, to see which work is slow there before changing the builders or
-  keeping their result between visits.
+- **Built:** on phones at most 60 pictures a second; everything built and drawn once behind the loading screen (the owner tried both and found it clearly better
+  than building at the first visit); portraits one at a time; a finger moves the view at once, with swipes. For everybody: things that lie still are not redrawn,
+  lamp light is kept, files are sent compressed and only again when changed. The PC otherwise behaves as before.
+- **Measured on the iPhone 17:** drawing 2 to 4 ms a picture; movement from 8.9 to 3.5 ms a frame; Lockdown Mode is off. Sharpness 1.25 and no 60 limit felt the same
+  to the owner: **both stay as they are, and no more work on look or frame rate for now.**
+- **Open, waiting for the owner: loading takes long on the phone** (about 24 s of building). `/home/bench/` shows that puffing up the shapes is most of it
+  (about two thirds, estimated). The likely way: work the shapes out ahead on the mini PC and send them (about 5 MB before compression); the look stays. Not built.
+- **Measuring:** `&speed` in the address and `/home/bench/` (`home/README.md`).
