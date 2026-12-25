@@ -12,6 +12,7 @@ import type { Stage } from '../shared/drawing.ts';
 import { Recording } from '../shared/messages.ts';
 import type { Act } from '../shared/messages.ts';
 import { SEASONS, seasonNow } from '../shared/season.ts';
+import type { Season } from '../shared/season.ts';
 import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
 import { Belongings, Pictures } from './together.ts';
@@ -26,6 +27,7 @@ import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, building, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
+import { made, takeMade } from '../draw/ink/index.ts';
 import { Notices } from './notices.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
@@ -78,7 +80,8 @@ const room = new Room(stage, clock, {
     bubbles.clear();
     if (waiting) isBack();
     scenery.place(news.place);
-    scenery.season(seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? news.feel.season, news.when));
+    const season = seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? news.feel.season, news.when);
+    scenery.season(season);
     if (first) {
       // Where most of them are; if there is nothing to choose, the first area.
       const areas = areasOf(news.place), many = (a: (typeof areas)[number]) => news.creatures.filter((c) => areaAt(news.place, c.at.x)?.id === a.id).length;
@@ -86,7 +89,7 @@ const room = new Room(stage, clock, {
       eye.place(news.place, start.id);
       eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
     } else eye.place(news.place, eye.area);
-    if (first && phone) void buildAll();
+    if (first && phone) void buildAll(season);
     else showArea();
     at('look').hidden = news.may !== 'act';
     at('looker').hidden = news.may === 'act';
@@ -133,14 +136,28 @@ function useFeel(): void {
   sounds.volume(feel.volume);
   season();
 }
-/** Snow, blossom or falling leaves: by the calendar, or as chosen under "Look". */
+/** The season to show: by the calendar, or as chosen under "Look". */
+const whichSeason = (): Season => seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? feel.season, clock.now());
+/**
+ * A phone fetches the shapes of the place as the server has worked them out ahead (draw/ink/made.ts), which saves it most of
+ * the time of building. Without them, or with old ones, it works out what is missing itself.
+ */
+async function fetchShapes(season: Season): Promise<void> {
+  try {
+    const answer = await fetch(`/made/surfaces-${season}`, { signal: AbortSignal.timeout(15_000) });
+    if (answer.ok) takeMade(await answer.arrayBuffer());
+  } catch {} // then it is built here
+}
+/** Snow, blossom or falling leaves: a new season is built while the page is open. */
 function season(): void {
   const wish = SEASONS.find((s) => s === wishes.get('season')) ?? feel.season;
   if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels || preparing) return;
   // It is built anew, which takes a moment: under the veil.
   at('veil').classList.add('on');
-  setTimeout(() => {
+  setTimeout(async () => {
+    if (phone) await fetchShapes(whichSeason());
     showArea();
+    made.known.clear();
     requestAnimationFrame(() => requestAnimationFrame(() => at('veil').classList.remove('on')));
   }, 260);
 }
@@ -161,12 +178,13 @@ let preparing = false; // behind the loading screen: nothing is drawn meanwhile
  * Everything that would hold the page up later is done now, in steps, so that the loading screen moves in between: both areas
  * are built and drawn once (which sends them to the graphics), and the faces of those who live here.
  */
-async function buildAll(): Promise<void> {
+async function buildAll(season: Season): Promise<void> {
   preparing = true;
   const breathe = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
   try {
     const areas = areasOf(room.place!), expected = Number(localStorage.getItem('loading-steps')) || 34;
     let steps = 0;
+    await fetchShapes(season);
     await breathe();
     while (scenery.prepare(eye.area)) {
       building(Math.min(0.85, (0.85 * ++steps) / expected));
@@ -191,6 +209,7 @@ async function buildAll(): Promise<void> {
       await breathe();
     }
   } finally {
+    made.known.clear(); // a few megabytes that are not needed any more
     preparing = false;
     showArea();
   }

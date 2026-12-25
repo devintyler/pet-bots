@@ -255,6 +255,9 @@ No paid call was made; the running game was not touched.
   lamp light is kept, files are sent compressed and only again when changed. The PC otherwise behaves as before.
 - **Measured on the iPhone 17:** drawing 2 to 4 ms a picture; movement from 8.9 to 3.5 ms a frame; Lockdown Mode is off. Sharpness 1.25 and no 60 limit felt the same
   to the owner: **both stay as they are, and no more work on look or frame rate for now.**
-- **Open, waiting for the owner: loading takes long on the phone** (about 24 s of building). `/home/bench/` shows that puffing up the shapes is most of it
+- **Loading takes long on the phone** (when first measured) (about 24 s of building). `/home/bench/` shows that puffing up the shapes is most of it
   (about two thirds, estimated). The likely way: work the shapes out ahead on the mini PC and send them (about 5 MB before compression); the look stays. Not built.
 - **Measuring:** `&speed` in the address and `/home/bench/` (`home/README.md`).
+- **Owner, 2026-12-25: try working the shapes out ahead on the mini PC. Built** (`home/README.md`, "Shapes worked out ahead"). Scenery made from the file is byte for
+  byte the same as scenery worked out on the spot, in all four seasons; against before, some numbers differ in the last place (at most 0.000008 of a creature's height).
+  On the mini PC building takes half as long. **The gain on the phone is not measured yet.**

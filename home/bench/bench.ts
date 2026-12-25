@@ -1,5 +1,6 @@
 // How long this device takes for the work of building the place. One tap; the numbers go to the test server
 // (home/tools/speed-server.ts).
+import { takeMade } from '../../draw/ink/index.ts';
 import { must } from '../../shared/check.ts';
 import { Place } from '../../shared/place.ts';
 import { measure } from './measure.ts';
@@ -24,6 +25,17 @@ button.addEventListener('click', async () => {
   text.textContent = 'Watching the screen…';
   const gaps = await screenRate();
   const place = must(Place, await (await fetch('../places/glade-deep.json')).json(), 'the deep glade');
+  // The shapes made ahead, as the home page fetches them on a phone; &without in the address leaves them out, to compare.
+  const file = { bytes: 0, ms: 0 };
+  if (!location.search.includes('without')) {
+    text.textContent = 'Fetching the shapes…';
+    const began = performance.now(), answer = await fetch(`/made/surfaces-winter`);
+    if (answer.ok) {
+      const bytes = await answer.arrayBuffer();
+      takeMade(bytes);
+      Object.assign(file, { bytes: bytes.byteLength, ms: Math.round(performance.now() - began) });
+    }
+  }
   const run = measure(place);
   let step = run.next(), done = 0;
   while (!step.done) {
@@ -32,8 +44,10 @@ button.addEventListener('click', async () => {
     await paint();
     step = run.next();
   }
-  const result = [{ id: `bench-${new Date().toISOString().replace(/[:.]/g, '-')}`, agent: navigator.userAgent, ...step.value, gaps }];
+  const result = [{ id: `bench-${new Date().toISOString().replace(/[:.]/g, '-')}`, agent: navigator.userAgent, ...step.value, file, gaps }];
   const sent = await fetch('/speed-result', { method: 'POST', body: JSON.stringify(result) }).then((a) => a.ok, () => false);
   bar.value = 1;
-  text.textContent = sent ? 'Done, the numbers have arrived. Thank you!' : `Sending failed. Please take a screenshot: ${JSON.stringify(step.value)}`;
+  const areas = Object.values((step.value as { areas: Record<string, { all: number }> }).areas);
+  const summary = `Building took ${(areas.reduce((all, a) => all + a.all, 0) / 1000).toFixed(1)} s, after ${(file.ms / 1000).toFixed(1)} s for fetching the shapes.`;
+  text.textContent = sent ? `Done, the numbers have arrived. Thank you! ${summary}` : `Sending failed. Please take a screenshot: ${JSON.stringify(step.value)}`;
 });

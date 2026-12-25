@@ -1,5 +1,7 @@
 // Turns an outline into triangles that can be lit as if the shape were softly blown up.
 import Delaunator from 'delaunator';
+import { keyOf, made } from './made.ts';
+import type { Inside } from './made.ts';
 import { clamp } from './maths.ts';
 import { box, edgeDistance, inside, outward } from './outline.ts';
 import type { Outline, Point } from './outline.ts';
@@ -53,21 +55,45 @@ function blowUp(o: Outline, puff: number): (x: number, y: number) => Point {
   };
 }
 
-/** `cell` is the distance between points: small bends need small cells. `puff` is how round it looks. */
+/**
+ * `cell` is the distance between points: small bends need small cells. `puff` is how round it looks. The outline itself is
+ * quickly done; what lies inside it may have been worked out ahead (made.ts).
+ */
 export function toSurface(o: Outline, { cell = 0.06, puff = 0.85 } = {}): Surface {
   const rim = o.length,
-    out = outward(o);
+    out = outward(o),
+    key = made.known.size || made.keep ? keyOf(o, cell, puff) : '';
+  let inner = made.known.get(key);
+  if (inner) made.found++;
+  else {
+    made.missed++;
+    inner = fill(o, out, cell, puff);
+  }
+  made.keep?.set(key, inner);
   const points: Point[] = o.slice(),
     edge = o.map(() => 0),
-    slope = out.map(([x, y]): Point => [x * 0.93, y * 0.93]);
+    slope = out.map(([x, y]): Point => [x * 0.93, y * 0.93]),
+    n = inner.numbers;
+  for (let i = 0; i < n.length; i += 5) {
+    points.push([n[i], n[i + 1]]);
+    edge.push(n[i + 2]);
+    slope.push([n[i + 3], n[i + 4]]);
+  }
+  return { points, rim, edge, slope, triangles: Array.from(inner.triangles) };
+}
+
+/** The points inside an outline and the triangles between all of them: the slow part. */
+function fill(o: Outline, out: Point[], cell: number, puff: number): Inside {
+  const rim = o.length,
+    points: Point[] = o.slice(),
+    numbers: number[] = [];
   const lean = blowUp(o, puff);
   const add = (x: number, y: number, least: number) => {
     if (!inside(o, x, y)) return;
     const e = edgeDistance(o, x, y);
     if (e <= least) return;
     points.push([x, y]);
-    edge.push(e);
-    slope.push(lean(x, y));
+    numbers.push(x, y, e, ...lean(x, y));
   };
   // one ring just inside the outline keeps the light along the edge even
   const ring = cell * 0.55;
@@ -86,5 +112,6 @@ export function toSurface(o: Outline, { cell = 0.06, puff = 0.85 } = {}): Surfac
     if (!onlyRim || inside(o, x, y)) kept.push({ corners: [p, r, q], y });
   }
   kept.sort((a, c) => a.y - c.y); // root first, so that a curled horn draws its tip over its base
-  return { points, rim, edge, slope, triangles: kept.flatMap((t) => t.corners) };
+  // Rounded as a file keeps them, so that what is made here and what comes ready are the same to the last bit.
+  return { numbers: Float32Array.from(numbers), triangles: Uint16Array.from(kept.flatMap((t) => t.corners)) };
 }

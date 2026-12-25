@@ -11,6 +11,7 @@ import type { ServerResponse } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { sendMade } from './made.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 // Only these can be asked for: never `.env`, the saved world, or the code that spends money.
@@ -71,6 +72,8 @@ function prepare(file: string): Ready {
  * it got, but asks every time whether it has changed: then only that answer comes over the line.
  */
 export function sendFile(address: string, answer: ServerResponse): void {
+  const season = /^\/made\/surfaces-(spring|summer|autumn|winter)(\?|$)/.exec(address)?.[1];
+  if (season) return void sendMade(season, answer);
   const file = findFile(address);
   if (!file) return void answer.writeHead(404, { 'content-type': 'text/plain' }).end('There is nothing here.');
   let now: Ready;

@@ -1,7 +1,7 @@
 // What building the place costs on this machine: a few basic operations, the drawing steps that use them, and each step of
 // the two builders. No page and no graphics card: the page (bench.ts) runs it on a phone, and `node home/bench/measure.ts`
 // gives the same numbers for this machine, to compare with.
-import { Still, bakeLamps, colourOf, oval, shade, sketch } from '../../draw/ink/index.ts';
+import { Still, bakeLamps, colourOf, made, oval, shade, sketch } from '../../draw/ink/index.ts';
 import { toSurface } from '../../draw/ink/surface.ts';
 import { areasOf, onlyArea } from '../../shared/place.ts';
 import type { Place } from '../../shared/place.ts';
@@ -74,6 +74,7 @@ export function* measure(place: Place): Generator<string, object> {
     yield name;
   }
   paintFor('winter');
+  made.found = made.missed = 0; // from here on: how many of the place's shapes came ready
   const areas: Record<string, { steps: number[]; all: number }> = {};
   for (const [i, area] of areasOf(place).entries()) {
     const steps = (i ? buildCave : buildGlade)(onlyArea(place, area)) as Generator<void, Built>, each: number[] = [], began = performance.now();
@@ -85,7 +86,7 @@ export function* measure(place: Place): Generator<string, object> {
     }
     areas[area.id] = { steps: each, all: ms(began) };
   }
-  return { operations, areas, webAssembly: typeof WebAssembly !== 'undefined', kept: kept > 0 };
+  return { operations, areas, ready: { found: made.found, missed: made.missed }, webAssembly: typeof WebAssembly !== 'undefined', kept: kept > 0 };
 }
 
 if (typeof process !== 'undefined' && import.meta.main) {

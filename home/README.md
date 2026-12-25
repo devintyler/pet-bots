@@ -97,6 +97,12 @@ built anew when the season changes. What there is only in the snow is in `winter
 (`shared/season.ts`); under "Look" the owner can choose another, and `&season=autumn` in the address shows one without saving anything.
 The cave is always the same. Places are built in steps (`yield`), so that the area that is not shown can be made ready bit by bit.
 
+**Shapes worked out ahead:** most of the time of building goes into puffing up the shapes, and a phone is slow at it. A phone
+fetches them ready from `/made/surfaces-<season>`; the server makes that file once for a season and for the code as it is, in a
+low-priority process of its own (`tools/made.ts`, `home/tools/make-surfaces.ts`; about 4 s and 0.5 GB of memory on the mini PC, 2
+to 3 MB kept in `made/`). A shape is found by its outline (`draw/ink/made.ts`), so whatever is missing or out of date the phone
+works out itself. New creatures and things are not covered.
+
 **A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
 builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what belongs to it moves in `glade.ts`.
 
