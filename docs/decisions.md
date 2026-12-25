@@ -298,3 +298,6 @@ No paid call was made, and the running game was not touched. What the builder ch
 - **Signed-in browsers stay signed in** when it is changed or removed. "Sign out every other browser" makes a new owner key, so the old link stops working too; the next start prints the new one.
 - **Music:** made by the browser from the notes of the take, not from its file. It follows the moment of matching; its last chord outlasts the ceremony, as in the take.
 - Open: not heard on a speaker, and nothing was tried on a real phone.
+- The wording about making less (one or two things a day, drawings rarer) is approved for paid use.
+- Password sign-in does not ask for the current password to change it: to be sorted out later.
+- A review of the whole game by Fable was started once all of the above was live.
