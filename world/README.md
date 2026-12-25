@@ -36,7 +36,7 @@ start and the same touches always give the same week.
 | `life.ts` | The world at work: tells news, notes events, and answers "where is it now?" |
 | `run.ts` | Lets time pass: whatever is due next happens next |
 | `habits.ts` | A creature's turn: go on with the plan, answer, greet, sleep, or think of something new |
-| `ideas.ts` | **What they may take into their heads.** The place to read first, and to add to |
+| `ideas.ts`, `ideas/` | **What they may take into their heads.** The place to read first, and to add to: `ideas/view.ts` (the moment as one creature sees it), then `alone.ts`, `stories.ts`, `together.ts`, `replies.ts`; `steps.ts` holds what several of them share |
 | `visitors.ts` | Butterflies, fireflies, a frog, a falling leaf, soap bubbles: who comes by, where it flies, when it lands on somebody |
 | `sky.ts` | Rain, snow and gusts of wind now and then, and the snowman that they build in winter. What they make of it unasked is in `ideas.ts` |
 | `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
