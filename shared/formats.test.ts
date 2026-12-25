@@ -14,6 +14,7 @@ import { seasonNow } from './season.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
 import { SLOTS, ShopNow, onCounter } from './shop.ts';
+import { BASKET_SHOWN, SHELF_SLOTS, inBasket, onShelf } from './furniture.ts';
 import { Together } from './together.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
@@ -337,4 +338,12 @@ test('what is for sale lies side by side on the counter, and without a counter t
 test('no model can ask for what they only do by themselves, and a prompt says nothing of it', () => {
   const situation = must(Situation, { text: 'x', hour: 9, cast: [{ who: 'a', name: 'A', note: 'x', mind: { bold: 0.5, cheer: 0.5, curious: 0.5 }, at: { patch: 'g', x: 0, z: 0 } }], things: [{ id: 'bun', name: 'Bun', heldBy: 'a' }], points: [] }, 'a moment');
   assert.equal(readScene({ why: 'x', beats: [{ who: 'a', do: 'eat' }], leaves: [] }, situation).ok, false);
+});
+
+test('the shelf and the basket of the home have a spot for each thing, and without them there is none', () => {
+  const place = must(Place, JSON.parse(fs.readFileSync(new URL('../home/places/glade-deep.json', import.meta.url), 'utf8')), 'the glade');
+  const spots = [...Array.from({ length: SHELF_SLOTS }, (_, i) => onShelf(place, i)!), ...Array.from({ length: BASKET_SHOWN }, (_, i) => inBasket(place, i)!)];
+  assert.equal(new Set(spots.map((s) => `${s.x} ${s.y}`)).size, spots.length, 'no two in the same spot');
+  assert.equal(onShelf({ ...place, shelf: undefined }, 0), null);
+  assert.equal(inBasket({ ...place, basket: undefined }, 0), null);
 });

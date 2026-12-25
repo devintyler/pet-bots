@@ -38,6 +38,9 @@ const form = object({
   patches: list(object({ id: id(), height: number(0, 10, 0), water: maybe(yesNo()), corners: list(object({ x, z }), { least: 3, most: 40 }) }), { least: 1, most: 80 }),
   // The only ways from one patch to another. `portal`: from one area to another, in no time.
   joins: list(object({ from: Spot, to: Spot, by: oneOf(['walk', 'hop', 'portal'], 'walk') }), { most: 100 }),
+  // The shelf on which things are shown off, and your basket (furniture.ts): where each stands. Without one there is none.
+  shelf: maybe(object({ x, z })),
+  basket: maybe(object({ x, z })),
   // Round things in the way: walk around them.
   blocks: list(object({ patch: id(), x, z, r: number(0.05, 5) }), { most: 200 }),
   // The counter of the shop: its middle, how high and how wide it is (shop.ts). Without one there is no shop here.
