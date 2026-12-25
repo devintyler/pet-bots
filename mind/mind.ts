@@ -111,7 +111,7 @@ export class Mind {
   }
   /**
    * Something bigger, for when nobody has been watching for `hours`; it leaves a trace. Null if there is nothing: no money,
-   * a pause, no usable answer, or the three calls of these 24 hours are used up.
+   * a pause, no usable answer, or the calls of these 24 hours (`AWAY_CALLS`) are used up.
    */
   async happening(situation: Situation, hours: number): Promise<Scene | null> {
     const left = AWAY_CALLS - this.ledger.callsSince(AWAY_NAME, this.wall(this.o.clock() - DAY));

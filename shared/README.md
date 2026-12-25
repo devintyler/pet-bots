@@ -36,8 +36,8 @@ const creature = must(CreatureFile, JSON.parse(text), 'steepwell.json'); // stop
 
 ## Which model does a job
 
-`settings.models` has one entry per job, with `use` and `backup`. Everyday scenes start with Haiku and fall back to
-DeepSeek when an answer does not come or cannot be played, and for an hour after a bad spell. The exact rule stands above
+`settings.models` has one entry per job, with `use` and `backup`. Everyday scenes start with DeepSeek and fall back to
+Haiku when an answer does not come or cannot be played, and for an hour after a bad spell. The exact rule stands above
 `role` in `settings.ts`. When the budget is reached, nobody is asked, the backup included.
 
 ## Examples

@@ -18,8 +18,19 @@ import { CAP } from './cap.ts';
 const FILE = path.resolve(import.meta.dirname, '../PROMPTS.md');
 /** Measured in the story test: Haiku's prompts there had this many characters per token. */
 const PER_TOKEN = 2.7;
-/** Tokens that came out in the story test for one scene, on average, mostly thinking; and what two more scenes add. */
-const OUT = { haiku: 2996, deepseek: 5898, more: 1500 };
+/** Tokens that came out in the story test for one scene, on average, mostly thinking. */
+const OUT = { haiku: 2996, deepseek: 5898 };
+/**
+ * What the running game's spending log held on 2026-12-25, after its first two and a half days: averages for one call.
+ * Written down by hand; nothing counts with these.
+ */
+const SEEN = {
+  scene: { calls: 20, dollars: 0.0045, out: 6430, seconds: 26, bad: 3 }, // DeepSeek
+  backup: { calls: 2, dollars: 0.0016, out: 2615, seconds: 13 }, // Haiku, as the backup for scenes
+  away: { calls: 6, dollars: 0.0055, seconds: 29 }, // DeepSeek
+  wish: { calls: 2, dollars: 0.0022, seconds: 14 }, // DeepSeek
+  night: { calls: 6, dollars: 0.0015, out: 2519, seconds: 12 }, // Haiku
+};
 
 /** A made-up evening on the third day, to show the prompts with something in the creatures' heads. */
 export function example(): { mind: Mind; situation: Situation; night: Pick<Situation, 'cast' | 'things' | 'points'>; day: Line[] } {
@@ -61,7 +72,7 @@ export function everyPrompt(): string {
     const start = tokens(q.rules + q.home), rest = tokens(q.moment);
     return costOf(who, { input: rest + (cached || who === 'haiku' ? 0 : start), cacheRead: cached ? start : 0, cacheWrite: !cached && who === 'haiku' ? start : 0, output: out }, true);
   };
-  const one = price('haiku', scene, OUT.haiku + OUT.more, true), first = price('haiku', scene, OUT.haiku + OUT.more, false), back = price('deepseek', scene, OUT.deepseek + OUT.more, true), night1 = price('haiku', look, OUT.haiku, true);
+  const one = price('deepseek', scene, OUT.deepseek, true), back = price('haiku', scene, OUT.haiku, true), first = price('haiku', scene, OUT.haiku, false), night1 = price('haiku', look, OUT.haiku, true);
   const named = home(situation, 'Pim').slice(home(situation).length).trim();
   const wishes = mind.wishQuestion({ who: 'steepwell', name: situation.cast[0].name, note: situation.cast[0].note, mind: situation.cast[0].mind }, ['Bouncing plum', 'Paper boat', 'Very good rock', 'Bunch of flowers']);
   const wish1 = price('deepseek', wishes, OUT.deepseek, false), wish2 = price('haiku', wishes, OUT.haiku, false);
@@ -70,11 +81,11 @@ export function everyPrompt(): string {
   const box = (s: string) => `~~~text\n${s}\n~~~`;
   return `# Every prompt of the mind, and what it costs
 
-What happens while nobody watches (further down) and the lines about a goodbye have never been sent to a model; scenes and
-nights have. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
+Scenes, nights, what happens while nobody watches, wishes, and the paragraph with your name have all been sent in the running
+game, since 2026-12-23. Only the lines about a goodbye have never been sent to a model. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
-## The first real trial (waits for the owner's go)
+## A trial outside the game (each run waits for the owner's go)
 
 \`\`\`
 node mind/tools/week.ts --paid --days 3 --keys /home/devin/Friend/pet-bots/.env     first: about ${run(42, 6)}
@@ -95,25 +106,31 @@ touched. What comes out is a text to read, like \`samples/week.md\`, in \`mind/t
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| Three scenes to choose from, Claude Haiku | ${cents(one)} (the first of an evening ${cents(first)}) | ${cents(worstCase('haiku', wholeText(scene), scene.longest))} |
-| The same from DeepSeek, only as the backup, busy hours | ${cents(back)} | ${cents(worstCase('deepseek', wholeText(scene), scene.longest))} |
+| One scene, DeepSeek, busy hours | ${cents(one)} | ${cents(worstCase('deepseek', wholeText(scene), scene.longest))} |
+| The same from Claude Haiku, the backup | ${cents(back)} (the first of an evening ${cents(first)}) | ${cents(worstCase('haiku', wholeText(scene), scene.longest))} |
 | One creature's look back at night, Claude Haiku | ${cents(night1)} | ${cents(worstCase('haiku', wholeText(look), look.longest))} |
 
 - An hour of watching, 20 scenes: about ${(one * 2000).toFixed(0)} cents. An hour and a half a day and three nights' looks: about $${((one * 30 + night1 * 3) * 30).toFixed(1)} a month.
-- **How long they think is most of the cost.** The guess is what the story test measured (3,000 tokens for one scene with
-  Haiku, 5,900 with DeepSeek) and ${OUT.more.toLocaleString('en')} for the two extra scenes.
+- **How long they think is most of the cost.** The guess is what the story test measured: ${OUT.haiku.toLocaleString('en')} tokens for one scene with
+  Haiku, ${OUT.deepseek.toLocaleString('en')} with DeepSeek.
+- **Seen in the running game** (its first two and a half days, to 2026-12-25): a scene from DeepSeek cost ${cents(SEEN.scene.dollars)} on average, with
+  ${SEEN.scene.out.toLocaleString('en')} tokens out, and took ${SEEN.scene.seconds} seconds (${SEEN.scene.calls} calls, ${SEEN.scene.bad} of them could not be played). From Haiku, the backup: ${cents(SEEN.backup.dollars)},
+  ${SEEN.backup.out.toLocaleString('en')} tokens, ${SEEN.backup.seconds} seconds (${SEEN.backup.calls} calls). A look back at night: ${cents(SEEN.night.dollars)} and ${SEEN.night.seconds} seconds (${SEEN.night.calls} calls). A story while nobody
+  watched: ${cents(SEEN.away.dollars)} and ${SEEN.away.seconds} seconds (${SEEN.away.calls} calls). A wish: ${cents(SEEN.wish.dollars)} and ${SEEN.wish.seconds} seconds (${SEEN.wish.calls} calls).
 - Prices per million tokens, read 2026-12-23: Haiku $${MODELS.haiku.price.input.toFixed(2)} in, $${MODELS.haiku.price.output.toFixed(2)} out, $${MODELS.haiku.price.cacheRead} reread from the cache. DeepSeek
   $${MODELS.deepseek.price.input} in, $${MODELS.deepseek.price.output.toFixed(2)} out, and twice that in its busy hours.
 
 | | Model | Thinking | Longest answer |
 | --- | --- | --- | --- |
-| Asked first | \`${MODELS.haiku.model}\` | \`${MODELS.haiku.effort}\`, as in the story test | scenes ${scene.longest.toLocaleString('en')}, nights ${look.longest.toLocaleString('en')} tokens |
-| Backup | \`${MODELS.deepseek.model}\` | \`${MODELS.deepseek.effort}\`, as in the story test | the same |
+| Scenes: asked first. Nights: the backup | \`${MODELS.deepseek.model}\` | \`${MODELS.deepseek.effort}\`, as in the story test | scenes ${scene.longest.toLocaleString('en')}, nights ${look.longest.toLocaleString('en')} tokens |
+| Nights: asked first. Scenes: the backup | \`${MODELS.haiku.model}\` | \`${MODELS.haiku.effort}\`, as in the story test | the same |
+
+Who is asked first is a setting ("Which model does a job"); these are the starting values, and what the running game uses.
 
 An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
 \`(An earlier answer could not be used: ... Take care of that.)\`
 
-## While nobody watches (new, not tried yet)
+## While nobody watches
 
 When you have been gone for three hours, and then every 2 to 3 hours by day, one bigger story is asked for, until the away days
 are over and everyone sleeps. The world plays it like any scene, and what lies somewhere else afterwards stays there until you come.
@@ -125,9 +142,9 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 
 - **At most ${AWAY_CALLS} calls in any 24 hours,** second tries and the backup included. So a day away costs about ${(away1 * AWAY_CALLS * 100).toFixed(0)} cents, and three
   days about ${(away1 * AWAY_CALLS * 300).toFixed(0)} cents. If you were gone for long stretches of every single day: about $${(away1 * AWAY_CALLS * 30).toFixed(2)} a month.
-- **It is off until you say so:** the game asks for it only when started with \`--paid scenes --paid away\`.
+- **Only with its own word:** the game asks for it only when started with \`--paid scenes --paid away\`. The running game has it.
 - It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
-- The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.
+- The look back at night is not among these calls. It goes on as before, one question for each creature that was up that day.
 
 Parts 1 and 2 are those of the scenes below, word for word. The third part, an example:
 
@@ -137,7 +154,7 @@ ${box(happens.moment)}
 
 ${sparkList(AWAY)}
 
-## A thing to wish for (new, not tried yet)
+## A thing to wish for
 
 Now and then, at most about twice a day each, a creature wishes for something that nobody there can make. You say yes, and it
 has it. Without this, wishes come from a list of ten things in \`world/making.ts\`, for free. With it a model thinks up a new one
@@ -150,7 +167,7 @@ it before it is shown,** so now and then one may look odd: you can say "not this
 | The same from Claude Haiku, if you make it the first for scenes | ${cents(wish2)} | ${cents(worstCase('haiku', wholeText(wishes), wishes.longest))} |
 
 - **At most ${WISH_CALLS} calls in any 24 hours,** no second try and no backup: about $${(wish1 * WISH_CALLS * 30).toFixed(2)} a month at the very most.
-- **It is off until you say so:** \`--paid scenes --paid wishes\`. It uses the model for everyday scenes, the same budget and the pause switch.
+- **Only with its own word:** \`--paid scenes --paid wishes\`. The running game has it. It uses the model for everyday scenes, the same budget and the pause switch.
 - The guess for how long it thinks is the same as for a scene.
 
 ### 1. The rules: always the same
@@ -161,7 +178,7 @@ ${box(wishes.rules)}
 
 ${box(wishes.moment)}
 
-## If they have a name for you (new, not tried yet)
+## If they have a name for you
 
 The setting "What they call you" is empty at first, and then nothing below is sent. If you fill it in, this stands in
 part 2, right below the places, in every scene, every story while you are away, and every look back at night. **So the name goes
@@ -176,7 +193,7 @@ ${box(named)}
 
 ## Scenes
 
-**Changed for "bonds and making", and not tried with a model since:** the verb \`make\`, two lines about making and presents under
+**Added for "bonds and making":** the verb \`make\`, two lines about making and presents under
 "What the code decides", the sparks "made it", "for you" and (away) "made", and one sentence about the trace while away. The moment
 may now say who is close friends, who hardly knows whom, who feels left alone and who has a wish. That is about ${Math.round(1100 / PER_TOKEN / 10) * 10} tokens more
 for each scene, or about a hundredth of a cent; most of it is reread from the cache.
@@ -213,7 +230,7 @@ ${box(look.rules)}
 
 ${box(look.home)}
 
-For five days after a goodbye this stands below it (new, not tried yet):
+For five days after a goodbye this stands below it (never sent yet: nobody has said goodbye):
 
 ${box(looksBack.home.slice(look.home.length).trim())}
 

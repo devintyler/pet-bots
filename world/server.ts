@@ -243,7 +243,7 @@ export class WorldServer {
     startScene(life, { ...catchUp(scene, asked, situationNow(life, area)), leaves: [] }, { area });
     this.send();
   }
-  /** You are away, and something bigger happens. `mind/` keeps to three calls a day; here is only when to ask again. */
+  /** You are away, and something bigger happens. `mind/` keeps to its few calls a day (`AWAY_CALLS`); here is only when to ask again. */
   private async askAway(): Promise<void> {
     const { life } = this, w = life.world, asked = situationNow(life);
     w.nextHappening = w.now + HOUR; // if nothing comes of it: no money, a pause, a model that is down

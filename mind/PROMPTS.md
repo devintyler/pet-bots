@@ -1,14 +1,14 @@
 # Every prompt of the mind, and what it costs
 
-What happens while nobody watches (further down) and the lines about a goodbye have never been sent to a model; scenes and
-nights have. This file is made by `mind/tools/prompts-file.ts` from the same code that sends the prompts,
+Scenes, nights, what happens while nobody watches, wishes, and the paragraph with your name have all been sent in the running
+game, since 2026-12-23. Only the lines about a goodbye have never been sent to a model. This file is made by `mind/tools/prompts-file.ts` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
-## The first real trial (waits for the owner's go)
+## A trial outside the game (each run waits for the owner's go)
 
 ```
-node mind/tools/week.ts --paid --days 3 --keys /home/devin/Friend/pet-bots/.env     first: about $0.11
-node mind/tools/week.ts --paid --days 7 --keys /home/devin/Friend/pet-bots/.env     then, if it reads well: about $0.23
+node mind/tools/week.ts --paid --days 3 --keys /home/devin/Friend/pet-bots/.env     first: about $0.31
+node mind/tools/week.ts --paid --days 7 --keys /home/devin/Friend/pet-bots/.env     then, if it reads well: about $0.67
 ```
 
 It lives through the days in a copy of the world that exists only in memory. The running game and its data are not
@@ -25,25 +25,31 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| Three scenes to choose from, Claude Haiku | $0.0023 (the first of an evening $0.0028) | $0.0117 |
-| The same from DeepSeek, only as the backup, busy hours | $0.0091 | $0.1048 |
+| One scene, DeepSeek, busy hours | $0.0073 | $0.1048 |
+| The same from Claude Haiku, the backup | $0.0016 (the first of an evening $0.0020) | $0.0117 |
 | One creature's look back at night, Claude Haiku | $0.0015 | $0.0069 |
 
-- An hour of watching, 20 scenes: about 5 cents. An hour and a half a day and three nights' looks: about $2.2 a month.
-- **How long they think is most of the cost.** The guess is what the story test measured (3,000 tokens for one scene with
-  Haiku, 5,900 with DeepSeek) and 1,500 for the two extra scenes.
+- An hour of watching, 20 scenes: about 15 cents. An hour and a half a day and three nights' looks: about $6.7 a month.
+- **How long they think is most of the cost.** The guess is what the story test measured: 2,996 tokens for one scene with
+  Haiku, 5,898 with DeepSeek.
+- **Seen in the running game** (its first two and a half days, to 2026-12-25): a scene from DeepSeek cost $0.0045 on average, with
+  6,430 tokens out, and took 26 seconds (20 calls, 3 of them could not be played). From Haiku, the backup: $0.0016,
+  2,615 tokens, 13 seconds (2 calls). A look back at night: $0.0015 and 12 seconds (6 calls). A story while nobody
+  watched: $0.0055 and 29 seconds (6 calls). A wish: $0.0022 and 14 seconds (2 calls).
 - Prices per million tokens, read 2026-12-23: Haiku $0.10 in, $0.50 out, $0.01 reread from the cache. DeepSeek
   $0.15 in, $0.60 out, and twice that in its busy hours.
 
 | | Model | Thinking | Longest answer |
 | --- | --- | --- | --- |
-| Asked first | `claude-haiku-5-5` | `medium`, as in the story test | scenes 20,000, nights 12,000 tokens |
-| Backup | `deepseek-flash` | `low`, as in the story test | the same |
+| Scenes: asked first. Nights: the backup | `deepseek-flash` | `low`, as in the story test | scenes 20,000, nights 12,000 tokens |
+| Nights: asked first. Scenes: the backup | `claude-haiku-5-5` | `medium`, as in the story test | the same |
+
+Who is asked first is a setting ("Which model does a job"); these are the starting values, and what the running game uses.
 
 An answer that cannot be used is asked for again, at most twice from each model. Then one line is added at the end:
 `(An earlier answer could not be used: ... Take care of that.)`
 
-## While nobody watches (new, not tried yet)
+## While nobody watches
 
 When you have been gone for three hours, and then every 2 to 3 hours by day, one bigger story is asked for, until the away days
 are over and everyone sleeps. The world plays it like any scene, and what lies somewhere else afterwards stays there until you come.
@@ -55,9 +61,9 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 
 - **At most 5 calls in any 24 hours,** second tries and the backup included. So a day away costs about 4 cents, and three
   days about 13 cents. If you were gone for long stretches of every single day: about $1.28 a month.
-- **It is off until you say so:** the game asks for it only when started with `--paid scenes --paid away`.
+- **Only with its own word:** the game asks for it only when started with `--paid scenes --paid away`. The running game has it.
 - It uses the model for everyday scenes, its backup, the same budget and the pause switch. Without money nothing happens, and habits go on.
-- The look back at night is not among the three. It goes on as before, one question for each creature that was up that day.
+- The look back at night is not among these calls. It goes on as before, one question for each creature that was up that day.
 
 Parts 1 and 2 are those of the scenes below, word for word. The third part, an example:
 
@@ -116,7 +122,7 @@ Write the scene, as the only one in "scenes".
 - **game** (for two or more): A game with rules that change on the way. The thing that was played with is left where it ended.
 - **keeper** (for two or more): One is made the keeper of a thing, and takes that far too seriously.
 
-## A thing to wish for (new, not tried yet)
+## A thing to wish for
 
 Now and then, at most about twice a day each, a creature wishes for something that nobody there can make. You say yes, and it
 has it. Without this, wishes come from a list of ten things in `world/making.ts`, for free. With it a model thinks up a new one
@@ -129,7 +135,7 @@ it before it is shown,** so now and then one may look odd: you can say "not this
 | The same from Claude Haiku, if you make it the first for scenes | $0.0016 | $0.0034 |
 
 - **At most 3 calls in any 24 hours,** no second try and no backup: about $0.66 a month at the very most.
-- **It is off until you say so:** `--paid scenes --paid wishes`. It uses the model for everyday scenes, the same budget and the pause switch.
+- **Only with its own word:** `--paid scenes --paid wishes`. The running game has it. It uses the model for everyday scenes, the same budget and the pause switch.
 - The guess for how long it thinks is the same as for a scene.
 
 ### 1. The rules: always the same
@@ -162,7 +168,7 @@ Answer with one JSON object and nothing else, like this one:
 **There already, so something else:** Bouncing plum, Paper boat, Very good rock, Bunch of flowers.
 ~~~
 
-## If they have a name for you (new, not tried yet)
+## If they have a name for you
 
 The setting "What they call you" is empty at first, and then nothing below is sent. If you fill it in, this stands in
 part 2, right below the places, in every scene, every story while you are away, and every look back at night. **So the name goes
@@ -180,7 +186,7 @@ The creatures call the one who watches Pim. They may use that name when they wan
 
 ## Scenes
 
-**Changed for "bonds and making", and not tried with a model since:** the verb `make`, two lines about making and presents under
+**Added for "bonds and making":** the verb `make`, two lines about making and presents under
 "What the code decides", the sparks "made it", "for you" and (away) "made", and one sentence about the trace while away. The moment
 may now say who is close friends, who hardly knows whom, who feels left alone and who has a wish. That is about 410 tokens more
 for each scene, or about a hundredth of a cent; most of it is reread from the cache.
@@ -446,7 +452,7 @@ Answer with one JSON object and nothing else. Leave out what there is nothing fo
 - `rock`: Very good rock
 ~~~
 
-For five days after a goodbye this stands below it (new, not tried yet):
+For five days after a goodbye this stands below it (never sent yet: nobody has said goodbye):
 
 ~~~text
 **Said goodbye not long ago, and gone for good**

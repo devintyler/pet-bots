@@ -14,7 +14,7 @@ export type ModelName = (typeof MODELS)[number];
 /**
  * Which model does a job, and who takes over when it cannot.
  *
- * "Haiku, with DeepSeek as the backup" is written: { "use": "haiku", "backup": "deepseek" }. It works in two steps.
+ * "DeepSeek, with Haiku as the backup" is written: { "use": "deepseek", "backup": "haiku" }. It works in two steps.
  *
  * 1. One job. Ask `use`. An answer counts as bad if it does not come (down, too slow, refused) or if the checker refuses
  *    it (for a scene: `readScene` says no). After `tries` bad answers the job goes to `backup`, which also gets `tries`.

@@ -1,10 +1,10 @@
 # mind: what the models are asked
 
 Gets a situation from the world and gives back a scene; looks back on the day once a night; remembers; and watches the
-money. Built by the **mind** session (2026-12-23). No real model has been asked yet.
+money. Built by the **mind** session (2026-12-23). The running game has asked real models since that day.
 
 **Read this first:** [samples/week.md](samples/week.md), a week of life as text (pretend model), and
-[PROMPTS.md](PROMPTS.md), every word a real model would get, with the costs and the first trial.
+[PROMPTS.md](PROMPTS.md), every word a real model gets, with the costs: the guess, and what the running game has seen.
 
 **Owns:** the prompts, the memory, the exact model behind each short name and its price, the locks on the money, and
 the two keys (`PETS_CLAUDE_KEY`, `DEEPSEEK_API_KEY`). No other folder reads a key.
@@ -16,8 +16,8 @@ uses two small files, `luck.ts` (the dice) and `words.ts` (how speech goes wrong
 ## How a scene comes about
 
 ```
-situation -> spark (dice) -> one question, three scenes -> readScene -> the one least like the last ones -> speech -> world
-                                                        \-> two bad answers: DeepSeek; still nothing: null, habits go on
+situation -> spark (dice) -> one question, one scene -> readScene -> speech -> world
+                                                     \-> two bad answers: the backup; still nothing: null, habits go on
 ```
 
 | File | What it does |
@@ -76,5 +76,6 @@ are gone at the next start, so nothing of it stays in anybody's head.
 ## What the free week can and cannot say
 
 It shows that memory, nights, games, speech, the backup and the money work together, in the real world with its real
-clock. It does **not** show how well Haiku writes three scenes at once, with words and memories: the story test had one
-scene, no words and no memory. The costs are counted with the story test's token numbers.
+clock. It does **not** show how well a real model writes: for that, read what the running game has played (the table
+`scenes` in a copy of `data/world.sqlite` holds every scene that was played, with its spark and its model). `SCENES` in
+`prompts/scene.ts` is how many scenes one question asks for: 1 now. With more, `choose.ts` takes the one least like the last ones.

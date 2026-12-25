@@ -1,7 +1,7 @@
 # studio: drawing without a screen, and eggs
 
-Makes new creatures. Opus writes one, sees it drawn, changes it, and only then may it hatch. **Everything works and is
-tested with a pretend Opus; the real one has not been asked yet and nothing has been spent.** What it would be sent, and
+Makes new creatures. Opus writes one, sees it drawn, changes it, and only then may it hatch. **The tests use a pretend Opus. The real one made
+the first three creatures on 2026-12-23, for $0.71 together.** What it is sent, and
 what that costs: [PROMPTS.md](PROMPTS.md). In the running world it is used by
 `world/models.ts` and `world/eggs.ts`.
 

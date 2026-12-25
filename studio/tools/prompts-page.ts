@@ -35,7 +35,7 @@ export function promptsPage(): string {
   const list = (items: readonly string[]) => items.join(' · ');
   return `# Every prompt for a new creature, and what it costs
 
-**Nothing here has been sent, and nothing has been spent.** This page is made by \`studio/tools/prompts-page.ts\` from the
+**Real creatures have been made this way:** the first three, on 2026-12-23, cost $0.71 together. This page is made by \`studio/tools/prompts-page.ts\` from the
 code that sends the prompts. A test compares them, and the paid program refuses to start if they differ.
 
 ## What happens for one egg

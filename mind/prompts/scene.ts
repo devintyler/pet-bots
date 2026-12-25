@@ -1,5 +1,5 @@
 // Every word that is sent for an everyday scene. It started from the prompt of the story test, which the owner preferred
-// to dice 10 of 12 times. New since then: words, scenes for one alone, memory, sparks, and three scenes instead of one.
+// to dice 10 of 12 times. New since then: words, scenes for one alone, memory and sparks.
 import { canPull } from '../../shared/scene.ts';
 import type { Situation } from '../../shared/scene.ts';
 import { FEELS, MARKS, VERBS } from '../../shared/verbs.ts';
