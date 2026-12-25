@@ -97,8 +97,14 @@ export function* buildGlade(place: Place): Generator<void, Built> {
 
   yield;
   // ---- the old tree and its loft ----
-  g.put(big.shelf(), -5.2, -0.85, { size: 0.95 });
-  g.put(kit.stone[0], -4.1, -0.48, { size: 1.25 }).put(kit.stone[1], -4.52, -0.42, { size: 0.9, flip: true });
+  const shelf = place.shelf ?? { x: -5.2, z: -0.85 }; // the older glade has an empty one
+  g.put(big.shelf(), shelf.x, shelf.z);
+  g.put(kit.stone[0], -4.1, -0.48, { size: 1.25 }).put(kit.stone[1], -4.4, -0.38, { size: 0.65, flip: true });
+  const basket = place.basket;
+  if (basket) {
+    g.put(big.basketBack(), basket.x, basket.z - 0.09).put(big.basketFront(), basket.x, basket.z + 0.13);
+    for (const dx of [-0.34, 0.36]) g.put(pick(kit.tuft), basket.x + dx, basket.z + 0.15, { size: 0.55, loose: 0.4 });
+  }
   g.put(big.oldTree(), -2.8, -2.05, { size: 1.02 });
   big.hollow().forEach((piece, i) => g.put(piece, -2.8, [-2.35, -2.68, -3.05][i], { size: 1.02 }));
   // The crown: behind the branches, or beyond their ends, so that whoever sits up there can be seen.

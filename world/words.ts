@@ -26,6 +26,8 @@ export const LINES = {
   glad: ['you are back!', 'you! you!', 'I waited so long'],
   sulk: ['hmpf', 'oh. now you come', 'I did not miss you'],
   missing: ['where are you', 'nobody there', 'maybe tomorrow'],
+  shelf: ['do not touch. only look', 'very fine {it}', 'it sits so tall', 'I want to be on a shelf'],
+  onShelf: ['everybody can see', 'mine is up there', 'it is a museum now', 'I made the best one'],
   landed: ['the ground is back', 'again!', 'where am I', 'I was flying'],
   thanks: ['for me?', 'oh! {it}!', 'I will keep it'],
   moved: ['who moved that', 'it was not there', '{it}! you walked!'],

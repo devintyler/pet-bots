@@ -113,7 +113,7 @@ export type Visitor = VisitorNow & {
 /** Something that happens at its time in the middle of an act. If that act is broken off, it does not happen. */
 export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'hold'; thing: string; who: string; from?: string; gift: boolean }
-  | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true }
+  | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true; shelve?: true }
   | { kind: 'made'; who: string; about?: string; meant?: string }
   | { kind: 'thrown-away'; who: string; thing: string }
   | { kind: 'eaten'; who: string; thing: string }

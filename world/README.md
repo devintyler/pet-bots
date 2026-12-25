@@ -44,7 +44,7 @@ start and the same touches always give the same week.
 | `wardrobe.ts` | Every form a creature has earned, and what it wears: its own choice, or yours for a day |
 | `lives.ts` | A life in a few lines, counted by code, for whoever draws a new form |
 | `growth.ts` | Growing up: small steps every night, from your bond and a close friend. Off at the start |
-| `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for |
+| `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for. And what is shown off on the shelf |
 | `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts` |
 | `shop.ts` | The stall of the snail: what lies on it and when that changes, buying, an egg now and then, and the sparks |
 | `goods.ts` | **What the shop can have.** Look at all of it with `node world/tools/goods-page.ts goods.png` |

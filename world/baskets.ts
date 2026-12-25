@@ -4,6 +4,7 @@
 // Nothing that you gave, and nothing that was here from the beginning, is ever thrown away by a creature.
 import type { Answer } from '../shared/messages.ts';
 import { SHOP } from '../shared/shop.ts';
+import { SHELF, SHELF_SLOTS, onShelf } from '../shared/furniture.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { addFound, grow } from './bonds.ts';
 import { begin, makeWay } from './acts.ts';
@@ -111,6 +112,36 @@ export function dropWish(life: Life, c: Creature): void {
   if (t?.in === DREAM) takeAway(life, t);
 }
 
+// ---- the shelf -------------------------------------------------------------------------------------------------------
+
+/** The first free spot on the shelf, or null: the place has none, or it is full. */
+export function freeOnShelf(w: World): number | null {
+  if (!onShelf(w.place, 0)) return null;
+  const taken = new Set(w.things.filter((t) => t.in === SHELF).map((t) => t.slot));
+  return [...Array(SHELF_SLOTS).keys()].find((i) => !taken.has(i)) ?? null;
+}
+/** It stands there to be looked at. Nobody takes it down but you. */
+export function toShelf(life: Life, t: Thing, slot: number): void {
+  delete t.heldBy;
+  delete t.at;
+  Object.assign(t, { in: SHELF, slot });
+  life.tellThing(t);
+}
+export function shelveThing(life: Life, id: string): Answer {
+  const w = life.world, t = life.thing(id);
+  if (!t || t.in === DREAM) return no('there is no such thing here');
+  if (t.in === SHELF) return yes;
+  if (t.in === SHOP) return no('that has to be bought first');
+  if (t.wrapped) return no('open it first');
+  const slot = freeOnShelf(w);
+  if (slot === null) return no('the shelf is full');
+  takeFrom(life, t);
+  delete t.in;
+  life.note({ kind: 'owner-moved', from: 'owner', thing: id });
+  toShelf(life, t, slot);
+  return yes;
+}
+
 // ---- you -------------------------------------------------------------------------------------------------------------
 
 export function openPresent(life: Life, id: string): Answer {
@@ -137,6 +168,7 @@ export function keepThing(life: Life, id: string): Answer {
   if (t.wrapped) openPresent(life, id);
   takeFrom(life, t);
   delete t.at;
+  delete t.slot;
   t.in = OWNER;
   life.note({ kind: 'owner-kept', from: 'owner', thing: id });
   life.tellThing(t);

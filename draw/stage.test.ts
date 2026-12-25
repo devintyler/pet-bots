@@ -7,6 +7,7 @@ import * as W from '../shared/creature.ts';
 import { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { Heard } from '../shared/drawing.ts';
 import { FORMS as FORM_WORDS, ItemRecord } from '../shared/item.ts';
+import { BASKET_SHOWN, FITS, SHELF } from '../shared/furniture.ts';
 import { Place } from '../shared/place.ts';
 import { Act, CreatureNow, Recording } from '../shared/messages.ts';
 import { build } from './body/build.ts';
@@ -435,8 +436,23 @@ test('what is for sale lies on the counter, side by side, and leaves it when it 
   const ray = new Raycaster(new Vector3(at[2].x, at[2].y, 6), new Vector3(0, 0, -1));
   assert.equal(stage.under(ray), 'good-2');
   stage.thing({ id: 'good-2', record, in: 'owner' });
+  run(1500);
+  near(stage.where('good-2')!.middle.x, glade.basket!.x); // it has flown into your basket
+});
+test('the newest of your basket peek out of it, and the shelf holds what it is given, drawn so that it fits', () => {
+  const { stage, run } = inGlade(), record = must(ItemRecord, { ...(json('items/moon-biscuit') as object), size: 0.2 }, 'big'), { basket, shelf } = glade;
+  const ids = Array.from({ length: BASKET_SHOWN + 2 }, (_, i) => `mine-${i}`);
+  for (const id of ids) stage.thing({ id, record, in: 'owner' });
   run(100);
-  assert.equal(stage.where('good-2'), null);
+  assert.deepEqual(ids.map((id) => !!stage.where(id)), ids.map((_, i) => i >= 2), 'the two oldest are under the others');
+  assert.ok(Math.abs(stage.where(ids.at(-1)!)!.middle.x - basket!.x) < 0.01 && stage.where(ids.at(-1)!)!.height <= FITS.basket * 2);
+  stage.gone(ids.at(-1)!);
+  run(100);
+  assert.ok(stage.where('mine-1'), 'the next one comes up');
+  stage.thing({ id: 'up', record, in: SHELF, slot: 4 });
+  run(100);
+  assert.ok(stage.where('up')!.middle.y > 0.76 && Math.abs(stage.where('up')!.middle.x - shelf!.x) < 0.01);
+  assert.equal(stage.where('up')!.height, FITS.shelf * 2);
 });
 test('a spark hangs over the ground where it was left, can be tapped, and rings when it is taken', () => {
   const { stage, run, sounds } = inGlade();

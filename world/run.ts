@@ -3,7 +3,7 @@
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
-import { hasMade, keep, throwAway, unwrap, wrap } from './baskets.ts';
+import { freeOnShelf, hasMade, keep, throwAway, toShelf, unwrap, wrap } from './baskets.ts';
 import { FROM, bathes, hasEaten, soil } from './care.ts';
 import { letBe } from './enjoy.ts';
 import { eggGoesOn } from './eggs.ts';
@@ -67,6 +67,11 @@ function happen(life: Life, l: Later): void {
       const t = life.thing(l.thing);
       if (!t || t.heldBy !== l.who) return;
       if (l.keep) return keep(life, life.creature(l.who)!, t);
+      const slot = l.shelve ? freeOnShelf(w) : null; // a full shelf: it lies in front of it
+      if (slot !== null) {
+        life.note({ kind: 'thing-put', from: w.playing ? 'scene' : 'habit', who: l.who, thing: t.id, at: l.at });
+        return toShelf(life, t, slot);
+      }
       delete t.heldBy;
       t.at = l.at;
       if (w.playing?.cast.includes(l.who)) w.playing.away?.moved.push(t.id);

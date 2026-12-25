@@ -181,7 +181,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (step.main || from === 'scene' || !works) life.later({ when: act.arrives, by, kind: 'did', who: c.id, step, works, from, because });
   if (verb === 'take' && works) life.later({ when: middle(0.4), by, kind: 'hold', thing: thing!.id, who: c.id, from: thing!.heldBy, gift: false });
   if (verb === 'give' && o) life.later({ when: middle(0.5), by, kind: 'hold', thing: holding!.id, who: o.id, from: c.id, gift: true });
-  if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop!, ...(step.keep && !full(w, c.id) && { keep: true }), ...(w.place.points.some((p) => p.id === to && p.kind === 'gifts') && { present: true }) });
+  if (verb === 'put') life.later({ when: middle(0.4), by, kind: 'put', thing: holding!.id, who: c.id, at: aim.drop!, ...(step.keep && !full(w, c.id) && { keep: true }), ...(w.place.points.some((p) => p.id === to && p.kind === 'gifts') && { present: true }), ...(w.place.points.some((p) => p.id === to && p.kind === 'shelf') && { shelve: true }) });
   if (step.opens && thing) life.later({ when: middle(0.7), by, kind: 'unwrapped', who: c.id, thing: thing.id });
   if (verb === 'make') life.later({ when: middle(0.78), by, kind: 'made', who: c.id, about: step.about, meant: step.meant });
   if (verb === 'eat') life.later({ when: middle(0.68), by, kind: 'eaten', who: c.id, thing: holding!.id });

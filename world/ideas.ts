@@ -17,7 +17,8 @@ import { behindCover, somewhere } from './state.ts';
 import { missing } from './habits.ts';
 import { OWNER } from '../shared/together.ts';
 import { VIEW } from './making.ts';
-import { LYING_ABOUT, PRESENTS, UNPACKS, basketOf, full, isScrap, isYours, lyingAbout, startWish } from './baskets.ts';
+import { LYING_ABOUT, PRESENTS, UNPACKS, basketOf, freeOnShelf, full, isScrap, isYours, lyingAbout, startWish } from './baskets.ts';
+import { SHELF } from '../shared/furniture.ts';
 import { BATH, besideTub, isFull, isIts, tasteOf, tubAt, tubOf } from './care.ts';
 import { bondOf, isClose, isLonely, isNew } from './bonds.ts';
 import type { Creature, Plan, Step, Thing, Visitor } from './state.ts';
@@ -90,6 +91,11 @@ export class View {
   /** Where presents for you are laid out, as long as there is room. */
   get giftStone(): string | undefined {
     return this.w.things.filter(isYours).length < PRESENTS ? this.w.place.points.find((p) => p.kind === 'gifts' && !(this.justCame && !this.here(p.id)))?.id : undefined;
+  }
+  /** The shelf, if it has room and is in this part of the place. */
+  get shelf(): string | undefined {
+    const at = this.w.place.points.find((p) => p.kind === 'shelf')?.id;
+    return at && this.here(at) && freeOnShelf(this.w) !== null ? at : undefined;
   }
   /** It came through the portal only a while ago. The cave is worth a longer stay. */
   get justCame(): boolean {
@@ -426,7 +432,17 @@ const ALONE: Record<string, Idea> = {
       ];
       if (who === OWNER) return [...work, { do: 'look', to: stone, how: 'secretly' }, { do: 'put', to: stone, ...v.feel('happy') }, ...v.say('forYou', undefined, 1.5), ...(v.watched ? [{ do: 'wave' } as Step] : [{ do: 'nod' } as Step])];
       if (who) return [...work, { do: 'give', to: who, ...v.feel('love') }, { do: 'look', to: who, stay: 3 }];
+      const shelf = v.shelf;
+      if (shelf && v.chance(0.6)) return [...work, { do: 'go', to: shelf }, { do: 'put', to: shelf, ...v.feel('proud') }, ...v.say('onShelf', undefined, 1.6), { do: 'look', stay: 2 }];
       return [...work, ...(v.watched ? [v.go(front(v)), { do: 'look', stay: 1.5 } as Step] : []), v.chance(0.45) ? { do: 'put', keep: true } : { do: 'put', to: v.point('open', 'view', 'water', 'shelf') }, { do: 'nod', ...v.feel('proud') }];
+    },
+  },
+  /** What is shown off on the shelf is looked at, by whoever made it with some pride. */
+  'admire the shelf': {
+    only: (v) => v.w.things.some((t) => t.in === SHELF) && v.here(v.w.place.points.find((p) => p.kind === 'shelf')?.id), calm: true, rest: 90, wants: (v) => 0.25 + 0.5 * v.mind.curious,
+    steps: (v) => {
+      const at = v.w.place.points.find((p) => p.kind === 'shelf')!.id, t = v.one(...v.w.things.filter((x) => x.in === SHELF)), own = t.by === v.me.id;
+      return [v.go(at), { do: 'look', to: t.id, how: 'hard', stay: 1.5, ...v.feel(own ? 'proud' : 'curious') }, ...v.say(own ? 'onShelf' : 'shelf', t.id, 1.8, { main: true }), ...(v.watched ? [{ do: 'wave' } as Step] : [{ do: 'nod' } as Step])];
     },
   },
   /** Takes something out of its basket, has a look at it or plays with it, and puts it back, or does not. */
@@ -445,6 +461,8 @@ const ALONE: Record<string, Idea> = {
     only: (v) => !v.hand && !full(v.w, v.me.id) && v.loose.some((t) => mine(v, t)), calm: true, rest: 18, wants: (v) => 0.4 + 0.12 * lyingAbout(v.w).length,
     steps: (v) => {
       const t = v.one(...v.loose.filter((x) => mine(v, x)));
+      const shelf = v.shelf; // one of its own that is worth showing goes up there
+      if (shelf && t.by === v.me.id && v.chance(0.5)) return [{ do: 'take', to: t.id }, { do: 'go', to: shelf }, { do: 'put', to: shelf, main: true, ...v.feel('proud') }, ...v.say('onShelf', undefined, 1.6), { do: 'look', stay: 2 }];
       return [{ do: 'take', to: t.id }, ...v.say('take', t.id, 0.5), { do: 'look', stay: 0.5 }, { do: 'put', keep: true, main: true }];
     },
   },

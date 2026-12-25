@@ -25,6 +25,7 @@ import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
+import { furnitureAt } from './furniture.ts';
 import { Notices } from './notices.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
@@ -377,7 +378,7 @@ function chosen(id: string | null): void {
   belongings.show(null);
   card.show(id);
 }
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, scenery: (x, y) => { if (onStall(x, y)) return belongings.openShop(), true; const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), scenery: (x, y) => { if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
 canvas.addEventListener('keydown', (e) => {
   const step = 0.12;
   if (e.key === 'ArrowLeft') eye.pan(step, 0);

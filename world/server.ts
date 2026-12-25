@@ -21,7 +21,7 @@ import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { happeningDue, storiesToTell, storyLine } from './away.ts';
 import { brush } from './care.ts';
 import { buy, hasShop, sparksSwitched, takeSpark, tendShop } from './shop.ts';
-import { answerWish, keepThing, openPresent, tossThing } from './baskets.ts';
+import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
 import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { atHome, nestOf, openEgg, tellEgg, tendNest } from './eggs.ts';
@@ -465,6 +465,7 @@ export class WorldServer {
       case 'open-egg': return openEgg(life, word.egg);
       case 'open-present': return openPresent(life, word.thing);
       case 'keep-thing': return keepThing(life, word.thing);
+      case 'shelve-thing': return shelveThing(life, word.thing);
       case 'toss-thing': return tossThing(life, word.thing);
       case 'answer-wish': return answerWish(life, word.who, word.yes);
       case 'buy': return buy(life, word.thing);

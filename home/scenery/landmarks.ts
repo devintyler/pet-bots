@@ -2,6 +2,7 @@
 import { closedCurve, colourOf, openCurve, oval, randomFrom, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
 import type { Colour, Corner, Drawing, Point, Shape } from '../../draw/ink/index.ts';
 import { CREAM, GREEN, STONE, WARM_INK, moss } from './plants.ts';
+import { SHELF_BOARDS, SHELF_WIDE } from '../../shared/furniture.ts';
 import { now } from './season.ts';
 
 const BARK = colourOf('#7a5a45');
@@ -306,12 +307,30 @@ export function flatStone(wide = 0.9): Drawing {
     moss([[-w, 0.01], [-w * 0.98, 0.13], [-w * 0.7, 0.1], [-w * 0.55, 0.01]], 0.5, 14),
   ]);
 }
-/** An empty shelf between two small posts. */
+/** A shelf with two boards between two posts, under a small roof. What is shown off on it is drawn by the stage (shared/furniture.ts). */
 export function shelf(): Drawing {
-  const board = (y: number): Shape => ({ outline: closedCurve([[-0.5, 0, 1], [0.5, 0, 1], [0.5, 0.045, 1], [-0.5, 0.045, 1]], 0.05), y, color: PLANK, tip: shade(PLANK, 0.05), surface: 'wood' });
-  const side = (x: number, lean: number): Shape => ({ outline: strip([0.04, 0.034, 0.034], 0.86), x, lean, length: 0.86, color: shade(BARK, -0.05), tip: PALE_BARK, surface: 'wood' });
-  const roof: Shape = { outline: closedCurve([[-0.62, 0, 1], [-0.52, 0.12], [0, 0.22], [0.52, 0.12], [0.62, 0, 1], [0, 0.07]], 0.04), y: 0.82, length: 0.2, color: colourOf('#b5564f'), tip: colourOf('#cf7a66'), surface: 'wood', lines: [-0.35, -0.1, 0.15, 0.38].map((x) => stroke(0.6, [x, 0.05], [x * 0.9, 0.17])) };
-  return warm([side(-0.46, 1), side(0.46, -1), board(0.26), board(0.55), roof]);
+  const half = SHELF_WIDE / 2, post = half - 0.05;
+  const board = (top: number): Shape => ({ outline: closedCurve([[-half, 0, 1], [half, 0, 1], [half, 0.05, 1], [-half, 0.05, 1]], 0.05), y: top - 0.05, color: PLANK, tip: shade(PLANK, 0.07), surface: 'wood', layer: 3 });
+  const side = (x: number, lean: number): Shape => ({ outline: strip([0.045, 0.038, 0.038], 1.18), x, lean, length: 1.18, color: shade(BARK, -0.05), tip: PALE_BARK, surface: 'wood', layer: 4 });
+  // a back of dim boards, so that what stands on it is seen well
+  const back: Shape = { outline: closedCurve([[-post, 0.2, 1], [post, 0.2, 1], [post, 1.16, 1], [-post, 1.16, 1]], 0.05), color: shade(PLANK, -0.24), tip: shade(PLANK, -0.18), surface: 'wood', layer: -1, lines: [0.45, 0.66, 0.9].map((y) => stroke(0.6, [-post * 0.94, y], [post * 0.94, y])) };
+  const roof: Shape = { outline: closedCurve([[-half - 0.13, 0, 1], [-half - 0.02, 0.13], [0, 0.25], [half + 0.02, 0.13], [half + 0.13, 0, 1], [0, 0.08]], 0.04), y: 1.12, length: 0.25, color: colourOf('#b5564f'), tip: colourOf('#cf7a66'), surface: 'wood', layer: 5, lines: [-0.45, -0.17, 0.13, 0.42].map((x) => stroke(0.6, [x, 0.06], [x * 0.9, 0.2])) };
+  return warm([back, side(-post, 1), side(post, -1), board(SHELF_BOARDS[0]), board(SHELF_BOARDS[1]), roof]);
+}
+const STRAW = colourOf('#c59a58');
+/** The far side of your basket: the handle and the dark inside. What is in it lies between this and the front. */
+export function basketBack(): Drawing {
+  return warm([
+    { outline: closedCurve([[-0.29, 0.22, 1], [-0.25, 0.5], [0, 0.66], [0.25, 0.5], [0.29, 0.22, 1], [0.235, 0.22, 1], [0.2, 0.47], [0, 0.605], [-0.2, 0.47], [-0.235, 0.22, 1]], 0.04), length: 0.5, color: shade(STRAW, -0.14), tip: shade(STRAW, 0), surface: 'wood', layer: -1 },
+    { outline: oval(0, 0.23, 0.33, 0.085, 0.03), color: shade(BARK, -0.2), tip: shade(BARK, -0.13), surface: 'wood' },
+  ], 1.1);
+}
+export function basketFront(): Drawing {
+  const weave = [0.06, 0.12, 0.18].map((y) => stroke(0.8, [-0.3, y + 0.012], [-0.15, y - 0.014], [0, y + 0.012], [0.15, y - 0.014], [0.3, y + 0.012]));
+  return warm([
+    { big: true, outline: closedCurve([[-0.33, 0.23, 1], [-0.17, 0.165], [0, 0.148], [0.17, 0.165], [0.33, 0.23, 1], [0.27, 0.03], [0.14, -0.015], [-0.14, -0.015], [-0.27, 0.03]], 0.035), length: 0.25, color: shade(STRAW, -0.12), tip: shade(STRAW, 0.04), surface: 'wood', lines: weave },
+    { outline: closedCurve([[-0.35, 0.235, 1], [-0.17, 0.165], [0, 0.148], [0.17, 0.165], [0.35, 0.235, 1], [0.17, 0.215], [0, 0.198], [-0.17, 0.215]], 0.035), length: 0.1, color: STRAW, tip: shade(STRAW, 0.1), surface: 'wood', layer: 2 },
+  ], 1);
 }
 /** A garden gate that stands open: here the path leaves the glade. */
 export function gate(): Drawing {

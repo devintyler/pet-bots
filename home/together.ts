@@ -5,6 +5,7 @@ import type { Taste } from '../shared/item.ts';
 import type { ThingNow } from '../shared/messages.ts';
 import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
 import { SHOP } from '../shared/shop.ts';
+import { SHELF } from '../shared/furniture.ts';
 import type { Together } from '../shared/together.ts';
 import { groundAt } from '../shared/place.ts';
 import type { Eye } from './eye.ts';
@@ -84,6 +85,7 @@ export class Belongings {
     for (const [button, panel] of PANELS) at(button).addEventListener('click', () => this.#toggle(panel));
     at('thing-close').addEventListener('click', () => this.show(null));
     at('thing-keep').addEventListener('click', () => this.#act({ kind: 'keep-thing', thing: this.#thing! }));
+    at('thing-shelf').addEventListener('click', () => this.#act({ kind: 'shelve-thing', thing: this.#thing! }));
     at('thing-out').addEventListener('click', () => this.#putDown());
     at('thing-toss').addEventListener('click', () => {
       if (this.#sure) return void this.#act({ kind: 'toss-thing', thing: this.#thing! });
@@ -147,6 +149,12 @@ export class Belongings {
   }
   closePanels(): void {
     for (const [, panel] of PANELS) if (!at(panel).hidden) this.#toggle(panel);
+  }
+  /** The basket that stands in the home was tapped. */
+  openBasket(): void {
+    this.show(null);
+    this.#p.closeCard();
+    if (at('basket').hidden) this.#toggle('basket');
   }
   /** The stall was tapped, or something on its counter. */
   openShop(thing?: string): void {
@@ -264,10 +272,11 @@ export class Belongings {
     const from = t.from && t.from !== t.by ? `${t.from === OWNER ? 'From you' : `From ${this.#name(t.from)}`}${t.for && t.for !== t.from ? `, for ${t.for === OWNER ? 'you' : this.#name(t.for)}` : ''}.` : '';
     at('thing-from').textContent = [t.by ? `Made by ${this.#name(t.by)}${t.for === OWNER && t.from === t.by ? ', for you' : ''}.` : '', from].filter(Boolean).join(' ');
     at('thing-why').textContent = '';
-    at('thing-keep').hidden = !owner || mine || !t.at;
+    at('thing-keep').hidden = !owner || mine || !(t.at || t.in === SHELF);
+    at('thing-shelf').hidden = !owner || !room.place?.shelf || !(mine || t.at);
     at('thing-out').hidden = at('thing-toss').hidden = !owner || !mine;
     at('thing-toss').textContent = this.#sure ? 'Really? It is gone then' : 'Throw away';
-    const give = owner && (mine || !!t.at);
+    const give = owner && (mine || !!t.at || t.in === SHELF);
     at('thing-give').hidden = !give;
     at('thing-to').replaceChildren(...(give ? [...room.creatures.values()] : []).map((c) => {
       const button = make('button');
