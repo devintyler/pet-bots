@@ -37,15 +37,16 @@ start and the same touches always give the same week.
 | `run.ts` | Lets time pass: whatever is due next happens next |
 | `habits.ts` | A creature's turn: go on with the plan, answer, greet, sleep, or think of something new |
 | `ideas.ts` | **What they may take into their heads.** The place to read first, and to add to |
-| `visitors.ts` | Butterflies, fireflies, a frog: who comes by, where it flies, when it lands on somebody |
+| `visitors.ts` | Butterflies, fireflies, a frog, a falling leaf, soap bubbles: who comes by, where it flies, when it lands on somebody |
+| `sky.ts` | Rain, snow and gusts of wind now and then, and the snowman that they build in winter. What they make of it unasked is in `ideas.ts` |
 | `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
 | `forms.ts` | **Transformations:** when it is time for a second egg or a matching pair, and how each goes on. Nothing begins without `--paid forms` |
 | `aims.ts` | What somebody has in mind when it sets off on a long way: the small thought on the page |
 | `wardrobe.ts` | Every form a creature has earned, and what it wears: its own choice, or yours for a day |
 | `lives.ts` | A life in a few lines, counted by code, for whoever draws a new form |
 | `growth.ts` | Growing up: small steps every night, from your bond and a close friend. Off at the start |
-| `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for |
-| `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts` |
+| `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for. And what is shown off on the shelf |
+| `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts`. A thing that a scene has named (`words` with `make`) is drawn after its name, or as an odd thing of its own |
 | `shop.ts` | The stall of the snail: what lies on it and when that changes, buying, an egg now and then, and the sparks |
 | `goods.ts` | **What the shop can have.** Look at all of it with `node world/tools/goods-page.ts goods.png` |
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
@@ -80,6 +81,7 @@ node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys a n
 node world/main.ts 8802 192.168.50.92 --paid forms     Opus draws new forms for those who live here: as often as the settings say, about 30 to 40 cents each
 node world/main.ts 8814 --data /tmp/try --practice-forms    the same with a pretend model, for free, in a home of its own
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid wishes    also things to wish for, thought up by a model: at most three calls a day
+node world/main.ts 8802 192.168.50.92 --also 100.78.201.111      also on a second address of this machine (Tailscale), same port
 node world/tools/day.ts                         ten minutes as text
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
@@ -106,6 +108,9 @@ only by the owner's hand.
 Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, start with another `--data` folder.
 
 ## Good to know
+- **A page nobody sits at** (no touch, no mouse, for an hour) gets a scene every 15 minutes instead of every few, until somebody stirs.
+- **A new key for the owner:** stop the home, delete `data/owner-key`, start it, and open the new link on each device. Old cookies stop working.
+- **The saved world notes which code saved it,** and code older than that refuses it: then put back a `before-` copy.
 - **The link** with the key makes a browser the owner's. Without it one may look, which counts as no attention.
 - **When nobody has the page open,** pauses are twelve times longer. That keeps the log short. A day away with three creatures in
   the deep glade is worked out in about two seconds.

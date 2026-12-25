@@ -1,9 +1,10 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
+import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
-import { hasMade, keep, throwAway, unwrap, wrap } from './baskets.ts';
+import { freeOnShelf, hasMade, keep, throwAway, toShelf, unwrap, wrap } from './baskets.ts';
 import { FROM, bathes, hasEaten, soil } from './care.ts';
 import { letBe } from './enjoy.ts';
 import { eggGoesOn } from './eggs.ts';
@@ -67,6 +68,11 @@ function happen(life: Life, l: Later): void {
       const t = life.thing(l.thing);
       if (!t || t.heldBy !== l.who) return;
       if (l.keep) return keep(life, life.creature(l.who)!, t);
+      const slot = l.shelve ? freeOnShelf(w) : null; // a full shelf: it lies in front of it
+      if (slot !== null) {
+        life.note({ kind: 'thing-put', from: w.playing ? 'scene' : 'habit', who: l.who, thing: t.id, at: l.at });
+        return toShelf(life, t, slot);
+      }
       delete t.heldBy;
       t.at = l.at;
       if (w.playing?.cast.includes(l.who)) w.playing.away?.moved.push(t.id);
@@ -74,7 +80,7 @@ function happen(life: Life, l: Later): void {
       if (l.present) wrap(life, life.creature(l.who)!, t);
       return life.tellThing(t);
     }
-    case 'made': return hasMade(life, life.creature(l.who)!, l.about, l.meant);
+    case 'made': return hasMade(life, life.creature(l.who)!, l.about, l.meant, l.words);
     case 'unwrapped': {
       const t = life.thing(l.thing);
       return t && unwrap(life, life.creature(l.who)!, t);
@@ -118,6 +124,8 @@ function happen(life: Life, l: Later): void {
     case 'farewell': return farewellGoesOn(life);
     case 'grow': return growAtNight(life);
     case 'shop': return deliver(life);
+    case 'gust': return gust(life);
+    case 'built': return built(life, life.creature(l.who)!);
     case 'forms': return formsGoOnBy(w) ? formsGoOn(life) : undefined;
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);

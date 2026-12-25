@@ -209,6 +209,8 @@ export class Thing {
         else this.#hits(-this.#vy);
       }
     } else if (this.falls) this.#rest();
+    // Let go of under a spot that is high up, such as in the shelf: it comes back up.
+    else if (this.at.y < low - 0.001) this.at.y += (low - this.at.y) * closing(dt, 6);
     if (this.#aside) {
       this.at.x += this.#aside.x * dt;
       this.at.z += this.#aside.z * dt;

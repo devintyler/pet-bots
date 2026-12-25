@@ -11,10 +11,12 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { Ledger } from '../mind/money.ts';
 import { must } from '../shared/check.ts';
+import { FORMAT } from '../shared/messages.ts';
 import { Health } from '../shared/messages.ts';
 import { codeMark, makeLife, wrongClock } from './begin.ts';
 import { Life } from './life.ts';
 import { connect } from './models.ts';
+import { ownerWatches } from './owner.ts';
 import { copiesIn, restore } from './restore.ts';
 import { advance } from './run.ts';
 import { WorldServer } from './server.ts';
@@ -62,7 +64,7 @@ test('a server of before the lock is noticed too, and a killed one leaves nothin
   old.exec("PRAGMA journal_mode = WAL; SELECT world FROM state");
   assert.throws(() => new Store(folder), Refused);
   old.close();
-  const code = `import { Store } from ${JSON.stringify(path.join(import.meta.dirname, 'store.ts'))}; new Store(${JSON.stringify(folder)}); console.log('open'); setInterval(() => {}, 1000);`;
+  const code = `import { Store } from ${JSON.stringify(path.join(import.meta.dirname, 'store.ts'))}; globalThis.held = new Store(${JSON.stringify(folder)}); console.log('open'); setInterval(() => {}, 1000);`;
   const child = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'ignore'] });
   await new Promise((ok) => child.stdout.once('data', ok));
   assert.throws(() => new Store(folder), Refused);
@@ -302,4 +304,34 @@ test('the companions of the old file never touch the new one: after a crash, and
   assert.deepEqual(copiesIn(folder).map((c) => c.name), ['world-2027-01-01.sqlite']);
   assert.throws(() => restore(folder, 'world-2027-01-02.sqlite', MORNING), /damaged/);
   assert.equal(saved(folder).now, MORNING);
+});
+
+test('a page that nobody sits at asks for a scene much more rarely after an hour, and at once as often again when somebody stirs', () => {
+  const life = makeLife({ now: Date.UTC(2027, 0, 1, 9), seed: 3, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] });
+  let asked = 0;
+  life.onScene = () => void asked++;
+  ownerWatches(life, true);
+  const during = (minutes: number) => {
+    asked = 0;
+    advance(life, life.world.now + minutes * 60_000);
+    return asked;
+  };
+  const often = during(30);
+  life.world.owner.active = false;
+  assert.ok(during(55) > often, 'for the first hour as before');
+  during(10);
+  assert.ok(during(60) <= 5, 'then a few in an hour');
+  life.world.owner.active = true;
+  assert.ok(during(30) >= often - 2);
+});
+
+test('a world that newer code has saved is refused by older code, and said in plain words', (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-newer-'));
+  const store = new Store(folder);
+  t.after(() => (store.close(), fs.rmSync(folder, { recursive: true, force: true })));
+  const life = makeLife({ now: Date.UTC(2027, 0, 1, 9), seed: 3 });
+  store.save(life.world, []);
+  assert.deepEqual(store.load(), JSON.parse(JSON.stringify(life.world)));
+  store.db.prepare("UPDATE state SET world = json_set(world, '$.madeBy', ?)").run(FORMAT + 1);
+  assert.throws(() => store.load(), /newer code.*restore/);
 });

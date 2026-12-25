@@ -9,23 +9,28 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
   on together.
 
 ## 2. Smaller items
+**Asked for by the owner, 2026-12-25 (next)**
+- Creatures make far too much: 1 to 2 things a day each, fewer drawings; the row of new things top left must show that there is more.
+- A spare egg for the shop; the tussle as a dust ball; eggs that creatures find.
+- Then a review of the whole game by a strong model (code, speed, prompts and memory, what keeps it fun, variety).
+
+**Saved for later at the owner's request: bring these up again**
+- The leap over somebody. About a day of incubation for an egg. Big moments first when money runs low.
+- Shared food, a towel after the bath, creatures that buy things. Ear shapes, markings, and a sign that somebody has grown.
 **World**
-- More things in the world that act on a creature and that it answers to, like the butterfly landing on a head.
-- Weather (rain, a snowstorm), and creatures that build the snowman themselves.
+- More things in the world that act on a creature: there are now weather, gusts, falling leaves and snow, soap bubbles and a snowman (branch of
+  the smaller items). Further ideas are welcome.
 - **To talk about, no decision yet:** the world should probably be a little larger, or it will feel crammed with more creatures. The cave as a
   second place may be the answer.
 
 **Things and baskets**
-- The shelf in the glade is still empty.
-- A real basket that stands in the home, instead of a button.
 - Shop and care, left for later: creatures that buy something themselves, a towel after the bath, food that two share.
-- Things that a model has made up in a scene get no name of their own yet: code draws and names them.
 
 **Growing up** (built, and off until the owner turns it on)
 - Ear shape and markings; a sign on the page when somebody has grown.
 
 **In the design and not built** (found 2026-12-24 while the documents were brought up to date; the owner has not said when)
-- The tussle as a comic dust ball, and the leap over somebody. Both are in the first list of things they do with each other.
+- The tussle as a comic dust ball, and the leap over somebody.
 - An egg that a creature finds, or that comes from an event. Today it simply lies in the nest.
 - About a day of incubation before an egg can be opened. Today it can be tapped at once.
 - When money runs low, big moments (hatching, transformations) go before everyday scenes.
@@ -34,20 +39,18 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 From `docs/reviews/2026-12-24-checkup.md`, which explains each; the number is its part there. Still open:
 
 **Money and safety**
-- An open page that nobody sits at asks for a scene every three minutes, all day (3.4).
-- A slow DeepSeek uses up the day's money on paper (3.3).
-- Check that the spend limit in the Claude Console is set (3).
-- The owner's cookie is the key itself, and other pages on the same address get to see it (4).
-- The game listens on the home address only, so Tailscale probably does not reach it, though it is meant to (4).
+- A slow DeepSeek uses up the day's money on paper (3.3). Left as it is: changing it changes how the money lock counts. For the owner to decide.
+- Check that the spend limit in the Claude Console is set (3). Only the owner can.
+- The owner's cookie is the key itself, and other pages on the same address get to see it (4). A new key is made by deleting `data/owner-key`. A
+  cookie of its own would not help much: whoever receives it can still use it.
 
 **The saved world**
-- Copies are on the same disk as the world, and that disk is nearly full (2.4).
-- Older code would load a newer world without complaint (2.2).
+- Copies are on the same disk as the world, and that disk is nearly full (2.4). A copy that fails is now tried again every hour. Where else to put
+  them is the owner's to say.
 - The running game uses the files of the main checkout; one of its own would be safer (2.5).
-- Install the autostart (`deploy/README.md`).
 
 **Speed**
-- Measure it on a phone (5.3). Compress the page and let the browser keep it (5.2).
+- New creatures and items are not covered by the shapes made ahead, so a phone can still hitch when one appears.
 
 **Code**
 - Hard to read: `draw/stage.ts`, `world/ideas.ts`, `world/making.ts`, `perform` in `world/acts.ts`, `world/server.ts` (6).
@@ -85,4 +88,3 @@ From `docs/reviews/2026-12-24-checkup.md`, which explains each; the number is it
 - A cottage yard as another place.
 - Talking with a pet, it seeing you, it calling you, a physical pet button.
 
-- **Phone performance** (owner, 2026-12-24): rough since the latest additions. Needs measuring on the real phone and a session of its own.

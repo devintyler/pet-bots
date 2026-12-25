@@ -182,6 +182,7 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   takeFrom(life, t);
   delete t.heldBy;
   delete t.in;
+  delete t.slot;
   t.at = freeSpot(w.place, dry(w.place, at), nearThings(w, id));
   life.note({ kind: 'owner-moved', from: 'owner', thing: id, at: t.at });
   life.tellThing(t);
@@ -216,6 +217,7 @@ export function giveThing(life: Life, id: string, to: string): Answer {
   Object.assign(t, { from: OWNER, for: to });
   delete t.wrapped;
   delete t.in;
+  delete t.slot;
   if (asleep(c)) {
     // It finds the present beside it when it wakes up.
     delete t.heldBy;

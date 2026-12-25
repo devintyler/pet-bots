@@ -11,6 +11,8 @@ import { areaAt, areasOf, canStand, isWater as water, stepLength } from '../shar
 import { seasonNow } from '../shared/season.ts';
 import { FeelSettings } from '../shared/settings.ts';
 import { SHOP, onCounter } from '../shared/shop.ts';
+import { BASKET_SHOWN, FITS, SHELF, inBasket, onShelf } from '../shared/furniture.ts';
+import { OWNER } from '../shared/together.ts';
 import type { SparkNow } from '../shared/shop.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
@@ -122,6 +124,8 @@ export class LivingStage implements Stage {
   readonly #props = new Map<string, Prop>();
   /** Put away in a basket: not to be seen, but there is a picture of it. */
   readonly #stowed = new Map<string, ThingNow>();
+  /** What is in your basket, the newest last: only the last few of them can be seen in the one that stands in the home. */
+  #yours: string[] = [];
   #leaving: Leaving[] = [];
   readonly #ripples = new Ripples();
   readonly #landing = new LandingMark();
@@ -173,33 +177,62 @@ export class LivingStage implements Stage {
     if (now.stance !== was.stance) this.#settle(actor);
   }
   thing(now: ThingNow): void {
-    const shelf = this.#onShelf(now);
-    if (now.in && !shelf) return this.#stow(now);
+    const yours = this.#yours.includes(now.id);
+    if (now.in !== OWNER) this.#yours = this.#yours.filter((id) => id !== now.id);
+    else if (!yours) this.#yours.push(now.id);
+    this.#thing(now);
+    if (yours !== (now.in === OWNER)) this.#heap();
+  }
+  /** One has gone into your basket or out of it: which of them peek out, and where, is worked out anew. */
+  #heap(): void {
+    for (const id of this.#yours) {
+      const now = this.#props.get(id)?.now ?? this.#stowed.get(id);
+      if (now) this.#thing(now);
+    }
+  }
+  #thing(now: ThingNow): void {
+    const shown = this.#shownAt(now), spot = shown?.spot, record = shown ? shown.record : now.record;
+    if (now.in && !shown) return this.#stow(now);
     const fresh = this.#stowed.delete(now.id) && !!now.at; // out of a basket
     const known = this.#props.get(now.id),
       holder = now.heldBy ? (this.#actors.get(now.heldBy)?.mover ?? null) : null;
-    if (known && JSON.stringify(known.now.record) === JSON.stringify(now.record)) {
-      const same = known.now.heldBy === now.heldBy && JSON.stringify(known.now.at) === JSON.stringify(now.at) && known.now.in === now.in && known.now.slot === now.slot && known.thing.holder === holder;
+    if (known && JSON.stringify(known.thing.record) === JSON.stringify(record)) {
+      const to = spot ?? (now.at ? this.#ground(now.at) : null);
+      const same = known.now.heldBy === now.heldBy && JSON.stringify(known.now.at) === JSON.stringify(now.at) && known.now.in === now.in && known.now.slot === now.slot && known.thing.holder === holder && (!spot || JSON.stringify(known.thing.spot) === JSON.stringify(spot));
       known.now = now;
-      if (!same) known.thing.give(holder, shelf ?? (now.at ? this.#ground(now.at) : null));
+      if (!same) known.thing.give(holder, to);
       return;
     }
     if (known) {
       this.#twinkle(known.thing.at); // it has been unwrapped
       this.#removeProp(known);
     }
-    const view = new ItemDrawing(now.record),
-      thing = new Thing(now.record, shelf ?? (now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }), view.low);
+    const view = new ItemDrawing(record),
+      thing = new Thing(record, spot ?? (now.at ? this.#ground(now.at) : { x: 0, z: 0, ground: 0 }), view.low);
     thing.sound = (what, strength) => this.#sound({ what, id: now.id, strength });
     if (holder) thing.give(holder, null, true);
     if (fresh && now.wrapped) thing.fallsFrom(PRESENT_FALLS); // a wish that has come true
     this.#props.set(now.id, { id: now.id, now, thing, view, over: null, fresh });
     this.group.add(view.drawing.mesh);
   }
-  /** What is for sale lies on the counter, and not in anybody's basket. */
-  #onShelf(now: ThingNow): { x: number; z: number; ground: number } | null {
-    const at = now.in === SHOP && this.#place ? onCounter(this.#place, now.slot ?? 0) : null;
-    return at && { x: at.x, z: at.z + 0.04, ground: at.y };
+  /**
+   * Where a thing that is in something can be seen: on the counter, on the shelf, or peeking out of your basket in the home. There it
+   * may be drawn a little smaller, so that it fits. Null: it is put away, or the place has no such thing.
+   */
+  #shownAt(now: ThingNow): { spot: { x: number; z: number; ground: number }; record: ThingNow['record'] } | null {
+    const place = this.#place;
+    if (!place || !now.in) return null;
+    let at: { x: number; y: number; z: number } | null = null, fits = Infinity;
+    if (now.in === SHOP) {
+      const on = onCounter(place, now.slot ?? 0);
+      at = on && { ...on, z: on.z + 0.04 };
+    } else if (now.in === SHELF) [at, fits] = [onShelf(place, now.slot ?? 0), FITS.shelf];
+    else if (now.in === OWNER) {
+      const k = this.#yours.length - 1 - this.#yours.indexOf(now.id);
+      if (k < BASKET_SHOWN) [at, fits] = [inBasket(place, k), FITS.basket];
+    }
+    if (!at) return null;
+    return { spot: { x: at.x, z: at.z, ground: at.y }, record: now.record.size > fits ? { ...now.record, size: fits } : now.record };
   }
   /** Into a basket with it. */
   #stow(now: ThingNow): void {
@@ -230,7 +263,7 @@ export class LivingStage implements Stage {
     let v = this.#visitors.get(now.id);
     if (v) v.now = now;
     else {
-      this.#visitors.set(now.id, (v = new Visitor(now, Math.max(this.#time, now.starts), this.#winter)));
+      this.#visitors.set(now.id, (v = new Visitor(now, Math.max(this.#time, now.starts), seasonNow(this.#settings.season, Math.max(this.#time, now.starts)) === 'winter') /* at the first news the stage has no time yet */));
       v.sound = (strength) => this.#sound({ what: 'croak', id: now.id, strength });
       this.group.add(v.view.group);
     }
@@ -337,11 +370,21 @@ export class LivingStage implements Stage {
       }
     }
     if (this.#stowed.delete(id)) this.#forgetPortraits(id);
+    if (this.#yours.includes(id)) {
+      this.#yours = this.#yours.filter((o) => o !== id);
+      this.#heap(); // the next one comes up
+    }
     if (egg) this.#removeEgg(egg);
-    this.#visitors.get(id)?.view.dispose();
+    const visitor = this.#visitors.get(id);
+    if (visitor?.view.kind === 'bubble' && !this.#muted) {
+      this.#twinkle(visitor.at); // pop
+      this.#sound({ what: 'hop', id, strength: 0.6 });
+    }
+    visitor?.view.dispose();
     this.#visitors.delete(id);
   }
   afresh(): void {
+    this.#yours = []; // all of it goes: nothing comes up
     this.#endWhirl();
     for (const actor of [...this.#actors.values()]) {
       this.#takeOut(actor);
@@ -790,7 +833,7 @@ export class LivingStage implements Stage {
       const { root, hover, tall } = actor.mover;
       return { middle: new Vector3(root.x, root.y + hover + tall / 2, root.z), height: tall };
     }
-    if (prop) return { middle: new Vector3(prop.thing.at.x, prop.thing.at.y, prop.thing.at.z), height: prop.now.record.size * 2 };
+    if (prop) return { middle: new Vector3(prop.thing.at.x, prop.thing.at.y, prop.thing.at.z), height: prop.thing.record.size * 2 };
     const visitor = this.#visitors.get(id);
     if (visitor) return { middle: new Vector3(visitor.at.x, visitor.at.y, visitor.at.z), height: 0.2 };
     const spark = this.#sparks.get(id)?.at;
@@ -823,8 +866,8 @@ export class LivingStage implements Stage {
       }
       hit(id, m.root.z, blobs);
     }
-    for (const { id, thing, now } of this.#props.values()) {
-      const r = now.record.size + FINGER * (thing.holder ? 0.5 : 1);
+    for (const { id, thing } of this.#props.values()) {
+      const r = thing.record.size + FINGER * (thing.holder ? 0.5 : 1);
       hit(id, thing.at.z + 0.02, [{ x: thing.at.x, y: thing.at.y, rx: r, ry: r }]);
     }
     for (const [id, { at }] of this.#sparks) hit(id, at.z + 0.03, [{ x: at.x, y: at.y - 0.04, rx: 0.19, ry: 0.22 }]);
@@ -916,7 +959,7 @@ export class LivingStage implements Stage {
     const wind = this.#whirl;
     if (wind?.centre && wind.shines > 0.02) own.push({ x: wind.centre.x, y: wind.centre.y, z: wind.centre.z + 0.4, reach: 2.6 + 2 * wind.shines, color: [2.6, 2.1, 1.2].map((c) => c * wind.shines) });
     for (const { thing, now } of this.#props.values())
-      if (now.record.light && now.in !== SHOP) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
+      if (now.record.light && !now.in) own.push({ x: thing.at.x, y: thing.at.y, z: thing.at.z + 0.3, reach: 1.6, color: colourOf(now.record.light).map((c) => c * 0.45 * k) });
     for (const { mover, view, now } of this.#actors.values()) {
       if (!now.record.heart || !view.group.visible) continue;
       const p = mover.toWorld(0.1, mover.bones.legs + mover.bones.height * 0.45);

@@ -15,6 +15,16 @@ export function hide(text: string, names: readonly string[]): string {
   const one = [...new Set(all.map((n) => n.normalize('NFC')))].sort((a, b) => b.length - a.length).join('|'); // the longest first
   return text.normalize('NFC').replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${one})(?![\\p{L}\\p{M}\\p{N}])`, 'giu'), SIGN);
 }
+/** Does it hold one of these names, or a part of one, or the sign that stands for it? Ask with the text as it will be shown. */
+export function holdsName(text: string, names: readonly string[]): boolean {
+  const plain = text.normalize('NFC'); // as `hide` gives it back
+  if (plain.includes(SIGN) || hide(plain, names) !== plain) return true;
+  // A whole name is also found inside a longer word, and written without its spaces. Very short ones would be found everywhere.
+  const squeeze = (s: string) => s.normalize('NFC').toLowerCase().replace(/[ '-]/g, ''), all = squeeze(plain);
+  return names.some((n) => squeeze(n).length >= 3 && all.includes(squeeze(n)));
+}
+/** What a thing is called on a page that is not to know your name: one made before you told it may hold it. */
+const unnamed = <T extends { record: { name: string } }>(t: T, names: readonly string[]): T => (holdsName(t.record.name, names) ? { ...t, record: { ...t.record, name: 'Something' } } : t);
 /** What is heard: the name, or "you" if there is none, if it is not to be known, or if it would be too long to say. */
 export function heard(words: string, name: string): string {
   const said = words.replaceAll(SIGN, name || 'you');
@@ -25,6 +35,7 @@ export function newsFor(news: News, name: string, names: readonly string[]): New
   // Words from a world that was saved before there was a sign may still hold a name: so they are looked through once more.
   const say = (act: Act): Act => (act.words ? { ...act, words: heard(hide(act.words, names), name) } : act);
   if (news.kind === 'act') return { ...news, act: say(news.act) };
-  if (news.kind === 'welcome') return { ...news, acts: news.acts.map(say) };
+  if (news.kind === 'welcome') return { ...news, acts: news.acts.map(say), ...(!name && { things: news.things.map((t) => unnamed(t, names)) }) };
+  if (news.kind === 'thing' && !name) return { ...news, thing: unnamed(news.thing, names) };
   return news;
 }

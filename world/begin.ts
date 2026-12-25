@@ -12,7 +12,7 @@ import { Settings, changeSetting, startingSettings } from '../shared/settings.ts
 import { beginAgain, countHearts } from './bonds.ts';
 import { moveEgg } from './forms.ts';
 import { Life } from './life.ts';
-import { DAY, HOUR, behindCover, nearThings, newShop, newWorld } from './state.ts';
+import { DAY, HOUR, behindCover, nearThings, newShop, newSky, newWorld } from './state.ts';
 import type { World } from './state.ts';
 import { whereNow } from './life.ts';
 import { freeSpot } from './walk.ts';
@@ -77,6 +77,7 @@ export function fillIn(world: World): World {
   world.called ??= [world.settings.world.callsYou].filter(Boolean);
   world.madeLately ??= world.things.filter((t) => t.made).map((t) => t.record.name);
   world.shop ??= newShop(world.luck.at);
+  world.sky ??= newSky(world.luck.at, world.now);
   world.count.thing ??= 0;
   world.count.found ??= 0;
   for (const c of world.creatures) {

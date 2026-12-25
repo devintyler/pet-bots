@@ -205,17 +205,21 @@ export function fruit(color: string, r = 0.09, long = false): Drawing {
     { y: -r * 0.35, lean: 62, length: r * 1.1, outline: strip([0.01, r * 0.32, 0], r * 1.1, { tip: 'point' }), color: GREEN.mid, tip: GREEN.light, surface: 'leaf' },
   ], { ink: WARM_INK, line: 0.75 });
 }
-/** Three balls of snow, with a scarf and a leaf for a hat. Somebody must have made it. */
-export function snowman(): Drawing {
+/** Three balls of snow, with a scarf and a leaf for a hat. `stage`: how far somebody has got with it, from 1 to 4. */
+export function snowman(stage = 4): Drawing {
   const ball = (y: number, r: number): Shape => ({ big: true, outline: oval(0, y, r, r * 0.94, 0.03), length: r * 3, color: colourOf('#c9d8ec'), tip: colourOf('#fcfeff'), surface: 'fuzz' });
   const dot = (x: number, y: number, r: number, color: string): Shape => ({ outline: oval(x, y, r, r, 0.01), color: colourOf(color) });
   const arm = (side: number): Shape => ({ x: side * 0.17, y: 0.46, lean: side * 58, curl: side * -20, joints: 3, length: 0.3, outline: strip([0.014, 0.011, 0.007], 0.3), color: colourOf('#6a4c3c'), surface: 'wood', layer: -1 });
   return sketch([
-    arm(-1), arm(1), ball(0.2, 0.25), ball(0.52, 0.185), ball(0.78, 0.14),
+    ball(0.2, 0.25),
+    ...(stage > 1 ? [arm(-1), arm(1), ball(0.52, 0.185)] : []),
+    ...(stage > 2 ? [ball(0.78, 0.14)] : []),
+    ...(stage > 3 ? ([
     { outline: closedCurve([[-0.14, 0.7], [0, 0.66], [0.14, 0.7], [0.15, 0.63], [0.1, 0.6], [0.13, 0.44, 1], [0.05, 0.42, 1], [0.03, 0.59], [-0.13, 0.63]], 0.02), length: 0.7, color: colourOf('#c8485a'), tip: colourOf('#dd6a6a'), surface: 'knit' },
     dot(-0.05, 0.82, 0.016, '#2e2630'), dot(0.055, 0.82, 0.016, '#2e2630'), dot(0, 0.5, 0.015, '#54404a'), dot(0.005, 0.4, 0.015, '#54404a'),
     { outline: closedCurve([[0, 0.795], [0.14, 0.765, 1], [0, 0.755]], 0.015), color: colourOf('#ee8f3c') },
     { x: 0.01, y: 0.9, lean: -22, length: 0.16, outline: strip([0.012, 0.05, 0.045, 0], 0.16, { tip: 'point' }), color: colourOf('#8c5a3c'), tip: colourOf('#b9743f'), surface: 'leaf' },
+    ] satisfies Shape[]) : []),
   ], { ink: WARM_INK, line: 0.9 });
 }
 export function bush(luck: Random, s = 0.7, green = GREEN.mid, berries?: string): Drawing {

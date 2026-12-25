@@ -1,6 +1,7 @@
 // Small visitors: butterflies by day, fireflies at night, a frog at the water. They come only while somebody looks, stay a
 // few minutes and go. Where they fly is decided here, so that every page shows the same butterfly, and so that a creature
 // can go after it. What a creature then does with one stands in ideas.ts.
+import { skyTurns } from './sky.ts';
 import { SEATED } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
 import { areaAt, canStand, groundAt } from '../shared/place.ts';
@@ -31,9 +32,16 @@ export const WAYS: Record<VisitorKind, Ways> = {
   frog: { night: false, often: 1.5, most: 1, speed: 0.8, rest: [4, 11], high: [0, 0], far: 0.7 },
   firefly: { night: true, often: 5, most: 5, speed: 0.28, rest: [0.2, 2.5], high: [0.3, 1.15], far: 1.6 },
   bat: { night: true, often: 5, most: 3, speed: 1.15, rest: [0, 0], high: [0.9, 1.9], far: 3.2 },
+  // Not animals, but they come and go like them, and land on heads: a leaf (or petal, or clump of snow) and a soap bubble.
+  leaf: { night: false, often: 2, most: 1, speed: 0.55, rest: [0, 0], high: [1.3, 1.6], far: 0.7 },
+  bubble: { night: false, often: 1.2, most: 2, speed: 0.32, rest: [0.2, 1.5], high: [0.5, 1.1], far: 1.2 },
 };
 const WALKS: readonly VisitorKind[] = ['ladybird', 'frog'];
 const MOST = 4, MOST_IN_CAVE = 7; // so many at a time
+/** Those that may come down on somebody's head, how likely when somebody holds still, and what that one then answers. */
+const LANDS: Partial<Record<VisitorKind, { chance: number; hoped: number; reply: string }>> = {
+  butterfly: { chance: 0.12, hoped: 0.6, reply: 'something landed' }, leaf: { chance: 0.85, hoped: 0.85, reply: 'leaf on head' }, bubble: { chance: 0.35, hoped: 0.35, reply: 'bubble on nose' },
+};
 const AGAIN = 10 * MINUTE; // so long after a butterfly has sat on somebody, none lands there by chance: it should stay special
 
 /** The lanterns burn. This is earlier than the hour at which creatures go to bed, so they do meet the fireflies. */
@@ -46,8 +54,9 @@ function comes(life: Life, kind: VisitorKind, x: number): boolean {
   if (kind === 'bat') return roof;
   if (kind === 'frog' && roof) return true;
   if (WAYS[kind].night) return roof || isDark(life.hour());
-  if (roof) return winter && kind !== 'ladybird';
-  return !isDark(life.hour()) && (!winter || kind === 'butterfly');
+  if (roof) return winter && kind !== 'ladybird' && kind !== 'leaf' && kind !== 'bubble';
+  if (kind === 'bubble' && life.world.sky.weather !== 'clear') return false;
+  return !isDark(life.hour()) && (!winter || kind === 'butterfly' || kind === 'bubble' || kind === 'leaf');
 }
 /** Where the next one comes to: near somebody, and if you look, to the part of the place that you look at. */
 function goesTo(life: Life): Spot {
@@ -68,6 +77,7 @@ const heightOf = (w: World, patch: string) => w.place.patches.find((p) => p.id =
 /** Comes round every now and then. While nobody looks, nobody comes: that keeps days away short. */
 export function maybeSomebodyComes(life: Life): void {
   const w = life.world, { luck, visitors } = w;
+  if (w.seen) skyTurns(life);
   const spot = goesTo(life), roof = !!areaAt(w.place, spot.x)?.roof, here = visitors.filter((v) => together(w.place, v.path.at(-1)!, spot)).length;
   // The first two come quickly. In the cave there are always some about.
   life.later({ when: w.now + (w.seen ? (here < 2 ? between(luck, 6, 25) : roof ? between(luck, 12, 35) : between(luck, 20, 65)) * SECOND : 30 * MINUTE), kind: 'visitors' });
@@ -81,7 +91,7 @@ export function maybeSomebodyComes(life: Life): void {
   const goal = kind === 'frog' ? onGround(w, one(luck, water).at) : nextSpot(life, kind, null, spot);
   // It flies in from behind or above. What cannot fly far is simply there: a ladybird is not seen until it is.
   const side = chance(luck, 0.5) ? 1 : -1;
-  const from = kind === 'frog' ? goal : kind === 'ladybird' ? point(goal.x, goal.y + 1.6, goal.z - 0.5) : point(goal.x + side * between(luck, 2, 4), goal.y + between(luck, 1, 2.4), -2.5);
+  const from = kind === 'frog' ? goal : kind === 'ladybird' ? point(goal.x, goal.y + 1.6, goal.z - 0.5) : kind === 'leaf' ? point(goal.x - between(luck, 0.3, 1), goal.y + between(luck, 1.8, 2.6), goal.z) : point(goal.x + side * between(luck, 2, 4), goal.y + between(luck, 1, 2.4), -2.5);
   const v: Visitor = { id: `${kind}-${++w.count.visitor}`, kind, path: [from], starts: Math.round(w.now), arrives: Math.round(w.now), leaves: w.now + between(luck, 1.5, 4) * MINUTE };
   visitors.push(v);
   fly(life, v, goal, kind === 'ladybird' ? 0.8 : WAYS[kind].speed * 1.4);
@@ -165,26 +175,32 @@ export function visitorThinks(life: Life, id: string): void {
     if (!c || !keepsStill(life, c)) return startle(life, v.id);
     v.sits = true;
     c.lastTime['something landed'] = w.now;
-    life.later({ when: w.now + between(luck, 6, 14) * SECOND, kind: 'visitor', who: v.id });
+    // A bubble is there for a blink, and then it has popped.
+    life.later({ when: w.now + (v.kind === 'bubble' ? 500 : between(luck, 6, 14) * SECOND), kind: 'visitor', who: v.id });
     if (asleep(c)) return; // it never knows
-    c.owed = { to: 'something landed', until: w.now + 8 * SECOND };
+    c.owed = { to: LANDS[v.kind]!.reply, until: w.now + 8 * SECOND };
     c.freeAt = Math.max(c.act?.ends ?? 0, Math.min(c.freeAt, w.now + 700)); // it feels something
     return;
   }
+  if (v.sits && v.kind === 'bubble') return gone(life, v); // pop
   const from = where(life, v);
   v.sits = false;
   delete v.on;
+  // A leaf that has come down to the ground, or has slid off a head, is soon not to be told from the rest.
+  if (v.kind === 'leaf' && from.y < 0.2 + groundAt(w.place, from.x).height) return gone(life, v);
   if (w.now > v.leaves || !comes(life, v.kind, from.x)) return leave(life, v, from);
-  if (v.kind === 'butterfly') {
+  const lands = LANDS[v.kind];
+  if (lands) {
     const hopes = (x: Creature) => x.plan?.idea === 'sit still';
-    const able = w.creatures.filter((x) => keepsStill(life, x) && !behindCover(w.place, whereNow(x, w.now).at) && /* there nobody would see it */ apart(whereNow(x, w.now).at, from) < 4 && !w.visitors.some((o) => o.on === x.id) && (hopes(x) || w.now - (x.lastTime['something landed'] ?? -Infinity) > AGAIN));
+    const able = w.creatures.filter((x) => keepsStill(life, x) && !behindCover(w.place, whereNow(x, w.now).at) && /* there nobody would see it */ apart(whereNow(x, w.now).at, from) < (v.kind === 'leaf' ? 1.6 : 4) && !w.visitors.some((o) => o.on === x.id) && (hopes(x) || w.now - (x.lastTime['something landed'] ?? -Infinity) > (v.kind === 'butterfly' ? AGAIN : 3 * MINUTE)));
     const c = able.find(hopes) ?? (able.length ? one(luck, able) : undefined);
-    if (c && chance(luck, hopes(c) ? 0.6 : 0.12)) {
+    if (c && chance(luck, hopes(c) ? lands.hoped : lands.chance)) {
       v.on = c.id;
       const { at } = whereNow(c, w.now);
       return fly(life, v, point(at.x, heightOf(w, at.patch) + headOf(c), at.z), 0.5, 0);
     }
   }
+  if (v.kind === 'leaf') return fly(life, v, point(from.x + between(luck, -0.4, 0.4), groundAt(w.place, from.x).height + 0.04, from.z), 0.45, between(luck, 2, 5));
   fly(life, v, nextSpot(life, v.kind, from));
 }
 // While an egg opens or somebody leaves nobody has a head for butterflies.
@@ -198,6 +214,8 @@ export function startle(life: Life, id: string): void {
   v.sits = false;
   delete v.on;
   if (v.kind === 'ladybird') return leave(life, v, from);
+  if (v.kind === 'bubble') return gone(life, v);
+  if (v.kind === 'leaf') return fly(life, v, point(from.x + between(luck, -0.5, 0.5), groundAt(w.place, from.x).height + 0.04, from.z + 0.1), 0.7, 2);
   const { speed } = WAYS[v.kind];
   if (v.kind === 'frog') return fly(life, v, nextSpot(life, 'frog', from), speed * 1.6, 2);
   const side = chance(luck, 0.5) ? 1 : -1, { corners, height } = groundAt(w.place, from.x), xs = corners.map((c) => c.x);

@@ -18,6 +18,8 @@ import { Ceremony, Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
+import { SHELF_SLOTS } from './furniture.ts';
+import { SkyNow } from './sky.ts';
 import { SLOTS, ShopNow, SparkNow } from './shop.ts';
 import { Together } from './together.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
@@ -28,8 +30,9 @@ import { VisitorNow } from './visitor.ts';
 // for good. 6: baskets, presents, the verb `make`, and how everybody stands with each other. 7: a place can have areas with a
 // portal between them, and seasons. 8: bats, and crystals that ring. 9: second eggs, and wardrobes.
 // 11: two whirl round each other, and what somebody is setting out for. 12: the shop, sparks,
-// dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins
-export const FORMAT = 13;
+// dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home,
+// weather and a snowman, falling leaves and soap bubbles
+export const FORMAT = 14;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -57,7 +60,7 @@ export const ThingNow = also(
     from: maybe(id()), // who gave it away last; OWNER is possible
     for: maybe(id()), // whom it is meant for; OWNER is possible
     wrapped: maybe(yesNo()),
-    slot: maybe(whole(0, SLOTS - 1)), // `in` the SHOP: its place on the counter
+    slot: maybe(whole(0, Math.max(SLOTS, SHELF_SLOTS) - 1)), // `in` the SHOP: its place on the counter. `in` the SHELF: on the shelf
   }),
   (t, problem) => {
     if ([t.at, t.heldBy, t.in].filter(Boolean).length !== 1) problem('a thing lies somewhere, is held by somebody or is in a basket: exactly one of the three');
@@ -143,6 +146,7 @@ export const News = kinds({
     feel: FeelSettings,
     together: maybe(Together),
     shop: maybe(ShopNow), // left out: there is no shop here
+    sky: maybe(SkyNow), // left out: clear, and no snowman
     sparks: maybe(list(SparkNow, { most: 24 })),
     ceremony: maybe(Ceremony), // if one is going on
     wardrobes: maybe(list(Wardrobe, { most: 12 })), // of those who have more than their original form
@@ -171,6 +175,8 @@ export const News = kinds({
   spark: { ...head, spark: SparkNow },
   gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor', 'spark']), id: id() },
   feel: { ...head, feel: FeelSettings }, // the owner changed the settings
+  /** The weather has turned, or the snowman has grown. */
+  sky: { ...head, sky: SkyNow },
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
   together: { ...head, together: Together },
 });
@@ -193,6 +199,7 @@ export const Word = kinds({
   'open-egg': { ...from, egg: id() }, // tapped a ready egg
   'open-present': { ...from, thing: id() }, // tapped a wrapped one
   'keep-thing': { ...from, thing: id() }, // into the owner's basket. `move-thing` and `give-thing` take it out again
+  'shelve-thing': { ...from, thing: id() }, // onto the shelf, to be shown off. The same words take it down again
   'toss-thing': { ...from, thing: id() }, // out of the basket and away for good
   'answer-wish': { ...from, who: id(), yes: yesNo() }, // yes: it gets what it wished for
   buy: { ...from, thing: id() }, // from the counter into your basket; an egg goes into the nest

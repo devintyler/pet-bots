@@ -21,7 +21,7 @@ import { mayListenOn, sendFile } from '../tools/serve.ts';
 import { happeningDue, storiesToTell, storyLine } from './away.ts';
 import { brush } from './care.ts';
 import { buy, hasShop, sparksSwitched, takeSpark, tendShop } from './shop.ts';
-import { answerWish, keepThing, openPresent, tossThing } from './baskets.ts';
+import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
 import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { atHome, nestOf, openEgg, tellEgg, tendNest } from './eggs.ts';
@@ -54,6 +54,7 @@ type Page = { id: string; may: 'act' | 'look'; visible: boolean; active?: boolea
 export type ServerOptions = {
   port: number;
   address: string;
+  also?: string[]; // more addresses of this machine to listen on, for instance its Tailscale one
   names?: string[]; // other names this machine has, for instance in Tailscale
   store: Store;
   world: World;
@@ -75,6 +76,8 @@ export class WorldServer {
   door: Door;
   store: Store;
   http: http.Server;
+  private more: http.Server[] = []; // listening on the `also` addresses
+  private again: NodeJS.Timeout[] = [];
   options: ServerOptions;
   private pages = new Map<string, Page>();
   private sent: News[] = [];
@@ -101,13 +104,8 @@ export class WorldServer {
     this.life.onScene = options.mind ? (situation) => this.meanwhile(this.askMind(situation)) : (options.onScene?.(this.life) ?? null);
     this.life.onHatched = this.life.onGrown = (c) => store.keepRecord(c.id, world.now, c.record);
     this.door = new Door(store.folder, []);
-    this.http = http.createServer((ask, answer) => {
-      this.answer(ask, answer).catch((error) => {
-        console.error(`${ask.method} ${ask.url?.split('?')[0]} went wrong:`, error);
-        if (!answer.headersSent) answer.writeHead(500);
-        answer.end();
-      });
-    });
+    this.http = this.listener();
+    if (!(options.also ?? []).every(mayListenOn)) throw new Error('the server listens on named addresses of this machine, not on all of them');
     world.count.news += 1000; // pages from before a restart hold numbers that were never saved: do not give them out twice
     // Whoever was watching when the server stopped is not watching any more. The last save is the best guess for when.
     if (world.owner.watching) ownerWatches(this.life, false);
@@ -118,14 +116,42 @@ export class WorldServer {
     }
   }
 
+  private listener(): http.Server {
+    return http.createServer((ask, answer) => {
+      this.answer(ask, answer).catch((error) => {
+        console.error(`${ask.method} ${ask.url?.split('?')[0]} went wrong:`, error);
+        if (!answer.headersSent) answer.writeHead(500);
+        answer.end();
+      });
+    });
+  }
+  /**
+   * The further addresses, on the same port. One may not be there yet (Tailscale comes up after the home network), so a
+   * failure is noted and tried again, and never stops the home.
+   */
+  private async listenAlso(address: string, port: number): Promise<void> {
+    const server = this.listener();
+    this.more.push(server);
+    await new Promise<void>((ok) => {
+      server.on('error', (error) => {
+        console.error(`not listening on ${address}:${port} yet:`, error.message);
+        if (!this.stopping) this.again.push(setTimeout(() => server.listen(port, address), 30 * SECOND).unref());
+        ok();
+      });
+      server.once('listening', ok);
+      server.listen(port, address);
+    });
+  }
+
   async start(): Promise<number> {
     // First the port, and only then the world: if we cannot run, nothing has changed. And pages open right away.
     await new Promise<void>((ok, fail) => this.http.once('error', fail).listen(this.options.port, this.options.address, ok)).catch((error) => {
       throw error.code === 'EADDRINUSE' ? new Refused(`Port ${this.options.port} on ${this.options.address} is in use by another program. Is the home running already?`) : error;
     });
     const { port } = this.http.address() as { port: number };
-    const names = [this.options.address, ...(this.options.names ?? []), ...(/^127\./.test(this.options.address) ? ['localhost'] : [])];
+    const names = [this.options.address, ...(this.options.also ?? []), ...(this.options.names ?? []), ...(/^127\./.test(this.options.address) ? ['localhost'] : [])];
     this.door.hosts = new Set(names.map((n) => `${n.toLowerCase()}:${port}`));
+    for (const address of this.options.also ?? []) await this.listenAlso(address, port);
     await this.catchUp();
     if (this.stopping) return port;
     this.tick();
@@ -277,13 +303,15 @@ export class WorldServer {
   }
 
   private copiedDay = '';
+  private copyAgain = 0; // after a copy that did not work, such as on a full disk: not before this
   private copied(day: string): boolean {
-    if (this.copiedDay === day) return true;
-    this.copiedDay = day;
+    if (this.copiedDay === day || this.clock() < this.copyAgain) return true;
     try {
       this.store.copy(day);
+      this.copiedDay = day;
     } catch (error) {
-      console.error('the nightly copy did not work:', error);
+      this.copyAgain = this.clock() + 60 * MINUTE;
+      console.error('the nightly copy did not work, and is tried again in an hour:', error);
     }
     return false;
   }
@@ -314,8 +342,11 @@ export class WorldServer {
     clearTimeout(this.timer);
     this.save();
     for (const p of this.pages.values()) p.line?.end();
-    this.http.closeAllConnections();
-    await new Promise((ok) => this.http.close(ok));
+    this.again.forEach(clearTimeout);
+    for (const server of [this.http, ...this.more]) {
+      server.closeAllConnections();
+      await new Promise((ok) => server.close(ok)); // also answers at once for one that never listened
+    }
     // An answer that is on its way is paid for: it is waited for, but not for ever. What has not come by then stays counted
     // with the most it can cost.
     let bell: NodeJS.Timeout | undefined;
@@ -465,6 +496,7 @@ export class WorldServer {
       case 'open-egg': return openEgg(life, word.egg);
       case 'open-present': return openPresent(life, word.thing);
       case 'keep-thing': return keepThing(life, word.thing);
+      case 'shelve-thing': return shelveThing(life, word.thing);
       case 'toss-thing': return tossThing(life, word.thing);
       case 'answer-wish': return answerWish(life, word.who, word.yes);
       case 'buy': return buy(life, word.thing);

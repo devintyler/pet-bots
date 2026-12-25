@@ -206,7 +206,7 @@ test('butterflies come by day and fireflies in the evening, and creatures have s
   const day = kinds(11), evening = kinds(20);
   assert.ok(day.has('butterfly') && !day.has('firefly') && day.size >= 3, [...day].join(' '));
   assert.deepEqual([...evening], ['firefly']);
-  assert.deepEqual([...kinds(11, 0)], ['butterfly'], 'in the snow');
+  assert.deepEqual([...kinds(11, 0)].sort(), ['bubble', 'butterfly', 'leaf'], 'in the snow: and a clump of it may fall off a branch');
 });
 test('visitors come only while somebody looks, and somebody comes soon after the page opens', () => {
   const life = make({ place: GLADE });

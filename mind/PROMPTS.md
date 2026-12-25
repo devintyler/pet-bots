@@ -50,8 +50,8 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| One happening, DeepSeek, busy hours | $0.0085 | $0.1050 |
-| The same from Claude Haiku, the backup | $0.0020 | $0.0118 |
+| One happening, DeepSeek, busy hours | $0.0085 | $0.1051 |
+| The same from Claude Haiku, the backup | $0.0021 | $0.0118 |
 
 - **At most 5 calls in any 24 hours,** second tries and the backup included. So a day away costs about 4 cents, and three
   days about 13 cents. If you were gone for long stretches of every single day: about $1.27 a month.
@@ -249,7 +249,7 @@ Only `who` and `do` are always needed. Use the short names from the moment.
 - `with`: true if this beat happens at the same moment as the one before it. Not possible if both involve the same creature or thing.
 - `say` or `wave` without `to` is meant for the one who watches.
 
-**How they speak** (`words`, only with `say`)
+**How they speak** (`words` with `say`)
 - One to six words. They have been in the world for a few days and are learning everything for the first time. They are sure of things that are not so, ask what nobody asks, and find small things enormous.
 - Think of what it would really notice: how a thing smells, whether it is asleep, whom it belongs to, where it goes at night. Plain small words. Never a joke for grown-ups, never cute on purpose, never an explanation of the scene.
 - Each in its own way: a bold one announces, a timid one asks, a grumpy one objects.
@@ -258,7 +258,7 @@ Only `who` and `do` are always needed. Use the short names from the moment.
 
 **What the code decides**
 - A creature holds one thing at a time. Things stay where they are put.
-- What somebody makes with `make` it holds afterwards, and can then give away, show or set down like anything else. A drawing shows whatever `about` names.
+- What somebody makes with `make` it holds afterwards, and can then give away, show or set down like anything else. A drawing shows whatever `about` names. With `words` you may give the thing a name of its own, at most 24 letters, as the creature would call it, such as "Sorry pebble" or "Soup for nobody": it keeps that name. Code draws it, after what the name says where it can.
 - A thing set down at the flat stone for presents (`gift-stone`, if it is among the places) is wrapped up and is for the one who watches. Nobody else touches it. Presents are special: not in every scene.
 - Pulling a thing out of somebody's hands only works if you are at least as bold, or if the other is asleep. Otherwise there is a short tug of war and the owner keeps it. The moment tells you who can pull from whom.
 - The one something is done to reacts for a second by itself (it is startled, hugs back, is pushed aside). What it does about it is up to you.

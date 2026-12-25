@@ -10,6 +10,7 @@ import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Offer, SparkNow } from '../shared/shop.ts';
+import type { Weather } from '../shared/sky.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Growth } from './growth.ts';
 import type { Forms } from './forms.ts';
@@ -32,6 +33,7 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   fails?: true; // it tries, and it goes wrong
   main?: true; // what the idea is about: this step is written in the log
   keep?: true; // `put`: into its own basket. `take` gets it out again
+  builds?: true; // it pats the next piece onto the snowman
   away?: true; // `toss`: it lets go of it for good
   invites?: true; // it asks the other one to come along through the portal
   own?: true; // a bath of its own accord, which takes only the worst off
@@ -113,8 +115,8 @@ export type Visitor = VisitorNow & {
 /** Something that happens at its time in the middle of an act. If that act is broken off, it does not happen. */
 export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'hold'; thing: string; who: string; from?: string; gift: boolean }
-  | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true }
-  | { kind: 'made'; who: string; about?: string; meant?: string }
+  | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true; shelve?: true }
+  | { kind: 'made'; who: string; about?: string; meant?: string; words?: string }
   | { kind: 'thrown-away'; who: string; thing: string }
   | { kind: 'eaten'; who: string; thing: string }
   | { kind: 'unwrapped'; who: string; thing: string }
@@ -126,6 +128,8 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'ask-scene' }
   | { kind: 'farewell' } // the goodbye goes on
   | { kind: 'shop' } // new things come to the shop
+  | { kind: 'gust' } // wind, in a storm
+  | { kind: 'built'; who: string } // somebody pats a piece onto the snowman
   | { kind: 'visitors' } // somebody may come by
   | { kind: 'grow' } // once a night, if the owner has turned growing up on
   | { kind: 'visitor'; who: string } // this one thinks about where to go next
@@ -153,6 +157,9 @@ export type Farewell = { who: string; since: number; stage: 'gather' | 'party' |
 /** Somebody who does not live here any more, just as it was. Nothing is ever taken out of this list. */
 export type Left = { creature: Creature; when: number; words?: string };
 
+/** The weather, and the snowman. See sky.ts. */
+export type Sky = { luck: Luck; weather: Weather; until: number; snowman: number; snowmanSince: number };
+export const newSky = (seed: number, now: number): Sky => ({ luck: { at: (seed ^ 0x51ee7) >>> 0 }, weather: 'clear', until: now + 25 * 60_000, snowman: 0, snowmanSince: 0 });
 /** The stall in the glade and your sparks. See shop.ts. */
 export type Shop = {
   luck: Luck;
@@ -186,7 +193,7 @@ export type World = {
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
-  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean }; // active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
+  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean; idleSince?: number; askedAt?: number }; // active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
   // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   stories: Story[]; // what happened while you were away, as long as it can be told
@@ -200,6 +207,7 @@ export type World = {
   bondsBefore?: Record<string, Record<string, number>>; // how they were until then
   madeLately: string[]; // names of what was made or wished for, the newest last: rather something else next time
   shop: Shop;
+  sky: Sky;
   called: string[]; // every name they have had for the owner. PRIVATE, like the setting: see called.ts
   names: Record<string, string>; // of things that are gone, for the log
   recent: WorldEvent[]; // the last few events, for whoever writes a scene
@@ -213,7 +221,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, madeLately: [], shop: newShop(seed), called: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
+    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, madeLately: [], shop: newShop(seed), sky: newSky(seed, now), called: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);

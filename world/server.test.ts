@@ -150,6 +150,20 @@ test('the name they have for the owner reaches the owner and nobody else', async
   assert.match(heard(mine), /Pim is late.*you\? you\?/);
   for (const page of [mine, theirs, late]) page.close();
 });
+test('a second address, as of Tailscale, serves the same home; one that is not there yet does not stop it', async (t) => {
+  const folder = temp(t), store = new Store(folder), world = makeLife({ now: MORNING, seed: 3 }).world;
+  // 192.0.2.1 is set aside for examples: no machine has it, like Tailscale before it is up.
+  const server = new WorldServer({ port: 0, address: '127.0.0.1', also: ['127.0.0.2', '192.0.2.1'], store, world, clock: () => MORNING, offset: () => 0 });
+  const port = await server.start();
+  t.after(() => server.stop());
+  const at = `http://127.0.0.2:${port}`, cookie = `pets-owner=${server.door.key}`;
+  assert.equal((await fetch(`${at}/settings`, { headers: { cookie } })).status, 200);
+  assert.equal((await fetch(`${at}/settings`)).status, 403);
+  const page = await listen(at, { cookie }), hello = await page.next('welcome');
+  const r = await fetch(`${at}/tell`, { method: 'POST', headers: { 'content-type': 'application/json', origin: at, cookie }, body: JSON.stringify({ kind: 'poke', page: hello.page, who: 'steepwell' }) });
+  assert.equal(r.status, 200);
+  page.close();
+});
 test('the link with the key makes an owner, once; another key does not', async (t) => {
   const { at, server, folder } = await open(t);
   const r = await fetch(`${at}/owner?key=${server.door.key}`, { redirect: 'manual' });

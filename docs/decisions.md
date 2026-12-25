@@ -261,3 +261,20 @@ No paid call was made; the running game was not touched.
 - **Owner, 2026-12-25: try working the shapes out ahead on the mini PC. Built** (`home/README.md`, "Shapes worked out ahead"). Scenery made from the file is byte for
   byte the same as scenery worked out on the spot, in all four seasons; against before, some numbers differ in the last place (at most 0.000008 of a creature's height).
   On the mini PC building takes half as long. **The gain on the phone is not measured yet.**
+### The smaller items and some housekeeping (2026-12-25, not merged)
+No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
+- **Basket and shelf:** a basket in the glade (the newest five of yours peek out; tap opens it, drop a thing on it). The shelf holds six; you put things
+  there, creatures show some of what they make, only you take them down.
+- **Names:** a scene may name what is made (`words` with `make`; one new line in the scene prompt). Never your name.
+- **Weather:** every half hour to two hours, for 6 to 16 minutes, only while somebody looks: snow or snowstorm in winter, else rain (less in summer).
+  A switch in the admin panel. The snowman is built in four pieces, lasts 20 hours, and a storm may take its face off.
+- **Falling leaf or clump of snow, soap bubbles:** they land on heads and noses.
+- **Nobody at the page:** after an hour without a touch a scene only every 15 minutes.
+- **Saved world:** it notes the format of the code that saved it, and older code refuses it.
+
+### Owner, 2026-12-25
+- Phones are specified for the iPhone 17. Sharpness and the 60-a-second limit on phones stay as they are; the PC keeps its higher rate.
+- The game is reachable over Tailscale too (`--also`), tailnet only. The Funnel on port 10000 belongs to something else: leave it.
+- Creatures should make 1 to 2 things a day each, with fewer drawings; the row of new things must show that there is more.
+- Next extras: spare egg in the shop, dust-ball tussle, eggs that creatures find. The others are saved in `backlog.md`.
+- The new scene prompt (names for made things, weather, snowman, shelf) is approved for paid use.

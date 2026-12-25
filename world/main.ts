@@ -36,12 +36,12 @@ import { Refused, Store } from './store.ts';
 const HOME = path.resolve(import.meta.dirname, '../data');
 const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
   allowPositionals: true,
-  options: { name: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, 'clock-is-right': { type: 'boolean', default: false }, 'practice-forms': { type: 'boolean', default: false },
+  options: { name: { type: 'string', multiple: true, default: [] }, also: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, 'clock-is-right': { type: 'boolean', default: false }, 'practice-forms': { type: 'boolean', default: false },
     paid: { type: 'string', multiple: true, default: [] }, keys: { type: 'string', default: path.resolve(import.meta.dirname, '../.env') }, data: { type: 'string', default: HOME } },
 });
 const wrong = ask.paid!.find((p) => !PAYABLE.includes(p as Payable));
-if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || wrong || (ask.dice && ask.paid!.includes('scenes')) || ((ask.paid!.includes('away') || ask.paid!.includes('wishes')) && !ask.paid!.includes('scenes'))) {
-  console.error('usage: node world/main.ts PORT [ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs] [--paid forms]   (one address of this machine, not 0.0.0.0)');
+if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || !ask.also!.every(mayListenOn) || wrong || (ask.dice && ask.paid!.includes('scenes')) || ((ask.paid!.includes('away') || ask.paid!.includes('wishes')) && !ask.paid!.includes('scenes'))) {
+  console.error('usage: node world/main.ts PORT [ADDRESS] [--also ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs] [--paid forms]   (one address of this machine, not 0.0.0.0)');
   process.exit(2);
 }
 // What a pretend model draws is not fit for the real home, and would hang in the wardrobes there for good.
@@ -72,7 +72,7 @@ async function run(): Promise<void> {
   const paid = ask.paid as Payable[];
   const { mind, away, wishes, ...eggs } = await connect({ paid, keys: ask.keys!, store, world, practice: ask['practice-forms'] });
   const dice = (life: Life) => (situation: Situation) => void startScene(life, rollScene(situation, life.world.count.scene + 1));
-  const server = new WorldServer({ port: Number(port), address, names: ask.name, store, world, ...eggs, ...(ask.dice ? { onScene: dice } : { mind, away, wishes }) });
+  const server = new WorldServer({ port: Number(port), address, also: ask.also, names: ask.name, store, world, ...eggs, ...(ask.dice ? { onScene: dice } : { mind, away, wishes }) });
   for (const signal of ['SIGINT', 'SIGTERM'] as const)
     process.once(signal, () => {
       console.log('Stopping. If a model is answering right now, this can take up to a minute.');

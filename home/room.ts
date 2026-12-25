@@ -1,4 +1,5 @@
 // What this page knows of the home: who and what is here. News go in, and the stage is told at the right moment.
+import type { SkyNow } from '../shared/sky.ts';
 import type { Act, CreatureNow, EggNow, News, ThingNow } from '../shared/messages.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Place, Spot } from '../shared/place.ts';
@@ -15,6 +16,7 @@ export type RoomEvents = {
   act(act: Act): void;
   feel(feel: FeelSettings): void;
   together(): void; // hearts, wishes, or what is new
+  sky?(sky: SkyNow): void; // the weather has turned, or the snowman has grown
   farewell(who: CreatureNow): void; // it sets off for good
   left(who: CreatureNow): void; // and now it is gone
   changed(): void; // somebody or something came, went, or changed
@@ -141,6 +143,8 @@ export class Room {
         break;
       case 'spark':
         return this.#spark(news.spark);
+      case 'sky':
+        return this.#events.sky?.(news.sky);
       case 'shop':
         this.shop = news.shop;
         break;

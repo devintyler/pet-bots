@@ -69,6 +69,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
+| `furniture.ts` | Where the basket and the shelf of the home are on the screen: to let go there, and to tap the basket |
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
 | `notices.ts`, `notices-words.ts` | The sign at the top: what is about to happen, counting down, and the way there. The picture never goes there by itself |
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
@@ -95,6 +96,8 @@ one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `ca
 **Seasons:** `scenery/season.ts` holds the colours and the light of all four; `paintFor` sets them before a place is built, and the glade is
 built anew when the season changes. What there is only in the snow is in `winterThings` (`glade.ts`). The real one follows the calendar
 (`shared/season.ts`); under "Look" the owner can choose another, and `&season=autumn` in the address shows one without saving anything.
+`scenery/weather.ts` draws rain and snow (one call for the graphics card, half as much on a phone) over areas without a roof;
+`&weather=storm` shows it without the world. The setting "Rain, snow and gusts of wind" switches it all off.
 The cave is always the same. Places are built in steps (`yield`), so that the area that is not shown can be made ready bit by bit.
 
 **Shapes worked out ahead:** most of the time of building goes into puffing up the shapes, and a phone is slow at it. A phone
@@ -111,6 +114,8 @@ do something with each other; moving the hand away ends it.
 
 **Things:** a tap on a thing opens its card, and a present opens at once. A thing let go of over the basket button goes into the basket.
 Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish.
+
+**The shelf and your basket** stand in the glade (`shelf` and `basket` in the place). The stage draws what is in them: up to six things on the shelf, and the newest five of your basket peeking out. A thing let go of on either goes there; a tap on the basket opens it.
 
 **The shop:** a tap on the stall, on something on it, or on the button with the star opens the panel. **A spark** is taken with a tap. **The brush** is on the
 card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoever is held in front of it and let go of sits in it (`#overTub` in `hand.ts`).

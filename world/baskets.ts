@@ -4,13 +4,15 @@
 // Nothing that you gave, and nothing that was here from the beginning, is ever thrown away by a creature.
 import type { Answer } from '../shared/messages.ts';
 import { SHOP } from '../shared/shop.ts';
+import { SHELF, SHELF_SLOTS, onShelf } from '../shared/furniture.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { addFound, grow } from './bonds.ts';
 import { begin, makeWay } from './acts.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
-import { drawSomebody, drawThing, drawYou, dreamUp, makeSmall, modelOf, modelOfThing } from './making.ts';
+import { holdsName } from './called.ts';
+import { drawSomebody, drawThing, drawYou, dreamUp, makeNamed, makeSmall, tidyName, modelOf, modelOfThing } from './making.ts';
 import { SECOND, nearThings } from './state.ts';
 import { endScene } from './scenes.ts';
 import { apart, dry, findPath, freeSpot, pathLength } from './walk.ts';
@@ -62,15 +64,17 @@ function remember(w: World, name: string): void {
   w.madeLately = [...w.madeLately.filter((n) => n !== name), name].slice(-40);
 }
 /** It has finished, and holds what it has made. `about`: a drawing of that, or of you (OWNER). Otherwise some small thing. */
-export function hasMade(life: Life, c: Creature, about?: string, meant?: string): void {
+export function hasMade(life: Life, c: Creature, about?: string, meant?: string, words?: string): void {
   if (life.held(c) || c.carried || asleep(c)) return;
   const w = life.world, { luck, now, playing, madeLately: lately } = w, me = modelOf(c.record), o = life.creature(about), thing = life.thing(about);
-  const record = !about ? makeSmall(luck, me, lately, seasonNow(w.settings.feel.season, now))
+  // What a scene has called it. Everybody sees a thing, so it never holds what you are called, whoever wrote it.
+  const tidied = words ? tidyName(words) : '', name = holdsName(tidied, w.called) ? '' : tidied;
+  const record = !about ? (name ? makeNamed(luck, name, me) : makeSmall(luck, me, lately, seasonNow(w.settings.feel.season, now)))
     : about === OWNER ? drawYou(luck, me, lately)
     : o ? drawSomebody(luck, modelOf(o.record), me, lately)
     : drawThing(luck, about, thing && !thing.wrapped ? modelOfThing(thing.record) : undefined, lately);
   remember(w, record.name);
-  const t = add(life, record, { heldBy: c.id, by: c.id, made: now, ...(meant && { for: meant }) });
+  const t = add(life, name ? { ...record, name } : record, { heldBy: c.id, by: c.id, made: now, ...(meant && { for: meant }) });
   life.note({ kind: 'thing-made', from: playing ? 'scene' : 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
 }
@@ -111,6 +115,36 @@ export function dropWish(life: Life, c: Creature): void {
   if (t?.in === DREAM) takeAway(life, t);
 }
 
+// ---- the shelf -------------------------------------------------------------------------------------------------------
+
+/** The first free spot on the shelf, or null: the place has none, or it is full. */
+export function freeOnShelf(w: World): number | null {
+  if (!onShelf(w.place, 0)) return null;
+  const taken = new Set(w.things.filter((t) => t.in === SHELF).map((t) => t.slot));
+  return [...Array(SHELF_SLOTS).keys()].find((i) => !taken.has(i)) ?? null;
+}
+/** It stands there to be looked at. Nobody takes it down but you. */
+export function toShelf(life: Life, t: Thing, slot: number): void {
+  delete t.heldBy;
+  delete t.at;
+  Object.assign(t, { in: SHELF, slot });
+  life.tellThing(t);
+}
+export function shelveThing(life: Life, id: string): Answer {
+  const w = life.world, t = life.thing(id);
+  if (!t || t.in === DREAM) return no('there is no such thing here');
+  if (t.in === SHELF) return yes;
+  if (t.in === SHOP) return no('that has to be bought first');
+  if (t.wrapped) return no('open it first');
+  const slot = freeOnShelf(w);
+  if (slot === null) return no('the shelf is full');
+  takeFrom(life, t);
+  delete t.in;
+  life.note({ kind: 'owner-moved', from: 'owner', thing: id });
+  toShelf(life, t, slot);
+  return yes;
+}
+
 // ---- you -------------------------------------------------------------------------------------------------------------
 
 export function openPresent(life: Life, id: string): Answer {
@@ -137,6 +171,7 @@ export function keepThing(life: Life, id: string): Answer {
   if (t.wrapped) openPresent(life, id);
   takeFrom(life, t);
   delete t.at;
+  delete t.slot;
   t.in = OWNER;
   life.note({ kind: 'owner-kept', from: 'owner', thing: id });
   life.tellThing(t);

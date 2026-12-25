@@ -14,6 +14,8 @@ import * as big from './landmarks.ts';
 import { buildMeadow } from './meadow.ts';
 import { WARM_INK } from './plants.ts';
 import { paintFor } from './season.ts';
+import { Weathers } from './weather.ts';
+import type { SkyNow } from '../../shared/sky.ts';
 import type { Season } from '../../shared/season.ts';
 
 type Builder = (place: Place) => Built | Generator<void, Built>;
@@ -23,7 +25,7 @@ const AREAS: Record<string, Builder> = { cave: buildCave };
 
 type Lantern = { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> };
 /** One area, ready to be shown. */
-type View = { built: Built; group: THREE.Group; front: THREE.Group; hanging: Lantern[]; middle: number };
+type View = { built: Built; group: THREE.Group; front: THREE.Group; hanging: Lantern[]; middle: number; roof: boolean };
 
 export class Scenery {
   readonly group = new THREE.Group();
@@ -37,6 +39,8 @@ export class Scenery {
   #id = '';
   #season: Season = 'summer';
   #lastHour = -9;
+  #weathers = new Weathers();
+  #snowman = 0;
 
   constructor(gl: THREE.WebGLRenderer, { shadowPixels = 4096 } = {}) {
     this.#gl = gl;
@@ -65,6 +69,12 @@ export class Scenery {
     }
     return !this.#now;
   }
+  /** The weather, and how far the snowman has come. */
+  sky({ weather, snowman }: SkyNow): void {
+    this.#weathers.set(weather);
+    this.#snowman = snowman;
+    for (const v of this.#views.values()) v.built.snowman?.(snowman);
+  }
   /** Shows this area, and builds it if that has not been done yet, which takes a moment. */
   show(area: string): void {
     const place = this.#place, zone = place && areasOf(place).find((a) => a.id === area);
@@ -80,7 +90,8 @@ export class Scenery {
     const v = this.#views.get(area)!;
     if (v === this.#now) return;
     this.#now = v;
-    this.group.clear().add(v.group);
+    this.group.clear().add(v.group, this.#weathers.group);
+    v.built.snowman?.(this.#snowman);
     if (!v.built.ownGround) this.group.add(this.#ground.mesh);
     // Lanterns only swing a little, so their light is worked out once for the whole area, and none is ever switched off.
     const lamp = (x: number, y: number, z: number, color: string, strength: number) => ({ x, y, z, reach: 1.4 + 3.6 * Math.sqrt(strength), color: colourOf(color).map((c) => c * 1.5 * strength) });
@@ -131,7 +142,8 @@ export class Scenery {
       group.add(hook);
       return { hook, mesh };
     });
-    return { built, group, front, hanging, middle: AREAS[zone.id] ? (zone.left + zone.right) / 2 : 0 };
+    built.snowman?.(this.#snowman);
+    return { built, group, front, hanging, middle: AREAS[zone.id] ? (zone.left + zone.right) / 2 : 0, roof: !!zone.roof };
   }
   /** The hour as far as lamps, eggs and glowing hearts are concerned: under the ground it is always evening. */
   lampHour(hour: number): number {
@@ -145,7 +157,9 @@ export class Scenery {
     const time = LIGHT.uTime.value; // the stage sets it, so that wind and water keep the pace of the creatures
     const h = b.look ? useLook(b.look(hour)) : hourLook(hour);
     LIGHT.uWind.value = (0.75 + 0.35 * Math.sin(time * 0.21) + 0.2 * Math.sin(time * 0.57)) * (b.ownGround ? 0.35 : 1); // it freshens and drops, and in a cave there is hardly any
-    [look.warmth, look.exposure] = [h.warmth, h.exposure];
+    this.#weathers.update(!v.roof, eye.x, this.#season === 'winter');
+    if (!v.roof) LIGHT.uWind.value *= this.#weathers.wind;
+    [look.warmth, look.exposure] = [h.warmth, h.exposure * (v.roof ? 1 : this.#weathers.overcast)];
     b.air.update(h, eye.x);
     for (const move of b.moves ?? []) move(time);
 

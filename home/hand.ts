@@ -21,7 +21,9 @@ import type { Eye } from './eye.ts';
 import { heightAt, spotBelow, spotSeen } from './ground.ts';
 import type { Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
+import { SHELF } from '../shared/furniture.ts';
 import type { Room } from './room.ts';
+import type { Furniture } from './furniture.ts';
 import { SHOP } from '../shared/shop.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
@@ -48,6 +50,7 @@ export type HandParts = {
   tell: (say: Say) => Promise<{ ok: boolean }>;
   chosen: (id: string | null) => void; // tapped somebody, something, or the ground
   basket?: (x: number, y: number) => boolean; // is this spot of the screen over the owner's basket?
+  furniture?: (x: number, y: number) => Furniture | null; // is it over the basket or the shelf that stand in the home?
   /** Something of the scenery that answers to a tap, such as the stone ring. True if it did. */
   scenery?: (x: number, y: number) => boolean;
   firstTouch: () => void; // sound may start now
@@ -225,7 +228,9 @@ export class Hand {
     const { room, stage, tell, chosen } = this.#p;
     const id = this.#under;
     const kind = id && room.is(id);
-    if ((!id || !kind) && this.#p.scenery?.(f.x, f.y)) return;
+    // A tap on your basket opens it, also where one of the things in it is hit: each of them is in the list.
+    const nothing = !id || !kind || (kind === 'thing' && room.things.get(id)?.in === OWNER);
+    if (nothing && this.#p.scenery?.(f.x, f.y)) return;
     if (!id || !kind) return chosen(null);
     if (kind === 'creature' || kind === 'thing' || room.eggs.get(id)?.of) chosen(id);
     if (room.may !== 'act') return;
@@ -298,6 +303,14 @@ export class Hand {
     }
     if (performance.now() - h.moved > 90 || cancelled) h.speed.set(0, 0, 0); // it was held still
     h.speed.clampLength(0, 3.4).setZ(0);
+    const into = cancelled ? null : (this.#p.furniture?.(f.x, f.y) ?? null);
+    if (into) {
+      stage.carry(h.id, null);
+      // Back to where it came from: then nothing has happened.
+      if (whose?.in === (into === 'basket' ? OWNER : SHELF)) return room.putBack(h.id);
+      if (!(await tell({ kind: into === 'basket' ? 'keep-thing' : 'shelve-thing', thing: h.id })).ok) room.putBack(h.id);
+      return;
+    }
     // Work out where it will come down, and send it exactly there: the server only needs to know the end.
     const guess = h.at.x + h.speed.x * fall(h.at.y, h.speed.y);
     const spot = (h.speed.length() < 0.6 && this.#underHeld(h)) || spotBelow(room.place, { x: guess, y: h.at.y + Math.max(0, h.speed.y) ** 2 / (2 * GRAVITY), z: h.at.z - IN_FRONT });

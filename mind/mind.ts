@@ -31,6 +31,8 @@ import { WISH_RULES, wishMoment } from './prompts/wish.ts';
 import type { Wisher } from './prompts/wish.ts';
 import { ItemRecord } from '../shared/item.ts';
 import { childlike } from './words.ts';
+import { holdsName } from '../world/called.ts';
+import { tidyName } from '../world/making.ts';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 /** The look back begins after this hour: then DeepSeek's busy hours are over where the owner lives. */
@@ -171,7 +173,11 @@ export class Mind {
       ...scene,
       beats: scene.beats.map((b) => {
         if (!b.words) return b;
-        const { words, ...rest } = b, said = childlike(words, own(b.who), this.luck, this.o.called?.() ?? [this.o.settings().world.callsYou]);
+        const { words, ...rest } = b, names = this.o.called?.() ?? [this.o.settings().world.callsYou];
+        // The name of a thing is kept as it was written. But a thing is seen by everybody, so it never holds what you are called.
+        // Looked at as the card will show it: tidied first, and with the same matching as what is said.
+        if (b.do !== 'say') return holdsName(tidyName(words), names) ? rest : b;
+        const said = childlike(words, own(b.who), this.luck, names);
         return said ? { ...rest, words: said } : rest.about ? rest : { who: b.who, do: 'wait', with: b.with };
       }),
     };

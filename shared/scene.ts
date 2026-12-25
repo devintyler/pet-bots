@@ -47,7 +47,7 @@ export const Beat = object({
   how: maybe(oneOf(HOWS)),
   about: maybe(id()), // the picture in the bubble
   mark: maybe(oneOf(MARK_NAMES)),
-  words: maybe(text(60)), // only with `say`: a few words, babbled by its voice and written beside it
+  words: maybe(text(60)), // with `say`: a few words, babbled by its voice and written beside it. With `make`: the name of the thing
   feel: maybe(oneOf(FEELS)), // from this beat on
   with: yesNo(false), // at the same moment as the beat before
 });
@@ -111,7 +111,7 @@ function withoutEmptyWords(beat: Beat, removed: (field: string) => void): Beat {
     about: !!rules.about,
     mark: !!rules.about && !!beat.about,
     how: !!beat.how && !!rules.how?.includes(beat.how),
-    words: beat.do === 'say',
+    words: beat.do === 'say' || beat.do === 'make',
   };
   const out = { ...beat };
   for (const [field, ok] of Object.entries(means) as [keyof typeof means, boolean][])
