@@ -245,6 +245,12 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #looker { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px); max-width: min(290px, calc(100vw - 24px)); background: rgb(237 244 234 / .92); border: var(--line); border-radius: var(--blob); padding: 7px 14px; font-size: 14px; }
 #looker summary { cursor: pointer; font-weight: 700; }
 #looker p { margin: 6px 0 4px; line-height: 1.4; }
+#looker p:empty { display: none; }
+#sign-in { display: grid; gap: 8px; margin: 8px 0 4px; }
+#sign-in button { justify-self: start; background: var(--yolk); }
+#looker input { font-size: 16px; } /* smaller, and an iPhone zooms in on the field */
+/* A phone's keyboard comes up from below and would lie over the field: opened, the note goes to the top. */
+@media (pointer: coarse) { #looker[open] { top: calc(max(12px, env(safe-area-inset-top)) + 50px); bottom: auto; width: min(310px, calc(100vw - 24px)); max-width: none; max-height: 60dvh; overflow: auto; z-index: 3; } }
 
 /* ---- happening now, somewhere else (notices.ts) ---- */
 #notices { position: fixed; z-index: 1; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; width: max-content; max-width: min(400px, calc(100vw - 24px)); pointer-events: none; }

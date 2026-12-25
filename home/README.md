@@ -75,13 +75,14 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
-| `tools/takes/` | Four takes of the music for two who match, as notes, and what makes a listening page of them |
-| `music.ts` | The music for a goodbye and for two who whirl, as notes |
+| `tools/takes/` | The four takes of the music for two who match that the owner chose from ("the night sky", now in `music.ts`), and what makes a listening page |
+| `music.ts` | The music for a goodbye and for two who whirl, as notes and how they are played |
+| `sign-in.ts` | The note "Only looking" in the corner: tapped, it asks for the owner's password |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow; at most 60 pictures a second on a phone |
 | `speed.ts`, `tools/speed-server.ts` | Measuring on a phone, and taking the numbers. Never part of the game server |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `stall.ts` the shop and the bathtub, `snail.ts` its keeper, which moves, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
-| `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money |
+| `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money. `admin/signing.ts`: the password, and signing other browsers out |
 | `left/` | Who has left: everybody who was said goodbye to |
 | `stand-in.ts` | Egg shapes instead of creatures, until `draw/stage.ts` is in `main` |
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |

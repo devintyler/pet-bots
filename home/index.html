@@ -136,7 +136,14 @@
     </div>
     <details id="looker" hidden>
       <summary>Only looking</summary>
-      <p>You are a visitor here: you can watch, but not touch, give or keep anything. If this is your home, open your owner’s link once on this device.</p>
+      <p>You are a visitor here: you can watch, but not touch, give or keep anything.</p>
+      <form id="sign-in" hidden>
+        <label for="sign-in-word">If this is your home, your password:</label>
+        <input id="sign-in-word" type="password" autocomplete="current-password" maxlength="200" required />
+        <button type="submit">Sign in</button>
+        <p id="sign-in-says" role="status"></p>
+      </form>
+      <p id="sign-in-how" hidden></p>
     </details>
     <img id="carried" alt="" hidden />
     <aside id="hearts" class="panel" hidden aria-label="Who likes whom">

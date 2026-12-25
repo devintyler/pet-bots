@@ -114,14 +114,17 @@ test('an upright phone goes back far enough to see both, and knows what is outsi
     assert.ok(eye.sees(3 - 1.4) && eye.sees(3 + 1.4), `${w}`);
   }
 });
-test('the music for two who whirl climbs, comes faster, and is brightest when they match', () => {
-  for (const [swaps, ends] of [[12.86, 17.86], [6.9, 9.6], [22.5, 31]]) {
-    const notes = whirlNotes(swaps, ends), runs = notes.filter((n) => n.kind === 'bell' && n.at >= swaps * 0.42 && n.at < swaps);
-    assert.ok(notes.every((n) => n.at >= 0 && n.at <= ends + 0.1 && n.hz > 50 && n.hz < 4200 && n.loud > 0 && n.loud < 0.4 && n.long > 0));
-    assert.ok(runs.length > 15 && runs.at(-1)!.hz > runs[0].hz * 1.8);
-    assert.ok(runs.at(-1)!.at - runs.at(-2)!.at < (runs[1].at - runs[0].at) * 0.6);
-    assert.ok(!notes.some((n) => n.at > swaps - 0.3 && n.at < swaps), 'one held breath');
-    assert.ok(notes.filter((n) => n.at === swaps).length >= 6);
+test('the music for two who whirl follows the ceremony: it swells, gathers to a sweep, and opens wide when they match', () => {
+  for (const swaps of [12.86, 6.9, 22.5]) {
+    const notes = whirlNotes(swaps), before = notes.filter((n) => n.at < swaps), at = notes.filter((n) => n.at === swaps);
+    assert.ok(notes.every((n) => n.at >= 0 && n.long > 0 && n.loud > 0 && n.loud < 0.4 && n.key > 20 && n.key < 110 && Math.abs(n.side) <= 1));
+    const sweep = before.filter((n) => n.sound === 'harp' && n.at > swaps - 1.4);
+    assert.ok(sweep.length >= 20 && sweep.at(-1)!.key > sweep[0].key + 30);
+    assert.ok(at.filter((n) => n.sound === 'strings').length >= 8 && at.every((n) => n.sound !== 'harp'));
+    const span = (some: typeof notes) => Math.max(...some.map((n) => n.key)) - Math.min(...some.map((n) => n.key));
+    const chord = (when: number) => span(notes.filter((n) => n.at === when && n.sound === 'strings'));
+    assert.ok(chord(swaps) > 40 && before.filter((n) => n.sound === 'strings').every((n) => chord(n.at) < 30), 'it opens wide');
+    assert.ok(Math.max(...notes.map((n) => n.at + n.long)) > swaps + 9, 'it hangs in the air');
   }
 });
 test('a thought when it sets off, once more on a very long way, and none when it is there', () => {

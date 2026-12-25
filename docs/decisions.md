@@ -37,6 +37,8 @@ the first egg; the handheld later.
 - **Carefree.** No death and no lasting harm. Negative emotions are wanted, including sadness when the owner is away, because it feels more real.
 - **Watching counts as attention.** A creature may still choose to nap.
 - **One owner.** Others may only look, and are told so. A second owner was considered and set aside.
+- **Signing in with a short password** (owner, 2026-12-25): a tap on the note "Only looking" asks for it, and the right one makes that browser the owner's,
+  as the printed link does, which keeps working. It is set in the admin panel from a signed-in browser.
 - **No breeding.**
 - **Start:** one creature, then one a day; 3 at home to begin with (a setting). When the home is full, an egg rests in the nest and never spoils.
 - **Eggs are random.** Nothing the owner likes is passed on; they say goodbye to creatures they do not like.
@@ -62,6 +64,7 @@ the first egg; the handheld later.
 - **Things may be taken away** from a creature, out of its hands or its basket. It may pout, and nothing of that lasts.
 
 ## Look, sound and feel
+- **The music for two who match is "the night sky"** (owner, 2026-12-25), of the four takes in `home/tools/takes/`.
 - **Living drawings,** drawn by code from a short record. The painted art was set aside; the tag `original-painted-pipeline` keeps it.
 - **Creatures** should not resemble a real animal too closely and lean far into fantasy, with a clear theme that can be read. Three special parts with a reason
   beat many without one. **None is shown that was not looked at first.**
@@ -287,3 +290,11 @@ No paid call was made. What the builder chose; the owner may overrule it:
 - **Words for the models** about making less are in a commit of their own and wait for the owner's approval.
 - **The row of new things** is one line with a "+N" button that unfolds all of them; up to 24 are told to the page (it was 7).
 - **A spare egg** for the shop is kept with `--paid eggs`, also while the home is full.
+### Password and music (2026-12-25, not merged)
+No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
+- **Password:** at least 6 characters; only a slow salted hash of it in `data/owner-password`. After 3 wrong tries from one address, or 10 from anywhere, one
+  waits 5 seconds, then twice as long each time, up to an hour for that address and 10 minutes for all together. The wait holds for the right password too, so somebody
+  at home who keeps guessing can keep this way shut; the link and browsers already signed in are not affected.
+- **Signed-in browsers stay signed in** when it is changed or removed. "Sign out every other browser" makes a new owner key, so the old link stops working too; the next start prints the new one.
+- **Music:** made by the browser from the notes of the take, not from its file. It follows the moment of matching; its last chord outlasts the ceremony, as in the take.
+- Open: not heard on a speaker, and nothing was tried on a real phone.

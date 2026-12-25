@@ -32,31 +32,29 @@ export function farewellNotes(): Tone[] {
 }
 
 /**
- * The second is for two who whirl round each other until they match. It has to fit what one sees, so it is written for its times: a low
- * hum and single bells while the first leaves stir, then runs that climb and come faster and faster, one held breath, and at `swaps`
- * a great bright chord, with a tune that dances home while they are set down. All in seconds from the beginning.
+ * The second is for two who whirl round each other until they match: "the night sky", the take that the owner picked (of four, see
+ * tools/takes). No beat at all. Strings and voices swell and a harp drips, then sweeps upwards, and at `swaps`, when they match,
+ * everything opens wide and stays open. All in seconds from the beginning; it follows `swaps`, and the ending takes its own time.
  */
-export function whirlNotes(swaps: number, ends: number): Tone[] {
-  const notes: Tone[] = [], calm = swaps * 0.42, scale = [0, 2, 4, 7, 9]; // five notes in which nothing sounds wrong
-  const key = (step: number) => 60 + 12 * Math.floor(step / 5) + scale[((step % 5) + 5) % 5];
-  notes.push({ at: 0, hz: hz(36), long: swaps, loud: 0.24, kind: 'soft' }, { at: 0.2, hz: hz(43), long: swaps, loud: 0.16, kind: 'soft' });
-  [0, 0.3, 0.55, 0.78].forEach((part, i) => notes.push({ at: calm * part, hz: hz(key(5 + i * 2)), long: 2.2, loud: 0.13 + 0.02 * i, kind: 'bell' }));
-  // The runs: every note a little sooner than the one before, and each run of five begins higher.
-  const last = swaps - 0.35, many = Math.max(24, Math.round((last - calm) * 4.4));
-  for (let n = 0; n < many; n++) {
-    const part = (n / many) ** 0.6, at = calm + (last - calm) * part;
-    notes.push({ at, hz: hz(key((n % 5) + Math.floor(n / 5) + 1)), long: 0.7, loud: 0.08 + 0.14 * part, kind: 'bell' });
-    if (n % 5 === 0) notes.push({ at, hz: hz(key(Math.floor(n / 5) - 5)), long: 1.1, loud: 0.12 + 0.1 * part, kind: 'soft' });
-  }
-  // They match.
-  for (const k of [36, 48, 55, 60, 64, 67, 72, 76]) notes.push({ at: swaps, hz: hz(k), long: 4, loud: k < 60 ? 0.24 : 0.15, kind: k < 60 ? 'soft' : 'bell' });
-  const beat = (ends - swaps) / 9, tune: [number, number][] = [[1, 79], [2, 84], [3, 81], [3.5, 79], [4, 76], [5, 79], [6, 74], [7, 76], [9, 72]];
-  for (const [at, k] of tune) for (const voice of [0, -3]) notes.push({ at: swaps + at * beat, hz: hz(k + (voice && (k % 12 === 0 || k % 12 === 7 ? -5 : -3))), long: at === 9 ? 3 : 0.9, loud: voice ? 0.09 : 0.2, kind: 'bell' });
-  for (const [at, k] of [[0, 41], [4, 43], [9, 36]]) for (const up of [0, 12, 19]) notes.push({ at: swaps + 0.02 + at * beat, hz: hz(k + up), long: at === 9 ? 3.5 : 2, loud: 0.13, kind: 'soft' });
-  return notes;
+export type Air = { at: number; key: number; long: number; loud: number; sound: 'strings' | 'choir' | 'harp'; side: number }; // side: -1 left, 1 right
+export function whirlNotes(swaps: number): Air[] {
+  const out: Air[] = [], part = swaps / 4;
+  const add = (at: number, key: number, long: number, loud: number, sound: Air['sound'], side = 0) => out.push({ at, key, long, loud, sound, side });
+  const chords = [[40, 52, 59, 66], [37, 52, 56, 63], [45, 52, 59, 64], [47, 54, 59, 64]], scale = [0, 2, 4, 7, 9]; // five notes in which nothing sounds wrong
+  chords.forEach((chord, i) => chord.forEach((key, n) => add(i * part, key, part * 1.25, 0.12 + 0.07 * i, 'strings', (n - 1.5) * 0.35)));
+  [[1, 71], [1.55, 73], [2, 76], [2.6, 75], [3, 78], [3.5, 80]].forEach(([at, key], i) => add(at * part, key, part * 0.62, 0.12 + 0.035 * i, 'choir'));
+  // Single drops from a harp, closer and closer, and at the end one long sweep upwards.
+  for (let n = 0; n < 34; n++) add((swaps - 1.5) * (n / 34) ** 0.62, 64 + 12 * Math.floor(((n * 3) % 10) / 5) + scale[(n * 3) % 5], 1.8, 0.1 + 0.005 * n, 'harp', Math.sin(n * 1.7) * 0.6);
+  for (let n = 0; n < 24; n++) add(swaps - 1.35 + (1.25 * n) / 24, 52 + 12 * Math.floor(n / 5) + scale[n % 5], 1.4, 0.14 + 0.011 * n, 'harp', -0.6 + n / 20);
+  // They match: everything opens. It does not close again: the last chord hangs in the air, and drops go on falling out of it.
+  for (const [n, key] of [28, 40, 47, 52, 56, 59, 66, 71, 76].entries()) add(swaps, key, 7.5, 0.3, 'strings', ((n % 3) - 1) * 0.5);
+  [[0, 83, 1.5], [1.25, 80, 1.2], [2.25, 85, 1.5], [3.5, 83, 1.4], [4.7, 90, 4]].forEach(([at, key, long]) => (add(swaps + at, key, long, 0.36, 'choir', 0.1), add(swaps + at, key - 12, long, 0.2, 'choir', -0.3)));
+  for (const key of [45, 57, 61, 64, 71]) add(swaps + 2.25, key, 5.5, 0.16, 'strings', 0.2);
+  [[0.1, 88], [0.5, 83], [0.95, 80], [1.6, 76], [2.4, 92], [3, 88], [3.7, 85], [4.8, 95], [5.7, 90], [6.8, 88], [8.1, 95]].forEach(([at, key], i) => add(swaps + at, key, 2.6, 0.24 - 0.012 * i, 'harp', Math.sin(i * 2.1) * 0.6));
+  return out;
 }
 /** `when` may lie in the past, for whoever comes late. */
-export const playWhirl = (audio: BaseAudioContext, out: AudioNode, when: number, swaps: number, ends: number): (() => void) => play(audio, out, when, whirlNotes(swaps, ends));
+export const playWhirl = (audio: BaseAudioContext, out: AudioNode, when: number, swaps: number): (() => void) => playAir(audio, out, when, swaps, whirlNotes(swaps));
 /** Plays it once; gives back what ends it early. */
 export const playFarewell = (audio: BaseAudioContext, out: AudioNode, when: number): (() => void) => play(audio, out, when, farewellNotes());
 
@@ -88,4 +86,135 @@ function play(audio: BaseAudioContext, out: AudioNode, when: number, notes: read
     }
   }
   return () => all.gain.setTargetAtTime(0, audio.currentTime, 0.4);
+}
+
+// ---- the night sky, played ----
+// The same voices that made the take the owner heard (tools/takes/render.ts worked them out sample by sample), built from what the
+// browser can do by itself, so that it costs a phone little.
+const LEVEL = 0.3; // about as loud as the other piece
+/**
+ * The file of the take was made level afterwards, and that lifted its quiet beginning about four times. The owner heard it so.
+ * [part of the way to `swaps`, how many times as loud]
+ */
+const LIFT = [[0, 4], [0.25, 3.1], [0.5, 2.2], [0.75, 1.5], [1, 1]] as const;
+/** How a swell rises and dies: along the first quarter of a circle, as [part of the time, how loud]. */
+const CURVE = [[1 / 3, 0.5], [2 / 3, 0.866], [1, 1]] as const;
+
+function playAir(audio: BaseAudioContext, out: AudioNode, when: number, swaps: number, notes: readonly Air[]): () => void {
+  const lift = audio.createGain(), all = audio.createGain(), room = audio.createConvolver(), wet = audio.createGain();
+  all.gain.value = LEVEL;
+  lift.gain.setValueAtTime(LIFT[0][1], Math.max(0, when));
+  for (const [part, times] of LIFT.slice(1)) lift.gain.linearRampToValueAtTime(times, Math.max(0, when + part * swaps));
+  lift.connect(all);
+  room.normalize = false;
+  room.buffer = roomOf(audio);
+  wet.gain.value = 0.42;
+  all.connect(out);
+  all.connect(room).connect(wet).connect(out);
+  const places = new Map<number, AudioNode>(); // one for all notes that come from about the same side
+  const place = (side: number) => {
+    const to = Math.round(side * 10) / 10;
+    let pan = places.get(to);
+    if (!pan) {
+      const made = audio.createStereoPanner();
+      made.pan.value = to;
+      made.connect(lift);
+      places.set(to, (pan = made));
+    }
+    return pan;
+  };
+  /** One tone, with an upper tone for every entry: how loud its cosine and its sine are. */
+  const wave = (parts: [number, number][]) => audio.createPeriodicWave(Float32Array.from([0, ...parts.map((p) => p[0])]), Float32Array.from([0, ...parts.map((p) => p[1])]), { disableNormalization: true });
+  /** A tone that wavers: `by` is how far in Hz, reached after `grows` seconds. */
+  const singer = (shape: PeriodicWave, f: number, to: AudioNode, start: number, stop: number, beat: number, by: number, grows: number) => {
+    const o = audio.createOscillator(), waver = audio.createOscillator(), depth = audio.createGain();
+    o.setPeriodicWave(shape);
+    o.frequency.value = f;
+    waver.frequency.value = beat;
+    depth.gain.setValueAtTime(grows ? 0 : by, start);
+    if (grows) depth.gain.linearRampToValueAtTime(by, start + grows);
+    waver.connect(depth).connect(o.frequency);
+    o.connect(to);
+    for (const x of [o, waver]) (x.start(start), x.stop(stop));
+  };
+
+  for (const n of notes) {
+    const f = 440 * 2 ** ((n.key - 69) / 12), now = audio.currentTime;
+    let start = when + n.at, long = n.long;
+    if (n.sound === 'harp') {
+      if (start < now - 0.05) continue; // plucked already: somebody has come late
+      start = Math.max(start, now);
+      for (const [times, much, share] of [[1, 0.7, 1], [2, 0.3, 0.6], [3, 0.14, 0.35], [4, 0.06, 0.2]]) {
+        const o = audio.createOscillator(), shape = audio.createGain();
+        o.frequency.value = f * times;
+        shape.gain.setValueAtTime(0, start);
+        shape.gain.linearRampToValueAtTime(n.loud * much, start + 0.006);
+        shape.gain.setTargetAtTime(0, start + 0.006, (long * share) / 5.5);
+        o.connect(shape).connect(place(n.side));
+        (o.start(start), o.stop(start + long));
+      }
+      continue;
+    }
+    // A held tone that still sounds is joined where it is.
+    if (start < now) ((long -= now - start), (start = now));
+    if (long < 0.5) continue;
+    const strings = n.sound === 'strings', rise = Math.min(strings ? 0.9 : 0.28, long / 2), fade = strings ? 1.6 : 0.7, stop = start + long + fade;
+    const shape = audio.createGain(), loud = n.loud * (strings ? 0.2 : 1);
+    shape.gain.setValueAtTime(0, start);
+    for (const [t, v] of CURVE) shape.gain.linearRampToValueAtTime(loud * v, start + rise * t);
+    shape.gain.setValueAtTime(loud, start + long);
+    for (const [t, v] of CURVE) shape.gain.linearRampToValueAtTime(loud * (t === 1 ? 0 : CURVE[t < 0.5 ? 1 : 0][1]), start + long + fade * t);
+    shape.connect(place(n.side));
+    if (strings) {
+      // Three players: one a hair high, one a hair low, and one who lets the bow tremble.
+      const bow = wave(Array.from({ length: 9 }, (_, i): [number, number] => (f * (i + 1) < 9000 ? [Math.sin(i + 1) / (i + 1) ** 1.35, Math.cos(i + 1) / (i + 1) ** 1.35] : [0, 0])));
+      for (const off of [1.0016, 0.9983]) {
+        const o = audio.createOscillator();
+        o.setPeriodicWave(bow);
+        o.frequency.value = f * off;
+        o.connect(shape);
+        (o.start(start), o.stop(stop));
+      }
+      singer(bow, f, shape, start, stop, 4.7, f * 0.0207, 0);
+    } else {
+      // "Ooh": the upper tones of a voice around two heights, and three singers who are never quite together.
+      const ooh = wave(Array.from({ length: 6 }, (_, i): [number, number] => {
+        const at = f * (i + 1);
+        return [0, 0.3 * (Math.exp(-(((at - 420) / 420) ** 2)) + 0.35 * Math.exp(-(((at - 900) / 260) ** 2)) + 0.12 / (i + 1))];
+      }));
+      for (const [off, beat] of [[1, 5.1], [1.004, 4.6], [0.9965, 5.6]]) singer(ooh, f * off, shape, start, stop, beat, 0.35 * beat, 1);
+    }
+  }
+  return () => all.gain.setTargetAtTime(0, audio.currentTime, 0.4);
+}
+
+/** The room round the night sky: what comes back of one click. Four echoes of different length, one inside the other, blur into it. */
+const rooms = new WeakMap<BaseAudioContext, AudioBuffer>();
+function roomOf(audio: BaseAudioContext): AudioBuffer {
+  let room = rooms.get(audio);
+  if (room) return room;
+  const rate = audio.sampleRate, size = Math.round(rate * 1.4); // after that nothing is left to hear
+  room = audio.createBuffer(2, size, rate);
+  for (const c of [0, 1]) {
+    const wet = room.getChannelData(c);
+    for (const [ms, back] of [[29.7, 0.8], [37.1, 0.78], [41.1, 0.76], [43.7, 0.74]]) {
+      const loop = new Float32Array(Math.round(((ms + c * 0.9) / 1000) * rate));
+      for (let i = 0, low = 0; i < size; i++) {
+        const at = i % loop.length, v = loop[at];
+        low = Math.abs(v - low) < 1e-12 ? v : low + (v - low) * 0.45; // tiny numbers are slow to work with
+        loop[at] = (i ? 0 : 0.5) + low * back;
+        wet[i] += v * 0.25;
+      }
+    }
+    for (const ms of [5, 1.7]) {
+      const loop = new Float32Array(Math.round((ms / 1000) * rate));
+      for (let i = 0; i < size; i++) {
+        const at = i % loop.length, v = loop[at];
+        loop[at] = wet[i] + v * 0.7;
+        wet[i] = v - 0.7 * loop[at];
+      }
+    }
+  }
+  rooms.set(audio, room);
+  return room;
 }

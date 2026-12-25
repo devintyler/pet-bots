@@ -110,10 +110,10 @@ export class Sounds {
     this.#endMusic = playFarewell(this.#audio!, this.#out!, this.#audio!.currentTime + 0.3);
   }
   /** Music for two who whirl round each other. In seconds from now; `starts` may be behind us. */
-  whirl(starts: number, swaps: number, ends: number): void {
+  whirl(starts: number, swaps: number): void {
     if (!this.awake) return;
     this.#endMusic?.();
-    this.#endMusic = playWhirl(this.#audio!, this.#out!, this.#audio!.currentTime + starts, swaps - starts, ends - starts);
+    this.#endMusic = playWhirl(this.#audio!, this.#out!, this.#audio!.currentTime + starts, swaps - starts);
   }
   /** Three soft bells: something is happening somewhere. */
   call(): void {
