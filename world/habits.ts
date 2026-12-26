@@ -51,8 +51,9 @@ export function takeTurn(life: Life, c: Creature): void {
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
-    if (urgent.idea.endsWith(' begins')) stirs(c, now); // the weather has turned: there is something else to do now
-    c.plan!.steps.unshift(...glance(urgent.steps, c.owedBy), ...restOf(c, now));
+    const turned = urgent.idea.endsWith(' begins'); // the weather: there is something else to do now
+    if (turned) stirs(c, now);
+    c.plan!.steps.unshift(...glance(urgent.steps, c.owedBy), ...(turned ? [] : restOf(c, now)));
   }
   else if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
