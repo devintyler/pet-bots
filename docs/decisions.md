@@ -333,4 +333,5 @@ owner may overrule it (details in `world/README.md`):
 - **"Just before"** has no bare feelings, tells each thing once, and keeps what you did in the last 10 minutes. No words of the prompts changed.
 - **While a question is out** one creature stops with a thought bubble of dots.
 - A wish is no longer asked for in the first minute of a visit, so that it is not in the way of the scene.
-
+- Owner, 2026-12-26: a clean creature gets the "all clean" moment once and then looks like anybody: no gleam now and then. Voices should be cuter and
+  bubblier (samples to choose from), and the small picture over a head before a bounce is unclear (it reads as a basketball).

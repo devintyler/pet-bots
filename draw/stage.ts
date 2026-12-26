@@ -104,8 +104,6 @@ const WRAPS = 2.6,
   EGG_GROWS = 1.3;
 /** How deep somebody sinks into the water, as a part of its height: the head and the arms stay above. */
 const SINKS = 0.34;
-/** Somebody clean gleams this often, in seconds of its own time. */
-const GLEAMS = 11;
 const TICKS = 120; // for every second at speed 1
 
 /**
@@ -530,13 +528,8 @@ export class LivingStage implements Stage {
   /** Dirt comes and goes softly. Whoever is full of it leaves a little dust behind; in the bath there are bubbles. */
   #dirt({ mover: m, now }: Actor, dt: number): void {
     m.dirt += ((now.dirt ?? 0) - m.dirt) * Math.min(1, dt * 1.6);
-    // Whoever is quite clean gleams now and then, so that one sees it also later.
+    // The light of the moment it became clean runs over it once (#shines); after that it looks like anybody.
     if (m.gleam >= 0) m.gleam = m.gleam > 1 ? -1 : m.gleam + dt * 0.9;
-    else if (!now.dirt && m.dirt < 0.02 && !m.asleep && Math.floor(m.time / GLEAMS) !== Math.floor((m.time - dt) / GLEAMS)) {
-      m.gleam = 0;
-      const p = m.topPoint();
-      this.#signs.add('star', { x: p.x + 0.16 * m.facing, y: p.y - 0.04, z: p.z }, { vy: 0.05, size: 0.09, life: 0.7, delay: 0.7 });
-    }
     const moves = Math.hypot(m.root.x - m.before.x, m.root.z - m.before.z) > 0.001;
     if (m.dirt > 0.5 && moves && !m.carried && m.spot.ground >= 0 && m.random() < dt * 5 * m.dirt) this.#signs.add('puff', m.toWorld(-0.15, 0.05), { vx: -0.25 * m.facing, vy: 0.2, size: 0.05, color: [0.7, 0.57, 0.42] });
     const tub = this.#place?.points.find((p) => p.gives === 'foam')?.at;
