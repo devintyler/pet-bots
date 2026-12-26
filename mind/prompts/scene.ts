@@ -29,7 +29,7 @@ export const FROM_WHERE_THEY_ARE = `
 export const LINE_ANSWER = `\`{"scenes": [{"upto": "...", "why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [...]}, ...]}\`
 
 \`upto\` is shown to the one who watches while the scene plays: one short sentence in the present tense, plain words, their names, at most
-14 words. It says what somebody wants or wonders, and must not give away how it ends. Like: "Mim wants to know if the bush keeps a plum."`;
+14 words. It says what somebody wants or wonders, and must not give away how it ends.`;
 const ANSWER = `\`{"scenes": [{"why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [{"who": "...", "about": "...", "opinion": "..."}]}, ...]}\``;
 
 export const sceneRules = (approved: Approved): string => `You write short scenes for small creatures that live in a quiet place outdoors. One person watches them through a window, now and then, for years. A scene is acted out by code: there is no narrator. The watcher only sees what the creatures do, how they do it, their faces, little pictures in speech and thought bubbles, and a few words now and then. If something is not visible in a beat, it does not exist.

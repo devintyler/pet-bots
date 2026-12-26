@@ -8,26 +8,6 @@ and a paid run refuses to start if the two differ.
 
 Switched on in `mind/prompts/approved.ts`, one by one. Everything below this section is what is sent now.
 
-### `line`: the scene answer says what somebody is up to (trial 1, prompt A)
-
-In place of the last line of the scene rules:
-
-~~~text
-`{"scenes": [{"upto": "...", "why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [...]}, ...]}`
-
-`upto` is shown to the one who watches while the scene plays: one short sentence in the present tense, plain words, their names, at most
-14 words. It says what somebody wants or wonders, and must not give away how it ends. Like: "Mim wants to know if the bush keeps a plum."
-~~~
-
-### `fromWhereTheyAre`: a scene starts from what they are doing (trial 1, prompt J)
-
-One more point under "What makes a good scene". With it, the moment also gets a sentence for each one that is in the middle of something, such as "Mim is staying by the plum, in no hurry."
-
-~~~text
-- It grows out of what they are doing. The moment says what each is busy with: begin there, and let somebody who was content where it
-  was stay there for a beat or two before anything pulls it away. Nobody has to hurry.
-~~~
-
 ### `dreams`: the night answers with a dream (trial 3, prompt C)
 
 In the night rules, before "Answer with one JSON object", and a field `"dream": {"pictures": ["...", "..."], "feel": "...", "words": "..."}` in the answer.
@@ -58,7 +38,7 @@ touched. What comes out is a text to read, like `samples/week.md`, in `mind/tria
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| One scene, DeepSeek, busy hours | $0.0073 | $0.1048 |
+| One scene, DeepSeek, busy hours | $0.0073 | $0.1049 |
 | The same from Claude Haiku, the backup | $0.0016 (the first of an evening $0.0020) | $0.0117 |
 | One creature's look back at night, Claude Haiku | $0.0015 | $0.0069 |
 
@@ -89,8 +69,8 @@ are over and everyone sleeps. The world plays it like any scene, and what lies s
 
 | | Usually | The most that is set aside |
 | --- | --- | --- |
-| One happening, DeepSeek, busy hours | $0.0085 | $0.1051 |
-| The same from Claude Haiku, the backup | $0.0021 | $0.0118 |
+| One happening, DeepSeek, busy hours | $0.0085 | $0.1053 |
+| The same from Claude Haiku, the backup | $0.0021 | $0.0119 |
 
 - **At most 5 calls in any 24 hours,** second tries and the backup included. So a day away costs about 4 cents, and three
   days about 13 cents. If you were gone for long stretches of every single day: about $1.28 a month.
@@ -240,6 +220,8 @@ You get a moment: who is there, what they are like, what they carry in their hea
 - They remember. If something in their heads fits, let it show in what they do. Do not retell it, and do not force it.
 - It has an ending: the last beats show how things stand now. Not every ending is a hug, a dance or a gift.
 - Carefree. They may be cross, sad, scared or unfair to each other, but nobody is hurt, and nothing is broken for good.
+- It grows out of what they are doing. The moment says what each is busy with: begin there, and let somebody who was content where it
+  was stay there for a beat or two before anything pulls it away. Nobody has to hurry.
 
 **A scene is a list of beats,** played one after the other. A beat is one creature doing one thing:
 
@@ -313,7 +295,10 @@ Only `who` and `do` are always needed. Use the short names from the moment.
 
 Answer with one JSON object and nothing else:
 
-`{"scenes": [{"why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [{"who": "...", "about": "...", "opinion": "..."}]}, ...]}`
+`{"scenes": [{"upto": "...", "why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [...]}, ...]}`
+
+`upto` is shown to the one who watches while the scene plays: one short sentence in the present tense, plain words, their names, at most
+14 words. It says what somebody wants or wonders, and must not give away how it ends.
 ~~~
 
 ### 2. Who is there, and the places
