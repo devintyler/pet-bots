@@ -334,3 +334,13 @@ owner may overrule it (details in `world/README.md`):
 - **While a question is out** one creature stops with a thought bubble of dots.
 - A wish is no longer asked for in the first minute of a visit, so that it is not in the way of the scene.
 
+
+### Voices and little pictures to choose (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and nothing in the game has changed.
+- **Owner:** the voices mostly sound gritty and alike, none really cute and bubbly; many samples first, then the creatures' voices are changed. The picture
+  for "play" reads as a basketball.
+- **Why gritty (measured):** the breath is white noise, and part of it goes to the speaker unfiltered (`voices.ts`, `breathe` into `throat`): in shy and
+  sleepy lines, and in about one creature in three. Every syllable also has a small step in loudness (a click). No clipping and no aliasing.
+- **To choose:** 20 candidate voices beside today's, and new pictures for eight signs, on `home/choose/` (`home/README.md`), served by the transient unit
+  `pets-choose` on port 8815, Tailscale only, from the session's worktree. What is sent lands in `choose-results/` there.
+- Open: nobody has heard the candidates, and nothing was tried on an iPhone.
