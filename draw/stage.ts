@@ -628,6 +628,11 @@ export class LivingStage implements Stage {
     m.lungeTo = 0;
     m.dusty = true;
     layer.start(null);
+    m.layers.idle.start(idle(m, m.layers.idle)); // whatever it was doing by itself is over
+    // What it is busy with from now on, and stays with when the act is done. Most acts that name nobody leave that as it was.
+    const cast = this.#cast();
+    if (act.do === 'nap' || act.do === 'wake' || act.do === 'sulk' || act.do === 'flee' || act.do === 'run-away') m.about = null;
+    else if (act.to && act.to !== actor.id) m.about = () => cast.point(act.to);
     if (act.feel && act.feel !== m.feel) {
       m.feel = act.feel;
       if (late < 1000) announce(m, act.feel);
@@ -642,7 +647,6 @@ export class LivingStage implements Stage {
     } else if (act.do === 'land') m.landAt(m.spot);
     // It was on its way, and is stopped: there it stands now. Without this it would walk on to its old goal.
     else if (m.course && before?.path.length) m.standAt(this.#ground(stoppedAt(before, act.starts), m));
-    const cast = this.#cast();
     layer.start(
       perform({
         m, layer, act, cast,
@@ -972,14 +976,7 @@ export class LivingStage implements Stage {
       egg = this.#eggs.get(id);
     let picture: string | null = null;
     if (actor && !actor.egg) {
-      // a second copy of it that stands still, or it would be caught in the middle of a blink
-      const { built, view, m } = this.#alone(actor.now.record),
-        { bones } = built;
-      const f = bones.face,
-        at = m.toWorld(0, 0),
-        mid = (bones.head?.ribbon ?? bones.torso).at(0, f.y + f.ry * 0.15);
-      picture = drawPortrait(this.#renderer, view.group, { x: at.x + mid.x, y: at.y + mid.y, half: Math.max(f.rx, f.ry) * 1.6 }, pixels);
-      view.dispose();
+      picture = this.#head(actor, pixels);
     } else if (item) {
       const view = new ItemDrawing(item);
       picture = drawPortrait(this.#renderer, view.drawing.mesh, view.frame, pixels);
@@ -995,6 +992,25 @@ export class LivingStage implements Stage {
       view.dispose();
     }
     if (picture) this.#portraits.set(key, picture);
+    return picture;
+  }
+  /** The head of somebody who is here, with the face of this feeling: for what a sleeper dreams of. */
+  face(id: string, feel: CreatureNow['feel'], pixels: number): string | null {
+    const actor = this.#actors.get(id), key = `${id}/${pixels}/${feel}`, ready = this.#portraits.get(key);
+    if (ready || !this.#renderer || !actor || actor.egg) return ready ?? null;
+    const picture = this.#head(actor, pixels, feel);
+    this.#portraits.set(key, picture);
+    return picture;
+  }
+  /** A second copy that stands still, or it would be caught in the middle of a blink. */
+  #head(actor: Actor, pixels: number, feel?: CreatureNow['feel']): string {
+    const { built, view, m } = this.#alone(actor.now.record, feel),
+      { bones } = built;
+    const f = bones.face,
+      at = m.toWorld(0, 0),
+      mid = (bones.head?.ribbon ?? bones.torso).at(0, f.y + f.ry * 0.15);
+    const picture = drawPortrait(this.#renderer!, view.group, { x: at.x + mid.x, y: at.y + mid.y, half: Math.max(f.rx, f.ry) * 1.6 }, pixels);
+    view.dispose();
     return picture;
   }
   /** Everything that sticks out is in the picture: for choosing between forms, a head says too little. */
@@ -1019,12 +1035,13 @@ export class LivingStage implements Stage {
     return picture;
   }
   /** A copy that stands still, apart from everybody. */
-  #alone(record: CreatureNow['record']): { built: Built; view: CreatureDrawing; m: Mover } {
+  #alone(record: CreatureNow['record'], feel?: CreatureNow['feel']): { built: Built; view: CreatureDrawing; m: Mover } {
     const built = build(record),
       view = new CreatureDrawing(built),
       settings = { ...this.#settings, turn: 'card' as const };
     const m = new Mover(built.bones, { signs: new Signs(), settings, sound: () => {} }, { x: 0, z: 0, ground: 0 }, 1);
-    for (let i = 0; i < 40; i++) m.tick(1 / TICKS, 0);
+    if (feel) m.feel = feel;
+    for (let i = 0; i < (feel ? 90 : 40); i++) m.tick(1 / TICKS, 0); // a feeling takes a moment to reach the face
     view.show(m);
     return { built, view, m };
   }

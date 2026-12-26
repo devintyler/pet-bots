@@ -5,17 +5,24 @@
 //   /home/?recording=star         a recorded piece of life, without a server (`stroll` walks through the whole glade)
 //   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins,
 //                                 &season=summer shows another season than the real one (only here, nothing is saved)
+//   &near=6 &view=sitting-back    how near the view comes, and who moves it (only here, nothing is saved; feel.near, feel.view)
 //   &speed                        how fast this device draws it, with a test that sends its numbers (speed.ts)
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
 import type { Stage } from '../shared/drawing.ts';
 import { createStage } from '../draw/stage.ts';
 import { Recording } from '../shared/messages.ts';
-import type { Act } from '../shared/messages.ts';
+import type { Act, Aim } from '../shared/messages.ts';
+import type { Feel } from '../shared/verbs.ts';
 import { SEASONS, seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
 import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
+import { drawn } from './aim-signs.ts';
+import { Caption } from './caption.ts';
+import { Director, driftX, frame as framed } from './director.ts';
+import type { Somebody, Subject, ViewMode } from './director.ts';
+import { Dreams } from './dreams.ts';
 import { Belongings, Pictures } from './together.ts';
 import { Card, brushWords } from './card.ts';
 import { peek } from './scenery/snail.ts';
@@ -65,7 +72,8 @@ const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
 const scene = new THREE.Scene();
 const eye = new Eye();
 const clock = new Clock();
-const stage: Stage = createStage({ renderer: gl });
+const living = createStage({ renderer: gl });
+const stage: Stage = living;
 const scenery = new Scenery(gl, phone ? { shadowPixels: 2816 } : {});
 scene.add(scenery.group, stage.group);
 
@@ -73,10 +81,18 @@ scene.add(scenery.group, stage.group);
 const sounds = new Sounds();
 let feel: FeelSettings = startingSettings().feel;
 const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak);
+// ---- being told the story, and who moves the view ----
+const caption = new Caption();
+const director = new Director();
+const dreams = new Dreams({ layer: at('bubbles'), picture: dreamPicture, murmur });
 const room = new Room(stage, clock, {
   welcome(news, first) {
     answered();
     bubbles.clear();
+    caption.clear();
+    dreams.clear();
+    director.forget();
+    seenPresents = Math.max(0, ...(news.together?.found.map((f) => f.number) ?? []));
     if (waiting) isBack();
     scenery.place(news.place);
     setSky(news.sky ?? { weather: 'clear', snowman: 0 });
@@ -95,18 +111,33 @@ const room = new Room(stage, clock, {
     at('looker').hidden = news.may === 'act';
     if (news.may !== 'act') at('sheet').hidden = true;
   },
-  act: (act) => bubbles.act(act),
-  feel(now) {
-    feel = now;
-    useFeel();
-    form.show(now);
+  act: (act) => {
+    bubbles.act(act);
+    caption.act(act);
+    dreams.act(act);
   },
+  feel(now) {
+    feel = own(now);
+    useFeel();
+    form.show(feel);
+  },
+  scene(scene, playing) {
+    caption.scene(scene, clock.now(), playing);
+    if (scene.big) director.big(`scene ${scene.scene}`, { cast: scene.cast }, scene.ends + 30_000);
+  },
+  sceneOver(scene) {
+    caption.over(scene, clock.now());
+    director.over(`scene ${scene}`, clock.now() + 4000);
+  },
+  dream: (dream) => dreams.dream(dream, clock.now()),
   farewell(who) {
     const where = stage.where(who.id);
     const watched = eye.following === who.id || (where && Math.abs(where.middle.x - eye.is.x) < 7);
-    if (!watched || !where) return; // one looks at something else: then nothing is forced on anybody
+    if (!where || (director.mode === 'yours' && !watched)) return; // one looks at something else: then nothing is forced on anybody
     // The friends and the gate in one picture. The camera stays with those who stay, and lets the other one go.
-    eye.show(where.middle.x + Math.sign(where.middle.x) * 0.9, 0.95, 7);
+    const x = where.middle.x + Math.sign(where.middle.x) * 0.9;
+    if (director.mode === 'yours') eye.show(x, 0.95, eye.near);
+    else director.big(`farewell ${who.id}`, { x }, clock.now() + 30_000);
     sounds.farewell();
     at('dusk').classList.add('falls');
     setTimeout(() => at('dusk').classList.remove('falls'), 60_000); // if it should never get through the gate
@@ -129,11 +160,19 @@ const room = new Room(stage, clock, {
   together() {
     card.together();
     belongings.refresh();
+    presents();
   },
 });
+/** What the address asks for in place of a setting, for trying it: never saved. */
+function own(settings: FeelSettings): FeelSettings {
+  const near = Number(wishes.get('near')), view = wishes.get('view');
+  return { ...settings, ...(near >= 4 && near <= 10 && { near }), ...((view === 'yours' || view === 'big-moments' || view === 'sitting-back') && { view }) };
+}
 let blur = feel.blur; // the setting, or what is just being tried out with the slider
 function useFeel(): void {
   blur = feel.blur;
+  eye.near = feel.near;
+  who();
   sounds.volume(feel.volume);
   season();
 }
@@ -410,6 +449,117 @@ function carryThrough(seconds: number): void {
   });
 }
 
+// ---- who moves the view ----
+/** A phone held upright sits back from the start, unless the view is the owner's. The button says otherwise, for this page only. */
+const upright = phone && innerHeight > innerWidth;
+let satBack: boolean | null = null;
+function who(): void {
+  const sits = satBack ?? (feel.view === 'sitting-back' || (upright && feel.view !== 'yours'));
+  const mode: ViewMode = sits ? 'sitting-back' : feel.view === 'sitting-back' ? 'big-moments' : feel.view;
+  director.mode = mode;
+  at('sit-back').setAttribute('aria-pressed', String(sits));
+}
+at('sit-back').addEventListener('click', () => {
+  satBack = director.mode !== 'sitting-back';
+  if (satBack) {
+    eye.follow(null);
+    moved = eye.moved;
+    director.resume();
+  }
+  who();
+  decide();
+});
+/** A present has been set down for you. */
+let seenPresents = 0;
+function presents(): void {
+  for (const f of room.together?.found ?? []) {
+    if (f.number <= seenPresents) continue;
+    seenPresents = f.number;
+    const at = f.kind === 'present' && f.thing ? room.things.get(f.thing)?.at : undefined;
+    if (at) director.big(`present ${f.number}`, { x: at.x }, clock.now() + 10_000);
+  }
+}
+/** Once a second: what there is to see, and which of it the director takes. */
+function decide(): void {
+  const { place } = room, now = clock.now();
+  if (!place || preparing) return;
+  for (const e of room.eggs.values()) if (e.called) director.big(`egg ${e.id}`, { x: e.at.x }, now + 8000);
+  const opened = room.opened;
+  if (opened && now - opened.when < 14_000) director.big(`egg ${opened.egg}`, { cast: [opened.who] }, opened.when + 14_000);
+  const c = room.ceremony;
+  if (c && now >= c.begins && now < c.until) director.big(`ceremony ${c.begins}`, { x: c.at.x }, c.until);
+  const held = new Set([...room.things.values()].map((t) => t.heldBy));
+  const somebody: Somebody[] = [];
+  for (const [id, creature] of room.creatures) {
+    const where = stage.where(id), act = room.acts.get(id), doing = act && now < act.ends ? act : undefined;
+    if (!where) continue;
+    somebody.push({
+      id,
+      x: where.middle.x,
+      asleep: doing ? doing.do === 'nap' : creature.stance === 'nap' || creature.stance === 'sleep',
+      walking: !!doing?.path.length && now < doing.arrives,
+      holding: held.has(id) || doing?.do === 'make' || !!creature.carried,
+      busyWith: !!doing?.to && room.creatures.has(doing.to) && doing.to !== id,
+      speaking: bubbles.speaking(id, now),
+    });
+  }
+  director.choose(now, { somebody, scene: room.scene, here: (x) => areaAt(place, x)?.id === eye.area || !place.areas });
+}
+setInterval(() => !document.hidden && decide(), 1000);
+/** The view is not moved away from somebody who holds it, reads a card, or has asked to follow. */
+const occupied = () => hand.busy || !!eye.following || !!hand.brush || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet'].some((id) => !at(id).hidden) || travels;
+let moved = 0;
+/** Every frame: glides to what the director has taken. */
+function direct(now: number): void {
+  if (eye.moved !== moved) {
+    moved = eye.moved;
+    director.handed(now);
+  }
+  const { subject } = director, { place } = room;
+  if (!subject || !place || occupied()) return;
+  const view = viewOf(subject, now);
+  if (view) eye.glide(view.x, view.y, view.far);
+}
+function viewOf(subject: Subject, now: number): { x: number; y: number; far: number } | null {
+  const { place } = room;
+  if (subject === 'drift') {
+    const zone = areasOf(place!).find((a) => a.id === eye.area)!;
+    return { x: driftX(now, zone.left, zone.right), y: 0.9, far: 8.2 };
+  }
+  if ('x' in subject) return { x: subject.x, y: 0.95, far: Math.max(eye.close, eye.farFor(3.6)) };
+  const first = subject.cast.find((id) => bubbles.speaking(id, now));
+  const spots = [...(first ? [first] : []), ...subject.cast.filter((id) => id !== first)].flatMap((id) => {
+    const w = stage.where(id);
+    return w ? [{ x: w.middle.x, y: w.middle.y, height: w.height }] : [];
+  });
+  const big = room.scene?.big || (room.opened && now - room.opened.when < 14_000);
+  return framed(spots, big ? eye.close : eye.near, (across) => eye.farFor(across), (up) => eye.farForTall(up));
+}
+// Sitting back, the buttons leave the picture alone until there is a touch.
+let lastTouch = Date.now();
+for (const sign of ['pointerdown', 'keydown', 'wheel'] as const) window.addEventListener(sign, () => (lastTouch = Date.now()), { passive: true });
+window.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && (lastTouch = Date.now()), { passive: true });
+setInterval(() => document.body.classList.toggle('sat-back', director.mode === 'sitting-back' && Date.now() - lastTouch > 6000 && ['card', 'thing', 'hearts', 'basket', 'shop', 'sheet'].every((id) => at(id).hidden)), 500);
+
+// ---- what somebody dreams of ----
+/** The sign that stands for a point of the place in a dream: there is no picture of the scenery. */
+const POINT_SIGNS: Partial<Record<string, NonNullable<Aim['sign']>>> = { water: 'water', view: 'view', portal: 'portal', nest: 'nest', gifts: 'gifts', play: 'play', hide: 'hide', shelf: 'shelf', shop: 'shop', farewell: 'gate', sleep: 'bed', bath: 'bath', open: 'stroll' };
+function dreamPicture(id: string, feel: Feel): HTMLElement | null {
+  const point = room.place?.points.find((p) => p.id === id);
+  if (point) {
+    const box = document.createElement('span');
+    box.innerHTML = drawn(POINT_SIGNS[point.kind] ?? 'stroll'); // our own drawings
+    return box;
+  }
+  const src = room.creatures.has(id) ? living.face(id, feel, 128) : stage.portrait(id, 128);
+  return src ? Object.assign(new Image(), { src, alt: '' }) : null;
+}
+/** Sleepy babble, very quiet: it is only talking in its sleep. */
+function murmur(who: string, words: string): void {
+  const creature = room.creatures.get(who);
+  if (creature && isNear(who)) sounds.say(words, creature.record.voice, 'sleepy', { ...from(who), near: from(who).near * 0.6 }, who);
+}
+
 // ---- hands and buttons ----
 const pictures = new Pictures(stage);
 /** The stall, if it is in this part of the place: the middle of the picture, or where on the screen it is. */
@@ -422,7 +572,7 @@ const shop = new ShopPanel({
     if (kind === 'egg') {
       belongings.closePanels();
       const nest = room.place?.points.find((p) => p.kind === 'nest')?.at;
-      if (nest && !isLeap(nest, eye.is)) eye.show(nest.x, 0.8, 4.5);
+      if (nest && !isLeap(nest, eye.is)) eye.show(nest.x, 0.8, eye.close);
       return;
     }
     if (innerWidth < 720) belongings.closePanels(); // no room for both
@@ -468,6 +618,10 @@ const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => so
 const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   grown.show(null); // a tap on anything else
+  if (id && room.creatures.has(id)) {
+    director.touched(id);
+    dreams.pop(id);
+  }
   if (id && room.is(id) === 'egg') return forms.showEgg(id);
   forms.showEgg(null);
   if (id && room.is(id) === 'thing') return belongings.tapped(id);
@@ -512,6 +666,8 @@ const form = settingsForm(
   (key, to) => {
     const tried = { ...feel, [key]: to } as FeelSettings;
     if (key === 'blur') blur = tried.blur;
+    else if (key === 'near') eye.near = tried.near;
+    else if (key === 'storyLine' || key === 'view') return; // nothing to try out: it shows once it is saved
     else if (key === 'volume') sounds.volume(tried.volume);
     else stage.feel(tried);
   },
@@ -550,6 +706,16 @@ function showOver(): void {
   const tall = ((top.y - under.middle.clone().project(camera).y) * canvas.clientHeight) / 2; // half of it, in pixels
   const x = (top.x * 0.5 + 0.5) * canvas.clientWidth + side * (tall * 1.2 + 22), y = (0.5 - top.y * 0.5) * canvas.clientHeight - 6;
   sign.style.transform = `translate(${Math.min(Math.max(x, 24), canvas.clientWidth - 24) - 20}px, ${Math.max(y, 24) - 20 + Math.sin(performance.now() / 110) * 3}px)`;
+}
+
+// ---- the line that says what is going on ----
+function tellLine(now: number): void {
+  const box = at('line'), line = hand.brush ? null : caption.line(now, eye.area, feel.storyLine);
+  box.classList.toggle('shown', !!line);
+  if (!line || box.textContent === line) return;
+  box.textContent = line; // from a model: only ever plain text
+  // Above the round portraits, however many rows of them there are, where the screen is narrow.
+  box.style.setProperty('--above', `${at('who').offsetHeight}px`);
 }
 
 // ---- every frame ----
@@ -606,6 +772,7 @@ function frame(time: number): void {
   }
 
   const watched = eye.following ? stage.where(eye.following) : null;
+  direct(now);
   eye.update(short, watched && { x: watched.middle.x, y: watched.middle.y, z: watched.middle.z, height: watched.height });
   if (eye.goes && !travels && room.place) travel(areaAt(room.place, eye.goes.x)?.id ?? eye.area, eye.goes);
   carryThrough(short);
@@ -626,14 +793,17 @@ function frame(time: number): void {
     requestAnimationFrame(() => requestAnimationFrame(ready)); // when it can really be seen
   }
 
-  bubbles.update(now, (who) => {
+  const headOf = (who: string) => {
     const w = stage.where(who);
     if (!w) return null;
     above.copy(w.middle);
     above.y += w.height * 0.5 + 0.06;
     above.project(camera);
     return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.25 && Math.abs(above.y) < 1.4 };
-  }, canvas.clientWidth);
+  };
+  bubbles.update(now, headOf, canvas.clientWidth);
+  dreams.update(now, headOf, canvas.clientWidth);
+  tellLine(now);
   showOver();
   showCarried();
   if (hand.brush) sayBrush();

@@ -232,7 +232,7 @@ export class Thing {
     h.vy += ((to.y - h.y) * f * f - h.vy * f * 1.1) * dt;
     h.x += h.vx * dt;
     h.y += h.vy * dt;
-    this.turned = h.vx * 0.18;
+    this.turned = h.vx * 0.18 + m.tilt;
     this.at = m.toWorld(h.x, h.y);
   }
   #up(dt: number): void {

@@ -96,6 +96,28 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
   100% { opacity: 0; transform: translate(calc(-50% + var(--one) * var(--x)), calc(-50% + var(--one) * (var(--y) - .22))) scale(calc(var(--much) * .85)); filter: blur(3px); }
 }
 
+/* ---- the line that says what is going on: a small strip of paper at the bottom ---- */
+#line { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 8px; width: max-content; max-width: min(520px, calc(100vw - 440px)); margin: 0; padding: 7px 18px 8px; text-align: center; font-size: 15px; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; color: var(--ink); background: var(--paper); border: var(--line); border-radius: 14px 17px 13px 18px / 16px 13px 17px 14px; box-shadow: 0 3px 10px #0003; pointer-events: none; opacity: 0; transition: opacity .6s, translate .6s; }
+#line.shown { opacity: .96; translate: -50% 0; }
+@media (max-width: 900px) { #line { bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--above, 54px) + 10px); max-width: calc(100vw - 32px); } }
+
+/* ---- what somebody dreams of ---- */
+.dream { position: absolute; left: 0; top: 0; padding-bottom: 30px; --tail: 0px; will-change: transform; }
+.dream .cloud { position: relative; width: 82px; height: 82px; display: grid; place-items: center; border: 2px solid #8b86b8; border-radius: 50% 47% 52% 48% / 48% 53% 47% 52%; background: #fbfaffdd; box-shadow: 0 0 22px 6px #e9e4ff99; animation: pop .5s cubic-bezier(.3, 1.6, .5, 1), sway 5s ease-in-out .5s infinite; }
+.dream i { position: absolute; bottom: 14px; left: calc(50% + var(--tail) + 7px); width: 13px; height: 13px; border: 2px solid #8b86b8; border-radius: 50%; background: #fbfaffdd; }
+.dream i + i { bottom: 2px; left: calc(50% + var(--tail) - 1px); width: 8px; height: 8px; }
+.dream .of { width: 62px; height: 62px; opacity: .72; filter: saturate(.75); }
+.dream .dreamt { display: block; width: 100%; height: 100%; object-fit: contain; animation: dreamt 2.6s ease-in-out infinite; }
+.dream .dreamt svg { display: block; width: 100%; height: 100%; }
+.dream .sign { right: -6px; top: -2px; width: 22px; height: 22px; opacity: .85; }
+.dream p { position: absolute; left: 100%; bottom: 46px; margin: 0 0 0 -10px; width: max-content; max-width: 130px; padding: 3px 9px; font-size: 12px; line-height: 1.25; font-style: italic; background: #fbfaffee; border: 1.6px solid #8b86b8; border-radius: 12px 14px 13px 3px; overflow-wrap: anywhere; }
+@keyframes sway { 50% { transform: translateY(-4px) rotate(2deg); } }
+@keyframes dreamt { 0% { opacity: 0; transform: scale(.9) rotate(-5deg); } 25%, 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.04) rotate(5deg); } }
+
+/* sitting back, the buttons step out of the picture until there is a touch */
+#corner, #who, #found, #through, #looker { transition: opacity .5s; }
+.sat-back :is(#corner, #who, #found, #through, #looker) { opacity: 0; pointer-events: none; transition: opacity 1.6s; }
+
 /* ---- who is here ---- */
 #who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }
 #who button { width: 54px; height: 54px; padding: 3px; border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: rgb(237 244 234 / .86); justify-content: center; overflow: hidden; font-size: 13px; }
@@ -295,12 +317,12 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #sheet h2, .panel h2 { font-size: 20px; margin-bottom: 10px; }
 #sheet .button { margin-top: 16px; }
 @media (max-width: 560px) { /* a phone held upright: the buttons take the whole first line */
-  #corner { gap: 6px; }
-  #corner button { padding: 6px 10px; }
+  #corner { gap: 4px; right: max(8px, env(safe-area-inset-right)); }
+  #corner button { padding: 6px 8px; font-size: 14px; white-space: nowrap; }
   #found { top: calc(max(12px, env(safe-area-inset-top)) + 50px); max-width: calc(100vw - 24px); }
   .panel { max-height: 60dvh; }
   #brushing { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px); }
   #notices { top: calc(max(12px, env(safe-area-inset-top)) + 110px); }
 }
 @media (max-width: 1100px) and (min-width: 561px) { #notices { top: calc(max(12px, env(safe-area-inset-top)) + 56px); } }
-@media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #grown, #who .in-egg.ready { animation: none; } #loading i, #loading-faces img, #loading-leaf, #loading-bar { animation: none; } .bubble > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #grown, #who .in-egg.ready, .dream .cloud, .dream .dreamt { animation: none; } #loading i, #loading-faces img, #loading-leaf, #loading-bar { animation: none; } .bubble > div { animation: none; } }

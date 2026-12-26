@@ -64,6 +64,10 @@ export class Mover {
   /** What it looks at when no script says otherwise. */
   sees: (() => Vec | null) | null = null;
   held: { size: number } | null = null;
+  /** Where what it is busy with is now, if it has something; see content.ts. */
+  about: (() => Vec | null) | null = null;
+  /** How far it has turned what it holds. It goes back by itself. */
+  tilt = 0;
   /** For hatching: its size, and how high it stands in its shell. */
   growth = 1;
   /** How dirty it looks, 0 to 1. */
@@ -265,6 +269,7 @@ export class Mover {
     act.tick(dt);
     reflex.tick(dt);
     this.ask = { ...idle.ask, ...act.ask, ...reflex.ask };
+    this.tilt *= 1 - closing(dt, 5);
     this.#faceAsk = { ...idle.face, ...act.face, ...reflex.face };
 
     this.#follow(now);

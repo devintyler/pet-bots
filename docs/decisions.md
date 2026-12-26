@@ -390,3 +390,11 @@ No paid call was made, the running game was not touched, and no code changed.
   apart, with the cast keeping the end; one setting to turn, where 0 is as today; a tool and a test that hold the aims, which every later round must
   pass. Everyday scenes then cost a little under half. Also: following from a distance of 7 instead of 5.6, as a setting.
 
+### Round 1, the page side (2026-12-26, branch of the session, not merged)
+No paid call was made and the running game was not touched. Built against recordings; the server's new news is the world side's. What the builder chose;
+the owner may overrule it (`home/README.md`):
+- **The view** follows from 7 (`feel.near`); the line, the three ways of moving the view with "Sit back", and dream bubbles are built.
+- **A scene is framed from 13 at most:** a cast that stands far apart would be dots on a phone, so then the view stays with whoever speaks and those near.
+- **Sitting back, a scene does not wait** out the 12 seconds that the view otherwise stays with one.
+- **Staying:** what somebody was busy with stays on its mind after the act. No new pose for lying on the belly: it slumps comfortably where it sits.
+

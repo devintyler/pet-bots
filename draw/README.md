@@ -40,6 +40,8 @@ stage.update(serverNow);
 - `whirl` lets two spin round each other between the times it is given (`things/whirl.ts`); `creature` changes them in the middle of it.
 - `gone` is soft for creatures: they walk on, out of the place, and fade. `afresh` takes everybody away at once.
 - A step of a path from one area to another leads through a portal: it fades on one side and comes out on the other (`gone` in motion/course.ts).
+- What an act was about (`to`), or what it holds, stays on a creature's mind after the act: it looks at it, turns it over, chins its hands (`motion/content.ts`). Acts longer than a few seconds are filled the same way.
+- `face` (not part of `shared/drawing.ts`) is a portrait with a given feeling, for dreams.
 - `carry` with `over` shows where it would land (`paint/landing.ts`): on any level, and through whatever stands in front.
 - `dirt` of a creature is mud in its shader (`uDirt`); it comes and goes softly by itself. In a place that gives `foam` there are bubbles.
 - A thing `in` the SHOP is drawn on the counter of the place; `spark` shows one, and `gone` lets it fly up.
@@ -63,7 +65,7 @@ stage.update(serverNow);
 | Folder | What it does |
 | --- | --- |
 | `body/` | A record becomes ribbons (`bones.ts`) and shapes that hang on them. `parts/` is the catalogue, as data |
-| `motion/` | Works out everything that moves, as numbers. No three.js and nothing that draws, so the handheld could use it |
+| `motion/` | Works out everything that moves, as numbers. No three.js and nothing that draws, so the handheld could use it. `content.ts`: somebody who stays with something keeps attending to it |
 | `acts/` | How each verb and answer looks, as little scripts |
 | `things/` | Items, eggs, and small visitors such as butterflies |
 | `paint/` | The numbers become uniforms, signs, shadows, portraits |

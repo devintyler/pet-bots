@@ -16,6 +16,9 @@ const SIGNS: Record<keyof typeof MARKS, string> = {
   sad: '<path d="M12 4c4 5 5 7.5 5 10a5 5 0 0 1-10 0c0-2.5 1-5 5-10z" fill="#6aa9e0"/>',
 };
 
+/** The drawing of a mark, for other bubbles. */
+export const signOf = (mark: keyof typeof MARKS): string => `<svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${SIGNS[mark]}</svg>`;
+
 export class Bubbles {
   #layer: HTMLElement;
   #portrait: (id: string) => string | null;
@@ -33,6 +36,11 @@ export class Bubbles {
     if (before && act.starts > before.ends) before.ends = Math.min(before.ends, act.starts);
     else if (before) this.#drop(act.who);
     if (act.about || act.words || act.aim || heardWith(act)) this.#now.set(act.who, { act, ends: Math.max(act.ends, act.arrives + 1200), heard: false, box: null, asked: 0 });
+  }
+  /** Is it saying something at this moment? */
+  speaking(who: string, now: number): boolean {
+    const s = this.#now.get(who);
+    return !!s?.act.words && now >= s.act.arrives && now < s.ends;
   }
   clear(): void {
     for (const who of [...this.#now.keys()]) this.#drop(who);
@@ -102,7 +110,7 @@ export class Bubbles {
         // Our own drawing from the table above, so this may be HTML.
         const sign = row.appendChild(document.createElement('span'));
         sign.className = 'sign';
-        sign.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${SIGNS[act.mark]}</svg>`;
+        sign.innerHTML = signOf(act.mark);
       }
     }
     if (act.words) {
