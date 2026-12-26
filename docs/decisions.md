@@ -436,3 +436,12 @@ No paid call was made, and the running game was not touched. What the builder ch
 - **Focus:** followed, card open, or shown by the view; several at once are all sharp. It costs a phone nothing more.
 - **Formats 18.** Open pages load themselves again after the restart. The saved world loads.
 - Open: the motion of the new pastimes is judged by stills only. On a phone held upright the card covers the creature it is about, as before.
+
+### Voices, a fresh start (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and nothing in the game's own voice changed.
+- **What it is:** `home/voices/fresh/` (its README has the method, the measurements and what is untested by ear). Voices made in code from
+  the text: made-up syllables, never letters; body size sets pitch (380 Hz smallest to 250 Hz largest) and mouth; no noise in the voice.
+- **On the page** (`node home/voices/fresh/listen-server.ts 8815 100.78.201.111`): today's voice beside four takes (Chatter, Bounce,
+  Patter, Coo) on six creatures from smallest to largest, eight lines and feelings, three paces; the first version, made before the game's
+  voice was read, is folded below. Marks are sent at every tap and kept in `voice-marks/`.
+- **Open:** which take, by the owner's ear; then how it goes into the game (`babble.ts`, `voices.ts`): not started.

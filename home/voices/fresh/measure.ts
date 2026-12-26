@@ -1,4 +1,4 @@
-// Renders the takes and prints what can be measured of them. `node home/voices/fresh/measure.ts [folder for WAVs]`
+// Renders the takes and prints what can be measured of them. `node home/voices/fresh/measure.ts [first] [folder for WAVs]`
 // With a folder, every line is also written there as a WAV, to look at or to play.
 import { mkdirSync } from 'node:fs';
 import { report, writeWav } from './analyse.ts';
@@ -7,6 +7,7 @@ import { CAST, LINES } from './cast.ts';
 import { speak, syllables, throat } from './speak.ts';
 import type { Take } from './speak.ts';
 import { FIRST } from './takes.ts';
+import { SECOND } from './takes2.ts';
 
 const RATE = 44100;
 const n = (v: number, digits = 0, width = 6) => v.toFixed(digits).padStart(width);
@@ -40,7 +41,7 @@ export function measure(takes: Take[], out?: string): void {
       avg.pitchHighHz = Math.max(...rows.map((v) => v.r.pitchHighHz));
       avg.peak = Math.max(...rows.map((v) => v.r.peak));
       avg.clipped = rows.reduce((a, v) => a + v.r.clipped, 0);
-      console.log(who.name.padEnd(12), n(who.size, 2, 4), n(throat(who).hz, 0, 7), row(avg, mean(rows.map((v) => v.said))));
+      console.log(who.name.padEnd(12), n(who.size, 2, 4), n(throat(who, take.next).hz, 0, 7), row(avg, mean(rows.map((v) => v.said))));
     }
     const who = CAST[2]!;
     console.log(`-- ${who.name}, line by line`);
@@ -53,6 +54,8 @@ export function measure(takes: Take[], out?: string): void {
 
 if (import.meta.main) {
   const t = performance.now();
-  measure(FIRST, process.argv[2]);
+  // `first` as the first word measures the first version instead of the second.
+  const first = process.argv[2] === 'first';
+  measure(first ? FIRST : SECOND, process.argv[first ? 3 : 2]);
   console.log(`\nrendered and measured in ${((performance.now() - t) / 1000).toFixed(1)} s`);
 }

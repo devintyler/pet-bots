@@ -31,6 +31,8 @@ export interface Timbre {
   ring: number; // 1 = normal; under 1 the formants ring more clearly, over 1 they blur
   breath: number; // 0..1: air mixed into the voice
   even: number; // 0..1: how far loud and quiet vowels are evened out ("a" is naturally louder than "i")
+  soft?: number; // 0 = a speaking voice; towards 1 the upper overtones fall away, to a rounder, flute-like tone
+  hollow?: number; // 0..1: takes away every second overtone, which gives the hollow sound of an ocarina
 }
 
 export const newTracks = (n: number): Tracks => ({
@@ -90,6 +92,8 @@ function overtones(tr: Tracks, v: Timbre, i: number, top: number, sin: Float64Ar
     // The throat: strongest near the pitch itself, then each octave half as loud, then faster above `tilt`.
     const r = f / f0;
     let size = (r / (1 + r * r)) / Math.sqrt(1 + (f / v.tilt) ** 2);
+    if (v.soft) size *= k ** -v.soft;
+    if (v.hollow && k % 2 === 0) size *= 1 - v.hollow;
     size *= (f * f) / (f * f + 150 * 150); // a little less of the deep hum no small speaker can play
     size *= Math.min(1, (top - f) / 1500); // fade out towards the top instead of stopping dead
     // The mouth: one resonance per formant, multiplied together (complex numbers: re and im).

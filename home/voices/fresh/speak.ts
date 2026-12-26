@@ -27,7 +27,7 @@ export interface Take {
   vowels: Record<string, number>;
   pairs: number; // how often a vowel slides into a second one (0..1)
   codas: number; // how often a syllable closes on n, m or l (0..1)
-  tune: 'speech' | 'reset' | 'steps'; // see `tuneOf`
+  tune: 'speech' | 'reset' | 'steps' | 'notes'; // see `tuneOf`
   range: number; // how far the tune moves, 1 = normal
   glide: number; // milliseconds over which the pitch slides between targets
   last: number; // how much longer the last syllable is
@@ -35,6 +35,23 @@ export interface Take {
   breath: number;
   ring: number;
   dip: number; // 0..1: how far the loudness falls between syllables (0 is one unbroken stream)
+  next?: Second;
+}
+
+/**
+ * What the second version added, after comparing with the game's own voice and the owner's earlier marks. A take
+ * without it talks exactly as the first version did.
+ */
+export interface Second {
+  hz: readonly [number, number]; // the own pitch of the smallest and of the largest body
+  mouth: number; // over 1 a smaller mouth than the first version gave that body
+  soft: number; // see Timbre
+  hollow: number;
+  bounce: number; // 0..1: each syllable starts strong and eases off, like a small note, without going silent
+  lean: number; // 0..1: how strongly a creature favours its own sounds (the first version: 1)
+  pop: number; // how loud the burst of p, t, k is, against the first version
+  shut: number; // how long the mouth stays shut for p, t, k, b, d, against the first version
+  span: number; // semitones: the tune of a line never leaves this far above or below the creature's pitch
 }
 
 // The sounds. Formants are for a grown man's mouth and are scaled to the creature's.
@@ -131,9 +148,14 @@ function pick(random: () => number, weights: Record<string, number>): string {
 }
 
 /** Where a body of this size speaks: small is high with a small mouth, large is lower with a larger one. */
-export function throat(who: Speaker): { hz: number; tract: number } {
+export function throat(who: Speaker, next?: Second): { hz: number; tract: number } {
   const big = clamp((who.size - 0.72) / (1.3 - 0.72), 0, 1);
   const kind = KINDS[who.voice.kind] ?? KINDS.chirp!;
+  if (next) {
+    // The second version: the body decides nearly everything, and the record moves it one semitone at most.
+    const hz = next.hz[0] * (next.hz[1] / next.hz[0]) ** big * 2 ** ((kind.st * 0.5 + (who.voice.pitch - 0.5) * 2) / 12);
+    return { hz, tract: (1.42 - 0.27 * big) * next.mouth * kind.tract };
+  }
   // 345 Hz is a small child talking brightly; 225 Hz a grown woman. The record's own pitch moves it three semitones at most.
   const hz = 345 * (225 / 345) ** big * 2 ** ((kind.st + (who.voice.pitch - 0.5) * 3) / 12);
   return { hz, tract: (1.42 - 0.27 * big) * kind.tract };
@@ -159,8 +181,9 @@ export function syllables(text: string, who: Speaker, take: Take): Syllable[] {
   const lean = dice(hash(who.name));
   const onsets: Record<string, number> = {};
   const vowels: Record<string, number> = {};
-  for (const k in take.onsets) onsets[k] = take.onsets[k]! * (0.4 + 1.4 * lean());
-  for (const k in take.vowels) vowels[k] = take.vowels[k]! * (0.6 + 0.9 * lean());
+  const much = take.next?.lean ?? 1;
+  for (const k in take.onsets) onsets[k] = take.onsets[k]! * (1 + much * (1.4 * lean() - 0.6));
+  for (const k in take.vowels) vowels[k] = take.vowels[k]! * (1 + much * (0.9 * lean() - 0.4));
 
   const out: Syllable[] = [];
   let word = 0;
@@ -182,6 +205,12 @@ export function syllables(text: string, who: Speaker, take: Take): Syllable[] {
       if (i === 0 && onset === 'r') onset = 'l';
       if (i > 0 && onset === '') onset = pick(random, { n: 1, l: 1, m: 1, j: 1, w: 1 });
       let vowel = pick(random, vowels);
+      if (take.next && i > 0) {
+        // Inside a word no consonant and no vowel comes twice running: the owner heard "too much of the same sound".
+        const was = out.at(-1)!;
+        if (was.onset === onset) onset = pick(random, { ...onsets, [onset]: 0, '': 0 });
+        if (was.vowel[0] === vowel) vowel = pick(random, { ...vowels, [vowel]: 0 });
+      }
       const before = out.at(-1);
       if (before && before.onset === onset && before.vowel === vowel && before.word !== word) vowel = pick(random, { ...vowels, [vowel]: 0 }); // not "bo bo" by accident
       if (random() < take.pairs) vowel = PAIRS[Math.floor(random() * PAIRS.length)]!;
@@ -226,16 +255,30 @@ export function syllables(text: string, who: Speaker, take: Take): Syllable[] {
  * - `speech`: a line that drifts down, a lift on stressed syllables, and an ending that falls, or rises for a question.
  * - `reset`: every syllable takes its own pitch and falls a little, like quick separate notes.
  * - `steps`: the pitch stands still on each syllable and steps along a five-note scale, like humming a rhyme.
+ * - `notes`: each syllable takes one of the creature's own few notes (they differ by creature) and glides a little.
  */
-function tuneOf(list: Syllable[], take: Take, m: Mood, random: () => number): [number, number][] {
+const NOTES = [[-4, -2, 0, 3, 5], [-5, -3, 0, 2, 4], [-3, 0, 2, 4], [-5, 0, 2, 5], [-4, -1, 1, 3]] as const;
+function tuneOf(list: Syllable[], take: Take, m: Mood, random: () => number, who: Speaker): [number, number][] {
   const SCALE = [-5, -3, 0, 2, 4, 7, 9, 12];
+  const notes = NOTES[hash(who.name + ' notes') % NOTES.length]!;
   let degree = 2;
   return list.map((s, i) => {
     const first = i === 0 || list[i - 1]!.final;
     const wide = take.range * m.range;
     let a: number;
     let b: number;
-    if (take.tune === 'steps') {
+    if (take.tune === 'notes') {
+      // As the game's voice does it: every syllable is a note from the creature's own handful of notes, and glides a
+      // little. Here the notes lie close together, and the line leans down towards its end.
+      const note = notes[Math.floor(random() * notes.length)]!;
+      a = (note + (0.5 - s.place) * 1.6 + (s.stress ? 0.8 : 0)) * wide;
+      b = a + (random() * 2 - 1) * 0.9 * wide;
+      if (first && s.end === '!') a += 1.5;
+      if (s.final) {
+        a = (s.end === '?' ? 0 : s.end === '!' ? 1 : -1) * wide;
+        b = a + (s.end === '?' ? 3.5 : s.end === '~' ? -0.5 : -2.5) * wide + m.end * 0.5;
+      }
+    } else if (take.tune === 'steps') {
       if (first) degree = s.end === '!' ? 4 : 3;
       else degree = clamp(degree + [-1, -1, 0, 1, 1, 2][Math.floor(random() * 6)]! + (s.stress ? 1 : 0), 0, 6);
       if (s.final) degree = s.end === '?' ? clamp(degree + 2, 4, 7) : s.end === '~' ? degree : s.end === '!' ? 2 : random() < 0.5 ? 2 : 0;
@@ -276,22 +319,23 @@ function smooth(v: Float32Array, ms: number): void {
 }
 
 /** A line of text as sound: samples from -1 to 1 at `rate` per second. The same call always gives the same sound. */
-export function speak(text: string, who: Speaker, feel: Feel, take: Take, rate: number): Float32Array {
+export function speak(text: string, who: Speaker, feel: Feel, take: Take, rate: number, slower = 1): Float32Array {
   const m = MOODS[feel];
   const kind = KINDS[who.voice.kind] ?? KINDS.chirp!;
-  const base = throat(who);
+  const next = take.next;
+  const base = throat(who, next);
   const list = syllables(text, who, take);
   if (!list.length) return new Float32Array(0);
   const random = dice(hash(who.name + '|' + text + '|' + take.id));
-  const tune = tuneOf(list, take, { ...m, range: m.range * (0.8 + 0.5 * who.voice.wobble) }, random);
-  const pace = m.rate * (0.9 + 0.2 * who.voice.speed); // over 1 is faster
+  const tune = tuneOf(list, take, { ...m, range: m.range * (0.8 + 0.5 * who.voice.wobble) }, random, who);
+  const pace = (m.rate * (0.9 + 0.2 * who.voice.speed)) / slower; // over 1 is faster
   const tract = base.tract;
 
   // First a list of stretches, each holding one position of the mouth; then the tracks are filled from it.
-  interface Stretch { ms: number; f: Three; a0: number; a1: number; nasal: number; noise: number; noiseHz: number; syllable: number }
+  interface Stretch { ms: number; f: Three; a0: number; a1: number; nasal: number; noise: number; noiseHz: number; syllable: number; curve: number }
   const stretches: Stretch[] = [];
-  const add = (syllable: number, ms: number, f: Three, a0: number, a1 = a0, nasal = 0, noise = 0, noiseHz = 1000) =>
-    stretches.push({ ms, f, a0, a1, nasal, noise, noiseHz, syllable });
+  const add = (syllable: number, ms: number, f: Three, a0: number, a1 = a0, nasal = 0, noise = 0, noiseHz = 1000, curve = 1) =>
+    stretches.push({ ms, f, a0, a1, nasal, noise, noiseHz, syllable, curve });
   const quick = Math.sqrt(take.beat / 128) / pace; // consonants shorten less than vowels when the talk is fast
 
   list.forEach((s, i) => {
@@ -302,10 +346,11 @@ export function speak(text: string, who: Speaker, feel: Feel, take: Take, rate: 
       const c = CONSONANTS[key]!;
       const f = c.f[0] ? c.f : v1;
       const through = c.amp * (1 - take.dip * 0.5) + (c.amp > 0.2 ? (1 - take.dip) * 0.3 : 0);
-      add(i, c.ms * quick, f, through * strong, through * strong, c.nasal ?? 0, c.hiss?.[0] ?? 0, Math.min(c.hiss?.[1] || v1[1] * tract, 4200));
+      const shut = next && c.amp < 0.1 ? next.shut : 1;
+      add(i, c.ms * quick * shut, f, through * strong, through * strong, c.nasal ?? 0, c.hiss?.[0] ?? 0, Math.min(c.hiss?.[1] || v1[1] * tract, 4200));
       if (c.pop) {
-        add(i, 8, f, 0, 0, 0, c.pop[0], Math.min(c.pop[1] * tract, 4500)); // the burst as the mouth opens
-        add(i, 10, v1, 0, 0, 0, 0.08, v1[1] * tract); // a breath before the voice starts
+        add(i, 8, f, 0, 0, 0, c.pop[0] * (next?.pop ?? 1), Math.min(c.pop[1] * tract, 4500)); // the burst as the mouth opens
+        if (!next) add(i, 10, v1, 0, 0, 0, 0.08, v1[1] * tract); // a breath before the voice starts
       }
     };
     if (s.onset) consonant(s.onset);
@@ -314,18 +359,20 @@ export function speak(text: string, who: Speaker, feel: Feel, take: Take, rate: 
     if (s.final) ms *= take.last;
     else if (s.pause === 1) ms *= 1.2;
     ms = Math.max(ms, 50);
-    const fade = s.final ? 0.35 : 1 - take.dip * 0.3; // a vowel is loudest as it opens
+    const bounce = next?.bounce ?? 0;
+    const fade = (s.final ? 0.35 : 1 - take.dip * 0.3) * (1 - 0.5 * bounce); // a vowel is loudest as it opens
+    const open = strong * (1 + 0.2 * bounce);
     if (s.vowel.length > 1) {
-      add(i, ms * 0.5, v1, strong, strong * (1 + fade) / 2);
-      add(i, ms * 0.5, v2, strong * (1 + fade) / 2, strong * fade);
-    } else add(i, ms, v1, strong, strong * fade);
+      add(i, ms * 0.5, v1, open, (open + strong * fade) / 2);
+      add(i, ms * 0.5, v2, (open + strong * fade) / 2, strong * fade);
+    } else add(i, ms, v1, open, strong * fade, 0, 0, 1000, 1 + 2 * bounce); // with bounce it falls fast at first, as a struck note does
     if (s.coda) {
       const c = CONSONANTS[s.coda]!;
       add(i, c.ms * quick, c.f, c.amp * strong * fade, c.amp * strong * fade * 0.8, c.nasal ?? 0);
     }
     const lastOfAll = i === list.length - 1;
     if (lastOfAll) add(i, 60, v2, strong * fade * 0.5, 0); // let the voice die away
-    else if (s.pause === 2) add(i, 50 / pace, v2, 0, 0); // a breath between sentences, never a long silence
+    else if (s.pause === 2) add(i, (next ? 38 : 50) / pace, v2, 0, 0); // a breath between sentences, never a long silence
     else if (s.pause === 1) add(i, 20 / pace, v2, strong * 0.3, strong * 0.3);
   });
 
@@ -342,7 +389,7 @@ export function speak(text: string, who: Speaker, feel: Feel, take: Take, rate: 
       tr.f1[at] = s.f[0] * tract;
       tr.f2[at] = s.f[1] * tract;
       tr.f3[at] = s.f[2] * tract;
-      tr.amp[at] = s.a0 + (s.a1 - s.a0) * u;
+      tr.amp[at] = s.a1 + (s.a0 - s.a1) * (1 - u) ** s.curve;
       tr.nasal[at] = s.nasal;
       tr.noise[at] = s.noise;
       tr.noiseHz[at] = s.noiseHz;
@@ -375,7 +422,7 @@ export function speak(text: string, who: Speaker, feel: Feel, take: Take, rate: 
   for (let i = 0; i < n; i++) {
     const t = i * STEP;
     // With the feeling added, never more than a fifth above the creature's own pitch: lively, but still a voice.
-    let semis = clamp(st[i]! + m.st, -6, 7);
+    let semis = next ? clamp(st[i]!, -next.span, next.span) + m.st * 0.8 : clamp(st[i]! + m.st, -6, 7);
     semis += (0.1 + 0.15 * who.voice.wobble) * (Math.sin(t * 19.5 + p1) + 0.6 * Math.sin(t * 45.9 + p2));
     semis += m.tremor * Math.sin(t * 47 + p1);
     if (long && i > lastSpan[0]) semis += 0.3 * Math.min(1, ((i - lastSpan[0]) * STEP) / 0.12) * Math.sin((i - lastSpan[0]) * STEP * 35);
@@ -387,8 +434,11 @@ export function speak(text: string, who: Speaker, feel: Feel, take: Take, rate: 
     tract,
     tilt: take.tilt * kind.tilt * m.tilt,
     ring: take.ring * kind.ring,
-    breath: take.breath + kind.breath + m.breath,
+    // The second version has no air in the voice at all: noise beside a voice is what the owner hears as grit.
+    breath: next ? 0 : take.breath + kind.breath + m.breath,
     even: 0.75,
+    soft: next?.soft,
+    hollow: next?.hollow,
   };
   return level(render(tr, timbre, rate, hash(text) || 1), rate, 0.14 * m.loud);
 }
