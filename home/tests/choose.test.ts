@@ -1,24 +1,24 @@
-// The pages for choosing (home/choose/): every candidate has its own number and name, and every new picture is for a sign there is.
+// The pages for choosing (home/choose/): the versions of a voice stay within what can be heard, and new pictures are for signs there are.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AIMS } from '../../shared/messages.ts';
 import { DESIGNS } from '../choose/designs.ts';
-import { overtones, RECIPES } from '../choose/engine.ts';
+import { varied, VERSIONS } from '../choose/vary.ts';
 
-test('candidate voices can be told apart by number and name', () => {
-  assert.ok(RECIPES.length >= 12 && RECIPES.length <= 20);
-  assert.equal(new Set(RECIPES.map((r) => r.id)).size, RECIPES.length);
-  assert.equal(new Set(RECIPES.map((r) => r.name)).size, RECIPES.length);
+const voice = { kind: 'coo', pitch: 0.5, speed: 0.5, wobble: 0.3 } as const;
+
+test('every version says every sound in order of time, the same each time', () => {
+  const words = 'me find rock! is good rock? me keep it for you.';
+  for (const v of VERSIONS) {
+    const said = varied(words, voice, 'happy', 'pim', v);
+    assert.deepEqual(varied(words, voice, 'happy', 'pim', v), said);
+    said.forEach((s, i) => assert.ok(s.long > 0 && s.high >= 66 && s.high <= 2600 && s.at >= (said[i - 1]?.at ?? 0), `${v.id} ${i}`));
+  }
 });
 
-test('a vowel has sound in it at every pitch', () => {
-  for (const hz of [80, 440, 3200])
-    for (const loud of overtones(hz, 'i', { size: 1.7, width: 100, tilt: 1 })) assert.ok(Number.isFinite(loud) && loud > 0);
-});
-
-test('new pictures are for signs that exist, three or four each when the owner is to choose among them', () => {
+test('new pictures are for signs that exist, three or four each', () => {
   for (const [sign, designs] of Object.entries(DESIGNS)) {
-    assert.ok((AIMS as readonly string[]).includes(sign), sign);
+    assert.ok([...AIMS, 'empty-nest'].includes(sign), sign);
     assert.ok(designs.length >= 3 && designs.length <= 4, sign);
   }
 });

@@ -3,7 +3,7 @@ import { element } from '../settings-form.ts';
 
 export type Mark = { pick?: string; text?: string };
 export function marksOf(page: 'voices' | 'signs', names: Record<string, string>) {
-  const key = `choose-${page}`;
+  const key = `choose-${page}-2`; // the second round: marks of the first are not to show up again
   let marks: Record<string, Mark> = {};
   try {
     marks = JSON.parse(localStorage.getItem(key) ?? '{}');

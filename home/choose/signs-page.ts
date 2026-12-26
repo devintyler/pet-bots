@@ -27,22 +27,38 @@ function scene(svg: string): HTMLElement {
 }
 const whole = (inner: string) => drawn('play').replace(AIM_SIGNS.play, () => inner); // the same pen as the game's
 
-const signs = Object.keys(AIM_SIGNS) as (typeof AIMS)[number][];
-const marks = marksOf('signs', Object.fromEntries(signs.flatMap((s) => [[s, s], [`new-${s}`, `new design for ${s}`]])));
+/** Ways to show whom it goes to together with what it will do there. */
+const LAYOUTS: [value: string, name: string][] = [
+  ['today', 'Today’s: the sign over the face'],
+  ['A', 'A. Big action, small face beside it'],
+  ['B', 'B. Side by side, the same size'],
+  ['C', 'C. Small face, arrow, action'],
+];
+function together(layout: string, sign: (typeof AIMS)[number]): HTMLElement {
+  const box = thought(drawn(sign), true);
+  if (layout === 'today') return box;
+  const row = box.querySelector<HTMLElement>('.picture')!, mark = row.querySelector('.sign')!;
+  row.classList.add('pair', `pair-${layout}`);
+  mark.className = 'deed';
+  if (layout === 'C') mark.before(element('span', 'arrow', '→'));
+  return box;
+}
 
-for (const [sign, designs] of Object.entries(DESIGNS)) {
+const PUT_IN = ['water', 'portal', 'nest', 'shelf', 'gate', 'sit', 'give'] as const;
+const signs = Object.keys(AIM_SIGNS) as (typeof AIMS)[number][];
+/** A thing of which the owner chooses one: each shown in a tile, with a button for each below. */
+function topic(where: string, id: string, title: string, all: [value: string, name: string, shown: HTMLElement][], ask: string): void {
   const card = element('section', 'card topic');
-  card.id = `new-${sign}`;
-  card.append(element('h2', '', `“${sign}”: ${WHEN[sign as (typeof AIMS)[number]]}`));
-  const all: [value: string, name: string, svg: string][] = [['today', 'Keep today’s', drawn(sign as (typeof AIMS)[number])], ...designs.map(([name, inner], i): [string, string, string] => [`${'ABCD'[i]} ${name}`, `${'ABCD'[i]}. ${name}`, whole(inner)])];
-  const grid = card.appendChild(element('div', 'designs'));
-  for (const [value, name, svg] of all) {
+  card.id = id;
+  card.append(element('h2', '', title));
+  const grid = card.appendChild(element('div', `designs ${where}`));
+  for (const [value, name, shown] of all) {
     const one = grid.appendChild(element('div', 'design'));
     one.dataset.value = value;
-    one.append(scene(svg), element('div', '', name));
+    one.append(shown, element('div', '', name));
   }
-  marks.into(card, `new-${sign}`, all.map(([value]) => [value, value === 'today' ? 'Today’s' : value[0]]), 'Or say what you would rather see');
-  document.getElementById('new')!.append(card);
+  marks.into(card, id, all.map(([value]) => [value, value === 'today' ? 'Today’s' : value[0]]), ask);
+  document.getElementById(where)!.append(card);
   const show = () => grid.querySelectorAll<HTMLElement>('.design').forEach((d) => d.toggleAttribute('data-chosen', card.querySelector(`button[data-value="${d.dataset.value}"]`)!.getAttribute('aria-pressed') === 'true'));
   // a tap on the picture itself chooses it too
   grid.addEventListener('click', (e) => card.querySelector<HTMLElement>(`button[data-value="${(e.target as Element).closest<HTMLElement>('.design')?.dataset.value}"]`)?.click());
@@ -50,11 +66,24 @@ for (const [sign, designs] of Object.entries(DESIGNS)) {
   show();
 }
 
-signs.forEach((sign, i) => {
+const title = (sign: string) => (sign === 'empty-nest' ? 'An empty nest (today it shows the egg)' : `“${sign}”: ${WHEN[sign as (typeof AIMS)[number]]}`);
+const marks = marksOf('signs', Object.fromEntries([['layout', 'bubble layout'], ...Object.keys(DESIGNS).map((s) => [`new-${s}`, `second round for ${s}`]), ...PUT_IN.map((s) => [s, s])]));
+
+topic('layouts', 'layout', 'Whom it goes to, and what it will do', LAYOUTS.map(([value, name]) => {
+  const shown = element('div', 'scene');
+  shown.append(...(['play', 'love', 'give'] as const).map((sign) => together(value, sign)));
+  return [value, name, shown];
+}), 'What would be clearer?');
+
+for (const [sign, designs] of Object.entries(DESIGNS)) {
+  const today = drawn(sign === 'empty-nest' ? 'nest' : (sign as (typeof AIMS)[number]));
+  const all: [value: string, name: string, shown: HTMLElement][] = [['today', 'Keep today’s', scene(today)], ...designs.map(([name, inner], i): [string, string, HTMLElement] => [`${'ABCD'[i]} ${name}`, `${'ABCD'[i]}. ${name}`, scene(whole(inner))])];
+  topic('new', `new-${sign}`, title(sign), all, 'Or say what you would rather see');
+}
+
+for (const sign of PUT_IN) {
   const card = element('section', 'card');
-  const title = element('h2', '', '');
-  title.append(element('span', 'number', `S${i + 1}`), sign);
-  card.append(title, element('p', '', WHEN[sign]), scene(drawn(sign)));
-  marks.into(card, sign, [['like', 'Reads well'], ['no', 'Unclear']], 'What does it look like to you?');
-  document.getElementById('today')!.append(card);
-});
+  card.append(element('h2', '', sign), element('p', '', WHEN[sign]), scene(drawn(sign)));
+  marks.into(card, sign, [['like', 'Good'], ['no', 'Not yet']], 'Anything to change?');
+  document.getElementById('put-in')!.append(card);
+}

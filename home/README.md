@@ -141,8 +141,8 @@ draws at most 60 times a second, and new portraits one at a time (`oneAtATime`).
 only changed just before drawing, so no frame is blank.
 
 ## Choosing voices and little pictures
-`home/choose/` is for the owner to choose from, and nothing in the game uses it. Candidate voices are in `engine.ts` (the
-melody and feelings still come from `babble.ts`), new pictures for thoughts in `designs.ts`. It has a little server of its own,
+`home/choose/` is for the owner to choose from, and nothing in the game uses it. Today's voices with the grit taken out are in
+`clean.ts`, more variation in `vary.ts` (words, melody and feelings still come from `babble.ts`), new pictures in `designs.ts`. It has a little server of its own,
 which keeps every "Send" in `choose-results/`:
 
     node home/tools/choose-server.ts 8815 ADDRESS      then http://ADDRESS:8815/
