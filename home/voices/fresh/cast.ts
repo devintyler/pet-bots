@@ -2,9 +2,11 @@
 // middle sizes (0.92 to 1.12), so two invented ones stand at the ends: the smallest and the largest a body can be.
 // The voices of the four are what their records give (a test checks this against the files).
 import type { Feel } from '../../../shared/verbs.ts';
+import type { Voice } from '../../babble.ts';
 import type { Speaker } from './speak.ts';
 
 export interface Member extends Speaker {
+  voice: Voice; // the same four numbers, with the kind as the game spells it
   id: string; // the file in shared/examples/creatures/, or '' for an invented one
 }
 
