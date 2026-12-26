@@ -6,7 +6,7 @@ import { modelOf, paper } from './making.ts';
 import type { Act, CreatureNow, News, ThingNow } from '../shared/messages.ts';
 import { canStand, groundAt } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
-import type { Situation } from '../shared/scene.ts';
+import type { Scene, Situation } from '../shared/scene.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { visitorAt, visitorKind } from '../shared/visitor.ts';
 import { dirtSeen } from './care.ts';
@@ -17,6 +17,9 @@ import { along } from './walk.ts';
 
 type Told = News extends infer N ? (N extends News ? Omit<N, 'number' | 'when'> : never) : never;
 
+/** A scene as the model wrote it, with the moment it was asked about. */
+export type Kept = { scene: Scene; asked: Situation; area?: string; until: number };
+
 export class Life {
   world: World;
   news: News[] = []; // for the page; whoever runs the world takes them out
@@ -26,6 +29,10 @@ export class Life {
 
   /** A model is writing a scene for this area right now: nobody walks out of it meanwhile. Not saved. */
   asking: string | null = null;
+  /** While a question about a scene is out: who stops now and then to think (answers.ts). Not saved. */
+  question: { who: string; next: number } | null = null;
+  /** An answer that came when it could not be played, kept for a little while (answers.ts). Not saved. */
+  kept: Kept | null = null;
   /** Called when somebody has come out of an egg, so that its record can be kept. */
   onHatched: ((c: Creature) => void) | null = null;
 

@@ -13,7 +13,7 @@ import { DREAM, OWNER } from '../shared/together.ts';
 import { takeFrom } from './baskets.ts';
 import { grow, ownerLeaves, ownerReturns } from './bonds.ts';
 import { begin, makeWay, others, wake } from './acts.ts';
-import { endScene } from './scenes.ts';
+import { ARRIVAL, endScene } from './scenes.ts';
 import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import { timePasses } from './habits.ts';
 import { apart, dry, freeSpot } from './walk.ts';
@@ -42,6 +42,7 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
     return;
   }
   owner.came = life.note({ kind: 'owner-came', from: 'owner' });
+  life.later({ when: w.now + ARRIVAL, kind: 'arrived', came: owner.came });
   foundThem(w);
   if (away > 0.3) ownerReturns(life, left);
   for (const c of w.creatures) {

@@ -127,6 +127,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'let-be'; who: string } // nobody strokes it any more
   | { kind: 'beat' }
   | { kind: 'ask-scene' }
+  | { kind: 'arrived'; came?: number } // you have looked for a few seconds: see `arrived` in scenes.ts
   | { kind: 'farewell' } // the goodbye goes on
   | { kind: 'shop' } // new things come to the shop
   | { kind: 'gust' } // wind, in a storm
@@ -194,7 +195,7 @@ export type World = {
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
-  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean; idleSince?: number; askedAt?: number }; // active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
+  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean; idleSince?: number; askedAt?: number; arrivals?: number[] }; // arrivals: when a scene was asked for because you came, in the last 24 hours. active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
   // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   stories: Story[]; // what happened while you were away, as long as it can be told

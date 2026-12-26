@@ -120,7 +120,7 @@ test('a model that is down, a pause and an empty purse all leave the habits as t
   const down: Asker = async () => { asked++; throw new CallFailed('nobody there', { billed: false, again: true }); };
   const { minutes, watch, count, server, news, world, folder } = await open(t, { asker: down });
   watch();
-  await minutes(4);
+  await minutes(2); // the one question of the visit, before the first round
   assert.equal(asked, 4, 'two tries, and two for the backup');
   assert.equal(server.health().modelErrorsToday, 4);
   world.settings.money.paused = true;

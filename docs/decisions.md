@@ -325,3 +325,12 @@ No paid call was made, and the running game was not touched. What the builder ch
 - **Never across a face:** creatures whose head and body are one get nothing at the neck, and only small things on top; no bows for anybody.
 - **Format 16.** Open pages load themselves again after the restart.
 
+### Ask on arrival, keep the answer (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched. Approved by the owner (2026-12-25, about 5 to 15 cents a day more). What the builder chose; the
+owner may overrule it (details in `world/README.md`):
+- **A question 5 seconds after you look,** not if one went out in the last 5 minutes, and at most 30 such questions in 24 hours.
+- **A paid answer is kept** for 15 minutes for your next visit, then played without you.
+- **"Just before"** has no bare feelings, tells each thing once, and keeps what you did in the last 10 minutes. No words of the prompts changed.
+- **While a question is out** one creature stops with a thought bubble of dots.
+- A wish is no longer asked for in the first minute of a visit, so that it is not in the way of the scene.
+
