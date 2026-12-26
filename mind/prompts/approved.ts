@@ -5,9 +5,9 @@
 // the home anew. The words themselves are in scene.ts and night.ts, under the same names.
 export const APPROVED = {
   /** Trial 1, prompt A: the scene answer carries `upto`, the line for whoever watches. */
-  line: false,
+  line: true,
   /** Trial 1, prompt J: a scene starts from what they are doing. With it the moment says what each is busy with. */
-  fromWhereTheyAre: false,
+  fromWhereTheyAre: true,
   /** Trial 3, the dream part of prompt C: the night also answers with a dream. Without it code picks the dreams. */
   dreams: false,
 };

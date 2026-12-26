@@ -122,12 +122,12 @@ test('new words are in what is sent only once they are switched on', () => {
   const off = { line: false, fromWhereTheyAre: false, dreams: false }, on = { line: true, fromWhereTheyAre: true, dreams: true };
   assert.ok(!sceneRules(off).includes('upto') && !sceneRules(off).includes('grows out of what they are doing') && !nightRules(off).includes('dream'));
   assert.ok(sceneRules(on).includes(LINE_ANSWER) && sceneRules(on).includes('grows out of what they are doing') && nightRules(on).includes(DREAM));
-  // As the code stands, nothing of it is sent. Change this line when the owner has said yes.
-  assert.deepEqual(APPROVED, off);
+  // What the owner has said yes to (2026-12-26, after trial 1). Dreams wait for trial 3.
+  assert.deepEqual(APPROVED, { line: true, fromWhereTheyAre: true, dreams: false });
 });
 test('what somebody is in the middle of is told only once that is approved', () => {
   const life = make();
   Object.assign(life.creature('beware')!, { plan: { idea: 'sit and look', steps: [], about: 'selvedge', till: life.world.now + MINUTE } });
-  assert.doesNotMatch(situationNow(life).text, /in no hurry/);
+  assert.doesNotMatch(situationNow(life, undefined, false).text, /in no hurry/);
   assert.match(situationNow(life, undefined, true).text, /Beware is staying by Selvedge, in no hurry\./);
 });

@@ -419,6 +419,7 @@ the owner may overrule it (`home/README.md`):
 - **A scene is framed from 13 at most:** a cast that stands far apart would be dots on a phone, so then the view stays with whoever speaks and those near.
 - **Sitting back, a scene does not wait** out the 12 seconds that the view otherwise stays with one.
 - **Staying:** what somebody was busy with stays on its mind after the act. No new pose for lying on the belly: it slumps comfortably where it sits.
+- Owner, 2026-12-26: after trial 1 (11 cents), the scene line (prompt A) and "starts from what they are doing" (J) are switched on. Dreams wait for trial 3.
 
 ### Living with round 1: what was built (2026-12-26, branch of the session, not merged)
 No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
@@ -435,4 +436,3 @@ No paid call was made, and the running game was not touched. What the builder ch
 - **Focus:** followed, card open, or shown by the view; several at once are all sharp. It costs a phone nothing more.
 - **Formats 18.** Open pages load themselves again after the restart. The saved world loads.
 - Open: the motion of the new pastimes is judged by stills only. On a phone held upright the card covers the creature it is about, as before.
-
