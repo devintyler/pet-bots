@@ -47,6 +47,7 @@ export const EVENTS = {
   'owner-petted': { needs: ['who'], text: 'stroked `who`' },
   'owner-poked': { needs: ['who'], text: 'poked `who`' },
   'owner-gave': { needs: ['whom', 'thing'], text: 'gave the thing to `whom`' },
+  'owner-lent': { needs: ['whom', 'thing'], text: 'let `whom` have the thing for a while' },
   'owner-opened': { needs: ['thing'], text: 'unwrapped a present from `who`' },
   'owner-kept': { needs: ['thing'], text: 'put it into their basket' },
   'owner-took': { needs: ['who', 'thing'], text: 'took it away from `who`, out of its hands or its basket' },

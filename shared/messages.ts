@@ -233,7 +233,7 @@ export const Word = kinds({
   pet: { ...from, who: id() },
   poke: { ...from, who: id() },
   'move-thing': { ...from, thing: id(), at: Spot },
-  'give-thing': { ...from, thing: id(), to: id() },
+  'give-thing': { ...from, thing: id(), to: id(), lend: maybe(yesNo()) }, // `lend`: it uses it and puts it down again (dragged onto it). Without: it is its own now
   'open-egg': { ...from, egg: id() }, // tapped a ready egg
   'open-present': { ...from, thing: id() }, // tapped a wrapped one
   'keep-thing': { ...from, thing: id() }, // into the owner's basket. `move-thing` and `give-thing` take it out again
