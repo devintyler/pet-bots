@@ -7,10 +7,9 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 - **The review of 2026-12-25** (`docs/reviews/2026-12-25-fable.md`): the owner reads it and picks. Its order, short:
   1. Ask for a scene when the owner arrives, keep an answer that is paid for, tidy "Just before" in the prompt.
   2. A blind trial: which model and how much thinking for scenes (under 10 cents; needs the owner's go).
-  3. Speed: fill the scenery lists the fast way, let the PC use the shapes made ahead; then what the owner's phone says.
-  4. Growing up on, with a sign that somebody has grown.
-  5. Memory: impressions apart from beliefs; its own words, its project and what it likes reach the habits; a life book with a slow layer.
-  6. More to say and to make where the review shows it thin. Later: skills over weeks, rare days, wishes in steps, a home that keeps marks.
+  3. Speed: what the owner's phone says (rows C to G of part 1).
+  4. Memory: impressions apart from beliefs; its own words, its project and what it likes reach the habits; a life book with a slow layer.
+  5. More to say and to make where the review shows it thin. Later: skills over weeks, rare days, wishes in steps, a home that keeps marks.
 
 ## 2. Smaller items
 **Asked for by the owner, 2026-12-25 (next)**
@@ -18,7 +17,7 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 
 **Saved for later at the owner's request: bring these up again**
 - The leap over somebody. About a day of incubation for an egg. Big moments (hatching, transformations) first when money runs low.
-- Shared food, a towel after the bath, creatures that buy things. Ear shapes, markings, and a sign that somebody has grown.
+- Shared food, a towel after the bath, creatures that buy things. Ear shapes and markings.
 
 **World**
 - More things in the world that act on a creature: there are weather, gusts, falling leaves and snow, soap bubbles and a snowman.

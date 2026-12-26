@@ -11,7 +11,7 @@ in a few lines at the end, under "Newest session notes"; how it works belongs in
 ## Where things stand (2026-12-25)
 - **The game runs** on the mini PC as the unit `pets-home`, port 8802, in the deep glade with the crystal cave, with paid scenes, away stories,
   wishes, transformations and new eggs. Everything built so far is in `main`.
-- **Off:** growing up (a switch in the admin panel).
+- **Growing up is on** (owner, 2026-12-25), with a sign that somebody has grown, from the next start after the merge.
 - **To read:** the review of the whole game, `docs/reviews/2026-12-25-fable.md`, with questions for the owner at its end.
 
 **Order agreed (owner, 2026-12-24):** 1. shop and care, 2. the smaller items, 3. housekeeping. All ideas go in before the owner lives with it for a while. Then the reset to
@@ -312,3 +312,16 @@ No paid call was made, and the running game was not touched. Nothing in how the 
 - **No new format number.** The saved world loads as before.
 - After Fable's review (`reviews/2026-12-25-fable.md`): its cleanup is merged. To be built now: a scene is asked for on arrival and paid answers are
   kept (about 5 to 15 cents a day more, approved), faster loading on the PC, and growing up switched on, with a sign that somebody has grown.
+
+### Faster loading on the PC, and growing up (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
+- **Loading:** the scenery lists are filled directly (the same bytes), and a PC now does as a phone does: shapes worked out ahead, both areas built and
+  drawn behind the loading screen, nothing built afterwards. A PC does not wait for the shapes file to be made. Measured in a browser on the mini PC,
+  which was busy: the half-second to second freezes after loading are gone; the time until the screen goes is about the same when the machine is
+  quiet and can be longer when it is busy, since both areas are now behind it.
+- **Growing up** is on from the start, also for the running home, unless the setting was ever changed by hand.
+- **The sign** is the first of what is new: the creature's picture, a sprout and "grew!". Its card shows before and now, and a few words.
+  `/home/?recording=grown` shows it without the world.
+- **Never across a face:** creatures whose head and body are one get nothing at the neck, and only small things on top; no bows for anybody.
+- **Format 16.** Open pages load themselves again after the restart.
+

@@ -193,9 +193,10 @@ Creatures change on their own, shaped by what they do and with whom. **Subtle ch
 accessories, voice. **Transformation** is rare: a few in a lifetime, with a build-up, in the manner of Digimon. Code counts how a creature lives (for example
 as a fighter, a lover or a maker); the model names the new form and says how it feels.
 
-- 🟡 **Growing up:** small changes every night, off until the owner turns on "Growing up" in the admin panel. The bond with the owner shapes temperament,
-  a first close friend leaves a pastime, a colour and something to wear, and time makes a creature a little bigger. Switched off, everybody looks as they hatched.
-  ⬜ Later: ear shape, markings, and a sign on the page when somebody has grown.
+- 🟡 **Growing up:** small changes every night, on since 2026-12-25 ("Growing up" in the admin panel switches it off). The bond with the owner shapes
+  temperament, a first close friend leaves a pastime, a colour and something to wear, and time makes a creature a little bigger. A sign among what
+  is new says who has grown, and its card shows before, now and what changed. Switched off, everybody looks as they hatched.
+  ⬜ Later: ear shape and markings.
 - ✅ **Transformation** (`--paid forms`): built, and on since 2026-12-24. The first can come after a week at home and with three hearts, so nobody has changed yet.
   - **A second egg:** the creature wraps itself up and hatches in a new form. The original stays recognizable: colours change, something is
     added, little is taken away. The owner can decline the form and go back.

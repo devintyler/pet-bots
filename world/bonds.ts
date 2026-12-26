@@ -167,7 +167,7 @@ export function seen(w: World, number: number): void {
 
 // ---- for the page ----------------------------------------------------------------------------------------------------
 
-const FIRST = ['present', 'grew', 'closer', 'made']; // the page shows a few, so what matters most comes first
+const FIRST = ['grew', 'present', 'closer', 'made']; // the page shows a few, so what matters most comes first
 const YOU = ['does not know you yet', 'is getting used to you', 'likes you', 'trusts you', 'loves you', 'would follow you anywhere'];
 const THEY = ['have hardly met', 'are getting to know each other', 'like each other', 'are friends', 'are good friends', 'belong together'];
 

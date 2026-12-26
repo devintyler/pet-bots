@@ -459,7 +459,7 @@ test('growing up shows on the original, and on another form only in its numbers'
   for (const key of ['colors', 'own', 'top', 'neck', 'heart', 'pattern'] as const) assert.deepEqual(c.record[key], form.record[key], `${key} is as it was looked at`);
   assert.notDeepEqual(c.record.mind, form.record.mind);
   wear(life, 'steepwell', ORIGINAL);
-  assert.ok(c.record.neck, 'the scarf from its friend');
+  assert.ok(c.record.colors.hands, 'the colour of its friend');
   life.world.settings.world.growing = false;
   showGrowth(life);
   assert.deepEqual(c.record, born);

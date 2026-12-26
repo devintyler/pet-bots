@@ -44,7 +44,7 @@ start and the same touches always give the same week.
 | `aims.ts` | What somebody has in mind when it sets off on a long way: the small thought on the page |
 | `wardrobe.ts` | Every form a creature has earned, and what it wears: its own choice, or yours for a day |
 | `lives.ts` | A life in a few lines, counted by code, for whoever draws a new form |
-| `growth.ts` | Growing up: small steps every night, from your bond and a close friend. Off at the start |
+| `growth.ts` | Growing up: small steps every night, from your bond and a close friend, and the sign that somebody has grown |
 | `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for. And what is shown off on the shelf |
 | `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts`. A thing that a scene has named (`words` with `make`) is drawn after its name, or as an odd thing of its own |
 | `shop.ts` | The stall of the snail: what lies on it and when that changes, buying, an egg now and then, and the sparks |
@@ -145,11 +145,15 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   A day has room for only so much (`A_DAY`), so five hearts take three to four weeks of care, however much is done at once.
 - **Brought together by hand:** `held-over` makes the one below stop and look up; `drop` with `onto` starts what stands under
   'brought together' in the replies of `ideas.ts`, by how close they are.
-- **Growing up** (`growth.ts`) is off until the owner turns on `world.growing`. Then, once a night, each creature that something was done with
+- **Growing up** (`growth.ts`) is on unless the owner switches `world.growing` off. Once a night, each creature that something was done with
   changes a little. `growth.born` is the record it hatched with and never changes; what it is now is always worked out from that and a few
   numbers, so switching it off shows everybody as they hatched, and on again as far as they were. It reads `creature.past`, which counts for good
   what was done to it and by whom (`owner pet`, `beware hug`), and the hours you watched (`watched`).
-- **A grown record was not looked at** by anybody before it is shown. That is why growing may only touch what cannot hide a face.
+- **A grown record was not looked at** by anybody before it is shown. That is why growing may only touch what cannot hide a face. Looked at in
+  stills (2026-12-26): where head and body are one (`blob`, `float`), anything at the neck lies across the face and a large cap comes down over
+  the brows, so such a creature gets only a sprout, a flower or a tuft. A new thing to wear is added to those lists only after stills.
+- **The sign:** once something can be seen or said (`shared/grown.ts`), and at most every five nights unless there is something new on, an entry
+  `grew` goes into what is new, with the record the owner last saw and the one of now. It stays until it is looked at.
 - **A form is finished before anything of it can be seen.** `tendForms` hands an order to the tailor (`studio/tailor.ts`); only when that comes back
   with a drawing that was looked at does the creature begin to wrap itself up. So nobody in the home ever waits for a model.
 - **Nothing of it begins unless the owner is really there** (`canBegin` in `forms.ts`): `owner.active` comes from the page, which knows when something was last

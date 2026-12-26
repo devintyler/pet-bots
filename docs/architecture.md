@@ -87,7 +87,7 @@ A creature is a **record**: words and numbers that `draw/` turns into a drawing.
 3. Opus looks at the pictures and changes the record, at most three times. A last look only chooses.
 4. The egg waits in store. **Nobody hatches who was not looked at;** the checker refuses such a file.
 
-Growing up (off at the start) is code only. It changes numbers and small things that cannot hide a face, always worked out from the record
+Growing up (on, and a switch turns it off) is code only. It changes numbers and small things that cannot hide a face, always worked out from the record
 the creature hatched with.
 
 ## Saving, starting, connecting
@@ -130,7 +130,7 @@ They can be mixed: films or chip drawing offline, live frames when connected.
 
 ## Order of work
 Done: formats, drawing, world, home page and sound; mind, studio and eggs; making things, baskets, wishes, bonds, stories
-while away, goodbyes, the cave and seasons, growing up (off); the shop and care; transformations and the wardrobe; the smaller items;
+while away, goodbyes, the cave and seasons, growing up; the shop and care; transformations and the wardrobe; the smaller items;
 speed on the phone; signing in with a password.
 1. **Now:** what the owner picks from the review of 2026-12-25 (`docs/reviews/2026-12-25-fable.md`), and the extras in `docs/backlog.md`.
 2. Housekeeping.

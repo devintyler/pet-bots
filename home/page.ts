@@ -30,6 +30,7 @@ import { answered, building, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
 import { made, takeMade } from '../draw/ink/index.ts';
 import { furnitureAt } from './furniture.ts';
+import { Grown } from './grown.ts';
 import { Notices } from './notices.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
@@ -460,11 +461,13 @@ function takeBrush(on: boolean, who?: string): void {
 }
 at('brush-done').addEventListener('click', () => takeBrush(false));
 addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
-const belongings: Belongings = new Belongings({ shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
+const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
+const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
 const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
+  grown.show(null); // a tap on anything else
   if (id && room.is(id) === 'egg') return forms.showEgg(id);
   forms.showEgg(null);
   if (id && room.is(id) === 'thing') return belongings.tapped(id);
@@ -637,6 +640,7 @@ function frame(time: number): void {
   card.update();
   pictures.update();
   forms.update();
+  grown.update();
   notices.update();
 }
 // How fast is this device? Only with &speed in the address. Before the first picture, so that the start is measured too.

@@ -8,6 +8,7 @@
 //                               The looks are the ones in shared/examples/wardrobes/
 //   ... --match                 only steepwell and selvedge, who match
 //   ... --after 300              begins five minutes into its life
+//   ... --grown                  begins after sixteen days with you, so that somebody has grown and you are shown it
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
 import { must } from '../../shared/check.ts';
@@ -19,17 +20,17 @@ import { openEgg, tendNest } from '../eggs.ts';
 import { sayGoodbye } from '../farewell.ts';
 import { tendForms, tryForm } from '../forms.ts';
 import type { Drawer } from '../forms.ts';
-import { ownerWatches } from '../owner.ts';
+import { ownerWatches, pet } from '../owner.ts';
 import { advance } from '../run.ts';
 import { startScene } from '../scenes.ts';
-import { MINUTE, SECOND, somewhere } from '../state.ts';
+import { DAY, MINUTE, SECOND, somewhere } from '../state.ts';
 import { areaAt } from '../../shared/place.ts';
 import { freeSpot } from '../walk.ts';
 import { welcome } from '../welcome.ts';
 
 const { values: ask, positionals: [file] } = parseArgs({
   allowPositionals: true,
-  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, forms: { type: 'boolean', default: false }, match: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' } },
+  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, forms: { type: 'boolean', default: false }, grown: { type: 'boolean', default: false }, match: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' } },
 });
 if (!file || !ask.about) {
   console.error('usage: node world/tools/record.ts FILE --about "What it shows"');
@@ -46,6 +47,16 @@ if (ask.egg) {
   w.nest = { egg: { id: 'egg-1', creature }, given: [creature.id], foundAt: w.now, hatchedAt: null, stretch: 1 };
   tendNest(life, () => []);
   life.news = [];
+}
+if (ask.grown) {
+  for (const a of w.creatures) for (const b of w.creatures) if (a !== b) a.bonds[b.id] = 0.9;
+  for (let day = 0; day < 16; day++) {
+    for (const c of w.creatures) for (let i = 0; i < 6; i++) pet(life, c.id);
+    advance(life, w.now + 5 * MINUTE);
+    ownerWatches(life, false);
+    advance(life, w.now + DAY - 5 * MINUTE);
+    ownerWatches(life, true, ask.area);
+  }
 }
 // Life before the recording begins, for instance until something worth seeing is near.
 advance(life, w.now + Number(ask.after) * SECOND);

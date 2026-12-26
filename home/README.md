@@ -26,6 +26,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=deep                    eight ordinary minutes with three creatures
   /home/?recording=swim                    they go for a swim in the pond
   /home/?recording=goodbye                 a party at the gate, and somebody leaves
+  /home/?recording=grown                   somebody has grown: the sign at the top left, and its card
   /home/?recording=cave                    eight ordinary minutes in the crystal cave
   /home/?recording=forms                   a second egg (a day of it in half a minute), the question, a wardrobe, and two that match
   /home/?recording=pair                    two friends whirl round each other until they match; with &area=cave, the sign that says so
@@ -67,6 +68,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
 | `eye.ts` | The camera, as plain sums |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
+| `grown.ts`, `grown-words.ts` | The card for somebody who has grown: how it was and how it is, and a few words |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
 | `furniture.ts` | Where the basket and the shelf of the home are on the screen: to let go there, and to tap the basket |

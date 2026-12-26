@@ -20,6 +20,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
   return e;
 }
 const HEART = 'M12 20.500C5 15 2.5 11.5 2.5 8a4.7 4.7 0 0 1 9.5-1.500A4.7 4.7 0 0 1 21.5 8c0 3.5-2.5 7-9.5 12.500z';
+const SPROUT = '<svg class="sprout" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V11" fill="none" stroke="#1e3b3a" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12C11 6 7 4 2.500 4.500C3 10 7 12.500 12 12z M12 10c0-5 4-8 9.500-7.500C21 8 17 11 12 10z" fill="#8fb95a" stroke="#1e3b3a" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 const EYES = '<circle cx="24" cy="29" r="3.2"/><circle cx="40" cy="29" r="3.2"/><path d="M25 39c4 4 10 4 14 0" fill="none" stroke="#1e3b3a" stroke-width="2.5" stroke-linecap="round"/>';
 
 /** What the card says of food. Who likes what has to be found out. */
@@ -71,7 +72,7 @@ export class Pictures {
 /** The buttons in the corner, and the panel that each of them opens. One at a time. */
 const PANELS = [['friends', 'hearts'], ['basket-open', 'basket'], ['shop-open', 'shop']] as const;
 type Panel = (typeof PANELS)[number][1];
-type Parts = { shop: { refresh(): void; choose(id: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void };
+type Parts = { shop: { refresh(): void; choose(id: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void };
 
 export class Belongings {
   #p: Parts;
@@ -234,9 +235,13 @@ export class Belongings {
     const { pictures } = this.#p;
     const button = make('button', `new ${f.kind}`), names = f.who.map((id) => this.#name(id)), thing = f.thing && this.#p.room.things.get(f.thing);
     button.type = 'button';
-    button.title = f.kind === 'closer' ? `${names.join(' and ')}${names.length < 2 ? ' and you' : ''}: closer than before` : f.kind === 'present' ? `A present from ${names[0] ?? 'somebody'}` : `${thing ? thing.record.name : 'Something'}, made by ${names[0] ?? 'somebody'}`;
+    button.title = f.kind === 'grew' ? `${names[0]} has grown a little` : f.kind === 'closer' ? `${names.join(' and ')}${names.length < 2 ? ' and you' : ''}: closer than before` : f.kind === 'present' ? `A present from ${names[0] ?? 'somebody'}` : `${thing ? thing.record.name : 'Something'}, made by ${names[0] ?? 'somebody'}`;
     button.setAttribute('aria-label', button.title);
-    if (f.kind === 'closer') {
+    if (f.kind === 'grew') {
+      button.innerHTML = SPROUT; // our own drawing
+      button.prepend(pictures.of(f.who[0], names[0]));
+      button.append(make('b', '', 'grew!'));
+    } else if (f.kind === 'closer') {
       const heart = make('span', 'heart');
       heart.innerHTML = `<svg viewBox="0 0 24 24"><path d="${HEART}" class="filled"/><path d="${HEART}" class="line"/></svg>`;
       button.append(pictures.of(f.who[0], names[0]), heart, pictures.of(f.who[1] ?? OWNER, names[1] ?? 'You'));
@@ -246,6 +251,7 @@ export class Belongings {
       this.goTo(f.thing ?? f.who[0]);
       if (f.kind === 'made') this.show(f.thing!);
       if (f.kind === 'closer' && at('hearts').hidden) this.#toggle('hearts');
+      if (f.kind === 'grew') this.#p.grew(f);
       if (f.kind !== 'present') this.#p.tell({ kind: 'seen', number: f.number }); // a present is new until it has been opened
     });
     return button;
