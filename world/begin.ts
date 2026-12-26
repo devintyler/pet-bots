@@ -116,6 +116,7 @@ export function moveInto(world: World, place: Place): void {
   for (const t of world.things) if (t.at) t.at = stay(t.at, nearThings(world, t.id));
   moveEgg(world, (at) => stay(at, nearThings(world)));
   if (world.opening) delete world.opening.at; // it is looked up again
+  delete world.after; // its spot may not be there any more
   Object.assign(world, { playing: null, later: [], visitors: [] });
 }
 /**

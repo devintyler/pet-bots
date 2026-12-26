@@ -47,7 +47,7 @@ test('only on long ways, and not all the time', () => {
     for (const a of aims) must(Act, JSON.parse(JSON.stringify(a)), 'act');
     assert.ok(aims.every((a) => a.path.length > 1));
     const rate = aims.length / minutes / 3;
-    assert.ok(rate > 0.3 && rate < 2.2, `${rate.toFixed(2)} a minute for each of them`);
+    assert.ok(rate > 0.1 && rate < 2.2, `${rate.toFixed(2)} a minute for each of them`);
     assert.ok(long.filter((a) => a.aim).length > long.length * 0.6, 'most of the very long ways say what they are for');
     for (const id of life.world.creatures.map((c) => c.id)) {
       const mine = aims.filter((a) => a.who === id);

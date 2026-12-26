@@ -8,6 +8,9 @@ import { areaAt } from '../shared/place.ts';
 import { seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
+import { afterOn } from './after.ts';
+import { calmness } from './pace.ts';
+import { between } from './luck.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
 import { keepStory, lying } from './away.ts';
@@ -121,7 +124,7 @@ const IDLE = 60 * MINUTE, IDLE_EVERY = 15 * MINUTE;
 export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
-  if (!mayAsk(life)) return;
+  if (!mayAsk(life) || afterOn(w)) return; // nothing cuts into a big moment
   // A page that stands open on a screen with nobody in front of it would use up the month's money. After an hour without a touch or a
   // movement of the mouse, scenes are asked for much more rarely, until somebody stirs.
   if (w.owner.active !== false) delete w.owner.idleSince;
@@ -144,6 +147,7 @@ export const ARRIVAL_GAP = 5 * MINUTE, ARRIVALS_A_DAY = 30;
 export function arrived(life: Life, came?: number): void {
   const w = life.world, { owner, now } = w;
   if (owner.came !== came || owner.active === false || life.kept || !mayAsk(life)) return;
+  if (afterOn(w) && w.after!.kind !== 'return') return; // a visit still gets its scene, but not into a newcomer's first minutes
   if (now - (owner.askedAt ?? -Infinity) < ARRIVAL_GAP) return;
   const today = (owner.arrivals ?? []).filter((when) => now - when < DAY);
   if (today.length >= ARRIVALS_A_DAY || !ask(life)) return;
@@ -189,6 +193,33 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   for (const id of cast) Object.assign(life.creature(id)!, { plan: null, owed: null });
   life.later({ when: w.now, kind: 'beat' });
   return { ok: true };
+}
+
+/**
+ * After the last beat the cast keeps the end of it for a while: who sulks goes on sulking, two who hugged stay sitting
+ * together, who won something looks after it. Read from the last beats. Then each settles or moves on (pace.ts), and the
+ * next scene is counted from here.
+ */
+function keepsTheEnd(life: Life, p: NonNullable<Life['world']['playing']>): void {
+  const w = life.world, { luck, now } = w, calm = Math.min(1.3, calmness(w));
+  let longest = 0;
+  for (const id of p.cast) {
+    const c = life.creature(id);
+    if (!c || asleep(c) || c.carried) continue;
+    const mine = p.scene.beats.findLast((b) => b.who === id), done = p.scene.beats.findLast((b) => b.to === id);
+    const robbed = p.scene.beats.findLast((b) => b.do === 'take' && life.held(life.creature(b.who)!)?.id === b.to && b.who !== id && p.scene.beats.some((x) => x.who === id && x.to === b.to));
+    const hold = between(luck, 30, 90) * calm, v = (to: string | undefined) => (to && life.creature(to) ? to : undefined);
+    const partner = v(mine?.to) ?? v(done?.who);
+    const steps: Step[] = mine?.do === 'sulk' ? [{ do: 'sulk', to: v(mine.to), stay: hold }]
+      : mine?.do === 'guard' ? [{ do: 'guard', to: mine.to, stay: hold }]
+      : robbed ? [{ do: 'sit', stay: hold / 2, feel: 'sad' }, { do: 'look', to: robbed.who, how: 'secretly', stay: hold / 2 }]
+      : partner ? [{ do: 'sit', stay: hold / 2 }, { do: 'look', to: partner, stay: hold / 2 }]
+      : [{ do: 'wait', stay: hold }];
+    c.plan = { idea: 'after a scene', steps, about: partner ?? life.held(c)?.id, till: now + hold * SECOND };
+    longest = Math.max(longest, hold);
+  }
+  w.later = w.later.filter((l) => l.kind !== 'ask-scene');
+  life.later({ when: now + longest * SECOND + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
 }
 
 /** The next beat, together with those that happen at the same moment. */
@@ -251,6 +282,7 @@ export function endScene(life: Life, works: boolean, because?: number): void {
   }
   if (!works) return;
   if (p.away) keepStory(life, p.scene, p.number, p.away);
+  if (calmness(w) && !w.farewell) keepsTheEnd(life, p);
   for (const l of p.scene.leaves) {
     const c = life.creature(l.who);
     if (!c) continue;

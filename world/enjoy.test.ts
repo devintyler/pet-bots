@@ -121,6 +121,7 @@ test('somebody who cannot stop stroking does not hold up a scene for ever', () =
       if (i % 7 === 0) pet(life, 'beware');
       run(life, SECOND);
     }
-    assert.ok(scenes >= 5, `seed ${seed}: ${scenes} scenes in twenty minutes`);
+    // After each one its cast keeps the end for a minute or so (pace.ts), and only then is the next counted.
+    assert.ok(scenes >= 3, `seed ${seed}: ${scenes} scenes in twenty minutes`);
   }
 });

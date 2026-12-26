@@ -65,7 +65,7 @@ test('it hatches when everybody has come, and each of them says hello', () => {
       assert.ok(acts(life).filter((a) => a.to === 'thunderpuff' && ['hug', 'bow', 'dance'].includes(a.do) && a.starts > hatched).length >= 2, `${place} ${seed}: nobody came close`);
       assert.equal(life.world.opening, undefined);
       run(life, 5 * MINUTE);
-      assert.ok(life.world.creatures.every((c) => c.act && life.world.now - c.act.starts < 2 * MINUTE), 'life goes on');
+      assert.ok(life.world.creatures.every((c) => c.act && (asleep(c) || life.world.now - c.act.starts < 2 * MINUTE)), 'life goes on'); // a nap is long
     }
 });
 test('nobody has to come: the first egg of an empty home hatches at once', () => {

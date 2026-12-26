@@ -228,7 +228,7 @@ test('away, they make things and become friends, and when you come back that is 
   run(life, 26 * HOUR);
   ownerWatches(life, true);
   const { found } = togetherNow(life);
-  assert.ok(found.length > 0 && found.length <= 7 && found.some((f) => f.thing) && found.some((f) => f.kind === 'closer'), JSON.stringify(found));
+  assert.ok(found.length > 0 && found.length <= 9 && found.some((f) => f.thing) && found.some((f) => f.kind === 'closer'), JSON.stringify(found));
   assert.ok(w.things.length < 30);
   seen(w, found[0].number);
   assert.equal(togetherNow(life).found.some((f) => f.number === found[0].number), false);
@@ -350,7 +350,7 @@ test('with everything they make, give and keep, all that is told can be understo
     ownerWatches(life, true);
     const news: News[] = [{ ...welcome(life, 'page-1', 'act'), number: ++w.count.news }];
     life.news = [];
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 48; i++) { // eight hours: they do one thing for a good while
       run(life, 10 * MINUTE);
       for (const t of w.things.filter((x) => x.wrapped)) i % 2 ? openPresent(life, t.id) : keepThing(life, t.id);
       const mine = basketOf(w, OWNER)[0];
@@ -359,7 +359,7 @@ test('with everything they make, give and keep, all that is told can be understo
       for (const t of w.things) assert.equal([t.at, t.heldBy, t.in].filter(Boolean).length, 1, t.id);
     }
     must(Recording, { about: 'a test', news: [...news, ...life.news] }, `seed ${seed}`);
-    assert.ok(life.events.some((e) => e.kind === 'thing-made') && life.events.some((e) => e.kind === 'thing-kept'));
+    for (const kind of ['thing-made', 'thing-kept']) assert.ok(life.events.some((e) => e.kind === kind), `seed ${seed}: no ${kind}`);
   }
 });
 test('a world from before there were hearts loads, and has room to grow', () => {

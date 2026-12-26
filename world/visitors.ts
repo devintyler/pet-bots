@@ -1,6 +1,7 @@
 // Small visitors: butterflies by day, fireflies at night, a frog at the water. They come only while somebody looks, stay a
 // few minutes and go. Where they fly is decided here, so that every page shows the same butterfly, and so that a creature
 // can go after it. What a creature then does with one stands in ideas.ts.
+import { afterOn } from './after.ts';
 import { skyTurns } from './sky.ts';
 import { SEATED } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
@@ -81,7 +82,7 @@ export function maybeSomebodyComes(life: Life): void {
   const spot = goesTo(life), roof = !!areaAt(w.place, spot.x)?.roof, here = visitors.filter((v) => together(w.place, v.path.at(-1)!, spot)).length;
   // The first two come quickly. In the cave there are always some about.
   life.later({ when: w.now + (w.seen ? (here < 2 ? between(luck, 6, 25) : roof ? between(luck, 12, 35) : between(luck, 20, 65)) * SECOND : 30 * MINUTE), kind: 'visitors' });
-  if (!w.seen || here >= (roof ? MOST_IN_CAVE : MOST)) return;
+  if (!w.seen || afterOn(w) || here >= (roof ? MOST_IN_CAVE : MOST)) return; // none into a big moment
   const water = around(w.place, spot.x).points.filter((p) => p.kind === 'water');
   const kind = weighted(luck, (Object.entries(WAYS) as [VisitorKind, Ways][]).map(([k, a]) => {
     const fits = comes(life, k, spot.x) && visitors.filter((v) => v.kind === k).length < a.most && (water.length || (k !== 'frog' && k !== 'dragonfly'));

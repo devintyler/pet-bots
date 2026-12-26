@@ -8,6 +8,8 @@ import { SHELF, SHELF_SLOTS, onShelf } from '../shared/furniture.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { addFound, grow } from './bonds.ts';
 import { begin, makeWay } from './acts.ts';
+import { beginsAfter } from './after.ts';
+import { soon } from './pace.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
@@ -180,7 +182,9 @@ export function openPresent(life: Life, id: string): Answer {
   grow(life, c, OWNER, 'play');
   if (asleep(c) || c.carried || life.world.playing?.cast.includes(c.id)) return yes;
   life.feels(c, 'proud', 'owner');
+  beginsAfter(life, 'present', c.id, whereNow(c, life.world.now).at);
   c.owed = { to: 'opened', until: life.world.now + 30 * SECOND };
+  soon(life, c);
   return yes;
 }
 export function keepThing(life: Life, id: string): Answer {
@@ -217,6 +221,7 @@ export function takeFrom(life: Life, t: Thing): void {
   makeWay(life, c);
   c.plan = null;
   c.owed = { to: 'taken away', because, until: w.now + 10 * SECOND };
+  soon(life, c);
 }
 /** Only out of your own basket, so that it cannot happen by a slip of the finger. */
 export function tossThing(life: Life, id: string): Answer {
@@ -263,6 +268,7 @@ export function unwrap(life: Life, c: Creature, t: Thing): void {
   delete t.wrapped;
   life.tellThing(t);
   life.feels(c, 'joy', 'owner');
+  beginsAfter(life, 'present', c.id, whereNow(c, life.world.now).at);
 }
 export function answerWish(life: Life, who: string, granted: boolean): Answer {
   const c = life.creature(who), t = life.thing(c?.wish?.thing);
@@ -276,5 +282,6 @@ export function answerWish(life: Life, who: string, granted: boolean): Answer {
   if (asleep(c) || c.carried || life.world.playing?.cast.includes(who)) return yes;
   // A little sad about it, and soon over it.
   c.owed = { to: chance(life.world.luck, 0.5) ? 'no wish' : 'no matter', until: life.world.now + 10 * SECOND };
+  soon(life, c);
   return yes;
 }

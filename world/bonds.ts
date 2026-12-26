@@ -8,6 +8,7 @@
 //   and each     pair gets on differently well: that is rolled once (`gettingOn`) and kept
 //
 // What is done is also counted for good, in `creature.past`. Growing up reads it (growth.ts).
+import { soon } from './pace.ts';
 import { DREAM, MOST_HEARTS, OWNER, MOST_NEW } from '../shared/together.ts';
 import type { Together } from '../shared/together.ts';
 import type { Verb } from '../shared/verbs.ts';
@@ -93,7 +94,10 @@ function cheer(life: Life, c: Creature, much: number): void {
   if (!was || isLonely(c)) return;
   c.longing = Math.min(c.longing, 0.15); // it is all right again, and stays so for a while
   c.mood.joy = Math.min(1, c.mood.joy + 0.25);
-  if (!asleep(c)) c.owed = { to: 'cheered', until: life.world.now + 20_000 };
+  if (!asleep(c)) {
+    c.owed = { to: 'cheered', until: life.world.now + 20_000 };
+    soon(life, c);
+  }
 }
 
 // ---- hearts ----------------------------------------------------------------------------------------------------------

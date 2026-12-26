@@ -10,6 +10,7 @@
 //
 // Only the server hands in a tailor, and only if it was started with `--paid forms`. Without one nothing new begins in here; what
 // has begun goes on to its end in any case. No dice are rolled for a home in which nothing of this has ever happened.
+import { beginsAfter } from './after.ts';
 import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { Ceremony, FormsNow } from '../shared/forms.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
@@ -389,6 +390,7 @@ function match(life: Life, a: Creature, b: Creature): void {
 }
 function rejoice(life: Life, a: Creature, b: Creature): void {
   const w = life.world;
+  if (!a.carried) beginsAfter(life, 'form', a.id, whereNow(a, w.now).at);
   [a, b].forEach((c, i) => {
     const o = i ? a : b;
     if (c.carried || asleep(c)) return;

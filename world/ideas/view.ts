@@ -20,6 +20,7 @@ export class View {
   life: Life;
   me: Creature;
   at: Spot;
+  drawnTo?: string; // somebody lively: rather that one than another (pace.ts)
   constructor(life: Life, me: Creature) {
     this.life = life;
     this.me = me;
@@ -74,7 +75,8 @@ export class View {
   }
   /** Somebody awake to do something with; rather one it likes. */
   get friend(): Creature | undefined {
-    return weighted(this.luck, this.others.filter((o) => !asleep(o) && !o.missed).map((o) => [o, 0.2 + bondOf(this.me, o.id)]));
+    const able = this.others.filter((o) => !asleep(o) && !o.missed);
+    return able.find((o) => o.id === this.drawnTo) ?? weighted(this.luck, able.map((o) => [o, 0.2 + bondOf(this.me, o.id)]));
   }
   /** What it has put away. */
   get basket(): Thing[] { return basketOf(this.w, this.me.id); }

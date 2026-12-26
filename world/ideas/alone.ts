@@ -11,6 +11,7 @@ import { SHELF } from '../../shared/furniture.ts';
 import { SNOWMAN_DONE } from '../../shared/sky.ts';
 import { canBuild, isWinter } from '../sky.ts';
 import { isFull, isIts, tubAt, tubOf } from '../care.ts';
+import { calmness } from '../pace.ts';
 import { bondOf, isClose, isLonely, isNew } from '../bonds.ts';
 import type { Step, World } from '../state.ts';
 import { View } from './view.ts';
@@ -23,6 +24,9 @@ const APART = 5 * 60 * 60_000;
 const snowmanSpot = (w: World): Spot | undefined => w.place.snowman && { patch: 'glade', x: w.place.snowman.x, z: w.place.snowman.z - 0.35 };
 /** The stone in the cave that answers. */
 const ECHO = 'echo-stone';
+
+/** Heavy after a meal, or after a swim: a good time to lie down. */
+const drowsy = (v: View) => v.w.now - Math.max(v.me.meals.at(-1) ?? -Infinity, v.me.lastTime.swim ?? -Infinity) < 15 * 60_000;
 
 /** Alone, on an ordinary day. */
 export const ALONE: Record<string, Idea> = {
@@ -175,13 +179,14 @@ export const ALONE: Record<string, Idea> = {
     ],
   },
   nap: {
-    calm: true, rest: 45, wants: (v) => (v.mood.energy < 0.2 ? 5 : v.mood.energy < 0.42 ? 0.8 : 0) * (v.watched ? 0.6 : 1),
+    calm: true, rest: 45, wants: (v) => (v.mood.energy < 0.2 ? 5 : v.mood.energy < 0.42 ? 0.8 : calmness(v.w) && drowsy(v) ? 1.2 : 0) * (v.watched ? 0.6 : 1),
     steps: (v) => {
       const bed = v.point('sleep');
       return [
         ...(bed && v.chance(0.7) ? [v.go(bed, 'heavy')] : v.maybe(v.here(v.me.dear.point) ? 0.6 : 0, v.go(v.me.dear.point, 'heavy'))),
         { do: 'sit', stay: 3, ...v.feel('sleepy') },
-        { do: 'nap', main: true, stay: v.watched ? v.between(80, 200) : v.between(500, 1300) }, { do: 'look', to: v.point(), ...v.feel('sleepy') },
+        // With time to stay in the moment, a nap by day is a real one: five to fifteen minutes.
+        { do: 'nap', main: true, stay: calmness(v.w) ? v.between(300, 900) : v.watched ? v.between(80, 200) : v.between(500, 1300) }, { do: 'look', to: v.point(), ...v.feel('sleepy') },
       ];
     },
   },

@@ -36,6 +36,8 @@ start and the same touches always give the same week.
 | `life.ts` | The world at work: tells news, notes events, and answers "where is it now?" |
 | `run.ts` | Lets time pass: whatever is due next happens next |
 | `habits.ts` | A creature's turn: go on with the plan, answer, greet, sleep, or think of something new |
+| `pace.ts` | **Staying in the moment:** an idea has a middle (again, settle, move on), some things get only a glance, one lively thing at a time |
+| `after.ts` | The afterwards of a big moment: a hatching, a present, a new form, your return |
 | `ideas.ts`, `ideas/` | **What they may take into their heads.** The place to read first, and to add to: `ideas/view.ts` (the moment as one creature sees it), then `alone.ts`, `stories.ts`, `together.ts`, `replies.ts`; `steps.ts` holds what several of them share |
 | `visitors.ts` | Butterflies, fireflies, a frog, a falling leaf, soap bubbles: who comes by, where it flies, when it lands on somebody |
 | `sky.ts` | Rain, snow and gusts of wind now and then, and the snowman that they build in winter. What they make of it unasked is in `ideas.ts` |
@@ -76,6 +78,20 @@ start and the same touches always give the same week.
 7. `owner.ts`: what your touches do. After that, whatever you are curious about: `bonds.ts`, `baskets.ts`, `eggs.ts`, `shop.ts`.
 `server.ts` and `main.ts` come last: they only add the clock, the network and the saving.
 
+**The pace** (`pace.ts`, the setting `pace.calm`, "How long they stay with what they are doing"). At 0 there is none of this, and everything
+is as before.
+- When the steps of an idea are done, `staysWith` decides: **again** (the heart of it once more; the list `AGAIN`), **settle** (beside what
+  it was busy with, until `plan.till`; `STAYS` says how long), or **move on**. Nothing is hurried: `unhurried` leaves a moment after each step.
+- **A glance or a break:** while somebody is busy, a word, a wave or a leaf on the head gets a look, and the plan goes on (`GLANCED`). Your
+  hand, being robbed, scared, hugged or given something, an egg, a goodbye and a scene end it.
+- **One centre:** while somebody in that part of the place is at something lively, the others lean to calm ideas, to watching, or to joining in.
+- **Afterwards** (`after.ts`, `world.after`): after a hatching everybody stays for some minutes. No scene is asked for, no visitor comes.
+- **After a scene** its cast keeps the end of it (`keepsTheEnd` in `scenes.ts`), and the next one is counted from there.
+- **Fewer ideas are rolled,** about a third. What should come as often as before weighs more: `OFTENER`. A new idea that is rare and matters
+  probably belongs there.
+- **What a new idea must be** (every later round): a *glance* (three seconds, in place, ends nothing), an *idea with a middle* (a heart to do
+  again and a way to settle) or a *moment* (rare, with an afterwards). `pace.test.ts` must still pass: more choices, never more speed.
+
 **An idea** is a small intention with an end: `study` looks at a thing, sniffs at it, says something and nods. How much a
 creature feels like it depends on its mood, its `mind`, its own taste (rolled once and kept), and how long ago it last did
 it. After something lively, calm ideas win. One idea at a time is a **running story** that lasts a day or so: collecting
@@ -94,6 +110,7 @@ node world/main.ts 8814 --data /tmp/try --practice-forms    the same with a pret
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid wishes    also things to wish for, thought up by a model: at most three calls a day
 node world/main.ts 8802 192.168.50.92 --also 100.78.201.111      also on a second address of this machine (Tailscale), same port
 node world/tools/day.ts                         ten minutes as text
+node world/tools/pace.ts [--creatures 10]       how calm it is: how long they stay with things, and what follows a hatching
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
 node world/tools/record.ts FILE --about "..."   saves a piece of life for the page

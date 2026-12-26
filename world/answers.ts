@@ -3,6 +3,7 @@
 import type { Scene, Situation } from '../shared/scene.ts';
 import { catchUp } from '../mind/ready.ts';
 import { begin } from './acts.ts';
+import { afterOn } from './after.ts';
 import { asleep, hatching, walking } from './life.ts';
 import type { Kept, Life } from './life.ts';
 import { ARRIVAL, situationNow, startScene } from './scenes.ts';
@@ -70,7 +71,7 @@ export function tendKept(life: Life): void {
 /** Plays it, unless it has to wait: then it stays kept. */
 function play(life: Life, k: Kept): void {
   const w = life.world;
-  if (w.playing || w.opening || w.farewell || life.night) return;
+  if (w.playing || w.opening || w.farewell || life.night || (afterOn(w) && w.after!.kind !== 'return')) return;
   // What a scene leaves in their heads is kept by the mind, with its reasons. The world needs no copy of it.
   const read = startScene(life, { ...catchUp(k.scene, k.asked, situationNow(life, k.area)), leaves: [] }, { away: !w.owner.watching, area: k.area });
   // Refused for a present that is being opened: that is over in a moment. Refused for what is written: it will not fit later.

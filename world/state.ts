@@ -14,6 +14,7 @@ import type { Weather } from '../shared/sky.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Grown, Growth } from './growth.ts';
 import type { Forms } from './forms.ts';
+import type { After } from './after.ts';
 import type { Wardrobe } from './wardrobe.ts';
 import { between, one, weighted } from './luck.ts';
 import type { Luck } from './luck.ts';
@@ -41,7 +42,16 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   meant?: string; // `make`: whom it is for
 };
 /** A small intention with a beginning and an end. */
-export type Plan = { idea: string; steps: Step[]; because?: number };
+export type Plan = {
+  idea: string;
+  steps: Step[];
+  because?: number;
+  // Staying with it (pace.ts):
+  about?: string; // whom or what it is busy with
+  rounds?: number; // how often the heart of it may come once more
+  till?: number; // it has settled beside it, until then
+  with?: { who: string; idea: string }; // it watches this one, for as long as that one is at it
+};
 
 /** What it is busy with for a day or so. Each kind is a running story in ideas.ts. */
 export type Project = { kind: 'gather' | 'friend' | 'practise' | 'seat' | 'stash'; thing?: string; point: string; done: number; since: number; finished?: number };
@@ -98,6 +108,7 @@ export type Creature = {
   fancies?: string; // something in the shop that it cannot forget
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
+  owedBy?: string; // who it was that the last answer was owed to: whom a glance goes to
   whirls?: number; // until then it whirls round with a friend, and they change (forms.ts)
   hatches?: number; // until then it is busy coming out of its egg, and is left alone
 };
@@ -190,6 +201,7 @@ export type World = {
   eggs: EggNow[]; // what the page may know
   nest?: Nest; // and who is in the egg: NEVER in any news. Missing in a world from before there were eggs
   opening?: Opening;
+  after?: After; // a big moment that the home still stays with: after.ts
   ceremony?: Ceremony; // what nobody should miss, going on now or lately
   forms?: Forms; // second eggs and matching pairs. Missing as long as there never was one
   visitors: Visitor[];

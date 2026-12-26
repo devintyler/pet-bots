@@ -62,6 +62,7 @@ test('something may happen after three hours, by day, until everybody sleeps, an
 });
 test('a story leaves a trace that habits leave alone, somebody leads you to it, and it can be read for a day', () => {
   const life = make(), w = life.world;
+  w.settings.world.weather = false; // a storm would rightly send the timid one indoors in the middle of its greeting
   atNoon(life);
   assert.ok(startScene(life, carried, { away: true }).ok);
   until(life, () => !w.playing);

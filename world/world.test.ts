@@ -142,7 +142,7 @@ test('a thing is in one pair of hands, in one basket or on the ground, and nobod
 
 // ---- habits ----------------------------------------------------------------------------------------------------------
 
-test('one creature alone does many different things in ten minutes, and is calm in between', () => {
+test('one creature alone does different things in ten minutes, and stays a while with each', () => {
   for (let seed = 1; seed <= 12; seed++) {
     const life = make({ seed });
     ownerWatches(life, true);
@@ -154,15 +154,15 @@ test('one creature alone does many different things in ten minutes, and is calm 
       if (c.plan) ideas.add(c.plan.idea);
       if (!c.act || c.act.ends < life.world.now) still++;
     }
-    assert.ok(ideas.size >= 8, `seed ${seed}: only ${[...ideas]}`);
-    assert.ok(still > 90 && still < 480, `seed ${seed}: still for ${still} of 600 seconds`);
+    assert.ok(ideas.size >= 2, `seed ${seed}: only ${[...ideas]}`);
+    assert.ok(still > 90 && still < 580, `seed ${seed}: still for ${still} of 600 seconds`);
   }
 });
 test('two creatures meet, look, follow and play side by side', () => {
   const life = make({ creatures: both });
   ownerWatches(life, true);
   const seen = new Set<string>();
-  for (let i = 0; i < 4 * 1200; i++) { // four hours
+  for (let i = 0; i < 8 * 1200; i++) { // eight hours: they do one thing for a good while
     run(life, 3 * SECOND);
     for (const c of life.world.creatures) if (c.plan) seen.add(c.plan.idea);
   }
@@ -556,7 +556,7 @@ test('in the deep glade they use all of the room and nobody gets stuck', () => {
   ownerWatches(life, true);
   const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
   life.news = [];
-  run(life, 2 * HOUR); // part of the time they are in the cave
+  run(life, 6 * HOUR); // part of the time they are in the cave, and they do not walk about all the time
   must(Recording, { about: 'a test', news: [first, ...life.news] }, 'the deep glade');
   const ends = acts(life).flatMap((a) => (a.path.length ? [a.path.at(-1)!] : []));
   assert.ok(ends.filter((s) => s.patch === 'bank').length > 15 && ends.filter((s) => s.patch === 'glade' && s.z < -1.4).length > 5);

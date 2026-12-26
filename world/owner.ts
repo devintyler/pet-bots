@@ -4,7 +4,10 @@ import { areasOf, isWater } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
-import { bathTime } from './ideas.ts';
+import { bathTime, View } from './ideas.ts';
+import { front } from './ideas/steps.ts';
+import { beginsAfter } from './after.ts';
+import { soon, stirs } from './pace.ts';
 import { bathes, besideTub, hasBath, tubAt, tubOf } from './care.ts';
 import { enjoys, letBe } from './enjoy.ts';
 import { foundThem } from './away.ts';
@@ -45,6 +48,7 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
   life.later({ when: w.now + ARRIVAL, kind: 'arrived', came: owner.came });
   foundThem(w);
   if (away > 0.3) ownerReturns(life, left);
+  if (away > 20 && !life.night && w.creatures.length) beginsAfter(life, 'return', w.creatures[0].id, frontOf(life, w.creatures[0]));
   for (const c of w.creatures) {
     if (away > 3) c.missed = { hours: away, because: owner.came };
     // From the long sleep everybody wakes when you come, unless it is night anyway. One after the other looks better.
@@ -53,10 +57,14 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
     if (c.stance === 'sleep' && life.night) c.freeAt = Math.min(c.freeAt, life.nextTime(w.settings.world.nightTo));
     else if (away > 3 && c.stance !== 'sleep') {
       c.plan = null; // you are more interesting
+      soon(life, c);
       if (c.stance === 'nap') c.freeAt = Math.min(c.freeAt, w.now + 5 * SECOND); // it has heard you in its sleep
     }
   }
 }
+
+/** Near the front, on the side of the place where you look. */
+const frontOf = (life: Life, c: Life['world']['creatures'][number]): Spot => front(new View(life, c), true);
 
 /** A page is open, the owner's or a guest's. A guest is no attention, but should not find a sleepy world either. */
 export function somebodyLooks(life: Life, seen: boolean): void {
@@ -190,6 +198,7 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   for (const c of w.creatures) {
     if (asleep(c) || c.id === had) continue; // whoever had it knows very well, and does not fetch it back at once
     c.noticed = id;
+    stirs(c, w.now);
     if (apart(whereNow(c, w.now).at, t.at) < 2.5) grow(life, c, OWNER, 'play'); // thrown to it, more or less
   }
   return yes;

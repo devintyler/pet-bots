@@ -293,6 +293,7 @@ test('it sees its bath through, whoever waves to it, and also if you tap it to s
   for (const seed of [1, 2, 3, 4, 5]) {
     const life = make({ seed, creatures: three }), { world: w } = life, [c] = w.creatures;
     run(life, 5 * SECOND);
+    for (const o of w.creatures) if (o !== c && o.at.patch === 'tub') Object.assign(o, { at: { patch: 'glade', x: 0, z: 0.5 }, act: null }); // the tub is free
     c.dirt = 0.9;
     pickUp(life, c.id);
     drop(life, c.id, { patch: 'tub', x: -10.6, z: -0.7 });
@@ -375,6 +376,7 @@ test('what it had looked at in the shop is worth more to it than anything else',
 });
 test('in a week they go to the shop, take a bath, and eat something, all by themselves; and every news about it can be sent', () => {
   const life = make({ creatures: three }), { world: w } = life, did = { shop: 0, bath: 0, ate: 0 };
+  w.things.push({ id: 'left-over', record: FOOD[0].record, at: { patch: 'glade', x: 0, z: 0.6 } }); // something lies about that may be eaten
   startWish(life, w.creatures[0]);
   answerWish(life, w.creatures[0].id, true);
   ownerWatches(life, true);

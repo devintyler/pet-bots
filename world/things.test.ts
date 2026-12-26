@@ -44,7 +44,7 @@ test('left alone for a while, they show some of what they make on the shelf, and
   const life = make();
   ownerWatches(life, true);
   let most = 0;
-  for (let i = 0; i < 3000; i++) { // two days: they do not make much
+  for (let i = 0; i < 4500; i++) { // three days: they do not make much
     const before = life.world.things.filter((t) => t.in === SHELF).map((t) => t.id);
     advance(life, life.world.now + MINUTE);
     for (const id of before) assert.equal(life.thing(id)?.in, SHELF);

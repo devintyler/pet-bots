@@ -8,6 +8,7 @@
 //                               The looks are the ones in shared/examples/wardrobes/
 //   ... --match                 only steepwell and selvedge, who match
 //   ... --after 300              begins five minutes into its life
+//   ... --calm 0                 as the home was before there was a `pace.calm`: for a before and an after
 //   ... --grown                  begins after sixteen days with you, so that somebody has grown and you are shown it
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -30,7 +31,7 @@ import { welcome } from '../welcome.ts';
 
 const { values: ask, positionals: [file] } = parseArgs({
   allowPositionals: true,
-  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, forms: { type: 'boolean', default: false }, grown: { type: 'boolean', default: false }, match: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' } },
+  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, forms: { type: 'boolean', default: false }, grown: { type: 'boolean', default: false }, match: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' }, calm: { type: 'string' } },
 });
 if (!file || !ask.about) {
   console.error('usage: node world/tools/record.ts FILE --about "What it shows"');
@@ -38,6 +39,7 @@ if (!file || !ask.about) {
 }
 const life = makeLife({ now: Date.UTC(2027, 0, 1, Number(ask.hour)), seed: Number(ask.seed), place: ask.place, creatures: ['steepwell', ...ask.with!] });
 const w = life.world;
+if (ask.calm !== undefined) Object.assign(w.settings.pace, { calm: Number(ask.calm), ...(Number(ask.calm) === 0 && { sceneMinutes: 3 }) });
 if (ask.dice) life.onScene = (situation) => void startScene(life, rollScene(situation, w.count.scene + 1));
 ownerWatches(life, true, ask.area);
 if (ask.area) for (const c of w.creatures) c.at = freeSpot(w.place, somewhere(w, w.place.points.filter((p) => areaAt(w.place, p.at.x)?.id === ask.area)[0].at.x), w.creatures.map((o) => ({ ...o.at, r: 0.7, flat: 2 })));

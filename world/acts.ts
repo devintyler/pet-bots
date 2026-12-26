@@ -1,5 +1,6 @@
 // Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
+import { calmness } from './pace.ts';
 import { SEATED, walkSeconds } from '../shared/verbs.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
@@ -56,7 +57,12 @@ export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: str
   if (way) return way;
   // Two on a narrow log can stand so close that neither may move. Then they squeeze by each other, a little.
   const tight = people.map((o) => (o.patch === from.patch && apart(o, from, o.flat) < o.r * 1.15 ? { ...o, r: apart(o, from, o.flat) * 0.7 } : o));
-  return tight.some((o, i) => o !== people[i]) ? findPath(life.world.place, from, to, tight) : null;
+  const squeezed = tight.some((o, i) => o !== people[i]) ? findPath(life.world.place, from, to, tight) : null;
+  // Since they stay with things, somebody may sit for minutes on a small ledge, right where the only way off it leads. Then
+  // the others squeeze past it.
+  if (squeezed || !calmness(life.world)) return squeezed;
+  const up = (patch: string) => (life.world.place.patches.find((p) => p.id === patch)?.height ?? 0) > 0;
+  return people.some((o) => up(o.patch)) ? findPath(life.world.place, from, to, people.filter((o) => !up(o.patch))) : null;
 }
 
 /** Starts an act: tells the page, and settles where the creature has got to by now. */

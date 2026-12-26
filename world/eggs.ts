@@ -8,6 +8,7 @@
 //   welcome   the newcomer is out: each of them says hello, and then comes close, one after the other.
 //
 // A second egg (forms.ts) lies beside the nest and opens in the same way; then somebody comes out whom they all know.
+import { calmness } from './pace.ts';
 import type { CreatureFile } from '../shared/creature.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
@@ -15,6 +16,7 @@ import type { Spot } from '../shared/place.ts';
 import { due, find, newNest, open, shown } from '../studio/nest.ts';
 import type { Nest } from '../studio/nest.ts';
 import { wake } from './acts.ts';
+import { beginsAfter } from './after.ts';
 import { comesOut, secondEgg, whirling } from './forms.ts';
 import { asNow, asleep, half, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -112,6 +114,7 @@ export function eggGoesOn(life: Life): void {
     if (w.creatures.length > 1) return again(o.until);
   } else if (w.now < o.until && c) return again(o.until);
   delete w.opening;
+  if (c) beginsAfter(life, o.second ? 'form' : 'hatching', c.id, o.at ?? nestPoint(w)); // and the home stays with it for a while
   if (o.second && c) tellWardrobe(life, c); // you have seen it, and they have welcomed it: now the page may ask whether it should stay like that
 }
 
@@ -153,6 +156,8 @@ export function atTheNest(life: Life, c: Creature): Plan | null {
   if (o.stage === 'welcome') {
     // The newcomer stays until everybody has said hello.
     const friends = w.creatures.filter((f) => f !== c && !asleep(f) && !f.carried);
+    // With time to stay in the moment, whoever has said hello stays and looks, rather than thinking of something else.
+    if (c.id !== o.hatched && calmness(w)) return { idea: COMES, steps: [{ do: 'look', to: o.hatched, stay: between(w.luck, 3, 8), feel: 'happy' }] };
     if (c.id !== o.hatched || !friends.length) return null;
     return { idea: 'new here', steps: [{ do: 'look', to: one(w.luck, friends).id, stay: between(w.luck, 0.5, 1.5), feel: 'happy' }] };
   }

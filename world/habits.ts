@@ -7,13 +7,15 @@ import { dropWish, unpacks } from './baskets.ts';
 import { AN_HOUR as A_DIRTY_HOUR, hasBath, soil } from './care.ts';
 import { maybeSpark, warmsUp } from './shop.ts';
 import { rainedOn } from './sky.ts';
-import { asleep, hatching, seconds, whereNow } from './life.ts';
+import { asleep, hatching, seconds, walking, whereNow } from './life.ts';
 import { habitOf } from './growth.ts';
 import type { Life } from './life.ts';
 import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { begins } from './enjoy.ts';
 import { atTheNest } from './eggs.ts';
+import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, roundsFor, stirs, staysWith, unhurried } from './pace.ts';
+import { PREFIX as AFTER, afterOn, afterPlan } from './after.ts';
 import { comingOn, planIsThrough, waitsForIt } from './forms.ts';
 import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
 import { IDEAS, REPLIES, View, itsPresent, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
@@ -23,11 +25,14 @@ import type { Creature, Plan, Project, Step } from './state.ts';
 import { apart, around } from './walk.ts';
 
 const OUT = 'climbs out';
-const BROUGHT = 'answers: brought together';
+const ANSWERS = 'answers: ';
+const BROUGHT = `${ANSWERS}brought together`;
 
 export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
   timePasses(life, c);
+  // Sparks are left by time spent content, not by ideas finished: those are fewer and longer now.
+  if (calmness(w) && !asleep(c) && !walking(c, now)) maybeSpark(life, c);
 
   if (longSleep(life)) return sleepOn(life, c, Infinity);
   if (c.stance === 'sleep') return nightTurn(life, c);
@@ -45,15 +50,29 @@ export function takeTurn(life: Life, c: Creature): void {
   const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
-  if (urgent) c.plan = urgent;
+  if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
+    if (urgent.idea.endsWith(' begins')) stirs(c, now); // the weather has turned: there is something else to do now
+    c.plan!.steps.unshift(...glance(urgent.steps, c.owedBy));
+  }
+  else if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
   else if (!c.plan?.steps.length) {
     if (life.night && !c.plan?.idea.startsWith('night')) return toBed(life, c);
+    // A big moment is still on: what it does next belongs to that.
+    if (afterOn(w)) {
+      const next = afterPlan(life, c);
+      if (next) {
+        c.plan = next;
+        return nextStep(life, c);
+      }
+    }
+    if (c.plan?.idea.startsWith(AFTER)) c.plan = null;
+    else if (c.plan && staysWith(life, c)) return nextStep(life, c);
     if (c.plan) {
       // An idea is over. A breath first: calm is part of it, and slow creatures take longer.
       const { idea } = c.plan;
       c.plan = null;
-      maybeSpark(life, c);
+      if (!calmness(w)) maybeSpark(life, c);
       // It never takes its breath behind the bush: there the watcher sees nothing of it.
       if (idea !== 'comes out' && !asleep(c) && behindCover(life.world.place, whereNow(c, now).at)) {
         const v = new View(life, c);
@@ -76,6 +95,8 @@ function nextStep(life: Life, c: Creature): void {
   const plan = c.plan!, step = plan.steps[0];
   const before = c.act?.act, went = perform(life, c, step, 'habit', plan.because);
   if (went === 'done') begins(c, before, step);
+  // Where the watcher cannot see it, it does not dwell.
+  if (went === 'done' && c.act && step.do !== 'hide' && step.do !== 'nap' && calmness(life.world) && behindCover(life.world.place, whereNow(c, c.act.arrives).at)) c.freeAt = Math.min(c.freeAt, c.act.ends + SECOND);
   if (went === 'done') plan.steps.shift();
   if (went !== 'cannot') return;
   if (plan.idea === BROUGHT && step.do !== 'wave') {
@@ -96,14 +117,17 @@ function newIdea(life: Life, c: Creature): Plan {
   startProject(life, c);
   const moved = life.thing(c.noticed ?? undefined);
   c.noticed = null;
-  if (moved?.at) return { idea: 'something moved', steps: somethingMoved(v, moved) };
+  if (moved?.at) return { idea: 'something moved', steps: somethingMoved(v, moved), about: moved.id };
+  // While somebody else is at something lively, it would rather watch, or join in.
+  const centre = besideTheCentre(life, c);
+  v.drawnTo = centre.join?.id;
 
   const ideas = Object.entries(IDEAS).map(([name, idea]) => {
     const since = (now - (c.lastTime[name] ?? -Infinity)) / MINUTE;
     if (since < idea.rest || idea.only?.(v) === false) return [name, 0] as const;
     c.bent[name] ??= between(luck, 0.3, 1.8); // each creature has its own taste, and keeps it
     const fresh = Math.min(1, since / (idea.rest * 4)); // long not done is better than done just now
-    return [name, idea.wants(v) * (c.bent[name] + habitOf(life, c, name)) * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
+    return [name, centre.weigh(name) * oftener(life.world, name) * idea.wants(v) * (c.bent[name] + habitOf(life, c, name)) * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
   });
   for (let tries = 0; tries < 4; tries++) {
     const name = weighted(luck, ideas);
@@ -112,10 +136,14 @@ function newIdea(life: Life, c: Creature): Plan {
     const steps = IDEAS[name].steps(v);
     if (!steps?.length) continue;
     if (IDEAS[name].calm) c.stirred *= 0.45;
-    return { idea: name, steps };
+    return staying(life, c, name, steps);
   }
-  return { idea: 'stroll', steps: IDEAS.stroll.steps(v)! };
+  return staying(life, c, 'stroll', IDEAS.stroll.steps(v)!);
 }
+
+/** A new idea, with what it needs to stay with it later. */
+const staying = (life: Life, c: Creature, idea: string, steps: Step[]): Plan =>
+  calmness(life.world) ? { idea, steps: unhurried(life.world, steps), about: aboutOf(steps), rounds: roundsFor(life, c, idea) } : { idea, steps };
 
 /** One running story at a time; the next begins some hours after the last one is finished. */
 function startProject(life: Life, c: Creature): void {
@@ -151,6 +179,7 @@ function metSomebody(life: Life, c: Creature): boolean {
 function answerTo(life: Life, c: Creature): Plan | null {
   const owed = c.owed;
   c.owed = null;
+  c.owedBy = owed?.by;
   if (!owed || owed.until < life.world.now || !REPLIES[owed.to]) return null;
   const o = life.creature(owed.by);
   const brought = owed.to === 'brought together'; // by your own hand: that always leads to something, also beside a sleeper
@@ -158,7 +187,7 @@ function answerTo(life: Life, c: Creature): Plan | null {
   // Not everything needs an answer, or two creatures would never get away from each other.
   if (owed.by && !brought && !chance(life.world.luck, ['robbed', 'kept', 'scare', 'give', 'invited'].includes(owed.to) ? 0.95 : 0.6)) return null;
   const steps = weighted(life.world.luck, REPLIES[owed.to](new View(life, c), o).map(([weight, does]) => [does, does.length ? weight : 0] as const));
-  return steps?.length ? { idea: `answers: ${owed.to}`, steps, because: owed.because } : null;
+  return steps?.length ? { idea: `${ANSWERS}${owed.to}`, steps, because: owed.because, about: owed.by } : null;
 }
 function greeting(life: Life, c: Creature): Plan | null {
   if (!c.missed || life.night || life.world.opening || life.world.farewell) return null; // an egg or a goodbye comes first: it greets you afterwards
