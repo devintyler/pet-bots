@@ -25,7 +25,7 @@ const AREAS: Record<string, Builder> = { cave: buildCave };
 
 type Lantern = { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> };
 /** One area, ready to be shown. */
-type View = { built: Built; group: THREE.Group; front: THREE.Group; hanging: Lantern[]; middle: number; roof: boolean };
+type View = { built: Built; group: THREE.Group; front: THREE.Group; hanging: Lantern[]; middle: number; roof: boolean; inked?: THREE.Mesh[] };
 
 export class Scenery {
   readonly group = new THREE.Group();
@@ -73,7 +73,20 @@ export class Scenery {
   sky({ weather, snowman }: SkyNow): void {
     this.#weathers.set(weather);
     this.#snowman = snowman;
-    for (const v of this.#views.values()) v.built.snowman?.(snowman);
+    for (const v of this.#views.values()) {
+      v.built.snowman?.(snowman);
+      v.inked = undefined; // there may be a new piece
+    }
+  }
+  /** The scenery that is shown and drawn in ink: what can be made see-through (through.ts). */
+  inked(): THREE.Mesh[] {
+    const v = this.#now;
+    if (!v) return [];
+    if (!v.inked) {
+      const found: THREE.Mesh[] = (v.inked = []);
+      v.group.traverse((o) => o instanceof THREE.Mesh && ((o.userData.solid ?? o.material) as THREE.Material).userData.ink && found.push(o));
+    }
+    return v.inked;
   }
   /** Shows this area, and builds it if that has not been done yet, which takes a moment. */
   show(area: string): void {
@@ -190,7 +203,7 @@ export class Scenery {
     group.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
+      ((o.userData.solid ?? o.material) as THREE.Material).dispose(); // a see-through twin goes with it
     });
   }
   #clear(): void {

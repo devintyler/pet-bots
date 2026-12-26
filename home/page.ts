@@ -6,6 +6,7 @@
 //   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins,
 //                                 &season=summer shows another season than the real one (only here, nothing is saved)
 //   &near=6 &view=sitting-back    how near the view comes, and who moves it (only here, nothing is saved; feel.near, feel.view)
+//   &through=off                  scenery stays solid in front of everybody (through.ts; the setting is feel.seeThrough)
 //   &speed                        how fast this device draws it, with a test that sends its numbers (speed.ts)
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
@@ -45,6 +46,8 @@ import { Pace, atMost, oneAtATime } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
 import { Scenery } from './scenery/scenery.ts';
+import { SeeThrough, wear } from './through.ts';
+import type { Body } from './through.ts';
 import type { SkyNow, Weather } from '../shared/sky.ts';
 import { settingsForm } from './settings-form.ts';
 import { signInNote } from './sign-in.ts';
@@ -166,7 +169,8 @@ const room = new Room(stage, clock, {
 /** What the address asks for in place of a setting, for trying it: never saved. */
 function own(settings: FeelSettings): FeelSettings {
   const near = Number(wishes.get('near')), view = wishes.get('view');
-  return { ...settings, ...(near >= 4 && near <= 14 && { near }), ...((view === 'yours' || view === 'big-moments' || view === 'sitting-back') && { view }) };
+  const through = wishes.get('through');
+  return { ...settings, ...((through === 'on' || through === 'off') && { seeThrough: through === 'on' }), ...(near >= 4 && near <= 14 && { near }), ...((view === 'yours' || view === 'big-moments' || view === 'sitting-back') && { view }) };
 }
 let blur = feel.blur; // the setting, or what is just being tried out with the slider
 function useFeel(): void {
@@ -255,6 +259,10 @@ async function buildAll(season: Season): Promise<void> {
       scene.traverse((o) => o.frustumCulled && (hidden.push(o), (o.frustumCulled = false))); // also what is outside the picture
       scenery.update(clock.hour(), lens.look, eye.is);
       lens.draw(scene, camera);
+      // Once more with everything see-through, so that the graphics has that shader ready before it is first needed.
+      for (const mesh of scenery.inked()) wear(mesh, true);
+      lens.draw(scene, camera);
+      for (const mesh of scenery.inked()) wear(mesh, false);
       for (const o of hidden) o.frustumCulled = true;
       await breathe();
     }
@@ -734,6 +742,29 @@ function tellLine(now: number): void {
   box.style.setProperty('--above', `${at('who').offsetHeight}px`);
 }
 
+// ---- seen through the scenery ----
+const seeThrough = new SeeThrough();
+/** Everybody who might be behind something, with what through.ts needs to know to decide. */
+function bodies(now: number): Body[] {
+  if (!feel.seeThrough) return []; // the open windows close
+  const chosen = new Set([eye.following, card.who, belongings.looksAt]);
+  const one = (id: string, kind: Body['kind'], more: Partial<Body> = {}): Body[] => {
+    const where = stage.where(id);
+    if (!where) return [];
+    const { x, y, z } = where.middle;
+    return [{ id, kind, x, y, z, height: where.height, chosen: chosen.has(id), shown: showing.includes(id), ...more }];
+  };
+  return [
+    ...[...room.creatures].flatMap(([id, { stance }]) => {
+      const act = room.acts.get(id), doing = act && now < act.ends ? act : undefined;
+      // One hides until it does something else, also after the act itself is over.
+      return one(id, 'creature', { asleep: doing ? doing.do === 'nap' : stance === 'nap' || stance === 'sleep', hiding: act?.do === 'hide' });
+    }),
+    ...[...room.eggs.keys()].flatMap((id) => one(id, 'egg')),
+    ...[...room.things].flatMap(([id, thing]) => (thing.heldBy || thing.in ? [] : one(id, 'thing'))),
+  ];
+}
+
 // ---- every frame ----
 function aimCamera(): void {
   const { x, y, far } = eye.is;
@@ -808,6 +839,7 @@ function frame(time: number): void {
   lens.look.focus = focus;
   lens.look.blur = blurFor(blur, far);
   lens.look.range = reaches;
+  seeThrough.update(short, bodies(now), scenery.inked(), camera, canvas.width, canvas.height, pace.sharpness);
   lens.draw(scene, camera);
   if (room.place && !shown) {
     shown = true;

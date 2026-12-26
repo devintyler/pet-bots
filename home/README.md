@@ -22,6 +22,8 @@ What the owner opens on PC and phone. Built by the **home page and sound** sessi
 ```
 node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=stroll                  Steepwell visits every spot of the glade
+  /home/?recording=behind                  some stand and walk behind things, to be seen through them; with &area=cave, the cave.
+                                           One hides and one naps: those stay unseen. &through=off shows it solid
   /home/?recording=hatching                an egg is tapped, everybody comes, and they welcome the newcomer
   /home/?recording=deep                    eight ordinary minutes with three creatures
   /home/?recording=swim                    they go for a swim in the pond
@@ -92,6 +94,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow; at most 60 pictures a second on a phone |
 | `speed.ts`, `tools/speed-server.ts` | Measuring on a phone, and taking the numbers. Never part of the game server |
+| `through.ts` | Scenery in front of somebody is drawn as a grid of dots: who counts, and where the window is (see below) |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `stall.ts` the shop and the bathtub, `snail.ts` its keeper, which moves, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
 | `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money. `admin/signing.ts`: the password, and signing other browsers out |
 | `left/` | Who has left: everybody who was said goodbye to |
@@ -144,6 +147,13 @@ given. Dragging the ground moves the view.
 
 Carried upwards, somebody goes back into the depth: it is always over the ground that is seen under its feet (`spotSeen` in
 `ground.ts`), and lands there. So it can be put on the bank, on a branch or into the pond.
+
+**See-through scenery** (`through.ts`, shader in `draw/ink/through.ts`; the setting "Scenery in front of somebody turns
+see-through"): a soft round window on each creature that is awake and in the picture, and on eggs; in it, fixed scenery that
+is nearer than they are is drawn as half its dots. Sleepers only when followed, tapped or shown; lying things only with their
+card open; whoever hides only when followed or tapped. Whatever is near their feet stays whole. At most eight windows. Only
+the scenery under a window wears the see-through shader, because a shader that may discard is slower, most of all on a phone.
+Water, floors, the light in the stone ring and what is drawn once on cards stay as they are.
 
 **Coming back:** a hidden page gets no frames while its news pile up. After more than three seconds nothing of that is played:
 the page asks for a new `welcome`, holds its last picture for that moment, and shows everybody where they are now. The loading

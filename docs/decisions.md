@@ -436,3 +436,10 @@ No paid call was made, and the running game was not touched. What the builder ch
 - **Focus:** followed, card open, or shown by the view; several at once are all sharp. It costs a phone nothing more.
 - **Formats 18.** Open pages load themselves again after the restart. The saved world loads.
 - Open: the motion of the new pastimes is judged by stills only. On a phone held upright the card covers the creature it is about, as before.
+
+### See-through scenery (2026-12-26, branch `worktree-bridge-cse_01SC1RTFy8xEHjypMiZFdHZb`, not merged)
+The owner asked to try it: what stands in front of a creature turns see-through, "maybe 50% with a dot matrix". No paid call was made.
+- **What the builder chose; the owner may overrule it:** a soft round window on each one, not the whole tree; half the dots; awake
+  creatures and eggs; sleepers only when followed, tapped or shown; whoever hides stays a secret unless followed or tapped.
+- **On by default;** the switch is under "Look", and `&through=off` in the address. Preview: `/home/?recording=behind`.
+- **Cost:** about 1 to 1.5 ms a picture on the mini PC's graphics (13 to 15 ms without), PC and phone size. Not measured on the phone.

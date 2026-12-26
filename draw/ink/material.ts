@@ -10,6 +10,7 @@ import { LIGHT_CODE } from './shader/light.ts';
 import { NOISE } from './shader/noise.ts';
 import { PATTERNS_CODE } from './shader/patterns.ts';
 import { SKINS_CODE } from './shader/skins.ts';
+import { THROUGH_CODE } from './through.ts';
 
 const VERTEX = /* glsl */ `
 attribute vec2 aSlope; attribute vec4 aRest; attribute vec3 aColor; attribute vec4 aSurface;
@@ -49,6 +50,9 @@ uniform float uFade;      // 1 all there, 0 gone. In between, fewer and fewer of
 uniform float uClip;      // hides what is below this height: a creature that is still in its egg
 float line(float d, float w, float px){ return 1.-smoothstep(w-px, w+px, abs(d)); }
 float fill(float d, float px){ return 1.-smoothstep(-px, px, d); }
+#ifdef THROUGH
+${THROUGH_CODE}
+#endif
 #ifdef CREATURE
 ${PATTERNS_CODE}
 #ifdef FACE
@@ -64,6 +68,9 @@ void wear(inout vec3 c, inout float glow, vec4 P, vec3 color, float bit, vec2 r,
 #endif
 
 void main(){
+  #ifdef THROUGH
+  seeThrough(vW); // scenery in front of somebody (through.ts)
+  #endif
   #ifdef CREATURE
   if(uFade<1. && fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uFade) discard; // evenly spread, without a pattern
   if(vW.y<uClip) discard; // only here: a shader that may discard cannot skip hidden pixels early
@@ -173,7 +180,7 @@ export function inkMaterial({ creature, face, sway, far, uniforms = {} }: InkOpt
   if (creature || face) defines.CREATURE = 1;
   if (face) defines.FACE = 1;
   if (sway) defines.SWAY = 1;
-  return new ShaderMaterial({
+  const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     defines,
@@ -189,6 +196,8 @@ export function inkMaterial({ creature, face, sway, far, uniforms = {} }: InkOpt
       ...uniforms,
     },
   });
+  material.userData.ink = true; // so that the page knows which scenery can be made see-through
+  return material;
 }
 /** For the shadow map: the same shapes, but only how far away they are. */
 export const shadowMaterial = (sway = false): ShaderMaterial =>

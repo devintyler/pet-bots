@@ -13,6 +13,7 @@ export { SceneryShadow } from './shadow.ts';
 export { Sharpness } from './sharpness.ts';
 export * from './sketch.ts';
 export * from './still.ts';
+export { THROUGH, WINDOWS, throughTwin } from './through.ts';
 export { SURFACE_LOOK } from './surfaces.ts';
 export type { SurfaceName } from './surfaces.ts';
 export { DrawnOnce } from './draw-once.ts';

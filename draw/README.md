@@ -111,6 +111,9 @@ the sun has moved or you call `changed()`. Do not put creatures in it: the stage
 **7. To the screen.** All colours come out as light values, which go above 1 where something shines. So draw the scene into
 a `HalfFloatType` target, add blur and glow, and end with `onScreen` from `TONE_CODE`. `Finish` is the shortest way.
 
+**See-through:** an ink material has a twin (`throughTwin`, `through.ts`) that leaves out dots inside the windows of `THROUGH`.
+`home/through.ts` says where those are.
+
 **8. Too slow?** `Sharpness` says when to use fewer pixels. Changing the size empties the canvas: **resize and draw in the
 same go**, or one frame is blank. The top of `sharpness.ts` shows how.
 
