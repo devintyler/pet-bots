@@ -3,6 +3,7 @@
 import { colourOf } from '../ink/colour.ts';
 import { Course } from '../motion/course.ts';
 import { hop, HAPPY, SMUG, turnTo } from '../motion/moves.ts';
+import { LONG, linger } from './alone.ts';
 import type { Performance, Play } from './play.ts';
 
 export const take: Performance = function* ({ m, layer, act, cast, left }) {
@@ -75,10 +76,15 @@ export const receive: Performance = function* ({ m, layer, act, cast, to, left }
   m.sign('heart', 1, { size: 0.12 });
   yield left();
 };
-export const show: Performance = function* ({ m, layer, to, left }) {
+export const show: Performance = function* (p) {
+  const { m, layer, to, left } = p;
   layer.wants({ lift: m.plan === 'quad' ? 0.1 : 0.3, offer: 0.5, stretch: 1.08, look: to });
   layer.looks({ ...HAPPY, open: 0.3 });
   m.sign('star', 2, { spread: 0.7 });
+  if (left() > LONG) {
+    yield 3;
+    yield* linger(p);
+  }
   yield left();
 };
 export const put: Performance = function* ({ m, layer, cast, left }) {
@@ -91,11 +97,13 @@ export const put: Performance = function* ({ m, layer, cast, left }) {
   layer.wants({ look: thing.point });
   yield left();
 };
-export const toss: Performance = function* ({ m, layer, cast, left }) {
+export const toss: Performance = function* (p) {
+  const { m, layer, cast, left } = p;
   const thing = cast.heldBy(m);
   if (!thing) return;
   layer.wants({ look: thing.point });
-  for (let i = 0; i < 1 || left() > 1.5; i++) {
+  // a few throws: after that it has it in its hands and looks at it, however long the act still is
+  for (let i = 0; i < 1 || (i < 5 && left() > 1.5); i++) {
     layer.wants({ stretch: 0.8, leg: 0.6, lift: -0.06 });
     yield 0.2;
     layer.drop('lift');
@@ -118,6 +126,10 @@ export const toss: Performance = function* ({ m, layer, cast, left }) {
   }
   m.sign('star', 3, { spread: 0.7 });
   layer.looks({ low: 0.3, arc: 1, open: 0.5, wide: 1.3 });
+  if (left() > LONG) {
+    yield 1;
+    yield* linger(p);
+  }
   yield left();
 };
 
@@ -253,9 +265,10 @@ export const guard: Performance = function* ({ m, layer, act, cast }) {
     yield 0.6;
   }
 };
-export const inspect: Performance = function* ({ m, layer, to, left }) {
+export const inspect: Performance = function* (p) {
+  const { m, layer, to, left } = p;
   layer.looks({ pupil: 1.15, brow: 1, tilt: 0.12, browUp: 0.16 });
-  for (let i = 0; i < 2 || left() > 1.4; i++) {
+  for (let i = 0; i < 2 || (i < 4 && left() > 1.4); i++) {
     layer.wants({ look: to, lean: 0.2, headX: 0.14, headA: i % 2 ? -0.24 : 0.24, stretch: 0.95 });
     yield 0.5;
     for (let k = 0; k < 2; k++) {
@@ -266,4 +279,5 @@ export const inspect: Performance = function* ({ m, layer, to, left }) {
     }
   }
   m.sign('ask', 1, { size: 0.12, spread: 0.1, vx: 0 });
+  if (left() > LONG) yield* linger(p);
 };

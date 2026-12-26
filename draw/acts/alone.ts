@@ -1,13 +1,28 @@
 // What a creature does by itself, or says to somebody without touching them.
+import { aboutOf, content } from '../motion/content.ts';
 import { bob, giggle, hop, sitDown, slumber, talk, turnTo, turnToSee, yawn, HAPPY } from '../motion/moves.ts';
 import type { Season } from '../../shared/season.ts';
-import type { Performance } from './play.ts';
+import type { Performance, Play } from './play.ts';
+import type { Script } from '../motion/script.ts';
+
+/** An act that takes longer than this is filled with small moments, not stood through. Seconds, at speed 1. */
+export const LONG = 5;
+export function* linger({ m, layer, cast, to, left }: Play): Script {
+  layer.plain();
+  while (left() > 1) {
+    const at = to() ? () => to()! : aboutOf(m);
+    yield* content(m, layer, at, () => cast.watcher(m));
+    if (at) layer.wants({ look: at });
+    yield Math.min(left(), 0.8 + m.random() * 2.2);
+  }
+}
 
 export const go: Performance = function* ({ layer, to }) {
   if (to()) layer.wants({ look: to });
   yield 0.6;
 };
-export const look: Performance = function* ({ m, layer, act, cast, to, left }) {
+export const look: Performance = function* (p) {
+  const { m, layer, act, cast, to, left } = p;
   const at = to() ? to : () => cast.watcher(m); // without `to` it looks out of the picture, at you
   if (act.how === 'secretly') {
     layer.wants({ look: at, headA: 0.08, stretch: 0.93, earUp: -0.3 });
@@ -23,6 +38,10 @@ export const look: Performance = function* ({ m, layer, act, cast, to, left }) {
     layer.wants({ lean: 0.16, headX: 0.1, stretch: 0.96 });
     layer.looks({ up: 0.6, low: 0.75, brow: 1, tilt: 0.35 });
   } else layer.wants({ headX: 0.05, earUp: 0.25 });
+  if (left() > LONG) {
+    yield 2 + m.random() * 2;
+    yield* linger(p);
+  }
   yield left();
 };
 export const think: Performance = function* ({ m, layer, left }) {
@@ -161,8 +180,9 @@ const LEAVES: Record<Season, [number, number, number][]> = {
   autumn: [[0.86, 0.42, 0.12], [0.93, 0.66, 0.2], [0.72, 0.24, 0.14], [0.62, 0.55, 0.2]],
   winter: [[0.95, 0.98, 1], [0.84, 0.91, 1]],
 };
-export const sit: Performance = function* ({ m, layer }) {
-  yield* sitDown(m, layer);
+export const sit: Performance = function* (p) {
+  yield* sitDown(p.m, p.layer);
+  if (p.left() > LONG) yield* linger(p);
 };
 export const nap: Performance = function* ({ m, layer }) {
   if (m.stance !== 'nap') {
@@ -189,8 +209,10 @@ export const sulk: Performance = function* ({ m, layer, cast, act }) {
     layer.drop('stretch');
   }
 };
-export const wait: Performance = function* ({ m, layer, left }) {
+export const wait: Performance = function* (p) {
+  const { m, layer, left } = p;
   if (left() > 2 && m.record.mind.cheer > 0.6) yield* bob(m, layer, 2);
+  if (left() > LONG) yield* linger(p);
 };
 /** Crouches where one can hide, and soon peeks out: over the top, or round the side. Until its next act. */
 export const hide: Performance = function* ({ m, layer, cast, left }) {

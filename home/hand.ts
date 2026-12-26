@@ -93,6 +93,10 @@ export class Hand {
     c.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press on a phone means petting here
     c.addEventListener('wheel', (e) => this.#wheel(e), { passive: false });
   }
+  /** A finger is on the picture: then nothing moves it away from under it. */
+  get busy(): boolean {
+    return this.#fingers.size > 0;
+  }
   get carrying(): string | null {
     return this.#holding?.id ?? null;
   }

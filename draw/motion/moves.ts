@@ -96,6 +96,14 @@ export function* slumber(m: Mover, layer: Layer): Script {
       yield 0.12;
       layer.drop('earL');
     }
+    if (n % 7 === 5) {
+      // it stirs in its sleep, smiles at something, and settles again
+      layer.wants({ stretch: 1.07, headA: 0.1 });
+      layer.looks({ ...SMUG, open: 0.25 });
+      yield 0.8;
+      layer.plain();
+      m.jolt(0.3);
+    }
     yield 2.1;
   }
 }

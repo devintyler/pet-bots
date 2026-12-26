@@ -126,7 +126,7 @@ test('following keeps somebody in the middle and comes nearer; panning lets go',
   eye.zoom(10);
   eye.follow('steepwell');
   for (let i = 0; i < 300; i++) eye.update(1 / 60, { x: 4, y: 0.5, z: 0, height: 1 });
-  assert.ok(Math.abs(eye.is.x - 4) < 0.05 && eye.is.far < 6);
+  assert.ok(Math.abs(eye.is.x - 4) < 0.05 && Math.abs(eye.is.far - eye.near) < 0.05);
   eye.pan(0.1, 0);
   assert.equal(eye.following, null);
   // on a phone also at the very end of the place

@@ -170,7 +170,7 @@ export class Forms {
         button.addEventListener('click', () => {
           const where = this.#p.stage.where(id);
           this.#p.eye.follow(null);
-          if (where) this.#p.eye.show(where.middle.x, where.middle.y + 0.35, 5);
+          if (where) this.#p.eye.show(where.middle.x, where.middle.y + 0.35, this.#p.eye.close);
           this.showEgg(id);
         });
         this.#eggs.set(id, button);

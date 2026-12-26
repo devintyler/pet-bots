@@ -54,7 +54,7 @@ export class Notices {
     go.append(...n.pictures.map((id) => pictures.of(id, '')), text, Object.assign(document.createElement('span'), { className: 'soon' }));
     go.addEventListener('click', () => {
       this.#dismissed.set(n.key, performance.now());
-      eye.show(n.at.x, 0.95, Math.max(6.5, eye.farFor(3.6))); // also into the other part of the place; wide enough for two
+      eye.show(n.at.x, 0.95, Math.max(eye.close, eye.farFor(3.6))); // also into the other part of the place; wide enough for two
     });
     const away = Object.assign(document.createElement('button'), { type: 'button', className: 'away', textContent: '×' });
     away.setAttribute('aria-label', 'Not now');

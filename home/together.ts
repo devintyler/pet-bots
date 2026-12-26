@@ -258,7 +258,7 @@ export class Belongings {
   }
   goTo(id: string): void {
     const { stage, eye } = this.#p, where = stage.where(id);
-    if (where) eye.show(where.middle.x, where.middle.y + 0.35, 5);
+    if (where) eye.show(where.middle.x, where.middle.y + 0.35, eye.close);
   }
 
   // ---- basket and things ----------------------------------------------------------------------------------------------

@@ -11,6 +11,7 @@ export type Form = { box: HTMLElement; show(values: unknown): void };
 const WORDS: Record<string, string> = {
   haiku: 'Haiku', deepseek: 'DeepSeek', opus: 'Opus', nobody: 'Nobody',
   card: 'Card flip', round: 'Face rolls round',
+  yours: 'You', 'big-moments': 'Big moments', 'sitting-back': 'Sitting back',
   record: 'As each is made', face: 'Whole face', pupils: 'Only the pupils', nothing: 'Nothing',
 };
 export const wordFor = (word: string): string => WORDS[word] ?? word;

@@ -31,6 +31,11 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=forms                   a second egg (a day of it in half a minute), the question, a wardrobe, and two that match
   /home/?recording=pair                    two friends whirl round each other until they match; with &area=cave, the sign that says so
   /home/?recording=steepwell-alone         ten real minutes; also two-together, star
+  /home/?recording=calm                    ten quiet minutes: each stays with what it is doing (acted); `calm-before`: as the world is today
+  /home/?recording=told                    scenes, each with its line at the bottom
+  /home/?recording=sitting-back            the view goes by itself to whoever does the most
+  /home/?recording=dream                   a night: they dream, one after the other (on a phone add &view=yours to keep the view still)
+      &near=6 &view=big-moments            how near the view comes, and who moves it (only here)
       &look                                as somebody who may only look
       &hour=21                             at another time of day
       &area=cave                           begins in the cave, with the recording `cave`
@@ -67,6 +72,10 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `loading.ts` | The screen while the page loads. Small, and first |
 | `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
 | `eye.ts` | The camera, as plain sums |
+| `director.ts` | Who moves the view when you do not (`feel.view`): what it goes to, and how that is framed. Plain sums |
+| `caption.ts` | The line that says what is going on, while a scene plays |
+| `dreaming.ts`, `dreams.ts` | What sleepers dream: which picture and how long; and the bubble |
+| `tools/story-recordings.ts` | Makes the four recordings above. Lines and dreams are added by hand there |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `grown.ts`, `grown-words.ts` | The card for somebody who has grown: how it was and how it is, and a few words |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |
@@ -122,6 +131,8 @@ Signs on the round portraits: a tear for whoever feels left alone, a small cloud
 
 **The shop:** a tap on the stall, on something on it, or on the button with the star opens the panel. **A spark** is taken with a tap. **The brush** is on the
 card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoever is held in front of it and let go of sits in it (`#overTub` in `hand.ts`).
+
+**The view:** following comes to `feel.near` (7), great moments a little nearer. With "big moments" it glides only to a big scene, an egg, a present for you, a goodbye; sitting back also to whoever does the most (`director.ts`). "Sit back" switches it for this page, and a phone held upright starts that way. Whenever you move the view it is yours for 45 seconds. A scene is framed as a whole, but not from farther than 13: past that, with whoever speaks.
 
 **Panning:** a finger takes the ground with it at once, and a swipe carries on (`fling` in `eye.ts`, `SWIPE` in `hand.ts`, `SLOWS`
 in `eye.ts`). The mouse glides after, without swipes.

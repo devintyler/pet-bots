@@ -1,5 +1,6 @@
 // Never blank: small things a creature does by itself while nothing else is going on. Which ones depends on its temperament.
 import { lerp } from '../ink/maths.ts';
+import { aboutOf, content } from './content.ts';
 import { bob, hop, shakeOff, stretchUp, yawn } from './moves.ts';
 import type { Mover } from './mover.ts';
 import type { Layer, Script } from './script.ts';
@@ -25,6 +26,9 @@ function* pick(m: Mover, layer: Layer): Script {
     [0.6, bigBreath],
   ];
   if (m.feel === 'sleepy') bag.push([1, yawn]);
+  // Busy with something: that counts for more than anything else it might do. Seated, it takes its ease also without.
+  const about = aboutOf(m);
+  if (about || m.stance === 'sit') bag.push([about ? 9 : 4, (m, l) => content(m, l, about)]);
   if (m.feel === 'sad') bag.push([1.2, sniff]);
   if (m.feel !== 'sad' && m.feel !== 'sleepy') {
     bag.push([0.9 + curious, lookAbout]);

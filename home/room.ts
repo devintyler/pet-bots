@@ -1,6 +1,6 @@
 // What this page knows of the home: who and what is here. News go in, and the stage is told at the right moment.
 import type { SkyNow } from '../shared/sky.ts';
-import type { Act, CreatureNow, EggNow, News, ThingNow } from '../shared/messages.ts';
+import type { Act, CreatureNow, DreamNow, EggNow, News, SceneNow, ThingNow } from '../shared/messages.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { ShopNow, SparkNow } from '../shared/shop.ts';
@@ -20,6 +20,9 @@ export type RoomEvents = {
   farewell(who: CreatureNow): void; // it sets off for good
   left(who: CreatureNow): void; // and now it is gone
   changed(): void; // somebody or something came, went, or changed
+  scene?(scene: SceneNow, playing: boolean): void; // one begins; `playing`: it had begun before this page saw it
+  sceneOver?(scene: number): void;
+  dream?(dream: DreamNow): void;
 };
 
 export class Room {
@@ -33,6 +36,8 @@ export class Room {
   opened: { egg: string; who: string; when: number; at: Spot; again: boolean } | null = null; // the egg that opened last; again: a second egg
   hatched = new Set<string>(); // came out of an egg while this page was open
   together: Together | null = null;
+  acts = new Map<string, Act>(); // the latest of each creature, also when it is over
+  scene: SceneNow | null = null; // the one that is being played
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
   sparks = new Map<string, SparkNow>();
   shop: ShopNow | null = null; // null: there is none here
@@ -117,7 +122,11 @@ export class Room {
     this.wardrobes = new Map((news.wardrobes ?? []).map((w) => [w.who, w]));
     this.#events.welcome(news, first);
     this.#events.feel(news.feel);
+    this.scene = null;
+    this.acts.clear();
     for (const act of news.acts) this.#act(act);
+    if (news.scene) this.#scene(news.scene, true);
+    for (const d of news.dreams ?? []) this.#events.dream?.(d);
     this.ceremony = null;
     if (news.ceremony) this.#ceremony(news.ceremony);
     this.#events.changed();
@@ -153,6 +162,13 @@ export class Room {
         break;
       case 'ceremony':
         return this.#ceremony(news.ceremony);
+      case 'scene':
+        return this.#scene(news, false);
+      case 'scene-over':
+        if (this.scene?.scene === news.scene) this.scene = null;
+        return this.#events.sceneOver?.(news.scene);
+      case 'dream':
+        return this.#events.dream?.(news);
       case 'wrap':
         // It is not gone: its egg says who is in there.
         this.creatures.delete(news.who);
@@ -188,7 +204,12 @@ export class Room {
   #act(act: Act): void {
     if (!this.creatures.has(act.who)) return;
     this.#stage.act(act);
+    this.acts.set(act.who, act);
     if (act.ends > this.#time) this.#events.act(act); // what is over is not said any more
+  }
+  #scene(scene: SceneNow, playing: boolean): void {
+    this.scene = scene;
+    this.#events.scene?.(scene, playing);
   }
   #ceremony(c: Ceremony): void {
     this.ceremony = c;
