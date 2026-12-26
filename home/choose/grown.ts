@@ -1,6 +1,6 @@
 // A made voice that talks, grown from the one creature whose voice sounded like words (Steepwell: a low "coo" between 250
 // and 500 Hz, with a mouth). Nothing is recorded. What makes it talk rather than sing:
-//   - a pitch at which a mouth can be heard, for everybody (letters.ts, `wayOf`);
+//   - a pitch at which a mouth can be heard, for everybody (way.ts, `wayOf`);
 //   - a mouth with five places instead of two, that moves while a sound lasts ("a-i", and from each consonant into the vowel);
 //   - consonants that are what the letter is: lips closing for b and m, a tick of air for t and k, a hiss only for s and f;
 //   - short sounds with a quick beginning.
@@ -8,8 +8,8 @@
 // So there is no noise under it and no step in it. Air is only used where speech has air: inside s, f, h, and the tick of p, t, k.
 import { hash } from '../babble.ts';
 import type { Voice } from '../babble.ts';
-import { lengthOf } from './letters.ts';
-import type { Said, Way } from './letters.ts';
+import { lengthOf } from './way.ts';
+import type { Said, Way } from './way.ts';
 import { soften, within } from './samples.ts';
 
 /** Where a mouth lets sound through, in Hz, for a grown person. A creature's is smaller: all of it times its `size`. */
@@ -50,20 +50,6 @@ const CONSONANTS: Record<string, Consonant> = {
 };
 /** A consonant, a vowel that may move into a second one, and a consonant after it. */
 type Spoken = { before?: string; vowel: Mouth; into?: Mouth; after?: string };
-/** Each letter is said about as its name is: "bee", "ef", "kay". That is what talking in letters sounds like. */
-const NAMES: Record<string, Spoken> = {
-  a: { vowel: E, into: I }, b: { before: 'b', vowel: I }, c: { before: 's', vowel: I }, d: { before: 'd', vowel: I }, e: { vowel: I },
-  f: { vowel: E, after: 'f' }, g: { before: 'j', vowel: I }, h: { vowel: E, into: I, after: 'c' }, i: { vowel: A, into: I },
-  j: { before: 'j', vowel: E, into: I }, k: { before: 'k', vowel: E, into: I }, l: { vowel: E, after: 'l' }, m: { vowel: E, after: 'm' },
-  n: { vowel: E, after: 'n' }, o: { vowel: O, into: U }, p: { before: 'p', vowel: I }, q: { before: 'k', vowel: I, into: U },
-  r: { vowel: A, after: 'r' }, s: { vowel: E, after: 's' }, t: { before: 't', vowel: I }, u: { before: 'y', vowel: U },
-  v: { before: 'v', vowel: I }, w: { before: 'w', vowel: SHORT_U, into: U }, x: { vowel: E, after: 'x' }, y: { before: 'w', vowel: A, into: I },
-  z: { before: 'z', vowel: I },
-  0: { before: 'z', vowel: I, into: O }, 1: { before: 'w', vowel: A, after: 'n' }, 2: { before: 't', vowel: U }, 3: { before: 'f', vowel: I },
-  4: { before: 'f', vowel: O }, 5: { before: 'f', vowel: A, into: I }, 6: { before: 's', vowel: SHORT_I, after: 'x' }, 7: { before: 's', vowel: E, after: 'n' },
-  8: { vowel: E, into: I }, 9: { before: 'n', vowel: A, into: I },
-};
-
 /** A value that moves in straight lines between the moments it was given. */
 class Line {
   #points: [number, number][] = [];
@@ -246,19 +232,14 @@ export function soundsOf(text: string): Spoken {
   return { before: consonant(lead, middle[0]), vowel, into, after: tail[0] === 'x' ? 'x' : after && 'wyhj'.includes(after) ? undefined : after };
 }
 
-/** One letter by itself, for measuring and testing. */
-export const sayOne = (letter: string, long: number, hz: number, timbre: Timbre, rate: number): Float32Array => utter(NAMES[letter], long, hz, hz * 0.97, timbre, rate, 0.5);
+/** One syllable by itself, for measuring and testing. */
+export const sayOne = (text: string, long: number, hz: number, timbre: Timbre, rate: number): Float32Array => utter(soundsOf(text), long, hz, hz * 0.97, timbre, rate, 0.5);
 
-/**
- * What letters.ts worked out, said by the made voice. In letters, each is said about as its name is; in syllables, each
- * begins and ends with its own consonants, and a syllable that ends in k or t ends short.
- */
-export function sayGrown(said: readonly Said[], way: Way, timbre: Timbre, rate: number, by: 'letters' | 'syllables' = 'letters'): Float32Array {
-  const pieces = said.flatMap((s, i) => {
-    const spoken = by === 'letters' || /\d/.test(s.text) ? NAMES[s.text] : soundsOf(s.text);
-    if (!spoken) return [];
+/** The syllables burst.ts worked out, said by the made voice: each begins and ends with its own consonants, and one that ends in k or t ends short. */
+export function sayGrown(said: readonly Said[], way: Way, timbre: Timbre, rate: number): Float32Array {
+  const pieces = said.map((s, i) => {
     const hz = way.hz * 2 ** (s.steps / 12);
-    return [{ at: s.at, loud: s.loud, samples: utter(spoken, s.long + 0.012, hz * 2 ** (-s.bend / 24), hz * 2 ** (s.bend / 24), timbre, rate, hash(`${s.text}${i}`)) }];
+    return { at: s.at, loud: s.loud, samples: utter(soundsOf(s.text), s.long + 0.012, hz * 2 ** (-s.bend / 24), hz * 2 ** (s.bend / 24), timbre, rate, hash(`${s.text}${i}`)) };
   });
   return mix(pieces, lengthOf(said), rate);
 }

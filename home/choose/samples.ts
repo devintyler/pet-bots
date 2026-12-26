@@ -1,35 +1,5 @@
-// Sound as plain numbers: reading a recording, playing a piece of it faster or slower without new grit, and soft edges.
+// Sound as plain numbers: soft edges, equal loudness, never reaching the top, and what the measuring tool needs.
 // Nothing here needs a browser, so the same sums can be measured and tested with node (home/tools/measure-voices.ts).
-
-/** A recording as numbers from -1 to 1. Stereo becomes one channel. Takes the common kinds of WAV: 16, 24 and 32 bits. */
-export function readWav(bytes: ArrayBuffer): { samples: Float32Array; rate: number } {
-  const view = new DataView(bytes);
-  const name = (at: number) => String.fromCharCode(view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
-  if (name(0) !== 'RIFF' || name(8) !== 'WAVE') throw new Error('not a WAV file');
-  let kind = 1, channels = 1, rate = 48000, bits = 16;
-  for (let at = 12; at + 8 <= view.byteLength; ) {
-    const size = view.getUint32(at + 4, true);
-    if (name(at) === 'fmt ') [kind, channels, rate, bits] = [view.getUint16(at + 8, true), view.getUint16(at + 10, true), view.getUint32(at + 12, true), view.getUint16(at + 22, true)];
-    if (name(at) === 'data') {
-      const wide = bits / 8, count = Math.floor(Math.min(size, view.byteLength - at - 8) / (wide * channels));
-      const one = (p: number): number =>
-        bits === 16 ? view.getInt16(p, true) / 32768
-        : bits === 24 ? ((view.getInt8(p + 2) << 16) | view.getUint16(p, true)) / 8388608
-        : kind === 3 ? view.getFloat32(p, true)
-        : view.getInt32(p, true) / 2147483648;
-      if (![16, 24, 32].includes(bits)) throw new Error(`a WAV with ${bits} bits is not read here`);
-      const samples = new Float32Array(count);
-      for (let i = 0; i < count; i++) {
-        let sum = 0;
-        for (let c = 0; c < channels; c++) sum += one(at + 8 + (i * channels + c) * wide);
-        samples[i] = sum / channels;
-      }
-      return { samples, rate };
-    }
-    at += 8 + size + (size % 2);
-  }
-  throw new Error('a WAV without sound');
-}
 
 /** The numbers as a 16-bit WAV with one channel, for the measuring tools. */
 export function writeWav(samples: Float32Array, rate: number): Uint8Array {
@@ -44,9 +14,9 @@ export function writeWav(samples: Float32Array, rate: number): Uint8Array {
 }
 
 // ---- playing faster or slower ----
-// A recording played faster sounds higher. To do that one needs its value between two samples. Taking the nearest sample
-// (as animalese.js does) adds a hiss that follows the voice; so here every value is worked out from 16 neighbours on each
-// side, weighted by a curve (a "windowed sinc") that leaves the recording as it is and adds nothing above what can be heard.
+// Only the measuring tool uses this now (it looks for the pitch on a copy with fewer samples). A sound played faster sounds
+// higher, and one needs its value between two samples: worked out from 16 neighbours on each side, weighted by a curve (a
+// "windowed sinc") that leaves the sound as it is and adds nothing beside it.
 const SIDES = 16; // neighbours on each side
 const FINE = 256; // steps of the curve between two neighbours
 const CURVE = Float32Array.from({ length: SIDES * FINE + 2 }, (_, i) => {

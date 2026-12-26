@@ -423,3 +423,13 @@ No paid call was made, the running game was not touched, and nothing in the game
   in the review). The game still has invented babble with nothing recorded.
 - The units `pets-choose-home` (home network) and the earlier `pets-choose` were stopped; `pets-choose` now runs from this session's worktree, on
   Tailscale only.
+
+### Voices, round 4: a burst of made-up talk (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and nothing in the game has changed. Nobody has heard any of it yet.
+- **Owner, on round 3 (as relayed by the session that started this one; not heard directly):** wrong direction. The recording and animalese.js were a
+  reference for the sound only. No letters sounded out, nothing that sounds like English, no words of the line to be heard: the punch and the
+  separate words of animal-village talk with the made-up language of Steepwell's voice. What is spoken may be much shorter than the line.
+  No route for recording one's own voice.
+- **On the page now:** a few invented words for a line (at most 4, 7 or 12 syllables), in four takes beside today's voice: today's voice in
+  bursts, soft babble, crisp, patter. Who talks can be changed. Saying letters and everything about recordings is taken out again.
+- **Open:** which take, which length, and how it then goes into the game (`babble.ts`, `voices.ts`): not started.

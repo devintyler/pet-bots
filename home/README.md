@@ -142,22 +142,19 @@ only changed just before drawing, so no frame is blank.
 
 ## Choosing voices and little pictures
 `home/choose/` is for the owner to choose from, and nothing in the game uses it. New pictures are in `designs.ts`. The voices
-(round 3, `docs/reviews/2026-12-26-voices.md`) talk in letters, and are worked out as plain numbers, so node can measure them:
+(round 4, `docs/reviews/2026-12-26-voices.md`) say a short burst of invented words that gives the impression of a line:
 
 | File | What it does |
 | --- | --- |
-| `letters.ts` | Which letter sounds when, how high and how long; each creature's own way (`wayOf`); the letters of a recording as sound |
-| `samples.ts` | Reading a WAV, playing a piece faster without new grit, soft edges, equal loudness |
-| `cut.ts` | The letters of a recording as pieces, and where each one tells most |
-| `grown.ts` | The made voice: nothing recorded, a sum of tones through a mouth that moves, with real consonants |
+| `burst.ts` | Which invented syllables are said for a line, when, how high and how long; the four takes; the same for today's voice |
+| `way.ts` | Each creature's own pitch, speed, melody, rhythm and pauses, and what a feeling does |
+| `grown.ts` | The made voice: nothing recorded, a sum of tones through a mouth that moves, with real consonants, as plain numbers |
+| `samples.ts` | Soft edges, equal loudness, never reaching the top |
 
 The folder has a little server of its own, which keeps every "Send" in `choose-results/`:
 
     node home/tools/choose-server.ts 8815 ADDRESS      then http://ADDRESS:8815/
-    ... --letters /elsewhere/RECORDING.wav             also a recording of spoken letters, for the voices page only
 
-A recording of letters stays outside the repository, with the file `home/tools/cut-letters.ts` writes beside it. Without it the
-page shows today's and the made voices. `node home/tools/measure-voices.ts` measures them all (loudness, the top, brightness,
-noise beside the voice, pitch, beginnings).
+`node home/tools/measure-voices.ts` measures the takes (loudness, the top, brightness, noise beside the voice, pitch, beginnings, quiet).
 
 Once the choice is made, it moves into `voices.ts` and `aim-signs.ts`, and this folder goes.

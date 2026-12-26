@@ -17,8 +17,5 @@
 #key { padding-left: 30px; font-size: 14px; }
 #lines { max-height: 46vh; overflow: auto; }
 #lines button { min-height: 34px; padding: 3px 11px; }
-.sliders { display: grid; gap: 6px; }
-.sliders label { display: grid; grid-template-columns: 7.5em 1fr; gap: 2px 10px; align-items: center; font-size: 14px; }
-.sliders input { width: 100%; min-height: 34px; }
-.sliders span { grid-column: 2; color: var(--soft); font-size: 13px; }
-.card button:disabled { opacity: .4; }
+.card .says { color: var(--ink, inherit); font-size: 15px; font-style: italic; min-height: 2.6em; }
+.card button.new { font-weight: 700; }
