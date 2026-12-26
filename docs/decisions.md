@@ -310,3 +310,5 @@ No paid call was made, and the running game was not touched. Nothing in how the 
   exist once; notes and documents are up to date. `mind/PROMPTS.md` and `studio/PROMPTS.md` are made anew, with every prompt the same to the letter.
 - **Left for the owner:** the two spending logs, `art/`, and splitting `draw/stage.ts` (the review, part 0).
 - **No new format number.** The saved world loads as before.
+- After Fable's review (`reviews/2026-12-25-fable.md`): its cleanup is merged. To be built now: a scene is asked for on arrival and paid answers are
+  kept (about 5 to 15 cents a day more, approved), faster loading on the PC, and growing up switched on, with a sign that somebody has grown.
