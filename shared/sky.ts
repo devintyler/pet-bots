@@ -3,6 +3,8 @@
 import { object, oneOf, whole } from './check.ts';
 import type { Typed } from './check.ts';
 
+/** Its name, as scenes and acts point at it, while there is one. It stands at `snowman` of the place. */
+export const SNOWMAN = 'snowman';
 export const WEATHERS = ['clear', 'rain', 'snow', 'storm'] as const; // `storm`: a snowstorm in winter, and otherwise rain with wind
 export type Weather = (typeof WEATHERS)[number];
 /** A ball, a second one, a head, and last its face and scarf. */
