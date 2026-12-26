@@ -1,5 +1,6 @@
 // What every part of the world works with: the world itself, the news and events that come out of it, and a few small
 // questions that everybody asks. No clock, no network and no files in here: whoever runs the world says what time it is.
+import { SNOWMAN } from '../shared/sky.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import { OWNER } from '../shared/together.ts';
 import { modelOf, paper } from './making.ts';
@@ -86,7 +87,13 @@ export class Life {
     if (t) return t.at ?? this.spotOf(t.heldBy ?? t.in); // OWNER's basket is nowhere in the home
     const v = this.visitor(id);
     if (v) return v.sits ? this.spotOf(v.on) : below(this.world, visitorAt(v, this.world.now));
+    if (id === SNOWMAN) return this.snowman;
     return (this.world.eggs.find((e) => e.id === id) ?? this.world.place.points.find((p) => p.id === id))?.at;
+  }
+  /** Just behind it, where one stands to build, so that nobody is in the way of the watcher's eye. */
+  get snowman(): Spot | undefined {
+    const at = this.world.place.snowman;
+    return at && this.world.sky.snowman ? { patch: 'glade', x: at.x, z: at.z - 0.35 } : undefined;
   }
   tellCreature(c: Creature): void {
     this.tell({ kind: 'creature', creature: asNow(c, this.world.now) });

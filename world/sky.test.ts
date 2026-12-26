@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { must } from '../shared/check.ts';
 import { News, Recording } from '../shared/messages.ts';
-import { SNOWMAN_DONE } from '../shared/sky.ts';
+import { SNOWMAN, SNOWMAN_DONE } from '../shared/sky.ts';
+import { readScene } from '../shared/scene.ts';
+import { perform } from './acts.ts';
+import { situationNow } from './scenes.ts';
 import { changeSetting } from '../shared/settings.ts';
 import { fillIn, makeLife } from './begin.ts';
 import type { Life } from './life.ts';
@@ -134,4 +137,22 @@ test('a world saved before there was weather goes on', () => {
   const life = make(), old = JSON.parse(JSON.stringify(life.world));
   delete old.sky;
   assert.equal(fillIn(old).sky.weather, 'clear');
+});
+
+test('a scene may look at the snowman and walk to it, and whatever the moment says somebody has its eye on is there to name', () => {
+  const life = make(), { world: w } = life, [c] = w.creatures;
+  ownerWatches(life, true);
+  run(life, MINUTE);
+  assert.ok(!situationNow(life, 'glade').points.some((p) => p.id === SNOWMAN), 'there is none yet');
+  w.sky.snowman = SNOWMAN_DONE;
+  c.dear.thing = 'gone-long-ago';
+  const s = situationNow(life, 'glade');
+  assert.match(s.text, /snowman/);
+  const read = readScene({ why: 'x', beats: [{ who: c.id, do: 'go', to: SNOWMAN }, { who: c.id, do: 'look', to: SNOWMAN }, { who: c.id, do: 'laugh' }] }, s);
+  assert.ok(read.ok && !read.leftOut.length, JSON.stringify(read));
+  for (const x of s.cast) assert.ok(!x.wants || s.things.some((t) => t.id === x.wants) || s.points.some((p) => p.id === x.wants), `${x.who} wants ${x.wants}`);
+  Object.assign(c, { plan: null, act: null, stance: 'stand' });
+  assert.equal(perform(life, c, { do: 'go', to: SNOWMAN }, 'scene'), 'done');
+  const end = c.act!.path.at(-1)!;
+  assert.ok(Math.hypot(end.x - w.place.snowman!.x, end.z - w.place.snowman!.z) < 1, JSON.stringify(end));
 });

@@ -1,6 +1,6 @@
 // Playing a scene: a situation goes out, a scene comes back (from the dice, or later from a model), and its beats become
 // acts one after the other. What cannot happen any more by the time it is due is left out, and the story goes on.
-import { SNOWMAN_DONE } from '../shared/sky.ts';
+import { SNOWMAN, SNOWMAN_DONE } from '../shared/sky.ts';
 import { Moment, readScene } from '../shared/scene.ts';
 import type { SceneNow } from '../shared/messages.ts';
 import { hide } from './called.ts';
@@ -102,6 +102,22 @@ export function situationNow(life: Life, area = areaForScene(life), doing = APPR
       p && !p.finished && p.kind === 'stash' ? `${c.record.name} is hiding the ${name(p.thing)} and hopes nobody noticed.` : '',
     ].filter(Boolean);
   });
+  const things = [
+    // What somebody holds has to be in it. Of the rest: what was here from the beginning, and the newest things they made.
+    ...[...w.things.filter((t) => here.some((c) => c.id === t.heldBy)), ...w.things.filter((t) => inside(t.at) && !t.wrapped && !t.made), ...w.things.filter((t) => inside(t.at) && !t.wrapped && t.made).reverse()].slice(0, 9)
+      .map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
+    // One present that waits for you: they may look at it, and nobody opens it.
+    ...w.things.filter((t) => t.wrapped && inside(t.at)).slice(-1).map((t) => ({ id: t.id, name: 'A present', at: t.at!, fixed: true })),
+    ...w.eggs.filter((e) => inside(e.at)).slice(0, 2).map((e) => ({ id: e.id, name: e.of ? `The second egg, in which ${e.of.name} sleeps and changes` : 'The egg', at: e.at, fixed: true })),
+    // Whoever writes the scene may let them look at a butterfly, but nobody can put one in their pocket.
+    ...w.visitors.filter((v) => !v.going && inside(life.spotOf(v.id))).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
+  ];
+  // Whatever the moment names has to be something that a beat can name.
+  const points = [
+    ...w.place.points.filter((p) => inside(p.at)).map((p) => ({ id: p.id, text: IN_SEASON[p.id]?.[season] ?? p.text, hide: p.kind === 'hide' })),
+    ...(inside(life.snowman) ? [{ id: SNOWMAN, text: 'the snowman by the old tree', hide: false }] : []),
+  ];
+  const named = new Set([...things, ...points].map((x) => x.id));
   return {
     text: ([zone?.roof ? `They are in ${zone.name.replace(/^./, (x) => x.toLowerCase())}, under the ground.` : OUTSIDE[season], ...(zone?.roof ? [] : overhead(w, season)), ...facts, ...pairs].filter(Boolean).join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
     hour: Math.min(24, life.hour()),
@@ -110,23 +126,14 @@ export function situationNow(life: Life, area = areaForScene(life), doing = APPR
       const liked = Object.entries(c.bonds).filter(([o, much]) => much > 0.6 && here.some((x) => x.id === o)).sort((a, b) => b[1] - a[1])[0]?.[0];
       return {
         who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: at(c), feel: c.feel.until > w.now ? c.feel.is : 'calm', asleep: asleep(c),
-        ...(p?.thing || c.dear.thing ? { wants: p?.thing ?? c.dear.thing } : {}), ...(liked ? { likes: liked } : {}),
+        ...(named.has(p?.thing ?? c.dear.thing ?? '') ? { wants: p?.thing ?? c.dear.thing } : {}), ...(liked ? { likes: liked } : {}),
         ...(c.sore && here.some((x) => x.id === c.sore!.who) ? { sore: c.sore.who } : {}),
         ...(p ? { project: { gather: 'collecting things in one place', friend: `showing the world to the ${name(p.thing)}, its friend`, practise: `learning to throw and catch the ${name(p.thing)}`, seat: 'looking for the best place to sit', stash: `keeping the ${name(p.thing)} hidden` }[p.kind] } : {}),
         opinions: c.opinions.map((o) => o.text),
       };
     }),
-    things: [
-      // What somebody holds has to be in it. Of the rest: what was here from the beginning, and the newest things they made.
-      ...[...w.things.filter((t) => here.some((c) => c.id === t.heldBy)), ...w.things.filter((t) => inside(t.at) && !t.wrapped && !t.made), ...w.things.filter((t) => inside(t.at) && !t.wrapped && t.made).reverse()].slice(0, 9)
-        .map((t) => ({ id: t.id, name: t.record.name, ...(t.at ? { at: t.at } : { heldBy: t.heldBy }), fixed: false })),
-      // One present that waits for you: they may look at it, and nobody opens it.
-      ...w.things.filter((t) => t.wrapped && inside(t.at)).slice(-1).map((t) => ({ id: t.id, name: 'A present', at: t.at!, fixed: true })),
-      ...w.eggs.filter((e) => inside(e.at)).slice(0, 2).map((e) => ({ id: e.id, name: e.of ? `The second egg, in which ${e.of.name} sleeps and changes` : 'The egg', at: e.at, fixed: true })),
-      // Whoever writes the scene may let them look at a butterfly, but nobody can put one in their pocket.
-      ...w.visitors.filter((v) => !v.going && inside(life.spotOf(v.id))).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
-    ],
-    points: w.place.points.filter((p) => inside(p.at)).map((p) => ({ id: p.id, text: IN_SEASON[p.id]?.[season] ?? p.text, hide: p.kind === 'hide' })),
+    things,
+    points,
     lately: justBefore(w.recent, name, w.now),
   };
 }

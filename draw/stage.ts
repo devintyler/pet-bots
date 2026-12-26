@@ -2,6 +2,7 @@
 //
 // Time goes in small equal ticks, whatever the speed of the screen. That makes the same news give the same pictures, on a
 // slow phone as well as in a studio that draws a minute in a second.
+import { SNOWMAN } from '../shared/sky.ts';
 import { Group, Vector3 } from 'three';
 import type { WebGLRenderer } from 'three';
 import type { Heard, Stage } from '../shared/drawing.ts';
@@ -794,7 +795,7 @@ export class LivingStage implements Stage {
       point: (id) => {
         if (!id) return null;
         const egg = this.#eggs.get(id),
-          spot = this.#place?.points.find((p) => p.id === id)?.at;
+          spot = this.#place?.points.find((p) => p.id === id)?.at ?? (id === SNOWMAN && this.#place?.snowman ? { patch: 'glade', ...this.#place.snowman } : undefined);
         return (
           creature(id)?.headPoint() ??
           thing(id)?.point() ??
