@@ -15,8 +15,9 @@
 //     bare head. A great change is a transformation, and those are not made here.
 import { must } from '../shared/check.ts';
 import { CreatureRecord } from '../shared/creature.ts';
+import { changes } from '../shared/grown.ts';
 import { OWNER } from '../shared/together.ts';
-import { CLOSE, bondOf } from './bonds.ts';
+import { CLOSE, addFound, bondOf } from './bonds.ts';
 import type { Life } from './life.ts';
 import { DAY, HOUR } from './state.ts';
 import type { Creature } from './state.ts';
@@ -31,6 +32,7 @@ const GROWN_UP = 60; // nights until it has its full size
 const COLOUR_NIGHTS = 20, WEAR_NIGHTS = 12, HABIT_NIGHTS = 15;
 const MOST_COLOUR = 0.8; // how much of the friend's colour there is on its hands in the end
 const MOST_HABIT = 0.8; // comes on top of its own taste, which goes from 0.3 to 1.8 (habits.ts)
+const BETWEEN_SIGNS = 5; // nights at least between two signs that one has grown, unless it has something new on
 
 /** Something of the friend's that it can wear too. */
 // What fits was looked at in stills. A bow is hardly seen below a head, so it is left out. Where head and body are one,
@@ -44,7 +46,10 @@ export type Growth = {
   traits: Record<Trait, number>; // from -1 to 1, as a part of MOST
   friend?: { who: string; color: string; near: number; habit?: string; wears?: Wear }; // near: nights as close friends
   counted: number; // everything that had ever been done to it, when it last grew
+  told?: { record: CreatureRecord; nights: number }; // how it was when the owner was last told. Left out: never, so as it hatched
 };
+/** What the sign shows: how it was and how it is, and whom it has been taking after. */
+export type Grown = { was: CreatureRecord; now: CreatureRecord; friend?: string };
 
 /** A life in a few numbers: all that growing looks at. */
 export type Lived = {
@@ -169,12 +174,22 @@ function growOne(life: Life, c: Creature): void {
   // A day on which nobody did anything with it leaves no mark. So nobody grows up while everyone sleeps because you are away.
   if (counted === (was?.counted ?? 0)) return;
   const start: Growth = was ?? { born: originalOf(c), nights: 0, traits: { bold: 0, cheer: 0, curious: 0, bounce: 0, tempo: 0, awake: 0 }, counted: 0 };
-  const g = (c.growth = { ...oneNight(start, livedSoFar(life, c)), counted });
+  const g: Growth = (c.growth = { ...oneNight(start, livedSoFar(life, c)), counted });
   dress(life, c);
+  showOwner(life, c, g);
   // Most nights change too little to speak of.
   const near = g.friend?.near ?? 0;
   if (near !== (was?.friend?.near ?? 0) && near === COLOUR_NIGHTS / 2 + 1) life.note({ kind: 'grew', from: 'world', who: c.id, whom: g.friend!.who });
   else if (g.nights % 10 === 0) life.note({ kind: 'grew', from: 'world', who: c.id });
+}
+/** A sign among what is new, once enough has changed to be seen or said (shared/grown.ts). */
+function showOwner(life: Life, c: Creature, g: Growth): void {
+  const now = grownRecord(g), told = g.told ?? { record: g.born, nights: 0 }, what = changes(told.record, now);
+  if (!what.length || (g.nights - told.nights < BETWEEN_SIGNS && !what.some((x) => x.what === 'wears'))) return;
+  g.told = { record: now, nights: g.nights };
+  // A sign that nobody has looked at yet goes on from where it began.
+  const unseen = life.world.found.find((f) => f.kind === 'grew' && f.who[0] === c.id)?.grown;
+  addFound(life.world, { kind: 'grew', who: [c.id], grown: { was: unseen?.was ?? told.record, now, ...(g.friend && { friend: g.friend.who }) } });
 }
 /** The owner has turned growing up on or off. Off, everybody is as they hatched; on again, they are as far as they were. */
 export function showGrowth(life: Life): void {

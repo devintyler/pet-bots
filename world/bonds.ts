@@ -132,7 +132,7 @@ export function countHearts(life: Life): void {
 // ---- what is new since you were here ----------------------------------------------------------------------------------
 
 type Found = World['found'][number];
-export function addFound(w: World, f: Pick<Found, 'kind' | 'who' | 'thing'>): void {
+export function addFound(w: World, f: Pick<Found, 'kind' | 'who' | 'thing' | 'grown'>): void {
   const same = (x: Found) => x.kind === f.kind && x.thing === f.thing && x.who.join() === f.who.join();
   w.found = [...w.found.filter((x) => !same(x)), { ...f, number: ++w.count.found, when: w.now }].slice(-MOST_NEW);
 }
@@ -155,7 +155,9 @@ function listPresents(w: World): void {
 }
 /** What is gone, opened or old is not news any more. */
 function stillNew(life: Life, f: Found): boolean {
-  const { now, owner } = life.world, t = life.thing(f.thing);
+  const { now, owner, settings } = life.world, t = life.thing(f.thing);
+  // Until it has been looked at, however long that takes. With growing switched off everybody is as they hatched.
+  if (f.kind === 'grew') return settings.world.growing && f.who.every((id) => life.creature(id));
   if (f.kind !== 'closer') return f.kind === 'present' ? !!t?.at && isYours(t) : !!t?.at && now - f.when < 2 * DAY;
   return f.who.every((id) => life.creature(id)) && now - Math.max(f.when, owner.watching ? owner.since : 0) < 15 * MINUTE;
 }
@@ -165,7 +167,7 @@ export function seen(w: World, number: number): void {
 
 // ---- for the page ----------------------------------------------------------------------------------------------------
 
-const FIRST = ['present', 'closer', 'made']; // the page shows a few, so what matters most comes first
+const FIRST = ['present', 'grew', 'closer', 'made']; // the page shows a few, so what matters most comes first
 const YOU = ['does not know you yet', 'is getting used to you', 'likes you', 'trusts you', 'loves you', 'would follow you anywhere'];
 const THEY = ['have hardly met', 'are getting to know each other', 'like each other', 'are friends', 'are good friends', 'belong together'];
 
@@ -185,6 +187,6 @@ export function togetherNow(life: Life): Together {
       ...here.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: hearts(closeness(life, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
     ]),
     each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), full: full(w, c.id) })),
-    found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).map(({ number, kind, thing, who }) => ({ number, kind, who, ...(thing && { thing }) })),
+    found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).map(({ number, kind, thing, who, grown }) => ({ number, kind, who, ...(thing && { thing }), ...(grown && { grown }) })),
   };
 }

@@ -12,7 +12,7 @@ import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Offer, SparkNow } from '../shared/shop.ts';
 import type { Weather } from '../shared/sky.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
-import type { Growth } from './growth.ts';
+import type { Grown, Growth } from './growth.ts';
 import type { Forms } from './forms.ts';
 import type { Wardrobe } from './wardrobe.ts';
 import { between, one, weighted } from './luck.ts';
@@ -203,7 +203,7 @@ export type World = {
   left: Left[];
   reached: Record<string, number>; // the most hearts every pair has ever had
   before: Record<string, number>; // the same, when you left
-  found: { number: number; kind: 'present' | 'made' | 'closer'; thing?: string; who: string[]; when: number }[]; // new for you
+  found: { number: number; kind: 'present' | 'made' | 'closer' | 'grew'; thing?: string; who: string[]; when: number; grown?: Grown }[]; // new for you
   slowBonds: boolean; // bonds grow over weeks here. A world without this begins again, once
   bondsBefore?: Record<string, Record<string, number>>; // how they were until then
   sinceDrawing?: number; // things made since the last drawing
