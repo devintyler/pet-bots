@@ -369,3 +369,24 @@ No paid call was made, the running game was not touched, and no code changed.
   longer strip does not fit the formats, the shadows or a phone's memory; guests come after the bigger home and matter at its limit; twelve at home
   is the most the formats hold; a short goodbye is proposed for one that was never liked. Its part 8 has nine questions for the owner.
 
+### Owner, 2026-12-26, on the plan (as relayed by the design session; not heard by this session directly)
+- **Move forward with `docs/plan-2026-12-26.md`.** On its questions (proposed by the design session, not objected to): the view goes to big moments by
+  itself and a phone held upright sits back, and anybody can pan away, **which replaces "the camera is never taken there by itself" of 2026-12-24**;
+  the world grows by parts to the left and right; a short goodbye for one that was never liked; twelve at home at most, following the room there is;
+  guests on; five said lines a day, to both model companies; each paid trial just before its round; the first "different" days are king, the snail
+  sleeps in and the great hide; the reset stays at the end, with the arrivals shown earlier in a second, empty home; the dust-ball tussle and eggs
+  that are found go into round 3.
+- **The view is a little too close** when it locks on to somebody or shows a scene: a touch farther back, to see more around them.
+- **Too much happens at once.** Creatures should stay with what they are doing for a while and enjoy it, and not move on the moment a sequence is
+  done. After a hatching everybody should wait, watch and go on with it, not be distracted at once. It should also save money.
+
+### The pace, studied and planned (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and no code changed.
+- **Measured** in a simulated home of three, watched for two hours: half of all ideas last under 18 seconds and none three minutes; each creature
+  begins 56 to 82 an hour; something new begins somewhere every 15 to 22 seconds; a third of the time is walking and 1 to 2 % sitting still; after a
+  hatching the welcome is over in 10 to 21 seconds and within a minute one of them was 9 steps away.
+- **Planned, first in round 1** (`docs/plan-2026-12-26.md`, "staying in the moment"): an idea gets a middle (again, settle, move on); glances apart
+  from breaks; one centre of liveliness at a time; an afterglow after big moments (four to six minutes round a newborn); scenes fitted in, six minutes
+  apart, with the cast keeping the end; one setting to turn, where 0 is as today; a tool and a test that hold the aims, which every later round must
+  pass. Everyday scenes then cost a little under half. Also: following from a distance of 7 instead of 5.6, as a setting.
+
