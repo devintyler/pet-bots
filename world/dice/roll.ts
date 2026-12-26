@@ -45,7 +45,10 @@ export function rollScene(situation: Situation, seed: number, seconds = 45): Sce
     long += rulesOf(beat.do).seconds;
   }
   if (!beats.length) beats.push({ who: situation.cast[0].who, do: 'wait', with: false });
-  return { why: 'Rolled with dice.', beats, leaves: [] };
+  // The line of what is going on: dice have no idea, so only what somebody is after, or that something is up.
+  const first = situation.cast.find((c) => c.who === beats[0].who)!, after = situation.things.find((t) => t.id === first.wants);
+  const upto = after ? `${first.name} has an eye on the ${after.name.replace(/^./, (x) => x.toLowerCase())}.` : `${first.name} has something in mind.`;
+  return { upto, why: 'Rolled with dice.', beats, leaves: [] };
 }
 
 /** Doing the same again soon is unlikely, and twice in a row does not happen. */

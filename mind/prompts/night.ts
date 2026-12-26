@@ -5,8 +5,15 @@ import type { Line } from '../day.ts';
 import { YOU } from '../memory.ts';
 import type { Game, Head } from '../memory.ts';
 import { home } from './scene.ts';
+import { APPROVED } from './approved.ts';
+import type { Approved } from './approved.ts';
 
-export const NIGHT_RULES = `Small creatures live in a quiet place outdoors, and one person watches them through a window. At night, when they sleep, each of them looks back on its day. You decide what stays in the head of one of them. What you write changes how it behaves tomorrow, so it should be particular, a little odd, and true to this creature.
+/** Prompt C, its dream part. */
+export const DREAM = `**A dream:** what goes through its head tonight, from its day. One to three pictures, each a short name from the lists (somebody,
+something or a place), and how it feels in the dream. If it would say a word or two in its sleep, write them.`;
+const DREAM_FIELD = `"dream": {"pictures": ["...", "..."], "feel": "...", "words": "..."}`;
+
+export const nightRules = (approved: Approved): string => `Small creatures live in a quiet place outdoors, and one person watches them through a window. At night, when they sleep, each of them looks back on its day. You decide what stays in the head of one of them. What you write changes how it behaves tomorrow, so it should be particular, a little odd, and true to this creature.
 
 You get: who it is, what is in its head already, and its day as numbered lines. The lines are facts written down by code. Everything you write must come from them.
 
@@ -24,12 +31,15 @@ You get: who it is, what is in its head already, and its day as numbered lines. 
 **A game:** if a scene of today was fun and could be played again, give it a name of two to four words, as the creature would call it. Only if it has a shape worth repeating. Most days have none.
 
 **One line for its diary:** the day in its own words, at most 15, plain and childlike.
-
+${approved.dreams ? `\n${DREAM}\n` : ''}
 Answer with one JSON object and nothing else. Leave out what there is nothing for:
 
-\`{"opinions": [{"about": "...", "opinion": "...", "lines": [3, 7]}], "still": [12], "changed": [{"number": 9, "opinion": "...", "lines": [4]}], "project": {"text": "...", "next": "...", "lines": [5]}, "word": {"says": "...", "means": "..."}, "game": {"line": 6, "name": "..."}, "diary": "..."}\`
+\`{"opinions": [{"about": "...", "opinion": "...", "lines": [3, 7]}], "still": [12], "changed": [{"number": 9, "opinion": "...", "lines": [4]}], "project": {"text": "...", "next": "...", "lines": [5]}, "word": {"says": "...", "means": "..."}, "game": {"line": 6, "name": "..."}, "diary": "..."${approved.dreams ? `, ${DREAM_FIELD}` : ''}}\`
 
 \`about\` and \`means\` are short names from the lists. For the one who watches, \`about\` is \`${YOU}\`.`;
+
+/** What is sent. */
+export const NIGHT_RULES = nightRules(APPROVED);
 
 /** Everybody who lives here, sleeping or not, and what there is. The same for all creatures of one night. */
 export const nightHome = (s: Pick<Situation, 'cast' | 'points' | 'things'> & { gone?: { who: string; name: string }[] }, called = ''): string => `${home(s, called)}

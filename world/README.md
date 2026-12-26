@@ -38,6 +38,7 @@ start and the same touches always give the same week.
 | `habits.ts` | A creature's turn: go on with the plan, answer, greet, sleep, or think of something new |
 | `pace.ts` | **Staying in the moment:** an idea has a middle (again, settle, move on), some things get only a glance, one lively thing at a time |
 | `after.ts` | The afterwards of a big moment: a hatching, a present, a new form, your return |
+| `dreams.ts` | What sleepers dream while you look: from the night's look back, or what they had most to do with today |
 | `ideas.ts`, `ideas/` | **What they may take into their heads.** The place to read first, and to add to: `ideas/view.ts` (the moment as one creature sees it), then `alone.ts`, `stories.ts`, `together.ts`, `replies.ts`; `steps.ts` holds what several of them share |
 | `visitors.ts` | Butterflies, fireflies, a frog, a falling leaf, soap bubbles: who comes by, where it flies, when it lands on somebody |
 | `sky.ts` | Rain, snow and gusts of wind now and then, and the snowman that they build in winter. What they make of it unasked is in `ideas.ts` |
@@ -91,6 +92,10 @@ is as before.
   probably belongs there.
 - **What a new idea must be** (every later round): a *glance* (three seconds, in place, ends nothing), an *idea with a middle* (a heart to do
   again and a way to settle) or a *moment* (rare, with an afterwards). `pace.test.ts` must still pass: more choices, never more speed.
+
+**Being told the story.** A scene goes to the page as `scene` and `scene-over`, with its line `upto` (the model's; dice and the pretend model
+write their own). The line and words said in a sleep are free text: the owner's name in them is held as a sign and filled in only
+for their own pages (`called.ts`). "What happened?" tells what the scenes of the last day were about.
 
 **An idea** is a small intention with an end: `study` looks at a thing, sniffs at it, says something and nods. How much a
 creature feels like it depends on its mood, its `mind`, its own taste (rolled once and kept), and how long ago it last did

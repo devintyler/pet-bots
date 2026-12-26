@@ -8,6 +8,8 @@ import { YOU } from '../memory.ts';
 import type { Game, Head, Played } from '../memory.ts';
 import { AWAY, awayMoment } from './away.ts';
 import { SPARKS } from './sparks.ts';
+import { APPROVED } from './approved.ts';
+import type { Approved } from './approved.ts';
 
 // How many are asked for. With more than one, code takes the one least like the last ones: less repeating, but slower and
 // dearer. One is what the owner's model was tested with.
@@ -19,7 +21,18 @@ const verbLine = ([name, v]: [string, VerbRules]) => {
   return `- \`${name}\` (${v.seconds} s): ${v.text}.${args.length ? ` [${args.join('; ')}]` : ''}`;
 };
 
-export const SCENE_RULES = `You write short scenes for small creatures that live in a quiet place outdoors. One person watches them through a window, now and then, for years. A scene is acted out by code: there is no narrator. The watcher only sees what the creatures do, how they do it, their faces, little pictures in speech and thought bubbles, and a few words now and then. If something is not visible in a beat, it does not exist.
+/** Prompt J: one more point under "What makes a good scene". */
+export const FROM_WHERE_THEY_ARE = `
+- It grows out of what they are doing. The moment says what each is busy with: begin there, and let somebody who was content where it
+  was stay there for a beat or two before anything pulls it away. Nobody has to hurry.`;
+/** Prompt A: the answer also says what somebody is up to. It stands in place of the last line. */
+export const LINE_ANSWER = `\`{"scenes": [{"upto": "...", "why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [...]}, ...]}\`
+
+\`upto\` is shown to the one who watches while the scene plays: one short sentence in the present tense, plain words, their names, at most
+14 words. It says what somebody wants or wonders, and must not give away how it ends. Like: "Mim wants to know if the bush keeps a plum."`;
+const ANSWER = `\`{"scenes": [{"why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [{"who": "...", "about": "...", "opinion": "..."}]}, ...]}\``;
+
+export const sceneRules = (approved: Approved): string => `You write short scenes for small creatures that live in a quiet place outdoors. One person watches them through a window, now and then, for years. A scene is acted out by code: there is no narrator. The watcher only sees what the creatures do, how they do it, their faces, little pictures in speech and thought bubbles, and a few words now and then. If something is not visible in a beat, it does not exist.
 
 You get a moment: who is there, what they are like, what they carry in their heads, what just happened, and a spark. Write what happens next.
 
@@ -29,7 +42,7 @@ You get a moment: who is there, what they are like, what they carry in their hea
 - The creatures differ. A shy one and a bold one go after the same thing in different ways.
 - They remember. If something in their heads fits, let it show in what they do. Do not retell it, and do not force it.
 - It has an ending: the last beats show how things stand now. Not every ending is a hug, a dance or a gift.
-- Carefree. They may be cross, sad, scared or unfair to each other, but nobody is hurt, and nothing is broken for good.
+- Carefree. They may be cross, sad, scared or unfair to each other, but nobody is hurt, and nothing is broken for good.${approved.fromWhereTheyAre ? FROM_WHERE_THEY_ARE : ''}
 
 **A scene is a list of beats,** played one after the other. A beat is one creature doing one thing:
 
@@ -72,7 +85,9 @@ ${SCENES === 1 ? '**Write one scene** for this moment.' : `**Write ${SCENES} dif
 
 Answer with one JSON object and nothing else:
 
-\`{"scenes": [{"why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [{"who": "...", "about": "...", "opinion": "..."}]}, ...]}\``;
+${approved.line ? LINE_ANSWER : ANSWER}`;
+/** What is sent. */
+export const SCENE_RULES = sceneRules(APPROVED);
 
 const level = (v: number, low: string, mid: string, high: string) => (v < 0.35 ? low : v < 0.65 ? mid : high);
 const describe = ({ who, name, note, mind: m }: { who: string; name: string; note: string; mind: { bold: number; cheer: number; curious: number } }) =>

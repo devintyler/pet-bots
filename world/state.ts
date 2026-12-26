@@ -4,7 +4,7 @@ import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord, Taste } from '../shared/item.ts';
-import type { Act, EggNow } from '../shared/messages.ts';
+import type { Act, EggNow, SceneNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
@@ -15,6 +15,7 @@ import type { VisitorNow } from '../shared/visitor.ts';
 import type { Grown, Growth } from './growth.ts';
 import type { Forms } from './forms.ts';
 import type { After } from './after.ts';
+import type { Dreams } from './dreams.ts';
 import type { Wardrobe } from './wardrobe.ts';
 import { between, one, weighted } from './luck.ts';
 import type { Luck } from './luck.ts';
@@ -109,6 +110,7 @@ export type Creature = {
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
   owedBy?: string; // who it was that the last answer was owed to: whom a glance goes to
+  today?: Record<string, number>; // how often it had to do with whom or what, since the morning: what it may dream of
   whirls?: number; // until then it whirls round with a friend, and they change (forms.ts)
   hatches?: number; // until then it is busy coming out of its egg, and is left alone
 };
@@ -149,10 +151,11 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'startle'; who: string }
   | { kind: 'forms' } // a second egg or a matching pair goes on: see forms.ts
   | { kind: 'egg' } // an egg is opening: how far is it?
+  | { kind: 'dream' } // somebody asleep may be dreaming
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
-export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] } }; // away: nobody watches, so it becomes a story
+export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] }; told?: SceneNow }; // away: nobody watches, so it becomes a story
 
 /** Something that happened while you were away. See away.ts. */
 export type Story = {
@@ -202,6 +205,7 @@ export type World = {
   nest?: Nest; // and who is in the egg: NEVER in any news. Missing in a world from before there were eggs
   opening?: Opening;
   after?: After; // a big moment that the home still stays with: after.ts
+  dreams?: Dreams; // what sleepers dream: dreams.ts
   ceremony?: Ceremony; // what nobody should miss, going on now or lately
   forms?: Forms; // second eggs and matching pairs. Missing as long as there never was one
   visitors: Visitor[];

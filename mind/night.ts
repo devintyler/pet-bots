@@ -1,6 +1,7 @@
 // Reads what a model wrote for the look back at night, and keeps what holds water: every opinion needs a line of the day,
 // every name must exist, and a game must have been a scene that worked.
-import { id, list, maybe, mend, object, text, whole } from '../shared/check.ts';
+import { id, list, maybe, mend, object, oneOf, text, whole } from '../shared/check.ts';
+import { FEELS } from '../shared/verbs.ts';
 import type { Read } from './ask/desk.ts';
 import type { Line } from './day.ts';
 import { YOU, fade, think } from './memory.ts';
@@ -15,6 +16,7 @@ const Written = object({
   word: maybe(object({ says: text(20), means: id() })),
   game: maybe(object({ line: whole(1, 99), name: text(40) })),
   diary: maybe(text(160)),
+  dream: maybe(object({ pictures: list(id(), { most: 3 }), feel: maybe(oneOf(FEELS)), words: maybe(text(40)) })),
 });
 export type NightAnswer = ReturnType<typeof Written.read>;
 
@@ -28,7 +30,7 @@ export function readNight(written: unknown): Read<NightAnswer> {
   return { ok: true, value: read.value };
 }
 
-export type Kept = { opinions: string[]; changed: string[]; forgotten: string[]; project?: string; word?: string; game?: string; diary?: string; refused: string[] };
+export type Kept = { opinions: string[]; changed: string[]; forgotten: string[]; project?: string; word?: string; game?: string; diary?: string; dream?: string[]; refused: string[] };
 
 /** `known`: everything here that has a name. Gives back what was kept, for a person to read. */
 export function keepNight(mind: MindState, head: Head, answer: NightAnswer, day: Line[], known: Set<string>, now: number, date: string): Kept {
@@ -80,6 +82,16 @@ export function keepNight(mind: MindState, head: Head, answer: NightAnswer, day:
       // Opinions belong to the first time; a game that is played again leaves none.
       mind.games = [...mind.games, { name: g.name, scene: { ...p.scene, leaves: [] }, players, know: players, since: now, played: p.when, times: 1, because: event }].slice(-30);
       kept.game = g.name;
+    }
+  }
+  // Tonight's dream takes the place of the last one, and only pictures of what there is.
+  delete head.dream;
+  const d = answer.dream;
+  if (d) {
+    if (!d.pictures.length || !d.pictures.every((p) => known.has(p))) kept.refused.push(`a dream of what is not there: ${d.pictures.join(', ')}`);
+    else {
+      head.dream = { pictures: d.pictures, feel: d.feel ?? 'calm', ...(d.words && { words: d.words }) };
+      kept.dream = d.pictures;
     }
   }
   if (answer.diary) {

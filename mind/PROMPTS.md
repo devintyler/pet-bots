@@ -4,6 +4,39 @@ Scenes, nights, what happens while nobody watches, wishes, and the paragraph wit
 game, since 2026-12-23. Only the lines about a goodbye have never been sent to a model. This file is made by `mind/tools/prompts-file.ts` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
+## Written, and not sent: waiting for the owner
+
+Switched on in `mind/prompts/approved.ts`, one by one. Everything below this section is what is sent now.
+
+### `line`: the scene answer says what somebody is up to (trial 1, prompt A)
+
+In place of the last line of the scene rules:
+
+~~~text
+`{"scenes": [{"upto": "...", "why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [...]}, ...]}`
+
+`upto` is shown to the one who watches while the scene plays: one short sentence in the present tense, plain words, their names, at most
+14 words. It says what somebody wants or wonders, and must not give away how it ends. Like: "Mim wants to know if the bush keeps a plum."
+~~~
+
+### `fromWhereTheyAre`: a scene starts from what they are doing (trial 1, prompt J)
+
+One more point under "What makes a good scene". With it, the moment also gets a sentence for each one that is in the middle of something, such as "Mim is staying by the plum, in no hurry."
+
+~~~text
+- It grows out of what they are doing. The moment says what each is busy with: begin there, and let somebody who was content where it
+  was stay there for a beat or two before anything pulls it away. Nobody has to hurry.
+~~~
+
+### `dreams`: the night answers with a dream (trial 3, prompt C)
+
+In the night rules, before "Answer with one JSON object", and a field `"dream": {"pictures": ["...", "..."], "feel": "...", "words": "..."}` in the answer.
+
+~~~text
+**A dream:** what goes through its head tonight, from its day. One to three pictures, each a short name from the lists (somebody,
+something or a place), and how it feels in the dream. If it would say a word or two in its sleep, write them.
+~~~
+
 ## A trial outside the game (each run waits for the owner's go)
 
 ```

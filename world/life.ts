@@ -53,6 +53,9 @@ export class Life {
     this.events.push(whole);
     w.recent.push(whole);
     if (w.recent.length > 60) w.recent.shift();
+    // Whom or what somebody had to do with today, for its dreams.
+    const who = this.creature(whole.who), with_ = whole.thing ?? whole.whom ?? whole.point;
+    if (who && with_) (who.today ??= {})[with_] = (who.today[with_] ?? 0) + 1;
     return whole.number;
   }
   later(later: Later): void {

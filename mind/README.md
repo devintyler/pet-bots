@@ -25,6 +25,7 @@ situation -> spark (dice) -> one question, one scene -> readScene -> speech -> w
 | `mind.ts` | **The door for the world:** `scene`, `happening`, `hear`, `lookBack`, `health`, `head`, `whyOf`. The place to read first |
 | `prompts/scene.ts`, `prompts/night.ts` | Every word that is sent. Fixed text first, the moment last, so that the start can be cached |
 | `prompts/away.ts` | The same for what happens while nobody watches: what is different then, and its 13 nudges |
+| `prompts/approved.ts` | **New words that wait for the owner.** While a switch is off, what is sent is as it was |
 | `prompts/wish.ts` | A thing that somebody may wish for, and how it is drawn. Only with `--paid wishes` |
 | `prompts/sparks.ts` | 28 nudges, picked by dice, against always the same story. **The place to add to** |
 | `memory.ts` | What is in their heads: opinions, a project, own words, games, a diary. Plain data |
@@ -60,6 +61,7 @@ situation -> spark (dice) -> one question, one scene -> readScene -> speech -> w
 node mind/tools/week.ts                              free: writes samples/week.md
 node mind/tools/week.ts --days 2 --seed 5 --out /tmp/x.md
 node mind/tools/prompts-file.ts                      after any change to a prompt
+node mind/tools/trial-line.ts                        trial 1: the line, and scenes from where they are. Free: writes what would be sent
 ```
 
 `--paid` asks real models. It waits for the owner's go: see the top of PROMPTS.md.

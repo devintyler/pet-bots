@@ -2,6 +2,8 @@
 // acts one after the other. What cannot happen any more by the time it is due is left out, and the story goes on.
 import { SNOWMAN_DONE } from '../shared/sky.ts';
 import { Moment, readScene } from '../shared/scene.ts';
+import type { SceneNow } from '../shared/messages.ts';
+import { hide } from './called.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import { areaAt } from '../shared/place.ts';
@@ -9,6 +11,7 @@ import { seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import { afterOn } from './after.ts';
+import { APPROVED } from '../mind/prompts/approved.ts';
 import { calmness } from './pace.ts';
 import { between } from './luck.ts';
 import type { Life } from './life.ts';
@@ -19,7 +22,7 @@ import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
 import { linesFor } from './tell.ts';
 import { DAY, MINUTE, SECOND } from './state.ts';
-import type { Creature, Step } from './state.ts';
+import type { Creature, Playing, Step } from './state.ts';
 
 /** Who can be in a scene together: they have to be in the same area. The one that you look at, or else where most of them are. */
 export function areaForScene(life: Life): string | undefined {
@@ -69,7 +72,16 @@ const IN_SEASON: Record<string, Partial<Record<Season, string>>> = {
   flowers: { winter: 'in the snow at the front, right of the middle' },
 };
 
-export function situationNow(life: Life, area = areaForScene(life)): Situation {
+/** What somebody is in the middle of, in a sentence, so that a scene can start from there. Sent only once approved. */
+function inTheMiddle(life: Life, c: Creature): string {
+  const p = c.plan, about = p?.about && p.about !== c.id ? life.nameOf(p.about) : undefined;
+  if (!p || asleep(c) || !about) return '';
+  // A point goes by its id, such as `great-crystal`.
+  const what = life.creature(p.about) ? about : `the ${about.replaceAll('-', ' ').replace(/^./, (x) => x.toLowerCase())}`;
+  return p.till !== undefined ? `${c.record.name} is staying by ${what}, in no hurry.` : `${c.record.name} is busy with ${what}.`;
+}
+
+export function situationNow(life: Life, area = areaForScene(life), doing = APPROVED.fromWhereTheyAre): Situation {
   const w = life.world, at = (c: Creature) => whereNow(c, w.now).at, zone = w.place.areas?.find((a) => a.id === area);
   const inside = (spot?: { x: number }) => !!spot && (!zone || (spot.x >= zone.left && spot.x <= zone.right));
   const here = w.creatures.filter((c) => !c.carried && inside(at(c)) && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => Number(b.id === w.farewell?.who) - Number(a.id === w.farewell?.who)).slice(0, 6);
@@ -80,6 +92,7 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
     const p = c.project, thing = life.held(c);
     return [
       thing ? `${c.record.name} is holding the ${thing.record.name}.` : '',
+      doing ? inTheMiddle(life, c) : '',
       hasMadeEnough(w, c) ? `${c.record.name} has made enough for today, and makes nothing more.` : '',
       c.sore ? `${c.record.name} is cross with ${name(c.sore.who)}.` : '',
       missing(c, w.now) > 0.1 ? `${c.record.name} misses ${name(c.misses.at(-1)!.who)}, who said goodbye and left for good.` : '',
@@ -191,6 +204,8 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   const because = life.note({ kind: 'scene-began', from, who: scene.beats[0].who, scene: number });
   w.playing = { number, scene, next: 0, cast, because, tries: 0, area, ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
   for (const id of cast) Object.assign(life.creature(id)!, { plan: null, owed: null });
+  w.playing.told = telling(life, w.playing, read.seconds, from === 'owner' && !!w.farewell ? 'farewell' : undefined);
+  life.tell({ kind: 'scene', ...w.playing.told });
   life.later({ when: w.now, kind: 'beat' });
   return { ok: true };
 }
@@ -220,6 +235,17 @@ function keepsTheEnd(life: Life, p: NonNullable<Life['world']['playing']>): void
   }
   w.later = w.later.filter((l) => l.kind !== 'ask-scene');
   life.later({ when: now + longest * SECOND + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
+}
+
+/** What the page is told as a scene begins: who is in it, where, and the line of what is going on. */
+function telling(life: Life, p: Playing, seconds: number, big?: SceneNow['big']): SceneNow {
+  const w = life.world, at = p.cast.map((id) => whereNow(life.creature(id)!, w.now).at.x);
+  // The name of the owner is never in the news as it is: a sign stands for it until it goes to their own page (called.ts).
+  const line = p.scene.upto && hide(p.scene.upto, w.called).slice(0, 90).trim();
+  return {
+    scene: p.number, cast: p.cast, ...(p.area && { area: p.area }), at: { x: Math.round((at.reduce((a, b) => a + b, 0) / Math.max(1, at.length)) * 100) / 100 },
+    ...(line && { upto: line }), ends: Math.round(w.now + ((seconds * 0.7) / w.settings.feel.speed) * SECOND), ...(big && { big }),
+  };
 }
 
 /** The next beat, together with those that happen at the same moment. */
@@ -275,6 +301,7 @@ export function endScene(life: Life, works: boolean, because?: number): void {
   if (!p) return;
   w.playing = null;
   w.later = w.later.filter((l) => l.kind !== 'beat');
+  life.tell({ kind: 'scene-over', scene: p.number });
   life.note({ kind: 'scene-ended', from: works ? 'scene' : 'owner', works, scene: p.number, because: because ?? p.because });
   for (const id of p.cast) {
     const c = life.creature(id);

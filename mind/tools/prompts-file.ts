@@ -11,7 +11,9 @@ import type { Line } from '../day.ts';
 import { AWAY_CALLS, Mind, WISH_CALLS } from '../mind.ts';
 import { MODELS, costOf, worstCase } from '../models.ts';
 import { AWAY } from '../prompts/away.ts';
-import { home } from '../prompts/scene.ts';
+import { FROM_WHERE_THEY_ARE, LINE_ANSWER, home } from '../prompts/scene.ts';
+import { DREAM } from '../prompts/night.ts';
+import { APPROVED } from '../prompts/approved.ts';
 import { SPARKS } from '../prompts/sparks.ts';
 import { CAP } from './cap.ts';
 
@@ -61,6 +63,17 @@ export function example(): { mind: Mind; situation: Situation; night: Pick<Situa
   return { mind, situation, night: situation, day };
 }
 
+/** New words that wait for the owner's yes (prompts/approved.ts): shown here, and in nothing that is sent. */
+function switchedOff(): string {
+  const box = (s: string) => `~~~text\n${s.trim()}\n~~~`;
+  const off = [
+    !APPROVED.line && `### \`line\`: the scene answer says what somebody is up to (trial 1, prompt A)\n\nIn place of the last line of the scene rules:\n\n${box(LINE_ANSWER)}`,
+    !APPROVED.fromWhereTheyAre && `### \`fromWhereTheyAre\`: a scene starts from what they are doing (trial 1, prompt J)\n\nOne more point under "What makes a good scene". With it, the moment also gets a sentence for each one that is in the middle of something, such as "Mim is staying by the plum, in no hurry."\n\n${box(FROM_WHERE_THEY_ARE)}`,
+    !APPROVED.dreams && `### \`dreams\`: the night answers with a dream (trial 3, prompt C)\n\nIn the night rules, before "Answer with one JSON object", and a field \`"dream": {"pictures": ["...", "..."], "feel": "...", "words": "..."}\` in the answer.\n\n${box(DREAM)}`,
+  ].filter(Boolean);
+  return off.length ? `## Written, and not sent: waiting for the owner\n\nSwitched on in \`mind/prompts/approved.ts\`, one by one. Everything below this section is what is sent now.\n\n${off.join('\n\n')}\n\n` : '';
+}
+
 export function everyPrompt(): string {
   const { mind, situation, night, day } = example();
   const noon: Situation = { ...situation, hour: 12.6 }, happens = mind.happeningQuestion(noon, 'quarrel', 5.2);
@@ -85,7 +98,7 @@ Scenes, nights, what happens while nobody watches, wishes, and the paragraph wit
 game, since 2026-12-23. Only the lines about a goodbye have never been sent to a model. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
-## A trial outside the game (each run waits for the owner's go)
+${switchedOff()}## A trial outside the game (each run waits for the owner's go)
 
 \`\`\`
 node mind/tools/week.ts --paid --days 3 --keys /home/devin/Friend/pet-bots/.env     first: about ${run(42, 6)}

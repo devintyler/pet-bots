@@ -234,6 +234,7 @@ function nightTurn(life: Life, c: Creature): void {
   wake(life, c);
   if (!life.night) {
     c.strolls = 0;
+    delete c.today; // a new day: the dreams are through
     c.mood.energy = 1;
     c.mood.curiosity = Math.max(c.mood.curiosity, 0.7);
     const dressed = dressesInTheMorning(life, c, matchingLook(life, c));

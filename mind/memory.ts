@@ -3,6 +3,7 @@
 import { id, list, maybe, moment, number, object, oneOf, text, whole, yesNo } from '../shared/check.ts';
 import type { Typed } from '../shared/check.ts';
 import { Scene } from '../shared/scene.ts';
+import { FEELS } from '../shared/verbs.ts';
 import type { Spell } from './ask/desk.ts';
 import type { Job } from './money.ts';
 
@@ -32,6 +33,7 @@ export const Head = object({
   project: maybe(Project),
   words: list(OwnWord, { most: 5 }),
   diary: list(object({ day: text(10), line: text(160) }), { most: 7 }), // one line a night, the last week
+  dream: maybe(object({ pictures: list(id(), { least: 1, most: 3 }), feel: oneOf(FEELS, 'calm'), words: maybe(text(40)) })), // of the last night that was looked back on
 });
 export type Head = Typed<typeof Head>;
 

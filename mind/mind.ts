@@ -191,7 +191,9 @@ export class Mind {
       if (missing.length > 1 || missing.length > others.length || missing.length === g.players.length) return [];
       const instead = missing.length ? one(this.luck, others) : undefined;
       const swap = <T extends string | undefined>(x: T) => (x !== undefined && x === missing[0] ? (instead as T) : x);
-      const scene = { ...g.scene, why: `They play "${g.name}"${instead ? `, and ${situation.cast.find((c) => c.who === instead)!.name} learns it` : ''}.`, beats: g.scene.beats.map((b) => ({ ...b, who: swap(b.who), ...(b.to && { to: swap(b.to) }), ...(b.about && { about: swap(b.about) }) })) };
+      // Its line names who plays; with somebody else in a part it would be wrong.
+      const { upto, ...plays } = g.scene;
+      const scene = { ...plays, ...(!instead && upto && { upto }), why: `They play "${g.name}"${instead ? `, and ${situation.cast.find((c) => c.who === instead)!.name} learns it` : ''}.`, beats: g.scene.beats.map((b) => ({ ...b, who: swap(b.who), ...(b.to && { to: swap(b.to) }), ...(b.about && { about: swap(b.about) }) })) };
       const read = readScene(scene, situation);
       return read.ok && !read.leftOut.length ? [{ ...g, scene: read.scene }] : [];
     });
@@ -283,6 +285,15 @@ export class Mind {
   }
 
   // ---- for the rest --------------------------------------------------------------------------------------------------
+
+  /** What it dreams of, from the last look back; words in its sleep come out as they do when it is awake. */
+  dreamOf(who: string): Head['dream'] {
+    const head = this.head(who), dream = head?.dream;
+    if (!dream?.words) return dream;
+    const { words, ...rest } = dream, names = this.o.called?.() ?? [this.o.settings().world.callsYou];
+    const said = childlike(words, head!.words.map((w) => w.says), this.luck, names);
+    return said ? { ...rest, words: said } : rest;
+  }
 
   /** What it carries in its head, for a page that wants to show it. */
   head(who: string): Head | undefined {

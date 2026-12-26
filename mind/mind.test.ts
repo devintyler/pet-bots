@@ -176,7 +176,7 @@ test('three days: the same twice, within the budget, and every word is childlike
   const run = () => live({ days: 3, seed: 7, models: 'pretend' });
   const a = await run(), b = await run();
   assert.deepEqual(a.mind.state, b.mind.state);
-  assert.ok(a.told.length > 25 && a.nights.length === 6, `${a.told.length} scenes, ${a.nights.length} nights`);
+  assert.ok(a.told.length > 20 && a.nights.length === 6, `${a.told.length} scenes, ${a.nights.length} nights`); // six minutes between scenes, and each keeps its end
   assert.ok(a.mind.ledger.total > 0.02 && a.mind.ledger.total < 0.3);
   assert.ok(repeats(a.told) <= a.told.length * 0.2);
   assert.ok(a.mind.state.heads.every((h) => h.opinions.every((o) => o.because.length)));

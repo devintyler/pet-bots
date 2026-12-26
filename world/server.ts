@@ -15,6 +15,7 @@ import type { Situation } from '../shared/scene.ts';
 import type { Mind } from '../mind/mind.ts';
 import { catchUp } from '../mind/ready.ts';
 import { answered, ponder, questionOut, tendKept } from './answers.ts';
+import { dreamsOf } from './dreams.ts';
 import type { Incubator } from '../studio/incubator.ts';
 import type { Shelf } from '../studio/shelf.ts';
 import type { Tailor } from '../studio/tailor.ts';
@@ -289,6 +290,11 @@ export class WorldServer {
       gone: left.filter((l) => now - l.when < 5 * DAY).map(({ creature: c }) => ({ who: c.id, name: c.record.name })),
       say: (e) => sentence(e, (id) => life.nameOf(id)),
     });
+    // What the night made of their day is what they dream of from now on.
+    dreamsOf(life.world).said = Object.fromEntries(creatures.flatMap((c) => {
+      const dream = mind.dreamOf(c.id);
+      return dream ? [[c.id, dream]] : [];
+    }));
   }
   /** Only Opus is known there. */
   private get tailor(): Tailor | undefined {
@@ -571,7 +577,12 @@ export class WorldServer {
     const stories = storiesToTell(life.world, who), told = (e: WorldEvent) => stories.some((s) => e.from === 'scene' && e.when >= s.began && e.when <= s.ended);
     const recent = this.store.latest(300, who).filter((e) => life.world.now - e.when < DAY && !['felt', 'thing-put', ...BIG].includes(e.kind) && !told(e));
     const name = (id?: string) => life.nameOf(id), big = linesFor(this.store.ofKinds(BIG, life.world.now - DAY), name).slice(-2); // or they would be lost among the small things
-    return [...stories.map((s) => storyLine(life, s)), ...big, ...linesFor(recent, name).slice(-11)].map((l) => l.slice(0, 300));
+    // What the scenes you watched were about, in the words of whoever wrote them. Those of the stories are told already.
+    const scenes = this.store.ofKinds(['scene-began'], life.world.now - DAY)
+      .filter((e) => e.from !== 'owner' && (!who || e.who === who) && !stories.some((s) => s.scene === e.scene))
+      .flatMap((e) => this.options.mind?.whyOf(e.scene!) ?? []).slice(-4);
+    const first = [...stories.map((s) => storyLine(life, s)), ...big, ...scenes];
+    return [...first, ...linesFor(recent, name).slice(-Math.min(11, Math.max(4, 20 - first.length)))].slice(0, 20).map((l) => l.slice(0, 300));
   }
   private change(path: string, to: unknown): Answer {
     const { world } = this.life, next = changeSetting(world.settings, path, to);

@@ -390,3 +390,16 @@ No paid call was made, the running game was not touched, and no code changed.
   apart, with the cast keeping the end; one setting to turn, where 0 is as today; a tool and a test that hold the aims, which every later round must
   pass. Everyday scenes then cost a little under half. Also: following from a distance of 7 instead of 5.6, as a setting.
 
+
+### Round 1, world side (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
+- **Staying in the moment** (`world/pace.ts`, `world/after.ts`; the setting `pace.calm`, 0 is as before). `node world/tools/pace.ts` prints the table.
+  Three at home: half of all ideas now last over 80 seconds (16 to 18 before), walking 13 % (33 %), a hatching keeps everybody about six minutes (under one).
+  Not met: 4.4 to 4.9 acts a minute each (aim 3 to 4; 3.5 to 3.9 without scenes), and with ten at home something new begins somewhere every 14
+  seconds (the aim of 40 to 60 cannot hold together with 20 to 30 ideas an hour for each).
+- **Far fewer ideas are rolled,** so what comes seldom was given more weight (`OFTENER`), puddles and leaves make dirtier, and whoever sits on a
+  ledge can be squeezed past. Over weeks hearts, skill, sparks, dirt and making come out about as before; baths are fewer (about 5 in three weeks, from 8).
+- **Scenes** come every six minutes (the new start), counted from when their cast has kept the end of the last one.
+- **The line and dreams:** format 17, sent by the server. The page side shows them.
+- **Words for the models are written and switched off** (`mind/prompts/approved.ts`): `line` and `fromWhereTheyAre` wait for trial 1, `dreams` for trial 3.
+  Until then real scenes come without a line and dreams are picked by code.

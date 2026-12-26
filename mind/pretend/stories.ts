@@ -6,6 +6,16 @@
 //   V: a place with a view, or any   P: some place
 export type Story = { sparks: string[]; why: string; needs?: 'pull' | 'no pull' | 'theirs' | 'asleep'; beats: string; leaves?: string };
 
+/** The line of what is going on, by the spark that the scene was asked with. A, B, T as in the stories. */
+export const UPTO: Record<string, string> = {
+  'wrong idea': 'A is quite sure what T is for.', 'big plan': 'A has a big plan with T.', 'new rule': 'A has made a new rule.',
+  'lost and found': 'A is looking for T.', 'best place': 'A wants T in the one right place.', 'show': 'A has something to show you.',
+  'weather': 'A has noticed something nobody else did.', 'evening': 'A does not want the day to end.', 'thing friend': 'A is waiting for T to answer.',
+  'brave alone': 'A is being very brave.', 'practice': 'A is practising, and hopes nobody looks.', 'where are they': 'A wonders who you are.',
+  'two wants': 'A would like T, and so would somebody else.', 'secret': 'A is hiding something, badly.', 'teacher': 'A wants to teach B something.',
+  'left out': 'A feels a little left out.', 'trade': 'A has a very clever trade in mind.', 'sorry': 'A is trying to say sorry.',
+};
+
 export const ALONE: Story[] = [
   { sparks: ['thing friend', 'small and important'], why: 'A asks T a question and waits a long time for the answer.', leaves: 'A T T thinks for a long time before it says anything.',
     beats: `A go T ~sneaky (curious)\nA inspect T\nA say #T "are you awake|is it you|do you have a name"\nA sit\nA look T ~hard\nA wait\nA say "take your time|I can wait|not so loud"\nA nod (happy)\nA say "thank you|that is what I think"` },

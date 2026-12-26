@@ -9,7 +9,7 @@ import { CallFailed, wholeText } from '../ask/question.ts';
 import type { Asker } from '../ask/question.ts';
 import type { Line } from '../day.ts';
 import type { Head, Played } from '../memory.ts';
-import { ALONE, AWAY_ALONE, AWAY_TOGETHER, DIARY, PROJECTS, THOUGHTS, TOGETHER, WORDS } from './stories.ts';
+import { ALONE, AWAY_ALONE, AWAY_TOGETHER, DIARY, PROJECTS, THOUGHTS, TOGETHER, UPTO, WORDS } from './stories.ts';
 import type { Story } from './stories.ts';
 
 /** `mishaps`: how often it fails as real ones do: silence, broken JSON, beats that cannot be. */
@@ -43,12 +43,12 @@ function writeScenes(s: Situation, spark: string, luck: Luck, away: boolean): Sc
   const found: Scene[] = [], all = away ? (several ? AWAY_TOGETHER : AWAY_ALONE) : s.cast.length > 1 ? TOGETHER : ALONE;
   for (let tries = 0; tries < 60 && found.length < 3; tries++) {
     const story = weighted(luck, all.map((x) => [x, x.sparks.includes(spark) ? 8 : 1] as const))!;
-    const scene = tell(story, s, luck);
+    const scene = tell(story, s, luck, spark);
     if (scene && !found.some((f) => f.why === scene.why)) found.push(scene);
   }
   return found;
 }
-function tell(story: Story, s: Situation, luck: Luck): Scene | null {
+function tell(story: Story, s: Situation, luck: Luck, spark: string): Scene | null {
   const awake = s.cast.filter((c) => !c.asleep), a = awake.length ? one(luck, awake) : undefined;
   if (!a) return null;
   const others = s.cast.filter((c) => c !== a && c.asleep === (story.needs === 'asleep')), b = others.length ? one(luck, others) : undefined;
@@ -82,7 +82,7 @@ function tell(story: Story, s: Situation, luck: Luck): Scene | null {
   }
   const [who, about, ...thought] = story.leaves?.split(' ') ?? [];
   const leaves = who && chance(luck, 0.45) ? [{ who: ids[who]!, about: ids[about]!, opinion: named(thought.join(' ')) }] : [];
-  const scene = { why: named(story.why), beats, leaves };
+  const scene = { upto: named(UPTO[spark] ?? 'A has an idea about T.'), why: named(story.why), beats, leaves };
   const read = readScene(scene, s);
   return read.ok && read.leftOut.length <= 2 ? scene : null;
 }
@@ -115,6 +115,10 @@ function lookBack(night: Situation, head: Head, day: Line[], played: Played[], l
   const word = seen.length && chance(luck, 0.3) ? { says: one(luck, WORDS[seen[0].id]), means: seen[0].id } : undefined;
   const good = day.findIndex((l) => played.some((p) => p.works && !p.game && p.event === l.events[0] && p.scene.beats[0].who === head.who));
   const game = good >= 0 && chance(luck, 0.45) ? { line: good + 1, name: one(luck, ['The Not Looking', 'Who Is The Stone', 'Give It Back Again', 'The Very Slow Run', 'King Of Everything', 'Say It To The Rock', 'Up There Down There']) } : undefined;
-  const written = { opinions: opinions.sort(() => roll(luck) - 0.5).slice(0, 2), still, project, word, game, diary: one(luck, DIARY.filter((d) => !head.diary.some((x) => x.line === d))) };
+  const diary = one(luck, DIARY.filter((d) => !head.diary.some((x) => x.line === d)));
+  // What it dreams of: what came up in its day.
+  const dreamt = [...new Set(day.flatMap((l) => inLine(l)?.id ?? []))].slice(0, 2);
+  const dream = dreamt.length ? { pictures: dreamt, feel: one(luck, ['happy', 'love', 'curious', 'calm']), ...(chance(luck, 0.3) && { words: one(luck, ['mine', 'come back', 'no, you', 'so big']) }) } : undefined;
+  const written = { opinions: opinions.sort(() => roll(luck) - 0.5).slice(0, 2), still, project, word, game, diary, dream };
   return written;
 }

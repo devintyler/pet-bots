@@ -1,5 +1,6 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
+import { dreamNext } from './dreams.ts';
 import { calmness } from './pace.ts';
 import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
@@ -30,6 +31,7 @@ export function advance(life: Life, until: number): void {
   if (w.farewell && !w.later.some((l) => l.kind === 'farewell')) life.later({ when: w.now, kind: 'farewell' });
   if (w.opening && !w.later.some((l) => l.kind === 'egg')) life.later({ when: w.now, kind: 'egg' });
   if (formsGoOnBy(w) && !w.later.some((l) => l.kind === 'forms')) life.later({ when: w.now, kind: 'forms' });
+  if (!w.later.some((l) => l.kind === 'dream')) life.later({ when: w.now + 15_000, kind: 'dream' });
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
     for (const l of w.later) if (l.when < when) [next, when] = [l, l.when];
@@ -136,6 +138,7 @@ function happen(life: Life, l: Later): void {
     case 'visitors': return maybeSomebodyComes(life);
     case 'visitor': return visitorThinks(life, l.who);
     case 'egg': return eggGoesOn(life);
+    case 'dream': return dreamNext(life);
     case 'startle': return startle(life, l.who);
   }
 }
