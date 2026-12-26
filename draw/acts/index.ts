@@ -6,6 +6,7 @@ import type { Mover } from '../motion/mover.ts';
 import { HAPPY, hop, standUp, turnTo, turnToSee } from '../motion/moves.ts';
 import type { Layer, Script } from '../motion/script.ts';
 import * as alone from './alone.ts';
+import { busy } from './busy.ts';
 import type { Performance, Play } from './play.ts';
 import * as together from './together.ts';
 import { walkThere } from './ways.ts';
@@ -45,6 +46,7 @@ export const PERFORMANCES: Record<Act['do'], Performance> = {
   sit: alone.sit,
   nap: alone.nap,
   wait: alone.wait,
+  busy,
   // what the one does to whom something is done
   attend: together.attend,
   startled: together.startled,

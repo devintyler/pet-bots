@@ -1,6 +1,7 @@
 // The sky over the home: rain and snow now and then, gusts of wind, and the snowman that they build out of the winter's snow.
 // It is one more thing in the world that acts on a creature and that it answers to. What a creature then does about it, unasked,
 // stands in ideas.ts. Dice of its own, so that the weather changes nothing else in what happens.
+import { actOver } from './pace.ts';
 import { areaAt } from '../shared/place.ts';
 import { seasonNow } from '../shared/season.ts';
 import { SNOWMAN_DONE } from '../shared/sky.ts';
@@ -31,7 +32,7 @@ const free = (life: Life, c: Creature) =>
 function notices(life: Life, c: Creature, what: string): void {
   const w = life.world;
   c.owed = { to: what, until: w.now + 40 * SECOND };
-  c.freeAt = Math.max(c.act?.ends ?? 0, Math.min(c.freeAt, w.now + between(w.sky.luck, 300, 4000)));
+  c.freeAt = Math.max(actOver(c), Math.min(c.freeAt, w.now + between(w.sky.luck, 300, 4000)));
 }
 const everybodyOutside = (life: Life, what: string) => {
   for (const c of life.world.creatures) if (free(life, c) && outside(life, c)) notices(life, c, what);

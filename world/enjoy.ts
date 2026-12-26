@@ -61,7 +61,7 @@ const noMore = (life: Life, c: Creature) => void (life.world.later = life.world.
 function remembers({ world: w }: Life, c: Creature): void {
   const { act, plan, doing } = c;
   if (!act || !plan || doing?.act !== act.act || w.now >= act.ends) return;
-  if (walking(c, w.now) || w.later.some((l) => l.by?.who === c.id && l.by.act === act.act)) plan.steps.unshift(doing.step);
+  if (walking(c, w.now) || act.do === 'busy' || w.later.some((l) => l.by?.who === c.id && l.by.act === act.act)) plan.steps.unshift(doing.step);
 }
 export function begins(c: Creature, before: number | undefined, step: Step): void {
   if (c.act && c.act.act !== before) c.doing = { act: c.act.act, step };

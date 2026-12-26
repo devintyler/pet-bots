@@ -28,7 +28,7 @@ import { visitorKind } from '../shared/visitor.ts';
 const TAKES: Record<Verb, number> = {
   go: 0.4, look: 2, think: 2.8, say: 2.6, nod: 1.8, refuse: 2, wave: 2.2, take: 1.8, give: 3, show: 2.8, put: 1.6, toss: 3.2, kick: 5,
   inspect: 3.2, make: 6.5, eat: 5, guard: 2.4, chase: 1.4, flee: 0.8, hide: 1.4, scare: 2.8, hop: 4.4, bump: 2.4, hug: 2.8, comfort: 2.8, bow: 2.8, dance: 5, laugh: 2,
-  stomp: 2, sulk: 3, sit: 2, nap: 3.6, wait: 1.6,
+  stomp: 2, sulk: 3, sit: 2, nap: 3.6, wait: 1.6, busy: 30,
 };
 /** Verbs that happen right beside somebody: how much air is left between the two. The other one stands still for it. */
 const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1, take: 0.1, scare: 0.12, bump: 0.12, bow: 0.25, dance: 0.25, show: 0.35, inspect: 0.15, put: 0.1, go: 0.35, hop: 0.35 };
@@ -147,7 +147,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (o?.carried || (o && step.do !== 'go' && step.do !== 'look' && asleep(o) && ['give', 'show', 'bow', 'dance', 'chase'].includes(step.do))) return 'cannot';
   // Whoever plays in a scene is not to be disturbed by those who do not: it would let go of what the story is about.
   const plays = (who: string | undefined) => !!who && !!w.playing?.cast.includes(who);
-  if (from === 'habit' && !plays(c.id) && !['go', 'look'].includes(step.do) && (plays(o?.id ?? thing?.heldBy) || (o && o !== c && (unpacks(o) || hasBath(o))))) return 'cannot';
+  if (from === 'habit' && !plays(c.id) && !['go', 'look', 'busy'].includes(step.do) && (plays(o?.id ?? thing?.heldBy) || (o && o !== c && (unpacks(o) || hasBath(o))))) return 'cannot';
   if (step.do === 'chase') return chase(life, c, o!, step, from, because);
 
   // ---- 2. where to stand, and the way there ----
@@ -191,7 +191,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
   if (verb === 'think' && !about) return 'cannot';
   const inMind = aimOf(life, c, planned, from, long);
-  const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, how, works, path, walk, takes: scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
+  const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, how, works, path, walk, takes: verb === 'busy' ? (step.takes ?? TAKES.busy) : scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
   c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));
   c.mood.energy = Math.max(0, c.mood.energy - (LIVELY[verb] ?? 0) * 0.02);
@@ -211,7 +211,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   // Jumping at a butterfly has never caught one. A frog does not always like to be sniffed at either.
   if (life.visitor(to) && (verb === 'hop' || (verb === 'inspect' && chance(w.luck, 0.4)))) life.later({ when: middle(verb === 'hop' ? 0.22 : 0.8), by, kind: 'startle', who: to! });
   if (verb === 'nap') life.note({ kind: 'slept', from, who: c.id, because });
-  if (partner && verb !== 'look' && verb !== 'go' && verb !== 'sulk') partnerAnswers(life, c, partner, step, act, works, from);
+  if (partner && !['look', 'go', 'sulk', 'busy'].includes(verb)) partnerAnswers(life, c, partner, step, act, works, from);
   return 'done';
 }
 
@@ -277,6 +277,11 @@ type Aim = { stand?: Spot; look?: Spot; drop?: Spot };
 function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creature): Aim | null {
   const w = life.world, { do: verb, to } = step;
   const crowd = others(life, c);
+  // To be busy with a thing that lies there, it goes to it. Where there is no room beside it, it is busy from where it is.
+  if (verb === 'busy' && !partner && step.how !== 'watch' && life.thing(to)?.at) {
+    const there = life.spotOf(to)!;
+    return { stand: standBeside(life, c, here, there, half(c) + life.thing(to)!.record.size + 0.06) ?? undefined, look: there };
+  }
   if (verb === 'hide') {
     const point = w.place.points.filter((p) => p.kind === 'hide' && (!to || p.id === to)).sort((a, b) => apart(a.at, here) - apart(b.at, here))[0];
     return point ? { stand: freeSpot(w.place, point.at, crowd) } : null;

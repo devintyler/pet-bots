@@ -8,6 +8,7 @@
 //   welcome   the newcomer is out: each of them says hello, and then comes close, one after the other.
 //
 // A second egg (forms.ts) lies beside the nest and opens in the same way; then somebody comes out whom they all know.
+import { STAYS_CLEAN } from './care.ts';
 import { calmness } from './pace.ts';
 import type { CreatureFile } from '../shared/creature.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
@@ -189,6 +190,7 @@ function hatch(life: Life): void {
   const others = w.creatures.filter((x) => x !== c);
   c.at = freeSpot(w.place, { ...nestSpot(w), z: nestSpot(w).z + 0.35 }, others.map((x) => ({ ...whereNow(x, w.now).at, r: 0.7, flat: 2 })));
   c.dirt = 0; // clean as new, also out of a second egg
+  c.cleanUntil = w.now + STAYS_CLEAN;
   c.freeAt = c.hatches = w.now + long(w, HATCHES + 2); // it comes out first, and then has a look around
   const because = life.note(o.second ? { kind: 'turned', from: 'owner', who: c.id } : { kind: 'hatched', from: 'owner', who: c.id, thing: o.egg });
   Object.assign(o, { stage: 'hatching', hatched: c.id, because, until: c.hatches });

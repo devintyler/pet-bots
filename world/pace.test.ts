@@ -7,6 +7,7 @@ import { rollScene } from './dice/roll.ts';
 import { advance } from './run.ts';
 import { ownerWatches, pet } from './owner.ts';
 import { startScene } from './scenes.ts';
+import { soon } from './pace.ts';
 import { HOUR, MINUTE, SECOND } from './state.ts';
 import type { Life } from './life.ts';
 import { makeHome, measure, measureHatching } from './tools/pace.ts';
@@ -32,6 +33,9 @@ for (const creatures of [3, 10])
     within('sitting or lying', of('still'), 0.15, 0.45);
     within('acts a minute, each', of('actsPerMinute'), 2.5, 5.5);
     within('in a scene', of('inScene'), 0.05, 0.25);
+    // What the owner saw as boring: standing or sitting and only looking around.
+    within('plain waiting', of('plain'), 0, 0.2);
+    within('plain waiting for over ten seconds', of('plainLong'), 0, 0.05);
   });
 
 test('a newcomer gets some minutes of everybody: nobody is off at once', () => {
@@ -103,6 +107,28 @@ test('nothing cuts into a big moment: no scene is asked for, and no visitor come
   assert.deepEqual([asked, w.count.visitor], [0, seen]);
   run(life, 3 * MINUTE);
   assert.ok(asked > 0 && !afterOn(w), `${asked}`);
+});
+
+test('a long stay goes into something to see, and whatever comes in between does not wait for it', () => {
+  const life = makeHome({ scenes: false }), w = life.world, [c, o] = w.creatures;
+  const settle = () => Object.assign(c, { plan: { idea: 'sit and look', steps: [{ do: 'wait', stay: 60 }] }, freeAt: w.now, owed: null, stance: 'stand', act: null });
+  settle();
+  run(life, 100);
+  assert.equal(c.act?.do, 'busy');
+  assert.ok(c.act!.ends - c.act!.starts >= 55 * SECOND);
+  // A glance at somebody who waves, and on with it for the rest of the time.
+  const ends = c.act!.ends;
+  c.owed = { to: 'wave', by: o.id, until: w.now + 10 * SECOND };
+  c.freeAt = w.now;
+  run(life, 100);
+  for (let i = 0; i < 20 && c.act?.do !== 'busy'; i++) run(life, SECOND);
+  assert.equal(c.act?.do, 'busy');
+  assert.ok(Math.abs(c.act!.ends - ends) < 3 * SECOND, `${(c.act!.ends - ends) / SECOND}`);
+  // What has been done to it is answered now, not in a minute.
+  settle();
+  run(life, 100);
+  soon(life, c);
+  assert.ok(c.freeAt <= w.now + SECOND);
 });
 
 // ---- what must not change by accident ----------------------------------------------------------------------------------

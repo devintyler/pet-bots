@@ -3,7 +3,7 @@
 // Some things get only a glance while it is busy, and one lively thing at a time has the home to itself.
 //
 // All of it goes by one setting, `pace.calm`. At 0 there is none of this: everything is as it was before.
-import type { How } from '../shared/verbs.ts';
+import type { How, Pastime } from '../shared/verbs.ts';
 import { areaAt } from '../shared/place.ts';
 import { apart } from './walk.ts';
 import { grow } from './bonds.ts';
@@ -98,11 +98,22 @@ export const oftener = (w: World, idea: string): number => 1 + ((OFTENER[idea] ?
 /** Something new in the air: whoever has settled gets up from it soon, so that what it now feels like can come up. */
 export function stirs(c: Creature, now: number): void {
   if (c.plan?.till !== undefined) c.plan.till = Math.min(c.plan.till, now);
+  if (atIt(c, now)) c.freeAt = Math.min(c.freeAt, now + 700);
+}
+
+/** It is in the middle of something long that may be broken off at any time. */
+const atIt = (c: Creature, now: number): boolean => c.act?.do === 'busy' && c.act.ends > now;
+/** Until when what it does has to be waited for. Never for `busy`: that goes on for a minute or more. */
+export const actOver = (c: Creature): number => (c.act && c.act.do !== 'busy' ? c.act.ends : 0);
+/** The rest of what it is busy with, to go on with it after something has come in between. */
+export function restOf(c: Creature, now: number): Step[] {
+  const left = c.act && atIt(c, now) ? (c.act.ends - now) / SECOND : 0;
+  return left > BRIEF ? [{ do: 'busy', how: c.act!.how, to: c.act!.to, takes: Math.round(left) }] : [];
 }
 
 /** Do not leave it waiting out a long stay when something of yours asks for an answer. */
 export function soon(life: Life, c: Creature): void {
-  if (calmness(life.world)) c.freeAt = Math.min(c.freeAt, Math.max(c.act?.ends ?? 0, life.world.now + 700));
+  if (calmness(life.world)) c.freeAt = Math.min(c.freeAt, Math.max(actOver(c), life.world.now + 700));
 }
 
 /** How many more rounds it has in it. A restless creature (high `tempo`) has fewer. */
@@ -188,12 +199,56 @@ function together(life: Life, c: Creature, p: Plan): void {
 /** What an idea is about, to stay with it later: whom or what its main step points at, or else the last one it names. */
 export const aboutOf = (steps: Step[]): string | undefined => (steps.find((s) => s.main && s.to) ?? steps.findLast((s) => s.to ?? s.about))?.to ?? steps.findLast((s) => s.about)?.about;
 
+// ---- something to see ------------------------------------------------------------------------------------------------
+
+/**
+ * Standing or sitting and only looking round is boring to watch for long. So after a few seconds of any stay, whatever is
+ * left of it goes into something that can be seen (`busy`, drawn by draw/acts/busy.ts).
+ */
+const BRIEF = 6;
+/** These are something to see for as long as they last, and a sleeper is left to sleep. */
+const SEEN = ['hide', 'nap', 'sulk', 'guard', 'busy'];
+/** What is near enough to be busy with. */
+const NEAR = { thing: 1.5, somebody: 4 };
+
+/** The first step of the plan has a long stay: it is cut short, and something to do takes its place. */
+export function occupy(life: Life, c: Creature): void {
+  const plan = c.plan!, step = plan.steps[0], stay = step.stay ?? 0;
+  if (!calmness(life.world) || stay <= BRIEF || SEEN.includes(step.do) || plan.idea === 'bed' || plan.idea.startsWith('night')) return;
+  // A wait or a look is itself only waiting, so it is left out altogether. Anything else is done first.
+  const only = (step.do === 'wait' || step.do === 'look') && !step.main && !step.how && !step.feel;
+  const busy = pastime(life, c, [step.to, step.about, plan.about], stay);
+  plan.steps.splice(0, 1, ...(only ? [busy] : [{ ...step, stay: 0.5 }, busy]));
+}
+
+/** What to do for so long. `ids`: what it has just had to do with, the freshest first. */
+export function pastime(life: Life, c: Creature, ids: (string | undefined)[], seconds: number): Step {
+  const v = new View(life, c), { luck } = life.world;
+  const does = (how: Pastime, to?: string): Step => ({ do: 'busy', how, to, takes: Math.round(seconds) });
+  const near = (id: string, most: number) => { const at = life.spotOf(id); return !!at && v.here(id) && apart(at, v.at) < most; };
+  const somebody = (id: string) => {
+    const o = life.creature(id);
+    return id !== c.id && (o ? !o.carried && !asleep(o) : !!life.visitor(id)) && near(id, NEAR.somebody);
+  };
+  const loose = (id: string) => !!life.thing(id)?.at && !life.thing(id)!.wrapped && near(id, NEAR.thing);
+  const hand = v.hand;
+  const about = ids.find((id) => id && (somebody(id) || loose(id)));
+  if (about && somebody(about)) return does('watch', about);
+  if (hand) return does(chance(luck, 0.7) ? 'play' : 'study', hand.id);
+  if (about) return does(weighted<Pastime>(luck, [['play', 2], ['tend', 2], ['study', 1]])!, about);
+  // Nothing at hand. Rather somebody who is at something, or else something on the spot.
+  const lively = livelyNear(life, c).find((o) => somebody(o.id));
+  if (lively && chance(luck, 0.6)) return does('watch', lively.id);
+  const { bounce } = c.record.moves;
+  return does(weighted<Pastime>(luck, [['build', 3], ['tend', 2], ['practise', c.mood.energy * (0.5 + 2 * bounce)]])!);
+}
+
 // ---- glances -----------------------------------------------------------------------------------------------------------
 
 /** Is it in the middle of something that is worth keeping? */
 export function busy(life: Life, c: Creature): boolean {
   const p = c.plan;
-  return !!calmness(life.world) && !!p && !p.idea.startsWith('answers:') && (p.steps.length > 0 || (p.till ?? 0) > life.world.now);
+  return !!calmness(life.world) && !!p && !p.idea.startsWith('answers:') && (p.steps.length > 0 || (p.till ?? 0) > life.world.now || atIt(c, life.world.now));
 }
 /** What is answered with a glance while it is busy. Everything else that asks for an answer ends what it was doing. */
 const GLANCED = ['say', 'wave', 'show', 'inspect', 'dance', 'bow', 'comfort', 'bump', 'chase', 'caught', 'something landed', 'leaf on head', 'bubble on nose', 'rain begins', 'snow begins', 'storm begins', 'it clears', 'snowman done', 'snowman blown'];

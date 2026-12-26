@@ -52,16 +52,17 @@ records.forEach((given, row) => {
     stage.light(hour, []);
     const at = (x: number) => ({ patch: 'path', x, z: 0 });
     const feel: Feel = (FEELS as readonly string[]).includes(what) ? (what as Feel) : 'calm';
-    const holds = ['hold', 'give', 'show', 'toss', 'kick', 'put'].includes(what);
+    // `busy-play` and the like: the pastimes
+    const [doWhat, pastime] = what.split('-'), holds = ['hold', 'give', 'show', 'toss', 'kick', 'put'].includes(what) || pastime === 'play' || pastime === 'study';
     stage.creature(must(CreatureNow, { id: 'one', record, at: at(0), facing: what === 'back' ? 'left' : 'right', feel, stance: what === 'nap' || what === 'sit' ? what : 'stand' }, 'one'));
     if (holds) stage.thing(must(ThingNow, { id: 'plum', record: plum, heldBy: 'one' }, 'plum'));
-    if (what === 'take') stage.thing(must(ThingNow, { id: 'plum', record: plum, at: at(0.5) }, 'plum'));
+    if (what === 'take' || pastime === 'tend') stage.thing(must(ThingNow, { id: 'plum', record: plum, at: at(0.5) }, 'plum'));
     stage.update(T);
     const verb = !['calm', 'back', 'hold', 'turn', 'sit', 'nap'].includes(what) && feel === 'calm';
     let start = T + 200;
     if (verb) {
       const far = what === 'go' ? 0.9 : 0;
-      stage.act(must(Act, { act: 1, who: 'one', do: what, how: ask.get('how') ?? undefined, to: what === 'take' ? 'plum' : undefined, path: far ? [at(-far / 2), at(far / 2)] : [], starts: start, arrives: start + far * 2200, ends: start + far * 2200 + Number(ask.get('long') ?? 4000) }, what));
+      stage.act(must(Act, { act: 1, who: 'one', do: doWhat, how: pastime ?? ask.get('how') ?? undefined, to: what === 'take' || pastime === 'tend' ? 'plum' : undefined, path: far ? [at(-far / 2), at(far / 2)] : [], starts: start, arrives: start + far * 2200, ends: start + far * 2200 + Number(ask.get('long') ?? 4000) }, what));
       if (what === 'take') setTimeout(() => {}, 0);
     }
     if (what === 'turn') stage.act(must(Act, { act: 1, who: 'one', do: 'wait', faces: 'left', path: [], starts: start, arrives: start, ends: start + 3000 }, what));

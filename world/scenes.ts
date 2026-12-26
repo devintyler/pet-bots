@@ -12,7 +12,7 @@ import type { Season } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import { afterOn } from './after.ts';
 import { APPROVED } from '../mind/prompts/approved.ts';
-import { calmness } from './pace.ts';
+import { calmness, actOver } from './pace.ts';
 import { between } from './luck.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
@@ -261,7 +261,7 @@ export function playBeat(life: Life): void {
   const now = beats.slice(p.next, end);
   // Everybody it takes finishes what they are doing first.
   const involved = now.flatMap((b) => [life.creature(b.who), life.creature(b.to ?? undefined), life.creature(life.thing(b.to)?.heldBy)]).filter((c) => c !== undefined);
-  const busy = Math.max(...involved.map((c) => (c.act && w.now < c.act.ends ? c.act.ends : 0)));
+  const busy = Math.max(...involved.map((c) => (w.now < actOver(c) ? actOver(c) : 0)));
   p.waiting = busy > w.now;
   if (p.waiting) return again(busy + 50);
 

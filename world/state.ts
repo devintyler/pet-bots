@@ -31,6 +31,7 @@ export const SECOND = 1000,
 export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   do: Verb;
   at?: Spot; // for `go`: an open spot, instead of somebody or something
+  takes?: number; // `busy`: how many seconds it goes on
   stay?: number; // seconds it stays like that afterwards
   fails?: true; // it tries, and it goes wrong
   main?: true; // what the idea is about: this step is written in the log
@@ -72,6 +73,7 @@ export type Creature = {
   mood: { joy: number; energy: number; curiosity: number; affection: number }; // 0 to 1; affection: how close it feels to you
   moodAt: number;
   feel: { is: Feel; until: number; because?: number };
+  cleanUntil?: number; // until then no dirt sticks: you have made it clean (care.ts)
   owed: { to: string; by?: string; because?: number; until: number } | null; // something was done to it, and it may answer
   stirred: number; // 0 to 1: after something lively it wants something calm
 

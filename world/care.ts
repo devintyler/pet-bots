@@ -2,7 +2,8 @@
 //
 //   dirt     is only to be seen. It changes no mood and no bond. It comes slowly by itself, and quicker from puddles, leaves and
 //            handicraft. Nobody stays really dirty for ever: a swim or a bath of their own takes the worst off
-//   clean    you make them, all the way: with the brush, in the tub, or by letting them down into the pond. They like it
+//   clean    you make them, all the way: with the brush, in the tub, or by letting them down into the pond. They like it,
+//            and for six hours nothing sticks to them
 //   food     is a present. Nobody gets hungry. Each has a taste it loves and one it finds odd, and both are fun to watch
 import type { Taste } from '../shared/item.ts';
 import { TASTES } from '../shared/item.ts';
@@ -29,9 +30,12 @@ const BRUSH = 0.13, TUB = 0.5, POND = 0.6;
 const REJOICES = 9 * SECOND;
 const BRUSH_AGAIN = 350; // ms: quicker strokes count as one
 
+/** So long after you have made it clean, nothing sticks to it: not its own dust, and nothing that it plays in. */
+export const STAYS_CLEAN = 6 * HOUR;
 /** What the page is told, in steps, so that it does not hear of every speck. */
 export const dirtSeen = (c: Creature): number => Math.round(c.dirt * 20) / 20;
 export function soil(life: Life, c: Creature, much: number): void {
+  if (much > 0 && life.world.now < (c.cleanUntil ?? 0)) return;
   const was = dirtSeen(c);
   c.dirt = Math.min(1, Math.max(0, c.dirt + much));
   if (dirtSeen(c) !== was) life.tellCreature(c);
@@ -41,8 +45,10 @@ function wash(life: Life, c: Creature, much: number): boolean {
   const was = c.dirt;
   soil(life, c, -much);
   c.mood.joy = Math.min(1, c.mood.joy + 0.04);
-  if (c.dirt > 0.04 || was <= 0.04) return false;
+  if (c.dirt > 0.04) return false;
+  c.cleanUntil = life.world.now + STAYS_CLEAN; // also a brush over somebody clean begins the hours anew
   soil(life, c, -1);
+  if (was <= 0.04) return false;
   life.note({ kind: 'washed', from: 'owner', who: c.id });
   if (c.washing > 0.3) c.glow = Math.max(c.glow, 1); // that much work is worth a spark
   c.washing = 0;

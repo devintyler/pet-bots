@@ -1,7 +1,6 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
 import { dreamNext } from './dreams.ts';
-import { calmness } from './pace.ts';
 import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
@@ -107,8 +106,7 @@ function happen(life: Life, l: Later): void {
       // What it does with water, foam, leaves and glue is to be seen on it afterwards.
       const gives = verb === 'hop' ? w.place.points.find((p) => p.id === to)?.gives : undefined;
       if (gives === 'foam') bathes(life, c, 'tub', !l.step.own);
-      // They stay with things now and play in puddles and leaves less often: each time counts for more, so dirt comes as before.
-      if (gives === 'splash' || gives === 'leaves') soil(life, c, FROM[gives] * (1 + 2.5 * Math.min(1, calmness(w))));
+      if (gives === 'splash' || gives === 'leaves') soil(life, c, FROM[gives]);
       if (verb === 'make') soil(life, c, FROM.make);
       if (verb === 'go' && l.step.at && isWater(w.place, l.step.at.patch)) bathes(life, c, 'pond', false);
       if (verb === 'inspect') c.mood.curiosity = Math.max(0, c.mood.curiosity - 0.08);

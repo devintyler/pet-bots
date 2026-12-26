@@ -1,6 +1,7 @@
 // Small visitors: butterflies by day, fireflies at night, a frog at the water. They come only while somebody looks, stay a
 // few minutes and go. Where they fly is decided here, so that every page shows the same butterfly, and so that a creature
 // can go after it. What a creature then does with one stands in ideas.ts.
+import { actOver } from './pace.ts';
 import { afterOn } from './after.ts';
 import { skyTurns } from './sky.ts';
 import { SEATED } from '../shared/verbs.ts';
@@ -180,7 +181,7 @@ export function visitorThinks(life: Life, id: string): void {
     life.later({ when: w.now + (v.kind === 'bubble' ? 500 : between(luck, 6, 14) * SECOND), kind: 'visitor', who: v.id });
     if (asleep(c)) return; // it never knows
     c.owed = { to: LANDS[v.kind]!.reply, until: w.now + 8 * SECOND };
-    c.freeAt = Math.max(c.act?.ends ?? 0, Math.min(c.freeAt, w.now + 700)); // it feels something
+    c.freeAt = Math.max(actOver(c), Math.min(c.freeAt, w.now + 700)); // it feels something
     return;
   }
   if (v.sits && v.kind === 'bubble') return gone(life, v); // pop

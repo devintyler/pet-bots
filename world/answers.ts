@@ -15,7 +15,7 @@ export const KEEP_FOR = 15 * MINUTE;
 /** A thought lasts so long, and while no answer is there, comes again after so long. In seconds and ms. */
 const THOUGHT = 5, AGAIN = 12 * SECOND;
 /** What may be broken off for a thought: nothing is lost with any of these. */
-const IDLY: readonly string[] = ['look', 'wait', 'say', 'nod', 'wave', 'laugh', 'inspect', 'sit', 'think', 'attend'];
+const IDLY: readonly string[] = ['look', 'wait', 'say', 'nod', 'wave', 'laugh', 'inspect', 'sit', 'think', 'attend', 'busy'];
 
 /** A question has gone out. The one it is about is whoever you have just done something with, or else one of them. */
 export function questionOut(life: Life, asked: Situation): void {

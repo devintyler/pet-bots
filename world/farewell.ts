@@ -6,6 +6,7 @@
 //   4. they miss it for one to three days, less and less
 //
 // It is not deleted: the whole creature, as it was, moves from `world.creatures` to `world.left`.
+import { actOver } from './pace.ts';
 import type { Answer, LeftHome } from '../shared/messages.ts';
 import type { Spot } from '../shared/place.ts';
 import type { Beat } from '../shared/scene.ts';
@@ -113,7 +114,7 @@ export function farewellGoesOn(life: Life): void {
     }
     case 'go': {
       const out = wayOut(life);
-      if (c.act && c.act.ends > w.now) return again(c.act.ends - w.now + 50);
+      if (actOver(c) > w.now) return again(actOver(c) - w.now + 50);
       // Slowly to the gate, a last look back, a wave, and only then through it.
       const friend = others(life, c).filter((o) => !asleep(o)).sort((a, b) => bondOf(b, c.id) - bondOf(a, c.id))[0]?.id;
       const slowly: Step[] = [{ do: 'go', at: inFront(gateOf(life)), how: 'heavy', feel: 'sad' }, { do: 'look', to: friend, feel: 'love' }, { do: 'wave', to: friend, feel: 'love' }];
@@ -133,7 +134,7 @@ export function farewellGoesOn(life: Life): void {
 /** One more try to get there; gives how long to wait before looking again. */
 function headFor(life: Life, c: Creature, to: Spot): number {
   const { now } = life.world;
-  if (c.act && c.act.ends > now) return c.act.ends - now + 50;
+  if (actOver(c) > now) return actOver(c) - now + 50;
   if (perform(life, c, { do: 'go', at: to, ...(life.world.farewell?.stage === 'go' && { how: 'heavy' as const }) }, 'habit') === 'cannot') return BLOCKED;
   return Math.max(200, c.freeAt - now + 50);
 }

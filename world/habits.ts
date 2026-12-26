@@ -14,7 +14,7 @@ import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { begins } from './enjoy.ts';
 import { atTheNest } from './eggs.ts';
-import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, roundsFor, stirs, staysWith, unhurried } from './pace.ts';
+import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, occupy, restOf, roundsFor, stirs, staysWith, unhurried } from './pace.ts';
 import { PREFIX as AFTER, afterOn, afterPlan } from './after.ts';
 import { comingOn, planIsThrough, waitsForIt } from './forms.ts';
 import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
@@ -52,7 +52,7 @@ export function takeTurn(life: Life, c: Creature): void {
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
     if (urgent.idea.endsWith(' begins')) stirs(c, now); // the weather has turned: there is something else to do now
-    c.plan!.steps.unshift(...glance(urgent.steps, c.owedBy));
+    c.plan!.steps.unshift(...glance(urgent.steps, c.owedBy), ...restOf(c, now));
   }
   else if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
@@ -92,6 +92,7 @@ export function takeTurn(life: Life, c: Creature): void {
 }
 
 function nextStep(life: Life, c: Creature): void {
+  occupy(life, c);
   const plan = c.plan!, step = plan.steps[0];
   const before = c.act?.act, went = perform(life, c, step, 'habit', plan.because);
   if (went === 'done') begins(c, before, step);

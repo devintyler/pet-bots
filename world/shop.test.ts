@@ -14,7 +14,7 @@ import { fillIn, loadCreature, makeLife, moveInto, loadPlace } from './begin.ts'
 import type { Choice } from './begin.ts';
 import { answerWish, basketOf, keepThing, startWish } from './baskets.ts';
 import { bondOf } from './bonds.ts';
-import { brush, dirtSeen, tasteOf } from './care.ts';
+import { FROM, bathes, brush, dirtSeen, soil, tasteOf } from './care.ts';
 import { nestOf, tendNest } from './eggs.ts';
 import { FOOD, ODD, pictureOfEgg } from './goods.ts';
 import { SMALL_NAMES } from './making.ts';
@@ -273,6 +273,38 @@ test('brushing makes clean, little by little, and it is glad; also somebody clea
   brush(life, c.id);
   assert.ok(c.stance === 'sleep' && c.dirt < 0.5);
 });
+test('made clean, it stays clean for six hours, whatever it plays in, and then gets dirty again as before', () => {
+  const life = make({ creatures: three }), { world: w } = life, [c] = w.creatures;
+  run(life, 5 * SECOND);
+  c.dirt = 0.6;
+  for (let i = 0; c.dirt > 0 && i < 20; i++) {
+    brush(life, c.id);
+    run(life, 800);
+  }
+  assert.equal(c.dirt, 0);
+  const made = w.now;
+  for (const much of [FROM.splash, FROM.leaves, FROM.make, 1]) soil(life, c, much);
+  assert.equal(c.dirt, 0, 'puddles, leaves and glue slide off');
+  while (w.now - made < 5.8 * HOUR) {
+    ownerWatches(life, true);
+    run(life, 15 * MINUTE);
+    assert.equal(c.dirt, 0, `after ${((w.now - made) / HOUR).toFixed(1)} hours`);
+  }
+  run(life, 4 * HOUR);
+  assert.ok(c.dirt > 0.02, `${c.dirt}`);
+});
+test('clean out of the tub or the pond counts the same, and a swim of its own does not', () => {
+  const life = make(), { world: w } = life, [c] = w.creatures;
+  c.dirt = 0.9;
+  bathes(life, c, 'pond', false);
+  soil(life, c, 0.05);
+  assert.ok(c.dirt > 0.85 - 0.1, 'nothing holds it off');
+  c.dirt = 0.4;
+  bathes(life, c, 'tub', true);
+  soil(life, c, 0.05);
+  assert.equal(c.dirt, 0);
+});
+
 test('let down into the tub it takes a whole bath and comes out clean; the pond does it too', () => {
   for (const [where, seed] of [['tub', 1], ['pond', 2], ['tub', 3]] as const) {
     const life = make({ seed }), { world: w } = life, [c] = w.creatures;

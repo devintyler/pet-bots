@@ -54,7 +54,25 @@ export type Pace = {
   still: number; // sitting or lying by its own choice
   actsPerMinute: number; // for each creature
   inScene: number; // in a scene, or watching one
+  plain: number; // share of the time of plain waiting: standing or sitting and doing nothing in particular
+  plainLong: number; // share of the time in plain waiting that has gone on for longer than a moment
 };
+
+/** Plain waiting that goes on for longer than this many seconds is what gets boring to watch. */
+const A_MOMENT = 10;
+/** Acts that are nothing to see beyond a turn of the head, or a creature that only stands or sits there. */
+const PLAIN_ACTS = ['wait', 'sit', 'look', 'attend', 'go'];
+/** These go on being seen after they have ended (draw/acts/index.ts). */
+const STILL_SEEN = ['guard', 'hide', 'sulk'];
+
+/** Is there nothing to see in what it does? Not asked of somebody who walks, sleeps, or has a part in a scene. */
+export function waitsPlainly(life: Life, id: string): boolean {
+  const c = life.creature(id)!, { now } = life.world, act = c.act;
+  if (walking(c, now) || asleep(c) || c.stance === 'nap' || c.carried) return false;
+  if (!act) return true;
+  if (now >= act.ends) return !STILL_SEEN.includes(act.do);
+  return PLAIN_ACTS.includes(act.do);
+}
 
 /** Chores that are a part of the idea around them. */
 const CHORES = ['comes out', 'climbs out'];
@@ -64,7 +82,8 @@ export function measure(choice: Choice = {}): Pace {
   advance(life, w.now + 2 * MINUTE); // they have said hello
   life.news = [];
   const lasted: number[] = [], spell = new Map<string, { idea: string; since: number }>();
-  let starts = 0, breath = 0, walks = 0, still = 0, acts = 0, inScene = 0, samples = 0;
+  let starts = 0, breath = 0, walks = 0, still = 0, acts = 0, inScene = 0, samples = 0, plain = 0, plainLong = 0;
+  const waiting = new Map<string, number>(); // since when
   const end = w.now + hours * HOUR, began = w.now;
   while (w.now < end) {
     advance(life, w.now + STEP);
@@ -76,6 +95,11 @@ export function measure(choice: Choice = {}): Pace {
       const playing = w.playing, area = areaAt(w.place, whereNow(c, w.now).at.x)?.id;
       const scene = !!playing && (playing.cast.includes(c.id) || playing.area === area);
       if (scene) inScene++;
+      if (!scene && waitsPlainly(life, c.id)) {
+        const since = waiting.get(c.id) ?? (waiting.set(c.id, w.now), w.now);
+        plain++;
+        if (w.now - since >= A_MOMENT * SECOND) plainLong++;
+      } else waiting.delete(c.id);
       if (walking(c, w.now)) walks++;
       else if (!scene && (c.stance === 'sit' || c.stance === 'nap')) still++;
       const idea = c.plan?.idea, was = spell.get(c.id);
@@ -97,7 +121,7 @@ export function measure(choice: Choice = {}): Pace {
   return {
     ideaHalf: at(0.5), ideaNine: at(0.9), aMinute: atLeast(60), threeMinutes: atLeast(180),
     newPerHour: starts / n / hours, somethingEvery: (hours * 3600) / Math.max(1, starts),
-    breath: breath / samples, walking: walks / samples, still: still / samples, actsPerMinute: acts / n / (hours * 60), inScene: inScene / samples,
+    breath: breath / samples, walking: walks / samples, still: still / samples, actsPerMinute: acts / n / (hours * 60), inScene: inScene / samples, plain: plain / samples, plainLong: plainLong / samples,
   };
 }
 
@@ -147,6 +171,8 @@ const AIMS: [keyof Pace, string, string, (x: number) => string][] = [
   ['still', 'sitting or lying by its own choice', '20 to 33 %', percent],
   ['actsPerMinute', 'acts a minute, each', '3 to 4', (x) => x.toFixed(1)],
   ['inScene', 'in a scene, or watching one', 'about 17 %', percent],
+  ['plain', 'plain waiting: nothing to see', 'under 20 %', percent],
+  ['plainLong', 'of it, going on for over 10 seconds', 'under 5 %', percent],
 ];
 function percent(x: number) { return `${Math.round(x * 100)} %`; }
 const span = (values: number[], show: (x: number) => string) => {
