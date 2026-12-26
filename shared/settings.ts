@@ -54,6 +54,7 @@ export const FeelSettings = object({
   near: about('How near the view comes when it follows', number(4, 14, 9)), // the smaller, the nearer
   storyLine: about('A line at the bottom says what is going on', yesNo(true)),
   view: about('Who moves the view; "big moments" = it goes to what should not be missed', oneOf(['yours', 'big-moments', 'sitting-back'], 'big-moments')),
+  seeThrough: about('Scenery in front of somebody turns see-through', yesNo(true)),
 });
 export type FeelSettings = Typed<typeof FeelSettings>;
 

@@ -19,6 +19,7 @@
     "volume": 1,
     "near": 9,
     "storyLine": true,
-    "view": "big-moments"
+    "view": "big-moments",
+    "seeThrough": true
   }
 }
