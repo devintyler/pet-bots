@@ -41,11 +41,8 @@ export function makeReady(season: string, file = fileFor(season, stampNow())): P
   const known = making.get(file);
   if (known) return known;
   if (Date.now() - (failed.get(file) ?? -AGAIN) < AGAIN) return Promise.resolve(false);
-  const one = queue.then(() => run(season, file)).then(
-    (ok) => ok,
-    // Such as a full disk. Nobody may be waiting for this one, and the next one must still get its turn.
-    (error) => (console.error(error), false),
-  ).then((ok) => {
+  // Never rejects, also on a full disk: nobody may be waiting, and the next one must still get its turn.
+  const one = queue.then(() => run(season, file)).catch((error) => (console.error(error), false)).then((ok) => {
     making.delete(file);
     if (!ok) {
       failed.set(file, Date.now());
