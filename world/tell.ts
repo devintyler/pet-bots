@@ -66,6 +66,7 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'owner-petted': return `You stroked ${who}.`;
     case 'owner-poked': return `You poked ${who}.`;
     case 'owner-gave': return `You gave ${thing} to ${whom}.`;
+    case 'owner-lent': return `You let ${whom} have ${thing} for a while.`;
     case 'owner-moved': return `You moved ${thing}.`;
     default: return null; // the edges of a scene mean nothing to a reader
   }

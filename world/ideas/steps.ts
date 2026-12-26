@@ -158,3 +158,18 @@ export function front(v: View, toYou = false): Spot {
   const near = Math.max(...patch.corners.map((c) => c.z));
   return { patch: patch.id, x: middle + (v.at.x - middle) * 0.6 + v.between(-0.3, 0.3), z: near - v.between(0.12, 0.3) };
 }
+
+// ---- what you lend it ------------------------------------------------------------------------------------------------
+
+export const BORROWS = 'plays with what you lent';
+/** It has a proper go with it, in the way that suits the thing, and sets it down. */
+export function playsWith(v: View, t: Thing): Step[] {
+  const go: Step[] = [{ do: 'busy', how: v.one('play', 'play', 'study'), to: t.id, takes: Math.round(v.between(20, 35)) }];
+  return [
+    { do: 'look', to: t.id, stay: 0.5, ...v.feel('curious') },
+    ...v.say('thanks', t.id, 1.2),
+    ...(t.record.rolls && v.chance(0.6) ? [{ do: 'kick', ...v.feel('joy') } as Step] : juggle(v, t, 1)),
+    ...go,
+    { do: 'put', main: true },
+  ];
+}

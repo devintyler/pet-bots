@@ -134,7 +134,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (step.do === 'make' && holding) return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
   if (['give', 'show', 'put', 'toss', 'kick', 'eat'].includes(step.do) && !holding) return 'cannot';
   if (step.do === 'eat' && !holding!.record.food) return 'cannot';
-  if (step.do === 'give' && o && life.held(o)) return 'cannot';
+  if (step.do === 'give' && ((holding!.hand?.who === c.id && holding!.hand.lent) || (o && life.held(o)))) return 'cannot'; // what is only borrowed it cannot give away
   const there = step.to && life.spotOf(step.to);
   if (there && !together(w.place, here, there)) {
     // On the other side of a portal nobody can be seen or hugged. One can only go there, or fetch or bring something.
@@ -185,7 +185,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const stand = path.at(-1) ?? here;
   let faces = facingTo(stand, aim.look, whereNow(c, now).facing);
   if (step.do === 'sulk') faces = partner ? (faces === 'left' ? 'right' : 'left') : faces;
-  if (step.away && !isScrap(holding!)) step = { ...step, away: undefined };
+  if (step.away && (!isScrap(holding!) || holding!.hand?.who === c.id)) step = { ...step, away: undefined };
   const { do: verb, to, mark, words, how } = step;
   // It has flown away meanwhile, or it is you: then there is no picture of it.
   const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
@@ -207,7 +207,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (verb === 'make') life.later({ when: middle(0.78), by, kind: 'made', who: c.id, about: step.about, meant: step.meant, words: step.words });
   if (verb === 'eat') life.later({ when: middle(0.68), by, kind: 'eaten', who: c.id, thing: holding!.id });
   if (verb === 'toss' && step.away) life.later({ when: middle(0.6), by, kind: 'thrown-away', who: c.id, thing: holding!.id });
-  if (verb === 'toss' && !works) life.later({ when: middle(0.75), by, kind: 'put', thing: holding!.id, who: c.id, at: besideFeet(life, c, stand, faces, holding!.record.size) });
+  if (verb === 'toss' && !works) life.later({ when: middle(0.75), by, kind: 'put', thing: holding!.id, who: c.id, at: besideFeet(life, c, stand, faces, holding!.record.size), fumble: true });
   // Jumping at a butterfly has never caught one. A frog does not always like to be sniffed at either.
   if (life.visitor(to) && (verb === 'hop' || (verb === 'inspect' && chance(w.luck, 0.4)))) life.later({ when: middle(verb === 'hop' ? 0.22 : 0.8), by, kind: 'startle', who: to! });
   if (verb === 'nap') life.note({ kind: 'slept', from, who: c.id, because });

@@ -2,9 +2,10 @@
 import type { Answer } from '../shared/messages.ts';
 import { areasOf, isWater } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
+import type { Creature } from './state.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
-import { bathTime, View } from './ideas.ts';
+import { bathTime, playsWith, BORROWS, View } from './ideas.ts';
 import { front } from './ideas/steps.ts';
 import { beginsAfter } from './after.ts';
 import { soon, stirs } from './pace.ts';
@@ -13,7 +14,7 @@ import { enjoys, letBe } from './enjoy.ts';
 import { foundThem } from './away.ts';
 import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
-import { takeFrom } from './baskets.ts';
+import { basketOf, full, takeFrom } from './baskets.ts';
 import { grow, ownerLeaves, ownerReturns } from './bonds.ts';
 import { begin, makeWay, others, wake } from './acts.ts';
 import { ARRIVAL, endScene } from './scenes.ts';
@@ -204,7 +205,11 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   return yes;
 }
 
-export function giveThing(life: Life, id: string, to: string): Answer {
+/**
+ * You hand somebody a thing. `lend`, as when you drag it onto one: it plays with it and sets it down again, and whose it is does not
+ * change. Otherwise it is a present, and stays with it. Food is eaten either way, and a parcel can only be given.
+ */
+export function giveThing(life: Life, id: string, to: string, lend = false): Answer {
   const t = life.thing(id), c = life.creature(to), w = life.world;
   if (!t || !c || t.in === DREAM) return no('there is no such thing here');
   if (c.carried) return no('it has to stand on its feet for that');
@@ -212,39 +217,56 @@ export function giveThing(life: Life, id: string, to: string): Answer {
   if (t.heldBy === to || t.in === to) return yes;
   if (t.in === SHOP) return no('that has to be bought first');
   if (t.wrapped && t.for !== OWNER && t.for !== to) return no(`that one is for ${life.nameOf(t.for)}`);
+  const borrows = lend && !t.record.food && !t.wrapped;
   takeFrom(life, t);
   const has = life.held(c), at = whereNow(c, w.now).at;
   const feet: Spot = { ...at, x: at.x + half(c) + 0.2 };
   if (has) {
     delete has.heldBy;
+    delete has.hand;
     has.at = freeSpot(w.place, dry(w.place, feet), nearThings(w));
     life.tellThing(has);
   }
-  const because = life.note({ kind: 'owner-gave', from: 'owner', whom: to, thing: id });
-  // Its own present back is no present, and the same thing twice is only half of one.
-  if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, c.fancies === id ? 'wish' : 'gift'); // just what it had looked at in the shop!
-  if (c.fancies === id) delete c.fancies;
-  Object.assign(t, { from: OWNER, for: to });
+  const because = life.note({ kind: borrows ? 'owner-lent' : 'owner-gave', from: 'owner', whom: to, thing: id });
+  if (borrows) grow(life, c, OWNER, 'play'); // something to play with, from you
+  else {
+    // Its own present back is no present, and the same thing twice is only half of one.
+    if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, c.fancies === id ? 'wish' : 'gift'); // just what it had looked at in the shop!
+    if (c.fancies === id) delete c.fancies;
+    Object.assign(t, { from: OWNER, for: to });
+  }
   delete t.wrapped;
   delete t.in;
   delete t.slot;
+  if (!borrows && !t.record.food && full(w, to)) makeRoom(life, c, feet);
   if (asleep(c)) {
-    // It finds the present beside it when it wakes up.
+    // A present goes into its basket, unseen. Anything else it finds beside it when it wakes up.
     delete t.heldBy;
-    t.at = freeSpot(w.place, dry(w.place, feet), nearThings(w, id));
+    if (!borrows && !t.record.food) {
+      delete t.at;
+      t.in = to;
+    } else t.at = freeSpot(w.place, dry(w.place, feet), nearThings(w, id));
     c.noticed = id;
     life.tellThing(t);
     return yes;
   }
   delete t.at;
   t.heldBy = to;
+  if (!t.record.food) t.hand = { who: to, ...(borrows && { lent: true }) };
   life.tellThing(t);
   life.feels(c, 'joy', 'owner', because);
   c.mood.affection = Math.min(1, c.mood.affection + 0.1);
   if (w.playing?.cast.includes(to)) return yes;
   begin(life, c, { do: 'receive', about: id, takes: 2 });
   makeWay(life, c);
-  c.plan = null;
-  c.owed = { to: 'gift', because, until: w.now + 10 * SECOND };
+  c.plan = borrows ? { idea: BORROWS, steps: playsWith(new View(life, c), t), because } : null;
+  c.owed = borrows ? null : { to: 'gift', because, until: w.now + 10 * SECOND };
   return yes;
+}
+/** A full basket: what has been in it longest and is not from you, or else simply the longest, is set down beside it. */
+function makeRoom(life: Life, c: Creature, feet: Spot): void {
+  const w = life.world, had = basketOf(w, c.id), old = had.find((t) => t.from !== OWNER) ?? had[0];
+  delete old.in;
+  old.at = freeSpot(w.place, dry(w.place, feet), nearThings(w));
+  life.tellThing(old);
 }

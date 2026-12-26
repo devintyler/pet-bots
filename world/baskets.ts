@@ -213,6 +213,7 @@ export function takeFrom(life: Life, t: Thing): void {
   const because = life.note({ kind: 'owner-took', from: 'owner', who: c.id, thing: t.id });
   delete t.heldBy;
   delete t.in;
+  delete t.hand;
   if (asleep(c) || c.carried || hatching(c, w.now)) return; // it will never know
   c.mood.joy = Math.max(0, c.mood.joy - 0.05);
   c.noticed = null;

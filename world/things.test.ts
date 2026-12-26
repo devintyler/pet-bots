@@ -7,10 +7,10 @@ import { OWNER } from '../shared/together.ts';
 import { News } from '../shared/messages.ts';
 import { must } from '../shared/check.ts';
 import { makeLife } from './begin.ts';
-import { hasMade, BETWEEN_DRAWINGS, keepThing, shelveThing } from './baskets.ts';
+import { hasMade, BETWEEN_DRAWINGS, ROOM, keepThing, shelveThing } from './baskets.ts';
 import { newsFor } from './called.ts';
 import type { Life } from './life.ts';
-import { giveThing, moveThing, ownerWatches } from './owner.ts';
+import { giveThing, moveThing, ownerWatches, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { MINUTE, DAY } from './state.ts';
 
@@ -111,4 +111,68 @@ test('a creature makes one or two things a day, whoever proposes it, and a drawi
     w.now += DAY;
   }
   assert.ok(drawings <= Math.ceil(most / (BETWEEN_DRAWINGS + 1)), `${drawings} drawings of ${most}`);
+});
+
+// ---- lending and giving ----------------------------------------------------------------------------------------------
+
+/** A home where one of them stands about, and a plain thing of your own lies beside it. */
+function handOver(lend: boolean, seed = 7) {
+  const life = makeLife({ now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] }), w = life.world;
+  ownerWatches(life, true);
+  advance(life, w.now + MINUTE);
+  const id = thing(life), t = life.thing(id)!, c = w.creatures[1];
+  Object.assign(c, { plan: null, act: null, owed: null, stance: 'stand' });
+  Object.assign(t, { in: OWNER, by: undefined, from: undefined, for: undefined });
+  delete t.at;
+  assert.ok(giveThing(life, id, c.id, lend).ok);
+  assert.equal(t.heldBy, c.id);
+  return { life, w, c, t };
+}
+const until = (life: Life, done: () => boolean, most = 5 * MINUTE) => {
+  for (let gone = 0; gone < most && !done(); gone += 500) advance(life, life.world.now + 500);
+  return done();
+};
+
+test('what you lend is used and then set down again, and is still whose it was', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const { life, c, t } = handOver(true, seed), before = life.news.length;
+    assert.ok(until(life, () => t.heldBy !== c.id), `seed ${seed}: it still has it`);
+    assert.ok(t.at && !t.in, `seed ${seed}: it lies on the ground, not in a basket`);
+    assert.deepEqual([t.from, t.for], [undefined, undefined]);
+    const used = life.news.slice(before).flatMap((n) => (n.kind === 'act' && n.act.who === c.id ? [n.act.do] : []));
+    assert.ok(used.some((d) => ['busy', 'toss', 'kick'].includes(d)), `seed ${seed}: ${used}`);
+  }
+});
+
+test('what you give it keeps, also if something comes in between, and also with a full basket', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const { life, w, c, t } = handOver(false, seed);
+    assert.equal(t.from, OWNER);
+    if (seed % 2) { // broken off: you poke it at once
+      advance(life, w.now + 2500);
+      poke(life, c.id);
+    }
+    assert.ok(until(life, () => t.in === c.id), `seed ${seed}: ${JSON.stringify([t.at, t.heldBy])}`);
+  }
+  const { life, c } = handOver(false);
+  until(life, () => !life.held(c));
+  for (let i = 0; i < 6; i++) {
+    const id = `present-${i}`;
+    life.world.things.push({ id, record: life.world.things.find((t) => t.record.name)!.record, in: OWNER });
+    Object.assign(c, { plan: null, act: null, owed: null });
+    assert.ok(giveThing(life, id, c.id, false).ok);
+    assert.ok(until(life, () => life.thing(id)!.in === c.id), `the ${i + 2}. present`);
+    assert.ok(life.world.things.filter((t) => t.in === c.id).length <= ROOM);
+  }
+});
+
+test('lent food is eaten all the same, and what you take back is no longer lent', () => {
+  const { life, t } = handOver(true);
+  moveThing(life, t.id, { patch: 'glade', x: 3, z: 1 });
+  assert.ok(!t.hand && !t.heldBy, 'you have taken it back');
+  const meal = life.thing(thing(life))!, c = life.world.creatures[1];
+  meal.record = { ...meal.record, food: 'sweet' };
+  Object.assign(c, { plan: null, act: null, owed: null });
+  assert.ok(giveThing(life, meal.id, c.id, true).ok);
+  assert.ok(until(life, () => !life.thing(meal.id)), 'it has eaten it');
 });

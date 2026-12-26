@@ -166,6 +166,7 @@ function leave(life: Life, c: Creature, f: Farewell): void {
   if (w.playing) endScene(life, false);
   if (held) {
     delete held.heldBy;
+    delete held.hand;
     held.at = freeSpot(w.place, at, nearThings(w));
     life.tellThing(held);
   }

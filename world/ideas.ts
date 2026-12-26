@@ -20,7 +20,7 @@ import type { Idea } from './ideas/view.ts';
 export { View } from './ideas/view.ts';
 export type { Idea } from './ideas/view.ts';
 export { REPLIES, somethingMoved, welcomeBack } from './ideas/replies.ts';
-export { bathTime, howItShines, itsPresent, outOfHiding, outOfWater } from './ideas/steps.ts';
+export { BORROWS, bathTime, howItShines, itsPresent, outOfHiding, outOfWater, playsWith } from './ideas/steps.ts';
 
 /** Every idea by its name. The order matters: the dice go through them in it. */
 export const IDEAS: Record<string, Idea> = { ...ALONE, ...STORIES, ...TOGETHER };

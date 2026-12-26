@@ -6,7 +6,7 @@
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
 //   on a thing        tap: its card, and a present opens. Let go over the basket button: into the basket
 //                     Dragged out of a basket (`take`), yours or on somebody's card, or out of somebody's hands, it is carried in the same way
-//                     drag: carry. Let go while moving: throw. Let go on a creature: give
+//                     drag: carry. Let go while moving: throw. Let go on a creature: lend it
 //   on an egg         tap
 //   on a spark        tap: it is yours
 //   with the brush    rub somebody. Everything else is as always
@@ -302,7 +302,8 @@ export class Hand {
       stage.carry(h.id, null);
       // Back to the one it was taken from: then nothing has happened.
       if (whose?.heldBy === taker || whose?.in === taker) return room.putBack(h.id);
-      if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker })).ok) room.putBack(h.id);
+      // Dragged onto somebody, it is lent: that one plays with it and sets it down. A present is made with "give it to".
+      if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker, lend: true })).ok) room.putBack(h.id);
       return;
     }
     if (performance.now() - h.moved > 90 || cancelled) h.speed.set(0, 0, 0); // it was held still

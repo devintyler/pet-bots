@@ -51,18 +51,15 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
     [1, [{ do: 'stomp', ...v.feel('cross') }, { do: 'go', at: somewhere(v.w, v.at.x), how: 'hurried' }, { do: 'sulk', stay: 12 }, { do: 'look' }]],
     [1 - v.mind.bold, [{ do: 'hide', how: 'hurried', stay: 4, ...v.feel('cross') }, { do: 'go', at: outOfHiding(v) }, { do: 'look' }]],
   ],
-  /** You gave it something. What it likes it keeps. */
+  /** You gave it something: it is its own now, and ends up in its basket. */
   gift: (v) => {
     const t = v.hand, keep: Step = { do: 'put', keep: true };
     if (t?.record.food) return [[1, [{ do: 'look', to: t.id, stay: 0.5, ...v.feel('curious') }, ...v.say('food', t.id, 1.6), ...dine(v, t), { do: 'look', stay: 1.5, ...v.feel('love') }]]];
-    if (t && v.chance(0.55)) return [
+    if (!t) return [[1, [{ do: 'look', stay: 1.5, ...v.feel('love') }]]];
+    return [
       [1, [{ do: 'look', to: t.id, stay: 1, ...v.feel('love') }, ...v.say('thanks', t.id, 1.8), { do: 'dance' }, keep, { do: 'look', stay: 2 }]],
       [1, [{ do: 'look', stay: 1.5, ...v.feel('joy') }, ...juggle(v, t, 1), ...v.say('thanks', t.id, 1.4), keep, { do: 'wave' }]],
-    ];
-    return [
-      [1, [...v.say('thanks', t?.id, 1.6), { do: 'look', stay: 1.5, ...v.feel('love') }, { do: 'dance' }, { do: 'put' }]],
-      [1, [{ do: 'look', stay: 1, ...v.feel('joy') }, ...(t ? juggle(v, t) : []), ...v.say('thanks', t?.id), { do: 'put' }]],
-      [v.mind.curious, [{ do: 'wave', ...v.feel('happy') }, { do: 'put' }, ...(t ? [{ do: 'inspect', to: t.id } as Step, { do: 'nod' } as Step] : [])]],
+      [v.mind.curious, [{ do: 'look', to: t.id, how: 'hard', stay: 2, ...v.feel('curious') }, ...v.say('thanks', t.id, 1.4), keep, { do: 'wave', ...v.feel('happy') }]],
     ];
   },
   /** The last speck came off in the pond. */

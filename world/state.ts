@@ -119,7 +119,10 @@ export type Creature = {
 /** Somebody is gone for good. It is sad about that for a day or three, less and less. */
 export type Missed = { who: string; since: number; until: number; share: number; point: string }; // share: how much, 0 to 1. point: the other one's favourite spot
 /** `in`: whose basket (OWNER, a creature), or DREAM. `record` is what it is, also while it is `wrapped`. See baskets.ts. */
-export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string; in?: string; by?: string; from?: string; for?: string; wrapped?: true; made?: number; slot?: number }; // slot: its place on the counter, `in` the SHOP
+export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string; in?: string; by?: string; from?: string; for?: string; wrapped?: true; made?: number; slot?: number; // `slot`: its place on the counter, `in` the SHOP
+  // You have handed it to `who`, and this says what becomes of it when `who` is done. `lent`: it is set down again, and never
+  // put away. Otherwise it is a present: wherever `who` would set it down, it goes into its basket instead.
+  hand?: { who: string; lent?: true } };
 
 /** A small animal that drops by. See visitors.ts. */
 export type Visitor = VisitorNow & {
@@ -131,7 +134,7 @@ export type Visitor = VisitorNow & {
 /** Something that happens at its time in the middle of an act. If that act is broken off, it does not happen. */
 export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'hold'; thing: string; who: string; from?: string; gift: boolean }
-  | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; present?: true; shelve?: true }
+  | { kind: 'put'; thing: string; who: string; at: Spot; keep?: true; fumble?: true; present?: true; shelve?: true }
   | { kind: 'made'; who: string; about?: string; meant?: string; words?: string }
   | { kind: 'thrown-away'; who: string; thing: string }
   | { kind: 'eaten'; who: string; thing: string }

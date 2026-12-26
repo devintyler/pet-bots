@@ -70,8 +70,11 @@ function happen(life: Life, l: Later): void {
     case 'put': {
       const t = life.thing(l.thing);
       if (!t || t.heldBy !== l.who) return;
-      if (l.keep) return keep(life, life.creature(l.who)!, t);
-      const slot = l.shelve ? freeOnShelf(w) : null; // a full shelf: it lies in front of it
+      const hand = !l.fumble && t.hand?.who === l.who ? t.hand : undefined;
+      if (hand) delete t.hand;
+      // A present goes into its basket wherever it would set it down; what it has only borrowed never does.
+      if (hand ? !hand.lent : l.keep) return keep(life, life.creature(l.who)!, t);
+      const slot = l.shelve && !hand ? freeOnShelf(w) : null; // a full shelf: it lies in front of it
       if (slot !== null) {
         life.note({ kind: 'thing-put', from: w.playing ? 'scene' : 'habit', who: l.who, thing: t.id, at: l.at });
         return toShelf(life, t, slot);
@@ -80,7 +83,7 @@ function happen(life: Life, l: Later): void {
       t.at = l.at;
       if (w.playing?.cast.includes(l.who)) w.playing.away?.moved.push(t.id);
       life.note({ kind: 'thing-put', from: w.playing ? 'scene' : 'habit', who: l.who, thing: t.id, at: l.at });
-      if (l.present) wrap(life, life.creature(l.who)!, t);
+      if (l.present && !hand) wrap(life, life.creature(l.who)!, t);
       return life.tellThing(t);
     }
     case 'made': return hasMade(life, life.creature(l.who)!, l.about, l.meant, l.words);

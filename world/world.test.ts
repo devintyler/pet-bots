@@ -152,7 +152,7 @@ test('one creature alone does different things in ten minutes, and stays a while
       run(life, SECOND);
       const c = life.world.creatures[0];
       if (c.plan) ideas.add(c.plan.idea);
-      if (!c.act || c.act.ends < life.world.now) still++;
+      if (!c.act || c.act.ends < life.world.now || c.act.do === 'busy') still++; // staying, whether it is busy meanwhile or not
     }
     assert.ok(ideas.size >= 2, `seed ${seed}: only ${[...ideas]}`);
     assert.ok(still > 90 && still < 580, `seed ${seed}: still for ${still} of 600 seconds`);

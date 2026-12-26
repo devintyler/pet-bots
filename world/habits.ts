@@ -56,6 +56,7 @@ export function takeTurn(life: Life, c: Creature): void {
   }
   else if (urgent) c.plan = urgent;
   else if (!c.plan?.steps.length && c.plan?.idea !== OUT && isWater(w.place, whereNow(c, now).at.patch)) c.plan = { idea: OUT, steps: outOfWater(new View(life, c)) }; // whatever brought it there is over
+  else if (!c.plan?.steps.length && life.held(c)?.hand?.who === c.id) c.plan = { idea: 'done with it', steps: [{ do: 'put' }] }; // whatever came in between
   else if (!c.plan?.steps.length) {
     if (life.night && !c.plan?.idea.startsWith('night')) return toBed(life, c);
     // A big moment is still on: what it does next belongs to that.

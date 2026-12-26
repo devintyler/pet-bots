@@ -548,7 +548,7 @@ export class WorldServer {
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);
       case 'move-thing': return moveThing(life, word.thing, word.at);
-      case 'give-thing': return giveThing(life, word.thing, word.to);
+      case 'give-thing': return giveThing(life, word.thing, word.to, word.lend);
       case 'open-egg': return openEgg(life, word.egg);
       case 'open-present': return openPresent(life, word.thing);
       case 'keep-thing': return keepThing(life, word.thing);

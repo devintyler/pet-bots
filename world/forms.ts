@@ -435,6 +435,7 @@ function putDown(life: Life, c: Creature): void {
   const w = life.world, held = life.held(c), { at } = whereNow(c, w.now);
   if (!held) return;
   delete held.heldBy;
+  delete held.hand;
   held.at = freeSpot(w.place, { ...at, x: at.x + half(c) + 0.3 }, nearThings(w));
   life.tellThing(held);
 }
