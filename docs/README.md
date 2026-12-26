@@ -13,6 +13,7 @@ Then the README of the folder you work in (`world/`, `home/`, `draw/`, `mind/`, 
 | --- | --- |
 | [backlog.md](backlog.md) | What is left to do, in order |
 | [handoff.md](handoff.md) | For a new design session: how to work, merge and run the game, what is in flight |
+| [reviews/2026-12-26-ideas.md](reviews/2026-12-26-ideas.md) | Ideas for the whole experience, to choose from: being told the story, being answered, a home that changes, guests, the pocket. With mock-up pictures |
 | [reviews/2026-12-25-fable.md](reviews/2026-12-25-fable.md) | The review of the whole game: speed, prompts and memory, what keeps it fun, variety, and an order |
 | [reviews/2026-12-24-checkup.md](reviews/2026-12-24-checkup.md) | The checkup of the whole game: risks, speed, code that is hard to read |
 | [parts.md](parts.md) | A first purchase list for the handheld. Not verified |

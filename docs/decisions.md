@@ -334,3 +334,9 @@ owner may overrule it (details in `world/README.md`):
 - **While a question is out** one creature stops with a thought bubble of dots.
 - A wish is no longer asked for in the first minute of a visit, so that it is not in the way of the scene.
 
+### Ideas for the whole experience (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched. No code changed.
+- **The ideas** are in `docs/reviews/2026-12-26-ideas.md`, with four mock-up pictures beside it. Nothing in it is built or decided; its last table
+  is the five I would build first.
+- Some of them go against settled points, and say so where they do: sitting back (the view moves by itself, only when switched on), one typed line
+  to them, guests in place of everybody staying, and whether the small chip is the right body for the pocket.
