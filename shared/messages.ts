@@ -11,6 +11,7 @@
 //   GET  /forms     FormsNow: whether a transformation can be tried, for the admin panel.
 //
 // Times are the server's clock. The page works out the difference from `welcome` and keeps to it.
+import { SNOWMAN } from './sky.ts';
 import { also, colour, id, kinds, list, maybe, moment, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 import { CreatureRecord } from './creature.ts';
@@ -283,7 +284,7 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
   const first = news[0];
   if (first.kind !== 'welcome') return problem('the first news must be a welcome');
   const here = new Set([...first.creatures, ...first.things, ...first.eggs, ...first.visitors, ...(first.sparks ?? [])].map((x) => x.id));
-  const know = (i: number, name: string | undefined) => name === undefined || here.has(name) || first.place.points.some((p) => p.id === name) || problem(`news.${i} speaks of ${name}, who is not here`);
+  const know = (i: number, name: string | undefined) => name === undefined || here.has(name) || first.place.points.some((p) => p.id === name) || (name === SNOWMAN && !!first.place.snowman) || problem(`news.${i} speaks of ${name}, who is not here`);
   news.forEach((n, i) => {
     if (i && (n.number <= news[i - 1].number || n.when < news[i - 1].when)) problem(`news.${i} is out of order`);
     if (n.kind === 'creature') here.add(n.creature.id);
