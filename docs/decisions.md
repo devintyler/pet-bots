@@ -63,6 +63,15 @@ the first egg; the handheld later.
 - **Wardrobe:** every earned form is kept. The creature chooses what to wear; the owner's choice holds for one day and can be changed at any time.
 - **Things may be taken away** from a creature, out of its hands or its basket. It may pout, and nothing of that lasts.
 
+### Living with round 1 (owner, 2026-12-26, as relayed by the design session; not heard by this session directly)
+- **Idling.** The activities may be somewhat too long, but the owner wants to live with that first (so they are not shortened). Some creatures
+  sit or stand for a long time only looking around, which could soon get boring: they spend that time doing a specific activity, and plain
+  sitting or looking round lasts only briefly.
+- **Dirt:** they get dirty much too fast. Made clean, a creature stays clean for at least a few hours without any care, about 6.
+- **Lending and giving:** an item handed to a creature (dragged onto it) is used and then put down; a gift ("give to") is kept. Food is eaten.
+- **The camera** on a creature is still too close: following is farther back, and nothing that goes to a creature comes nearer.
+- **Blur:** the focus goes to whoever is looked at, also at the back of the glade.
+
 ## Look, sound and feel
 - **The music for two who match is "the night sky"** (owner, 2026-12-25), of the four takes in `home/tools/takes/`.
 - **Living drawings,** drawn by code from a short record. The painted art was set aside; the tag `original-painted-pipeline` keeps it.
@@ -410,4 +419,20 @@ the owner may overrule it (`home/README.md`):
 - **A scene is framed from 13 at most:** a cast that stands far apart would be dots on a phone, so then the view stays with whoever speaks and those near.
 - **Sitting back, a scene does not wait** out the 12 seconds that the view otherwise stays with one.
 - **Staying:** what somebody was busy with stays on its mind after the act. No new pose for lying on the belly: it slumps comfortably where it sits.
+
+### Living with round 1: what was built (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
+- **Idling:** a new verb `busy` (`draw/acts/busy.ts`). Plain waiting went from 66-71 % of the time to 10-13 %, and stretches over 10 seconds
+  from over half the time to 1 %. Acts a minute went up a little (3 at home: 4.4-4.9 to 4.6-5.3). How long they stay with things is as before.
+- **Dirt:** six clean hours after the brush, the tub, or being let down into the pond (their own swim does not count). Puddles and leaves dirty as
+  they did before the pace (the pace had made them 3.5 times as strong).
+- **Lending:** the bond counts it as playing (less than a gift). Whose the thing is does not change. It is used for half a minute or so and set
+  down where the creature is, also if it came from your basket. It is never put into a basket, wrapped, shelved or given away by the one who
+  borrowed it; if that one leaves or wraps itself up, the thing stays behind. A parcel can only be given. A gift always ends in its basket,
+  also if something comes in between; with a full basket, the oldest thing not from you (else the oldest) is set down to make room.
+- **The view:** follows from 9 (the setting now goes to 14); big moments from 9 too, not nearer; the first view 10.5; a scene is framed from 16 at
+  most. A tap or "Follow" goes to 9 also from closer by. Only pinching comes nearer.
+- **Focus:** followed, card open, or shown by the view; several at once are all sharp. It costs a phone nothing more.
+- **Formats 18.** Open pages load themselves again after the restart. The saved world loads.
+- Open: the motion of the new pastimes is judged by stills only. On a phone held upright the card covers the creature it is about, as before.
 

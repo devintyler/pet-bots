@@ -85,6 +85,9 @@ is as before.
   it was busy with, until `plan.till`; `STAYS` says how long), or **move on**. Nothing is hurried: `unhurried` leaves a moment after each step.
 - **A glance or a break:** while somebody is busy, a word, a wave or a leaf on the head gets a look, and the plan goes on (`GLANCED`). Your
   hand, being robbed, scared, hugged or given something, an egg, a goodbye and a scene end it.
+- **Something to see:** plain standing and looking round lasts only a few seconds. The rest of any stay goes into the verb `busy` (`occupy`):
+  playing with a thing, tending it, going over it, watching somebody or something, building a heap, practising. It is broken off like
+  anything else and nobody waits for it to end (`actOver`). `tools/pace.ts` measures plain waiting, and `pace.test.ts` caps it.
 - **One centre:** while somebody in that part of the place is at something lively, the others lean to calm ideas, to watching, or to joining in.
 - **Afterwards** (`after.ts`, `world.after`): after a hatching everybody stays for some minutes. No scene is asked for, no visitor comes.
 - **After a scene** its cast keeps the end of it (`keepsTheEnd` in `scenes.ts`), and the next one is counted from there.
@@ -219,7 +222,10 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   What a model has thought up lies in `shop.dream` until the next morning: one of the three calls a day of `--paid wishes`, when nobody needs it.
 - **Sparks:** `glow` grows while somebody is content (more if fond of you, clean and watched), and from 1 on one is left behind when an idea is
   over. At most eight lie about. With `world.sparks` off nothing grows, everything is free, and what there was is kept.
-- **Dirt** (`creature.dirt`) goes to the page in steps, as `dirt` of `CreatureNow`. Nothing else may read it, except for the sparks and the bath.
+- **Dirt** (`creature.dirt`) goes to the page in steps, as `dirt` of `CreatureNow`. Nothing else may read it, except for the sparks and the bath. Made clean
+  by you, nothing sticks for six hours (`cleanUntil`, `STAYS_CLEAN`).
+- **Lent or given** (`hand` of a thing): what you drag onto somebody is played with and set down again, and never put into a basket or
+  given away. What you "give to" somebody ends up in its basket wherever it would set it down; a full basket sets another thing down for it.
 - **A bath** is a plan (`bathTime` in `ideas.ts`) that is seen through like an opened present. `eat` is a verb that no model is told of (`own` in `shared/verbs.ts`).
 - **Water** (a patch with `water`): `findPath` leads through it only for whoever wants to go in or out, and `dry` in `walk.ts` keeps
   things off it. Whoever has nothing more to do there climbs out.
