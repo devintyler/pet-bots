@@ -35,8 +35,12 @@ http.createServer((ask, answer) => {
   if (ask.url === '/') return void answer.writeHead(302, { location: '/home/choose/' }).end();
   const own = ask.method === 'GET' && PRIVATE[ask.url ?? ''];
   if (own) {
-    // never kept by a browser or anything between
-    return void fs.readFile(own[0], (error, bytes) => (error ? answer.writeHead(404).end('not there') : answer.writeHead(200, { 'content-type': own[1], 'cache-control': 'no-store' }).end(bytes)));
+    // Only for our own page, asked for under our own address: another web page open in a browser that can reach us
+    // (also one that points its own name at this address) is turned away, and may not use the answer.
+    const site = ask.headers['sec-fetch-site'];
+    if (ask.headers.host !== here || (site !== undefined && site !== 'same-origin')) return void answer.writeHead(403).end('not from our page');
+    const about = { 'content-type': own[1], 'cache-control': 'no-store', 'cross-origin-resource-policy': 'same-origin' }; // never kept by a browser or anything between
+    return void fs.readFile(own[0], (error, bytes) => (error ? answer.writeHead(404).end('not there') : answer.writeHead(200, about).end(bytes)));
   }
   if (ask.method !== 'POST' || ask.url !== '/choose-result') return sendFile(ask.url ?? '/', answer);
   const { host, origin } = ask.headers;
