@@ -88,7 +88,7 @@ const room = new Room(stage, clock, {
       eye.place(news.place, start.id);
       eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
     } else eye.place(news.place, eye.area);
-    if (first && phone) void buildAll(season);
+    if (first) void buildAll(season);
     else showArea();
     at('look').hidden = news.may !== 'act';
     at('looker').hidden = news.may === 'act';
@@ -139,12 +139,13 @@ function useFeel(): void {
 /** The season to show: by the calendar, or as chosen under "Look". */
 const whichSeason = (): Season => seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? feel.season, clock.now());
 /**
- * A phone fetches the shapes of the place as the server has worked them out ahead (draw/ink/made.ts), which saves it most of
- * the time of building. Without them, or with old ones, it works out what is missing itself.
+ * The shapes of the place, as the server has worked them out ahead (draw/ink/made.ts), which saves most of the time of
+ * building. Without them, or with old ones, what is missing is worked out here.
  */
 async function fetchShapes(season: Season): Promise<void> {
   try {
-    const answer = await fetch(`/made/surfaces-${season}`, { signal: AbortSignal.timeout(15_000) });
+    // A phone waits while the server works them out, which is still much quicker than itself. A PC takes them only if they are there.
+    const answer = await fetch(`/made/surfaces-${season}${phone ? '' : '?if-ready'}`, { signal: AbortSignal.timeout(15_000) });
     if (answer.ok) takeMade(await answer.arrayBuffer());
   } catch {} // then it is built here
 }
@@ -165,7 +166,7 @@ function season(): void {
   // It is built anew, which takes a moment: under the veil.
   at('veil').classList.add('on');
   setTimeout(async () => {
-    if (phone) await fetchShapes(whichSeason());
+    await fetchShapes(whichSeason());
     showArea();
     made.known.clear();
     requestAnimationFrame(() => requestAnimationFrame(() => at('veil').classList.remove('on')));
@@ -180,10 +181,10 @@ if (phone) {
   stage.portrait = oneAtATime(portrait, 300, () => pressed);
 }
 
-// The other side of the portal has to be built, which holds a phone up for seconds, step by step. A PC does it bit by bit
-// while one looks around. A phone does all of it behind the loading screen (the owner's choice, buildAll).
-if (!phone) setInterval(() => !document.hidden && !travels && scenery.prepare(), 700);
+// Everything is built behind the loading screen (buildAll). Only a new season can leave an area unbuilt later, if the other
+// one is shown just then. A PC builds that again bit by bit; a phone, where a step is felt, when somebody goes there.
 let preparing = false; // behind the loading screen: nothing is drawn meanwhile
+if (!phone) setInterval(() => !document.hidden && !travels && !preparing && scenery.prepare(), 700);
 /**
  * Everything that would hold the page up later is done now, in steps, so that the loading screen moves in between: both areas
  * are built and drawn once (which sends them to the graphics), and the faces of those who live here.
@@ -196,9 +197,13 @@ async function buildAll(season: Season): Promise<void> {
     let steps = 0;
     await fetchShapes(season);
     await breathe();
+    // Waiting for the screen after every step would add up to a second where the steps are short: so only when some time has passed.
+    let since = performance.now();
     while (scenery.prepare(eye.area)) {
       building(Math.min(0.85, (0.85 * ++steps) / expected));
+      if (performance.now() - since < 100) continue;
       await breathe();
+      since = performance.now();
     }
     localStorage.setItem('loading-steps', String(steps));
     fit();

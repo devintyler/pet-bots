@@ -73,7 +73,7 @@ function prepare(file: string): Ready {
  */
 export function sendFile(address: string, answer: ServerResponse): void {
   const season = /^\/made\/surfaces-(spring|summer|autumn|winter)(\?|$)/.exec(address)?.[1];
-  if (season) return void sendMade(season, answer);
+  if (season) return void sendMade(season, answer, !address.endsWith('?if-ready'));
   const file = findFile(address);
   if (!file) return void answer.writeHead(404, { 'content-type': 'text/plain' }).end('There is nothing here.');
   let now: Ready;

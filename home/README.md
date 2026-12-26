@@ -98,13 +98,14 @@ built anew when the season changes. What there is only in the snow is in `winter
 (`shared/season.ts`); under "Look" the owner can choose another, and `&season=autumn` in the address shows one without saving anything.
 `scenery/weather.ts` draws rain and snow (one call for the graphics card, half as much on a phone) over areas without a roof;
 `&weather=storm` shows it without the world. The setting "Rain, snow and gusts of wind" switches it all off.
-The cave is always the same. Places are built in steps (`yield`), so that the area that is not shown can be made ready bit by bit.
+The cave is always the same. Places are built in steps (`yield`), so that the loading screen can move in between.
 
-**Shapes worked out ahead:** most of the time of building goes into puffing up the shapes, and a phone is slow at it. A phone
+**Shapes worked out ahead:** most of the time of building goes into puffing up the shapes, and a phone is slow at it. The page
 fetches them ready from `/made/surfaces-<season>`; the server makes that file once for a season and for the code as it is, in a
 low-priority process of its own (`tools/made.ts`, `home/tools/make-surfaces.ts`; about 4 s and 0.5 GB of memory on the mini PC, 2
-to 3 MB kept in `made/`). A shape is found by its outline (`draw/ink/made.ts`), so whatever is missing or out of date the phone
-works out itself. New creatures and things are not covered.
+to 3 MB kept in `made/`). A shape is found by its outline (`draw/ink/made.ts`), so whatever is missing or out of date the page
+works out itself. New creatures and things are not covered. When there is no file yet (after a change of the code, or in a new
+season), a phone waits for it; a PC asks with `?if-ready`, builds by itself and has it the next time.
 
 **A new place** is a file in `places/` and a builder in `scenery/`, entered in `BUILDERS` (`scenery/scenery.ts`). Without a
 builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what belongs to it moves in `glade.ts`.
@@ -133,6 +134,6 @@ Carried upwards, somebody goes back into the depth: it is always over the ground
 the page asks for a new `welcome`, holds its last picture for that moment, and shows everybody where they are now. The loading
 screen comes back only after half an hour away, or when the answer takes more than a second and a half (`comeBack` in `page.ts`).
 
-**Speed:** a phone (a coarse pointer) draws at most 60 times a second, builds both areas and draws them once behind the loading
-screen (`buildAll` in `page.ts`), and draws new portraits one at a time (`oneAtATime`). A PC builds the other area bit by bit while one looks. The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
+**Speed:** both areas are built and drawn once behind the loading screen (`buildAll` in `page.ts`). A phone (a coarse pointer)
+draws at most 60 times a second, and new portraits one at a time (`oneAtATime`). The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.

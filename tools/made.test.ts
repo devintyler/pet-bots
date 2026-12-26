@@ -68,6 +68,11 @@ test('the server makes them once, keeps them, and sends them compressed', async 
     assert.equal((await get('/made/surfaces-autumn', { 'accept-encoding': 'gzip', 'if-none-match': first.headers.etag! })).status, 304);
     assert.equal(fs.statSync(file).mtimeMs, when, 'not made again');
     assert.equal((await get('/made/surfaces-autumn', {})).status, 404);
+    // A PC does not wait: it gets nothing while there is no file, and the file is made for the next time.
+    fs.rmSync(new URL(`../made/surfaces-spring-${stampNow()}.gz`, import.meta.url), { force: true });
+    assert.equal((await get('/made/surfaces-spring?if-ready')).status, 404);
+    assert.equal((await get('/made/surfaces-spring')).status, 200);
+    assert.equal((await get('/made/surfaces-spring?if-ready')).status, 200);
     assert.equal((await get('/made/surfaces-monsoon')).status, 404);
   } finally {
     server.close();

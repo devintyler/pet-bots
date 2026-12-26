@@ -3,11 +3,12 @@
 //
 // After the ribbons have moved, `redraw` bends every shape along its ribbon and draws the outline again. So the line keeps
 // its thickness, however much a body squashes.
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, Mesh } from 'three';
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh } from 'three';
 import type { ShaderMaterial } from 'three';
 import { mix, shade } from './colour.ts';
 import type { Colour } from './colour.ts';
 import { clamp, smooth } from './maths.ts';
+import { Numbers } from './numbers.ts';
 import { box } from './outline.ts';
 import type { Outline, Point } from './outline.ts';
 import { SEGMENTS } from './ribbon.ts';
@@ -67,15 +68,18 @@ export class Drawing {
 
   /** `size` is how large the whole thing is: 1 for a middling creature. Larger ones get larger cells. */
   constructor(pieces: Piece[], material: ShaderMaterial, { ink, inkWidth = INK_WIDTH, size = 1 }: { ink: Colour; inkWidth?: number; size?: number }) {
-    const rest: number[] = [], // x, y, distance to the edge, and 1 for ink (2 for a crack)
-      color: number[] = [],
-      surface: number[] = [], // texture, gloss, glow, kind
+    const rest = new Numbers(), // x, y, distance to the edge, and 1 for ink (2 for a crack)
+      color = new Numbers(),
+      surface = new Numbers(), // texture, gloss, glow, kind
       index: number[] = [];
     let count = 0;
     const add = (x: number, y: number, edge: number, isInk: number, c: Colour, s: SurfaceLook, kind: number) => {
-      rest.push(x, y, edge, isInk);
-      color.push(...c);
-      surface.push(...s, kind);
+      let at = rest.room(4);
+      rest.all[at] = x, rest.all[at + 1] = y, rest.all[at + 2] = edge, rest.all[at + 3] = isInk;
+      at = color.room(3);
+      color.all[at] = c[0], color.all[at + 1] = c[1], color.all[at + 2] = c[2];
+      at = surface.room(4);
+      surface.all[at] = s[0], surface.all[at + 1] = s[1], surface.all[at + 2] = s[2], surface.all[at + 3] = kind;
       return count++;
     };
     const NO_SURFACE: SurfaceLook = [0, 0, 0];
@@ -146,9 +150,9 @@ export class Drawing {
     this.#slopes = new Float32Array(count * 2);
     g.setAttribute('position', new BufferAttribute(this.positions, 3).setUsage(DynamicDrawUsage));
     g.setAttribute('aSlope', new BufferAttribute(this.#slopes, 2).setUsage(DynamicDrawUsage));
-    g.setAttribute('aRest', new Float32BufferAttribute(rest, 4));
-    g.setAttribute('aColor', new Float32BufferAttribute(color, 3));
-    g.setAttribute('aSurface', new Float32BufferAttribute(surface, 4));
+    g.setAttribute('aRest', new BufferAttribute(rest.used(), 4));
+    g.setAttribute('aColor', new BufferAttribute(color.used(), 3));
+    g.setAttribute('aSurface', new BufferAttribute(surface.used(), 4));
     g.setIndex(index);
     this.mesh = new Mesh(g, material);
     this.mesh.frustumCulled = false; // its size changes all the time, and it is cheap to draw

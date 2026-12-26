@@ -143,7 +143,7 @@ test('new portraits come one at a time, with a rest, and not under a finger; dra
   busy = false;
   assert.equal(ask('b', 128), 'b');
 });
-test('a phone that builds everything behind the loading screen shows that on the bar', () => {
+test('what is built behind the loading screen shows on the bar', () => {
   const along = [howFar(0, 100, 'files', 0), howFar(100, 100, 'files', 0), howFar(100, 100, 'answered', 0), howFar(100, 100, 'answered', 0.5), howFar(100, 100, 'answered', 1), howFar(100, 100, 'ready', 1)];
   assert.deepEqual(along, [...along].sort((a, b) => a - b));
   assert.ok(along[1] <= 0.2 && along[3] > 0.5 && along[5] === 1);

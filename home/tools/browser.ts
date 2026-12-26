@@ -14,9 +14,10 @@ const PREFS = {
 };
 type Move = { x: number; y: number; wait?: number };
 
-export async function openBrowser({ width = 1280, height = 720 } = {}) {
+/** `prefs` for Firefox, such as `{ 'ui.primaryPointerCapabilities': 1 }`: the page then takes it for a phone. */
+export async function openBrowser({ width = 1280, height = 720, prefs = {} as Record<string, number | boolean> } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-look-'));
-  fs.writeFileSync(path.join(profile, 'user.js'), Object.entries(PREFS).map(([k, v]) => `user_pref("${k}", ${v});\n`).join(''));
+  fs.writeFileSync(path.join(profile, 'user.js'), Object.entries({ ...PREFS, ...prefs }).map(([k, v]) => `user_pref("${k}", ${v});\n`).join(''));
   const firefox = spawn('firefox', ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port', '0'], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
   // Its own group, so that its helper processes go with it.
   const stop = () => {

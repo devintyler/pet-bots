@@ -2,9 +2,9 @@
 // a bar. This file is small and comes first, so that it is there before everything else.
 //
 // The bar is honest as far as that is possible: it counts the files that have come and compares with how many there were last
-// time. The last part is for the world's answer and for growing the trees. A phone builds the whole place behind this screen,
-// which is most of its wait: there the files are a short first part and the steps of building fill the rest. The filled
-// part breathes (page.css), also while the page is too busy to move the bar. Nothing else moves along it.
+// time. The whole place is built behind this screen, which is a good part of the wait: so the files are a short first part,
+// and the world's answer and the steps of building fill the rest. The filled part breathes (page.css), also while the page is
+// too busy to move the bar. Nothing else moves along it.
 //
 // Only creatures that could be SEEN here are remembered. Nothing about eggs: who is in one is a secret.
 export type Face = { name: string; picture: string };
@@ -24,15 +24,11 @@ export function nextLine(names: string[], turn: number, luck: () => number): str
   const one = <T>(all: readonly T[]) => all[Math.min(all.length - 1, Math.floor(luck() * all.length))];
   return names.length && turn % 2 ? one(ABOUT)(one(names)) : one(LINES);
 }
-/**
- * How far the bar is, 0 to 1: files, then the world has answered, then the first picture is there. `built` (0 to 1) is for a
- * page that builds everything behind this screen: then the files are only a small part.
- */
-export function howFar(files: number, expected: number, step: 'files' | 'answered' | 'ready', built?: number): number {
+/** How far the bar is, 0 to 1: files, then the world has answered and the place is built (`built`, 0 to 1), then the picture is there. */
+export function howFar(files: number, expected: number, step: 'files' | 'answered' | 'ready', built = 0): number {
   if (step === 'ready') return 1;
-  if (built !== undefined && step === 'answered') return 0.22 + 0.76 * Math.min(1, built);
-  const most = built === undefined ? 0.86 : 0.2;
-  return step === 'answered' ? most + 0.06 : most * Math.min(1, files / Math.max(1, expected));
+  if (step === 'answered') return 0.22 + 0.76 * Math.min(1, built);
+  return 0.2 * Math.min(1, files / Math.max(1, expected));
 }
 
 const inBrowser = typeof document !== 'undefined' && !!document.getElementById('loading');
@@ -53,7 +49,7 @@ export const remember = (faces: Face[]): void => keep(FACES, faces.slice(0, 6));
 
 let step: Parameters<typeof howFar>[2] = 'files';
 let files = 0;
-let built: number | undefined = inBrowser && matchMedia('(pointer: coarse)').matches ? 0 : undefined;
+let built = 0;
 let timer: ReturnType<typeof setInterval> | undefined;
 const at = (id: string) => document.getElementById(id)!;
 const expected = inBrowser ? Number(kept(FILES, 130)) || 130 : 130;
@@ -81,7 +77,6 @@ function liven(): void {
 }
 if (inBrowser) {
   liven();
-  at('loading').classList.toggle('stepped', built !== undefined);
   new PerformanceObserver((list) => {
     files += list.getEntries().length;
     if (step === 'files') showBar();

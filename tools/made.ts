@@ -1,6 +1,7 @@
-// Hands a phone the shapes of the place, worked out ahead (home/tools/make-surfaces.ts). They are made once for a season and
+// Hands the page the shapes of the place, worked out ahead (home/tools/make-surfaces.ts). They are made once for a season and
 // for the code as it is, by a process of their own that gives way to everything else, and kept in made/. Whoever asks while
-// they are being made waits for them; whoever gets nothing works the shapes out itself, so nothing here has to succeed.
+// they are being made waits for them, unless it says `?if-ready` (a PC, which builds faster than it would wait); whoever gets
+// nothing works the shapes out itself, so nothing here has to succeed.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -65,11 +66,16 @@ export function makeReady(season: string, file = fileFor(season, stampNow())): P
 }
 const fileFor = (season: string, stamp: string) => path.join(INTO, `surfaces-${season}-${stamp}.gz`);
 
-export async function sendMade(season: string, answer: ServerResponse): Promise<void> {
+export async function sendMade(season: string, answer: ServerResponse, wait = true): Promise<void> {
   const none = () => void answer.writeHead(404, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('There is nothing ready.');
   try {
     const stamp = stampNow(), file = fileFor(season, stamp), { headers } = answer.req;
-    if (!/\bgzip\b/.test(String(headers['accept-encoding'] ?? '')) || !(await makeReady(season, file))) return none();
+    if (!/\bgzip\b/.test(String(headers['accept-encoding'] ?? ''))) return none();
+    if (!wait && !fs.existsSync(file)) {
+      void makeReady(season, file); // for the next visit
+      return none();
+    }
+    if (!(await makeReady(season, file))) return none();
     const about = { 'cache-control': 'no-cache', etag: `"${stamp}-${season}"` };
     if (headers['if-none-match'] === about.etag) return void answer.writeHead(304, about).end();
     const body = await fs.promises.readFile(file);
