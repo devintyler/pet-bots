@@ -36,9 +36,20 @@ export function newsFor(news: News, name: string, names: readonly string[]): New
   const say = (act: Act): Act => (act.words ? { ...act, words: heard(hide(act.words, names), name) } : act);
   if (news.kind === 'act') return { ...news, act: say(news.act) };
   // The line of a scene and words said in a sleep are free text too: looked through in the same way.
-  const fill = (text: string, most: number) => heard(hide(text, names), name, most).slice(0, most);
-  const line = <T extends { upto?: string }>(s: T): T => (s.upto ? { ...s, upto: fill(s.upto, 90) } : s);
-  const dream = <T extends { words?: string }>(d: T): T => (d.words ? { ...d, words: fill(d.words, 40) } : d);
+  // Whoever is not to know the name gets no text at all if something of it is still in there, such as inside a longer word:
+  // as with the name of a thing. (`undefined` is left out of what is sent.)
+  const fill = (text: string, most: number) => {
+    const shown = heard(hide(text, names), name, most).slice(0, most);
+    return !name && holdsName(shown, names) ? undefined : shown;
+  };
+  const line = <T extends { upto?: string }>({ upto, ...s }: T) => {
+    const shown = upto && fill(upto, 90);
+    return { ...s, ...(shown && { upto: shown }) } as T;
+  };
+  const dream = <T extends { words?: string }>({ words, ...d }: T) => {
+    const shown = words && fill(words, 40);
+    return { ...d, ...(shown && { words: shown }) } as T;
+  };
   if (news.kind === 'scene') return line(news);
   if (news.kind === 'dream') return dream(news);
   if (news.kind === 'welcome') return { ...news, acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(!name && { things: news.things.map((t) => unnamed(t, names)) }) };

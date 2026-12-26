@@ -61,6 +61,9 @@ test('the name of the owner reaches only their own pages, also through the line 
     must(News, JSON.parse(JSON.stringify(newsFor(news, '', w.called))), 'news');
   }
   assert.match(JSON.stringify(newsFor(began, 'Pim', w.called)), /for Pim\./);
+  // Run into another word it is not found as a word: then a looker gets no text at all.
+  const joined = newsFor({ ...began, upto: 'Beware calls it Pimsday.' } as News, '', ['Pim']);
+  assert.ok(joined.kind === 'scene' && joined.upto === undefined);
 });
 
 test('sleepers dream while you look at night, one at a time, of what there is', () => {
