@@ -11,6 +11,12 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
   4. Memory: impressions apart from beliefs; its own words, its project and what it likes reach the habits; a life book with a slow layer.
   5. More to say and to make where the review shows it thin. Later: skills over weeks, rare days, wishes in steps, a home that keeps marks.
 
+- **The plan of 2026-12-26** (`docs/plan-2026-12-26.md`): six rounds built from the ideas the owner chose. Waiting for the owner's answers to its
+  questions (part 8), the phone measurement for a world with more parts (part 4), and the go for its prompts and trials (part 6).
+- **From the ideas of 2026-12-26, not chosen yet and not dropped** (`docs/reviews/2026-12-26-ideas.md`): see it again and the album (1c); one small
+  question a day (2b); drawing them something (2d); something they want for a week (4c); the show (4e); a screen of its own (7a); one picture
+  when something happened (7b); somebody else is looking (7c). The weather at your window (3f) was declined.
+
 ## 2. Smaller items
 **Asked for by the owner, 2026-12-25 (next)**
 - The tussle as a dust ball; eggs that creatures find.
