@@ -335,3 +335,37 @@ owner may overrule it (details in `world/README.md`):
 - A wish is no longer asked for in the first minute of a visit, so that it is not in the way of the scene.
 - Owner, 2026-12-26: a clean creature gets the "all clean" moment once and then looks like anybody: no gleam now and then. Voices should be cuter and
   bubblier (samples to choose from), and the small picture over a head before a bounce is unclear (it reads as a basketball).
+
+### Ideas for the whole experience (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched. No code changed.
+- **The ideas** are in `docs/reviews/2026-12-26-ideas.md`, with four mock-up pictures beside it. Nothing in it is built or decided; its last table
+  is the five I would build first.
+- Some of them go against settled points, and say so where they do: sitting back (the view moves by itself, only when switched on), one typed line
+  to them, guests in place of everybody staying, and whether the small chip is the right body for the pocket.
+
+### Owner, 2026-12-26, on the ideas (as relayed by the design session; not heard by this session directly)
+- **The ideas document is the whole view they wanted.** To be built, by Sonnet sessions that the design session launches and merges: the line that says
+  what is going on, sitting back, a world that answers a touch, jealousy (1a, 1b, 2c, 4b); dreams (1d); naming things together with saying things to
+  them, where the model decides what they do about it (2a + 2e); a home that changes: big things from the shop, corners of their own, arriving bit by
+  bit, customs, the sound of the home (3a to 3e); kinds of friendship (4a); days when the rules are different (4d), to be tested.
+- **Not the weather of the real world** (3f).
+- **The view may go to an important scene by itself again,** as long as the viewer can still pan away. This reopens "the camera is never taken there
+  by itself" (2026-12-24); the plan proposes one setting with three positions, for the owner to choose.
+- **Those who leave are not gone** (5b): only one that stayed at least three days writes afterwards; one that was not liked can be dismissed quickly.
+  A loved one may ask after about a week to come back, and the owner chooses.
+- **Going off for a day** (5c): yes, and the owner can call it back, in case that one is wanted for the pocket.
+- **Guests** (5a): liked. **And the home should hold about ten or more,** by a world that grows sideways; arriving bit by bit could start from a
+  narrow world that widens. Perhaps design the full world first and hide parts.
+- **The handheld:** the phone first as a trial. **The ESP32 stays** (cheap, portable, easy to extend); a simplified pixel version of a creature is
+  fine on the go. At home and on the phone's hotspot the device has the internet and reaches the mini PC for model answers; only with neither is it alone.
+- **Time estimates for model sessions were far too long:** leave them out.
+- What was not mentioned stays on the list (`docs/backlog.md`).
+
+### The plan for building them (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and no code changed.
+- **`docs/plan-2026-12-26.md`:** six rounds, each with a world-side and a page-side builder that meet only in `shared/`; a design for each item; what
+  the owner looks at between rounds; what it does to phone speed; every new prompt and five paid trials (about 30 cents, cap one dollar), none run.
+- **Where it differs from what was asked:** the world grows by new parts to the left and right of the glade, walked into at the edge, because one
+  longer strip does not fit the formats, the shadows or a phone's memory; guests come after the bigger home and matter at its limit; twelve at home
+  is the most the formats hold; a short goodbye is proposed for one that was never liked. Its part 8 has nine questions for the owner.
+
