@@ -409,3 +409,17 @@ No paid call was made, the running game was not touched, and nothing in the game
   nest; and three layouts for a face and a deed in one thought. The game's bubble is not changed yet.
 - An empty-nest picture will need a sign name of its own (`shared/messages.ts`, `world/aims.ts`).
 
+### Voices, round 3: talking in letters (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and nothing in the game has changed. Nobody has heard any of it yet.
+- **Owner:** a creature talking in punctuated words, as in animal village games; today's Steepwell is the best; the grit is to go but not the
+  high tones; more variation in pitch, intonation and cadence. A recording of letters they found is a reference for a private page only.
+- **The grit, measured:** it is the white noise of "breath" (about one creature in three, and shy, sleepy, loving and sad lines), and the growl's
+  tremble. Nothing is cut off at the top. Steepwell sounds like words because its pitch lies where people talk.
+- **On the page** (`home/choose/voices.html`, `docs/reviews/2026-12-26-voices.md`): one short sound for every letter, from the recording, without
+  what distorts; each creature's own pitch, speed, melody and rhythm for it; and a made voice with nothing recorded, grown from Steepwell, in
+  letters and in syllables, beside today's.
+- **The reference recording is never committed,** nor anything cut from it; the test server hands it out from outside the repository.
+- **Open, the owner's:** whether talking in letters is the feel; recorded or made; and whether they record the letters themselves (what and how is
+  in the review). The game still has invented babble with nothing recorded.
+- The units `pets-choose-home` (home network) and the earlier `pets-choose` were stopped; `pets-choose` now runs from this session's worktree, on
+  Tailscale only.

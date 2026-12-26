@@ -1,9 +1,10 @@
 // What both choosing pages share: the marks are kept in the browser at once, and go to the little server with one tap.
 import { element } from '../settings-form.ts';
 
-export type Mark = { pick?: string; text?: string };
-export function marksOf(page: 'voices' | 'signs', names: Record<string, string>) {
-  const key = `choose-${page}-2`; // the second round: marks of the first are not to show up again
+/** `pick` and `text`, and whatever else a page wants to send along with one card (`also`): all of it words. */
+export type Mark = { pick?: string; text?: string } & Record<string, string | undefined>;
+export function marksOf(page: 'voices' | 'signs', names: Record<string, string>, round = 2) {
+  const key = `choose-${page}-${round}`; // marks of an earlier round are not to show up again
   let marks: Record<string, Mark> = {};
   try {
     marks = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -28,6 +29,13 @@ export function marksOf(page: 'voices' | 'signs', names: Record<string, string>)
     }
   });
   return {
+    /** Something that goes along with a card when it is sent, such as where a slider stood. It is not counted as a mark. */
+    also(id: string, what: string, value: string): void {
+      marks[id] = { ...marks[id], [what]: value };
+      try {
+        localStorage.setItem(key, JSON.stringify(marks));
+      } catch {}
+    },
     /** Buttons of which at most one is pressed, and a line of text, for one card. */
     into(card: HTMLElement, id: string, picks: [value: string, label: string][], ask: string): void {
       const row = element('div', 'choices');

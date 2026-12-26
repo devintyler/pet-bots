@@ -11,14 +11,21 @@
   </head>
   <body>
     <main class="sheet">
-      <header><h1>Voices, round 2</h1><a class="button" href="./">Back</a></header>
-      <p class="note">These are today’s voices, cleaned and livened up. Pick a line and a feeling at the top. On each voice, tap the versions under <b>Hear</b> to compare them, mark the <b>best</b> one, and press <b>Send</b> at the bottom.</p>
-      <ul class="note" id="key"></ul>
+      <header><h1>Voices, round 3: talking in letters</h1><a class="button" href="./">Back</a></header>
+      <p class="note">Pick a line and a feeling at the top. First judge the method by itself (M1). Then, for each creature, tap the versions under <b>Hear</b>, mark the <b>best</b> one, and press <b>Send</b> at the bottom.</p>
+      <ul class="note" id="key">
+        <li><b>Today</b>: the voice in the game now.</li>
+        <li><b>Recording</b>: the letters of the recording you found, in this creature’s pitch, speed, melody and rhythm. Only on this page.</li>
+        <li><b>Made: letters</b>: the same talking, with a voice that is worked out and not recorded. Each letter is said about as its name.</li>
+        <li><b>Made: syllables</b>: the made voice, one sound for a syllable, each with its own consonants.</li>
+      </ul>
+      <p class="note" id="no-recording" hidden><b>The recording is not here</b> (the test server was started without it), so its buttons are off.</p>
       <div id="lines">
         <div class="choices" id="ready-lines"></div>
         <input id="words" type="text" maxlength="200" aria-label="What they say" />
         <div class="choices" id="feelings"></div>
       </div>
+      <div class="cards" id="method"></div>
       <div class="cards" id="voices"></div>
     </main>
     <div id="send-bar"><button id="send">Send</button><p id="send-state" role="status">Marks are kept here until you send them.</p></div>
