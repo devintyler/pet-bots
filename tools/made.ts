@@ -41,28 +41,38 @@ export function makeReady(season: string, file = fileFor(season, stampNow())): P
   const known = making.get(file);
   if (known) return known;
   if (Date.now() - (failed.get(file) ?? -AGAIN) < AGAIN) return Promise.resolve(false);
-  const one = queue.then(
-    () =>
-      new Promise<boolean>((done) => {
-        fs.mkdirSync(INTO, { recursive: true });
-        const child = spawn('nice', ['-n', '10', process.execPath, path.join(ROOT, 'home/tools/make-surfaces.ts'), season, file], { cwd: ROOT, stdio: 'ignore', timeout: LONGEST });
-        const end = (ok: boolean) => {
-          making.delete(file);
-          if (ok) {
-            for (const old of fs.readdirSync(INTO)) if (old.startsWith(`surfaces-${season}-`) && path.join(INTO, old) !== file) fs.rmSync(path.join(INTO, old), { force: true });
-          } else {
-            failed.set(file, Date.now());
-            console.error(`the shapes for ${season} could not be made ahead; phones work them out themselves`);
-          }
-          done(ok);
-        };
-        child.once('error', () => end(false));
-        child.once('exit', (code) => end(code === 0 && fs.existsSync(file)));
-      }),
-  );
+  const one = queue.then(() => run(season, file)).then(
+    (ok) => ok,
+    // Such as a full disk. Nobody may be waiting for this one, and the next one must still get its turn.
+    (error) => (console.error(error), false),
+  ).then((ok) => {
+    making.delete(file);
+    if (!ok) {
+      failed.set(file, Date.now());
+      console.error(`the shapes for ${season} could not be made ahead; the pages work them out themselves`);
+    }
+    return ok;
+  });
   queue = one;
   making.set(file, one);
   return one;
+}
+/** One making: a process of its own, and afterwards the older files of this season go. */
+function run(season: string, file: string): Promise<boolean> {
+  return new Promise((done, fail) => {
+    fs.mkdirSync(INTO, { recursive: true });
+    const child = spawn('nice', ['-n', '10', process.execPath, path.join(ROOT, 'home/tools/make-surfaces.ts'), season, file], { cwd: ROOT, stdio: 'ignore', timeout: LONGEST });
+    child.once('error', () => done(false));
+    child.once('exit', (code) => {
+      try {
+        const ok = code === 0 && fs.existsSync(file);
+        if (ok) for (const old of fs.readdirSync(INTO)) if (old.startsWith(`surfaces-${season}-`) && path.join(INTO, old) !== file) fs.rmSync(path.join(INTO, old), { force: true });
+        done(ok);
+      } catch (error) {
+        fail(error);
+      }
+    });
+  });
 }
 const fileFor = (season: string, stamp: string) => path.join(INTO, `surfaces-${season}-${stamp}.gz`);
 
