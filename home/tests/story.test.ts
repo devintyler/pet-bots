@@ -107,7 +107,7 @@ test('a scene is framed with room on each side, never nearer than following; one
 
 test('following comes as near as the setting says, and goes along when it is changed', () => {
   const eye = new Eye();
-  assert.equal(startingSettings().feel.near, 7);
+  assert.equal(startingSettings().feel.near, 9);
   eye.near = 6;
   eye.follow('a');
   assert.equal(eye.wants.far, 6);

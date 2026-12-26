@@ -111,6 +111,11 @@ export class Belongings {
     return [...this.#p.room.things.values()].filter((t) => t.in === OWNER);
   }
 
+  /** The thing whose card is open. */
+  get looksAt(): string | null {
+    return at('thing').hidden ? null : this.#thing;
+  }
+
   /** Somebody or something has changed. It is called often, so only what looks different is drawn again. */
   refresh(): void {
     const { room } = this.#p, { together } = room, owner = room.may === 'act';

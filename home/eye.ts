@@ -9,8 +9,8 @@ type View = { x: number; y: number; far: number }; // looks at x, y from this fa
 
 const NEAR = 3.2;
 const FAR = 22; // a creature is then still about a twelfth of the picture: small, but not a dot
-const START = 8.2; // the distance the owner liked in the visual test
-const FOLLOW = 7; // following somebody comes at least this near, until the setting says otherwise (feel.near)
+const START = 10.5; // the first view, and no nearer to anybody than following (9)
+const FOLLOW = 9; // following somebody comes to this distance, until the setting says otherwise (feel.near)
 const EASE = 5; // how quickly it gets where it wants to be; higher is quicker
 const GLIDE = 1.6; // when it moves by itself: a slow slide that one can watch, never a jump
 const SLOWS = 3; // a swipe loses its speed this quickly: it travels on for about a third of a second's worth of its speed
@@ -42,9 +42,9 @@ export class Eye {
     if (this.following && this.wants.far === this.#near) this.wants.far = far;
     this.#near = far;
   }
-  /** How near a great moment is seen from: a little nearer than following. */
+  /** How near a great moment is seen from: the same. Nothing that moves the view comes nearer to anybody than following does. */
   get close(): number {
-    return this.#near - 0.5;
+    return this.#near;
   }
   /** From how far so much is seen from top to bottom. */
   farForTall(up: number): number {
@@ -129,7 +129,7 @@ export class Eye {
     if (!id) return;
     this.moved++;
     this.#ease = EASE;
-    this.wants.far = Math.min(this.wants.far, this.#near);
+    this.wants.far = this.#near; // also back out from a closer look; pinching while following still comes in
   }
   /** Glides there: something is happening that one should see. */
   show(x: number, y: number, far: number): void {
@@ -191,6 +191,15 @@ export class Eye {
     const lowest = this.tall(v.far) * 0.5 - 1.5; // not under the ground, but down to the flowers in front
     v.y = clamp(v.y, Math.max(0.35, lowest * 0.7), Math.max(1.2, top + 1.2, lowest));
   }
+}
+/**
+ * Where the sharp part of the picture lies, so that whoever is looked at is sharp: `depths` is how far each of them is from
+ * the camera, and `range` how much in front of and behind the focus is sharp anyway. With nobody: at `otherwise`.
+ */
+export function sharpOn(depths: readonly number[], otherwise: number, range: number): { focus: number; range: number } {
+  if (!depths.length) return { focus: otherwise, range };
+  const least = Math.min(...depths), most = Math.max(...depths);
+  return { focus: (least + most) / 2, range: Math.max(range, (most - least) / 2 + 0.2) };
 }
 /** At which height the view looks at somebody: at its middle near by, and from far away with more ground and trees. */
 export const lookAt = (watched: { y: number; height: number }, far: number): number => watched.y + watched.height * 0.15 + (far - NEAR) * 0.06;

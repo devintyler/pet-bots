@@ -111,7 +111,7 @@ export class Director {
 export type Spot3 = { x: number; y: number; height: number };
 export type View = { x: number; y: number; far: number };
 /** Farther back than this they are only dots, above all on a phone held upright. */
-export const MOST_FAR = 13;
+export const MOST_FAR = 16;
 /**
  * From where those are seen well. One alone from `least`; more of them with a creature's width to spare on each side, and
  * never nearer than that. `farFor` and `farForTall` say from how far so much is seen from side to side and from top to bottom.

@@ -28,7 +28,7 @@ import { Card, brushWords } from './card.ts';
 import { peek } from './scenery/snail.ts';
 import { ShopPanel } from './shop.ts';
 import { Clock } from './clock.ts';
-import { Eye } from './eye.ts';
+import { Eye, sharpOn } from './eye.ts';
 import { Forms } from './forms.ts';
 import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
 import { EAGER } from './scenery/portal.ts';
@@ -166,7 +166,7 @@ const room = new Room(stage, clock, {
 /** What the address asks for in place of a setting, for trying it: never saved. */
 function own(settings: FeelSettings): FeelSettings {
   const near = Number(wishes.get('near')), view = wishes.get('view');
-  return { ...settings, ...(near >= 4 && near <= 10 && { near }), ...((view === 'yours' || view === 'big-moments' || view === 'sitting-back') && { view }) };
+  return { ...settings, ...(near >= 4 && near <= 14 && { near }), ...((view === 'yours' || view === 'big-moments' || view === 'sitting-back') && { view }) };
 }
 let blur = feel.blur; // the setting, or what is just being tried out with the slider
 function useFeel(): void {
@@ -509,14 +509,30 @@ setInterval(() => !document.hidden && decide(), 1000);
 /** The view is not moved away from somebody who holds it, reads a card, or has asked to follow. */
 const occupied = () => hand.busy || !!eye.following || !!hand.brush || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet'].some((id) => !at(id).hidden) || travels;
 let moved = 0;
+/** Whom the view that moves by itself is showing. */
+let showing: readonly string[] = [];
+/** Who or what is being looked at: followed, or else with an open card, or else shown by the view. */
+function lookedAt(): THREE.Vector3[] {
+  const opened = card.who ?? belongings.looksAt;
+  const ids = eye.following ? [eye.following] : opened ? [opened] : showing;
+  return ids.flatMap((id) => {
+    const where = stage.where(id);
+    return where && eye.sees(where.middle.x) ? [where.middle] : [];
+  });
+}
 /** Every frame: glides to what the director has taken. */
 function direct(now: number): void {
   if (eye.moved !== moved) {
     moved = eye.moved;
     director.handed(now);
+    showing = []; // the view is yours again
   }
   const { subject } = director, { place } = room;
   if (!subject || !place || occupied()) return;
+  // Whom it shows: they are kept sharp, also after the view has stopped moving.
+  if (subject === 'drift') showing = [];
+  else if ('cast' in subject) showing = subject.cast;
+  else showing = [...room.creatures.keys()].filter((id) => Math.abs((stage.where(id)?.middle.x ?? Infinity) - subject.x) < 2);
   const view = viewOf(subject, now);
   if (view) eye.glide(view.x, view.y, view.far);
 }
@@ -524,7 +540,7 @@ function viewOf(subject: Subject, now: number): { x: number; y: number; far: num
   const { place } = room;
   if (subject === 'drift') {
     const zone = areasOf(place!).find((a) => a.id === eye.area)!;
-    return { x: driftX(now, zone.left, zone.right), y: 0.9, far: 8.2 };
+    return { x: driftX(now, zone.left, zone.right), y: 0.9, far: 10.5 };
   }
   if ('x' in subject) return { x: subject.x, y: 0.95, far: Math.max(eye.close, eye.farFor(3.6)) };
   const first = subject.cast.find((id) => bubbles.speaking(id, now));
@@ -566,7 +582,7 @@ const pictures = new Pictures(stage);
 const stall = () => { const c = room.place?.counter; return c && !isLeap(c, eye.is) ? c : null; };
 const shop = new ShopPanel({
   room, tell, pictures, now: () => clock.now(), bell: () => sounds.bell(),
-  look: () => { const c = stall(); if (c) (eye.follow(null), eye.show(c.x, 1.16, 6.2)); },
+  look: () => { const c = stall(); if (c) (eye.follow(null), eye.show(c.x, 1.16, 8)); },
   bought: ({ thing, kind }) => {
     peek(); // who was that?
     if (kind === 'egg') {
@@ -740,7 +756,7 @@ let resized = true;
 new ResizeObserver(() => (resized = true)).observe(canvas);
 
 const above = new THREE.Vector3();
-let focus = eye.is.far;
+let focus = eye.is.far, reaches = 1.6;
 let before = performance.now();
 let lastFrame = Date.now();
 let shown = false; // the first picture with somebody in it
@@ -782,11 +798,16 @@ function frame(time: number): void {
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
   stage.light(scenery.lampHour(hour), []); // the lanterns belong to the scenery, which has worked out their light
   scenery.update(hour, lens.look, eye.is);
-  const sharp = camera.position.z - (watched?.middle.z ?? 0.35);
-  focus += (sharp - focus) * (1 - Math.exp(-short * 5));
+  // Whoever is looked at is sharp, also at the back. (Only two numbers for the lens: it costs nothing more on a phone.)
+  const depths = lookedAt().map((p) => -above.copy(p).applyMatrix4(camera.matrixWorldInverse).z);
+  const usual = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too
+  const sharp = sharpOn(depths, camera.position.z - 0.35, usual);
+  const eases = 1 - Math.exp(-short * 5);
+  focus += (sharp.focus - focus) * eases;
+  reaches += (sharp.range - reaches) * eases;
   lens.look.focus = focus;
   lens.look.blur = blurFor(blur, far);
-  lens.look.range = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too
+  lens.look.range = reaches;
   lens.draw(scene, camera);
   if (room.place && !shown) {
     shown = true;

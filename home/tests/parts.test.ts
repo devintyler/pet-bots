@@ -10,7 +10,7 @@ import { babble, heardWith, mannerOf, syllables } from '../babble.ts';
 import { blurFor } from '../lens.ts';
 import { VOICES } from '../../shared/creature.ts';
 import { Clock } from '../clock.ts';
-import { Eye } from '../eye.ts';
+import { Eye, sharpOn } from '../eye.ts';
 import { spotBelow, spotSeen } from '../ground.ts';
 import { howFar, nextLine } from '../loading.ts';
 import { farewellNotes } from '../music.ts';
@@ -134,6 +134,29 @@ test('following keeps somebody in the middle and comes nearer; panning lets go',
   eye.follow('steepwell');
   for (let i = 0; i < 300; i++) eye.update(1 / 60, { x: 8.8, y: 0.5, z: 0, height: 1 });
   assert.ok(Math.abs(eye.is.x - 8.8) < 0.05);
+});
+
+test('no way of going to somebody comes nearer than following, which is from nine', () => {
+  const eye = new Eye();
+  eye.place({ ...corner, patches: [{ ...corner.patches[0], corners: [{ x: -15, z: 0 }, { x: 15, z: 0 }, { x: 15, z: 1 }] }] });
+  assert.equal(eye.near, 9);
+  assert.equal(eye.close, eye.near); // the big moments
+  assert.ok(eye.is.far >= eye.near, 'and the first view is not nearer either');
+  eye.zoom(0.5); // nearer by hand, and then a tap on somebody
+  eye.follow('steepwell');
+  assert.equal(eye.wants.far, eye.near);
+  eye.follow(null);
+  eye.zoom(2); // from far away it comes in to there
+  eye.follow('steepwell');
+  assert.equal(eye.wants.far, eye.near);
+});
+test('the focus lies on whoever is looked at, and on several all are sharp enough', () => {
+  const base = 1.4;
+  assert.deepEqual(sharpOn([], 9, base), { focus: 9, range: base });
+  assert.deepEqual(sharpOn([11.5], 9, base), { focus: 11.5, range: base }); // somebody at the back
+  const two = sharpOn([8, 12], 9, base);
+  assert.equal(two.focus, 10);
+  assert.ok(two.range >= 2, 'both are within the sharp part');
 });
 
 test('words become syllables with one vowel each', () => {

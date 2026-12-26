@@ -64,6 +64,10 @@ export class Card {
     at('wish-yes').addEventListener('click', () => this.#wish(true));
     at('wish-no').addEventListener('click', () => this.#wish(false));
   }
+  /** Whose card is open. */
+  get who(): string | null {
+    return at('card').hidden ? null : this.#id;
+  }
   show(id: string | null): void {
     const who = id ? this.#room.creatures.get(id) : undefined;
     this.#id = who ? id : null;

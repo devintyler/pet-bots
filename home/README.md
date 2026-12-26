@@ -132,7 +132,9 @@ Signs on the round portraits: a tear for whoever feels left alone, a small cloud
 **The shop:** a tap on the stall, on something on it, or on the button with the star opens the panel. **A spark** is taken with a tap. **The brush** is on the
 card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoever is held in front of it and let go of sits in it (`#overTub` in `hand.ts`).
 
-**The view:** following comes to `feel.near` (7), great moments a little nearer. With "big moments" it glides only to a big scene, an egg, a present for you, a goodbye; sitting back also to whoever does the most (`director.ts`). "Sit back" switches it for this page, and a phone held upright starts that way. Whenever you move the view it is yours for 45 seconds. A scene is framed as a whole, but not from farther than 13: past that, with whoever speaks.
+**The view:** following comes to `feel.near` (9), and nothing comes nearer to anybody: great moments, the portraits, the card and sitting back stop there too (only a pinch comes closer). With "big moments" it glides only to a big scene, an egg, a present for you, a goodbye; sitting back also to whoever does the most (`director.ts`). "Sit back" switches it for this page, and a phone held upright starts that way. Whenever you move the view it is yours for 45 seconds. A scene is framed as a whole, but not from farther than 16: past that, with whoever speaks.
+
+**The focus** lies on whoever is looked at (followed, with an open card, or shown by the view), also at the back; with several, all of them are sharp (`sharpOn` in `eye.ts`).
 
 **Panning:** a finger takes the ground with it at once, and a swipe carries on (`fling` in `eye.ts`, `SWIPE` in `hand.ts`, `SLOWS`
 in `eye.ts`). The mouse glides after, without swipes.
