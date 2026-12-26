@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Voices to choose</title>
+    <link rel="icon" href="../icon.svg" />
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="./choose.css" />
+    <script type="module" src="./voices-page.ts"></script>
+  </head>
+  <body>
+    <main class="sheet">
+      <header><h1>Voices</h1><a class="button" href="./">Back</a></header>
+      <p class="note">Pick a line, then tap a feeling on any voice. Mark “Like” or “No”, write what you think, and press <b>Send</b> at the bottom. Numbers 1 to 20 are new; T1 to T10 are today’s, unchanged.</p>
+      <div id="lines">
+        <div class="choices" id="ready-lines"></div>
+        <input id="words" type="text" maxlength="60" aria-label="What they say" />
+      </div>
+      <h2>New</h2>
+      <div class="cards" id="new"></div>
+      <h2>Today’s, for comparison</h2>
+      <div class="cards" id="today"></div>
+    </main>
+    <div id="send-bar"><button id="send">Send</button><p id="send-state" role="status">Marks are kept here until you send them.</p></div>
+  </body>
+</html>
