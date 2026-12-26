@@ -8,7 +8,7 @@
 // So there is no noise under it and no step in it. Air is only used where speech has air: inside s, f, h, and the tick of p, t, k.
 import { hash } from '../babble.ts';
 import type { Voice } from '../babble.ts';
-import { lengthOf } from './way.ts';
+import { HIGHEST, lengthOf, LOWEST } from './way.ts';
 import type { Said, Way } from './way.ts';
 import { soften, within } from './samples.ts';
 
@@ -120,8 +120,8 @@ const KINDS: Record<Voice['kind'], [tilt: number, even: number, size: number]> =
 };
 export function timbreOf(voice: Voice, who: string, way: Way): Timbre {
   const [tilt, even, size] = KINDS[voice.kind];
-  // Who talks higher has the smaller mouth: from 1.15 (a woman) to 1.6 (smaller than a small child).
-  const small = 1.15 + 0.45 * (Math.log(way.hz / 150) / Math.log(520 / 150));
+  // Who talks higher has the smaller mouth: from 1.15 (a woman) to 1.55 (a small child). Small mouths are what makes them creatures and not people.
+  const small = 1.15 + 0.4 * (Math.log(way.hz / LOWEST) / Math.log(HIGHEST / LOWEST));
   return { tilt, even, size: small * size ** 0.5 * (0.94 + 0.12 * hash(`${who || voice.kind} mouth size`)) };
 }
 
@@ -201,7 +201,8 @@ function utter(spoken: Spoken, long: number, from: number, to: number, timbre: T
   }
   const gain = 0.2 / Math.sqrt(loudest / span || 1);
   for (let i = 0; i < count; i++) out[i] *= gain;
-  return soften(out, Math.round((moves.opens ? 0.002 : 0.005) * rate), Math.round(0.012 * rate));
+  // It dies away over 0.03 seconds: shorter, and the end of a word sounds cut off.
+  return soften(out, Math.round((moves.opens ? 0.002 : 0.005) * rate), Math.round(0.03 * rate));
 }
 
 function mix(pieces: { at: number; samples: Float32Array; loud: number }[], long: number, rate: number): Float32Array {
@@ -221,11 +222,11 @@ function consonant(letters: string, next = ''): string | undefined {
   return two ?? (one in CONSONANTS ? one : undefined);
 }
 const VOWELS: Record<string, [Mouth, Mouth?]> = {
-  a: [A], e: [E], i: [SHORT_I], o: [O], u: [SHORT_U], y: [I], ee: [I], ea: [I], oo: [U], ou: [A, U], ow: [A, U], ai: [E, I], ay: [E, I], oi: [O, I], oy: [O, I], ie: [A, I],
+  a: [A], e: [E], i: [SHORT_I], o: [O], u: [SHORT_U], y: [I], ee: [I], ea: [I], oo: [U], ou: [O, U], ow: [A, U], au: [A, U], ai: [A, I], ei: [E, I], ay: [E, I], ia: [I, A], ua: [U, A], eo: [E, O], oi: [O, I], oy: [O, I], ie: [A, I],
 };
 /** A syllable of the text as sounds: "rock" is r, o and a mouth that shuts. */
 export function soundsOf(text: string): Spoken {
-  const [, lead = '', middle = '', tail = ''] = /^([^aeiouy]*)([aeiouy]*)(.*)$/.exec(text.toLowerCase().replace(/[^a-z]/g, '')) ?? [];
+  const [, lead = '', middle = '', tail = ''] = /^(y?[^aeiouy]*)([aeiouy]*)(.*)$/.exec(text.toLowerCase().replace(/[^a-z]/g, '')) ?? [];
   const [vowel, into] = VOWELS[middle.slice(0, 2)] ?? VOWELS[middle[0]] ?? [SHORT_U];
   const after = consonant(tail);
   // w, y and h do not end a syllable; a syllable ending in "x" keeps its "ks"
@@ -239,7 +240,7 @@ export const sayOne = (text: string, long: number, hz: number, timbre: Timbre, r
 export function sayGrown(said: readonly Said[], way: Way, timbre: Timbre, rate: number): Float32Array {
   const pieces = said.map((s, i) => {
     const hz = way.hz * 2 ** (s.steps / 12);
-    return { at: s.at, loud: s.loud, samples: utter(soundsOf(s.text), s.long + 0.012, hz * 2 ** (-s.bend / 24), hz * 2 ** (s.bend / 24), timbre, rate, hash(`${s.text}${i}`)) };
+    return { at: s.at, loud: s.loud, samples: utter(soundsOf(s.text), s.long + 0.03, hz * 2 ** (-s.bend / 24), hz * 2 ** (s.bend / 24), timbre, rate, hash(`${s.text}${i}`)) };
   });
   return mix(pieces, lengthOf(said), rate);
 }

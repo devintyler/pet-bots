@@ -1,5 +1,5 @@
-// The listening page, round 4: a short burst in a made-up language (burst.ts), four takes of it beside today's voice.
-// The words of the line are never heard. At the top: who talks, what the line is, the feeling, and how long a burst may be.
+// The listening page, round 5: a burst in a made-up language (burst.ts), four takes of it beside today's voice. The words
+// of the line are never heard. At the top: who talks, what the line is, the feeling, how long a burst may be, and how fast.
 import { must } from '../../shared/check.ts';
 import { CreatureFile } from '../../shared/creature.ts';
 import type { Feel } from '../../shared/verbs.ts';
@@ -7,8 +7,8 @@ import { babble } from '../babble.ts';
 import type { Sound, Voice } from '../babble.ts';
 import { element } from '../settings-form.ts';
 import { speak } from '../voices.ts';
-import { burst, forToday, SIZES, TAKES, written } from './burst.ts';
-import type { Size } from './burst.ts';
+import { burst, forToday, PACES, SIZES, TAKES, written } from './burst.ts';
+import type { Pace, Size } from './burst.ts';
 import { sayGrown, timbreOf } from './grown.ts';
 import { lengthOf, sentences, wayOf } from './way.ts';
 import { marksOf } from './marks.ts';
@@ -82,7 +82,7 @@ for (const id of ['steepwell', 'selvedge', 'beware', 'thunderpuff']) {
 for (const kind of ['chirp', 'coo', 'squeak', 'hum', 'growl', 'chime'] as const) voices.push([kind, { kind, pitch: 0.5, speed: 0.5, wobble: 0.3 }, 'pim']);
 
 // ---- what is chosen at the top ----
-let feel: Feel = 'happy', size: Size = 'short', talker = 0;
+let feel: Feel = 'happy', size: Size = 'longer', pace: Pace = 'middle', talker = 0;
 const words = document.getElementById('words') as HTMLInputElement;
 words.value = LINES[0][1];
 /** A row of which one is pressed. */
@@ -102,11 +102,12 @@ const show = () => shown.forEach((write) => write());
 choose(document.getElementById('talkers')!, voices.map(([name], i) => [name, String(i)]), '0', (i) => (talker = Number(i)));
 choose(document.getElementById('ready-lines')!, LINES, words.value, (line) => (words.value = line));
 choose(document.getElementById('feelings')!, FEELINGS.map((f) => [f, f]), feel, (f) => (feel = f as Feel));
-choose(document.getElementById('sizes')!, [['Glimpse', 'glimpse'], ['Short', 'short'], ['Fuller', 'fuller']], size, (s) => (size = s as Size));
+choose(document.getElementById('sizes')!, [['Fuller', 'fuller'], ['Longer', 'longer'], ['Longest', 'longest']], size, (s) => (size = s as Size));
+choose(document.getElementById('paces')!, [['Easy pace', 'easy'], ['Middle', 'middle'], ['Brisk', 'brisk']], pace, (p) => (pace = p as Pace));
 words.addEventListener('input', show);
 
-const names = { ...Object.fromEntries(TAKES.map((take) => [take.id, take.name])), L: 'How long a burst' };
-const marks = marksOf('voices', names, 4);
+const names = { ...Object.fromEntries(TAKES.map((take) => [take.id, take.name])), L: 'How long a burst', P: 'How fast' };
+const marks = marksOf('voices', names, 5);
 const today = () => {
   const [, voice, who] = voices[talker];
   return playGame(voice, plain(words.value, voice, feel, who));
@@ -119,7 +120,7 @@ for (const take of TAKES) {
   /** What this take makes of the line now, for whoever talks. */
   const made = () => {
     const [, voice, who] = voices[talker], way = wayOf(voice, who);
-    return { voice, who, way, said: burst(words.value, way, feel, who, take, SIZES[size]) };
+    return { voice, who, way, said: burst(words.value, way, feel, who, take, SIZES[size], PACES[pace]) };
   };
   row.appendChild(element('button', '', 'Today, whole line')).addEventListener('click', () => void today());
   row.appendChild(element('button', 'new', 'This take')).addEventListener('click', () => {
@@ -129,7 +130,7 @@ for (const take of TAKES) {
   });
   shown.push(() => {
     const { who, way, said } = made();
-    says.textContent = `“${written(words.value, way, who, take, SIZES[size])}” · ${lengthOf(said).toFixed(1)} seconds`;
+    says.textContent = `“${written(words.value, way, who, take, SIZES[size])}” · ${lengthOf(said).toFixed(1)} seconds, ${(said.length / lengthOf(said)).toFixed(1)} syllables a second, around ${Math.round(way.hz)} Hz`;
   });
   box.append(title, element('p', '', take.about), element('p', '', 'Hear:'), row, says);
   marks.into(box, take.id, [['like', 'Like'], ['close', 'Close'], ['no', 'No']], 'What about it?');
@@ -139,8 +140,12 @@ for (const take of TAKES) {
   const box = element('section', 'card');
   const title = element('h2', '', '');
   title.append(element('span', 'number', 'L'), names.L);
-  box.append(title, element('p', '', 'Glimpse is at most 4 syllables, Short 7, Fuller 12, whatever the line. Which fits reading along?'));
-  marks.into(box, 'L', [['glimpse', 'Glimpse'], ['short', 'Short'], ['fuller', 'Fuller'], ['shorter', 'Shorter still'], ['longer', 'Longer']], 'What about it?');
-  document.getElementById('voices')!.append(box);
+  box.append(title, element('p', '', 'Fuller is at most 12 syllables (as in the last round), Longer 16, Longest 22, whatever the line. A short line stays short.'));
+  marks.into(box, 'L', [['shorter', 'Shorter'], ['fuller', 'Fuller'], ['longer', 'Longer'], ['longest', 'Longest'], ['more', 'Longer still']], 'What about it?');
+  const fast = element('section', 'card'), heading = element('h2', '', '');
+  heading.append(element('span', 'number', 'P'), names.P);
+  fast.append(heading, element('p', '', 'Middle is about three to four syllables a second with the pauses, which is half the speed of the last round. Easy is slower, Brisk quicker.'));
+  marks.into(fast, 'P', [['slower', 'Slower still'], ['easy', 'Easy'], ['middle', 'Middle'], ['brisk', 'Brisk'], ['faster', 'Faster']], 'What about it?');
+  document.getElementById('voices')!.append(box, fast);
 }
 show();

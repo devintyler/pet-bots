@@ -433,3 +433,13 @@ No paid call was made, the running game was not touched, and nothing in the game
 - **On the page now:** a few invented words for a line (at most 4, 7 or 12 syllables), in four takes beside today's voice: today's voice in
   bursts, soft babble, crisp, patter. Who talks can be changed. Saying letters and everything about recordings is taken out again.
 - **Open:** which take, which length, and how it then goes into the game (`babble.ts`, `voices.ts`): not started.
+
+### Voices, round 5: made-up talk, slower (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and nothing in the game has changed. Nobody has heard any of it yet.
+- **Owner, on round 4 (marks read directly; words relayed):** the invented words are better. Way too fast for everybody. The pitch moves too much
+  within a sentence: restrict it per character. Overall from a low baritone to a high soprano, not bird-like, not too deep, good on a small speaker.
+  Patter and today's voice are close; soft and crisp are not. "Fuller" is nearest and could be longer.
+- **On the page now:** about half the speed (3 to 4 syllables a second with the pauses), a span of 3 to 6 halftones per creature that nothing
+  leaves within a sentence, everybody between 125 and 340 Hz, words of two to four syllables, no consonant twice running, softer ends; lengths of
+  12, 16 and 22 syllables and three paces to choose from. Takes: today's voice flowing, patter slower, rounder, lilting.
+- **Measured, to know:** today's kind of voice at a talking pitch is weak on a small speaker for some creatures (`voices.ts` would have to change).

@@ -28,6 +28,7 @@ export type Measured = {
   starts: number; // beginnings a second
   attack: number; // thousandths of a second a beginning takes to get loud
   air: number; // % of the time that is quiet: the gaps between sounds and words
+  small: number; // % of the strength above 300 Hz: what a small speaker can play
 };
 
 export function measure(samples: Float32Array, rate: number): Measured {
@@ -35,12 +36,13 @@ export function measure(samples: Float32Array, rate: number): Measured {
   for (const x of samples) (peak = Math.max(peak, Math.abs(x))), (atTop += Math.abs(x) >= 0.999 ? 1 : 0), (power += x * x);
   // How strong each octave is, over all of it.
   const size = 2048, bands = new Float64Array(8);
-  let all = 1e-12;
+  let all = 1e-12, small300 = 0;
   for (let at = 0; at + size <= samples.length; at += size / 2) {
     const tones = spectrum(samples, at, size);
     for (let k = 1; k < tones.length; k++) {
       const band = Math.round(Math.log2((k * rate) / size / 125));
       all += tones[k] ** 2;
+      if ((k * rate) / size > 300) small300 += tones[k] ** 2;
       if (band >= 0 && band < 8) bands[band] += tones[k] ** 2;
     }
   }
@@ -90,7 +92,7 @@ export function measure(samples: Float32Array, rate: number): Measured {
     bands: [...bands].map((b) => 10 * Math.log10(b / all + 1e-12)),
     clear: clears.reduce((a, b) => a + b, 0) / (clears.length || 1),
     hz: part(0.5), moves: 12 * Math.log2((part(0.95) || 1) / (part(0.05) || 1)),
-    starts: starts / seconds, attack: attacks[attacks.length >> 1] ?? 0, air: (100 * quiet) / loud.length,
+    starts: starts / seconds, attack: attacks[attacks.length >> 1] ?? 0, air: (100 * quiet) / loud.length, small: (100 * small300) / all,
   };
 }
 
@@ -136,15 +138,15 @@ if (import.meta.main) {
     console.log(`${name}: ${Math.round(way.hz)} Hz (today ${Math.round(way.today)}), melody ${way.tune} over ${way.range.toFixed(1)} halftones, rhythm ${way.rhythm.join('/')}`);
     if (browser) add(`${name} today, whole line`, await game(voice, who, null));
     for (const take of TAKES) {
-      console.log(`   ${take.id}  ${(['glimpse', 'short', 'fuller'] as const).map((size) => written(LINE, way, who, take, SIZES[size])).join('   |   ')}`);
-      const said = burst(LINE, way, 'happy', who, take, SIZES.short);
+      console.log(`   ${take.id}  ${(['fuller', 'longer', 'longest'] as const).map((size) => written(LINE, way, who, take, SIZES[size])).join('   |   ')}`);
+      const said = burst(LINE, way, 'happy', who, take, SIZES.longer);
       if (take.engine === 'made') add(`${name} ${take.id} ${take.name}`, sayGrown(said, way, timbre, rate));
       else if (browser) add(`${name} ${take.id} ${take.name}`, await game(voice, who, forToday(said, voice, who, way)));
     }
   }
   browser?.close();
   const n = (x: number, digits = 0, wide = 6) => x.toFixed(digits).padStart(wide);
-  console.log(`\n"${LINE}", happy, length "short"\n${''.padEnd(34)}  secs  peak atTop  loud  clear    Hz moves starts/s attack  air%    125   250   500    1k    2k    4k    8k   16k`);
+  console.log(`\n"${LINE}", happy, length "longer", middle pace\n${''.padEnd(34)}  secs  peak atTop  loud  clear    Hz moves starts/s attack  air% >300Hz%   125   250   500    1k    2k    4k    8k   16k`);
   for (const [name, m] of rows)
-    console.log(`${name.padEnd(34)}${n(m.seconds, 1)}${n(m.peak, 2)}${n(m.atTop)}${n(m.loud, 3)}${n(m.clear, 1, 7)}${n(m.hz)}${n(m.moves, 1)}${n(m.starts, 1, 9)}${n(m.attack, 0, 7)}${n(m.air)}  ${m.bands.map((b) => n(b)).join('')}`);
+    console.log(`${name.padEnd(34)}${n(m.seconds, 1)}${n(m.peak, 2)}${n(m.atTop)}${n(m.loud, 3)}${n(m.clear, 1, 7)}${n(m.hz)}${n(m.moves, 1)}${n(m.starts, 1, 9)}${n(m.attack, 0, 7)}${n(m.air)}${n(m.small, 0, 8)} ${m.bands.map((b) => n(b)).join('')}`);
 }

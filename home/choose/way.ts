@@ -19,9 +19,10 @@ export type Said = {
 export type Way = {
   hz: number; // its own pitch
   today: number; // the middle of today's voice in the game, in Hz (babble.ts)
-  long: number; // seconds for its shortest kind of sound: a syllable is a little longer (burst.ts)
+  long: number; // seconds for a syllable, before the take and the feeling have their say
   tune: Manner['tune']; // the melody of a sentence
-  range: number; // halftones that melody spans
+  range: number; // how strongly a sentence has that melody, in halftones
+  span: number; // halftones: the pitch never moves further than this within one sentence, whatever the melody, the feeling or a question ask for
   hop: number; // halftones a syllable may jump up or down by luck
   stress: number; // halftones the first syllable of a word sits higher
   rhythm: readonly number[]; // how long the syllables are, in turn
@@ -31,22 +32,25 @@ export type Way = {
 /** The middle of each kind of voice, in Hz, as in babble.ts (which does not hand it out). */
 const RANGE: Record<Voice['kind'], [number, number]> = { chirp: [430, 1150], coo: [215, 560], squeak: [520, 1300], hum: [130, 400], growl: [85, 230], chime: [430, 1100] };
 const RHYTHMS: Record<Manner['rhythm'], readonly number[]> = { even: [1], skips: [1.25, 0.8], gallops: [0.82, 0.82, 1.36], drawls: [1, 1.1, 1.25] };
-/** Talking needs a pitch at which a mouth can still be heard: from a low talker to a very small one. */
-const LOWEST = 150, HIGHEST = 520;
+/**
+ * Where creatures talk, in Hz: from a low man's speaking voice to a high woman's. Nothing bird-like and nothing too deep, and
+ * all of it carries on a small speaker, since what a mouth adds lies above 300 Hz at every pitch here.
+ */
+export const LOWEST = 125, HIGHEST = 340;
 
 export function wayOf(voice: Voice, who: string): Way {
   const manner = mannerOf(who || voice.kind), luck = (what: string) => hash(`${who || voice.kind} letters ${what}`); // "letters": the word stays, or every creature's way would change
   const [low, high] = RANGE[voice.kind];
   const today = low * (high / low) ** voice.pitch * 2 ** (manner.shift / 12);
-  // Today's voices go from 85 to 1300 Hz. Above about 600 a voice is a whistle with no mouth in it, so the same order is
-  // kept (who is higher stays higher) inside the span where talking sounds like talking.
+  // Today's voices go from 85 to 1300 Hz. The same order is kept (who is higher stays higher) inside the span where people talk.
   const where = Math.max(0, Math.min(1, Math.log(today / 90) / Math.log(1300 / 90)));
   return {
     hz: LOWEST * (HIGHEST / LOWEST) ** where,
     today,
-    long: 0.105 - 0.045 * voice.speed,
+    long: 0.215 - 0.055 * voice.speed, // 4.7 to 6.3 syllables a second, as people talk; a quick creature is the quicker
     tune: manner.tune,
     range: 2.5 + 4.5 * luck('range'),
+    span: 3 + 3 * luck('span'),
     hop: 0.3 + 2 * luck('hop'),
     stress: 0.5 + 2.5 * luck('stress'),
     rhythm: RHYTHMS[manner.rhythm],
