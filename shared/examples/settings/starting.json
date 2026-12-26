@@ -7,7 +7,7 @@
   },
   "world": { "callsYou": "", "creatures": 3, "awayDays": 3, "nightFrom": 23, "nightTo": 7, "eggDays": 7, "sparks": true, "growing": true, "weather": true },
   "forms": { "afterDays": 7, "hearts": 3, "apartDays": 3, "againDays": 10, "pairHearts": 2.5, "pairApartDays": 4, "pairLasts": 3 },
-  "pace": { "sceneMinutes": 3, "talk": 0.5 },
+  "pace": { "sceneMinutes": 6, "calm": 0.6, "talk": 0.5 },
   "feel": {
     "speed": 0.7,
     "turn": "card",
@@ -16,6 +16,9 @@
     "springiness": 0.35,
     "blur": 0.15,
     "season": "real",
-    "volume": 1
+    "volume": 1,
+    "near": 7,
+    "storyLine": true,
+    "view": "big-moments"
   }
 }

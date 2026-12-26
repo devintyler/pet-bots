@@ -40,6 +40,7 @@
   },
   "scene": {
     "why": "Beware wants the star, gets it, and finds that it is no fun when Selvedge is sad.",
+    "upto": "Beware wants to hold the little light.",
     "beats": [
       { "who": "beware", "do": "look", "to": "star", "how": "secretly" },
       { "who": "beware", "do": "think", "about": "star", "mark": "love" },

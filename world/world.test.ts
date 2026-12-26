@@ -52,7 +52,7 @@ test('a week gives the same result twice, in seconds', () => {
   const one = week(), long = performance.now() - began, two = week();
   assert.deepEqual(one.world, two.world);
   assert.ok(one.seen.every((day, i) => day === two.seen[i]));
-  assert.ok(one.world.count.scene > 100 && one.world.count.event > 3000);
+  assert.ok(one.world.count.scene > 50 && one.world.count.event > 3000);
   assert.ok(long < 30_000, `a week took ${(long / 1000).toFixed(1)} seconds`);
 });
 test('it makes no difference in how many steps time passes, or whether the world was saved in between', () => {

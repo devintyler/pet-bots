@@ -354,3 +354,17 @@ test('a thing that is made in a scene may be given a name; with any other verb t
   assert.ok(read.ok);
   assert.deepEqual(read.scene.beats.map((b) => b.words), ['Sorry pebble', undefined]);
 });
+
+test('a scene is told of with its line, and a sleeper with its dream', () => {
+  const scene = { kind: 'scene', number: 3, when: 1, scene: 4, cast: ['beware'], at: { x: 0.5 }, ends: 9 };
+  assert.deepEqual(problems(News, scene), []);
+  assert.deepEqual(problems(News, { ...scene, area: 'cave', upto: 'Mim wants the plum.', big: 'farewell' }), []);
+  assert.deepEqual(problems(News, { kind: 'scene-over', number: 4, when: 1, scene: 4 }), []);
+  const dream = { kind: 'dream', number: 5, when: 1, who: 'beware', pictures: ['selvedge'], until: 9 };
+  assert.deepEqual(problems(News, dream), []);
+  refuses(News, { ...dream, pictures: [] }, /pictures/);
+  refuses(News, { ...dream, pictures: ['a', 'b', 'c', 'd'] }, /pictures/);
+  // A scene written by a model: its line is kept, cut to what fits.
+  const read = readScene({ why: 'x', upto: 'a'.repeat(120), beats: [good], leaves: [] }, star().situation);
+  assert.ok(read.ok && read.scene.upto?.length === 90);
+});

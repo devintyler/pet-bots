@@ -119,7 +119,7 @@ test('a scene is broken off for an egg, and none begins before the newcomer has 
     run(life, SECOND);
     assert.ok(!life.world.playing && !asked);
   }
-  run(life, 5 * MINUTE);
+  run(life, 10 * MINUTE); // one round may still be planned from before the setting was changed
   assert.ok(asked, 'and then there are scenes again');
 });
 test('what comes out passes the formats, also with a restart or a rebuilt place in the middle', () => {

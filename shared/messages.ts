@@ -32,7 +32,8 @@ import { VisitorNow } from './visitor.ts';
 // 11: two whirl round each other, and what somebody is setting out for. 12: the shop, sparks,
 // dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home,
 // weather and a snowman, falling leaves and soap bubbles. 15: more than twelve new things at once. 16: somebody has grown
-export const FORMAT = 16;
+// 17: a scene is told of with a line of what is going on, and sleepers dream
+export const FORMAT = 17;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -125,6 +126,35 @@ export const Act = also(
 );
 export type Act = Typed<typeof Act>;
 
+// ---- being told the story --------------------------------------------------------------------------------------------
+
+/** The big moments: what the view may go to by itself. `day` is for days when the rules are different (not built). */
+export const BIG_MOMENTS = ['hatching', 'matching', 'farewell', 'day'] as const;
+const SCENE_FIELDS = {
+  scene: whole(1, Number.MAX_SAFE_INTEGER),
+  cast: list(id(), { most: 12 }),
+  area: maybe(id()), // which part of the place. Left out: the place is all in one
+  at: object({ x: number(-1000, 1000) }), // the middle of the cast as it begins
+  upto: maybe(text(90)), // what is going on, in a line; left out: there is nothing to say
+  ends: moment(), // about: a scene can take longer, and `scene-over` says when it really is over
+  big: maybe(oneOf(BIG_MOMENTS)),
+};
+/** A scene that is being played. */
+export const SceneNow = object(SCENE_FIELDS);
+export type SceneNow = Typed<typeof SceneNow>;
+
+const DREAM_FIELDS = {
+  who: id(),
+  pictures: list(id(), { least: 1, most: 3 }), // creatures, things or points, one after the other
+  feel: oneOf(FEELS, 'calm'),
+  mark: maybe(oneOf(MARK_NAMES)),
+  words: maybe(text(40)), // said in its sleep, already made imperfect by the server
+  until: moment(),
+};
+/** What somebody who sleeps is dreaming. It is over at `until`, or when the sleeper wakes. */
+export const DreamNow = object(DREAM_FIELDS);
+export type DreamNow = Typed<typeof DreamNow>;
+
 // ---- from the server to the page -------------------------------------------------------------------------------------
 
 const head = { number: whole(1, Number.MAX_SAFE_INTEGER), when: moment() };
@@ -150,6 +180,8 @@ export const News = kinds({
     sparks: maybe(list(SparkNow, { most: 24 })),
     ceremony: maybe(Ceremony), // if one is going on
     wardrobes: maybe(list(Wardrobe, { most: 12 })), // of those who have more than their original form
+    scene: maybe(SceneNow), // one that is being played, so that a page that opens in the middle knows
+    dreams: maybe(list(DreamNow, { most: 12 })), // being dreamt at this moment
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -175,6 +207,12 @@ export const News = kinds({
   spark: { ...head, spark: SparkNow },
   gone: { ...head, what: oneOf(['creature', 'thing', 'egg', 'visitor', 'spark']), id: id() },
   feel: { ...head, feel: FeelSettings }, // the owner changed the settings
+  /** A scene begins. Its beats come as `act` news, as ever. */
+  scene: { ...head, ...SCENE_FIELDS },
+  /** That scene was played to its end, or broken off. */
+  'scene-over': { ...head, scene: SCENE_FIELDS.scene },
+  /** Somebody who sleeps is dreaming. */
+  dream: { ...head, ...DREAM_FIELDS },
   /** The weather has turned, or the snowman has grown. */
   sky: { ...head, sky: SkyNow },
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
@@ -269,6 +307,8 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
     if (n.kind === 'wardrobe') know(i, n.wardrobe.who);
     if (n.kind === 'ceremony') n.ceremony.who.forEach((who) => know(i, who));
     if (n.kind === 'farewell') know(i, n.who);
+    if (n.kind === 'scene') n.cast.forEach((who) => know(i, who));
+    if (n.kind === 'dream') [n.who, ...n.pictures].forEach((what) => know(i, what));
     if (n.kind === 'gone') here.delete(n.id);
     if (n.kind === 'act') {
       know(i, n.act.who);

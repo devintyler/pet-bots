@@ -55,6 +55,7 @@ export type Beat = Typed<typeof Beat>;
 
 export const Scene = object({
   why: text(200), // what it is about, for the log and for "What happened?"
+  upto: maybe(text(90)), // one line for whoever watches while it plays: what somebody is up to, never how it ends
   beats: list(Beat, { least: 1, most: 24 }),
   leaves: list(object({ who: id(), about: id(), opinion: text(120) }), { most: 3 }), // what somebody thinks from now on
 });
@@ -72,7 +73,7 @@ export type ReadScene =
 export function readScene(data: unknown, situation: Situation): ReadScene {
   const written = mend(Scene, data);
   if (!written.ok) return written;
-  const { why, beats, leaves } = written.value;
+  const { why, upto, beats, leaves } = written.value;
   const now = new Moment(situation);
   const asked = (data as { beats: unknown }).beats;
   const count = Array.isArray(asked) ? Math.min(asked.length, 24) : 1; // beats that could not even be read count as lost
@@ -101,7 +102,7 @@ export function readScene(data: unknown, situation: Situation): ReadScene {
   if (!played.length || lost > count / 4) return { ok: false, problems: [`${lost} of ${count} beats cannot be played`, ...leftOut] };
   const known = leaves.filter((l) => now.kind(l.who) === 'creature' && now.kind(l.about) && l.about !== l.who);
   const seconds = played.reduce((sum, b) => sum + (b.with ? 0 : rulesOf(b.do).seconds), 0);
-  return { ok: true, scene: { why, beats: played, leaves: known }, seconds, leftOut, repairs };
+  return { ok: true, scene: { why, ...(upto && { upto }), beats: played, leaves: known }, seconds, leftOut, repairs };
 }
 
 function withoutEmptyWords(beat: Beat, removed: (field: string) => void): Beat {

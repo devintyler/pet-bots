@@ -51,6 +51,9 @@ export const FeelSettings = object({
   blur: about('Blur of near and far', number(0, 1, 0.15)),
   season: about('Season outside; "real" follows the calendar', oneOf(SEASON_WISHES, 'real')),
   volume: about('Sound volume', number(0, 1, 1)),
+  near: about('How near the view comes when it follows', number(4, 10, 7)), // the smaller, the nearer
+  storyLine: about('A line at the bottom says what is going on', yesNo(true)),
+  view: about('Who moves the view; "big moments" = it goes to what should not be missed', oneOf(['yours', 'big-moments', 'sitting-back'], 'big-moments')),
 });
 export type FeelSettings = Typed<typeof FeelSettings>;
 
@@ -89,7 +92,8 @@ export const Settings = also(
       pairLasts: about('Days for which two match, about', number(0.5, 14, 3)),
     }),
     pace: object({
-      sceneMinutes: about('Minutes between scenes', number(0.5, 60, 3)),
+      sceneMinutes: about('Minutes between scenes', number(0.5, 60, 6)),
+      calm: about('How long they stay with what they are doing', number(0, 1, 0.6)), // 0: as before there was such a setting
       talk: about('How much they talk', number(0, 1, 0.5)),
     }),
     feel: FeelSettings,
