@@ -65,7 +65,8 @@ test('on, it changes a little every night, and what it was is kept', () => {
   assert.equal(c.growth!.nights, 13);
   assert.deepEqual(c.growth!.born, was);
   assert.ok(c.record.mind.cheer > was.mind.cheer && c.record.mind.cheer - was.mind.cheer < 0.14);
-  assert.ok(c.record.colors.hands && c.record.neck, 'it wears something of its friend');
+  assert.ok(c.record.colors.hands, 'it takes a colour from its friend');
+  assert.ok(!c.record.neck, 'its head and body are one: a scarf would lie across its face');
   assert.equal(c.record.colors.main, was.colors.main);
   assert.ok(kept.includes(c.id));
   const told = life.events.filter((e) => e.kind === 'grew');
@@ -119,6 +120,19 @@ test('a friend leaves one mark, which stays when the friend is gone or another c
   assert.equal(habitOf(life, c, 'dance'), 0, 'not while it is off');
   turn(life, true);
   assert.ok(habitOf(life, c, 'dance') > 0.5 && habitOf(life, c, 'nap') === 0);
+});
+test('nothing that it grows into can lie across a face', () => {
+  const kinds = [...['scarf', 'bow', 'leaves'].map((kind) => ['neck', kind]), ...['sprout', 'flower', 'mushroom', 'acorn', 'tuft'].map((kind) => ['top', kind])];
+  for (const plan of ['blob', 'float', 'biped', 'quad'] as const) for (const [on, kind] of kinds) {
+    // With nothing on it yet, and a friend who wears this.
+    const bare = { ...born('beware'), body: { ...born('beware').body, plan }, neck: undefined, top: undefined, own: [] };
+    const friend = { ...born('selvedge'), neck: undefined, top: undefined, [on]: { kind, size: 1 } } as CreatureRecord;
+    const { wears } = oneNight({ ...fresh('beware'), born: bare }, { you: 0.5, shares: NONE, friend: { who: 'selvedge', record: friend, bond: 0.9 } }).friend!;
+    const oneHead = plan === 'blob' || plan === 'float';
+    assert.ok(wears, `${plan} with a friend who wears a ${kind}`);
+    if (oneHead) assert.ok(wears.on === 'top' && ['sprout', 'flower', 'tuft'].includes(wears.kind), `${plan}: ${wears.kind}`);
+    else assert.notEqual(wears.kind, 'bow', plan);
+  }
 });
 test('nobody falls apart: grown as far as it goes, with every friend, each record is proper; and one goes through every movement', () => {
   const all = ['steepwell', 'selvedge', 'beware', 'thunderpuff'];

@@ -33,7 +33,9 @@ const MOST_COLOUR = 0.8; // how much of the friend's colour there is on its hand
 const MOST_HABIT = 0.8; // comes on top of its own taste, which goes from 0.3 to 1.8 (habits.ts)
 
 /** Something of the friend's that it can wear too. */
-const FOR_THE_NECK = ['scarf', 'leaves', 'bow'], FOR_THE_HEAD = ['sprout', 'flower', 'mushroom', 'acorn', 'tuft'];
+// What fits was looked at in stills. A bow is hardly seen below a head, so it is left out. Where head and body are one,
+// anything at the neck lies across the face, and a mushroom or an acorn cap comes down over the brows: only small things there.
+const FOR_THE_NECK = ['scarf', 'leaves'], FOR_THE_HEAD = ['sprout', 'flower', 'tuft'], AND_ON_A_HEAD = ['mushroom', 'acorn'];
 type Wear = { on: 'neck' | 'top'; kind: string; color: string };
 
 export type Growth = {
@@ -81,12 +83,13 @@ export function oneNight(g: Growth, { you, shares, friend }: Lived): Growth {
 /** The friend's own scarf or flower, if there is a free place for it. Otherwise something simple in the friend's bright colour. */
 function toWear(born: CreatureRecord, friend: CreatureRecord): Wear | undefined {
   const headless = born.body.plan === 'blob' || born.body.plan === 'float';
-  const bareNeck = !born.neck && !(headless && born.heart); // there it would hang in front of the light in its chest
+  const bareNeck = !born.neck && !headless;
   const bareHead = !born.top && !born.own.some((p) => p.on === 'head' && Math.abs(p.at) < 60);
+  const onTop = headless ? FOR_THE_HEAD : [...FOR_THE_HEAD, ...AND_ON_A_HEAD];
   const { accent } = friend.colors;
   if (bareNeck && friend.neck && FOR_THE_NECK.includes(friend.neck.kind)) return { on: 'neck', kind: friend.neck.kind, color: friend.neck.color ?? accent };
-  if (bareHead && friend.top && FOR_THE_HEAD.includes(friend.top.kind)) return { on: 'top', kind: friend.top.kind, color: friend.top.color ?? accent };
-  if (bareNeck) return { on: 'neck', kind: born.moves.weight > 0.5 ? 'scarf' : 'bow', color: accent };
+  if (bareHead && friend.top && onTop.includes(friend.top.kind)) return { on: 'top', kind: friend.top.kind, color: friend.top.color ?? accent };
+  if (bareNeck) return { on: 'neck', kind: born.moves.weight > 0.5 ? 'scarf' : 'leaves', color: accent };
   return bareHead ? { on: 'top', kind: 'flower', color: accent } : undefined;
 }
 /** The colour one would name first: the skin, or the bright accent if the skin is pale or greyish. */
