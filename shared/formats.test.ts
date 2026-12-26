@@ -17,7 +17,7 @@ import { SLOTS, ShopNow, onCounter } from './shop.ts';
 import { BASKET_SHOWN, SHELF_SLOTS, inBasket, onShelf } from './furniture.ts';
 import { Together } from './together.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
-import { ANSWERS, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
+import { ANSWERS, PASTIMES, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
 
 const FOLDER = new URL('./examples/', import.meta.url);
 const read = (name: string) => JSON.parse(fs.readFileSync(new URL(`${name}.json`, FOLDER), 'utf8'));
@@ -225,6 +225,15 @@ test('every verb has a time and a text, and walking slower takes longer', () => 
   assert.ok(walkSeconds(1, record, 0.7, 'sneaky') > walkSeconds(1, record, 0.7, 'hurried'));
   assert.ok(Math.abs(walkSeconds(1, record, 0.35) - 2 * walkSeconds(1, record, 0.7)) < 1e-9);
   assert.equal(walkSeconds(0, record, 0.7), 0);
+});
+
+test('somebody can be busy with something for a while, and stays seated at it; no scene can ask for that', () => {
+  const act = { act: 1, who: 'beware', do: 'busy', how: 'build', path: [], starts: 1_800_000_000_000, arrives: 1_800_000_000_000, ends: 1_800_000_040_000 };
+  for (const how of PASTIMES) must(Act, { ...act, how }, how);
+  assert.ok(SEATED.includes('busy'));
+  const r = readBeats(good, good, good, { who: 'beware', do: 'busy' });
+  assert.ok(r.ok);
+  assert.match(r.leftOut.join(), /nobody can be told to busy/);
 });
 
 // ---- events ----------------------------------------------------------------------------------------------------------

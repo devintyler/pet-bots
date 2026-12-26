@@ -32,8 +32,8 @@ import { VisitorNow } from './visitor.ts';
 // 11: two whirl round each other, and what somebody is setting out for. 12: the shop, sparks,
 // dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home,
 // weather and a snowman, falling leaves and soap bubbles. 15: more than twelve new things at once. 16: somebody has grown
-// 17: a scene is told of with a line of what is going on, and sleepers dream
-export const FORMAT = 17;
+// 17: a scene is told of with a line of what is going on, and sleepers dream. 18: the verb `busy`
+export const FORMAT = 18;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

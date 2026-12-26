@@ -7,7 +7,18 @@
 // seconds: about how long it takes on screen at speed 0.7, a short walk there included
 // text:    what a model is told
 export const WALKS = ['sneaky', 'hurried', 'heavy', 'proud', 'bouncy'] as const;
-export const HOWS = [...WALKS, 'secretly', 'hard', 'playful', 'rough'] as const;
+/**
+ * What somebody does who stays where it is for a while (the verb `busy`), so that there is something to see:
+ * play     with a thing: the one it holds, or the one beside it
+ * tend     makes much of a thing, or of a bit of ground
+ * study    goes over a thing again, very closely
+ * watch    somebody or something that is going on, and shows what it thinks of it
+ * build    a small heap of pebbles and such, in front of itself
+ * practise steps, jumps, turns
+ */
+export const PASTIMES = ['play', 'tend', 'study', 'watch', 'build', 'practise'] as const;
+export type Pastime = (typeof PASTIMES)[number];
+export const HOWS = [...WALKS, 'secretly', 'hard', 'playful', 'rough', ...PASTIMES] as const;
 export type How = (typeof HOWS)[number];
 type Target = 'creature' | 'thing' | 'place';
 export type VerbRules = {
@@ -58,6 +69,7 @@ export const VERBS = {
   sit: { seconds: 2, text: 'sit down' },
   nap: { seconds: 4, text: 'yawn and fall asleep where it is, until its next beat' },
   wait: { seconds: 2, text: 'do nothing for a moment' },
+  busy: { to: { kinds: ['creature', 'thing', 'place'], optional: true }, how: PASTIMES, own: true, seconds: 30, text: 'go on with something for a while; the act says how long' },
 } as const satisfies Record<string, VerbRules>;
 export type Verb = keyof typeof VERBS;
 export const VERB_NAMES = Object.keys(VERBS) as Verb[];
@@ -68,7 +80,7 @@ export const rulesOf = (verb: Verb): VerbRules => VERBS[verb];
 export const ANSWERS = ['attend', 'startled', 'pushed', 'hugged', 'patted', 'receive', 'tug', 'run-away', 'dance-along', 'land', 'wake'] as const;
 
 /** What somebody who sits can do without standing up. The world and the page must agree on it, so it stands here. */
-export const SEATED: readonly (Verb | (typeof ANSWERS)[number])[] = ['sit', 'look', 'think', 'say', 'nod', 'refuse', 'wave', 'laugh', 'show', 'toss', 'eat', 'wait', 'attend', 'patted'];
+export const SEATED: readonly (Verb | (typeof ANSWERS)[number])[] = ['sit', 'look', 'think', 'say', 'nod', 'refuse', 'wave', 'laugh', 'show', 'toss', 'eat', 'wait', 'busy', 'attend', 'patted'];
 
 export const FEELS = ['calm', 'happy', 'joy', 'love', 'curious', 'surprised', 'proud', 'shy', 'sad', 'scared', 'cross', 'sleepy'] as const;
 export type Feel = (typeof FEELS)[number];
