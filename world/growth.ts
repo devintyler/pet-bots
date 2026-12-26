@@ -1,5 +1,5 @@
-// Growing up: small steady changes to a creature's record, chosen by code from how it lives. Off until the owner turns it
-// on (settings.world.growing); while it is off, nothing in here does anything.
+// Growing up: small steady changes to a creature's record, chosen by code from how it lives. On from the start; while the
+// owner has it switched off (settings.world.growing), nothing in here does anything.
 //
 //   you          shape its temperament: closeness makes it cheerful and brave and opens its eyes; playing makes it bouncy,
 //                stroking calm, presents curious, and teasing cheeky

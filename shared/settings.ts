@@ -77,7 +77,7 @@ export const Settings = also(
       eggDays: about('Days between found eggs, about', number(1, 60, 7)),
       weather: about('Rain, snow and gusts of wind now and then', yesNo(true)),
       sparks: about('Sparks: the shop costs some. Off: everything in it is free, and the ones you have are kept', yesNo(true)),
-      growing: about('Growing up: small changes from how each one lives. Off: everybody is as they hatched', yesNo(false)),
+      growing: about('Growing up: small changes from how each one lives. Off: everybody is as they hatched', yesNo(true)),
     }),
     forms: object({
       afterDays: about('Days at home before a first second egg, about', number(1, 60, 7)),

@@ -319,10 +319,15 @@ test('after the away days everyone sleeps, nothing more happens, and they wake w
   assert.ok(asleepNow());
   life.events = [];
   ownerWatches(life, true);
-  run(life, 5 * MINUTE);
-  assert.ok(life.world.creatures.every((c) => !asleep(c)));
   const came = life.events.find((e) => e.kind === 'owner-came')!;
-  assert.ok(life.events.some((e) => e.because === came.number), 'somebody does something because you came');
+  // Not every greeting leaves an event behind, so their plans are watched as well.
+  let greeted = false;
+  for (let t = 0; t < 5 * MINUTE; t += SECOND) {
+    run(life, SECOND);
+    greeted ||= life.world.creatures.some((c) => c.plan?.because === came.number);
+  }
+  assert.ok(life.world.creatures.every((c) => !asleep(c)));
+  assert.ok(greeted, 'somebody does something because you came');
 });
 test('if you come back at night after the long sleep, they are up in the morning', () => {
   const life = make();

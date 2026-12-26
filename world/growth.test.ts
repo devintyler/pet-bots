@@ -1,4 +1,4 @@
-// Growing up: that it is off until the owner wants it, slow, bounded, and can be taken back.
+// Growing up: that it is on unless the owner switches it off, slow, bounded, and can be taken back.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check, must } from '../shared/check.ts';
@@ -7,7 +7,7 @@ import { WorldEvent } from '../shared/event.ts';
 import { changeSetting } from '../shared/settings.ts';
 import { OWNER } from '../shared/together.ts';
 import { soak } from '../draw/soak/soak.ts';
-import { loadCreature, makeLife } from './begin.ts';
+import { followDefaults, loadCreature, makeLife } from './begin.ts';
 import { grow } from './bonds.ts';
 import { grownRecord, habitOf, oneNight, showGrowth } from './growth.ts';
 import type { Growth, Lived } from './growth.ts';
@@ -40,9 +40,16 @@ const fresh = (name: string): Growth => ({ born: born(name), nights: 0, traits: 
 const NONE = { strokes: 0, games: 0, presents: 0, teasing: 0 };
 const nights = (g: Growth, many: number, lived: Lived) => Array.from({ length: many }).reduce<Growth>((x) => oneNight(x, lived), g);
 
-test('off is how it starts, and then nothing at all changes', () => {
+test('on is how it starts, also for a saved home that never touched it; an owner who switched it off keeps that', () => {
+  const start = make().world.settings;
+  assert.equal(start.world.growing, true);
+  const saved = { ...start, world: { ...start.world, growing: false } };
+  assert.equal(followDefaults(saved, new Set()).world.growing, true);
+  assert.equal(followDefaults(saved, new Set(['world.growing'])).world.growing, false);
+});
+test('switched off, nothing at all changes', () => {
   const life = make(), was = JSON.stringify(life.world.creatures.map((c) => c.record));
-  assert.equal(life.world.settings.world.growing, false);
+  turn(life, false);
   life.world.creatures[0].bonds.selvedge = 0.9;
   days(life, 2);
   assert.equal(JSON.stringify(life.world.creatures.map((c) => c.record)), was);
@@ -108,6 +115,7 @@ test('a friend leaves one mark, which stays when the friend is gone or another c
   assert.deepEqual(nights(late, 20, { you: 0.5, shares: NONE }).friend, late.friend);
   const life = make(), [c] = life.world.creatures;
   c.growth = late;
+  turn(life, false);
   assert.equal(habitOf(life, c, 'dance'), 0, 'not while it is off');
   turn(life, true);
   assert.ok(habitOf(life, c, 'dance') > 0.5 && habitOf(life, c, 'nap') === 0);
