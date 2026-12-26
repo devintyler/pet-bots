@@ -4,6 +4,7 @@ import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import { giveAnswer } from './acts.ts';
+import { tendKept } from './answers.ts';
 import { freeOnShelf, hasMade, keep, throwAway, toShelf, unwrap, wrap } from './baskets.ts';
 import { FROM, bathes, hasEaten, soil } from './care.ts';
 import { letBe } from './enjoy.ts';
@@ -15,7 +16,7 @@ import { growAtNight, nextGrowing } from './growth.ts';
 import type { Life } from './life.ts';
 import { farewellGoesOn } from './farewell.ts';
 import { drop } from './owner.ts';
-import { askForScene, playBeat } from './scenes.ts';
+import { arrived, askForScene, playBeat } from './scenes.ts';
 import type { Creature, Later } from './state.ts';
 import { maybeSomebodyComes, startle, visitorThinks } from './visitors.ts';
 
@@ -121,6 +122,9 @@ function happen(life: Life, l: Later): void {
     }
     case 'beat': return playBeat(life);
     case 'ask-scene': return askForScene(life);
+    case 'arrived':
+      tendKept(life); // what was kept comes first; if it does not fit any more, a new one is asked for
+      return arrived(life, l.came);
     case 'farewell': return farewellGoesOn(life);
     case 'grow': return growAtNight(life);
     case 'shop': return deliver(life);

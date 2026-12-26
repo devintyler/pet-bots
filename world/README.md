@@ -55,7 +55,8 @@ start and the same touches always give the same week.
 | `acts.ts` | One step becomes an act: the way there, the times, what changes hands, what the other one does |
 | `walk.ts` | Finding the way, around blocks and people |
 | `owner.ts` | What your touches mean |
-| `scenes.ts` | A situation goes out, a scene comes in and is played, beat by beat |
+| `scenes.ts` | A situation goes out, a scene comes in and is played, beat by beat. Also when one is asked for, and what "Just before" holds |
+| `answers.ts` | Around a question to a model: the thought while it is out, and the answer that is kept until it can be played |
 | `eggs.ts` | An egg turns up, rests, and is tapped: everybody comes, it hatches, and they welcome the newcomer |
 | `away.ts` | What happens while you are away: when to ask for it, the trace it leaves, and how it is told |
 | `farewell.ts` | Saying goodbye: the party at the gate, the way out, and that the others miss it |
@@ -119,6 +120,13 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 
 ## Good to know
 - **A page nobody sits at** (no touch, no mouse, for an hour) gets a scene every 15 minutes instead of every few, until somebody stirs.
+- **A visit gets its own question** (`arrived` in `scenes.ts`): 5 seconds after the owner looks, and the round then counts from there. Because a reload or a
+  flick between apps looks like a visit, it asks only if no question went out for 5 minutes (`ARRIVAL_GAP`), and at most 30 times in 24 hours
+  (`ARRIVALS_A_DAY`, counted in the saved world). Each is one question to the mind, which has its own tries, backup and money locks.
+- **A paid answer is kept** (`answers.ts`) if you have left, or something else is being played. It is played 5 seconds into your next visit, and after 15
+  minutes without you, as something that happened while you were away. No new question goes out meanwhile: `mind/` remembers only the last one it
+  offered. A restart loses a kept answer.
+- **While a question is out** one creature, the one you last did something with or else any, stops with a thought bubble of dots, again every 12 seconds.
 - **A new key for the owner:** "Sign out every other browser" in the admin panel (the new key is in `data/owner-key`; the next start prints the
   link), or stop the home, delete `data/owner-key`, start it, and open the new link on each device. Old cookies stop working.
 - **The password** (`password.ts`) is a second way in: the owner sets it in the admin panel, and a browser that only looks gets the same cookie with it

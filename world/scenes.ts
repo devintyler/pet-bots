@@ -3,6 +3,7 @@
 import { SNOWMAN_DONE } from '../shared/sky.ts';
 import { Moment, readScene } from '../shared/scene.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
+import type { WorldEvent } from '../shared/event.ts';
 import { areaAt } from '../shared/place.ts';
 import { seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
@@ -38,6 +39,26 @@ function overhead(w: Life['world'], season: Season): string[] {
     snowman === SNOWMAN_DONE ? 'The snowman that they built stands by the old tree.' : snowman ? 'A snowman by the old tree is half built.' : '',
   ].filter(Boolean);
 }
+/** What the one who watches has just done stays in "Just before", however much else has happened since. */
+const STILL_NEW = 10 * MINUTE;
+/**
+ * What happened just before, for whoever writes the scene: the last dozen lines, oldest first. A feeling on its own says
+ * nothing (it shows no cause), a line that comes again is told once, at its latest place, and the owner's part is kept.
+ */
+export function justBefore(recent: WorldEvent[], name: (id?: string) => string | undefined, now: number): string[] {
+  const latest = new Map<string, { at: number; yours: boolean }>();
+  recent.forEach((event, at) => {
+    const [line] = event.kind === 'felt' ? [] : linesFor([event], name);
+    if (!line) return;
+    const yours = (event.from === 'owner' && now - event.when < STILL_NEW) || !!latest.get(line)?.yours;
+    latest.delete(line); // so that it moves to the end
+    latest.set(line, { at, yours });
+  });
+  const all = [...latest], kept = all.filter(([, x]) => x.yours).slice(-12);
+  const others = all.filter(([, x]) => !x.yours).slice(kept.length - 12 || all.length);
+  return [...kept, ...others].sort((a, b) => a[1].at - b[1].at).map(([line]) => line.slice(0, 160));
+}
+
 /** What is said of the season, and points that are something else then. */
 const OUTSIDE: Record<Season, string> = { spring: 'It is spring, and petals drift about.', summer: '', autumn: 'It is autumn, and leaves are falling.', winter: 'It is winter, and snow lies everywhere.' };
 const IN_SEASON: Record<string, Partial<Record<Season, string>>> = {
@@ -90,7 +111,7 @@ export function situationNow(life: Life, area = areaForScene(life)): Situation {
       ...w.visitors.filter((v) => !v.going && inside(life.spotOf(v.id))).slice(0, 2).map((v) => ({ id: v.id, name: `A ${v.kind}`, at: life.spotOf(v.id)!, fixed: true })),
     ],
     points: w.place.points.filter((p) => inside(p.at)).map((p) => ({ id: p.id, text: IN_SEASON[p.id]?.[season] ?? p.text, hide: p.kind === 'hide' })),
-    lately: linesFor(w.recent, name).slice(-12).map((l) => l.slice(0, 160)),
+    lately: justBefore(w.recent, name, w.now),
   };
 }
 
@@ -100,15 +121,50 @@ const IDLE = 60 * MINUTE, IDLE_EVERY = 15 * MINUTE;
 export function askForScene(life: Life): void {
   const w = life.world;
   life.later({ when: w.now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
-  if (!life.onScene || !w.owner.watching || w.playing || w.farewell || w.opening || wishComesTrue(w) || life.night) return;
+  if (!mayAsk(life)) return;
   // A page that stands open on a screen with nobody in front of it would use up the month's money. After an hour without a touch or a
   // movement of the mouse, scenes are asked for much more rarely, until somebody stirs.
   if (w.owner.active !== false) delete w.owner.idleSince;
   else w.owner.idleSince ??= w.now;
   if (w.owner.idleSince !== undefined && w.now - w.owner.idleSince >= IDLE && w.now - (w.owner.askedAt ?? 0) < IDLE_EVERY) return;
-  w.owner.askedAt = w.now;
+  ask(life);
+}
+
+/** You have to look for so long before it counts as a visit: a glance costs nothing. */
+export const ARRIVAL = 5 * SECOND;
+/**
+ * The guard on the extra question at a visit, because it costs money. Reloading the page or flicking between apps looks
+ * like coming again: after any question so long has to pass, and there are only so many of these in 24 hours.
+ */
+export const ARRIVAL_GAP = 5 * MINUTE, ARRIVALS_A_DAY = 30;
+/**
+ * You came a few seconds ago and are still here: a scene is asked for at once, not at the next round, which most visits
+ * would not live to see. An answer that was kept from before is played first, and then nothing new is asked (answers.ts).
+ */
+export function arrived(life: Life, came?: number): void {
+  const w = life.world, { owner, now } = w;
+  if (owner.came !== came || owner.active === false || life.kept || !mayAsk(life)) return;
+  if (now - (owner.askedAt ?? -Infinity) < ARRIVAL_GAP) return;
+  const today = (owner.arrivals ?? []).filter((when) => now - when < DAY);
+  if (today.length >= ARRIVALS_A_DAY || !ask(life)) return;
+  owner.arrivals = [...today, now];
+  // The round begins anew, or it might ask again right after this.
+  w.later = w.later.filter((l) => l.kind !== 'ask-scene');
+  life.later({ when: now + w.settings.pace.sceneMinutes * MINUTE, kind: 'ask-scene' });
+}
+
+function mayAsk(life: Life): boolean {
+  const w = life.world;
+  // One question at a time, and none while an answer still waits to be played.
+  return !!life.onScene && w.owner.watching && !w.playing && !w.farewell && !w.opening && !wishComesTrue(w) && !life.night && !life.question && !life.kept;
+}
+/** True if a question went out. Nobody up: a scene somewhere else would not be seen. */
+function ask(life: Life): boolean {
   const situation = situationNow(life), up = (id: string) => { const c = life.creature(id)!; return !asleep(c) && !c.missed; };
-  if (situation.cast.some((c) => up(c.who))) life.onScene(situation); // nobody there: a scene somewhere else would not be seen
+  if (!situation.cast.some((c) => up(c.who))) return false;
+  life.world.owner.askedAt = life.world.now;
+  life.onScene!(situation);
+  return true;
 }
 
 /**

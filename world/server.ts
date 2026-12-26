@@ -14,6 +14,7 @@ import type { Settings } from '../shared/settings.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { Mind } from '../mind/mind.ts';
 import { catchUp } from '../mind/ready.ts';
+import { answered, ponder, questionOut, tendKept } from './answers.ts';
 import type { Incubator } from '../studio/incubator.ts';
 import type { Shelf } from '../studio/shelf.ts';
 import type { Tailor } from '../studio/tailor.ts';
@@ -197,6 +198,8 @@ export class WorldServer {
     this.forgetPages(now);
     this.life.world.offset = this.offset(now);
     advance(this.life, now + AHEAD);
+    tendKept(this.life);
+    ponder(this.life);
     this.tendEggs(now);
     if (this.ready) tendForms(this.life, this.tailor);
     if (now - this.toldTogether > SECOND) this.tellTogether(now);
@@ -234,13 +237,11 @@ export class WorldServer {
   private async askMind(asked: Situation): Promise<void> {
     const area = areaAt(this.life.world.place, asked.cast[0].at.x)?.id;
     this.life.asking = area ?? null;
-    const scene = await this.options.mind!.scene(asked).finally(() => (this.life.asking = null));
+    questionOut(this.life, asked);
+    const scene = await this.options.mind!.scene(asked).finally(() => (this.life.asking = this.life.question = null));
     if (!scene || !this.http.listening) return;
     this.tick();
-    const { life } = this;
-    if (!life.world.owner.watching || life.night) return;
-    // What a scene leaves in their heads is kept by the mind, with its reasons. The world needs no copy of it.
-    startScene(life, { ...catchUp(scene, asked, situationNow(life, area)), leaves: [] }, { area });
+    answered(this.life, scene, asked, area);
     this.send();
   }
   /** You are away, and something bigger happens. `mind/` keeps to its few calls a day (`AWAY_CALLS`); here is only when to ask again. */
@@ -261,9 +262,11 @@ export class WorldServer {
   private wishAt = 0; // not before this
   /** Whoever may soon have a wish gets one thought up for it, ahead of time. It waits in `dream` until it is wished for. */
   private async askWish(now: number): Promise<void> {
+    if (this.life.question) return; // the model is writing a scene: in a moment
     this.wishAt = now + 10 * MINUTE;
     const { world: w } = this.life, c = w.creatures.find((x) => !x.wish && !x.dream);
-    if (!w.owner.watching) return;
+    // Not right when you come: the model takes one question at a time, and the scene for your visit goes first.
+    if (!w.owner.watching || w.now - w.owner.since < MINUTE) return void (this.wishAt = 0);
     // Everybody has something to wish for: then one of the same few calls a day thinks up something for the shop.
     const forShop = !c && hasShop(w) && !w.shop.dream ? one(w.shop.luck, w.creatures) : undefined, muse = c ?? forShop;
     if (!muse) return;
