@@ -76,8 +76,8 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 - Finished sessions archived; merged branches (here and on GitHub) and their folders removed; test pages stopped. Kept:
   unmerged work (`build/connect`, `review/fable`, `review/opus`, two older session branches) and the folder of the
   earlier design session, which is still open.
-- **Auto mode sometimes refuses** `git push origin main` and messages to sessions: commit, update the main checkout from
-  the branch, and give the owner `git -C /home/devin/Friend/pet-bots push origin main`.
+- **Do not push to GitHub: the owner does it** (asked for on 2026-12-27). Commit, update the main checkout from the branch,
+  and give them `git -C /home/devin/Friend/pet-bots push origin main`.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.

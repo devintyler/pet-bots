@@ -38,7 +38,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Upkeep
 | P | What |
 | --- | --- |
-| P2 | A "To do" page in the admin panel that shows both lists (asked about, not yet decided) |
+| P2 | A "To do" page in the admin panel: both lists, a box to add, "Works" and "Still broken" (being built) |
 | P3 | Changing the password should ask for the current one; a spend limit in the Claude Console (only the owner) |
 | P3 | A slow DeepSeek uses up the day's money on paper (the owner decides) |
 | P3 | Thin the log (about 3,000 events a day); the running game gets a checkout of its own |

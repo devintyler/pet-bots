@@ -14,6 +14,10 @@ that needs designing goes to the backlog.
 2. Several at once: log all of them, then answer. Commit the file.
 3. Do not fix it on the spot unless it is P1 and blocks the owner, or they ask for it now.
 
+## What the owner sends from the game
+The "To do" page in the admin panel puts what they type or tap into `data/inbox.jsonl` of the main checkout. Look there
+when you pick up the lists, and before a round: put each new line into its list, then mark it taken in.
+
 ## A round (when the owner says to fix them)
 One builder takes every `open` item, so that fixes that touch the same code are thought of together.
 1. Mark them `taken`. Give the builder this file, `CLAUDE.md`, `docs/README.md` and the end of `docs/decisions.md`.
