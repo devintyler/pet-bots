@@ -572,3 +572,9 @@ the merge). No paid call was made, and the running game was not touched. What th
   high nor very low. Chosen by ear from takes first.
 - Being built now: "pet-bots: the sound of the home" (`session_01SC1RTBtRpcbNWqkhTE8vVq`); merged after the jealousy work.
 - **Order after that:** the phone loading only what is looked at, then the bigger world.
+
+### Old scenes (owner, 2026-12-27)
+- **"See it again, and the album" comes next,** before the phone loading and the bigger world: there is nothing to recap with today.
+- A rolling window of **5 days, 3 scenes a day**; the owner can **keep** a scene for good, otherwise it goes after the 5 days.
+- For what happened while they were away, and big moments they may have missed. Being built:
+  "pet-bots: see it again, and the album" (`session_01SC1RTDCrNjB8gmsgxiXXyK`).
