@@ -460,5 +460,5 @@ The owner kept the game's voice over every newly designed one, and asked only fo
   the creature (`voice.tuned` in its record, format 19), not code. The tuned examples have them in their files; whoever is not tuned, and
   every new creature, has only the rules above.
 - **The creatures in the saved world** get theirs from `node world/tools/tune-voices.ts SETTINGS.json --data data`, with the home stopped
-  (it keeps a copy first). Tried on a copy only.
+  (it keeps a copy first). Done for the owner's three on 2026-12-26; merged and running.
 - Measured, not listened to: the game gives the same samples as the page.

@@ -42,12 +42,10 @@ their work, merge, and keep the game running. Do not build large things yourself
   decide. They can push with `git -C /home/devin/Friend/pet-bots push origin main`.
 - A refused command inside a building session: say so to the owner.
 
-## In flight (2026-12-26, about 20:30 local)
-1. **Voices into the game** — session "pet-bots: voice tuning page" (`session_01SC1RTEvrFxtej71ytGc2kz`, its own branch).
-   Decided: today's voices, with the noise and ticks removed for all, "Gentle" smoothing for the buzzy kinds (also new
-   creatures), and the owner's slider settings (`voice-tune/settings.json` in that worktree) as data of each creature.
-   It is to give a tool that writes those settings into a saved world: run it **with the game stopped, after a copy**.
-   Then merge, restart, stop `pets-choose`.
+## In flight (2026-12-26, about 22:30 local)
+1. **Voices are in the running game** (merged, settings written into the saved world, restarted). Not yet listened to in
+   the game. The world from before is `data/copies/replaced-voices-*.sqlite`. Still there, to remove once the owner is
+   content: the listening page (unit `pets-choose`, port 8815) and the voice tuning worktree it runs from.
 2. **Thought pictures** — the owner's choices are in the `choose-results/signs-*.json` of the worktree
    `bridge-cse_01SC1RTD26DPQtTo6qaUieBa` (two files; the later one adds the second round): side-by-side bubble layout
    ("B"), new pictures, and one more pass wanted for "play" (perhaps also "make"). First-round picks are already in
@@ -57,13 +55,8 @@ their work, merge, and keep the game running. Do not build large things yourself
    the owner before they are sent; trial 2 (about 5 cents) is approved for just before. Build the phone bench page for more
    parts (`plan` part 4) with the page side.
 
-**Stopped, waiting for the owner (about 20:40):**
-- The voice session's work is built (its report: 489 tests pass) but its commit of the slider part was refused by auto mode.
-  It waits for the owner's answer in that session. Nothing of the voices is in the game. After it has committed and pushed:
-  merge, then `node world/tools/tune-voices.ts <that worktree>/voice-tune/settings.json --data data` in the main checkout with
-  `pets-home` stopped.
-- The thought pictures session was not created (refused by auto mode); ask the owner before trying again.
-- Round 2 is not started. Nothing else is building.
+**Waiting for the owner:** whether to create the thought pictures session (auto mode refused it once) and to start
+round 2. Neither is started. Nothing else is building.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
