@@ -46,6 +46,9 @@ stage.update(serverNow);
 - `startle` (not part of `shared/drawing.ts`) makes a frog near a spot hop.
 - What a finger does to scenery is `uJolt` and `uGust` (`ink/light.ts`): only what can sway takes it.
 - `busy` (`acts/busy.ts`) is a long act made of small moments, one kind for each `how`. Stills: `sheet.html?film=busy-build&long=30000`.
+- An egg shows by its movement how it is (`eggState`, `things/egg.ts`): waiting for room it is small and asleep, with somebody inside it grows and thumps, ready it pulses and throws light.
+- `jealous` of a creature is shown by `acts/jealous.ts`: a face, a sign over the head, and moves that lie over quiet acts. `jealousy` of the stage says which faces and which sign. To watch and choose: `/draw/look/jealous.html`.
+- Walking: the step follows the ground speed, a planted foot does not slide, and fast ones take longer steps (`motion/walk.ts`).
 - `dirt` of a creature is mud in its shader (`uDirt`); it comes and goes softly by itself. In a place that gives `foam` there are bubbles.
 - A thing `in` the SHOP is drawn on the counter of the place; `spark` shows one, and `gone` lets it fly up.
 - In a patch with `water` a creature sinks in a little; splash, rings and drops come by themselves.

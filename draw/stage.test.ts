@@ -14,6 +14,7 @@ import { build } from './body/build.ts';
 import { Course } from './motion/course.ts';
 import { Signs } from './motion/signs.ts';
 import { Turn } from './motion/turn.ts';
+import { Walk } from './motion/walk.ts';
 import { png } from './paint/portrait.ts';
 import { createStage } from './stage.ts';
 import { FORMS } from './things/forms.ts';
@@ -630,4 +631,24 @@ test('one that sulks turns its back and sits, and is up again when the jealousy 
   assert.equal(stage.moodOf('beware'), null);
   assert.equal(stage.stanceOf('beware'), 'stand');
   stage.dispose();
+});
+
+test('a foot on the ground does not slide, walking or running', () => {
+  for (const speed of [0.6, 1.2, 3]) {
+    const built = build(beware),
+      walk = new Walk(built.bones),
+      dt = 1 / 120,
+      leg = built.bones.limbs.legs[0];
+    let at = 0, before: number | null = null, slid = 0, gone = 0;
+    for (let i = 0; i < 1200; i++) {
+      walk.step(dt, speed, true, i * dt, {} as never);
+      at += speed * dt;
+      const foot = { x: leg.x, y: 0, angle: 0 };
+      walk.foot(leg, foot, 1);
+      const down = foot.y === 0;
+      if (i > 240 && down && before !== null) (slid += Math.abs(at + foot.x - before), (gone += speed * dt));
+      before = down ? at + foot.x : null;
+    }
+    assert.ok(gone > 1 && slid / gone < 0.03, `at ${speed}: ${(slid / gone).toFixed(3)} of the way slid`);
+  }
 });
