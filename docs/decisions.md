@@ -590,15 +590,19 @@ builder chose; the owner may overrule it (details in `world/README.md`):
   somebody sets off to do (small, 3.5 s, two at most; `home/README.md`). Checked in Firefox at phone size, not on the phone.
 
 ### The sound of the home, built (2026-12-27, branch of the session, not merged)
-No paid call was made, and the running game was not touched. **Nobody has heard any of it.** What the builder chose; the owner may
-overrule it:
-- **Music** (`home/tunes.ts`): pan flute over soft piano, four tunes by the hour, between C3 and A5. A tune twice (about a minute),
-  then 100 to 160 seconds of rest. It starts a few seconds after the first touch and fades for a farewell or two who whirl.
-  Its own setting, `feel.music`, starts at 0.4 and sits under the sound volume.
-- **The place** (`home/ambience.ts`): birds by day, crickets at night, an owl outside summer, water near the pond, wind, leaves,
-  drips and echo in the cave. Neither birds nor crickets in rain.
-- **Moving** (`home/move-sounds.ts`): arms and wings, dancing, shaking off, stomping, tiptoes, a heavy walk, sliding, floating,
-  sitting, flopping, rolling, huff, sigh, yawn, sneeze, sniff, giggle, clap, petted, poked, shoved, hugged.
-- **Format 24.**
-- **To choose:** `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from the session's
-  worktree; what is marked lands in `sound-choices/` there. The game's take is `CHOSEN_TAKE` in `home/tunes.ts`.
+No paid call was made, and the running game was not touched. No format change.
+- **Music** (`home/tunes.ts`): pan flute over soft piano (the owner's pick, "both"), four tunes by the hour. A tune twice, then 100 to
+  160 seconds of rest; it fades for a farewell or two who whirl.
+- **The place** (`home/ambience.ts`): birds, crickets, an owl outside summer, the pond, wind, drips in the cave.
+- **Moving** (`home/move-sounds.ts`): flapping, dancing, shaking off, stomping, tiptoes, flopping, rolling, huff, sigh and more.
+
+### The sound, first listening (owner, 2026-12-27)
+- **The blend matters most.** Music is an undercurrent beneath the other sounds. The pond is small, not a river. Crickets quieter,
+  birds louder. **No rustling leaves.** Cave drips sound like drops, answered once and much quieter.
+- **Everything in the game was too quiet**, for a phone too.
+- **A sound mixer** (overall, music, surroundings, voices, movement and things), kept on each device, with a way to mute all.
+- Done on the branch (builder's choices): the "Look" button and panel are now **"Settings"**, which a visitor has too; the "Sound" button
+  is the "Mute all" switch in it; `feel.volume` is only where a new device's mixer starts. Louder by about 6 dB for voices and 10 for
+  small sounds, measured, with nothing clipping.
+- **Not heard yet:** the second round, on `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from
+  the session's worktree; marks land in `sound-choices/` there.

@@ -1,14 +1,20 @@
-// The listening page: the takes of the tune, the sounds of the place and of moving, played by the code of the game, with
-// marks that are sent to server.ts. Only for choosing; the game does not load it.
-import { Ambience, SILENT, mixFor } from '../ambience.ts';
+// The listening page: the blend, what was changed (with takes), the tunes and the rest, played by the code of the game
+// through the same way out, with marks that are sent to server.ts. Only for choosing; the game does not load it.
+import { Ambience, DRIPS, SILENT, mixFor } from '../ambience.ts';
 import type { Layer, Mix } from '../ambience.ts';
-import { MOVEMENTS, playMove } from '../move-sounds.ts';
-import { CHOSEN_TAKE, instruments, playNote, roundSeconds, tuneNotes } from '../tunes.ts';
-import type { Daytime, Take } from '../tunes.ts';
+import type { Voice } from '../babble.ts';
+import { babble } from '../babble.ts';
+import { MOVEMENTS, TAKES, playMove } from '../move-sounds.ts';
+import { outputOf } from '../output.ts';
+import { CHOSEN_TAKE, MUSIC_LEVEL, instruments, playNote, roundSeconds, tuneNotes } from '../tunes.ts';
+import type { Daytime } from '../tunes.ts';
+import { puff, speak } from '../voices.ts';
+import { must } from '../../shared/check.ts';
+import { CreatureFile } from '../../shared/creature.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
-/** How loud the game has them at the settings it starts with: music 0.4, and a creature near the middle of the screen. */
-const MUSIC = 0.4 ** 2 * 1.6, MOVE = 0.25;
+/** How loud the game has them: a voice and a move of somebody near the middle of the screen, and a step. */
+const VOICE = 0.42, MOVE = 0.25, STEP = 0.19;
 
 let audio: AudioContext | null = null, master: AudioNode;
 function wake(): AudioContext {
@@ -17,9 +23,7 @@ function wake(): AudioContext {
   if (session) session.type = 'playback';
   if (!audio) {
     audio = new AudioContext();
-    const press = audio.createDynamicsCompressor();
-    press.connect(audio.destination);
-    master = press;
+    master = outputOf(audio);
   }
   void audio.resume();
   return audio;
@@ -41,9 +45,9 @@ function stop(button: HTMLButtonElement): void {
 const stopAll = () => [...playing.keys()].forEach(stop);
 $('quiet').addEventListener('click', stopAll);
 
-function tune(time: Daytime, take: Take): () => void {
-  const out = bus(MUSIC), into = instruments(audio!, out), long = roundSeconds(time), from = audio!.currentTime + 0.1;
-  const due = [0, 1].flatMap((round) => tuneNotes(time, take, round).map((note) => ({ note, when: from + round * long })));
+function tune(time: Daytime): () => void {
+  const out = bus(MUSIC_LEVEL), into = instruments(audio!, out), long = roundSeconds(time), from = audio!.currentTime + 0.1;
+  const due = [0, 1].flatMap((round) => tuneNotes(time, CHOSEN_TAKE, round).map((note) => ({ note, when: from + round * long })));
   const step = () => {
     while (due.length && due[0].when + due[0].note.at < audio!.currentTime + 1.5) {
       const { note, when } = due.shift()!;
@@ -57,15 +61,48 @@ function tune(time: Daytime, take: Take): () => void {
     out.gain.setTargetAtTime(0, audio!.currentTime, 0.2);
   };
 }
-function place(mixes: Mix, winter: boolean): () => void {
-  const ambience = new Ambience(audio!, master);
-  ambience.set(mixes, winter);
-  return () => ambience.stop();
+function place(mix: Mix, winter = false, drip: (typeof DRIPS)[number] = DRIPS[0]): () => void {
+  const out = bus(1), ambience = new Ambience(audio!, out);
+  ambience.drip = drip;
+  ambience.set(mix, winter);
+  return () => {
+    ambience.stop();
+    out.disconnect();
+  };
+}
+const together = (...all: (() => void)[]) => () => all.forEach((stop) => stop());
+
+const voices: Voice[] = [], names = ['beware', 'selvedge', 'steepwell'];
+for (const name of names) voices.push(must(CreatureFile, await (await fetch(`/shared/examples/creatures/${name}.json`)).json(), name).record.voice);
+const SAID = ['oh! what is that?', 'mine mine mine', 'come and see the water', 'i am so sleepy'];
+/** Somebody talks, somebody walks, and now and then something else: the busiest the home gets. */
+function creatures(busy: boolean): () => void {
+  const out = bus(1), talk = audio!.createGain(), moves = audio!.createGain(), feet = audio!.createGain();
+  [talk.gain.value, moves.gain.value, feet.gain.value] = [VOICE, MOVE, STEP];
+  for (const g of [talk, moves, feet]) g.connect(out);
+  let n = 0;
+  const timer = setInterval(() => {
+    const now = audio!.currentTime + 0.05, i = n++, who = names[i % 3];
+    for (let k = 0; k < (busy ? 3 : 1); k++) puff(audio!, feet, now + k * 0.14, { long: 0.05, hz: 420, loud: 0.22 });
+    if (i % (busy ? 2 : 6) === 0) speak(audio!, talk, voices[i % 3], babble(SAID[i % 4], voices[i % 3], 'happy', who), now);
+    if (busy || i % 5 === 3) playMove(audio!, moves, (['stomp', 'giggle', 'flutter', 'flop', 'tap', 'squish', 'dance'] as const)[i % 7], who, now + 0.2);
+  }, busy ? 600 : 900);
+  return () => {
+    clearInterval(timer);
+    out.disconnect();
+  };
 }
 
+const MOVE_NAMES: Record<(typeof MOVEMENTS)[number], string> = {
+  flap: 'flapping arms', flutter: 'flapping wings', dance: 'dancing (four beats)', shake: 'shaking off', stomp: 'stomping', tap: 'tapping a foot', tiptoe: 'sneaking (four steps)',
+  thud: 'a heavy walk (four steps)', slide: 'sliding along', drift: 'floating along', sit: 'sitting down', flop: 'flopping down', roll: 'something rolling', huff: 'a sulking huff',
+  sigh: 'a sigh', yawn: 'a yawn', sneeze: 'a sneeze', sniff: 'sniffing, when sad', giggle: 'giggling', clap: 'clapping (four)', purr: 'being petted', squish: 'being poked',
+  bump: 'a shove', squeeze: 'a hug',
+};
+const REPEATS: Partial<Record<(typeof MOVEMENTS)[number], [number, number]>> = { dance: [4, 0.34], tiptoe: [4, 0.28], thud: [4, 0.42], clap: [4, 0.26], slide: [4, 0.4], drift: [3, 0.7], stomp: [3, 0.31], tap: [5, 0.23] };
 // ---- the marks ------------------------------------------------------------------------------------------------------------
-type Saved = { take?: Take; marks: Record<string, { mark?: string; note?: string }>; all?: string };
-const state: Saved = { marks: {} };
+type Saved = { picks: Record<string, string>; marks: Record<string, { mark?: string; note?: string }>; all?: string };
+const state: Saved = { picks: {}, marks: {} };
 const visit = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
 let waiting = 0, sending = false, again = false;
 async function send(): Promise<void> {
@@ -92,7 +129,7 @@ function make<K extends 'div' | 'button' | 'span' | 'select' | 'option' | 'input
   return Object.assign(document.createElement(kind), set);
 }
 /** A card: a button, the name, what you think of it, and a line for words. `play` gives what stops it, if it goes on. */
-function card(into: string, key: string, name: string, play: () => (() => void) | void, marks: boolean): HTMLElement {
+function card(into: string, key: string, name: string, play: () => (() => void) | void): HTMLElement {
   const box = make('div', { className: 'one' }), row = make('div', { className: 'row' }), button = make('button', { type: 'button', textContent: 'Play' });
   button.addEventListener('click', () => {
     wake();
@@ -105,7 +142,7 @@ function card(into: string, key: string, name: string, play: () => (() => void) 
   });
   row.append(button, make('span', { className: 'name', textContent: name }));
   box.append(row);
-  if (marks) {
+  {
     const pick = make('select'), note = make('input', { type: 'text', placeholder: 'a note' });
     for (const word of ['not marked', 'good', 'quieter', 'louder', 'change it', 'leave it out']) pick.append(make('option', { textContent: word, value: word === 'not marked' ? '' : word }));
     const keep = () => {
@@ -121,48 +158,45 @@ function card(into: string, key: string, name: string, play: () => (() => void) 
   return row;
 }
 
-const TAKE_NAMES: [Take, string][] = [['piano', 'A. Soft piano'], ['flute', 'B. Pan flute'], ['both', 'C. Pan flute over soft piano'], ['turns', 'D. Piano, and the flute answers']];
-for (const [take, name] of TAKE_NAMES) {
-  const row = card('takes', `tune ${take}`, take === CHOSEN_TAKE ? `${name} (my pick)` : name, () => tune('afternoon', take), true);
-  const label = make('label'), radio = make('input', { type: 'radio', name: 'take' });
-  radio.addEventListener('change', () => {
-    state.take = take;
-    save();
+/** Several takes of one thing: a card for each, the first marked as in the game, and "this one". */
+function takes(of: string, name: string, all: readonly string[], play: (take: number) => (() => void) | void): void {
+  all.forEach((how, i) => {
+    const row = card('changed', `${of}: ${how}`, `${name}: ${how}${i ? '' : ' (in the game)'}`, () => play(i));
+    const label = make('label'), radio = make('input', { type: 'radio', name: of });
+    radio.addEventListener('change', () => {
+      state.picks[of] = how;
+      save();
+    });
+    label.append(radio, ' this one');
+    row.append(label);
   });
-  label.append(radio, ' this one');
-  row.append(label);
 }
-for (const time of ['morning', 'evening', 'night'] as const) card('days', `tune ${time}`, time, () => tune(time, CHOSEN_TAKE), true);
+// Who makes it is different every time, as different creatures are.
+let who = 0;
+function move(what: (typeof MOVEMENTS)[number], take = 0): void {
+  const out = bus(MOVE), id = ['star', 'beware', 'selvedge', 'steepwell'][who++ % 4], [times, apart] = REPEATS[what] ?? [1, 0];
+  for (let i = 0; i < times; i++) playMove(audio!, out, what, id, audio!.currentTime + 0.02 + i * apart, take);
+}
 
 const only = (layer: Layer): Mix => ({ ...SILENT, [layer]: 1 });
 const whole = (hour: number, cave = false) => mixFor({ hour, season: 'summer', weather: 'clear', cave, x: -5 });
-const PLACES: [string, Mix, boolean?][] = [
-  ['birds by day', only('birds')], ['birds in winter', { ...SILENT, birds: 0.5 }, true], ['crickets at night', only('crickets')], ['an owl (not in summer)', only('owl')],
-  ['the water of the pond', only('water')], ['wind in the branches', only('wind')], ['bare branches in winter', only('wind'), true], ['leaves rustling', only('leaves')],
-  ['drips and echo in the cave', only('drips')], ['all together: by the pond, a summer noon', whole(12)], ['all together: by the pond, a summer night', whole(23)],
-];
-for (const [name, mixes, winter] of PLACES) card('places', name, name, () => place(mixes, !!winter), true);
+card('blends', 'blend noon', 'a summer noon by the pond', () => together(tune('afternoon'), place(whole(13)), creatures(false)));
+card('blends', 'blend night', 'a summer night by the pond', () => together(tune('night'), place(whole(23)), creatures(false)));
+card('blends', 'blend cave', 'in the cave', () => together(tune('evening'), place(whole(18, true)), creatures(false)));
+card('blends', 'blend busy', 'the busiest it gets', () => together(tune('afternoon'), place(whole(13)), creatures(true)));
 
-card('places', 'music and place together', 'the afternoon tune with the pond at noon', () => {
-  const a = tune('afternoon', CHOSEN_TAKE), b = place(whole(14), false);
-  return () => (a(), b());
-}, true);
+const PLACES: [string, Mix, boolean?][] = [['the pond', only('water')], ['crickets', only('crickets')], ['birds by day', only('birds')], ['birds in winter', { ...SILENT, birds: 0.3 }, true]];
+for (const [name, mix, winter] of PLACES) card('changed', name, name, () => place(mix, winter));
+takes('drip', 'cave drips', DRIPS, (take) => place(only('drips'), false, DRIPS[take]));
+takes('flutter', 'flapping wings', TAKES.flutter!, (take) => move('flutter', take));
+takes('roll', 'something rolling', TAKES.roll!, (take) => move('roll', take));
+takes('sniff', 'sniffing', TAKES.sniff!, (take) => move('sniff', take));
+for (const what of ['tap', 'sit', 'flop', 'sigh', 'yawn'] as const) card('changed', what, MOVE_NAMES[what], () => move(what));
 
-const MOVE_NAMES: Record<(typeof MOVEMENTS)[number], string> = {
-  flap: 'flapping arms', flutter: 'flapping wings', dance: 'dancing (four beats)', shake: 'shaking off', stomp: 'stomping', tap: 'tapping a foot', tiptoe: 'sneaking (four steps)',
-  thud: 'a heavy walk (four steps)', slide: 'sliding along', drift: 'floating along', sit: 'sitting down', flop: 'flopping down', roll: 'something rolling', huff: 'a sulking huff',
-  sigh: 'a sigh', yawn: 'a yawn', sneeze: 'a sneeze', sniff: 'sniffing, when sad', giggle: 'giggling', clap: 'clapping (four)', purr: 'being petted', squish: 'being poked',
-  bump: 'a shove', squeeze: 'a hug',
-};
-const REPEATS: Partial<Record<(typeof MOVEMENTS)[number], [number, number]>> = { dance: [4, 0.34], tiptoe: [4, 0.28], thud: [4, 0.42], clap: [4, 0.26], slide: [4, 0.4], drift: [3, 0.7], stomp: [3, 0.31], tap: [5, 0.23] };
-// Who makes it is different every time, as different creatures are.
-let who = 0;
-for (const what of MOVEMENTS) {
-  card('moves', what, MOVE_NAMES[what], () => {
-    const out = bus(MOVE), id = ['star', 'beware', 'selvedge', 'steepwell'][who++ % 4], [times, apart] = REPEATS[what] ?? [1, 0];
-    for (let i = 0; i < times; i++) playMove(audio!, out, what, id, audio!.currentTime + 0.02 + i * apart);
-  }, true);
-}
+for (const time of ['morning', 'afternoon', 'evening', 'night'] as const) card('tunes', `tune ${time}`, time, () => tune(time));
+
+for (const [name, mix, winter] of [['an owl', only('owl')], ['wind in the branches', only('wind')], ['bare branches in winter', only('wind'), true]] as const) card('rest', name, name, () => place(mix, winter));
+for (const what of MOVEMENTS) if (!['flutter', 'roll', 'sniff', 'tap', 'sit', 'flop', 'sigh', 'yawn'].includes(what)) card('rest', what, MOVE_NAMES[what], () => move(what));
 $('all').addEventListener('input', () => {
   state.all = ($('all') as HTMLTextAreaElement).value;
   save();

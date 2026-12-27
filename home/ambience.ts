@@ -5,13 +5,13 @@
 import type { Season } from '../shared/season.ts';
 import type { Weather } from '../shared/sky.ts';
 
-export const LAYERS = ['birds', 'crickets', 'owl', 'water', 'wind', 'leaves', 'drips'] as const;
+export const LAYERS = ['birds', 'crickets', 'owl', 'water', 'wind', 'drips'] as const;
 export type Layer = (typeof LAYERS)[number];
 /** 0 is not at all, 1 as much as there ever is. */
 export type Mix = Record<Layer, number>;
 export type Where = { hour: number; season: Season; weather: Weather; cave: boolean; x: number };
 
-export const SILENT: Mix = { birds: 0, crickets: 0, owl: 0, water: 0, wind: 0, leaves: 0, drips: 0 };
+export const SILENT: Mix = { birds: 0, crickets: 0, owl: 0, water: 0, wind: 0, drips: 0 };
 /** 0 before `from`, 1 after `to`, evenly between. */
 const rise = (v: number, from: number, to: number) => Math.max(0, Math.min(1, (v - from) / (to - from)));
 /** The pond with the jetty, and the small pool in front (places/glade-deep.json): heard by how near the view is. */
@@ -28,10 +28,12 @@ export function mixFor({ hour, season, weather, cave, x }: Where): Mix {
     owl: wet || season === 'summer' ? 0 : night * (season === 'winter' ? 1 : 0.5),
     water: nearWater(x) * (season === 'winter' ? 0.5 : 1),
     wind: weather === 'storm' ? 0 : { spring: 0.6, summer: 0.4, autumn: 0.85, winter: 0.9 }[season],
-    leaves: weather === 'storm' ? 0 : { spring: 0.5, summer: 0.7, autumn: 1, winter: 0 }[season],
     drips: 0,
   };
 }
+
+/** The ways a drop in the cave can sound; the first is the game's. */
+export const DRIPS = ['tip and bubble', 'plink', 'deep plop'] as const;
 
 /** Seconds until the next time, about: the less there is of it, the longer. */
 const wait = (from: number, to: number, much: number) => (from + Math.random() * (to - from)) / Math.max(0.25, much);
@@ -45,7 +47,8 @@ export class Ambience {
   readonly #next = new Map<Layer, number>();
   readonly #beds: { water: GainNode; wind: GainNode; air: GainNode };
   readonly #noise: AudioBuffer;
-  #echo: AudioNode | null = null;
+  /** Which way the drops sound; the listening page tries the others. */
+  drip: (typeof DRIPS)[number] = DRIPS[0];
   #timer: ReturnType<typeof setInterval>;
 
   constructor(audio: AudioContext, out: AudioNode) {
@@ -68,9 +71,9 @@ export class Ambience {
     this.#mix = mix;
     this.#winter = winter;
     const now = this.#audio.currentTime;
-    this.#beds.water.gain.setTargetAtTime(0.035 * mix.water, now, 1);
+    this.#beds.water.gain.setTargetAtTime(0.006 * mix.water, now, 1); // hardly there: a pond lies still
     this.#beds.wind.gain.setTargetAtTime(0.03 * mix.wind, now, 2);
-    this.#beds.air.gain.setTargetAtTime(0.06 * mix.drips, now, 1);
+    this.#beds.air.gain.setTargetAtTime(0.025 * mix.drips, now, 1);
   }
   /** Noise through a filter that drifts up and down. */
   #bed(type: BiquadFilterType, hz: number, q: number, pace: number, far: number): GainNode {
@@ -112,7 +115,7 @@ export class Ambience {
       case 'crickets': {
         // a chirp is a few very short pulses; one cricket answers another from the other side
         const side = Math.random() < 0.5 ? -0.5 : 0.55, hz = side < 0 ? 4100 : 4550;
-        for (let k = 0; k < 3; k++) this.#tone(at + k * 0.055, hz, hz, 0.035, 0.024 * much, side, 0.008);
+        for (let k = 0; k < 3; k++) this.#tone(at + k * 0.055, hz, hz, 0.035, 0.012 * much, side, 0.008);
         return between(0.55, 1.3) + (Math.random() < 0.08 ? between(3, 7) : 0);
       }
       case 'owl': {
@@ -123,28 +126,43 @@ export class Ambience {
       case 'water':
         if (Math.random() < 0.55) {
           const hz = between(520, 900);
-          this.#tone(at, hz, hz * 1.8, 0.07, 0.022 * much, between(-0.4, 0.4), 0.008); // a drop, or a fish
-        } else this.#rustle(at, between(0.5, 0.9), 750, 'lowpass', 0.035 * much); // a lap against the bank
-        return wait(1.6, 5, much);
+          this.#tone(at, hz, hz * 1.8, 0.07, 0.014 * much, between(-0.4, 0.4), 0.008); // a drop, or a fish
+        } else this.#rustle(at, between(0.25, 0.45), 600, 'lowpass', 0.016 * much); // a small lap against the bank
+        return wait(2.5, 8, much);
       case 'wind':
         // in winter the bare branches whistle a little
         if (this.#winter) this.#tone(at, between(650, 800), between(760, 920), between(2.5, 4), 0.004 * much, between(-0.5, 0.5), 1.4);
         else this.#rustle(at, between(3, 5), 450, 'bandpass', 0.028 * much);
         return between(8, 18);
-      case 'leaves': {
-        const side = between(-0.7, 0.7);
-        for (let k = 0, n = 5 + Math.floor(Math.random() * 7); k < n; k++) this.#rustle(at + between(0, 1.6), between(0.08, 0.2), between(2800, 4800), 'bandpass', 0.018 * much, side);
-        return wait(5, 14, much);
-      }
-      case 'drips': {
-        const hz = between(850, 1700);
-        this.#tone(at, hz, hz * 1.6, 0.09, between(0.025, 0.06), between(-0.7, 0.7), 0.004, this.#echoes());
-        return between(1.2, 5);
+      case 'drips':
+        this.#drop(at);
+        return between(1.4, 5.5);
+    }
+  }
+  /**
+   * A drop: it strikes, and the bubble it makes sings for a twentieth of a second, rising. The stone answers once, much
+   * quieter and duller, and that is all.
+   */
+  #drop(at: number): void {
+    const side = between(-0.6, 0.6), loud = between(0.06, 0.1), far = this.#audio.createBiquadFilter();
+    far.type = 'lowpass';
+    far.frequency.value = 1400;
+    far.connect(this.#out);
+    for (const [wait, much, into] of [[0, 1, this.#out], [0.27, 0.16, far]] as const) {
+      const when = at + wait, v = loud * much;
+      if (this.drip === 'plink') {
+        this.#tone(when, between(900, 1100), between(2100, 2500), 0.045, v, side, 0.003, into);
+      } else if (this.drip === 'deep plop') {
+        this.#rustle(when, 0.012, 2500, 'bandpass', v * 0.7, side, into);
+        this.#tone(when + 0.015, between(300, 380), between(850, 1000), 0.08, v * 1.2, side, 0.006, into);
+      } else {
+        this.#rustle(when, 0.008, between(3200, 4200), 'highpass', v * 0.8, side, into);
+        this.#tone(when + 0.022, between(560, 720), between(1500, 1900), 0.055, v, side, 0.004, into);
       }
     }
   }
   #bird(at: number, much: number): void {
-    const side = between(-0.7, 0.7), loud = 0.028 * much * between(0.6, 1), base = between(2000, 2900), kind = Math.floor(Math.random() * (this.#winter ? 1 : 4));
+    const side = between(-0.7, 0.7), loud = 0.06 * much * between(0.7, 1), base = between(2000, 2900), kind = Math.floor(Math.random() * (this.#winter ? 1 : 4));
     if (kind === 0) {
       for (let k = 0, n = 2 + Math.floor(Math.random() * 2); k < n; k++) this.#tone(at + k * 0.22, base * 1.12, base, 0.12, loud, side, 0.02); // tee, tee
     } else if (kind === 1) {
@@ -156,16 +174,6 @@ export class Ambience {
       // a slower, lower one with three notes
       [0.62, 0.7, 0.56].forEach((k, i) => this.#tone(at + i * 0.3, base * k, base * k * 1.02, 0.2, loud * 1.3, side, 0.04));
     }
-  }
-  /** The stone of the cave: what goes into this comes back again and again. */
-  #echoes(): AudioNode {
-    if (this.#echo) return this.#echo;
-    const audio = this.#audio, into = audio.createGain(), later = audio.createDelay(1), back = audio.createGain(), dull = audio.createBiquadFilter();
-    [later.delayTime.value, back.gain.value, dull.frequency.value] = [0.31, 0.48, 2200];
-    into.connect(this.#out);
-    into.connect(later).connect(dull).connect(back).connect(later);
-    back.connect(this.#out);
-    return (this.#echo = into);
   }
   #pan(side: number, into: AudioNode): AudioNode {
     const pan = this.#audio.createStereoPanner();
@@ -185,14 +193,14 @@ export class Ambience {
     o.start(at);
     o.stop(at + long + 0.03);
   }
-  #rustle(at: number, long: number, hz: number, type: BiquadFilterType, loud: number, side = 0): void {
+  #rustle(at: number, long: number, hz: number, type: BiquadFilterType, loud: number, side = 0, into: AudioNode = this.#out): void {
     const noise = this.#audio.createBufferSource(), filter = this.#audio.createBiquadFilter(), shape = this.#audio.createGain();
     noise.buffer = this.#noise;
     [filter.type, filter.frequency.value, filter.Q.value] = [type, hz, 0.9];
     shape.gain.setValueAtTime(0, at);
     shape.gain.linearRampToValueAtTime(loud, at + long * 0.4);
     shape.gain.linearRampToValueAtTime(0, at + long);
-    noise.connect(filter).connect(shape).connect(this.#pan(side, this.#out));
+    noise.connect(filter).connect(shape).connect(this.#pan(side, into));
     noise.start(at, Math.random() * (4 - Math.min(long, 3.5)));
     noise.stop(at + long + 0.02);
   }

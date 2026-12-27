@@ -104,8 +104,10 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `music.ts` | The music for a goodbye and for two who whirl, as notes and how they are played |
 | `sign-in.ts` | The note "Only looking" in the corner: tapped, it asks for the owner's password |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises, and what ties the rest together |
-| `tunes.ts` | The four quiet tunes (morning, afternoon, evening, night) as notes, the soft piano and the pan flute, and when they play: twice, then two minutes of rest; silent for a ceremony. Its volume is the setting `feel.music` |
-| `ambience.ts` | The place: birds, crickets, an owl, the pond, wind, leaves, drips in the cave, by hour, season, weather and where the view is |
+| `tunes.ts` | The four quiet tunes (morning, afternoon, evening, night) as notes, the soft piano and the pan flute, and when they play: twice, then two minutes of rest; silent for a ceremony. It is an undercurrent (`MUSIC_LEVEL`) |
+| `ambience.ts` | The place: birds, crickets, an owl, the pond, wind, drips in the cave, by hour, season, weather and where the view is |
+| `mixer.ts` | This device's volumes (everything, music, surroundings, voices, movement and things), kept in the browser; in the Settings panel with "Mute all". `feel.volume` is only where a new device starts |
+| `output.ts` | The one way to the speaker: louder for a phone, a compressor, and a soft ceiling so that nothing clips |
 | `move-sounds.ts` | Flapping, dancing, shaking off, stomping, sneaking, flopping and the rest. `draw/motion/mover.ts` says when, mostly by itself (`#listen`) |
 | `listen/` | The page where the owner hears the takes and marks them: `node home/listen/server.ts 8815 ADDRESS`; kept in `sound-choices/`. Only for choosing |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow; at most 60 pictures a second on a phone |
@@ -125,7 +127,7 @@ one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `ca
 
 **Seasons:** `scenery/season.ts` holds the colours and the light of all four; `paintFor` sets them before a place is built, and the glade is
 built anew when the season changes. What there is only in the snow is in `winterThings` (`glade.ts`). The real one follows the calendar
-(`shared/season.ts`); under "Look" the owner can choose another, and `&season=autumn` in the address shows one without saving anything.
+(`shared/season.ts`); under "Settings" the owner can choose another, and `&season=autumn` in the address shows one without saving anything.
 `scenery/weather.ts` draws rain and snow (one call for the graphics card, half as much on a phone) over areas without a roof;
 `&weather=storm` shows it without the world. The setting "Rain, snow and gusts of wind" switches it all off.
 The cave is always the same. Places are built in steps (`yield`), so that the loading screen can move in between.

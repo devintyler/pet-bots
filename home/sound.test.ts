@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SILENT, mixFor } from './ambience.ts';
 import type { Where } from './ambience.ts';
+import { readLevels } from './mixer.ts';
 import { heightOf } from './move-sounds.ts';
 import { DAYTIMES, TAKES, daytime, roundSeconds, tuneNotes } from './tunes.ts';
 
@@ -39,4 +40,10 @@ test('water by the pond, drips in the cave, and no crickets in winter', () => {
 test('each creature has its own height, always the same', () => {
   assert.equal(heightOf('beware'), heightOf('beware'));
   assert.notEqual(heightOf('beware'), heightOf('selvedge'));
+});
+
+test('the mixer keeps only levels that make sense', () => {
+  assert.deepEqual(readLevels('{"music":0.3,"voices":7,"overall":"loud","nothing":1}'), { music: 0.3 });
+  assert.deepEqual(readLevels('rubbish'), {});
+  assert.deepEqual(readLevels(null), {});
 });

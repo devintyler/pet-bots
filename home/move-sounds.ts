@@ -9,6 +9,12 @@ export const isMovement = (what: string): what is Movement => (MOVEMENTS as read
 /** The same one is not heard again sooner than this, in seconds: a dance or a long patting must not rattle. */
 export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3 };
 /** How high this creature is: from its name, between 0.82 and 1.22. */
+/** For those the owner asked to have changed: the ways there are, by name. The first is the game's. */
+export const TAKES: Partial<Record<Movement, readonly string[]>> = {
+  flutter: ['three wing beats', 'two slow whumps', 'feathery'],
+  roll: ['soft turns', 'a low murmur', 'wub wub'],
+  sniff: ['through a small nose', 'soft and short', 'with a catch'],
+};
 export function heightOf(id: string): number {
   let n = 0;
   for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 997;
@@ -27,7 +33,7 @@ function noiseOf(audio: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
-export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement, id: string, at = audio.currentTime + 0.01): void {
+export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement, id: string, at = audio.currentTime + 0.01, take = 0): void {
   const vary = (v: number, by = 0.12) => v * (1 + (Math.random() * 2 - 1) * by);
   const high = heightOf(id);
   /** Air: noise through a filter that sweeps from one height to another. */
@@ -62,8 +68,10 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
     case 'flap': // cloth in the air: fwup
       return air(0, vary(0.13), 350, 900, 0.5, 0.9);
     case 'flutter':
-      for (let i = 0, n = 4 + Math.floor(Math.random() * 3); i < n; i++) air(i * vary(0.085), 0.075, 500, 1100, 0.45 * (1 - i / 9), 1.2);
-      return;
+      if (take === 1) return [0, 0.26].forEach((wait) => air(vary(wait, 0.06), 0.2, 250, 700, 0.6, 0.8, 'lowpass', 0.45));
+      if (take === 2) return [0, 0.17, 0.34].forEach((wait, i) => (air(wait, 0.08, 1400, 2400, 0.22 - i * 0.04, 1.2), air(wait + 0.06, 0.09, 900, 500, 0.18, 1)));
+      // down, down, down: each beat by itself, with room between
+      return [0, 0.19, 0.39].forEach((wait, i) => air(vary(wait, 0.06), 0.13, 320, 850, 0.55 - i * 0.1, 0.9, 'bandpass', 0.45));
     case 'dance': // a little shaker and a soft tap, on the beat
       air(0, 0.07, 3800, 3000, 0.14, 1.5, 'bandpass', 0.15);
       return tone(0, 0.07, 260 * high, 200 * high, 0.16);
@@ -73,8 +81,9 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
     case 'stomp':
       tone(0, vary(0.16), 120 * high, 55, 0.75);
       return air(0, 0.1, 420, 200, 0.55, 0.7, 'lowpass', 0.1);
-    case 'tap':
-      return tone(0, 0.05, 330 * high, 250 * high, 0.14);
+    case 'tap': // a foot on the floor: the stomp's little brother, a different one every time
+      tone(0, vary(0.09, 0.3), vary(170, 0.2) * high, 75, 0.45);
+      return air(0, 0.055, vary(650, 0.3), 300, 0.4, 0.7, 'lowpass', 0.1);
     case 'tiptoe': // high and tiny, like a plucked string held short
       return tone(0, vary(0.07), 620 * high, 560 * high, 0.2, 0.004, 'triangle');
     case 'thud':
@@ -84,37 +93,54 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
       return air(0, vary(0.3), 500, 900, 0.3, 2);
     case 'drift':
       return air(0, vary(0.6), 600, 1000, 0.16, 3, 'bandpass', 0.5);
-    case 'sit': // a small cushion
-      tone(0, 0.09, 170 * high, 95 * high, 0.28);
-      return air(0, 0.11, 700, 300, 0.22, 0.7, 'lowpass', 0.15);
+    case 'sit': // a small cushion: all soft and low, nothing that rings
+      tone(0, 0.14, 100 * high, 75, 0.16, 0.045);
+      return air(0, vary(0.2), 320, 160, 0.34, 0.5, 'lowpass', 0.35);
     case 'flop': // the whole body down, and the air out of it
-      tone(0, vary(0.2), 150 * high, 60, 0.45, 0.015);
-      air(0, 0.18, 900, 250, 0.45, 0.6, 'lowpass', 0.15);
-      return air(0.12, 0.35, 1100, 600, 0.11, 0.8);
-    case 'roll': // round and round, bumping softly
-      for (let i = 0; i < 6; i++) {
-        tone(i * vary(0.11), 0.07, (i % 2 ? 190 : 150) * high, 110 * high, 0.22 * (1 - i / 9));
-        air(i * 0.11, 0.1, 350, 500, 0.2 * (1 - i / 9), 1);
+      tone(0, vary(0.2), 150 * high, 60, 0.3, 0.015);
+      air(0, 0.18, 800, 230, 0.3, 0.6, 'lowpass', 0.15);
+      return air(0.12, 0.35, 900, 500, 0.07, 0.8);
+    case 'roll':
+      if (take === 1) { // one long murmur of the floor, swelling with every turn
+        for (let i = 0; i < 5; i++) air(i * 0.13, 0.2, 260, 210, 0.5 * (1 - i / 7), 0.6, 'lowpass', 0.5);
+        return;
       }
-      return;
+      if (take === 2) {
+        for (let i = 0; i < 4; i++) {
+          tone(i * 0.19, 0.11, 200 * high, 290 * high, 0.14 * (1 - i / 6), 0.05);
+          tone(i * 0.19 + 0.09, 0.1, 290 * high, 200 * high, 0.12 * (1 - i / 6), 0.02);
+        }
+        return;
+      }
+      // turning over and over, more slowly each time: round swishes, no knocks
+      return [0, 0.17, 0.37, 0.61].forEach((wait, i) => {
+        air(wait, 0.16 + i * 0.02, 300, 750 - i * 80, 0.38 * (1 - i / 6), 2.2, 'bandpass', 0.6);
+        tone(wait + 0.04, 0.12, (150 - i * 8) * high, (190 - i * 8) * high, 0.07, 0.05);
+      });
     case 'huff': // hmf!
       tone(0, 0.14, 210 * high, 150 * high, 0.16, 0.02, 'triangle');
       return air(0.03, vary(0.3), 1500, 500, 0.55, 0.8, 'bandpass', 0.12);
-    case 'sigh':
-      tone(0.05, vary(0.55), 300 * high, 200 * high, 0.07, 0.15);
-      return air(0, vary(0.7), 1200, 450, 0.3, 0.8, 'bandpass', 0.3);
+    case 'sigh': // "haah", a voice that sinks; hardly any air, and nothing like the huff
+      tone(0, vary(0.75), 390 * high, 230 * high, 0.13, 0.22, 'triangle');
+      tone(0, vary(0.6), 392 * high, 232 * high, 0.07, 0.22);
+      return air(0.05, 0.6, 700, 400, 0.05, 0.6, 'lowpass', 0.3);
     case 'yawn': // up, open, and slowly down
-      tone(0, 0.45, 230 * high, 390 * high, 0.14, 0.2, 'triangle');
-      tone(0.42, vary(0.6), 390 * high, 190 * high, 0.14, 0.05, 'triangle');
-      return air(0, 0.9, 600, 1200, 0.1, 0.8, 'bandpass', 0.5);
+      tone(0, 0.45, 230 * high, 390 * high, 0.11, 0.2, 'triangle');
+      tone(0.42, vary(0.6), 390 * high, 190 * high, 0.11, 0.05, 'triangle');
+      return air(0, 0.9, 500, 800, 0.025, 0.6, 'lowpass', 0.5);
     case 'sneeze': // ah, ah... tchoo
       tone(0, 0.12, 420 * high, 480 * high, 0.09, 0.05);
       tone(0.2, 0.14, 470 * high, 580 * high, 0.11, 0.06);
       air(0.44, vary(0.16), 4200, 1500, 0.55, 0.9, 'bandpass', 0.08);
       return tone(0.45, 0.16, 760 * high, 300 * high, 0.17);
-    case 'sniff':
-      air(0, 0.11, 900, 2000, 0.28, 2, 'bandpass', 0.7);
-      return air(0.19, 0.13, 900, 2200, 0.32, 2, 'bandpass', 0.7);
+    case 'sniff': // one breath in: it grows, and stops short
+      if (take === 1) return air(0, 0.16, 1100, 1300, 0.34, 1.4, 'bandpass', 0.8);
+      if (take === 2) {
+        air(0, 0.06, 1200, 1300, 0.18, 3, 'bandpass', 0.7);
+        return air(0.07, vary(0.2), 1300, 1650, 0.36, 2.5, 'bandpass', 0.85);
+      }
+      air(0, vary(0.26), 1150, 1450, 0.34, 4, 'bandpass', 0.85);
+      return air(0, 0.26, 2500, 2900, 0.12, 5, 'bandpass', 0.85);
     case 'giggle': // little bubbles going up and down
       for (let i = 0, n = 5 + Math.floor(Math.random() * 3); i < n; i++) {
         const hz = (i % 2 ? 620 : 520) * high * (1 - i * 0.02);

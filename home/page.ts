@@ -60,6 +60,7 @@ import { signInNote } from './sign-in.ts';
 import { Touches, nearest, spotsOf } from './touches.ts';
 import { Words } from './words.ts';
 import type { Named } from './words.ts';
+import { mixer } from './mixer.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
 
@@ -104,6 +105,7 @@ scene.add(scenery.group, stage.group, touches.group);
 
 // ---- who is here, and what they do ----
 const sounds = new Sounds();
+const volumes = mixer(at('mixer'), (channel, level) => sounds.level(channel, level));
 let feel: FeelSettings = startingSettings().feel;
 const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak, () => room.eggs.size > 0);
 // ---- being told the story, and who moves the view ----
@@ -133,9 +135,9 @@ const room = new Room(stage, clock, {
     } else eye.place(news.place, eye.area);
     if (first) void buildAll(season);
     else showArea();
-    at('look').hidden = news.may !== 'act';
+    at('look').hidden = false; // a visitor sets the sound there too
+    at('owners').hidden = news.may !== 'act';
     at('looker').hidden = news.may === 'act';
-    if (news.may !== 'act') at('sheet').hidden = true;
   },
   act: (act) => {
     bubbles.act(act);
@@ -224,11 +226,10 @@ function useFeel(): void {
   blur = feel.blur;
   eye.near = feel.near;
   who();
-  sounds.volume(feel.volume);
-  sounds.music(feel.music);
+  volumes.home(feel.volume);
   season();
 }
-/** The season to show: by the calendar, or as chosen under "Look". */
+/** The season to show: by the calendar, or as chosen under "Settings". */
 const whichSeason = (): Season => seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? feel.season, clock.now());
 /**
  * The shapes of the place, as the server has worked them out ahead (draw/ink/made.ts), which saves most of the time of
@@ -256,7 +257,7 @@ setInterval(() => {
   if (!room.place) return;
   sounds.around({ hour: clock.hour(), season: whichSeason(), weather, cave: !!areaAt(room.place, eye.is.x)?.roof, x: eye.is.x });
 }, 1000);
-/** Snow, blossom or falling leaves: by the calendar, or as chosen under "Look". A new season is built while the page is open. */
+/** Snow, blossom or falling leaves: by the calendar, or as chosen under "Settings". A new season is built while the page is open. */
 function season(): void {
   const wish = SEASONS.find((s) => s === wishes.get('season')) ?? feel.season;
   if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels || preparing) return;
@@ -825,7 +826,7 @@ canvas.addEventListener('keydown', (e) => {
 
 // Sound is on unless somebody switched it off here, but the browser keeps it silent until the first touch.
 let soundOn = localStorage.getItem('sound') !== 'off';
-const showSound = () => at('sound').setAttribute('aria-pressed', String(soundOn));
+const showSound = () => at('sound').setAttribute('aria-checked', String(!soundOn)); // the switch "Mute all"
 showSound();
 at('sound').addEventListener('click', () => {
   soundOn = !soundOn;
@@ -850,13 +851,13 @@ const form = settingsForm(
     if (key === 'blur') blur = tried.blur;
     else if (key === 'near') eye.near = tried.near;
     else if (key === 'storyLine' || key === 'view') return; // nothing to try out: it shows once it is saved
-    else if (key === 'volume') sounds.volume(tried.volume);
-    else if (key === 'music') sounds.music(tried.music);
     else stage.feel(tried);
   },
+  ['volume'], // each device has its own, in the mixer
 );
 form.show(feel);
 at('form').append(form.box);
+at('mixer').addEventListener('pointerdown', () => soundOn && sounds.wake()); // so that a slider is heard at once
 at('look').addEventListener('click', () => {
   const sheet = at('sheet');
   sheet.hidden = !sheet.hidden;

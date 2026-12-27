@@ -210,6 +210,8 @@ export function playNote(audio: BaseAudioContext, into: AudioNode, when: number,
   (note.by === 'piano' ? piano : flute)(audio, into, when + note.at, note);
 }
 
+/** An undercurrent: beneath the voices and the sounds of the place. */
+export const MUSIC_LEVEL = 0.075;
 const AHEAD = 1.5; // seconds: only so far are notes handed to the sound, so that it can fall silent quickly
 const FIRST = 4; // after the first touch
 const REST = [100, 160]; // between two times of playing
@@ -218,7 +220,7 @@ const AFTER_CEREMONY = 25;
 /** Plays for as long as the page is open: a tune twice, a long rest, and again. */
 export class Music {
   readonly #audio: AudioContext;
-  readonly #volume: GainNode;
+  readonly #out: GainNode;
   #take: Take = CHOSEN_TAKE;
   #hour = 12;
   #due: { note: Note; when: number }[] = [];
@@ -228,14 +230,11 @@ export class Music {
 
   constructor(audio: AudioContext, out: AudioNode) {
     this.#audio = audio;
-    this.#volume = audio.createGain();
-    this.#volume.connect(out);
+    this.#out = audio.createGain();
+    this.#out.gain.value = MUSIC_LEVEL;
+    this.#out.connect(out);
     this.#next = audio.currentTime + FIRST;
     setInterval(() => this.#step(), 400);
-  }
-  /** 0 to 1, as the setting. Squared, so that the slider feels even. */
-  volume(volume: number): void {
-    this.#volume.gain.setTargetAtTime(volume ** 2 * 1.6, this.#audio.currentTime, 0.1);
   }
   hour(hour: number): void {
     this.#hour = hour;
@@ -263,7 +262,7 @@ export class Music {
       const time = daytime(this.#hour), long = roundSeconds(time);
       this.#now?.disconnect();
       this.#now = audio.createGain();
-      this.#now.connect(this.#volume);
+      this.#now.connect(this.#out);
       this.#into = instruments(audio, this.#now);
       for (const round of [0, 1]) for (const note of tuneNotes(time, this.#take, round)) this.#due.push({ note, when: now + 0.2 + round * long });
       this.#next = now + 2 * long + REST[0] + Math.random() * (REST[1] - REST[0]);

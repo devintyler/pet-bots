@@ -39,8 +39,7 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 21: a line to all says who is on the screen, `heard`, and jealousy is told
 // 22: the owner may rename a creature and tune its voice a little
 // 23: `jealous` of a creature became `upset`, which also says why
-// 24: the music has a volume of its own, `feel.music`
-export const FORMAT = 24;
+export const FORMAT = 23;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

@@ -26,10 +26,10 @@ export function rounded(value: number, least: number, most: number, step: number
 }
 
 /** One row per setting. `tryOut` is called while a slider moves, before anything is sent. */
-export function settingsForm(format: Format<any>, path: string, change: Change, tryOut?: (key: string, to: Value) => void): Form {
+export function settingsForm(format: Format<any>, path: string, change: Change, tryOut?: (key: string, to: Value) => void, leaveOut: readonly string[] = []): Form {
   if (format.is.kind !== 'object') throw new Error(`${path} is not a group of settings`);
   const box = element('div', 'rows');
-  const rows = Object.entries(format.is.fields).map(([key, field]) => {
+  const rows = Object.entries(format.is.fields).filter(([key]) => !leaveOut.includes(key)).map(([key, field]) => {
     const row = element('div', 'row');
     const why = element('p', 'why');
     why.setAttribute('role', 'status');
