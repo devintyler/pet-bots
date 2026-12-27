@@ -27,6 +27,8 @@ import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './ba
 import { seen, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { LONGEST, Password } from './password.ts';
+import { Album } from './album.ts';
+import { MomentWord } from '../shared/moments.ts';
 import { atHome, nestOf, openEgg, tellEgg, tendNest } from './eggs.ts';
 import { formsNow, tendForms, tryForm } from './forms.ts';
 import { answerForm, wear } from './wardrobe.ts';
@@ -83,6 +85,7 @@ export class WorldServer {
   life: Life;
   door: Door;
   password: Password;
+  album: Album;
   store: Store;
   http: http.Server;
   private more: http.Server[] = []; // listening on the `also` addresses
@@ -114,6 +117,7 @@ export class WorldServer {
     this.life.onHatched = this.life.onGrown = (c) => store.keepRecord(c.id, world.now, c.record);
     this.door = new Door(store.folder, []);
     this.password = new Password(store.folder, this.clock);
+    this.album = new Album(store.folder, this.life);
     this.http = this.listener();
     if (!(options.also ?? []).every(mayListenOn)) throw new Error('the server listens on named addresses of this machine, not on all of them');
     world.count.news += 1000; // pages from before a restart hold numbers that were never saved: do not give them out twice
@@ -164,6 +168,7 @@ export class WorldServer {
     for (const address of this.options.also ?? []) await this.listenAlso(address, port);
     await this.catchUp();
     if (this.stopping) return port;
+    this.album.listen(); // only now: what was caught up on, nobody saw
     this.tick();
     this.save();
     this.ready = true;
@@ -206,6 +211,7 @@ export class WorldServer {
     advance(this.life, now + AHEAD);
     tendKept(this.life);
     ponder(this.life);
+    this.album.tick(now);
     this.tendEggs(now);
     if (this.ready) tendForms(this.life, this.tailor);
     if (now - this.toldTogether > SECOND) this.tellTogether(now);
@@ -336,6 +342,7 @@ export class WorldServer {
     if (this.copiedDay === day || this.clock() < this.copyAgain) return true;
     try {
       this.store.copy(day);
+      this.album.copy(this.store.folder);
       this.copiedDay = day;
     } catch (error) {
       this.copyAgain = this.clock() + 60 * MINUTE;
@@ -368,6 +375,7 @@ export class WorldServer {
   async stop(): Promise<void> {
     this.stopping = true;
     clearTimeout(this.timer);
+    this.album.stop();
     this.save();
     for (const p of this.pages.values()) p.line?.end();
     this.again.forEach(clearTimeout);
@@ -463,6 +471,7 @@ export class WorldServer {
     if (!this.door.knows(ask)) return void answer.writeHead(421, { 'content-type': 'text/plain' }).end('Nobody of that name lives here.');
     if (ask.method === 'POST' && url.pathname === '/tell') return this.tell(ask, answer);
     if (ask.method === 'POST' && SIGNING.includes(url.pathname)) return this.signing(ask, answer, url.pathname);
+    if (url.pathname === '/moments' || url.pathname === '/moment') return this.moments(ask, answer, url);
     if (ask.method !== 'GET' && ask.method !== 'HEAD') return void answer.writeHead(405).end();
     switch (url.pathname) {
       case '/': return void answer.writeHead(302, { location: '/home/' }).end();
@@ -499,6 +508,23 @@ export class WorldServer {
     this.send();
     this.save();
     return json(answer, 200, reply);
+  }
+  /** The moments to watch again (album.ts): the owner's alone. */
+  private async moments(ask: IncomingMessage, answer: ServerResponse, url: URL): Promise<void> {
+    if (!this.door.isOwner(ask)) return json(answer, 403, no('only the owner sees this'));
+    if (url.pathname === '/moment' && ask.method === 'GET') return json(answer, 200, this.album.play(url.searchParams.get('id') ?? ''));
+    if (url.pathname === '/moments' && ask.method === 'GET') return json(answer, 200, this.album.cards());
+    if (url.pathname !== '/moments' || ask.method !== 'POST') return void answer.writeHead(405).end();
+    const data = await this.fromPage(ask, answer, 500);
+    if (data === undefined) return;
+    const word = check(MomentWord, data);
+    if (!word.ok) return json(answer, 400, no(word.problems.join('; ').slice(0, 200)));
+    if (word.value.kind === 'looked') {
+      this.album.looked();
+      return json(answer, 200, yes);
+    }
+    const why = this.album.keep(word.value.id, word.value.on);
+    return json(answer, 200, why ? no(why) : yes);
   }
   /** What our own page has sent, as JSON; or undefined, and then the refusal is on its way already. */
   private async fromPage(ask: IncomingMessage, answer: ServerResponse, most: number): Promise<unknown> {

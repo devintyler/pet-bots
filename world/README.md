@@ -274,3 +274,20 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **Scenes from a model** come in through `life.onScene` and `startScene`. The answer may take its time: it is read again
   against the moment in which it arrives.
 - Two creatures keep out of each other's way at all times. With three, a chase may in rare cases brush past somebody.
+
+## See it again (`album.ts`)
+
+While the world runs, the album listens to the news (`life.watch`). When something worth seeing again happens it keeps how
+things stood and the news that followed, which the page plays like a recording. Kept: every scene, an egg that opens, two
+who whirl, a goodbye, a quarrel made up, a first time (a verb, for each creature), and now and then two doing something
+together, so that a quiet day has something too. It only reads the world, and no fault in it can stop the game.
+
+- **Three of a day** (`album-choose.ts`, no model): the big moments first, then a first time, a quarrel made up, and the
+  best scenes with different creatures in them. A day turns at four in the morning. While a day runs, all of it is held;
+  once it is over, all but its three go. After five days they go too. "Keep" makes one stay (at most 200).
+- **Where:** `data/moments.sqlite`, a file of its own, copied beside the nightly copy of the world. `restore.ts` does not
+  touch it. About 10 KB for a moment: some 400 KB while a busy day runs, about 1 MB for the whole window.
+- **Old ones after a format change:** each is read with `mend`, which drops what the game no longer knows. If its
+  beginning cannot be read, the page says so. When a field is renamed, an old moment loses it; convert it in `play` if
+  that would matter.
+- **Not built:** creatures dreaming of a kept moment.
