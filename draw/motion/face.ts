@@ -13,6 +13,7 @@ export type FaceNow = {
   brow: number; browTilt: number; browUp: number;
   open: number; mouthWidth: number; curve: number;
   blush: number;
+  puff: number; pout: number;
   heartOn: number; // the light in the chest
   heartY: number;
 };
@@ -28,7 +29,7 @@ export class FaceMotion {
     this.#bones = bones;
     this.now = {
       lidUp: 1, lidLow: 1, lidArc: 0, lidSlant: 0, squeeze: 0, pupilX: 0, pupilY: 0, pupilSize: 0.7, heartEyes: false, shine: 1, tear: 0,
-      brow: 0, browTilt: 0, browUp: 0, open: 0, mouthWidth: bones.face.mouthWidth, curve: 1, blush: 0.75, heartOn: 1, heartY: bones.heartY,
+      brow: 0, browTilt: 0, browUp: 0, open: 0, mouthWidth: bones.face.mouthWidth, curve: 1, blush: 0.75, puff: 0, pout: 0, heartOn: 1, heartY: bones.heartY,
     };
   }
   step(dt: number, s: { feel: Feel; ask: FaceAsk; asleep: number; dangling: boolean; falling: boolean; blink: number; pupil: { x: number; y: number }; time: number; bend: number }): void {
@@ -44,7 +45,7 @@ export class FaceMotion {
     const k = closing(dt, 13);
     for (const name in F) {
       const n = name as keyof Face;
-      F[n] = n === 'squeeze' || n === 'heartEyes' ? want[n] : F[n] + (want[n] - F[n]) * k;
+      F[n] = n === 'squeeze' || n === 'heartEyes' || n === 'pout' ? want[n] : F[n] + (want[n] - F[n]) * k;
     }
     N.lidUp = F.up * (1 - s.blink);
     N.lidLow = lerp(F.low, 0.55, N.lidUp < 0.3 ? s.blink : 0);
@@ -52,7 +53,7 @@ export class FaceMotion {
     N.lidSlant = F.slope * (1 - s.blink);
     N.squeeze = F.squeeze;
     const room = { iris: 0.27, glossy: 0.2, button: 0.55, glow: 0.4 }[eyes.kind]; // how far a pupil can go
-    N.pupilX = s.pupil.x * room * 1.5;
+    N.pupilX = clamp(s.pupil.x + F.aside, -1.2, 1.2) * room * 1.5;
     N.pupilY = s.pupil.y * room * 1.4;
     N.pupilSize = ({ iris: 0.72, glossy: 0.8, button: 0.7, glow: 0.7 }[eyes.kind]) * F.pupil;
     N.heartEyes = F.heartEyes > 0.5;
@@ -66,6 +67,8 @@ export class FaceMotion {
     N.mouthWidth = Math.max(this.#bones.face.mouthWidth, beak ? 0 : Math.min(F.open, 1) * 0.15) * F.wide;
     N.curve = F.mouth;
     N.blush = clamp(F.blush, 0, 1.6);
+    N.puff = clamp(F.puff, 0, 1);
+    N.pout = F.pout > 0.5 ? 1 : 0;
     const glad = s.feel === 'joy' || s.feel === 'love';
     N.heartOn += ((s.feel === 'sad' ? 0.5 : 1 + 0.12 * Math.sin(s.time * 2.4) + (glad ? 0.35 : 0)) - N.heartOn) * closing(dt, 4);
     // when head and body are one and it bends over, the light sinks out of the way of the face

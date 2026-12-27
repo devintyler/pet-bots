@@ -1,6 +1,7 @@
 // Draws the little signs (hearts, dust, Zs) in one go: one small square for each, with its form worked out in the shader.
 import { InstancedBufferAttribute, InstancedBufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three';
 import { MOST_SIGNS, SIGNS, Signs } from '../motion/signs.ts';
+import type { Shown } from '../motion/signs.ts';
 
 const FRAGMENT = /* glsl */ `
 varying vec2 q; varying vec3 vLook; varying vec3 vColor;
@@ -32,11 +33,31 @@ void main(){
   }
   else if(IS(LEAF)){ float n=p.y*.5+.5; d=(abs(p.x)-.55*sqrt(max(0.,n*(1.-n)*4.))*(1.15-.5*n))*.8; if(abs(p.y)>1.) d=.3; }
   else if(IS(BUBBLE)) d=length(p)-.72;
+  else if(IS(ENVY)){ d=length(p)-.98; } // a white round badge; what is on it is painted below
+  else if(IS(SCRIBBLE)){
+    // a knot of loops
+    float a=atan(p.y,p.x), r=length(p);
+    d=min(abs(r-.62-.17*sin(a*5.))-.11,min(abs(length((p-vec2(.16,.06))*vec2(1.,1.5))-.45)-.1,abs(length((p+vec2(.2,.1))*vec2(1.5,1.))-.4)-.1));
+  }
+  else if(IS(VEIN)){ // four bent strokes round a middle: the anger mark of picture books
+    vec2 e=abs(p);
+    d=min(abs(length(e-vec2(.78,.78))-.56)-.17, 1.);
+    d=max(d,max(e.x,e.y)-.82);
+  }
   else d=length(p)-.5;
   float w=fwidth(p.x)*1.1, all=1.-smoothstep(-w,w,d-.13), within=1.-smoothstep(-w,w,d);
   vec3 c=mix(vColor*.22+vec3(.0,.01,.05),vColor*(1.05+.2*smoothstep(-.4,.8,p.y)),within);
   if(IS(PUFF)||IS(STEAM)||IS(CRUMB)) c=mix(vColor*.72,vColor,within); // soft: no ink
   if(IS(TEAR)||IS(DROP)) c=mix(c,vec3(1.),1.-smoothstep(.1,.16,length(p-vec2(-.15,-.3))));
+  if(IS(ENVY)){ // a cracked green heart on it, so that it is read at a glance
+    c=mix(vColor*.22+vec3(.0,.01,.05),vec3(1.08,1.04,.96),within);
+    vec2 h=(p-vec2(0.,.04))*.92;
+    float hd=heart(h*.95)/.95;
+    c=mix(c,vec3(.03,.1,.05),1.-smoothstep(-w,w,hd-.1));
+    c=mix(c,vColor,1.-smoothstep(-w,w,hd));
+    float crack=min(seg(p,vec2(.06,.46),vec2(-.14,.14)),min(seg(p,vec2(-.14,.14),vec2(.12,-.1)),seg(p,vec2(.12,-.1),vec2(-.03,-.5))));
+    c=mix(c,vec3(.04,.12,.06),1.-smoothstep(-w,w,crack-.065));
+  }
   float a=all*vLook.y;
   if(IS(BUBBLE)){ // thin and clear, with a rim and two small lights on it
     float rim=smoothstep(-.24,-.02,d), light=1.-smoothstep(.10,.17,min(length(p-vec2(-.26,.28)),length(p-vec2(.3,-.3))+.05));
@@ -92,11 +113,11 @@ export class SignsDrawing {
     this.sharp.frustumCulled = false;
     this.sharp.renderOrder = 11;
   }
-  show(signs: Signs): void {
+  /** `held`: signs that stay where they are put, beside those that come and go. */
+  show(signs: Signs, held: readonly Shown[] = []): void {
     const { at, look, color } = this.numbers;
     let n = 0;
-    for (const sign of signs.list) {
-      const s = Signs.look(sign);
+    for (const s of [...held, ...signs.list.map((sign) => Signs.look(sign))]) {
       if (!s || n >= MOST_SIGNS) continue;
       at.setXYZW(n, s.x, s.y, s.z, s.size);
       look.setXYZ(n, SIGNS.indexOf(s.name), s.opacity, s.turned);

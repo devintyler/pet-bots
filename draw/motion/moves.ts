@@ -134,6 +134,17 @@ export function* talk(m: Mover, layer: Layer, seconds: number): Script {
   layer.drop('stretch');
   layer.face = {};
 }
+/** Somebody has spoken to it: the head comes up, the ears go up, and it looks at you. */
+export function* looksUp(m: Mover, layer: Layer): Script {
+  const you = () => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 });
+  layer.wants({ look: you, headA: -0.08, stretch: 1.09, earUp: 0.6 });
+  layer.looks({ pupil: 1.2, shine: 1.4, open: 0.25, mouth: 0.8, squeeze: 0, up: 1, low: 1 });
+  m.sign('bang', 1, { size: 0.12, spread: 0.1, vx: 0 });
+  m.jolt(-0.8);
+  yield 0.5;
+  layer.wants({ headA: 0.2, stretch: 1.02 });
+  yield 1.3;
+}
 export function* giggle(m: Mover, layer: Layer, times: number): Script {
   layer.looks({ squeeze: 1, open: 1, wide: 1.4 });
   if (!m.held) layer.wants({ hands: 'belly' });

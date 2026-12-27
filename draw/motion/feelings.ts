@@ -11,10 +11,13 @@ export const CALM_FACE = {
   mouth: 1, open: 0, wide: 1, // curve (-1 to 1), how far open, how wide
   blush: 0.75, tear: 0,
   pupil: 1, shine: 1, heartEyes: 0,
+  puff: 0, // cheeks blown up
+  pout: 0, // 1: the mouth is pushed out and down, whatever its shape
+  aside: 0, // the eyes slide to one side, -1 to 1
 };
 export type Face = typeof CALM_FACE;
 
-export type Hands = 'hold' | 'reach' | 'up' | 'wave' | 'mouth' | 'heart' | 'hips' | 'eyes' | 'rub' | 'belly' | 'down';
+export type Hands = 'hold' | 'reach' | 'up' | 'wave' | 'mouth' | 'heart' | 'hips' | 'eyes' | 'rub' | 'belly' | 'cross' | 'down';
 export const CALM_BODY = {
   bend: 0, lean: 0, // forward is +
   stretch: 1, wide: 1, pear: 0, // pear: the weight sinks

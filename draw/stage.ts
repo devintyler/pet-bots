@@ -19,6 +19,8 @@ import { visitorKind } from '../shared/visitor.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import { must } from '../shared/check.ts';
 import { GOES_ON, announce, perform, touched } from './acts/index.ts';
+import { CHOSEN, JEALOUS_FACES, moping, mopingOf } from './acts/jealous.ts';
+import type { Look, Moping } from './acts/jealous.ts';
 import type { Cast } from './acts/play.ts';
 import { gaitOf } from './acts/ways.ts';
 import { build } from './body/build.ts';
@@ -33,10 +35,12 @@ import { Course } from './motion/course.ts';
 import type { Corner } from './motion/course.ts';
 import { idle } from './motion/idle.ts';
 import { Mover } from './motion/mover.ts';
+import type { Stance } from './motion/mover.ts';
 import { hoverHeight } from './motion/rest.ts';
-import { slumber } from './motion/moves.ts';
+import { looksUp, slumber } from './motion/moves.ts';
 import type { Vec } from './motion/pose.ts';
-import { Signs } from './motion/signs.ts';
+import { COLOURS, Signs } from './motion/signs.ts';
+import type { Shown } from './motion/signs.ts';
 import { CreatureDrawing } from './paint/creature.ts';
 import { drawPortrait } from './paint/portrait.ts';
 import { Shadows } from './paint/shadows.ts';
@@ -46,7 +50,7 @@ import type { Landing } from './paint/landing.ts';
 import { Ripples } from './paint/ripples.ts';
 import type { Ring } from './paint/ripples.ts';
 import { SignsDrawing } from './paint/signs.ts';
-import { EGG, Egg } from './things/egg.ts';
+import { EGG, Egg, eggSize, eggState } from './things/egg.ts';
 import { finishHatching, hatching } from './things/hatching.ts';
 import { ItemDrawing } from './things/item.ts';
 import { Spark } from './things/spark.ts';
@@ -66,6 +70,7 @@ type Actor = {
   egg: Egg | null; // it is hatching out of this one
   since: number; // when it was first shown
   below: Under | null; // where it would land, while you hold it
+  mopes: { as: Moping } | null; // jealous, and not busy with something that hides it
   wet: { is: boolean; ring: number; sinks: number; last: number }; // in the water; when the next ring goes out from it
 };
 /** Somebody who has gone: it walks on for a moment and fades, or shrinks away `into` its second egg. The news know nothing of it any more. */
@@ -93,6 +98,8 @@ const isWater = (place: Place | null, patch: string) => !!place && water(place, 
 
 /** So high up a present appears before it comes down. */
 const PRESENT_FALLS = 2.3;
+/** Acts that the moves of jealousy lie over: standing about. */
+const MOPES_OVER: readonly Act['do'][] = ['look', 'wait', 'sit', 'sulk', 'think', 'nod', 'say', 'attend'];
 /** After a longer pause than this (a hidden page), it does not play back what was missed. Milliseconds. */
 const PAUSE = 1500;
 /** Who comes late to an act sees it from the middle. No more than this much is made up for. */
@@ -135,6 +142,8 @@ export class LivingStage implements Stage {
   readonly #signsView = new SignsDrawing();
   readonly #shadows = new Shadows();
   readonly #portraits = new Map<string, string>();
+  /** How jealousy looks. The page of drawings for choosing sets others (draw/look/jealous.ts). */
+  jealousy: Look = { ...CHOSEN };
   #whirl: Whirl | null = null; // one at a time is quite enough
   #settings: FeelSettings = must(FeelSettings, {}, 'the starting settings');
   #place: Place | null = null;
@@ -253,6 +262,7 @@ export class LivingStage implements Stage {
     }
     if (!egg) {
       this.#eggs.set(now.id, (egg = new Egg(now)));
+      egg.grown = eggSize(now, this.#time || now.of?.since || 0); // no growing into its size when the page is opened
       this.group.add(egg.group);
     }
     egg.now = now;
@@ -479,6 +489,7 @@ export class LivingStage implements Stage {
         if (!GOES_ON.includes(act.do)) layer.start(mover.stance === 'nap' ? slumber(mover, layer) : null);
       }
       this.#swim(actor, dt);
+      this.#mope(actor);
       mover.tick(dt, time);
       this.#dirt(actor, dt);
       // in the portal: fainter and fainter among small lights, and on the other side the same backwards
@@ -518,6 +529,47 @@ export class LivingStage implements Stage {
       v.tick(dt, time, head);
     }
     this.#signs.step(dt);
+  }
+  /**
+   * Jealous (acts/jealous.ts). The face and the sign stay for as long as it is; the moves lie over an act only while that
+   * is a quiet one, so that a walk, a trick or a present it brings are still seen.
+   */
+  #mope(actor: Actor): void {
+    const { mover: m, now, act } = actor,
+      j = now.jealous,
+      asleep = m.stance === 'nap';
+    m.moodFace = j && !asleep ? { ...JEALOUS_FACES[this.jealousy.face], aside: 0 } : {};
+    const quiet = !actor.egg && !m.course && !m.trip && !m.carried && !asleep && (!act || actor.over || MOPES_OVER.includes(act.do)),
+      as = j && quiet ? mopingOf(j.kind) : null;
+    if (as !== (actor.mopes?.as ?? null)) {
+      actor.mopes = as ? { as } : null;
+      m.layers.mood.start(as ? moping(as, m, { rival: () => this.#actors.get(j!.of)?.mover.root ?? null, you: () => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }), look: () => this.jealousy }) : null);
+      // over: up again, unless an act or the news have it seated
+      if (!as && (!act || actor.over) && !(act && GOES_ON.includes(act.do))) m.stance = now.stance === 'sit' ? 'sit' : now.stance === 'stand' ? 'stand' : 'nap';
+    }
+  }
+  /** The signs over jealous heads: large, and pulsing, so that they are seen from across the screen. */
+  get #marks(): Shown[] {
+    return [...this.#actors.values()].flatMap(({ mover: m, now, egg, view }) => {
+      if (!now.jealous || egg || m.stance === 'nap' || !view.group.visible || m.gone > 0.5) return [];
+      const top = m.topPoint(),
+        beat = 1 + 0.16 * Math.max(0, Math.sin(m.time * 5));
+      return [{ name: this.jealousy.mark, x: top.x + 0.2 * m.facing, y: top.y + 0.24 + 0.025 * Math.sin(m.time * 2.6), z: top.z + 0.1, size: 0.15 * beat, opacity: 1, turned: 0.09 * Math.sin(m.time * 3.3), color: COLOURS[this.jealousy.mark] }];
+    });
+  }
+  /** Not part of the Stage: your line has reached it (`heard`). It looks up, whatever else it is busy with. */
+  hears(id: string): void {
+    const actor = this.#actors.get(id);
+    if (!actor || actor.egg || actor.mover.stance === 'nap' || actor.mover.carried) return;
+    actor.mover.layers.reflex.start(looksUp(actor.mover, actor.mover.layers.reflex));
+  }
+  /** For tests: what jealousy has it do just now, and how it sits and stands. */
+  moodOf(id: string): { as: Moping; stance: Stance; facing: number } | null {
+    const actor = this.#actors.get(id);
+    return actor?.mopes ? { as: actor.mopes.as, stance: actor.mover.stance, facing: actor.mover.turn.towards } : null;
+  }
+  stanceOf(id: string): Stance | null {
+    return this.#actors.get(id)?.mover.stance ?? null;
   }
   /** The last speck is off: a light runs over it, stars and bubbles fly from it on all sides, and it rings. */
   #shines({ id, mover: m }: Actor): void {
@@ -597,21 +649,38 @@ export class LivingStage implements Stage {
     }
   }
   /**
-   * An egg shines softly and stirs now and then. One that is ready does both more, and one that was tapped cannot keep still
-   * any longer: it waits only for the others.
+   * An egg shows how it is by how it moves (`eggState`): one that waits for room is small and asleep, one with somebody
+   * changing inside grows and thumps and kicks, one that is ready pulses, hops and throws sparks, and one that was tapped
+   * cannot keep still until everybody is there. While it opens, none of this.
    */
   #keepEgg(egg: Egg, dt: number): void {
     if (!egg.open && !egg.crack) {
-      const { ready, called, id } = egg.now,
-        [every, push, shine] = called ? [620, 1.5, 1] : ready ? [1700, 1.9, 0.75] : [5200, 0.8, 0.4];
+      const { id, of } = egg.now,
+        state = (egg.state = eggState(egg.now)),
+        [every, push, shine] = { called: [620, 1.5, 1], ready: [1100, 1.9, 1], growing: [2600, 1.3, 0.22], resting: [9000, 0.35, 0] }[state];
+      egg.along = of ? clamp((this.#time - of.since) / Math.max(1, of.about - of.since), 0, 1) : 0;
+      egg.grown += (eggSize(egg.now, this.#time) - egg.grown) * Math.min(1, dt * 1.5);
       const beat = this.#time / every + egg.spot.x * 3.7,
-        before = beat - (dt * 1000) / this.#settings.speed / every;
-      if (Math.floor(beat) !== Math.floor(before)) {
+        step = (dt * 1000) / this.#settings.speed,
+        passed = (n: number, of: number) => Math.floor(this.#time / of + n) !== Math.floor((this.#time - step) / of + n);
+      if (Math.floor(beat) !== Math.floor(beat - step / every)) {
         egg.nudge((Math.sin(Math.floor(beat) * 12.9) > 0 ? 1 : -1) * push);
-        if (ready || called) this.#sound({ what: 'egg-moves', id, strength: called ? 0.12 : 0.2 });
+        if (state === 'ready' || state === 'called') this.#sound({ what: 'egg-moves', id, strength: state === 'called' ? 0.12 : 0.2 });
       }
       egg.shine = lerp(egg.shine, shine, 0.02);
-    } else egg.shine = lerp(egg.shine, 0, 0.05); // now the cracks shine
+      const at = (x: number, y: number) => ({ x: egg.spot.x + x * egg.grown, y: egg.spot.ground + y * egg.grown, z: egg.spot.z });
+      if (!this.#muted) {
+        if (state === 'resting' && passed(egg.spot.x, 1900)) this.#signs.add('z', at(0.22, EGG.tall * 0.95), { vx: 0.12, vy: 0.24, size: 0.085, life: 2.4 });
+        if ((state === 'ready' || state === 'called') && passed(egg.spot.x, 260)) {
+          const n = Math.floor(this.#time / 260);
+          this.#signs.add('star', at(Math.sin(n * 2.4) * EGG.half * 1.5, 0.15 + ((n * 0.37) % 1) * EGG.tall), { vx: Math.sin(n * 1.7) * 0.15, vy: 0.55, size: 0.055, life: 1.2 });
+        }
+      }
+    } else {
+      egg.state = null;
+      egg.grown += (1 - egg.grown) * Math.min(1, dt * 6);
+      egg.shine = lerp(egg.shine, 0, 0.05); // now the cracks shine
+    }
     egg.tick(dt);
   }
 
@@ -708,7 +777,7 @@ export class LivingStage implements Stage {
       this.#ground(now.at, built),
       facing,
     );
-    const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null, wet: { is: isWater(this.#place, now.at.patch), ring: 0, sinks: 0, last: 0 }, since: this.#time, below: null };
+    const actor: Actor = { id: now.id, now, built, mover, view: new CreatureDrawing(built), act: null, over: true, next: [], egg: null, wet: { is: isWater(this.#place, now.at.patch), ring: 0, sinks: 0, last: 0 }, since: this.#time, below: null, mopes: null };
     mover.feel = now.feel;
     mover.dirt = now.dirt ?? 0;
     mover.sees = () => {
@@ -841,7 +910,7 @@ export class LivingStage implements Stage {
     const spark = this.#sparks.get(id)?.at;
     if (spark) return { middle: new Vector3(spark.x, spark.y, spark.z), height: 0.2 };
     const shell = egg ?? actor?.egg;
-    return shell ? { middle: new Vector3(shell.spot.x, shell.spot.ground + EGG.tall / 2, shell.spot.z), height: EGG.tall } : null;
+    return shell ? { middle: new Vector3(shell.spot.x, shell.spot.ground + (EGG.tall * shell.grown) / 2, shell.spot.z), height: EGG.tall * shell.grown } : null;
   }
   under({ ray }: Parameters<Stage['under']>[0]): string | null {
     const best = { id: null as string | null, far: Infinity };
@@ -873,7 +942,7 @@ export class LivingStage implements Stage {
       hit(id, thing.at.z + 0.02, [{ x: thing.at.x, y: thing.at.y, rx: r, ry: r }]);
     }
     for (const [id, { at }] of this.#sparks) hit(id, at.z + 0.03, [{ x: at.x, y: at.y - 0.04, rx: 0.19, ry: 0.22 }]);
-    for (const [id, { spot }] of this.#eggs) hit(id, spot.z, [{ x: spot.x, y: spot.ground + EGG.tall / 2, rx: EGG.half + FINGER, ry: EGG.tall / 2 + FINGER }]);
+    for (const [id, { spot, grown }] of this.#eggs) hit(id, spot.z, [{ x: spot.x, y: spot.ground + (EGG.tall * grown) / 2, rx: EGG.half * grown + FINGER, ry: (EGG.tall * grown) / 2 + FINGER }]);
     return best.id;
   }
   carry(id: string, point: Vector3 | null, over: Spot | null = null): void {
@@ -939,6 +1008,8 @@ export class LivingStage implements Stage {
     const egg = this.#eggs.get(id);
     if (egg && !egg.open) {
       egg.nudge(how === 'poke' ? 2.4 : 1.2);
+      // a sleeping one stirs, and says so
+      if (egg.state === 'resting') for (let i = 0; i < 3; i++) this.#signs.add('z', { x: egg.spot.x + 0.1 + i * 0.07, y: egg.spot.ground + EGG.tall * egg.grown + i * 0.08, z: egg.spot.z }, { vx: 0.14, vy: 0.3, size: 0.09 + i * 0.02, life: 2, delay: i * 0.22 });
       this.#sound({ what: 'egg-moves', id, strength: how === 'poke' ? 0.6 : 0.3 });
     }
     this.#look(id, () => at, 1500);
@@ -1115,7 +1186,7 @@ export class LivingStage implements Stage {
       shadows.push({ x, z, ground, half: v.view.kind === 'frog' ? 0.1 : 0.045, tall: 0.08, up: Math.max(0, y - ground) });
     }
     this.#shadows.show(shadows);
-    this.#signsView.show(this.#signs);
+    this.#signsView.show(this.#signs, this.#marks);
     this.#shine();
   }
   #drawProp(thing: Thing, view: ItemDrawing, part: number): void {

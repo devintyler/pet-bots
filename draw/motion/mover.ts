@@ -47,7 +47,9 @@ export class Mover {
   readonly walk: Walk;
   readonly turn: Turn;
   readonly pose: Pose = restingPose();
-  readonly layers = { idle: new Layer(), act: new Layer(), reflex: new Layer() };
+  readonly layers = { idle: new Layer(), act: new Layer(), mood: new Layer(), reflex: new Layer() };
+  /** A face it keeps while something is the matter, under whatever an act or your finger ask of it. */
+  moodFace: FaceAsk = {};
 
   // ---- what the stage and the scripts set ----
   feel: Feel = 'calm';
@@ -264,13 +266,14 @@ export class Mover {
   tick(dt: number, now: number): void {
     this.time += dt;
     this.before = { ...this.root };
-    const { idle, act, reflex } = this.layers;
+    const { idle, act, mood, reflex } = this.layers;
     idle.tick(dt);
     act.tick(dt);
+    mood.tick(dt);
     reflex.tick(dt);
-    this.ask = { ...idle.ask, ...act.ask, ...reflex.ask };
+    this.ask = { ...idle.ask, ...act.ask, ...mood.ask, ...reflex.ask };
     this.tilt *= 1 - closing(dt, 5);
-    this.#faceAsk = { ...idle.face, ...act.face, ...reflex.face };
+    this.#faceAsk = { ...idle.face, ...this.moodFace, ...act.face, ...mood.face, ...reflex.face };
 
     this.#follow(now);
     const lift = this.#fall(dt);

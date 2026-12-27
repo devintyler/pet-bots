@@ -63,7 +63,12 @@ export function moveHands(b: Bones, dt: number, want: Hands | undefined, s: { ti
     else if (want === 'rub' && n < 0) {
       const e = face(-f.eyeSpread, f.eyeY);
       to = { x: e.x + Math.sin(s.time * 11) * 0.03, y: e.y };
-    } else if (want === 'belly') to = { x: middle + b.half * 0.3 + n * 0.08, y: shoulder - 0.03 };
+    } else if (want === 'cross') {
+      // each over to the other side, below the mouth: where head and body are one, the face sits low
+      const under = face(0, f.mouthY).y - 0.17;
+      to = { x: middle + b.half * 0.34 - n * 0.14, y: Math.max(0.07, Math.min(shoulder - 0.06, under)) + n * 0.035 };
+    }
+    else if (want === 'belly') to = { x: middle + b.half * 0.3 + n * 0.08, y: shoulder - 0.03 };
 
     if (to) {
       arm.wants.x = to.x;
@@ -71,6 +76,6 @@ export function moveHands(b: Bones, dt: number, want: Hands | undefined, s: { ti
     }
     arm.wants.pull += ((to ? pull : 0) - arm.wants.pull) * closing(dt, 15);
     // the far hand is behind the body, unless it has something to do in front
-    arm.forward = n > 0 && (want === 'mouth' || want === 'heart' || want === 'eyes' || want === 'belly' || (s.asleep > 0.5 && b.record.body.plan === 'biped'));
+    arm.forward = n > 0 && (want === 'mouth' || want === 'heart' || want === 'eyes' || want === 'belly' || want === 'cross' || (s.asleep > 0.5 && b.record.body.plan === 'biped'));
   }
 }

@@ -10,7 +10,7 @@ uniform vec2 uPupil;
 uniform float uPupilSize, uPupilShape, uShine, uTear;
 uniform float uBrow, uBrowTilt, uBrowUp;
 uniform float uMouthKind, uMouthOpen, uMouthY, uMouthWidth, uMouthCurve, uTeeth;
-uniform float uCheekKind, uCheekX, uCheekY, uCheekSize, uBlush;
+uniform float uCheekKind, uCheekX, uCheekY, uCheekSize, uBlush, uPuff, uPout;
 uniform float uNoseKind, uNoseY, uNoseSize, uMuzzle;
 uniform vec3 uEyeColor, uEyeWhite, uCheekColor, uMouthColor, uNoseColor, uMuzzleColor, uLidColor;
 
@@ -116,6 +116,17 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
       paint(c,selfLit,uCheekColor,fill(dd,px*8.)*uBlush,selfLit);
     }
     }
+  // cheeks blown up: a round bulge on each side, with its lower edge in ink
+  if(uPuff>.02){
+    float pr=(.085+.085*uPuff);
+    vec2 q=vec2(abs(f.x)-(uCheekX+.04),f.y-(uMouthY+.07));
+    float d=length(q*vec2(.92,1.1))-pr, up=clamp(.5+(q.y-q.x*.4)/pr*.6,0.,1.);
+    // its own skin, round: lighter on top, a warm spot in the middle, and ink under it
+    paint(c,selfLit,skin*(.94+.22*up)+vec3(.035,0.,0.),fill(d,px)*min(1.,uPuff*1.6),selfLit);
+    paint(c,selfLit,uCheekColor,exp(-dot(q,q)/(pr*pr)*4.)*.38*uPuff,selfLit);
+    paint(c,selfLit,vec3(1.),fill(length(q-vec2(-pr*.2,pr*.45))-pr*.17,px*2.)*.7*uPuff,selfLit);
+    paint(c,selfLit,uInk,line(d,uFaceLine*.8,px)*(1.-smoothstep(.45,.75,up))*min(1.,uPuff*1.6),0.);
+  }
   // eyes
   float es=uEyeSize, sp2=uEyeSpread; int cnt=int(uEyeCount+.5);
   if(cnt==1) drawEye(c,selfLit,f,vec2(0.,uEyeY),es,1.,px,skin);
@@ -161,6 +172,15 @@ void drawFace(inout vec3 c, inout float selfLit, vec2 r){
     paint(c,selfLit,uNoseColor,fill(d,px),selfLit);
     paint(c,selfLit,uInk,line(d,lw*.8,px),0.);
     paint(c,selfLit,vec3(1.),fill(length((q-vec2(-sc*.3,sc*.3))*vec2(1.,1.6))-sc*.14,px)*.6,0.);
+    return;
+    }
+  if(uPout>.5){ // pushed out: a small bent-down lip, whatever mouth it has
+    float pw=max(.1,w*.55);
+    float x=clamp(q.x/pw,-1.,1.);
+    float d=length(vec2(max(abs(q.x)-pw,0.),q.y-(.052*(1.-x*x)-.028)));
+    paint(c,selfLit,uInk,fill(d-lw*1.25,px),0.);
+    float lip=length((q-vec2(0.,-.055))/vec2(pw*.62,.03))-1.;
+    paint(c,selfLit,mix(uCheekColor,uMouthColor,.25),fill(lip*.03,px)*.75,selfLit);
     return;
     }
   float xn=clamp(q.x/w,-1.,1.), cv=uMouthCurve, yc;

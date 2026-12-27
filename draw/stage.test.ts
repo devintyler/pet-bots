@@ -583,3 +583,51 @@ test('stopped on its way it stands where it is, and does not walk on to its old 
   run(7500);
   near(stage.where('beware')!.middle.x, 4, 0.05);
 });
+
+test('an egg shows how it is by its size: asleep when there is no room, growing while somebody changes inside', () => {
+  const stage = createStage(),
+    egg = (more = {}) => ({ id: 'e', at: spot(0), main: '#3F86A0', accent: '#FFB27A', ready: false, ...more });
+  const tall = (now: number) => {
+    stage.update(now);
+    return stage.where('e')!.height;
+  };
+  stage.update(T);
+  stage.egg(egg());
+  const asleep = tall(T + 100);
+  stage.egg(egg({ ready: true }));
+  const ready = tall(T + 1400);
+  for (let now = T + 1500; now < T + 6000; now += 200) stage.update(now);
+  const whole = tall(T + 6000);
+  assert.ok(asleep < whole * 0.7 && ready > asleep, `${asleep} ${ready} ${whole}`);
+  stage.gone('e');
+  stage.egg(egg({ of: { who: 'x', name: 'X', since: T + 6000, about: T + 66_000 } }));
+  const sizes = [10_000, 36_000, 66_000].map((t) => {
+    for (let now = T + t - 3500; now < T + t; now += 100) stage.update(now);
+    return tall(T + t);
+  });
+  assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2], `it grows: ${sizes}`);
+  assert.ok(sizes[2] > whole * 0.95);
+  stage.dispose();
+});
+
+test('one that sulks turns its back and sits, and is up again when the jealousy is over', () => {
+  const stage = createStage(),
+    one = (id: string, x: number, more = {}) => must(CreatureNow, { id, record: beware, at: spot(x), ...more }, id);
+  const run = (from: number, to: number) => {
+    for (let now = from; now <= to; now += 100) stage.update(now);
+  };
+  stage.update(T);
+  stage.creature(one('rival', -1));
+  stage.creature(one('beware', 0, { facing: 'left' }));
+  run(T, T + 1000);
+  const before = stage.moodOf('beware');
+  stage.creature(one('beware', 0, { facing: 'left', jealous: { kind: 'sulks', of: 'rival', since: T + 1000 } }));
+  run(T + 1000, T + 5000);
+  assert.equal(before, null);
+  assert.deepEqual(stage.moodOf('beware'), { as: 'sulk', stance: 'sit', facing: 1 });
+  stage.creature(one('beware', 0, { facing: 'left' }));
+  run(T + 5000, T + 7000);
+  assert.equal(stage.moodOf('beware'), null);
+  assert.equal(stage.stanceOf('beware'), 'stand');
+  stage.dispose();
+});
