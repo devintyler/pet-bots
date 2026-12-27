@@ -260,14 +260,14 @@ export const News = kinds({
    */
   touched: { ...head, point: id(), how: oneOf(TOUCHES), by: oneOf(['owner']), until: maybe(moment()) },
   /**
-   * A gust that your finger made over open ground, from one x to another; it blows towards `to`. `hits`: who is in its
+   * A gust of wind from one x to another, made by your finger over open ground or by a storm (`by`); it blows towards `to`. `hits`: who is in its
    * way, what the wind does to each, and at what moment it gets there (it is not the same for all). `braces`: stands
    * against it, without moving. `pushed`: is driven a short way. `lifted`: a small one, leaves the ground and lands a
    * little farther. `stirs`: asleep, moves and sleeps on. Where somebody is moved comes as its own `act` (`pushed`) at that
    * moment. Things that shifted come as `thing` news.
    */
   gusted: {
-    ...head, from: number(-1000, 1000), to: number(-1000, 1000), by: oneOf(['owner']),
+    ...head, from: number(-1000, 1000), to: number(-1000, 1000), by: oneOf(['owner', 'weather']),
     hits: maybe(list(object({ who: id(), how: oneOf(GUST_HITS), when: moment() }), { most: 12 })),
   },
   /** Something has a name now, or (with an empty `name`) has lost it. The owner's pages only. */
