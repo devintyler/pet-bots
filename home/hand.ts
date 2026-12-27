@@ -13,6 +13,7 @@
 //   two fingers, or the wheel: zoom
 //
 // The page answers every touch at once and then tells the server, which decides what it means.
+import { eggState } from '../draw/things/egg.ts';
 import { Raycaster, Vector2, Vector3 } from 'three';
 import type { PerspectiveCamera } from 'three';
 import type { Stage } from '../shared/drawing.ts';
@@ -51,6 +52,8 @@ export type HandParts = {
   room: Room;
   tell: (say: Say) => Promise<{ ok: boolean }>;
   chosen: (id: string | null) => void; // tapped somebody, something, or the ground
+  waitingEgg?: (id: string) => void; // tapped a new egg that cannot be opened yet
+  now: () => number; // the server's clock
   basket?: (x: number, y: number) => boolean; // is this spot of the screen over the owner's basket?
   furniture?: (x: number, y: number) => Furniture | null; // is it over the basket or the shelf that stand in the home?
   /** Something of the scenery that answers to a tap, such as the stone ring. True if it did. */
@@ -257,6 +260,12 @@ export class Hand {
     if (nothing && this.#p.scenery?.(f.x, f.y)) return;
     if (!id || !kind) return chosen(null);
     if (kind === 'creature' || kind === 'thing' || room.eggs.get(id)?.of) chosen(id);
+    // whoever may only look is told as well, why nothing happens
+    const egg = kind === 'egg' ? room.eggs.get(id)! : null;
+    if (egg && !egg.of && (eggState(egg, this.#p.now()) === 'resting' || eggState(egg, this.#p.now()) === 'growing')) {
+      stage.touch(id, 'poke', this.#point(id, f));
+      return this.#p.waitingEgg?.(id);
+    }
     if (room.may !== 'act') return;
     if (kind === 'spark') {
       room.takeSpark(id);

@@ -64,3 +64,11 @@ test('there are never more windows than the shader has, and the chosen one gets 
   step([body({ id: 'mine', x: 2.5, chosen: true })], [], 120);
   assert.equal(open().filter((k) => k > 0).length, 1);
 });
+
+test('a strip with nothing large in it never wears the see-through shader', () => {
+  const { piece, step } = picture();
+  const bush = piece(0), tree = piece(0);
+  bush.userData.large = null;
+  step([body()], [bush, tree], 120);
+  assert.deepEqual([bush, tree].map(wears), [false, true]);
+});

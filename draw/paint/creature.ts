@@ -83,6 +83,8 @@ export class CreatureDrawing {
     u.uMouthWidth.value = f.mouthWidth;
     u.uMouthCurve.value = f.curve;
     u.uBlush.value = f.blush;
+    u.uPuff.value = f.puff;
+    u.uPout.value = f.pout;
     u.uHeartOn.value = f.heartOn;
     u.uHeart.value.y = f.heartY;
     // a squashed head should not squash the eyes as much
@@ -144,7 +146,7 @@ function lookOf(b: Bones, p: Palette, inkWidth: number) {
     uTeeth: num(r.mouth === 'fang' ? 1 : r.mouth === 'buck' ? 2 : 0),
     uMouthOpen: num(0), uMouthY: num(face.mouthY + (beak ? 0.05 : 0)), uMouthWidth: num(face.mouthWidth), uMouthCurve: num(1),
     uCheekKind: num(CHEEKS.indexOf(r.cheeks)), uCheekX: num(Math.min(face.eyeSpread + face.eyeSize * 0.75, 0.74)), uCheekY: num(face.eyeY - face.eyeSize * r.eyes.tall * 0.62 - 0.1),
-    uCheekSize: num(0.15), uBlush: num(1),
+    uCheekSize: num(0.15), uBlush: num(1), uPuff: num(0), uPout: num(0),
     uNoseKind: num(beak ? 0 : NOSES.indexOf(r.nose)), uNoseY: num(face.mouthY + 0.115), uNoseSize: num(0.062), uMuzzle: num(r.muzzle ? 1 : 0),
     uEyeColor: vec(p.eye), uEyeWhite: vec([1, 0.985, 0.955]), uCheekColor: vec(p.cheek), uMouthColor: vec([0.2, 0.035, 0.05]),
     uNoseColor: vec(noseColor), uMuzzleColor: vec(p.cream), uLidColor: vec(p.lid),

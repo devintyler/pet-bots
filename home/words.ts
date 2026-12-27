@@ -16,6 +16,10 @@ const TAG = 3500; // and how long the tag stays at a spot that was tapped
 /** What can be named that is not a thing: a point of the place, or a kind of visitor. */
 export type Named = { point: string } | { visitor: string };
 
+/** "Beware", "Beware and Selvedge", "Beware, Selvedge and Steepwell". */
+export const together = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+/** What stands over the line to all: who is going to hear it. */
+export const willHear = (names: readonly string[]): string => (names.length ? `${together(names)} will hear it.` : 'Nobody is on the screen just now.');
 export const linesLeft = (left: number): string => (left === 0 ? 'No more lines today' : left === 1 ? '1 line left today' : `${left} lines left today`);
 /** A kind of visitor, as one says it. */
 export const kindWords = (kind: string): string => (kind === 'leaf' ? 'the falling leaf' : `the ${kind}`);
@@ -25,6 +29,8 @@ type Parts = {
   tell: (say: Say) => ReturnType<Link['tell']>;
   stage: Pick<Stage, 'where'>;
   pictures: Pictures;
+  /** Who is on the screen at this moment: they are the ones a line to all reaches. */
+  seen: () => string[];
   /** A picture of a point of the place: there is none of the scenery itself. */
   sign: (point: string) => HTMLElement | null;
   thing: () => string | null; // whose card is open
@@ -77,7 +83,7 @@ export class Words {
   #tag: { named: Named; until: number } | null = null;
   #cardOf: string | null = null; // whose card the line on it was typed for
   #saidUntil = 0;
-  #drawn = { thing: '', card: '', spot: '', say: '', tag: '' };
+  #drawn = { thing: '', card: '', spot: '', say: '', tag: '', hear: '' };
 
   constructor(parts: Parts) {
     this.#p = parts;
@@ -128,14 +134,25 @@ export class Words {
   }
   async #speak(line: Line, words: string, to?: string): Promise<{ ok: boolean; why?: string }> {
     if (!words) return { ok: false, why: 'Type something first.' };
-    const answer = await this.#p.tell({ kind: 'say', words, ...(to && { to }) });
+    const answer = await this.#p.tell({ kind: 'say', words, ...(to ? { to } : { seen: this.#p.seen().slice(0, 12) }) });
     if (!answer.ok) return answer;
     line.clear();
     const said = at('said');
-    said.textContent = words;
+    said.replaceChildren(Object.assign(document.createElement('b'), { textContent: to ? `To ${this.#nameOf(to)}` : 'To all' }), words);
     said.classList.add('shown');
     this.#saidUntil = performance.now() + SAID;
     return answer;
+  }
+  #nameOf(id: string): string {
+    return this.#p.room.creatures.get(id)?.record.name ?? 'it';
+  }
+  /** Your line has reached these: said under your own words, so that one knows also of those one cannot see. */
+  heard(who: readonly string[]): void {
+    const said = at('said');
+    if (!said.classList.contains('shown')) return;
+    said.querySelector('small')?.remove();
+    said.append(Object.assign(document.createElement('small'), { textContent: who.length ? `${together(who.map((id) => this.#nameOf(id)))} heard you` : 'Nobody heard it' }));
+    this.#saidUntil = performance.now() + SAID;
   }
 
   /** A spot of the scenery was tapped: a small tag there offers to name it. */
@@ -193,8 +210,11 @@ export class Words {
     this.#fresh('card', [who, may, saying?.left], () => {
       this.#card.form.hidden = !who || !may;
       if (!who || !may) return;
-      this.#card.input.placeholder = `Say something to ${room.creatures.get(who)?.record.name ?? 'it'}`;
+      const name = this.#nameOf(who);
+      this.#card.input.placeholder = `To ${name} only`;
+      this.#card.input.setAttribute('aria-label', `Say something to ${name} only`);
       this.#card.input.disabled = this.#card.button.disabled = !saying!.left;
+      at('card-say-who').textContent = `Say to ${name} only. Nobody else hears it.`;
       at('card-say-left').textContent = linesLeft(saying!.left);
     });
     this.#fresh('say', [may, saying?.left], () => {
@@ -202,11 +222,15 @@ export class Words {
       at('say-left').textContent = saying ? linesLeft(saying.left) : '';
     });
 
+    if (!at('say').hidden) {
+      const names = this.#p.seen().map((id) => this.#nameOf(id));
+      this.#fresh('hear', names, () => (at('say-hear').textContent = willHear(names)));
+    }
     const spot = this.#spotIs;
     if (spot) this.#fresh('spot', [spot, room.names.get(this.#what(spot)), room.nameWanted?.what === this.#what(spot)], () => this.#spotCard(spot));
     this.#showTag(now);
   }
-  #fresh(what: 'thing' | 'card' | 'spot' | 'say' | 'tag', from: unknown, draw: () => void): void {
+  #fresh(what: 'thing' | 'card' | 'spot' | 'say' | 'tag' | 'hear', from: unknown, draw: () => void): void {
     const now = JSON.stringify(from);
     if (this.#drawn[what] === now) return;
     this.#drawn[what] = now;

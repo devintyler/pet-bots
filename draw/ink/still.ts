@@ -1,6 +1,6 @@
 // Many drawings that never change shape, melted into one mesh: a meadow of grass costs as much as one creature.
 // They can still sway in the wind, because the graphics card does that by itself.
-import { BufferAttribute, BufferGeometry, Mesh } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three';
 import type { ShaderMaterial } from 'three';
 import type { Colour } from './colour.ts';
 import type { Drawing } from './drawing.ts';
@@ -17,7 +17,10 @@ export type Put = {
   loose?: number; // how much it sways: 0 a stone, 0.2 a bush, 1 tall grass
   hangs?: boolean; // held at its top, such as a branch with leaves
   tint?: Colour; // multiplies its colours, so that no two bushes are the same green
+  large?: boolean; // a tree or a house: it may turn see-through in front of somebody (through.ts). The rest stays solid
 };
+
+const CORNER = new Vector3();
 
 export class Still {
   #position = new Numbers();
@@ -26,11 +29,14 @@ export class Still {
   #color = new Numbers();
   #surface = new Numbers();
   #sway = new Numbers();
+  #large = new Numbers();
+  /** Round the large ones only; null: there is none. */
+  #room: Box3 | null = null;
   #pieces: { z: number; first: number; index: ArrayLike<number> }[] = [];
   #count = 0;
 
   /** Copies a drawing to this spot. The drawing itself is not kept: use it again, or dispose of it. */
-  add(drawing: Drawing, { x, y, z, size = 1, flip = false, loose = 0, hangs = false, tint = [1, 1, 1] }: Put): this {
+  add(drawing: Drawing, { x, y, z, size = 1, flip = false, loose = 0, hangs = false, tint = [1, 1, 1], large = false }: Put): this {
     const g = drawing.mesh.geometry.attributes,
       side = flip ? -1 : 1,
       shift = Math.abs(Math.sin(x * 12.9 + z * 78.2)) * 7; // another piece of the texture for each
@@ -42,6 +48,8 @@ export class Still {
     this.#color.room(3 * count); // lies like the position
     this.#surface.room(4 * count); // and these two like the rest
     this.#sway.room(4 * count);
+    let at1 = this.#large.room(count);
+    const flags = this.#large.all;
     const position = this.#position.all, slope = this.#slope.all, rest = this.#rest.all, color = this.#color.all, surface = this.#surface.all, sway = this.#sway.all;
     const [red, green, blue] = tint;
     for (let i = 0; i < count; i++, at3 += 3, at2 += 2, at4 += 4) {
@@ -67,6 +75,8 @@ export class Still {
       sway[at4 + 1] = z;
       sway[at4 + 2] = hangs ? Math.max(0, 0.9 - up * 0.2) : Math.max(0, up);
       sway[at4 + 3] = loose;
+      flags[at1++] = large ? 1 : 0;
+      if (large) (this.#room ??= new Box3()).expandByPoint(CORNER.fromArray(position, at3));
     }
     this.#pieces.push({ z, first: this.#count, index: drawing.mesh.geometry.index!.array });
     this.#count += count;
@@ -92,7 +102,10 @@ export class Still {
     g.setAttribute('aColor', new BufferAttribute(this.#color.used(), 3));
     g.setAttribute('aSurface', new BufferAttribute(this.#surface.used(), 4));
     g.setAttribute('aSway', new BufferAttribute(this.#sway.used(), 4));
+    g.setAttribute('aLarge', new BufferAttribute(this.#large.used(), 1));
     g.setIndex(new BufferAttribute(index, 1));
-    return new Mesh(g, inkMaterial({ ...options, sway: true }));
+    const mesh = new Mesh(g, inkMaterial({ ...options, sway: true }));
+    mesh.userData.large = this.#room;
+    return mesh;
   }
 }

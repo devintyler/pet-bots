@@ -60,7 +60,7 @@ export function* buildCave(place: Place): Generator<void, Built> {
   yield;
   // ---- the walls: pillars side by side, with dark gaps between them ----
   const wall = [[-12.4, -1.9, 0, 0.8], [-10.9, -2.7, 1, 0.72], [-8.9, -3.1, 2, 0.75], [-5.5, -3.25, 0, 0.8], [-3.4, -3.3, 3, 0.85], [-2.55, -4.3, 1, 0.75], [1.9, -4.6, 2, 0.75], [4.0, -3.4, 0, 0.85], [6.3, -3.0, 3, 0.8], [7.4, -3.3, 1, 0.72], [10.9, -2.8, 2, 0.75], [12.5, -1.9, 1, 0.8]] as const;
-  for (const [x, z, k, dim] of wall) put(pillars[k], x, z, { y: -0.1, size: 2, tint: big.tinted(dim), flip: flip() });
+  for (const [x, z, k, dim] of wall) put(pillars[k], x, z, { y: -0.1, size: 2, large: true, tint: big.tinted(dim), flip: flip() });
   for (let x = -13; x < 14; x += 2.7) {
     put(pick(lids), x + between(-0.3, 0.3), -2.6, { y: 5.9 + 0.5 * Math.cos(x * 0.3), tint: big.tinted(0.72), flip: flip() });
     put(pick(lids), x + 1.2, -1.2, { y: 6.9 + 0.3 * Math.cos(x * 0.4), tint: big.tinted(0.55), flip: flip() });

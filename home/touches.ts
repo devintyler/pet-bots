@@ -2,6 +2,8 @@
 // The page does it at once; what the creatures make of it comes from the server.
 import { Group } from 'three';
 import { LIGHT } from '../draw/ink/index.ts';
+import { frontAt, gustOf, strengthAt, wayOf } from '../draw/motion/wind.ts';
+import type { Gust } from '../draw/motion/wind.ts';
 import { Ripples } from '../draw/paint/ripples.ts';
 import type { Place, Touch } from '../shared/place.ts';
 import type { Season } from '../shared/season.ts';
@@ -70,7 +72,7 @@ export class Touches {
   #flecks = new Flecks();
   #ripples = new Ripples();
   #jolt = 0; // how hard the shaken spot still swings
-  #gust: { from: number; to: number; age: number } | null = null;
+  #gust: (Gust & { age: number }) | null = null;
   #note = 0;
   constructor(parts: Parts) {
     this.#p = parts;
@@ -144,16 +146,16 @@ export class Touches {
 
   /** A gust from one x to another: the grass leans as it passes, and light things fly along. */
   gust(from: number, to: number): void {
-    const way = Math.sign(to - from) || 1, long = Math.abs(to - from), cave = (from + to) / 2 > 50, season = cave ? 'summer' : this.#p.season();
-    this.#gust = { from, to: from + way * Math.max(long, 2), age: 0 };
+    const way = Math.sign(to - from) || 1, cave = (from + to) / 2 > 50, season = cave ? 'summer' : this.#p.season();
+    this.#gust = { ...gustOf(from, to), age: 0 };
     const snow = season === 'winter';
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 90; i++) {
       const u = Math.random();
-      const f: Fleck = { x: from + (to - from) * u - way * rand(0, 0.4), y: rand(0.03, 0.7), z: rand(-0.6, 1.5), vx: way * rand(1.8, 3.4), vy: rand(-0.1, 0.9), fall: 0.9, drag: 1.1, floor: 0.03, size: snow ? rand(0.018, 0.038) : rand(0.035, 0.065), colour: pick(cave ? GLINTS : LEAVES[season]), shape: cave ? 'glint' : snow ? 'disc' : 'leaf', life: rand(1.4, 2.6), wait: u * 0.5 };
+      const f: Fleck = { x: from + (to - from) * u - way * rand(0, 0.4), y: rand(0.03, 0.7), z: rand(-0.6, 1.5), vx: way * rand(1.8, 3.4), vy: rand(0.1, 1.5), fall: 1.1, drag: 1.1, floor: 0.03, size: snow ? rand(0.018, 0.038) : rand(0.035, 0.065), colour: pick(cave ? GLINTS : LEAVES[season]), shape: cave ? 'glint' : snow ? 'disc' : 'leaf', life: rand(1.4, 2.6), wait: u * 0.5 };
       this.#flecks.add(f);
     }
-    for (let i = 0; i < 9; i++) {
-      const u = i / 9;
+    for (let i = 0; i < 18; i++) {
+      const u = i / 18;
       this.#flecks.add({ x: from + (to - from) * u, y: rand(0.35, 1.3), z: rand(0.2, 1), vx: way * 4.5, drag: 2.5, size: rand(0.18, 0.3), colour: '#ffffff', shape: 'streak', life: 0.45, wait: u * 0.55 }, Math.PI / 2 + rand(-0.06, 0.06));
     }
     this.#p.sounds.whoosh((from + to) / 2);
@@ -169,9 +171,9 @@ export class Touches {
     const g = this.#gust;
     if (!g) return;
     g.age += seconds;
-    const u = g.age / 1.2, way = Math.sign(g.to - g.from);
-    LIGHT.uGust.value.set(g.from + (g.to - g.from) * Math.min(1.25, u), way, u < 1.4 ? 0.55 * Math.min(1, (1.4 - u) * 2) : 0, 0.8);
-    if (u >= 1.4) this.#gust = null;
+    const strength = strengthAt(g.age);
+    LIGHT.uGust.value.set(frontAt(g, g.age), wayOf(g), strength, 0.8);
+    if (!strength) this.#gust = null;
   }
 }
 const rand = (from: number, to: number) => from + Math.random() * (to - from);

@@ -9,7 +9,7 @@ import type { Layer, Script } from './script.ts';
 export function* idle(m: Mover, layer: Layer): Script {
   yield 0.6 + m.random() * 2;
   for (;;) {
-    const free = !m.layers.act.busy && !m.layers.reflex.busy && !m.carried && m.stance !== 'nap' && !m.course && !m.trip && !m.turn.busy;
+    const free = !m.layers.act.busy && !m.layers.mood.busy && !m.layers.reflex.busy && !m.carried && m.stance !== 'nap' && !m.course && !m.trip && !m.turn.busy;
     if (free) {
       yield* pick(m, layer);
       layer.plain();

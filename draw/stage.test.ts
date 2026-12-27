@@ -14,8 +14,10 @@ import { build } from './body/build.ts';
 import { Course } from './motion/course.ts';
 import { Signs } from './motion/signs.ts';
 import { Turn } from './motion/turn.ts';
+import { Walk } from './motion/walk.ts';
 import { png } from './paint/portrait.ts';
 import { createStage } from './stage.ts';
+import { eggSize, eggState } from './things/egg.ts';
 import { FORMS } from './things/forms.ts';
 import { ItemDrawing } from './things/item.ts';
 
@@ -582,4 +584,108 @@ test('stopped on its way it stands where it is, and does not walk on to its old 
   stage.act(must(Act, { act: 9, who: 'beware', do: 'go', path: [spot(here), spot(4)], starts: again, arrives: again + 7000, ends: again + 7400 }, 'go'));
   run(7500);
   near(stage.where('beware')!.middle.x, 4, 0.05);
+});
+
+test('an egg shows how it is by its size: asleep when there is no room, growing while somebody changes inside', () => {
+  const stage = createStage(),
+    egg = (more = {}) => ({ id: 'e', at: spot(0), main: '#3F86A0', accent: '#FFB27A', ready: false, ...more });
+  const tall = (now: number) => {
+    stage.update(now);
+    return stage.where('e')!.height;
+  };
+  stage.update(T);
+  stage.egg(egg());
+  const asleep = tall(T + 100);
+  stage.egg(egg({ ready: true }));
+  const ready = tall(T + 1400);
+  for (let now = T + 1500; now < T + 6000; now += 200) stage.update(now);
+  const whole = tall(T + 6000);
+  assert.ok(asleep < whole * 0.7 && ready > asleep, `${asleep} ${ready} ${whole}`);
+  stage.gone('e');
+  stage.egg(egg({ of: { who: 'x', name: 'X', since: T + 6000, about: T + 66_000 } }));
+  const sizes = [10_000, 36_000, 66_000].map((t) => {
+    for (let now = T + t - 3500; now < T + t; now += 100) stage.update(now);
+    return tall(T + t);
+  });
+  assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2], `it grows: ${sizes}`);
+  assert.ok(sizes[2] > whole * 0.95);
+  stage.dispose();
+});
+
+test('one that sulks turns its back and sits, and is up again when the jealousy is over', () => {
+  const stage = createStage(),
+    one = (id: string, x: number, more = {}) => must(CreatureNow, { id, record: beware, at: spot(x), ...more }, id);
+  const run = (from: number, to: number) => {
+    for (let now = from; now <= to; now += 100) stage.update(now);
+  };
+  stage.update(T);
+  stage.creature(one('rival', -1));
+  stage.creature(one('beware', 0, { facing: 'left' }));
+  run(T, T + 1000);
+  const before = stage.moodOf('beware');
+  stage.creature(one('beware', 0, { facing: 'left', jealous: { kind: 'sulks', of: 'rival', since: T + 1000 } }));
+  run(T + 1000, T + 5000);
+  assert.equal(before, null);
+  assert.deepEqual(stage.moodOf('beware'), { as: 'sulk', stance: 'sit', facing: 1 });
+  stage.creature(one('beware', 0, { facing: 'left' }));
+  run(T + 5000, T + 7000);
+  assert.equal(stage.moodOf('beware'), null);
+  assert.equal(stage.stanceOf('beware'), 'stand');
+  stage.dispose();
+});
+
+test('a foot on the ground does not slide, walking or running', () => {
+  for (const speed of [0.6, 1.2, 3]) {
+    const built = build(beware),
+      walk = new Walk(built.bones),
+      dt = 1 / 120,
+      leg = built.bones.limbs.legs[0];
+    let at = 0, before: number | null = null, slid = 0, gone = 0;
+    for (let i = 0; i < 1200; i++) {
+      walk.step(dt, speed, true, i * dt, {} as never);
+      at += speed * dt;
+      const foot = { x: leg.x, y: 0, angle: 0 };
+      walk.foot(leg, foot, 1);
+      const down = foot.y === 0;
+      if (i > 240 && down && before !== null) (slid += Math.abs(at + foot.x - before), (gone += speed * dt));
+      before = down ? at + foot.x : null;
+    }
+    assert.ok(gone > 1 && slid / gone < 0.03, `at ${speed}: ${(slid / gone).toFixed(3)} of the way slid`);
+  }
+});
+
+test('a gust lifts the small and light ones, only shoves the heavy, and all of them end where they were', () => {
+  const stage = createStage(),
+    of = (id: string, x: number, size: number, weight: number) =>
+      must(CreatureNow, { id, record: { ...beware, body: { ...beware.body, size }, moves: { ...beware.moves, weight } }, at: spot(x) }, id);
+  stage.update(T);
+  stage.creature(of('small', -1, 0.72, 0.1));
+  stage.creature(of('big', 1, 1.3, 0.9));
+  stage.thing({ id: 'plum', record: must(ItemRecord, json('items/bouncing-plum'), 'plum'), at: spot(0, 0.5), wrapped: false } as never);
+  for (let now = T; now < T + 2000; now += 16) stage.update(now);
+  const at = (id: string) => stage.where(id)!.middle.clone();
+  const before = { small: at('small'), big: at('big'), plum: at('plum') },
+    high = { small: 0, big: 0, plum: 0 }, far = { small: 0, big: 0, plum: 0 };
+  stage.gust(-2, 2);
+  for (let now = T + 2000; now < T + 8000; now += 16) {
+    stage.update(now);
+    for (const id of ['small', 'big', 'plum'] as const) {
+      if (now < T + 3600) high[id] = Math.max(high[id], at(id).y - before[id].y); // later it may hop of its own accord
+      if (now < T + 3600) far[id] = Math.max(far[id], at(id).x - before[id].x);
+    }
+  }
+  assert.ok(high.small > 0.15 && high.big < 0.1, `${high.small} ${high.big}`); // (the big one may be in a little hop of its own)
+  assert.ok(far.small > far.big && far.big > 0.02, `${far.small} ${far.big}`);
+  assert.ok(high.plum > 0.03 && far.plum > 0.05);
+  for (const id of ['small', 'big', 'plum'] as const) near(at(id).x, before[id].x, 0.03);
+  stage.dispose();
+});
+
+test('a new egg grows until it is expected, and sleeps after that while there is no room', () => {
+  const egg = { id: 'e', at: spot(0), main: '#3F86A0', accent: '#FFB27A', ready: false, since: T, about: T + 100_000 };
+  assert.equal(eggState(egg, T + 50_000), 'growing');
+  assert.ok(eggSize(egg, T + 10_000) < eggSize(egg, T + 90_000));
+  assert.equal(eggState(egg, T + 100_001), 'resting');
+  assert.equal(eggState({ ...egg, ready: true }, T + 100_001), 'ready');
+  assert.equal(eggState({ ...egg, since: undefined, about: undefined }, T), 'resting');
 });

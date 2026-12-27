@@ -5,12 +5,17 @@ import type { Target } from './pose.ts';
 
 /** A foot is on the ground for this part of a step. */
 const ON_GROUND = 0.58;
+/** Lengths per second of its own time: faster than this it does not only step quicker, it takes longer steps. */
+const RUNS = 1.2;
+const LONGER = 0.5; // so much longer, at twice that
 
 export class Walk {
   /** 0 stands, 1 walks. In between it is setting off or coming to a stop. */
   amount = 0;
   phase = 0;
   readonly #bones: Bones;
+  /** 1 while it walks; more while it runs. */
+  #reach = 1;
   /** Which feet were on the ground, to hear the moment they come down. */
   #down: boolean[] = [];
 
@@ -22,7 +27,7 @@ export class Walk {
     return body.plan !== 'float' && (moves.gait === 'step' || (body.plan === 'quad' && moves.gait !== 'hop'));
   }
   get stride(): number {
-    return (this.#bones.legs * 1.25 + 0.05) * (this.#bones.record.body.plan === 'quad' ? 1.25 : 1);
+    return (this.#bones.legs * 1.25 + 0.05) * (this.#bones.record.body.plan === 'quad' ? 1.25 : 1) * this.#reach;
   }
 
   /** `speed` over the ground; `moving` is false in the air. */
@@ -30,6 +35,7 @@ export class Walk {
     const { moves, body } = this.#bones.record,
       quad = body.plan === 'quad';
     this.amount += ((moving ? 1 : 0) - this.amount) * (1 - Math.exp(-dt * 10));
+    this.#reach += (1 + LONGER * clamp(speed / RUNS - 1, 0, 1) - this.#reach) * (1 - Math.exp(-dt * 6));
     if (moving) this.phase = (this.phase + (dt * speed * 0.5) / Math.max(this.stride, 0.05)) % 1;
     const a = this.phase * 2 * Math.PI,
       g = this.amount;
@@ -60,7 +66,8 @@ export class Walk {
     const g = this.amount;
     if (g < 0.01 || !this.steps) return;
     const p = (this.phase + leg.phase) % 1,
-      long = this.stride * 0.95 * g * ahead;
+      // on the ground a foot goes back exactly as far as the body goes on meanwhile: so it does not slide
+      long = this.stride * 2 * ON_GROUND * g * ahead;
     if (p < ON_GROUND) {
       foot.x += long * (0.5 - p / ON_GROUND); // the ground carries it back
       foot.angle -= 0.12 * g;

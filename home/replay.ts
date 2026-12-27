@@ -129,7 +129,9 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
       lines = { ...lines, left: lines.left - 1 };
       send({ kind: 'saying', number: 0, when: now(), ...lines });
       // as the world will: whoever it was meant for looks up, and wonders
-      const hears = say.to ?? [...creatures.keys()][0];
+      const all = say.to ? [say.to] : (say.seen ?? [...creatures.keys()]);
+      send({ kind: 'heard', number: 0, when: now(), who: all, ...(say.to && { to: say.to }) });
+      const hears = all[0];
       if (hears) act(hears, { do: 'say', feel: 'curious', words: 'mm?' }, 2600);
     } else if (say.kind === 'what-happened') return { ok: true, lines: [recording.about] };
     else return { ok: false, why: 'a recording cannot do that', lines: [] };

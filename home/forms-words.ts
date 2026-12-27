@@ -19,6 +19,9 @@ export function aboutEgg({ of, ready, called }: EggNow, now: number, owner: bool
   if (ready) return `${of.name} has changed in there, and is ready.${owner ? ' Tap the egg, and everybody comes to see.' : ''}`;
   return `${of.name} has wrapped itself up, and is changing in there. It comes out ${inAbout(of.about - now)}. Nothing about it is lost: it stays ${of.name}.`;
 }
+/** A new egg that is tapped before it can be opened. */
+export const waitingEggSays = (state: 'resting' | 'growing', about: number | undefined, now: number): string =>
+  state === 'resting' ? 'Fast asleep. This egg waits until there is room at home.' : `Something is growing in there. It can be opened ${inAbout((about ?? now) - now)}.`;
 export function formName({ kind, friend, ended }: Form): string {
   if (kind === 'original') return 'As it hatched';
   if (kind === 'pair') return `${ended ? 'When it matched' : 'Matches'} ${friend ?? 'a friend'}`;

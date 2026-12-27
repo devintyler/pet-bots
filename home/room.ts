@@ -28,6 +28,7 @@ export type RoomEvents = {
   gusted?(from: number, to: number): void;
   lamps?(): void; // which lamps are dark has changed
   words?(): void; // a name, the lines left, or somebody asking for a name
+  heard?(who: string[]): void; // your line has reached these
 };
 
 export class Room {
@@ -210,6 +211,10 @@ export class Room {
         if (news.who) this.nameWanted = { who: news.who, what: news.what };
         else if (this.nameWanted?.what === news.what) this.nameWanted = null;
         return this.#events.words?.();
+      case 'heard':
+        // late news: that moment has passed
+        if (this.#time - news.when < 4000) this.#events.heard?.(news.who);
+        return;
       case 'saying':
         this.saying = { left: news.left, perDay: news.perDay };
         return this.#events.words?.();

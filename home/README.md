@@ -37,6 +37,10 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=told                    scenes, each with its line at the bottom
   /home/?recording=sitting-back            the view goes by itself to whoever does the most
   /home/?recording=finger                  try your finger and your word: touch scenery, hold and swipe for wind, name the rock or a frog, say a line
+  /home/?recording=calls                   four far apart talk at once, one in the cave: what shows at the edges (on a phone add &view=yours)
+  /home/?recording=eggs                    an egg that waits for room (tap it), a second egg that grows, and one that is ready
+  /home/?recording=jealous                 one sulks and one wants your eye; /draw/look/jealous.html to choose the faces and the sign
+  /home/?recording=wind                    a gust every few seconds over big and small and things that lie about
   /home/?recording=dream                   a night: they dream, one after the other (on a phone add &view=yours to keep the view still)
       &near=6 &view=big-moments            how near the view comes, and who moves it (only here)
       &look                                as somebody who may only look
@@ -81,6 +85,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `caption.ts` | The line that says what is going on, while a scene plays |
 | `dreaming.ts`, `dreams.ts` | What sleepers dream: which picture and how long; and the bubble |
 | `tools/story-recordings.ts` | Makes the four recordings above. Lines and dreams are added by hand there |
+| `edge.ts`, `edge-place.ts` | At the edge of the screen: who is speaking out of sight, with face and words, and an egg that is ready. A tap goes there |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `touches.ts`, `scenery/flecks.ts` | Scenery that answers a finger, and the gust: where each drawn thing is, and what flies off it |
 | `words.ts` | Naming and saying: the lines on the cards, your own words at the edge, the tag that offers or asks for a name |
@@ -139,7 +144,8 @@ numbers in the ink shader (`uJolt`, `uGust` in `draw/ink/light.ts`). **A gust:**
 a swipe without resting still moves the view.
 
 **Names and lines** (`words.ts`, the owner's page only): a line on the card of a thing and of a creature, a small card for a visitor or a
-spot, and the speech button beside the portraits for whoever hears it. How many lines are left comes from the server.
+spot. The line on a creature's card is for that one alone; the button "Say to all" beside the portraits sends who is on the screen.
+Whoever heard a line looks up (`heard`), and your own words at the edge say who that was. How many lines are left comes from the server.
 
 **Things:** a tap on a thing opens its card, and a present opens at once. A thing let go of over the basket button goes into the basket.
 Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish.
@@ -164,7 +170,9 @@ Carried upwards, somebody goes back into the depth: it is always over the ground
 
 **See-through scenery** (`through.ts`, shader in `draw/ink/through.ts`; the setting "Scenery in front of somebody turns
 see-through"): a soft round window on each creature that is awake and in the picture, and on eggs; in it, fixed scenery that
-is nearer than they are is drawn as half its dots. Sleepers only when followed, tapped or shown; lying things only with their
+is nearer than they are is drawn as half its dots. Only what is large: trees with their leaves and vines, the tree house, the stall
+and the cave's pillars (`large: true` where they are put into the place). Bushes, reeds, leaf heaps, rocks, mushrooms and
+burrows stay solid. Sleepers only when followed, tapped or shown; lying things only with their
 card open; whoever hides only when followed or tapped. Whatever is near their feet stays whole. At most eight windows. Only
 the scenery under a window wears the see-through shader, because a shader that may discard is slower, most of all on a phone.
 Water, floors, the light in the stone ring and what is drawn once on cards stay as they are.
