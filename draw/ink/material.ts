@@ -23,7 +23,14 @@ varying vec2 vRest;
 varying float vEdge, vFar;
 flat varying vec4 vSurface;
 flat varying float vInk;
+#ifdef THROUGH
+attribute float aLarge; // a part of something large (still.ts); what does not say so is solid
+flat varying float vLarge;
+#endif
 void main(){
+  #ifdef THROUGH
+  vLarge = aLarge;
+  #endif
   vec3 p = position;
   #ifdef SWAY
   float k = aSway.z*aSway.z*aSway.w*uWind, ph = uTime*1.3 + aSway.x*1.1 + aSway.y*.7;
@@ -54,6 +61,7 @@ uniform float uClip;      // hides what is below this height: a creature that is
 float line(float d, float w, float px){ return 1.-smoothstep(w-px, w+px, abs(d)); }
 float fill(float d, float px){ return 1.-smoothstep(-px, px, d); }
 #ifdef THROUGH
+flat varying float vLarge;
 ${THROUGH_CODE}
 #endif
 #ifdef CREATURE
@@ -72,7 +80,7 @@ void wear(inout vec3 c, inout float glow, vec4 P, vec3 color, float bit, vec2 r,
 
 void main(){
   #ifdef THROUGH
-  seeThrough(vW); // scenery in front of somebody (through.ts)
+  if(vLarge>.5) seeThrough(vW); // a tree or a house in front of somebody (through.ts)
   #endif
   #ifdef CREATURE
   if(uFade<1. && fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uFade) discard; // evenly spread, without a pattern

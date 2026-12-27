@@ -53,15 +53,15 @@ export function* buildGlade(place: Place): Generator<void, Built> {
 
   yield;
   // ---- the left meadow: a willow and a puddle ----
-  g.put(big.willow(), -12.4, -1.05, { size: 1.05 });
+  g.put(big.willow(), -12.4, -1.05, { size: 1.05, large: true });
   // Every hanging branch grows out of a bunch of leaves, just behind it, so none can hang from nothing. They are long at the
   // sides and short in the middle, so that one can look in.
   for (const [x, y, z, size, k] of [[-13.3, 2.75, -1.5, 1.35, 2], [-12.5, 3.1, -1.3, 1.5, 0], [-11.7, 2.85, -1.5, 1.3, 2], [-12.9, 3.2, -1.7, 1.3, 2], [-13.6, 2.6, -0.86, 1, 0], [-12.9, 2.88, -0.8, 0.95, 2], [-12, 2.86, -0.8, 0.95, 0], [-11.25, 2.62, -0.86, 1, 2]]) {
-    g.put(kit.leaves[k], x, z, { y, size, loose: 0.02, hangs: true, flip: luck() < 0.5 });
+    g.put(kit.leaves[k], x, z, { y, size, loose: 0.02, hangs: true, large: true, flip: luck() < 0.5 });
     if (y > 3) continue;
     for (const dx of [-0.36, -0.12, 0.13, 0.35]) {
       const at = x + dx * size + between(-0.05, 0.05), out = Math.min(1, Math.abs(at + 12.4) / 1.6);
-      g.put(big.vine(0.7 + out * 0.95 + between(-0.2, 0.2), Math.round(at * 40) + 700), at, z - 0.02 - luck() * 0.02, { y: y + 0.05, loose: 0.3, hangs: true, size: 1.05 });
+      g.put(big.vine(0.7 + out * 0.95 + between(-0.2, 0.2), Math.round(at * 40) + 700), at, z - 0.02 - luck() * 0.02, { y: y + 0.05, loose: 0.3, hangs: true, large: true, size: 1.05 });
     }
   }
   g.put(kit.stone[1], -13.05, -0.78, { size: 0.9 }).put(kit.stone[2], -11.95, -0.8, { size: 1 });
@@ -71,8 +71,8 @@ export function* buildGlade(place: Place): Generator<void, Built> {
 
   yield;
   // ---- the right meadow: a maple, a heap of its leaves (or petals, or snow), a log and the gate ----
-  g.put(big.blossomTree(), 10.55, -1.95, { size: 1.08, flip: true });
-  for (const [x, y, z, size, k] of [[9.35, 2.85, -2.1, 1.25, 0], [10, 3.2, -1.8, 1.45, 1], [10.6, 3.5, -2.1, 1.5, 0], [11.25, 3.2, -1.8, 1.4, 1], [11.85, 2.95, -2.1, 1.15, 0], [9.8, 2.65, -1.6, 0.85, 1], [11.05, 2.8, -1.6, 0.9, 0]]) g.put(kit.autumn[k], x, z, { y, size, loose: 0.02, hangs: true, flip: luck() < 0.5 });
+  g.put(big.blossomTree(), 10.55, -1.95, { size: 1.08, large: true, flip: true });
+  for (const [x, y, z, size, k] of [[9.35, 2.85, -2.1, 1.25, 0], [10, 3.2, -1.8, 1.45, 1], [10.6, 3.5, -2.1, 1.5, 0], [11.25, 3.2, -1.8, 1.4, 1], [11.85, 2.95, -2.1, 1.15, 0], [9.8, 2.65, -1.6, 0.85, 1], [11.05, 2.8, -1.6, 0.9, 0]]) g.put(kit.autumn[k], x, z, { y, size, loose: 0.02, hangs: true, large: true, flip: luck() < 0.5 });
   if (snow) g.put(small.drift(0.78, 0.44, 3), 10.4, -0.02).put(small.drift(0.85, 0.22, 8), 10.4, 0.42);
   else g.put(big.leafPile(1.35, 0.42, 3), 10.4, -0.02).put(big.leafPile(1.5, 0.2, 8), 10.4, 0.42, { loose: 0.01 });
   if (!snow) for (let i = 0; i < 46; i++) g.put(pick(kit.fallen), 10.4 + between(-1.6, 1.6), between(-1, 1.5), { size: between(0.7, 1.1), flip: luck() < 0.5 });
@@ -106,29 +106,29 @@ export function* buildGlade(place: Place): Generator<void, Built> {
     g.put(big.basketBack(), basket.x, basket.z - 0.09).put(big.basketFront(), basket.x, basket.z + 0.13);
     for (const dx of [-0.34, 0.36]) g.put(pick(kit.tuft), basket.x + dx, basket.z + 0.15, { size: 0.55, loose: 0.4 });
   }
-  g.put(big.oldTree(), -2.8, -2.05, { size: 1.02 });
-  big.hollow().forEach((piece, i) => g.put(piece, -2.8, [-2.35, -2.68, -3.05][i], { size: 1.02 }));
+  g.put(big.oldTree(), -2.8, -2.05, { size: 1.02, large: true });
+  big.hollow().forEach((piece, i) => g.put(piece, -2.8, [-2.35, -2.68, -3.05][i], { size: 1.02, large: true }));
   // The crown: behind the branches, or beyond their ends, so that whoever sits up there can be seen.
   for (const [x, y, z, size, k] of [[-2.8, 7.15, -2.7, 2.2, 0], [-4.1, 6.85, -2.6, 2, 1], [-1.5, 6.85, -2.6, 2, 2], [-5.3, 6.1, -2.5, 1.7, 0], [-0.3, 6.15, -2.55, 1.8, 1], [0.8, 5.5, -2.45, 1.6, 0], [-1.4, 5.7, -2.75, 1.7, 0], [-4.4, 5.95, -2.7, 1.6, 2],
     [1.65, 4.6, -2.35, 1.4, 2], [1.75, 3.75, -1.9, 1.15, 0], [-5.55, 5.2, -2.15, 1.25, 2], [-5.8, 2.75, -2.2, 1.2, 1], [-5.75, 2.2, -1.9, 0.9, 2]])
-    g.put(kit.leaves[k], x, z, { y, size, loose: 0.02, hangs: true, flip: luck() < 0.5 });
-  for (const [x, y, long] of [[-5.5, 2.1, 0.7], [-5.15, 2.12, 0.35], [1.3, 3.5, 0.8], [0.85, 3.5, 0.4], [-4.9, 4.9, 0.6], [-4.45, 4.85, 0.3]]) g.put(big.vine(long, Math.round(long * 90)), x, -1.7, { y, loose: 0.25, hangs: true });
+    g.put(kit.leaves[k], x, z, { y, size, loose: 0.02, hangs: true, large: true, flip: luck() < 0.5 });
+  for (const [x, y, long] of [[-5.5, 2.1, 0.7], [-5.15, 2.12, 0.35], [1.3, 3.5, 0.8], [0.85, 3.5, 0.4], [-4.9, 4.9, 0.6], [-4.45, 4.85, 0.3]]) g.put(big.vine(long, Math.round(long * 90)), x, -1.7, { y, loose: 0.25, hangs: true, large: true });
   // Its levels: branches with moss on them, mushrooms as steps, and a lookout at the very top.
   const level = (id: string) => place.patches.find((p) => p.id === id);
   for (const id of ['branch-low', 'branch-long', 'branch-high', 'step-1', 'step-2', 'step-3', 'tree-top']) {
     const p = level(id);
     if (!p) continue;
     const xs = p.corners.map((c) => c.x), wide = Math.max(...xs) - Math.min(...xs), middle = Math.min(...xs) + wide / 2;
-    g.put(id.startsWith('branch') ? big.limb(wide, id.length) : id === 'tree-top' ? big.lookout(wide) : big.bracket(wide + 0.12), middle, -1.665, { y: p.height });
+    g.put(id.startsWith('branch') ? big.limb(wide, id.length) : id === 'tree-top' ? big.lookout(wide) : big.bracket(wide + 0.12), middle, -1.665, { y: p.height, large: id.startsWith('branch') || id === 'tree-top' }); // the mushroom steps are small
     if (id.startsWith('branch')) for (let x = Math.min(...xs) + 0.1; x < Math.max(...xs); x += 0.42) g.put(pick(kit.tuft), x + between(-0.1, 0.1), -1.99, { y: p.height, size: between(0.45, 0.7), loose: 0.4 });
   }
 
   // the tree house: room for two, and the ladder at one side, so that whoever sits up there does not block it
-  g.put(big.plankEdge(2.36), -0.8, -0.43, { y: 1.15 });
-  g.put(big.loftHut(2.2, 1.1), -0.8, -1.18, { y: 1.13 });
-  for (const [x, long, seed] of [[-1.9, 0.5, 1], [-1.72, 0.28, 2], [-1.25, 0.2, 6], [0.14, 0.34, 3], [0.32, 0.6, 4], [-0.02, 0.2, 5]]) g.put(big.vine(long, seed), x, -0.405, { y: 1.12, loose: 0.25, hangs: true });
-  for (const x of [-1.8, 0.2]) g.put(kit.post, x, -0.46).put(kit.post, x + 0.04, -1.12, { tint: big.tinted(0.7) });
-  g.put(big.ladder(1.15), -0.35, -0.39);
+  g.put(big.plankEdge(2.36), -0.8, -0.43, { y: 1.15, large: true });
+  g.put(big.loftHut(2.2, 1.1), -0.8, -1.18, { y: 1.13, large: true });
+  for (const [x, long, seed] of [[-1.9, 0.5, 1], [-1.72, 0.28, 2], [-1.25, 0.2, 6], [0.14, 0.34, 3], [0.32, 0.6, 4], [-0.02, 0.2, 5]]) g.put(big.vine(long, seed), x, -0.405, { y: 1.12, loose: 0.25, hangs: true, large: true });
+  for (const x of [-1.8, 0.2]) g.put(kit.post, x, -0.46, { large: true }).put(kit.post, x + 0.04, -1.12, { large: true, tint: big.tinted(0.7) });
+  g.put(big.ladder(1.15), -0.35, -0.39, { large: true });
 
   yield;
   // ---- the middle ----
@@ -138,9 +138,9 @@ export function* buildGlade(place: Place): Generator<void, Built> {
 
   yield;
   // ---- under the blossom ----
-  g.put(big.blossomTree(), 4.75, -1.75, { size: 1.05 });
+  g.put(big.blossomTree(), 4.75, -1.75, { size: 1.05, large: true });
   for (const [x, y, z, size, k] of [[3.4, 2.75, -1.9, 1.25, 0], [4.15, 3.1, -1.6, 1.45, 1], [4.75, 3.4, -1.9, 1.5, 0], [5.4, 3.15, -1.6, 1.4, 1], [5.95, 2.9, -1.95, 1.15, 0], [3.75, 2.5, -1.4, 0.85, 1], [5.05, 2.75, -1.4, 0.95, 0]])
-    g.put(kit.blossom[k], x, z, { y, size, loose: 0.02, hangs: true, flip: luck() < 0.5 });
+    g.put(kit.blossom[k], x, z, { y, size, loose: 0.02, hangs: true, large: true, flip: luck() < 0.5 });
   g.put(kit.mossBed, 3.45, -0.98, { size: 1.1 });
   g.put(big.nest(), 4.45, -0.68, { size: 1.15, y: 0 });
   for (const dx of [-0.52, 0.55, -0.38, 0.42]) g.put(pick(kit.tuft), 4.45 + dx, -0.6, { size: 0.9, loose: 0.3 });
@@ -180,7 +180,7 @@ export function* buildGlade(place: Place): Generator<void, Built> {
     const ripe = [small.fruit('#d8443c', 0.085), small.fruit('#f0a23c', 0.08), small.fruit('#8f5fb8', 0.07), small.fruit('#e9c84a', 0.085, true)];
     const hang = (bunches: readonly (readonly [number, number, number, number])[], kinds: number[], each: number) => {
       for (const [x, y, z, size] of bunches)
-        for (let i = 0; i < each; i++) g.put(ripe[pick(kinds)], x + (i - (each - 1) / 2) * size * 0.3 + between(-0.08, 0.08), z + 0.06 + i * 0.01, { y: y - size * between(0.02, 0.24), size: between(0.95, 1.3), loose: 0.05, hangs: true, flip: luck() < 0.5 });
+        for (let i = 0; i < each; i++) g.put(ripe[pick(kinds)], x + (i - (each - 1) / 2) * size * 0.3 + between(-0.08, 0.08), z + 0.06 + i * 0.01, { y: y - size * between(0.02, 0.24), size: between(0.95, 1.3), loose: 0.05, hangs: true, large: true, flip: luck() < 0.5 });
     };
     hang([[3.4, 2.75, -1.9, 1.25], [4.15, 3.1, -1.6, 1.45], [4.75, 3.4, -1.9, 1.5], [5.4, 3.15, -1.6, 1.4], [5.95, 2.9, -1.95, 1.15], [3.75, 2.5, -1.4, 0.85], [5.05, 2.75, -1.4, 0.95]], [0], 2);
     hang([[9.35, 2.85, -2.1, 1.25], [10, 3.2, -1.8, 1.45], [10.6, 3.5, -2.1, 1.5], [11.25, 3.2, -1.8, 1.4], [11.85, 2.95, -2.1, 1.15], [9.8, 2.65, -1.6, 0.85], [11.05, 2.8, -1.6, 0.9]], [3, 3, 1], 2);
@@ -251,7 +251,7 @@ function winterThings(g: Garden, place: Place, kit: Kit): void {
   if (bank) for (let x = -0.6; x < 13.6; x += 1.7) if (x < 6.2 || x > 8.4) g.put(pick(mounds), x + between(-0.4, 0.4), -2.7, { size: between(0.7, 1), flip: flip() });
   // Evergreens where in summer there are only bushes.
   const firs = [small.fir(luck, 3.1), small.fir(luck, 2.3), small.fir(luck, 3.7)];
-  for (const [x, z, k] of [[-14.6, -2.5, 2], [-10.6, -3.6, 1], [1.8, -5.3, 1], [3, -5.7, 0], [7, -5.4, 0], [8.2, -5.8, 1], [12.4, -5.5, 2], [13.8, -5.2, 1], [15, -2, 0]] as const) g.put(firs[k], x, z, { y: z < -5 ? bank - 0.05 : -0.05, flip: flip() });
+  for (const [x, z, k] of [[-14.6, -2.5, 2], [-10.6, -3.6, 1], [1.8, -5.3, 1], [3, -5.7, 0], [7, -5.4, 0], [8.2, -5.8, 1], [12.4, -5.5, 2], [13.8, -5.2, 1], [15, -2, 0]] as const) g.put(firs[k], x, z, { y: z < -5 ? bank - 0.05 : -0.05, large: true, flip: flip() });
   // Icicles under the tree house, the branches, the ledge and the shelf.
   const ice = [small.icicles(1.1, 0.3, 1), small.icicles(0.7, 0.52, 12), small.icicles(1.5, 0.24, 23), small.icicles(0.45, 0.66, 34), small.icicles(0.9, 0.38, 45)];
   for (const [x, y, z, k] of [[-1.45, 1.06, -0.41, 0], [0.05, 1.06, -0.41, 4], [-5.0, 2.14, -1.66, 3], [-4.35, 2.14, -1.66, 4], [-1.2, 3.58, -1.66, 1], [-0.1, 3.58, -1.66, 2], [0.8, 3.58, -1.66, 3], [-4.6, 4.93, -1.66, 1], [-3.85, 4.93, -1.66, 0]] as const) if (place.patches.some((p) => p.id === 'branch-low') || y < 2) g.put(ice[k], x, z, { y, hangs: true });

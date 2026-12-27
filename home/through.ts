@@ -1,5 +1,7 @@
-// Who may be seen through the scenery, and where the window for it is on the screen. Where something fixed (a mushroom, a
-// tree, a burrow) stands in front of them, only a grid of dots of it is drawn (draw/ink/through.ts has the shader).
+// Who may be seen through the scenery, and where the window for it is on the screen. Where something large (a tree, the
+// tree house, the stall) stands in front of them, only a grid of dots of it is drawn (draw/ink/through.ts has the shader).
+// Bushes, reeds, leaf heaps, rocks, mushrooms and burrows stay solid: one can hide there. What is large is said where it
+// is put into the place (`large` in scenery/glade.ts, cave.ts and stall.ts).
 //
 // A window is soft and round and lies on one of them, not over a whole tree: the scenery is drawn in strips, many things to
 // a mesh, and a tree that fades as a whole would leave a hole in the picture.
@@ -95,9 +97,10 @@ export class SeeThrough {
     }
 
     for (const mesh of meshes) {
-      const box = boxOf(mesh);
       let over = false;
-      if (onScreen.length) {
+      // a strip of scenery without a tree or a house in it never has to change
+      if (onScreen.length && mesh.userData.large !== null) {
+        const box = boxOf(mesh);
         const seen = this.#rect(box, camera, width, height);
         over = onScreen.some((w) => box.max.z > w.z && seen.left < w.right && seen.right > w.left && seen.low < w.high && seen.high > w.low);
       }
@@ -120,9 +123,13 @@ export class SeeThrough {
 /** The room a mesh takes, with a little to spare for what sways in the wind. */
 function boxOf(mesh: THREE.Mesh): THREE.Box3 {
   if (!mesh.userData.room) {
-    mesh.geometry.computeBoundingBox();
     mesh.updateWorldMatrix(true, false);
-    mesh.userData.room = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(0.2);
+    let own: THREE.Box3 | undefined = mesh.userData.large; // only round what can be seen through, where that is known
+    if (!own) {
+      mesh.geometry.computeBoundingBox();
+      own = mesh.geometry.boundingBox!;
+    }
+    mesh.userData.room = own.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(0.2);
   }
   return mesh.userData.room;
 }

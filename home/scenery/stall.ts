@@ -95,7 +95,7 @@ export function putStallAndTub(g: Garden, place: Place, kit: Kit): void {
   const c = place.counter;
   if (c) {
     const wide = c.wide + 0.2;
-    g.put(back(wide, 1.32), c.x, c.z - 0.3).put(counter(wide, c.height), c.x, c.z).put(awning(wide), c.x, c.z + 0.1, { y: 1.28 });
+    g.put(back(wide, 1.32), c.x, c.z - 0.3, { large: true }).put(counter(wide, c.height), c.x, c.z, { large: true }).put(awning(wide), c.x, c.z + 0.1, { y: 1.28, large: true });
     for (const [dx, k] of [[-0.78, 0], [0.8, 2]]) g.put(kit.mushroom[k], c.x + dx, c.z + 0.12, { size: 0.8 });
     for (const dx of [-0.6, -0.2, 0.3, 0.66]) g.put(g.pick(kit.tuft), c.x + dx, c.z + 0.06, { size: 0.62, loose: 0.4 });
   }
