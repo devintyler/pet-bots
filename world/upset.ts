@@ -20,7 +20,7 @@ import { afterOn } from './after.ts';
 import { soon } from './pace.ts';
 import { HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature, Plan, Step } from './state.ts';
-import { apart, freeSpot } from './walk.ts';
+import { freeSpot, inSight } from './walk.ts';
 import { JEALOUS, View, beSeen } from './ideas.ts';
 import { front } from './ideas/steps.ts';
 import { free } from './touched.ts';
@@ -43,8 +43,6 @@ const GONE = 30 * SECOND;
 export const LEFT_ALONE = 20 * HOUR;
 /** A friend's rough deed has so long to get its turn, when something else is in the way at first. */
 export const HURTS_FOR = 2 * MINUTE;
-/** So far one can see what you are up to. */
-const SIGHT = 6;
 /** Seconds for which it tries to be seen, and for which it sulks, before it changes over. */
 const TRIES: [number, number] = [18, 24], SULKS: [number, number] = [14, 20];
 /** More turns of the two than fit into `WEARS_OFF`: it is the clock that ends it. */
@@ -55,11 +53,11 @@ export function sees(life: Life, c: Creature): void {
   const w = life.world, { now } = w;
   if (c.strokedSince === undefined || c.envied || now - c.strokedSince < NOTICED_AFTER) return;
   c.envied = true;
-  const at = whereNow(c, now).at, area = areaAt(w.place, at.x)?.id;
+  const at = whereNow(c, now).at;
   let came = 0;
   for (const o of w.creatures) {
     const there = whereNow(o, now).at;
-    if (o === c || o.upset || !free(life, o) || areaAt(w.place, there.x)?.id !== area || apart(there, at) > SIGHT) continue;
+    if (o === c || o.upset || !free(life, o) || !inSight(w.place, there, at)) continue;
     if (bondOf(o, OWNER) < ONE_HEART || now - (o.lastJealous ?? -Infinity) < REST) continue;
     const v = new View(life, o), { bold, cheer } = o.record.mind, thing = v.hand ?? v.thing();
     const way = weighted<Jealousy>(w.luck, [

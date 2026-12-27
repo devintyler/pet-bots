@@ -132,7 +132,7 @@ function newIdea(life: Life, c: Creature): Plan {
   startProject(life, c);
   const moved = life.thing(c.noticed ?? undefined);
   c.noticed = null;
-  if (moved?.at) return { idea: 'something moved', steps: somethingMoved(v, moved), about: moved.id };
+  if (moved?.at && v.here(moved.id)) return { idea: 'something moved', steps: somethingMoved(v, moved), about: moved.id };
   // While somebody else is at something lively, it would rather watch, or join in.
   const centre = besideTheCentre(life, c);
   v.drawnTo = centre.join?.id;

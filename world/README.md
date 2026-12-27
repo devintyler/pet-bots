@@ -124,6 +124,10 @@ is as before.
 things shift downwind (light ones farther), who is free is pushed or (small ones) lifted, a heavy bold one only braces, sleepers
 stir. `hits` of `gusted` says who, what and when; the move itself is an `act` `pushed` at that moment.
 
+**Out of sight** (`inSight` in `walk.ts`: the same part of the place, at most 6 away). What you do is answered only by those who can see
+it: a moved thing is noticed, a present you open is seen by its giver, and a scene is told only what you did in its own part. Whoever
+you do it to (its hands, its basket, a word to it) answers wherever it is.
+
 **Room to be seen** (`room.ts`). Whoever moves in goes to one side of those who are there, far enough across that depth alone
 never hides anybody; where no such place exists it is as before. While an egg opens nobody comes to stand before it or the
 newcomer, and things that lie there are moved aside. `node world/tools/pace.ts` prints how often one hides another.

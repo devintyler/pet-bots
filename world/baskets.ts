@@ -18,7 +18,7 @@ import { holdsName } from './called.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeNamed, makeSmall, tidyName, modelOf, modelOfThing } from './making.ts';
 import { SECOND, nearThings, DAY, MINUTE } from './state.ts';
 import { endScene } from './scenes.ts';
-import { apart, dry, findPath, freeSpot, pathLength } from './walk.ts';
+import { apart, dry, findPath, freeSpot, pathLength, inSight } from './walk.ts';
 import { seasonNow } from '../shared/season.ts';
 import type { Creature, Thing, World } from './state.ts';
 import type { ItemRecord } from '../shared/item.ts';
@@ -183,6 +183,7 @@ export function openPresent(life: Life, id: string): Answer {
   if (!c) return yes;
   grow(life, c, OWNER, 'play');
   if (asleep(c) || c.carried || life.world.playing?.cast.includes(c.id)) return yes;
+  if (!t.at || !inSight(life.world.place, whereNow(c, life.world.now).at, t.at)) return yes; // it does not see you open it
   life.feels(c, 'proud', 'owner');
   beginsAfter(life, 'present', c.id, whereNow(c, life.world.now).at);
   c.owed = { to: 'opened', until: life.world.now + 30 * SECOND };

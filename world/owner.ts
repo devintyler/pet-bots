@@ -21,7 +21,7 @@ import { begin, makeWay, others, wake } from './acts.ts';
 import { ARRIVAL, endScene } from './scenes.ts';
 import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import { timePasses } from './habits.ts';
-import { apart, dry, freeSpot } from './walk.ts';
+import { apart, dry, freeSpot, inSight } from './walk.ts';
 import { shooOff, visitorsSoon } from './visitors.ts';
 
 const yes: Answer = { ok: true, lines: [] };
@@ -209,6 +209,7 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   life.tellThing(t);
   for (const c of w.creatures) {
     if (asleep(c) || c.id === had) continue; // whoever had it knows very well, and does not fetch it back at once
+    if (!inSight(w.place, whereNow(c, w.now).at, t.at)) continue;
     c.noticed = id;
     stirs(c, w.now);
     if (apart(whereNow(c, w.now).at, t.at) < 2.5) grow(life, c, OWNER, 'play'); // thrown to it, more or less

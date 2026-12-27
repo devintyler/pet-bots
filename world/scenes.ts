@@ -69,6 +69,14 @@ export function justBefore(recent: WorldEvent[], name: (id?: string) => string |
   return [...kept, ...others].sort((a, b) => a[1].at - b[1].at).map(([line]) => line.slice(0, 160));
 }
 
+/** What you did elsewhere is nothing that somebody here could have seen. That you came, left or spoke is for everybody. */
+function seenThere(life: Life, e: WorldEvent, inside: (spot?: { x: number }) => boolean): boolean {
+  if (e.from !== 'owner' || e.kind === 'owner-came' || e.kind === 'owner-went' || e.kind === 'owner-said') return true;
+  const t = life.thing(e.thing);
+  const creature = (id?: string) => { const c = life.creature(id); return c && whereNow(c, life.world.now).at; };
+  return inside(e.at ?? t?.at ?? creature(t?.heldBy) ?? life.world.place.points.find((p) => p.id === e.point)?.at ?? creature(e.whom) ?? creature(e.who));
+}
+
 /** What is said of the season, and points that are something else then. */
 const OUTSIDE: Record<Season, string> = { spring: 'It is spring, and petals drift about.', summer: '', autumn: 'It is autumn, and leaves are falling.', winter: 'It is winter, and snow lies everywhere.' };
 const IN_SEASON: Record<string, Partial<Record<Season, string>>> = {
@@ -148,7 +156,7 @@ export function situationNow(life: Life, area = areaForScene(life), doing = APPR
     }),
     things,
     points,
-    lately: justBefore(APPROVED.yourWord ? w.recent : w.recent.filter((e) => e.kind !== 'owner-touched' && e.kind !== 'owner-said'), name, w.now),
+    lately: justBefore(w.recent.filter((e) => (APPROVED.yourWord || (e.kind !== 'owner-touched' && e.kind !== 'owner-said')) && seenThere(life, e, inside)), name, w.now),
   };
 }
 
