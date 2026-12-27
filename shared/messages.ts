@@ -84,12 +84,15 @@ export type ThingNow = Typed<typeof ThingNow>;
 /**
  * An egg gives away its colours, and nothing else. `ready`: it can be tapped. `called`: it has been tapped, and waits until
  * everybody has come running to watch.
- * `of`: a second egg. Somebody who lives here has wrapped itself up in it and comes out changed. `since`: the moment it wrapped
- * itself up. `about`: when it is expected to be ready (`ready` turns true then). The share of the way, for showing it grow,
- * is (now - since) / (about - since), held between 0 and 1.
+ * `of`: a second egg. Somebody who lives here has wrapped itself up in it and comes out changed.
+ * `since` and `about`: it is growing, or has grown: when it began, and when it is expected to be ready. For showing it grow,
+ * the share of the way is (now - since) / (about - since), held between 0 and 1. Both eggs have them (the second egg also
+ * inside `of`, with the same values). Left out: an egg that did not have to grow. `ready` may still be false after `about`,
+ * while the home is full.
  */
 export const EggNow = object({
   id: id(), at: Spot, main: colour(), accent: colour(), ready: yesNo(false), called: maybe(yesNo()),
+  since: maybe(moment()), about: maybe(moment()),
   of: maybe(object({ who: id(), name: text(24), since: moment(), about: moment() })),
 });
 export type EggNow = Typed<typeof EggNow>;
