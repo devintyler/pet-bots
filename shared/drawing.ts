@@ -63,7 +63,7 @@ export type Stage = {
 };
 
 /** The sounds of how somebody moves (home/move-sounds.ts). */
-export const MOVEMENTS = ['flap', 'flutter', 'dance', 'shake', 'stomp', 'tap', 'tiptoe', 'thud', 'slide', 'drift', 'sit', 'flop', 'roll', 'huff', 'sigh', 'yawn', 'sneeze', 'sniff', 'giggle', 'clap', 'purr', 'squish', 'bump', 'squeeze'] as const;
+export const MOVEMENTS = ['flap', 'flutter', 'dance', 'shake', 'stomp', 'tap', 'tiptoe', 'thud', 'slide', 'drift', 'sit', 'flop', 'roll', 'huff', 'sigh', 'yawn', 'sneeze', 'sniff', 'giggle', 'clap', 'purr', 'squish', 'bump', 'squeeze', 'heart', 'jiggle'] as const;
 export type Movement = (typeof MOVEMENTS)[number];
 export type Heard = {
   what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark' | 'clean' | Movement;

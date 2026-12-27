@@ -37,6 +37,10 @@ type Ground = { x: number; z: number; ground: number };
 const PATH_ENDS = 0.05; // so close is there
 /** If it is seen elsewhere than it should be, it runs there, no faster than this. Lengths per second at speed 1. */
 const CATCHES_UP = 1.3;
+/** How much leaning and squashing, summed over the last second or so, counts as rolling about. */
+const STIRS = 0.12;
+/** Seconds between two of its body's bubbles, at least and at most. */
+const JIGGLE = [30, 75];
 
 export class Mover {
   readonly bones: Bones;
@@ -189,6 +193,7 @@ export class Mover {
   /** Does dust rise where it lands? Not out of water. */
   dusty = true;
   sign(name: SignName, count = 1, { spread = 0.5, ...how }: How & { spread?: number } = {}): void {
+    if (name === 'heart') this.around.sound('heart', 0.6);
     for (let i = 0; i < count; i++) {
       const p = this.topPoint(),
         r = this.random;
@@ -271,7 +276,10 @@ export class Mover {
   // ---- what is heard of it ----
   /** How it walks just now, when that can be heard: set by the walk (acts/ways.ts). */
   tread: 'step' | 'tiptoe' | 'thud' = 'step';
-  #was = { stance: 'stand' as Stance, hands: undefined as Ask['hands'], stomp: 0, armOut: 0, inAir: false, half: 0 };
+  #was = { stance: 'stand' as Stance, hands: undefined as Ask['hands'], stomp: 0, armOut: 0, inAir: false, half: 0, lean: 0, stretch: 1 };
+  /** How much it has been stirring lately, and from when its body may be heard again (in its own seconds). */
+  #stir = 0;
+  #jiggles = 0;
   get #winged(): boolean {
     const { back, arms } = this.record;
     return !!back?.kind.endsWith('wings') || arms === 'wing';
@@ -291,7 +299,15 @@ export class Mover {
     // those without steps: a slither or a breath of air, twice to a round
     const half = Math.floor(this.walk.phase * 2);
     if (half !== was.half && this.walk.amount > 0.5 && !this.walk.steps && !this.inAir && this.record.moves.gait !== 'hop') sound(this.floats ? 'drift' : 'slide', 0.5);
-    Object.assign(was, { stance: this.stance, hands, stomp, armOut, inAir: this.#falling, half });
+    // A soft body that rolls about gives a little bubble, but only now and then: never twice within half a minute.
+    const { lean, stretch } = this.pose;
+    this.#stir = this.#stir * 0.99 + Math.abs(lean - was.lean) + Math.abs(stretch - was.stretch);
+    if (this.#stir > STIRS && this.time > this.#jiggles && this.stance !== 'nap') {
+      sound('jiggle', 0.4);
+      this.#jiggles = this.time + JIGGLE[0] + Math.random() * (JIGGLE[1] - JIGGLE[0]); // chance that only the ear sees
+      this.#stir = 0;
+    }
+    Object.assign(was, { stance: this.stance, hands, stomp, armOut, inAir: this.#falling, half, lean, stretch });
   }
 
   // ---- one tick ----------------------------------------------------------------------------------------------------------

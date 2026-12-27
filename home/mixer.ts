@@ -7,6 +7,8 @@ export const CHANNELS = ['overall', 'music', 'around', 'voices', 'things'] as co
 export type Channel = (typeof CHANNELS)[number];
 const NAMES: Record<Channel, string> = { overall: 'Everything', music: 'Music', around: 'Surroundings', voices: 'Voices', things: 'Movement and things' };
 const KEPT = 'mixer';
+const BEHIND = 'background';
+const BUBBLES = 'bubbles';
 /** How far a slider goes, in percent: above 100 so that a mix can also turn something up. */
 const MOST = 150;
 
@@ -31,8 +33,11 @@ export function readLevels(text: string | null): Partial<Record<Channel, number>
   }));
 }
 
-/** Sliders into `box`, and the button that gives them as text. `set` hears every level, also at once. */
-export function mixer(box: HTMLElement, set: (channel: Channel, level: number) => void): void {
+/**
+ * Sliders into `box`, a switch for the little bubbles of a soft body (on) and one for playing on out of sight (off), and
+ * the button that gives the levels as text. `set` hears every level, `bubbles` and `behind` their switches, also at once.
+ */
+export function mixer(box: HTMLElement, set: (channel: Channel, level: number) => void, bubbles: (on: boolean) => void, behind: (plays: boolean) => void): void {
   const kept = readLevels(localStorage.getItem(KEPT));
   const levels = {} as Record<Channel, number>;
   for (const channel of CHANNELS) {
@@ -55,7 +60,26 @@ export function mixer(box: HTMLElement, set: (channel: Channel, level: number) =
     box.append(row);
     show(kept[channel] ?? DEFAULTS[channel] / 100);
   }
+  onOff(box, 'Little body sounds', BUBBLES, true, bubbles);
+  onOff(box, 'Keep playing in the background', BEHIND, false, behind);
   copier(box, () => asText(levels));
+}
+
+/** A switch that is kept on this device; `starts` is how it is until somebody changes it. */
+function onOff(box: HTMLElement, name: string, key: string, starts: boolean, set: (on: boolean) => void): void {
+  const button = Object.assign(element('button', 'switch', name), { type: 'button' });
+  button.setAttribute('role', 'switch');
+  const show = (on: boolean) => {
+    button.setAttribute('aria-checked', String(on));
+    set(on);
+  };
+  button.addEventListener('click', () => {
+    const on = button.getAttribute('aria-checked') !== 'true';
+    localStorage.setItem(key, on ? 'on' : 'off');
+    show(on);
+  });
+  show((localStorage.getItem(key) ?? (starts ? 'on' : 'off')) === 'on');
+  box.append(button);
 }
 
 /** The button, and the line in a box: a phone on plain http may not let a page write to the clipboard by itself. */

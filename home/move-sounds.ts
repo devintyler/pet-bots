@@ -3,11 +3,12 @@
 // has its own height.
 import { MOVEMENTS } from '../shared/drawing.ts';
 import type { Movement } from '../shared/drawing.ts';
+import { shift, vary, versions } from './vary.ts';
 
 export { MOVEMENTS };
 export const isMovement = (what: string): what is Movement => (MOVEMENTS as readonly string[]).includes(what);
 /** The same one is not heard again sooner than this, in seconds: a dance or a long patting must not rattle. */
-export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3 };
+export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3, heart: 2.5, jiggle: 5 };
 /** How high this creature is: from its name, between 0.82 and 1.22. */
 /** For those the owner asked to have changed: the ways there are, by name. The first is the game's. */
 export const TAKES: Partial<Record<Movement, readonly string[]>> = {
@@ -33,19 +34,20 @@ function noiseOf(audio: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
+const which = versions();
+
 export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement, id: string, at = audio.currentTime + 0.01, take = 0): void {
-  const vary = (v: number, by = 0.12) => v * (1 + (Math.random() * 2 - 1) * by);
-  const high = heightOf(id);
+  const v = shift(), high = heightOf(id) * v.pitch;
   /** Air: noise through a filter that sweeps from one height to another. */
   const air = (wait: number, long: number, from: number, to: number, loud: number, q = 1, type: BiquadFilterType = 'bandpass', peak = 0.35) => {
     const noise = audio.createBufferSource(), filter = audio.createBiquadFilter(), shape = audio.createGain(), when = at + wait;
     noise.buffer = noiseOf(audio);
     filter.type = type;
     filter.Q.value = q;
-    filter.frequency.setValueAtTime(vary(from), when);
-    filter.frequency.exponentialRampToValueAtTime(vary(to), when + long);
+    filter.frequency.setValueAtTime(vary(from) * v.pitch, when);
+    filter.frequency.exponentialRampToValueAtTime(vary(to) * v.pitch, when + long);
     shape.gain.setValueAtTime(0, when);
-    shape.gain.linearRampToValueAtTime(vary(loud, 0.2), when + long * peak);
+    shape.gain.linearRampToValueAtTime(loud * v.loud, when + long * peak);
     shape.gain.linearRampToValueAtTime(0, when + long);
     noise.connect(filter).connect(shape).connect(out);
     noise.start(when, Math.random() * 1.2);
@@ -58,7 +60,7 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
     o.frequency.setValueAtTime(from * bend, when);
     o.frequency.exponentialRampToValueAtTime(to * bend, when + long);
     shape.gain.setValueAtTime(0, when);
-    shape.gain.linearRampToValueAtTime(vary(loud, 0.15), when + attack);
+    shape.gain.linearRampToValueAtTime(loud * v.loud, when + attack);
     shape.gain.exponentialRampToValueAtTime(0.0005, when + long);
     o.connect(shape).connect(out);
     o.start(when);
@@ -158,6 +160,22 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
     case 'bump':
       tone(0, 0.11, 200 * high, 90 * high, 0.45);
       return tone(0.09, 0.14, 280 * high, 420 * high, 0.1, 0.02, 'triangle'); // boing
+    case 'heart': // two small bright notes, a moment after what made it
+      tone(0.12, 0.35, 740 * high, 750 * high, 0.09, 0.02);
+      return tone(0.26, 0.5, 988 * high, 1000 * high, 0.075, 0.02);
+    case 'jiggle': {
+      const way = which(what, 3);
+      if (way === 0) { // two or three little bubbles
+        for (let i = 0, n = 2 + Math.floor(Math.random() * 2); i < n; i++) tone(i * vary(0.09, 0.4), 0.06, vary(330, 0.2) * high, vary(520, 0.2) * high, 0.07, 0.012);
+        return;
+      }
+      if (way === 1) { // a wobble, down and up
+        tone(0, 0.1, 260 * high, 200 * high, 0.08, 0.03);
+        return tone(0.09, 0.14, 200 * high, 270 * high, 0.06, 0.03);
+      }
+      tone(0, 0.12, 180 * high, 310 * high, 0.075, 0.03); // one soft blub
+      return;
+    }
     case 'squeeze': // mmm, rising
       tone(0, vary(0.5), 260 * high, 350 * high, 0.12, 0.18, 'triangle');
       return air(0, 0.3, 500, 300, 0.12, 0.7, 'lowpass', 0.5);

@@ -63,6 +63,7 @@ import { Album } from './album.ts';
 import type { Named } from './words.ts';
 import { mixer } from './mixer.ts';
 import { ECHOES, Sounds } from './sounds.ts';
+import { bigEvent } from './tunes.ts';
 import type { From } from './sounds.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -106,7 +107,8 @@ scene.add(scenery.group, stage.group, touches.group);
 
 // ---- who is here, and what they do ----
 const sounds = new Sounds();
-mixer(at('mixer'), (channel, level) => sounds.level(channel, level));
+let playsBehind = false; // set by the mixer: the music and the place go on when the page is out of sight
+mixer(at('mixer'), (channel, level) => sounds.level(channel, level), (on) => (sounds.bubbles = on), (plays) => (playsBehind = plays));
 let feel: FeelSettings = startingSettings().feel;
 const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak, () => room.eggs.size > 0);
 // ---- being told the story, and who moves the view ----
@@ -880,6 +882,14 @@ at('sound').addEventListener('click', () => {
   else sounds.sleep();
   showSound();
 });
+
+// Out of sight all is quiet, unless this device is set to play on.
+document.addEventListener('visibilitychange', () => sounds.shown(soundOn && (playsBehind || !document.hidden)));
+// The tune fades out for what is big: a hatching, a transformation, a goodbye, a kept moment.
+setInterval(() => {
+  const goodbye = at('dusk').classList.contains('falls'), called = [...room.eggs.values()].some((e) => e.called);
+  sounds.hold(bigEvent({ now: clock.now(), watching: album.watching, called, openedAt: room.opened?.when ?? null, ceremony: room.ceremony, goodbye }));
+}, 300);
 
 const form = settingsForm(
   FeelSettings,

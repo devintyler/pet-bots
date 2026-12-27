@@ -105,9 +105,10 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `music.ts` | The music for a goodbye and for two who whirl, as notes and how they are played |
 | `sign-in.ts` | The note "Only looking" in the corner: tapped, it asks for the owner's password |
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises, and what ties the rest together |
-| `tunes.ts` | The four quiet tunes (morning, afternoon, evening, night) as notes, the soft piano and the pan flute, and when they play: twice, then two minutes of rest; silent for a ceremony. It is an undercurrent (`MUSIC_LEVEL`) |
+| `tunes.ts` | Three quiet tunes for each part of the day as notes, the soft piano and the pan flute. A tune twice, a pause of 15 to 30 s, then the next, with the flute over the piano and answering it in turns; each repeat a little changed. It fades out for big events (`bigEvent`) and for a ceremony's own music. An undercurrent (`MUSIC_LEVEL`) |
 | `ambience.ts` | The place: birds, crickets, an owl, the pond, wind, drips in the cave, by hour, season, weather and where the view is |
-| `mixer.ts` | This device's volumes (everything, music, surroundings, voices, movement and things), kept in the browser; in the Settings panel with "Mute all" and "Copy these settings". Everybody's starting levels are `DEFAULTS` there. `feel.volume` is not used |
+| `mixer.ts` | This device's volumes (everything, music, surroundings, voices, movement and things), kept in the browser; in the Settings panel with "Mute all", "Little body sounds" (the bubbles of a soft body), "Keep playing in the background" (off: a page out of sight is silent) and "Copy these settings". Everybody's starting levels are `DEFAULTS` there. `feel.volume` is not used |
+| `vary.ts` | No two alike: how a repeated sound shifts in pitch, loudness and length, and versions of it that never come twice running |
 | `output.ts` | The one way to the speaker: louder for a phone, a compressor, and a soft ceiling so that nothing clips |
 | `move-sounds.ts` | Flapping, dancing, shaking off, stomping, sneaking, flopping and the rest. `draw/motion/mover.ts` says when, mostly by itself (`#listen`) |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow; at most 60 pictures a second on a phone |

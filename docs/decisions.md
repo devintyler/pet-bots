@@ -637,3 +637,14 @@ No paid call was made, and the running game was not touched. No format change.
 - **Not heard yet:** the second round, on `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from
   the session's worktree; marks land in `sound-choices/` there.
 
+
+### The sound, after listening in the game (owner, 2026-12-27, as relayed by the design session)
+- Music should play **most of the time**, with pauses of about 15 to 30 seconds, and not repeat one melody. It fades out for big
+  events (a hatching, a transformation, a goodbye, watching a kept moment).
+- Music and every sound stop when the tab is not in front; a mixer setting "keep playing in the background", off by default.
+- The cave drip was too present: quieter, about every half minute or more, varied.
+- Repeated sounds vary a little each time. A small sound for hearts; soft body sounds (the owner's idea, maybe too much).
+- **Built** (branch of the session): three tunes for each time of day, flute over piano and flute answering piano in turns;
+  `home/vary.ts`; "Little body sounds" is a switch in the mixer (on), heard about twice a minute with three creatures, never twice
+  from one within half a minute. In the background only the music and the place go on (creatures are not drawn, so not heard).
+  **Nobody has heard any of this.**

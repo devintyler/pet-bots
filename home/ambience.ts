@@ -4,6 +4,7 @@
 // `mixFor` says how much of each there is (plain sums, tested without sound); `Ambience` makes it heard.
 import type { Season } from '../shared/season.ts';
 import type { Weather } from '../shared/sky.ts';
+import { shift, versions } from './vary.ts';
 
 export const LAYERS = ['birds', 'crickets', 'owl', 'water', 'wind', 'drips'] as const;
 export type Layer = (typeof LAYERS)[number];
@@ -32,9 +33,6 @@ export function mixFor({ hour, season, weather, cave, x }: Where): Mix {
   };
 }
 
-/** The ways a drop in the cave can sound; the first is the game's. */
-export const DRIPS = ['tip and bubble', 'plink', 'deep plop'] as const;
-
 /** Seconds until the next time, about: the less there is of it, the longer. */
 const wait = (from: number, to: number, much: number) => (from + Math.random() * (to - from)) / Math.max(0.25, much);
 const between = (from: number, to: number) => from + Math.random() * (to - from);
@@ -47,8 +45,7 @@ export class Ambience {
   readonly #next = new Map<Layer, number>();
   readonly #beds: { water: GainNode; wind: GainNode; air: GainNode };
   readonly #noise: AudioBuffer;
-  /** Which way the drops sound; the listening page tries the others. */
-  drip: (typeof DRIPS)[number] = DRIPS[0];
+  #version = versions();
   #timer: ReturnType<typeof setInterval>;
 
   constructor(audio: AudioContext, out: AudioNode) {
@@ -98,7 +95,8 @@ export class Ambience {
         this.#next.delete(layer);
         continue;
       }
-      let at = this.#next.get(layer) ?? now + between(0.3, 2.5);
+      // a drop does not greet whoever comes into the cave
+      let at = this.#next.get(layer) ?? now + (layer === 'drips' ? between(8, 25) : between(0.3, 2.5));
       if (at < now + 0.6) {
         at = Math.max(at, now + 0.05);
         at += this.#event(layer, at, much);
@@ -136,28 +134,29 @@ export class Ambience {
         return between(8, 18);
       case 'drips':
         this.#drop(at);
-        return between(1.4, 5.5);
+        return between(30, 70);
     }
   }
   /**
    * A drop: it strikes, and the bubble it makes sings for a twentieth of a second, rising. The stone answers once, much
-   * quieter and duller, and that is all.
+   * quieter and duller, and that is all. Three kinds of drop, never the same twice running.
    */
   #drop(at: number): void {
-    const side = between(-0.6, 0.6), loud = between(0.06, 0.1), far = this.#audio.createBiquadFilter();
+    const side = between(-0.6, 0.6), v = shift(), pitch = v.pitch * between(0.82, 1.2), loud = between(0.022, 0.038) * v.loud, far = this.#audio.createBiquadFilter();
     far.type = 'lowpass';
     far.frequency.value = 1400;
     far.connect(this.#out);
-    for (const [wait, much, into] of [[0, 1, this.#out], [0.27, 0.16, far]] as const) {
-      const when = at + wait, v = loud * much;
-      if (this.drip === 'plink') {
-        this.#tone(when, between(900, 1100), between(2100, 2500), 0.045, v, side, 0.003, into);
-      } else if (this.drip === 'deep plop') {
-        this.#rustle(when, 0.012, 2500, 'bandpass', v * 0.7, side, into);
-        this.#tone(when + 0.015, between(300, 380), between(850, 1000), 0.08, v * 1.2, side, 0.006, into);
+    const kind = this.#version('drip', 3), echo = between(0.22, 0.34);
+    for (const [wait, much, into] of [[0, 1, this.#out], [echo, 0.16, far]] as const) {
+      const when = at + wait, l = loud * much;
+      if (kind === 0) {
+        this.#rustle(when, 0.008, 3700 * pitch, 'highpass', l * 0.8, side, into);
+        this.#tone(when + 0.022, 640 * pitch, 1700 * pitch, 0.055 * v.long, l, side, 0.004, into);
+      } else if (kind === 1) {
+        this.#tone(when, 1000 * pitch, 2300 * pitch, 0.045 * v.long, l, side, 0.003, into); // plink
       } else {
-        this.#rustle(when, 0.008, between(3200, 4200), 'highpass', v * 0.8, side, into);
-        this.#tone(when + 0.022, between(560, 720), between(1500, 1900), 0.055, v, side, 0.004, into);
+        this.#rustle(when, 0.012, 2500 * pitch, 'bandpass', l * 0.7, side, into);
+        this.#tone(when + 0.015, 340 * pitch, 920 * pitch, 0.08 * v.long, l * 1.2, side, 0.006, into); // a deep plop
       }
     }
   }

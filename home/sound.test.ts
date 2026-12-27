@@ -4,20 +4,49 @@ import { SILENT, mixFor } from './ambience.ts';
 import type { Where } from './ambience.ts';
 import { DEFAULTS, asText, readLevels } from './mixer.ts';
 import { heightOf } from './move-sounds.ts';
-import { DAYTIMES, TAKES, daytime, roundSeconds, tuneNotes } from './tunes.ts';
+import { DAYTIMES, TAKES, TUNES, bigEvent, daytime, programme, roundSeconds, tuneNotes } from './tunes.ts';
+import type { Happening } from './tunes.ts';
+import { shift, versions } from './vary.ts';
 
-test('every hour has one of the four tunes', () => {
+test('every hour has its tunes', () => {
   assert.deepEqual([3, 8, 14, 19, 23].map(daytime), ['night', 'morning', 'afternoon', 'evening', 'night']);
 });
 test('the tunes are sparse, stay in a middle register, and end within their time', () => {
   for (const time of DAYTIMES)
-    for (const take of TAKES)
-      for (const round of [0, 1]) {
-        const notes = tuneNotes(time, take, round);
-        assert.ok(notes.every((n) => n.key >= 46 && n.key <= 81), `${time} ${take}`);
-        assert.ok(notes.every((n) => n.at >= 0 && n.at < roundSeconds(time) && n.long > 0 && n.loud > 0 && n.loud <= 0.65));
-        assert.ok(notes.length / roundSeconds(time) < 2, `${time} ${take} is busy`);
-      }
+    for (const melody of [0, 1, 2])
+      for (const take of TAKES)
+        for (const round of [0, 1, 2, 7]) {
+          const notes = tuneNotes(time, take, round, melody), where = `${time} ${melody} ${take} ${round}`;
+          assert.ok(notes.every((n) => n.key >= 46 && n.key <= 81), where);
+          assert.ok(notes.every((n) => n.at >= 0 && n.at < roundSeconds(time, melody) && n.long > 0 && n.loud > 0 && n.loud <= 0.65), where);
+          assert.ok(notes.length / roundSeconds(time, melody) < 2, `${where} is busy`);
+        }
+});
+test('each time of day has three melodies of its own, and they take turns with both ways of playing', () => {
+  const melodies = DAYTIMES.flatMap((time) => TUNES[time].map((t) => JSON.stringify(t.bars.map((b) => b.tune))));
+  assert.equal(new Set(melodies).size, 12);
+  const six = Array.from({ length: 6 }, (_, n) => `${programme(n).melody} ${programme(n).take}`);
+  assert.equal(new Set(six).size, 6);
+  for (let n = 1; n < 8; n++) assert.notEqual(programme(n).melody, programme(n - 1).melody);
+  assert.deepEqual([...new Set(six.map((x) => x.split(' ')[1]))].sort(), ['both', 'turns']);
+});
+test('no repeat is like the one before', () => {
+  for (const time of DAYTIMES) assert.notDeepEqual(tuneNotes(time, 'both', 1), tuneNotes(time, 'both', 2));
+});
+test('the music fades out for what is big, and only then', () => {
+  const quiet: Happening = { now: 100_000, watching: false, called: false, openedAt: null, ceremony: null, goodbye: false };
+  assert.ok(!bigEvent(quiet));
+  for (const big of [{ watching: true }, { called: true }, { goodbye: true }, { openedAt: 90_000 }, { ceremony: { begins: 99_000, until: 120_000 } }]) assert.ok(bigEvent({ ...quiet, ...big }), JSON.stringify(big));
+  assert.ok(!bigEvent({ ...quiet, openedAt: 60_000 }) && !bigEvent({ ...quiet, ceremony: { begins: 10_000, until: 40_000 } }));
+});
+test('a repeated sound shifts only a little, and no version comes twice running', () => {
+  for (const r of [0, 0.5, 0.999]) {
+    const v = shift(() => r);
+    assert.ok(v.pitch > 0.83 && v.pitch < 1.2 && v.loud >= 0.8 && v.loud <= 1.2 && v.long >= 0.85 && v.long <= 1.15, JSON.stringify(v));
+  }
+  const next = versions(), got = Array.from({ length: 60 }, () => next('step', 3));
+  assert.ok(got.every((x, i) => x >= 0 && x < 3 && x !== got[i - 1]));
+  assert.equal(new Set(got).size, 3);
 });
 test('each take is played by who it says', () => {
   const by = (take: (typeof TAKES)[number]) => [...new Set(tuneNotes('afternoon', take).map((n) => n.by))].sort();

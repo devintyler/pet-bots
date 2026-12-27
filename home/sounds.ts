@@ -14,6 +14,7 @@ import type { Channel } from './mixer.ts';
 import { outputOf } from './output.ts';
 import { farewellNotes, playFarewell, playWhirl } from './music.ts';
 import { Music } from './tunes.ts';
+import { shift, versions } from './vary.ts';
 import { puff, speak } from './voices.ts';
 
 /** What the stone in the cave says again: after how many seconds, how loud, and how many halftones lower. The page shows a bubble for each. */
@@ -28,6 +29,9 @@ export class Sounds {
   #levels: Record<Channel, number> = { overall: 1, music: 1, around: 1, voices: 1, things: 1 };
   #endMusic: (() => void) | null = null;
   #lately = new Map<string, number>();
+  #version = versions();
+  /** Whether a soft body is heard when it rolls about: the switch in the mixer. */
+  bubbles = true;
   #sky: Weather = 'clear';
   #outdoors: { of: Weather; stop: () => void } | null = null;
   #music: Music | null = null;
@@ -127,14 +131,14 @@ export class Sounds {
   farewell(): void {
     if (!this.awake) return;
     this.#endMusic?.();
-    this.#music?.silence(Math.max(...farewellNotes().map((t) => t.at + t.long)));
+    this.#music?.quiet(Math.max(...farewellNotes().map((t) => t.at + t.long)));
     this.#endMusic = playFarewell(this.#audio!, this.#buses!.music, this.#audio!.currentTime + 0.3);
   }
   /** Music for two who whirl round each other. In seconds from now; `starts` may be behind us. */
   whirl(starts: number, swaps: number): void {
     if (!this.awake) return;
     this.#endMusic?.();
-    this.#music?.silence(Math.max(0, swaps) + 12);
+    this.#music?.quiet(Math.max(0, swaps) + 12);
     this.#endMusic = playWhirl(this.#audio!, this.#buses!.music, this.#audio!.currentTime + starts, swaps - starts);
   }
   /** Three soft bells: something is happening somewhere. */
@@ -147,7 +151,15 @@ export class Sounds {
   hush(): void {
     this.#endMusic?.();
     this.#endMusic = null;
-    this.#music?.soon();
+    this.#music?.quiet(0);
+  }
+  /** Something big is going on, or is over: the tune fades out for it. */
+  hold(held: boolean): void {
+    this.#music?.hold(held);
+  }
+  /** The page has gone out of sight, or is back. Nothing is made before the first touch. */
+  shown(may: boolean): void {
+    void (may ? this.#audio?.resume() : this.#audio?.suspend());
   }
   /** The small bell of the shop. */
   bell(): void {
@@ -159,19 +171,19 @@ export class Sounds {
   /** Two knocks on wood. */
   knock(from: From): void {
     if (!this.awake) return;
-    const audio = this.#audio!, out = this.#place(from, 0.45);
+    const audio = this.#audio!, out = this.#place(from, 0.45), v = shift();
     for (const wait of [0, 0.24]) {
       const at = audio.currentTime + 0.01 + wait;
-      puff(audio, out, at, { long: 0.04, hz: 900, loud: 0.5, sharp: 2 });
-      tone(audio, out, at, 230, 150, 0.09, 0.6);
+      puff(audio, out, at, { long: 0.04 * v.long, hz: 900 * v.pitch, loud: 0.5 * v.loud, sharp: 2 });
+      tone(audio, out, at, 230 * v.pitch, 150 * v.pitch, 0.09 * v.long, 0.6 * v.loud);
     }
   }
   /** A lamp: a small click, falling when it goes out and rising when it is lit. */
   click(from: From, dark: boolean): void {
     if (!this.awake) return;
-    const audio = this.#audio!, out = this.#place(from, 0.3), now = audio.currentTime + 0.01;
-    puff(audio, out, now, { long: 0.02, hz: 3200, loud: 0.45, sharp: 2 });
-    tone(audio, out, now + 0.03, dark ? 660 : 440, dark ? 390 : 880, 0.22, 0.14);
+    const audio = this.#audio!, out = this.#place(from, 0.3), now = audio.currentTime + 0.01, v = shift();
+    puff(audio, out, now, { long: 0.02 * v.long, hz: 3200 * v.pitch, loud: 0.45 * v.loud, sharp: 2 });
+    tone(audio, out, now + 0.03, (dark ? 660 : 440) * v.pitch, (dark ? 390 : 880) * v.pitch, 0.22 * v.long, 0.14 * v.loud);
   }
   /** A breath of wind that rises and falls. */
   whoosh(from: From): void {
@@ -193,7 +205,7 @@ export class Sounds {
     noise.stop(now + 1);
   }
   noise({ what, id, strength }: Heard, from: From, item?: ItemRecord): void {
-    if (!this.awake) return;
+    if (!this.awake || (what === 'jiggle' && !this.bubbles)) return;
     const audio = this.#audio!;
     const now = audio.currentTime;
     // The same noise of the same creature at most every 70 ms: a tumbling thing would rattle like a machine.
@@ -202,15 +214,29 @@ export class Sounds {
     this.#lately.set(key, now);
     const out = this.#place(from, 0.35 * (0.3 + 0.7 * strength));
     if (isMovement(what)) return playMove(audio, out, what, id);
-    const soft = (hz: number, long: number, loud: number) => puff(audio, out, now, { long, hz: hz * (0.9 + Math.random() * 0.2), loud });
-    const note = (from: number, to: number, long: number, loud: number, wait = 0) => tone(audio, out, now + wait, from, to, long, loud);
+    // All parts of one noise shift together (vary.ts). What is tuned to a scale keeps its pitch.
+    const v = shift(), pitch = TUNED.includes(what) ? 1 : v.pitch;
+    const soft = (hz: number, long: number, loud: number) => puff(audio, out, now, { long: long * v.long, hz: hz * pitch, loud: loud * v.loud });
+    const note = (from: number, to: number, long: number, loud: number, wait = 0) => tone(audio, out, now + wait, from * pitch, to * pitch, long * v.long, loud * v.loud);
     switch (what) {
-      case 'step':
-        return soft(420, 0.05, 0.22);
-      case 'hop':
-        return note(210, 420, 0.09, 0.16);
-      case 'land':
-        return (soft(260, 0.12, 0.7), note(150, 70, 0.12, 0.5));
+      case 'step': {
+        const way = this.#version(what, 3);
+        if (way === 0) return soft(420, 0.05, 0.22); // a soft pad
+        if (way === 1) return (soft(560, 0.035, 0.2), note(150, 110, 0.04, 0.07)); // a pat
+        return soft(320, 0.075, 0.2); // a shuffle
+      }
+      case 'hop': {
+        const way = this.#version(what, 3);
+        if (way === 0) return note(210, 420, 0.09, 0.16);
+        if (way === 1) return (note(250, 380, 0.07, 0.14), note(330, 500, 0.06, 0.07, 0.045));
+        return (soft(600, 0.05, 0.12), note(180, 360, 0.11, 0.15));
+      }
+      case 'land': {
+        const way = this.#version(what, 3);
+        if (way === 0) return (soft(260, 0.12, 0.7), note(150, 70, 0.12, 0.5));
+        if (way === 1) return (soft(340, 0.09, 0.6), note(130, 65, 0.1, 0.45));
+        return (soft(220, 0.15, 0.65), note(170, 80, 0.14, 0.4), soft(600, 0.04, 0.18));
+      }
       case 'turn':
         return soft(1700, 0.12, 0.08); // a sheet of paper
       case 'thing-taken':
@@ -222,7 +248,7 @@ export class Sounds {
         for (let i = 0; i < 5; i++) note(500 + Math.random() * 900, 900 + Math.random() * 900, 0.05, 0.12, 0.03 + i * 0.045); // drops
         return soft(1100, 0.22, 0.75);
       case 'leaves':
-        for (let i = 0; i < 6; i++) puff(audio, out, now + i * 0.035 + Math.random() * 0.02, { long: 0.05, hz: 2600 + Math.random() * 2600, loud: 0.3 });
+        for (let i = 0; i < 6; i++) puff(audio, out, now + i * 0.035 + Math.random() * 0.02, { long: 0.05 * v.long, hz: 2600 + Math.random() * 2600, loud: 0.3 * v.loud });
         return;
       case 'chime': {
         // five crystals in a row, tuned to a scale in which nothing sounds wrong; the strength says which
@@ -237,13 +263,13 @@ export class Sounds {
         for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) note(170 + 20 * i, 130, 0.035, 0.3, i * 0.24 + k * 0.036);
         return;
       case 'munch':
-        for (let i = 0; i < 3; i++) puff(audio, out, now + i * 0.03, { long: 0.03, hz: 1500 + Math.random() * 1400, loud: 0.5, sharp: 2 });
+        for (let i = 0; i < 3; i++) puff(audio, out, now + i * 0.03, { long: 0.03 * v.long, hz: 1500 + Math.random() * 1400, loud: 0.5 * v.loud, sharp: 2 });
         return note(240, 190, 0.05, 0.16);
       case 'foam':
         for (let i = 0; i < 9; i++) note(420 + Math.random() * 700, 900 + Math.random() * 900, 0.04, 0.11, Math.random() * 0.4); // bubbles
         return soft(1500, 0.3, 0.45);
       case 'brush':
-        return puff(audio, out, now, { long: 0.13, hz: 2300 + Math.random() * 700, loud: 0.3 });
+        return puff(audio, out, now, { long: 0.13 * v.long, hz: 2300 + Math.random() * 700, loud: 0.3 * v.loud });
       case 'clean':
         // bright and quick, up the scale, with a small ring at the end
         [784, 988, 1175, 1568, 1976].forEach((hz, i) => note(hz, hz * 1.005, 0.35, 0.13, i * 0.055));
@@ -253,7 +279,7 @@ export class Sounds {
       case 'egg-moves':
         return (soft(900, 0.04, 0.3), note(300, 260, 0.05, 0.15));
       case 'egg-cracks':
-        for (let i = 0; i < 3; i++) puff(audio, out, now + i * 0.04, { long: 0.025, hz: 2600 + i * 500, loud: 0.6, sharp: 3 });
+        for (let i = 0; i < 3; i++) puff(audio, out, now + i * 0.04, { long: 0.025 * v.long, hz: (2600 + i * 500) * v.pitch, loud: 0.6 * v.loud, sharp: 3 });
         return;
       case 'egg-opens':
         // small bells that run upwards, over a warm chord that swells and dies away
@@ -293,6 +319,9 @@ export class Sounds {
     return level;
   }
 }
+
+/** Noises that are notes of a scale or a little piece: they are not moved up or down. */
+const TUNED: readonly Heard['what'][] = ['chime', 'portal', 'clean', 'spark', 'egg-opens', 'newcomer'];
 
 function tone(audio: AudioContext, out: AudioNode, when: number, from: number, to: number, long: number, loud: number): void {
   const o = audio.createOscillator();
