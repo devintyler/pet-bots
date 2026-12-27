@@ -8,6 +8,7 @@ import { Place } from '../../shared/place.ts';
 import { replay } from '../replay.ts';
 import { Room } from '../room.ts';
 import { Clock } from '../clock.ts';
+import { swipeOf } from '../hand.ts';
 import { nearest, spotsOf } from '../touches.ts';
 import { linesLeft } from '../words.ts';
 
@@ -81,4 +82,11 @@ test('the room keeps names, lines and dark lamps, and a lamp lights itself again
   room.update(at + 2000);
   assert.equal(room.dark.size, 0);
   assert.equal(changed, before + 1);
+});
+
+test('after resting on nothing: sideways is wind, a finger that hardly moved is a tap, up and down is neither', () => {
+  assert.equal(swipeOf(120, 20), 'gust');
+  assert.equal(swipeOf(-120, -60), 'gust');
+  assert.equal(swipeOf(5, -4), 'tap');
+  assert.equal(swipeOf(10, -200), 'none');
 });

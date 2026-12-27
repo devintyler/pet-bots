@@ -84,12 +84,13 @@ const scenery = new Scenery(gl, phone ? { shadowPixels: 2816 } : {});
 const touches: Touches = new Touches({
   season: () => whichSeason(),
   sounds: {
-    leaves: (x) => sounds.noise({ what: 'leaves', id: 'finger', strength: 0.7 }, fromX(x)),
-    splash: (x) => sounds.noise({ what: 'splash', id: 'finger', strength: 0.35 }, fromX(x)),
-    chime: (x, which) => sounds.noise({ what: 'chime', id: 'finger', strength: which / 5 + 0.1 }, fromX(x)),
-    knock: (x) => sounds.knock(fromX(x)),
-    click: (x, dark) => sounds.click(fromX(x), dark),
-    whoosh: (x) => sounds.whoosh(fromX(x)),
+    // What another page does in the other part of the world is not heard here.
+    leaves: (x) => here(x) && sounds.noise({ what: 'leaves', id: 'finger', strength: 0.7 }, fromX(x)),
+    splash: (x) => here(x) && sounds.noise({ what: 'splash', id: 'finger', strength: 0.35 }, fromX(x)),
+    chime: (x, which) => here(x) && sounds.noise({ what: 'chime', id: 'finger', strength: which / 5 + 0.1 }, fromX(x)),
+    knock: (x) => here(x) && sounds.knock(fromX(x)),
+    click: (x, dark) => here(x) && sounds.click(fromX(x), dark),
+    whoosh: (x) => here(x) && sounds.whoosh(fromX(x)),
   },
   startle: (x, z) => living.startle(x, z),
 });
@@ -338,6 +339,7 @@ function speak(act: Act, words: string): void {
   }, wait * 1000));
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
+const here = (x: number): boolean => !isLeap({ x }, eye.is);
 /** The same for a spot of the home, for what your finger does there. */
 function fromX(x: number): From {
   return { side: new THREE.Vector3(x, eye.is.y, 0).project(camera).x, near: Math.max(0.3, Math.min(1, 6 / eye.is.far)) };
@@ -730,14 +732,19 @@ function onScenery(x: number, y: number): boolean {
   if (point.touch) touch(point);
   return true;
 }
+const unsure = new Map<string, number | null>();
 /** Your finger on scenery that answers: it does at once, and the server hears of it. */
 function touch(point: NonNullable<Room['place']>['points'][number]): void {
-  const dark = point.touch === 'light' && !room.dark.has(point.id), before = room.dark.get(point.id) ?? null;
+  const dark = point.touch === 'light' && !room.dark.has(point.id);
+  // How the lamp was before the first tap that the server has not answered yet: two quick taps are taken back together.
+  if (point.touch === 'light' && !unsure.has(point.id)) unsure.set(point.id, room.dark.get(point.id) ?? null);
   touchedByMe.set(point.id, performance.now());
   if (point.touch === 'light') room.lamp(point.id, dark ? clock.now() + 120_000 : null);
   touches.touched(room.place!, point, point.touch!, dark);
   tell({ kind: 'touch', point: point.id }).then(({ ok }) => {
-    if (!ok && point.touch === 'light') room.lamp(point.id, before);
+    if (!unsure.has(point.id)) return;
+    if (!ok) room.lamp(point.id, unsure.get(point.id)!);
+    unsure.delete(point.id);
   });
 }
 function gust(from: number, to: number): void {

@@ -75,6 +75,7 @@ export class Words {
   #say: Line;
   #spotIs: Named | null = null;
   #tag: { named: Named; until: number } | null = null;
+  #cardOf: string | null = null; // whose card the line on it was typed for
   #saidUntil = 0;
   #drawn = { thing: '', card: '', spot: '', say: '', tag: '' };
 
@@ -168,13 +169,14 @@ export class Words {
     const { room } = this.#p, mine = this.#mine, saying = mine ? room.saying : null, may = !!saying?.perDay;
     at('say-open').hidden = !may;
     if (!may) at('say').hidden = true;
+    if (!mine) at('spot').hidden = true;
     // somebody else's card has been opened, by a portrait for instance: one card at a time
     if ((this.#p.who() || this.#p.thing()) && (!at('spot').hidden || !at('say').hidden)) this.close();
     const now = performance.now();
     if (now >= this.#saidUntil) at('said').classList.remove('shown');
 
     const thing = this.#p.thing(), t = thing ? room.things.get(thing) : undefined;
-    this.#fresh('thing', [thing, mine, t?.wrapped, thing && room.names.get(thing), room.nameWanted?.what === thing], () => {
+    this.#fresh('thing', [thing, mine, t?.wrapped, t?.in === SHOP, thing && room.names.get(thing), room.nameWanted?.what === thing], () => {
       this.#thing.form.hidden = !mine || !t || !!t.wrapped || t.in === SHOP;
       if (!t) return;
       const known = room.names.get(t.id) ?? '', asks = room.nameWanted?.what === t.id ? room.creatures.get(room.nameWanted.who)?.record.name : undefined;
@@ -184,6 +186,10 @@ export class Words {
     });
 
     const who = this.#p.who();
+    if (who !== this.#cardOf) {
+      this.#cardOf = who;
+      this.#card.clear(); // what was typed to one is not for the next
+    }
     this.#fresh('card', [who, may, saying?.left], () => {
       this.#card.form.hidden = !who || !may;
       if (!who || !may) return;
@@ -197,7 +203,7 @@ export class Words {
     });
 
     const spot = this.#spotIs;
-    if (spot) this.#fresh('spot', [spot, room.names.get(this.#what(spot)), room.nameWanted?.what], () => this.#spotCard(spot));
+    if (spot) this.#fresh('spot', [spot, room.names.get(this.#what(spot)), room.nameWanted?.what === this.#what(spot)], () => this.#spotCard(spot));
     this.#showTag(now);
   }
   #fresh(what: 'thing' | 'card' | 'spot' | 'say' | 'tag', from: unknown, draw: () => void): void {

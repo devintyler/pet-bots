@@ -62,6 +62,9 @@ export type HandParts = {
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
 type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; speed: Vector3; moved: number; back?: () => void }; // back: it came out of the basket, and this is called when it is let go of
 
+/** What a finger did that had rested on nothing, from where it came down to where it let go. */
+export const swipeOf = (dx: number, dy: number): 'gust' | 'tap' | 'none' => (Math.hypot(dx, dy) <= FAR_ENOUGH ? 'tap' : Math.abs(dx) >= GUST && Math.abs(dx) > Math.abs(dy) ? 'gust' : 'none');
+
 export class Hand {
   #p: HandParts;
   #fingers = new Map<number, Finger>();
@@ -176,6 +179,8 @@ export class Hand {
       eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight, touch);
       if (touch) this.#trail = [...this.#trail.filter((t) => e.timeStamp - t.at < FRESH), { x: f.x, y: f.y, at: e.timeStamp }];
     }
+    // Off it goes up or down: that was never meant as wind, so the view moves after all.
+    if (this.#mode === 'gust' && Math.abs(f.y - f.fromY) > FAR_ENOUGH && Math.abs(f.y - f.fromY) > 1.5 * Math.abs(f.x - f.fromX)) this.#mode = 'pan';
     if (this.#mode === 'carry') this.#carry(f);
     if (this.#mode === 'brush') this.#stroke(f.x, f.y);
   }
@@ -210,9 +215,11 @@ export class Hand {
     if (this.#mode === 'pan' && !cancelled) this.#swipe(e.timeStamp);
     this.#mode = 'none';
   }
-  /** A swipe that began on nothing, after resting there. Without a swipe it was only a long tap. */
+  /** A finger that rested on nothing lets go: a gust of wind, a long tap, or neither. */
   #blow(f: Finger): void {
-    if (Math.abs(f.x - f.fromX) < GUST) return this.#tap(f);
+    const was = swipeOf(f.x - f.fromX, f.y - f.fromY);
+    if (was === 'tap') return this.#tap(f);
+    if (was === 'none') return;
     const x = (at: { x: number; y: number }) => Math.round(Math.max(-1000, Math.min(1000, this.#onPlane(at.x, at.y, 0).x)) * 100) / 100;
     this.#p.gust?.(x({ x: f.fromX, y: f.fromY }), x(f));
   }
