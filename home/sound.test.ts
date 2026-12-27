@@ -4,6 +4,7 @@ import { SILENT, mixFor } from './ambience.ts';
 import type { Where } from './ambience.ts';
 import { DEFAULTS, asText, readLevels } from './mixer.ts';
 import { heightOf } from './move-sounds.ts';
+import { loudOf, panOf } from './sounds.ts';
 import { DAYTIMES, TAKES, TUNES, bigEvent, daytime, programme, roundSeconds, tuneNotes } from './tunes.ts';
 import type { Happening } from './tunes.ts';
 import { shift, versions } from './vary.ts';
@@ -80,4 +81,11 @@ test('the copied text has the form of the defaults', () => {
   assert.equal(asText({ overall: 1, music: 0.4, around: 0.85, voices: 1, things: 0 }), '{ overall: 100, music: 40, around: 85, voices: 100, things: 0 }');
   const levels = Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, v / 100])) as typeof DEFAULTS; // whatever they are just now
   assert.equal(asText(levels), `{ ${Object.entries(DEFAULTS).map(([k, v]) => `${k}: ${v}`).join(', ')} }`);
+});
+test('a sound comes from its side of the screen, clearly so half way to the edge, and a little quieter out there', () => {
+  assert.equal(panOf(0), 0);
+  assert.ok(panOf(0.5) > 0.55 && panOf(0.25) > 0.3, `${panOf(0.5)} ${panOf(0.25)}`);
+  assert.equal(panOf(-0.5), -panOf(0.5));
+  assert.ok(panOf(3) <= 0.85 && panOf(1) > 0.8);
+  assert.ok(loudOf({ side: 1, near: 0.6 }) < loudOf({ side: 0, near: 0.6 }) && loudOf({ side: 1, near: 0.6 }) > 0.8 * loudOf({ side: 0, near: 0.6 }));
 });

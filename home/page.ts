@@ -367,9 +367,11 @@ function speak(act: Act, words: string): void {
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
 const here = (x: number): boolean => !isLeap({ x }, eye.is);
+/** How close by it sounds: by how far from the eye it is, so that what is at the back is a little quieter than what is in front. */
+const nearAt = (z: number): number => Math.max(0.3, Math.min(1, 6 / Math.max(1, camera.position.z - z)));
 /** The same for a spot of the home, for what your finger does there. */
 function fromX(x: number): From {
-  return { side: new THREE.Vector3(x, eye.is.y, 0).project(camera).x, near: Math.max(0.3, Math.min(1, 6 / eye.is.far)) };
+  return { side: new THREE.Vector3(x, eye.is.y, 0).project(camera).x, near: nearAt(0) };
 }
 /** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */
 function from(id: string): From {
@@ -377,7 +379,7 @@ function from(id: string): From {
   if (!where) return { side: 0, near: 0.5 };
   const { x } = where.middle.clone().project(camera);
   const outside = Math.max(0, Math.abs(x) - 1);
-  return { side: x, near: Math.max(0.05, Math.min(1, 6 / eye.is.far) - outside * 0.6) };
+  return { side: x, near: Math.max(0.05, nearAt(where.middle.z) - outside * 0.6) };
 }
 
 // ---- two who whirl round each other ----

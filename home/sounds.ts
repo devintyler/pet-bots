@@ -21,6 +21,13 @@ import { puff, speak } from './voices.ts';
 export const ECHOES = [{ wait: 1, loud: 0.62, lower: 4 }, { wait: 2.1, loud: 0.42, lower: 6 }, { wait: 3.1, loud: 0.25, lower: 8 }] as const;
 /** From where it sounds: -1 is the left edge of the screen, 1 the right one; `near` is 1 close by and 0 far away. */
 export type From = { side: number; near: number };
+/**
+ * How far to the left or right it is heard, -1 to 1. More than the place on the screen: ears notice a small difference
+ * between the two sides hardly at all, and half way to the edge should already be clearly on that side.
+ */
+export const panOf = (side: number): number => Math.sign(side) * Math.min(0.85, Math.abs(side) ** 0.7);
+/** Across the screen, what is away from the middle is a little quieter too. */
+export const loudOf = ({ side, near }: From): number => (0.15 + 0.85 * near) * (1 - 0.15 * Math.min(1, Math.abs(side)));
 
 export class Sounds {
   #audio: AudioContext | null = null;
@@ -312,9 +319,9 @@ export class Sounds {
   /** A place on the left or right, and quieter further away. */
   #place({ side, near }: From, loud: number, channel: Channel = 'things'): AudioNode {
     const level = this.#audio!.createGain();
-    level.gain.value = loud * (0.15 + 0.85 * near);
+    level.gain.value = loud * loudOf({ side, near });
     const pan = this.#audio!.createStereoPanner();
-    pan.pan.value = Math.max(-0.7, Math.min(0.7, side * 0.6));
+    pan.pan.value = panOf(side);
     level.connect(pan).connect(this.#buses![channel]);
     return level;
   }
