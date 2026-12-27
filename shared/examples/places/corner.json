@@ -15,13 +15,15 @@
       "id": "tree",
       "kind": "open",
       "at": { "patch": "path", "x": -1.5, "z": -0.3 },
-      "text": "the round door in the old tree, far left"
+      "text": "the round door in the old tree, far left",
+      "touch": "knock"
     },
     {
       "id": "bush",
       "kind": "hide",
       "at": { "patch": "path", "x": -0.55, "z": -0.3 },
-      "text": "a leafy bush left of the middle; a place to hide"
+      "text": "a leafy bush left of the middle; a place to hide",
+      "touch": "rustle"
     },
     {
       "id": "middle",

@@ -35,6 +35,8 @@ export const Situation = object({
   things: list(object({ id: id(), name: text(24), at: maybe(Spot), heldBy: maybe(id()), fixed: yesNo(false) }), { most: 12 }),
   points: list(object({ id: id(), text: text(100), hide: yesNo(false) }), { most: 40 }),
   lately: list(text(160), { most: 12 }), // what happened before this, oldest first
+  names: maybe(list(object({ id: id(), name: text(20) }), { most: 40 })), // that the one who watches has given, to what is here
+  said: maybe(object({ to: maybe(id()), words: text(80) })), // what the one who watches has just said
 });
 export type Situation = Typed<typeof Situation>;
 
