@@ -9,6 +9,8 @@ import type { Turn } from './prompts.ts';
 /** `lives`: what each of them has lived through, in short lines written by code (world/lives.ts). */
 export type Wanted = { kind: FormKind; records: readonly CreatureRecord[]; lives: readonly (readonly string[])[] };
 
+/** The record as Opus reads it. What the owner tuned of a voice is left out: it is no business of a new look. */
+const written = ({ voice: { tuned: _, ...voice }, ...record }: CreatureRecord) => JSON.stringify({ ...record, voice });
 const lines = (list: readonly string[]) => list.map((l) => `- ${l}`).join('\n');
 const freePlaces = (r: CreatureRecord) => PLACES.filter((p) => !r[p]);
 const ownRoom = (r: CreatureRecord) => MOST_OWN - r.own.length;
@@ -20,7 +22,7 @@ const room = (r: CreatureRecord) => {
 function secondEgg({ records: [old], lives: [life] }: Wanted): string {
   return `This time you do not invent a new creature. One that lives here already has wrapped itself up, as if in a second egg, and will come out changed. That happens now and then in its life. The picture shows it as it is now, and this is its record:
 
-${JSON.stringify(old)}
+${written(old)}
 
 What it has lived through:
 ${lines(life)}
@@ -43,13 +45,13 @@ function pair({ records: [a, b], lives }: Wanted): string {
   return `This time you do not invent a new creature. Two that live here already are best friends, and for some days they will match: each gets a few small additions, so that anybody sees at once that they belong together. The pictures show them as they are now, first ${a.name}, then ${b.name}.
 
 The record of ${a.name}:
-${JSON.stringify(a)}
+${written(a)}
 
 What it has lived through:
 ${lines(lives[0])}
 
 The record of ${b.name}:
-${JSON.stringify(b)}
+${written(b)}
 
 What it has lived through:
 ${lines(lives[1])}

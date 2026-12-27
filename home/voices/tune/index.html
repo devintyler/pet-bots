@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tune the voices</title>
+    <link rel="icon" href="../../icon.svg" />
+    <link rel="stylesheet" href="../../paper.css" />
+    <link rel="stylesheet" href="./tune.css" />
+    <script type="module" src="./page.ts"></script>
+  </head>
+  <body>
+    <main class="sheet">
+      <header><h1>Tune the voices</h1></header>
+      <p class="note">Today's voices, with sliders. Everything you move is saved by itself. The game is not changed. No sound? Turn the phone's silent switch off.</p>
+
+      <section class="group">
+        <h2>1. Less grit</h2>
+        <p>The same creature, the same line. Tap one, then the other.</p>
+        <div class="choices" id="compare-who"></div>
+        <p class="said" id="compare-line"></p>
+        <div class="pair"><button id="today">Today</button><button id="cleaned">Cleaned</button></div>
+        <button id="compare-next">Another line</button>
+        <details>
+          <summary>What “cleaned” takes out</summary>
+          <div id="gone"></div>
+          <p><button id="measure">Measure the difference</button></p>
+          <div id="measured"></div>
+        </details>
+      </section>
+
+      <h2>2. Shape each voice</h2>
+      <p class="note">Every slider starts at today's voice. These play cleaned, as set above. Letting go of a slider plays the line again.</p>
+      <p><button id="everyone">Hear everyone, biggest first</button></p>
+      <div id="creatures"></div>
+      <div class="bar">
+        <p id="state" role="status"></p>
+        <p class="title">Smooth the buzz</p>
+        <div id="smooth"></div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -449,3 +449,16 @@ The owner asked to try it: what stands in front of a creature turns see-through,
   buzzy kinds (hum, growl, squeak), and the owner's own slider settings for the creatures they tuned.
 - **Thought pictures:** chosen over two rounds, with the action and face side by side; one more pass for "play" (perhaps "make").
 - **Round 2 of the plan is to start.**
+
+### How the voices sound (owner, 2026-12-26)
+The owner kept the game's voice over every newly designed one, and asked only for less grit. After trying it on a tuning page:
+- **No noise in any voice:** no breath and no noise before consonants; the step halfway through each syllable is eased so that it does not tick.
+- **Buzzy voices are rounded off** (saw and square waves: hum, growl, squeak): overtones fade above 3.2 kHz and the record's wobble counts up
+  to 0.5. It goes by the wave (`home/voices.ts`), so new creatures get it too. Coo, chirp and chime keep their tone and wobble.
+- **No rattle**, for a growl or for a cross voice.
+- **The owner's slider settings go in too:** pitch, speed, gaps, tune, variety, brightness and punch, as saved on the page. They are data of
+  the creature (`voice.tuned` in its record, format 19), not code. The tuned examples have them in their files; whoever is not tuned, and
+  every new creature, has only the rules above.
+- **The creatures in the saved world** get theirs from `node world/tools/tune-voices.ts SETTINGS.json --data data`, with the home stopped
+  (it keeps a copy first). Tried on a copy only.
+- Measured, not listened to: the game gives the same samples as the page.

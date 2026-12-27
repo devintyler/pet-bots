@@ -16,9 +16,9 @@ export type Sound = {
   loud: number;
   // ---- its colour: see voices.ts ----
   mouth: number; // below 1 a larger, darker mouth; above 1 a small, bright one
-  breath: number; // 0 clear, 1 a whisper
+  breath: number; // 0 clear, 1 a whisper: the tone is softer (no noise is added)
   shake: number; // trembling of the pitch, on top of the wobble of the voice
-  rough: number; // 0 smooth, 1 snarling
+  rough: number; // 0 smooth, 1 snarling. Not sounded: the rattle it made was heard as distortion
   second: [times: number, loud: number]; // a second tone, so many times higher
 };
 
@@ -95,22 +95,35 @@ const TUNES: Record<Manner['tune'], (t: number, i: number) => number> = {
 const RHYTHMS: Record<Manner['rhythm'], readonly number[]> = { even: [1], skips: [1.35, 0.7], gallops: [0.65, 0.65, 1.5], drawls: [1, 1.15, 1.3] };
 const LONGEST = 24; // syllables
 const PATIENCE = 4.2; // seconds: nobody goes on for longer than about this, however sleepy. The bubble would be gone
-function inTime(sounds: Sound[]): Sound[] {
-  const last = sounds.at(-1), k = last ? Math.min(1, PATIENCE / (last.at + last.long)) : 1;
+function inTime(sounds: Sound[], patience: number): Sound[] {
+  const last = sounds.at(-1), k = last ? Math.min(1, patience / (last.at + last.long)) : 1;
   return k === 1 ? sounds : sounds.map((s) => ({ ...s, at: s.at * k, long: s.long * k }));
 }
 
+/** A voice that nobody has tuned: see `Tuned` in shared/creature.ts. */
+const AS_IS = { pitch: 0, speed: 1, gaps: 1, melody: 1, variety: 0, bright: 0, punch: 0 };
+
 export function babble(words: string, voice: Voice, feel: Feel = 'calm', who = ''): Sound[] {
-  const mood = MOOD[feel], manner = mannerOf(who || voice.kind);
+  const mood = MOOD[feel], manner = mannerOf(who || voice.kind), set = voice.tuned ?? AS_IS;
+  // Variety: luck that belongs to the whole line, so that another line goes another way and the same one the same way.
+  const v = set.variety;
+  const chance = (what: string) => hash(`${who} ${words} ${what}`);
+  const sway = (what: string) => (chance(what) * 2 - 1) * v; // from -v to v
+  const another = <T extends string>(what: string, all: Record<T, unknown>, own: T): T =>
+    chance(`${what}?`) < v * 0.8 ? (Object.keys(all) as T[])[Math.floor(chance(what) * Object.keys(all).length)]! : own;
+  const tune = another('tune', TUNES, manner.tune), rhythm = another('rhythm', RHYTHMS, manner.rhythm);
   const [low, high] = RANGE[voice.kind];
-  const middle = low * (high / low) ** voice.pitch * 2 ** (manner.shift / 12);
-  const beat = (0.225 - 0.125 * voice.speed) / mood.fast; // seconds per syllable
+  const middle = low * (high / low) ** voice.pitch * 2 ** ((manner.shift + set.pitch) / 12) * 2 ** ((sway('key') * 2.5) / 12);
+  const pace = set.speed * (1 + sway('pace') * 0.18);
+  const moves = set.melody * (1 + sway('moves') * 0.5); // how far the melody goes; what a feeling lifts stays
+  const beat = (0.225 - 0.125 * voice.speed) / mood.fast / pace; // seconds per syllable
+  const patience = PATIENCE / Math.min(1, set.speed); // or a slow voice would be hurried back
   const sounds: Sound[] = [];
   const colour = {
     mouth: manner.mouth * (mood.mouth ?? 1), breath: Math.min(0.8, manner.breath + (mood.breath ?? 0)), shake: mood.shake ?? 0, rough: mood.rough ?? 0, second: manner.second,
   };
   const add = (s: Omit<Sound, keyof typeof colour>) => sounds.push({ ...s, ...colour, high: Math.min(2600, Math.max(66, s.high)) });
-  let time = 0;
+  let time = 0, spoken = 0; // words so far
   // Sentences first: the sign at the end decides the melody of the last syllables.
   for (const [, sentence, sign] of words.matchAll(/([^.!?…~]+)([.!?…~]*)/g)) {
     const parts = sentence.split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean);
@@ -118,19 +131,23 @@ export function babble(words: string, voice: Voice, feel: Feel = 'calm', who = '
     const trails = /\.\.|…/.test(sign);
     const asks = sign.includes('?');
     const calls = sign.includes('!');
+    const slope = sway(`slope ${spoken}`) * 4; // halftones from the start of the sentence to its end
     let i = 0;
     for (const word of parts) {
       const loudWord = word.length > 1 && word === word.toUpperCase() && /\p{L}/u.test(word);
+      const step = spoken++;
+      const hurry = 1 + sway(`hurry ${step}`) * 0.22, lift = sway(`lift ${step}`) * 2;
       for (const { text, vowel } of syllables(word)) {
-        if (sounds.length >= LONGEST) return inTime(sounds);
+        if (sounds.length >= LONGEST) return inTime(sounds, patience);
         const luck = hash(`${word}${i}`);
         const end = count > 1 ? i / (count - 1) : 1; // 0 at the first syllable, 1 at the last
         const last = i === count - 1;
         const { scale, tail } = manner;
-        let steps = scale[Math.floor(luck * scale.length)] * 0.6 * mood.lively + mood.up;
-        steps += asks ? 6 * end ** 3 : trails ? -5 * end : TUNES[manner.tune](end, i) * Math.min(1.5, mood.lively) + (calls ? 3 : 0);
-        const own = RHYTHMS[manner.rhythm], stretch = (last ? (trails || sign.includes('~') ? 2.2 : 1.5) : 1) * own[i % own.length];
-        const long = beat * stretch * (1 + 0.25 * (trails ? end : 0));
+        let steps = scale[Math.floor(luck * scale.length)] * 0.6 * mood.lively;
+        steps = steps * moves + mood.up + lift + slope * (end - 0.5);
+        steps += (asks ? 6 * end ** 3 : trails ? -5 * end : TUNES[tune](end, i) * Math.min(1.5, mood.lively) + (calls ? 3 : 0)) * moves;
+        const own = RHYTHMS[rhythm], stretch = (last ? (trails || sign.includes('~') ? 2.2 : 1.5) : 1) * own[i % own.length];
+        const long = beat * stretch * (1 + 0.25 * (trails ? end : 0)) * hurry;
         const quirk = last && !asks && !trails ? tail : 'plain';
         const sound = {
           high: middle * 2 ** (steps / 12), vowel,
@@ -143,19 +160,19 @@ export function babble(words: string, voice: Voice, feel: Feel = 'calm', who = '
           time += beat * 0.5;
         }
         if (quirk === 'trill') {
-          for (let k = 0; k < 3; k++) add({ ...sound, at: time + (k * long) / 3, long: long * 0.27, high: sound.high * 2 ** ((k % 2 ? 3 : 0) / 12), bend: 0, start: k ? 'soft' : sound.start });
+          for (let k = 0; k < 3; k++) add({ ...sound, at: time + (k * long) / 3, long: long * 0.27, high: sound.high * 2 ** (((k % 2 ? 3 : 0) * moves) / 12), bend: 0, start: k ? 'soft' : sound.start });
         } else {
           const glide = (hash(text) - 0.5) * 4 * mood.lively + (mood.slide ?? 0);
-          add({ ...sound, at: time, long: long * (mood.short ?? 0.88), bend: last && asks ? 6 : last && trails ? -5 : quirk === 'flick' ? 6 : quirk === 'drop' ? -6 : glide });
+          add({ ...sound, at: time, long: long * (mood.short ?? 0.88), bend: (last && asks ? 6 : last && trails ? -5 : quirk === 'flick' ? 6 : quirk === 'drop' ? -6 : glide) * moves });
         }
         time += long;
         i++;
       }
-      time += beat * (mood.gap ?? 0.35);
+      time += beat * (mood.gap ?? 0.35) * set.gaps * (1 + sway(`gap ${step}`) * 0.6);
     }
-    time += beat * (sign ? 1.6 : 0.4);
+    time += beat * (sign ? 1.6 : 0.4) * set.gaps;
   }
-  return inTime(sounds);
+  return inTime(sounds, patience);
 }
 
 /** Cuts a word up so that each piece has one vowel. Roughly is good enough: nobody can check a babble. */

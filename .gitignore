@@ -13,3 +13,5 @@ build-asan/
 /speed-results/
 /phone-copy/
 /made/
+# The owner's saved voice settings and a copy of their creatures' voices (home/voices/tune/).
+/voice-tune/

@@ -46,7 +46,8 @@
     "legs": "stub",
     "legLength": 0.85,
     "moves": { "weight": 0.8, "bounce": 0.35, "tempo": 0.65, "gait": "step" },
-    "mind": { "bold": 0.95, "cheer": 0.7, "curious": 0.5 }
+    "mind": { "bold": 0.95, "cheer": 0.7, "curious": 0.5 },
+    "voice": { "kind": "growl", "pitch": 0.26, "speed": 0.65, "wobble": 0.26, "tuned": { "pitch": 2, "gaps": 0.8, "bright": -5, "punch": -0.4 } }
   },
   "looked": { "by": "owner", "at": 1797940800000 }
 }

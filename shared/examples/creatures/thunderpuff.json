@@ -27,7 +27,8 @@
     ],
     "arms": "nub",
     "moves": { "weight": 0.25, "bounce": 0.7, "tempo": 0.85 },
-    "mind": { "bold": 0.95, "cheer": 0.3, "curious": 0.4 }
+    "mind": { "bold": 0.95, "cheer": 0.3, "curious": 0.4 },
+    "voice": { "kind": "chirp", "pitch": 0.59, "speed": 0.85, "wobble": 0.36, "tuned": { "pitch": -12.5, "speed": 0.85, "gaps": 0.8, "bright": -2, "punch": 0.5 } }
   },
   "looked": { "by": "owner", "at": 1797940800000 }
 }
