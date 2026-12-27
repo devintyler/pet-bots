@@ -20,8 +20,8 @@ import type { VisitorNow } from '../shared/visitor.ts';
 import { must } from '../shared/check.ts';
 import { blown } from './acts/blown.ts';
 import { GOES_ON, announce, perform, touched } from './acts/index.ts';
-import { CHOSEN, JEALOUS_FACES, moping, mopingOf } from './acts/jealous.ts';
-import type { Look, Moping } from './acts/jealous.ts';
+import { MARK_OF, TEARY, moping } from './acts/upset.ts';
+import type { Moping } from './acts/upset.ts';
 import type { Cast } from './acts/play.ts';
 import { gaitOf } from './acts/ways.ts';
 import { build } from './body/build.ts';
@@ -73,7 +73,7 @@ type Actor = {
   egg: Egg | null; // it is hatching out of this one
   since: number; // when it was first shown
   below: Under | null; // where it would land, while you hold it
-  mopes: { as: Moping } | null; // jealous, and not busy with something that hides it
+  mopes: { as: Moping } | null; // upset, and not busy with something that hides it
   wet: { is: boolean; ring: number; sinks: number; last: number }; // in the water; when the next ring goes out from it
 };
 /** Somebody who has gone: it walks on for a moment and fades, or shrinks away `into` its second egg. The news know nothing of it any more. */
@@ -101,7 +101,7 @@ const isWater = (place: Place | null, patch: string) => !!place && water(place, 
 
 /** So high up a present appears before it comes down. */
 const PRESENT_FALLS = 2.3;
-/** Acts that the moves of jealousy lie over: standing about. */
+/** Acts that the moves of being upset lie over: standing about. */
 const MOPES_OVER: readonly Act['do'][] = ['look', 'wait', 'sit', 'sulk', 'think', 'nod', 'say', 'attend'];
 /** After a longer pause than this (a hidden page), it does not play back what was missed. Milliseconds. */
 const PAUSE = 1500;
@@ -145,8 +145,6 @@ export class LivingStage implements Stage {
   readonly #signsView = new SignsDrawing();
   readonly #shadows = new Shadows();
   readonly #portraits = new Map<string, string>();
-  /** How jealousy looks. The page of drawings for choosing sets others (draw/look/jealous.ts). */
-  jealousy: Look = { ...CHOSEN };
   /** The gust that is passing, how old it is in seconds, and whom it has caught. */
   #gust: (Gust & { age: number; hit: Set<string> }) | null = null;
   #whirl: Whirl | null = null; // one at a time is quite enough
@@ -539,30 +537,32 @@ export class LivingStage implements Stage {
     this.#signs.step(dt);
   }
   /**
-   * Jealous (acts/jealous.ts). The face and the sign stay for as long as it is; the moves lie over an act only while that
-   * is a quiet one, so that a walk, a trick or a present it brings are still seen.
+   * Upset (acts/upset.ts). The face and the sign stay for as long as it is; the moves lie over an act only while that is a
+   * quiet one, so that a walk, a trick or a present it brings are still seen.
    */
   #mope(actor: Actor): void {
     const { mover: m, now, act } = actor,
-      j = now.jealous,
+      upset = now.upset,
       asleep = m.stance === 'nap';
-    m.moodFace = j && !asleep ? { ...JEALOUS_FACES[this.jealousy.face], aside: 0 } : {};
+    m.moodFace = upset && !asleep ? { ...TEARY, aside: 0 } : {};
     const quiet = !actor.egg && !m.course && !m.trip && !m.carried && !asleep && (!act || actor.over || MOPES_OVER.includes(act.do)),
-      as = j && quiet ? mopingOf(j.kind) : null;
+      as: Moping | null = upset && quiet ? (act?.do === 'sulk' ? 'sulk' : 'seek') : null;
     if (as !== (actor.mopes?.as ?? null)) {
       actor.mopes = as ? { as } : null;
-      m.layers.mood.start(as ? moping(as, m, { rival: () => this.#actors.get(j!.of)?.mover.root ?? null, you: () => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }), look: () => this.jealousy }) : null);
+      const rival = () => this.#actors.get(upset?.of ?? '')?.mover.root ?? null;
+      m.layers.mood.start(as ? moping(as, m, { rival, you: () => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }) }) : null);
       // over: up again, unless an act or the news have it seated
       if (!as && (!act || actor.over) && !(act && GOES_ON.includes(act.do))) m.stance = now.stance === 'sit' ? 'sit' : now.stance === 'stand' ? 'stand' : 'nap';
     }
   }
-  /** The signs over jealous heads: large, and pulsing, so that they are seen from across the screen. */
+  /** The signs over upset heads: large, and pulsing, so that they are seen from across the screen. */
   get #marks(): Shown[] {
     return [...this.#actors.values()].flatMap(({ mover: m, now, egg, view }) => {
-      if (!now.jealous || egg || m.stance === 'nap' || !view.group.visible || m.gone > 0.5) return [];
+      const name = now.upset && MARK_OF[now.upset.why];
+      if (!name || egg || m.stance === 'nap' || !view.group.visible || m.gone > 0.5) return [];
       const top = m.topPoint(),
         beat = 1 + 0.16 * Math.max(0, Math.sin(m.time * 5));
-      return [{ name: this.jealousy.mark, x: top.x + 0.2 * m.facing, y: top.y + 0.24 + 0.025 * Math.sin(m.time * 2.6), z: top.z + 0.1, size: 0.15 * beat, opacity: 1, turned: 0.09 * Math.sin(m.time * 3.3), color: COLOURS[this.jealousy.mark] }];
+      return [{ name, x: top.x + 0.2 * m.facing, y: top.y + 0.24 + 0.025 * Math.sin(m.time * 2.6), z: top.z + 0.1, size: 0.15 * beat, opacity: 1, turned: 0.09 * Math.sin(m.time * 3.3), color: COLOURS[name] }];
     });
   }
   /** Not part of the Stage: a gust from one x to another. It catches everybody and everything as its front gets there. */
@@ -587,10 +587,10 @@ export class LivingStage implements Stage {
     if (!actor || actor.egg || actor.mover.stance === 'nap' || actor.mover.carried) return;
     actor.mover.layers.reflex.start(looksUp(actor.mover, actor.mover.layers.reflex));
   }
-  /** For tests: what jealousy has it do just now, and how it sits and stands. */
-  moodOf(id: string): { as: Moping; stance: Stance; facing: number } | null {
-    const actor = this.#actors.get(id);
-    return actor?.mopes ? { as: actor.mopes.as, stance: actor.mover.stance, facing: actor.mover.turn.towards } : null;
+  /** For tests: what being upset has it do just now, how it sits and stands, and the sign over it. */
+  moodOf(id: string): { as: Moping; stance: Stance; facing: number; mark: string | null } | null {
+    const actor = this.#actors.get(id), upset = actor?.now.upset;
+    return actor?.mopes && upset ? { as: actor.mopes.as, stance: actor.mover.stance, facing: actor.mover.turn.towards, mark: MARK_OF[upset.why] } : null;
   }
   stanceOf(id: string): Stance | null {
     return this.#actors.get(id)?.mover.stance ?? null;
@@ -920,13 +920,13 @@ export class LivingStage implements Stage {
 
   // ---- for the camera, bubbles and touch ---------------------------------------------------------------------------------
 
-  where(id: string): { middle: Vector3; height: number } | null {
+  where(id: string): { middle: Vector3; height: number; half?: number } | null {
     const actor = this.#actors.get(id),
       prop = this.#props.get(id),
       egg = this.#eggs.get(id);
     if (actor && !(actor.egg && !actor.view.group.visible)) {
       const { root, hover, tall } = actor.mover;
-      return { middle: new Vector3(root.x, root.y + hover + tall / 2, root.z), height: tall };
+      return { middle: new Vector3(root.x, root.y + hover + tall / 2, root.z), height: tall, half: actor.mover.bones.half };
     }
     if (prop) return { middle: new Vector3(prop.thing.at.x, prop.thing.at.y, prop.thing.at.z), height: prop.thing.record.size * 2 };
     const visitor = this.#visitors.get(id);

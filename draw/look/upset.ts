@@ -1,13 +1,12 @@
-// Jealousy, to watch and to choose from: one creature is jealous, another has your hand on it. Buttons change the faces, the
-// sign, who it is and how far away. The one with a star is what the game wears (CHOSEN in draw/acts/jealous.ts).
-//   /draw/look/jealous.html            &moves=seek&face=teary&sulk=gloom&mark=vein&far=1&who=beware begin with these
+// Being upset and wanting you, to watch: jealous, fallen out, left alone. In the game the world has it wait and sulk by turns
+// (world/upset.ts); here the page does that in its place.
+//   /draw/look/upset.html            &why=fell-out&does=sulk&far=far&who=selvedge begin with these
 import { Color, Group, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { must } from '../../shared/check.ts';
 import { CreatureFile } from '../../shared/creature.ts';
-import { CreatureNow } from '../../shared/messages.ts';
-import type { Jealousy } from '../../shared/messages.ts';
+import { Act, CreatureNow } from '../../shared/messages.ts';
+import type { Upset } from '../../shared/messages.ts';
 import { FeelSettings } from '../../shared/settings.ts';
-import { CHOSEN, JEALOUS_FACES, MARKS, SULK_FACES } from '../acts/jealous.ts';
 import { Finish } from '../ink/index.ts';
 import { createStage } from '../stage.ts';
 import { reportMistakes } from './report.ts';
@@ -15,13 +14,11 @@ import { reportMistakes } from './report.ts';
 reportMistakes();
 const ask = new URLSearchParams(location.search);
 const WHO = ['beware', 'selvedge', 'steepwell', 'thunderpuff'];
-type Choice = { moves: string; face: string; sulk: string; mark: string; who: string; far: string };
-const choice: Choice = { moves: 'sulk', face: CHOSEN.face, sulk: CHOSEN.sulk, mark: CHOSEN.mark, who: 'beware', far: 'near' };
+type Choice = { why: string; does: string; far: string; who: string };
+const choice: Choice = { why: 'jealous', does: 'turns', far: 'near', who: 'beware' };
 const ROWS: { key: keyof Choice; title: string; options: [value: string, label: string][] }[] = [
-  { key: 'moves', title: 'What it does', options: [['sulk', 'Sulks'], ['seek', 'Wants your attention'], ['none', 'Not jealous']] },
-  { key: 'face', title: 'Its face when it looks at you', options: Object.keys(JEALOUS_FACES).map((k) => [k, { pout: 'Puffed pout', sideeye: 'Side eye', teary: 'Teary', glare: 'Glare' }[k]!]) },
-  { key: 'sulk', title: 'Its face while sulking', options: Object.keys(SULK_FACES).map((k) => [k, { hmph: 'Hmph', gloom: 'Gloomy', squeeze: 'Squeezed' }[k]!]) },
-  { key: 'mark', title: 'The sign over its head', options: MARKS.map((k) => [k, { envy: 'Cracked green heart', scribble: 'Knot', vein: 'Anger mark' }[k]]) },
+  { key: 'why', title: 'Why', options: [['jealous', 'Jealous'], ['fell-out', 'Just fell out'], ['left-alone', 'Alone for a day']] },
+  { key: 'does', title: 'What it does', options: [['turns', 'By turns, as in the game'], ['seek', 'Only tries for you'], ['sulk', 'Only sulks']] },
   { key: 'far', title: 'Seen from', options: [['near', 'Near'], ['far', 'Across the screen']] },
   { key: 'who', title: 'Who', options: WHO.map((n) => [n, n[0].toUpperCase() + n.slice(1)]) },
 ];
@@ -48,46 +45,54 @@ const stage = createStage(),
   scene = new Scene().add(new Group().add(stage.group));
 stage.feel(must(FeelSettings, {}, 'feel'));
 stage.light(14, []);
+const rivalOf = () => (choice.who === 'selvedge' ? 'beware' : 'selvedge');
+/** When the next turn begins, and which it will be. */
+let turn = { at: 0, sulks: false, number: 0 };
 function show(): void {
   stage.afresh();
-  const rival = WHO.find((n) => n !== choice.who && n === (choice.who === 'selvedge' ? 'beware' : 'selvedge'))!;
-  const now = Date.now();
-  const kind: Jealousy = choice.moves === 'sulk' ? 'sulks' : 'pushes';
+  const now = Date.now(), why = choice.why.replace('-', ' ') as Upset;
   const one = (id: string, x: number, facing: string, more = {}) => must(CreatureNow, { id, record: records.get(id), at: { patch: 'path', x, z: 0 }, facing, feel: 'calm', ...more }, id);
-  stage.creature(one(rival, -0.9, 'right'));
-  stage.creature(one(choice.who, 0.6, 'left', choice.moves === 'none' ? {} : { jealous: { kind, of: rival, since: now } }));
+  stage.creature(one(rivalOf(), -0.9, 'right'));
+  stage.creature(one(choice.who, 0.6, 'left', { upset: { why, ...(why !== 'left alone' && { of: rivalOf() }), since: now } }));
+  turn = { at: now, sulks: choice.does === 'sulk', number: turn.number };
 }
-function choose(): void {
-  stage.jealousy = { face: choice.face, sulk: choice.sulk, mark: choice.mark } as typeof stage.jealousy;
-  const same = (k: 'face' | 'sulk' | 'mark') => choice[k] === CHOSEN[k];
-  document.querySelector('#chosen')!.textContent = same('face') && same('sulk') && same('mark') ? 'As the game wears it now.' : `Your mix: face ${choice.face}, sulking ${choice.sulk}, sign ${choice.mark}. Tell me these three words.`;
+/** As long as the world has it at each (TRIES and SULKS in world/upset.ts). */
+function turns(now: number): void {
+  if (now < turn.at) return;
+  const doing = turn.sulks ? 'sulk' : 'wait', ends = now + (turn.sulks ? 17_000 : 21_000);
+  stage.act(must(Act, { act: ++turn.number, who: choice.who, do: doing, path: [], starts: now, arrives: now, ends }, doing));
+  turn.at = ends;
+  if (choice.does === 'turns') turn.sulks = !turn.sulks;
+}
+function press(): void {
   for (const b of document.querySelectorAll('button')) b.setAttribute('aria-pressed', String(choice[b.dataset.key as keyof Choice] === b.value));
 }
 for (const { key, title, options } of ROWS) {
   const row = document.querySelector('#choices')!.appendChild(document.createElement('fieldset'));
   row.appendChild(document.createElement('legend')).textContent = title;
   for (const [value, label] of options) {
-    const b = row.appendChild(Object.assign(document.createElement('button'), { type: 'button', value, textContent: (CHOSEN as Record<string, string>)[key] === value ? `★ ${label}` : label }));
+    const b = row.appendChild(Object.assign(document.createElement('button'), { type: 'button', value, textContent: label }));
     b.dataset.key = key;
     b.addEventListener('click', () => {
       choice[key] = value;
-      if (key === 'who' || key === 'moves' || key === 'sulk') show(); // from the beginning, so that the change is seen at once
-      choose();
+      if (key !== 'far') show(); // from the beginning
+      press();
     });
   }
 }
 show();
-choose();
+press();
 
 let petted = 0;
 function frame(): void {
   requestAnimationFrame(frame);
   const now = Date.now();
+  turns(now);
   // your hand stays on the other one
-  if (now - petted > 1100 && choice.moves !== 'none') {
+  if (now - petted > 1100 && choice.why === 'jealous') {
     petted = now;
-    const rival = choice.who === 'selvedge' ? 'beware' : 'selvedge', at = stage.where(rival)?.middle;
-    if (at) stage.touch(rival, 'pet', at.clone().setX(at.x + 0.1));
+    const at = stage.where(rivalOf())?.middle;
+    if (at) stage.touch(rivalOf(), 'pet', at.clone().setX(at.x + 0.1));
   }
   stage.update(now);
   const view = choice.far === 'far' ? 7 : 3.2;

@@ -191,7 +191,7 @@ export class Card {
       press(button, following === id);
       const at = this.#stage.where(id)?.middle;
       if (at) button.classList.toggle('elsewhere', isLeap(at, this.#eye.is));
-      button.classList.toggle('jealous', !!this.#room.creatures.get(id)?.jealous);
+      button.classList.toggle('jealous', this.#room.creatures.get(id)?.upset?.why === 'jealous');
       if (!ask || button.firstElementChild) continue;
       const picture = this.#stage.portrait(id, 128);
       if (!picture) continue; // for instance, it is still in its egg

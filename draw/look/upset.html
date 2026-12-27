@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Jealous</title>
+<title>Upset</title>
 <style>
   body { margin: 0; background: #24332f; color: #fffdf5; font: 15px/1.35 system-ui, sans-serif; }
   canvas { display: block; width: 100%; max-width: 520px; margin: 0 auto; aspect-ratio: 1; }
@@ -10,14 +10,12 @@
   legend { padding: 0; margin-bottom: 4px; opacity: 0.8; font-size: 13px; }
   button { font: inherit; min-height: 44px; padding: 6px 13px; border-radius: 16px; border: 2px solid #edf4ea; background: none; color: inherit; }
   button[aria-pressed='true'] { background: #f3bf4b; border-color: #f3bf4b; color: #1e3b3a; font-weight: 700; }
-  p { margin: 12px 0 0; }
 </style>
 <script type="importmap">
   { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
 </script>
 <canvas></canvas>
 <main>
-  <p id="chosen" role="status"></p>
   <div id="choices"></div>
 </main>
-<script type="module" src="jealous.ts"></script>
+<script type="module" src="upset.ts"></script>

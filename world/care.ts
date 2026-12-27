@@ -10,6 +10,7 @@ import { TASTES } from '../shared/item.ts';
 import type { Answer } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
+import { madeUp } from './upset.ts';
 import { enjoys, stops } from './enjoy.ts';
 import { howItShines } from './ideas.ts';
 import { takeAway } from './baskets.ts';
@@ -80,6 +81,7 @@ export function brush(life: Life, who: string): Answer {
   // It has just become clean and is glad about it: that is not held up by whoever goes on brushing.
   if (!shines && w.now - (c.shinesAt ?? -Infinity) < REJOICES) return { ok: true, lines: [] };
   enjoys(life, c);
+  madeUp(life, c);
   if (shines && c.enjoys && !hasBath(c) && !w.opening && !w.playing?.cast.includes(who)) {
     stops(life, c);
     // Then it goes on with what it had in mind.

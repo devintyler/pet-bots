@@ -46,7 +46,7 @@ Haiku when an answer does not come or cannot be played, and for an hour after a 
 ## Examples
 
 `examples/` has files for every format; `formats.test.ts` checks them all. `recordings/star.json` is half a minute of
-news, planned by hand, `told.json` shows a scene with its line and a dream, and `touched.json` a touched bush, a gust, a name, a line to all and somebody jealous; `jealous.json`, `to-one.json`,
+news, planned by hand, `told.json` shows a scene with its line and a dream, and `touched.json` a touched bush, a gust, a name, a line to all and somebody upset; `jealous.json`, `to-one.json`,
 `to-all.json`, `wind.json` and `growing.json` were saved with `world/tools/record.ts --moment`; `steepwell-alone.json` (ten minutes) and `two-together.json` (five) are real ones, saved with
 `world/tools/record.ts`. The creatures are four that the owner liked in the creature test; the items come from the visual
 test.

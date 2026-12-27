@@ -69,6 +69,15 @@ forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
 Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 
+**As of 2026-12-27, about 13:45:**
+- Jealousy that goes back and forth is in the running game (format 23; world before: `data/copies/replaced-before-upset.sqlite`).
+  Its test page is unit `pets-page-upset`, port 8827.
+- Sound (`session_01SC1RTBtRpcbNWqkhTE8vVq`) is done, not merged: waiting for the owner's picks on the listening page
+  (unit `pets-listen`, 8815). Merge its listed files without `home/listen/`; renumber its format 40 to 24.
+- Album (`session_01SC1RTDCrNjB8gmsgxiXXyK`) is building (test unit `pets-album-test`, 8818). **Auto mode refused its
+  `git push`** ("sensitive information leakage"): its commits are only local. Review the diff and ask the owner before
+  any push of them.
+
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
 - Open for the owner: whether the calmer pace feels right; dreams written by the model (trial 3, about 2 cents); Backblaze

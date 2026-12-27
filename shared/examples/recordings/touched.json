@@ -548,8 +548,8 @@
     },
     "facing": "right",
     "feel": "curious",
-    "jealous": {
-     "kind": "sulks",
+    "upset": {
+     "why": "jealous",
      "of": "selvedge",
      "since": 1797967822000
     }

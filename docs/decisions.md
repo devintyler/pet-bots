@@ -573,6 +573,22 @@ the merge). No paid call was made, and the running game was not touched. What th
 - Being built now: "pet-bots: the sound of the home" (`session_01SC1RTBtRpcbNWqkhTE8vVq`); merged after the jealousy work.
 - **Order after that:** the phone loading only what is looked at, then the bigger world.
 
+### Old scenes (owner, 2026-12-27)
+- **"See it again, and the album" comes next,** before the phone loading and the bigger world: there is nothing to recap with today.
+- A rolling window of **5 days, 3 scenes a day**; the owner can **keep** a scene for good, otherwise it goes after the 5 days.
+- For what happened while they were away, and big moments they may have missed. Being built:
+  "pet-bots: see it again, and the album" (`session_01SC1RTDCrNjB8gmsgxiXXyK`).
+
+### Jealousy by turns, built (2026-12-27, branch of the session, not merged)
+No paid call was made, and the running game was not touched. **Format 23** (`jealous` of a creature became `upset`, with why). What the
+builder chose; the owner may overrule it (details in `world/README.md`):
+- **Elsewhere:** after a quarrel (knot over the head) and after a day alone (no sign). The older offended greeting after a day is
+  replaced by this: one is upset, the others are simply glad.
+- **"Goes away"** is no page of the owner's open and visible, for 30 seconds. **Some minutes** is four.
+- Not judged by eye.
+- **Tabs at the screen's edge** (asked through the design session): also for somebody only just on the screen, and for thoughts and what
+  somebody sets off to do (small, 3.5 s, two at most; `home/README.md`). Checked in Firefox at phone size, not on the phone.
+
 ### See it again, and the album (owner, 2026-12-27)
 - **Asked for:** five days of moments to look back through, three for each day (then five, below), chosen by code; "Keep" makes one stay; owner only.
 - **Built (branch of the session, not merged):** see `world/README.md`, "See it again". No model call, no format number raised.
@@ -583,3 +599,13 @@ the merge). No paid call was made, and the running game was not touched. What th
 - Not judged by eye or ear. Dreaming of a kept moment is not built.
 - **Then changed (owner, 2026-12-27):** five a day instead of three, weighed together at the end of the day, kept ones not among
   the five; and back after an hour or more away there is always something new from that time, however small.
+
+### After trying jealousy and the sounds, and the album's numbers (owner, 2026-12-27)
+- **Jealousy is working great, but is often not noticed:** reach widened a lot (not the whole screen: they are often off it);
+  somebody idle notices after 4 seconds of stroking, somebody busy after 10, and stops what it is doing.
+- **Sound:** the whole game louder without clipping; a mixer in a "Settings" panel, with the Sound button moved there, and a
+  button that copies the settings, so that the owner's mix can become the default. Music is an undercurrent.
+- **Album:** five a day; after an hour or more away there is always at least one new one; at the end of the day the best
+  five stay (kept ones stay as well). Merged and saving from 2026-12-27, about 15:00; these changes being built.
+- The merge of the album is in `main` on the mini PC. **Auto mode refused its upload** ("sensitive information leakage"), also
+  after the owner's yes: the owner pushes, or adds a rule.

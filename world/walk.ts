@@ -27,6 +27,10 @@ export function around(place: Place, x: number): Place {
 const AREAS = new WeakMap<Place, Map<string, Place>>();
 /** Are both in the same area? Who is not can neither be seen nor heard. */
 export const together = (place: Place, a: { x: number }, b: { x: number }): boolean => !place.areas || areaAt(place, a.x)?.id === areaAt(place, b.x)?.id;
+/** So far one can see what happens. */
+export const SIGHT = 6;
+/** Can somebody at `a` see what happens at `b`? The same part of the place, and near enough. Whatever you do is answered only by those who can. */
+export const inSight = (place: Place, a: Spot, b: Spot): boolean => together(place, a, b) && apart(a, b) <= SIGHT;
 /** The way out of the area around this x: the portal's side here, and its other side. */
 export function portalFrom(place: Place, x: number): { here: Spot; there: Spot } | null {
   const here = place.areas && areaAt(place, x)?.id;

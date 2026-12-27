@@ -55,7 +55,7 @@ start and the same touches always give the same week.
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
 | `enjoy.ts` | Being stroked or brushed: it holds still until your hand is gone, and then goes on where it was |
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
-| `jealous.ts` | The others see you stroke somebody for long: one pushes in, sulks, shows off or brings something |
+| `upset.ts` | Somebody is jealous, has just fallen out or was left alone: by turns it tries for your eye and sulks |
 | `names.ts` | The names you give; how each creature says a new one; now and then one asks you for a name |
 | `own.ts` | The owner renames a creature or tunes its voice: every record of it, and every kept sentence, gets the change |
 | `saying.ts` | The line you say to them, to one or to all: who reacts and how, how many a day, and the scene that hears it (`dice/said.ts`) |
@@ -104,10 +104,12 @@ is as before.
 **Your finger and your word** (format 20).
 - A touch answers at most once, and the same spot only every 20 seconds; the effect is told every time. Busy creatures only glance.
   Lamps light themselves after 2 minutes.
-- Jealousy comes after 8 seconds of stroking, for those with a heart for you, at most once in 10 minutes each, and changes no bond
-  (`gentle` steps). Each comes to the front beside the stroked one, tries to be seen (three times; one that sulks by nature once),
-  then turns its back and peeks. A stroke for it at any time ends it with joy; else it wears off in two minutes. `jealous` of
-  `CreatureNow` tells the page. A scene that takes it in ends it.
+- **Upset, and wanting you** (`upset.ts`; `upset` of `CreatureNow` says why). `jealous`: after 8 seconds of stroking somebody else, all with
+  a heart for you, at most once in 10 minutes each. `fell out`: 8 s after a rough shove or a thing got away from it, while you watch that part
+  of the place, not at night, at most once an hour each and one at a time. `left alone`: you are back after 20 hours or more, the fondest one
+  only; the others greet you gladly. Whoever is comes to the front and goes back and forth: waits (the page has it try for your eye) and
+  sulks. Ends with joy at any attention (stroke, brush, tap, present, something to play with, a word, being set down); wears off after 4
+  minutes, or when no page of yours has been open and visible for 30 s. A scene leaves such a one out. No bond changes.
 - **A line to one:** it turns to you, comes a step nearer, and answers. **To all** (no `to`): everybody awake on your screen
   (`seen` of the word `say`) does something else, the first at once and the others a moment apart. Who is too busy only looks up,
   if that breaks nothing off; `heard` news lets the page show it for all of them. A scene that comes back at once (the made-up
@@ -121,6 +123,10 @@ is as before.
 **Wind** (`wind.ts`): your swipe, and now and then a storm's gust at half strength. Everything in the stretch moves a little:
 things shift downwind (light ones farther), who is free is pushed or (small ones) lifted, a heavy bold one only braces, sleepers
 stir. `hits` of `gusted` says who, what and when; the move itself is an `act` `pushed` at that moment.
+
+**Out of sight** (`inSight` in `walk.ts`: the same part of the place, at most 6 away). What you do is answered only by those who can see
+it: a moved thing is noticed, a present you open is seen by its giver, and a scene is told only what you did in its own part. Whoever
+you do it to (its hands, its basket, a word to it) answers wherever it is.
 
 **Room to be seen** (`room.ts`). Whoever moves in goes to one side of those who are there, far enough across that depth alone
 never hides anybody; where no such place exists it is as before. While an egg opens nobody comes to stand before it or the
@@ -157,7 +163,7 @@ node world/tools/day.ts                         ten minutes as text
 node world/tools/pace.ts [--creatures 10]       how calm it is: how long they stay with things, and what follows a hatching
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
-node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|names|said|all|wind|growing)
+node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|fell-out|left-alone|names|said|all|wind|growing)
 node world/tools/restore.ts                     shows the copies of the world; with a name, puts that one back
 ```
 
