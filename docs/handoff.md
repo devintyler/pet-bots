@@ -58,6 +58,13 @@ their work, merge, and keep the game running. Do not build large things yourself
 The world from before round 2 is `data/copies/replaced-before-round2.sqlite`. Nothing is building. The page session's
 test server (unit `pets-finger-page`, port 8818) is still up.
 
+**Building now (2026-12-27, about 10:25):**
+- "heard and seen, world side" (`session_01SC1RTG6irqQ75aHMFbCKsS`) and "heard and seen, page side"
+  (`session_01SC1RTCZR6hP1q1A2cy6bUZ`): what is under "More asked for while playing" and "After trial 2" in `decisions.md`.
+  Merge the world side first. The world side was also sent two privacy fixes for pages that only look.
+- "a creature's own settings" (`session_01SC1RTC7wAujucpobk9LCD2`): rename a creature and tweak its voice. Merge it last
+  (format numbers may need renumbering).
+
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
 - Open for the owner: whether the calmer pace feels right; dreams written by the model (trial 3, about 2 cents); Backblaze
