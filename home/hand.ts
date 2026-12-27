@@ -27,8 +27,8 @@ import type { Furniture } from './furniture.ts';
 import { SHOP } from '../shared/shop.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
-const HOLD = 320; // ms: longer than this without moving is petting
-const WINDS = 420; // ms: a finger that rests this long on nothing has taken the wind
+const HOLD = 200; // ms: longer than this without moving is petting
+const WINDS = 250; // ms: a finger that rests this long on nothing has taken the wind
 const GUST = 40; // pixels sideways, or it was no swipe
 const PET_AGAIN = 550; // ms between two strokes that can be seen
 const TELL_PETS = 2500; // ms between two strokes that the server hears of
@@ -179,8 +179,6 @@ export class Hand {
       eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight, touch);
       if (touch) this.#trail = [...this.#trail.filter((t) => e.timeStamp - t.at < FRESH), { x: f.x, y: f.y, at: e.timeStamp }];
     }
-    // Off it goes up or down: that was never meant as wind, so the view moves after all.
-    if (this.#mode === 'gust' && Math.abs(f.y - f.fromY) > FAR_ENOUGH && Math.abs(f.y - f.fromY) > 1.5 * Math.abs(f.x - f.fromX)) this.#mode = 'pan';
     if (this.#mode === 'carry') this.#carry(f);
     if (this.#mode === 'brush') this.#stroke(f.x, f.y);
   }
