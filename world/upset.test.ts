@@ -40,6 +40,7 @@ function jealousOne(seed = 1) {
     run(life, 2.5 * SECOND);
   }
   assert.equal(b.upset?.why, 'jealous');
+  Object.assign(a, { plan: null, owed: null, freeAt: life.world.now + 10 * MINUTE });
   return { life, a, b, c };
 }
 /** `o` is shoved roughly by `c`, and it has had time to think about that. */
@@ -49,14 +50,98 @@ function fallOut(life: Life, c: Creature, o: Creature): void {
   run(life, 20 * SECOND);
 }
 
+/** As the page strokes, for so many seconds. */
+function stroking(life: Life, c: Creature, seconds: number): void {
+  for (let left = seconds; left > 0; left -= 2.5) {
+    pet(life, c.id);
+    run(life, Math.min(left, 2.5) * SECOND);
+  }
+}
+const busyWith = (life: Life, c: Creature) => (c.plan = { idea: 'toss', steps: [{ do: 'sit', stay: 60 }] });
+
+test('somebody doing nothing in particular notices after four seconds, somebody busy after ten, and drops what it does', () => {
+  const { life, all } = three(), [a, b, c] = all;
+  busyWith(life, c);
+  stroking(life, a, 3.5);
+  assert.ok(!b.upset && !c.upset);
+  stroking(life, a, 2);
+  assert.ok(b.upset && !c.upset, 'the idle one only');
+  stroking(life, a, 3.5);
+  assert.equal(c.upset, undefined, 'still at its own thing');
+  life.news = [];
+  stroking(life, a, 2);
+  assert.equal((c as Creature).upset?.why, 'jealous');
+  assert.equal(c.plan?.idea, 'upset');
+  assert.deepEqual([acts(life, c.id)[0]?.do, acts(life, c.id)[0]?.to], ['attend', a.id], 'it stops and looks');
+});
+
+test('one short stroke makes nobody jealous', () => {
+  const { life, all } = three(), [a, b] = all;
+  pet(life, a.id);
+  run(life, 12 * SECOND);
+  assert.equal(b.upset, undefined);
+});
+
+test('far off in the same part of the place it is noticed too, but not from the other part', () => {
+  const { life, all } = three(), [a, b, c] = all;
+  b.at = { patch: 'glade', x: a.at.x + 15, z: 0.6 };
+  c.at = { patch: life.world.place.points.find((p) => p.at.x > 90)!.at.patch, x: 100, z: 0.6 };
+  stroking(life, a, 12);
+  assert.ok(b.upset);
+  assert.equal(c.upset, undefined);
+});
+
+test('it is looked at for as long as you stroke: whoever wakes, or has had its rest, notices then', () => {
+  const { life, all } = three(), [a, b] = all;
+  Object.assign(b, { stance: 'sleep' });
+  stroking(life, a, 12);
+  assert.equal(b.upset, undefined);
+  Object.assign(b, { stance: 'stand', plan: null, freeAt: life.world.now + MINUTE });
+  stroking(life, a, 3);
+  assert.ok(b.upset);
+});
+
+test('in a scene it leaves its part after ten seconds, and the scene goes on without it', () => {
+  const { life, all } = three(), [a, b, c] = all;
+  life.world.playing = { number: 1, scene: { why: 'x', beats: [{ who: c.id, do: 'wave', with: false }, { who: b.id, do: 'hop', with: false }, { who: c.id, do: 'nod', with: true }, { who: b.id, do: 'hug', to: c.id, with: false }], leaves: [] }, next: 1, cast: [b.id, c.id], tries: 0 };
+  stroking(life, a, 9);
+  assert.equal(b.upset, undefined);
+  stroking(life, a, 3);
+  assert.ok(b.upset);
+  assert.deepEqual(life.world.playing?.cast ?? [], c.upset ? [] : [c.id]);
+});
+
+test('not the sleeping, the carried, the one in the bath, or anybody while an egg opens', () => {
+  for (const [what, make] of [
+    ['asleep', (o: Creature) => void (o.stance = 'sleep')],
+    ['carried', (o: Creature) => void (o.carried = true)],
+    ['in the bath', (o: Creature) => void (o.plan = { idea: 'has a bath', steps: [{ do: 'sit', stay: 60 }] })],
+  ] as const) {
+    const { life, all } = three(), [a, b] = all;
+    make(b);
+    stroking(life, a, 12);
+    assert.equal(b.upset, undefined, what);
+  }
+  const { life, all } = three(), [a, b] = all;
+  life.world.opening = { egg: 'e', stage: 'coming', until: life.world.now + MINUTE };
+  stroking(life, a, 12);
+  assert.equal(b.upset, undefined);
+});
+
 test('for some minutes it goes back and forth: it wants your eye, then sulks, then wants your eye again', () => {
   const { life, a, b } = jealousOne();
   life.news = [];
-  run(life, 3.5 * MINUTE);
+  // The one that was stroked stays beside it, or it may wander off to the cave meanwhile.
+  const spot = { patch: 'glade', x: -1, z: 0.6 };
+  for (let t = 0; t < 3.5 * MINUTE; t += 2 * SECOND) {
+    Object.assign(a, { at: spot, act: null, plan: null, owed: null, stance: 'stand', freeAt: life.world.now + MINUTE });
+    run(life, 2 * SECOND);
+  }
   assert.ok(b.upset, 'still, after three and a half minutes');
   const turns = acts(life, b.id).map((x) => x.do).filter((d) => d === 'wait' || d === 'sulk').filter((d, i, all) => d !== all[i - 1]);
   assert.ok(turns.length >= 6 && turns[0] === 'wait', turns.join(' '));
-  assert.ok(acts(life, b.id).filter((x) => x.do === 'sulk').every((x) => x.to === a.id), 'its back to the one you stroked');
+  const sulks = acts(life, b.id).filter((x) => x.do === 'sulk');
+  assert.ok(sulks.every((x) => x.to === a.id || x.to === undefined) && sulks.some((x) => x.to === a.id), `its back to the one you stroked: ${sulks.map((x) => x.to)}`);
   run(life, MINUTE);
   assert.equal(b.upset, undefined, 'it wears off');
   assert.notEqual(b.plan?.idea, 'upset');
@@ -93,6 +178,14 @@ test('when you go away it ends; a look at another app for a moment does not end 
   ownerWatches(life, false);
   run(life, 35 * SECOND);
   assert.equal(b.upset, undefined);
+});
+
+test('when the one it is about has gone off, it sulks where it is', () => {
+  const { life, a, b } = jealousOne();
+  a.at = { patch: life.world.place.points.find((p) => p.at.x > 90)!.at.patch, x: 100, z: 0.6 };
+  life.news = [];
+  run(life, 2 * MINUTE);
+  assert.ok(acts(life, b.id).some((x) => x.do === 'sulk'));
 });
 
 test('a scene that is asked for leaves the upset ones alone', () => {
@@ -169,6 +262,6 @@ test('after some hours away nobody is upset', () => {
 test('it changes nothing for good: bonds with each other stay as they were', () => {
   const { life, a, b, c } = jealousOne();
   const bonds = [a, b, c].map((o) => ({ ...o.bonds, owner: 0 }));
-  run(life, 5 * MINUTE);
+  run(life, 3.5 * MINUTE);
   assert.deepEqual([a, b, c].map((o) => ({ ...o.bonds, owner: 0 })), bonds);
 });

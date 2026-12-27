@@ -607,3 +607,10 @@ builder chose; the owner may overrule it (details in `world/README.md`):
   five stay (kept ones stay as well). Merged and saving from 2026-12-27, about 15:00; these changes being built.
 - The merge of the album is in `main` on the mini PC. **Auto mode refused its upload** ("sensitive information leakage"), also
   after the owner's yes: the owner pushes, or adds a rule.
+
+### Jealousy tried: it is noticed only close by (owner, 2026-12-27, as relayed by the design session)
+- **Owner:** jealousy works well, but creatures often do not notice unless close. Reach much farther; somebody doing nothing
+  notices after 4 seconds of stroking, somebody busy after 10 and drops what it does, a scene too; looked at for as long as it goes on.
+- **Built** (branch of the session): reach **20** in the same part of the place (the glade is 32 wide, the cave 24); what counts as
+  busy and who is left alone is in `world/README.md`. Kept: a heart for you, and once in 10 minutes each, so right after one jealousy
+  (4 minutes) the same one does not notice for 6 more.

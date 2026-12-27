@@ -114,9 +114,8 @@ export type Creature = {
   fancies?: string; // something in the shop that it cannot forget
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
-  // Upset (upset.ts). `strokedSince`: since when you have stroked it without a break; `envied`: the others have seen it.
+  // Upset (upset.ts). `strokedSince`: since when you have stroked it without a break.
   strokedSince?: number;
-  envied?: true | boolean;
   upset?: { why: Upset; of?: string; since: number; way?: Jealousy };
   lastJealous?: number;
   lastHurt?: number; // when it was last upset over a quarrel or over being left alone
@@ -168,6 +167,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'dream' } // somebody asleep may be dreaming
   | { kind: 'relight'; point: string } // a lamp that you have put out lights itself
   | { kind: 'over-it'; who: string } // it is not upset any more
+  | { kind: 'envy'; who: string } // you have been stroking this one for a while: who can tell?
   | { kind: 'hurt'; who: string; until: number } // a friend was rough with it: it may come to you about that
   | { kind: 'hear-said' } // your line waits for a chance to be asked about
   | { kind: 'blown'; who: string; how: GustHit; from: number; to?: Spot; then?: Step[] } // a gust of wind gets to it. `from`: 1 it blows to the right, -1 to the left

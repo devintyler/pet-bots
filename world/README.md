@@ -104,8 +104,10 @@ is as before.
 **Your finger and your word** (format 20).
 - A touch answers at most once, and the same spot only every 20 seconds; the effect is told every time. Busy creatures only glance.
   Lamps light themselves after 2 minutes.
-- **Upset, and wanting you** (`upset.ts`; `upset` of `CreatureNow` says why). `jealous`: after 8 seconds of stroking somebody else, all with
-  a heart for you, at most once in 10 minutes each. `fell out`: 8 s after a rough shove or a thing got away from it, while you watch that part
+- **Upset, and wanting you** (`upset.ts`; `upset` of `CreatureNow` says why). `jealous`: somebody else is
+  stroked. Whoever is doing nothing in particular notices after 4 s, whoever is busy or in a scene after 10 s (it drops it; the scene goes on
+  without it); looked at for as long as the stroking goes on; from up to 20 away in the same part of the place; not the sleeping, the carried,
+  one in the bath, nor while an egg opens or somebody says goodbye. All with a heart for you, at most once in 10 minutes each. `fell out`: 8 s after a rough shove or a thing got away from it, while you watch that part
   of the place, not at night, at most once an hour each and one at a time. `left alone`: you are back after 20 hours or more, the fondest one
   only; the others greet you gladly. Whoever is comes to the front and goes back and forth: waits (the page has it try for your eye) and
   sulks. Ends with joy at any attention (stroke, brush, tap, present, something to play with, a word, being set down); wears off after 4
