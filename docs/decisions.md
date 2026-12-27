@@ -574,10 +574,12 @@ the merge). No paid call was made, and the running game was not touched. What th
 - **Order after that:** the phone loading only what is looked at, then the bigger world.
 
 ### See it again, and the album (owner, 2026-12-27)
-- **Asked for:** five days of moments to look back through, three for each day, chosen by code; "Keep" makes one stay; owner only.
+- **Asked for:** five days of moments to look back through, three for each day (then five, below), chosen by code; "Keep" makes one stay; owner only.
 - **Built (branch of the session, not merged):** see `world/README.md`, "See it again". No model call, no format number raised.
   What the builder chose; the owner may overrule it: a day turns at four in the morning; a kept one can be let go, and an old one is
   then gone at once (asked twice); the picture is the little figures of who is in it on the colour of that hour, not a still;
   quiet days are filled with two doing something together; a first time is a verb done for the first time by one creature,
   counted from two days after the album begins (at once for a newcomer).
 - Not judged by eye or ear. Dreaming of a kept moment is not built.
+- **Then changed (owner, 2026-12-27):** five a day instead of three, weighed together at the end of the day, kept ones not among
+  the five; and back after an hour or more away there is always something new from that time, however small.

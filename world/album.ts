@@ -1,6 +1,10 @@
 // See it again. While the world runs, this listens to the news, and when something worth seeing again happens it keeps how
-// things stood and what followed: a `Recording`, which the page can play like a server (home/replay.ts). Which three of a
+// things stood and what followed: a `Recording`, which the page can play like a server (home/replay.ts). Which five of a
 // day are shown is in album-choose.ts; the files are in album-store.ts.
+//
+// **Away** means that no page of yours is open and visible. When you come back after an hour or more, there is something
+// new to watch from that time: the big things that happened, or else the best little thing that was seen meanwhile (`small`,
+// held in a slot of its own and replaced only by a better one), or, if nothing stirred at all, a quiet picture.
 //
 // Two rules hold everywhere here. It only reads the world, never changes it. And nothing in it may throw: a fault here
 // costs some moments, never the game.
@@ -49,6 +53,13 @@ const TOGETHER_EVERY = 45 * MINUTE;
 /** A home that has only just begun to remember has no first times: everything would be one. Newcomers have them at once. */
 const SETTLING = 2 * DAY;
 const SORE_REMEMBERED = 30 * MINUTE;
+/** From this long away, you find something to watch. */
+export const LONG_AWAY = HOUR;
+const SETTLE = MINUTE; // after you have gone, nothing small is taken for so long: it would show your going
+const SMALL = 20 * SECOND; // about how long a small one goes on
+const QUIET_AFTER = 30 * MINUTE; // nothing small at all by then: a picture of how things are
+/** How much there is to see in an act, if nothing better happens: with somebody (3), lively or with a thing (2), anything (1). */
+const LIVELY = ['make', 'toss', 'kick', 'hop', 'dance', 'laugh', 'inspect', 'take', 'give', 'show', 'chase', 'hide', 'eat'];
 
 /** `after`: the news with a higher count than this follow it. */
 type Picture = { welcome: string; place: string; at: number; after: number };
@@ -67,6 +78,8 @@ type Open = {
   acts: number;
   verbs: Set<string>;
   egg?: string;
+  absence?: number;
+  id?: string; // a small one's: a better one of the same time takes its place
 };
 
 export class Album {
@@ -82,6 +95,10 @@ export class Album {
   private clearedDay = 0;
   private failures = 0;
   private counter = 0;
+  private away: number | undefined; // since when you have been away
+  private small: Open | null = null; // the little thing of this absence that is being taken down
+  private taken = { id: '', rank: 0 }; // the best one of this absence and day so far
+  private ensured = ''; // the absence and day that are known to have something
 
   constructor(folder: string, life: Life) {
     this.life = life;
@@ -90,6 +107,7 @@ export class Album {
       this.firsts = new Set(JSON.parse(this.store.get('firsts') ?? '[]'));
       this.began = Number(this.store.get('began') ?? life.world.now);
       this.store.set('began', String(this.began));
+      this.away = Number(this.store.get('away')) || undefined;
     });
     if (!this.store) this.trouble = 'The moments cannot be kept: their file cannot be opened.';
   }
@@ -136,7 +154,9 @@ export class Album {
 
   private told(news: News): void {
     if (!this.store || SKIPPED.has(news.kind)) return;
+    this.attend();
     if (this.open && news.when > this.open.until) this.close();
+    if (this.small && news.when > this.small.until) this.settle();
     this.lookForSore();
     const data = JSON.stringify(news);
     const { tape } = this;
@@ -147,8 +167,9 @@ export class Album {
       tape.pictures.splice(0, tape.pictures.length - 3);
     }
     tape.news = tape.news.filter((n) => n.count > tape.pictures[0].after).slice(-MOST_NEWS);
-    const had = this.open;
+    const had = this.open, little = this.small;
     this.follow(news);
+    if (little && this.small === little && little.news.length < MOST_NEWS) little.news.push(data);
     // What began with this very news has it in its picture; what was open before gets it added.
     if (had && this.open === had && had.news.length < MOST_NEWS) had.news.push(data);
     else if (this.open && this.open !== had && news.kind === 'scene') this.open.news.push(data); // a picture taken before anything of the scene happened
@@ -209,6 +230,7 @@ export class Album {
       if (w.creatures.some((c) => c.id === act.who)) open.cast.add(act.who);
     }
     const to = act.to && act.to !== act.who && w.creatures.some((c) => c.id === act.to) ? act.to : undefined;
+    this.sawLittle(act, to, when);
     if (!act.works) return;
     if (to && MAKING_UP.includes(act.do) && when - (this.sore.get(pair(act.who, to)) ?? -Infinity) < SORE_REMEMBERED) {
       this.sore.delete(pair(act.who, to));
@@ -228,8 +250,60 @@ export class Album {
     return this.life.world.now - this.began > SETTLING || came > this.began;
   }
   private noted(event: WorldEvent): void {
+    this.attend();
     // A first thing made: it is an event of its own, and no act says it.
     if (event.kind === 'thing-made' && event.who && this.life.creature(event.who) && this.isFirst(`make:${event.who}`, event.who)) this.found('first', [event.who], { do: 'make', ends: event.when }, event.when);
+  }
+
+  // ---- while you are away -----------------------------------------------------------------------------------------------
+
+  /** Have you gone, or come back? Asked before anything else is done. */
+  private attend(): void {
+    const { owner, now } = this.life.world;
+    if (!this.store) return;
+    if (!owner.watching && this.away === undefined) {
+      this.away = owner.since;
+      this.store.set('away', String(this.away));
+    } else if (owner.watching && this.away !== undefined) {
+      const since = this.away;
+      this.settle();
+      if (now - since >= LONG_AWAY) {
+        this.ensure(since);
+        this.store.set('back', String(since));
+      } else for (const m of this.store.rows('kept = 0')) if (m.absence === since && m.kind === 'small') this.store.remove(m.id); // too short a time to tell of
+      this.away = undefined;
+      this.store.set('away', '');
+    }
+  }
+  private sawLittle(act: Act, to: string | undefined, when: number): void {
+    if (this.away === undefined || when - this.away < SETTLE || !act.works || !this.life.creature(act.who)) return;
+    const rank = to ? 3 : LIVELY.includes(act.do) || this.life.thing(act.to ?? act.about) ? 2 : 1;
+    // One for each day of the absence: a long one would otherwise have nothing left after five days.
+    const id = `s-${this.away}-${dayOf(when, this.life.world.offset)}`;
+    if (this.taken.id !== id) this.taken = { id, rank: this.store!.rows('id = ?', id)[0]?.score ?? 0 };
+    if (rank <= this.taken.rank) return;
+    this.settle();
+    const picture = this.before(when);
+    if (!picture) return;
+    const who = to ? [act.who, to] : [act.who];
+    this.taken.rank = rank;
+    this.small = { kind: 'small', verb: act.do, who: new Set(who), cast: new Set(who), at: Math.max(picture.at, this.away), until: Math.min(Math.max(act.ends, when), when + SMALL) + TAIL, picture, news: this.since(picture), away: true, acts: rank, verbs: new Set(), absence: this.away, id };
+  }
+  /** Writes the small one down as far as it has got, in place of the lesser one before it. */
+  private settle(): void {
+    const m = this.small;
+    this.small = null;
+    if (m) this.save(m, m.id!, m.acts);
+  }
+  /** Nothing at all from the time since then: how things are now, which is as quiet as it was. */
+  private ensure(since: number): void {
+    const known = `${since}-${this.today}`;
+    if (this.ensured === known) return;
+    this.ensured = known;
+    if (this.store!.rows('day > ?', this.today - DAYS).some((m) => m.absence === since)) return;
+    const w = this.life.world, cast = w.creatures.map((c) => c.id);
+    const picture = this.picture(w.count.news);
+    this.save({ kind: 'small', verb: 'quiet', who: new Set(cast), cast: new Set(cast), at: picture.at, until: picture.at, picture, news: [], away: true, acts: 0, verbs: new Set(), absence: since }, `s-${since}-${this.today}`, 0);
   }
 
   // ---- beginning and ending --------------------------------------------------------------------------------------------
@@ -238,7 +312,7 @@ export class Album {
   private begin(kind: MomentKind, cast: string[], until: number, picture: Picture): Open | null {
     if (this.open && weight(this.open.kind) > weight(kind)) return null;
     if (this.open) this.close(this.open.kind !== 'together');
-    this.open = { kind, verb: '', who: new Set(cast), cast: new Set(cast), at: picture.at, until, picture, news: [], away: !this.life.world.owner.watching, acts: 0, verbs: new Set() };
+    this.open = { kind, verb: '', who: new Set(cast), cast: new Set(cast), at: picture.at, until, picture, news: [], away: !this.life.world.owner.watching, acts: 0, verbs: new Set(), absence: this.away };
     return this.open;
   }
   /** Something that is only known as it happens. If a moment is open, that one is now this; otherwise it begins on the tape. */
@@ -248,11 +322,17 @@ export class Album {
       if (weight(kind) > weight(open.kind)) Object.assign(open, { kind, verb: act.do, who: new Set([...who, ...open.who]), line: kind === 'made-up' ? undefined : open.line });
       return;
     }
-    const { pictures, news } = this.tape;
-    const picture = [...pictures].reverse().find((p) => when - p.at >= LEAD) ?? pictures[0];
+    const picture = this.before(when);
     if (!picture) return;
-    const since = news.filter((n) => n.count > picture.after).map((n) => n.data);
-    this.open = { kind, verb: act.do, who: new Set(who), cast: new Set(who), at: picture.at, until: Math.min(Math.max(act.ends, when) + TAIL, picture.at + LONGEST), picture, news: since, away: !this.life.world.owner.watching, acts: 1, verbs: new Set([act.do]) };
+    this.open = { kind, verb: act.do, who: new Set(who), cast: new Set(who), at: picture.at, until: Math.min(Math.max(act.ends, when) + TAIL, picture.at + LONGEST), picture, news: this.since(picture), away: !this.life.world.owner.watching, acts: 1, verbs: new Set([act.do]), absence: this.away };
+  }
+  /** The last picture of the tape that was taken long enough before this moment, and the news after it. */
+  private before(when: number): Picture | undefined {
+    const { pictures } = this.tape;
+    return [...pictures].reverse().find((p) => when - p.at >= LEAD) ?? pictures[0];
+  }
+  private since(picture: Picture): string[] {
+    return this.tape.news.filter((n) => n.count > picture.after).map((n) => n.data);
   }
   private close(save = true): void {
     const m = this.open;
@@ -261,6 +341,9 @@ export class Album {
     // A scene that was broken off before anything happened is nothing to see again.
     if (m.kind === 'scene' && m.acts < 3) return;
     if ((m.kind === 'hatching' || m.kind === 'form') && m.egg) return; // it never opened
+    this.save(m, `m-${m.at}-${++this.counter}`, 3 * m.cast.size + 2 * m.verbs.size + Math.min(m.acts, 12) / 2 + (m.line ? 3 : 0));
+  }
+  private save(m: Open, id: string, score: number): void {
     const welcome = JSON.parse(m.picture.welcome) as Extract<News, { kind: 'welcome' }>;
     const known = new Map(welcome.creatures.map((c) => [c.id, c.record]));
     for (const data of m.news) {
@@ -272,9 +355,8 @@ export class Album {
     const spot = welcome.creatures.find((c) => c.id === who[0])?.at ?? this.life.spotOf(who[0]);
     const place = this.life.world.place;
     const names = who.map((id) => known.get(id)!.name);
-    const score = 3 * m.cast.size + 2 * m.verbs.size + Math.min(m.acts, 12) / 2 + (m.line ? 3 : 0);
-    this.store.add({
-      id: `m-${m.at}-${++this.counter}`, day: dayOf(m.at, this.life.world.offset), at: m.at, kind: m.kind, score,
+    this.store!.add({
+      id, ...(m.absence !== undefined && { absence: m.absence }), day: dayOf(m.at, this.life.world.offset), at: m.at, kind: m.kind, score,
       who, line: (m.kind === 'scene' && m.line) || lineFor(m.kind, names, m.verb),
       // Where it is about two, the picture (and the view, when it is watched) is of them and not of everybody who was about.
       faces: (['made-up', 'first', 'together'].includes(m.kind) ? who.filter((id) => m.who.has(id)) : who).slice(0, 6).map((id) => ({ id, record: known.get(id)! })),
@@ -288,7 +370,11 @@ export class Album {
   /** Called with every turn of the server: ends what is over, and clears what is old. */
   tick(now: number): void {
     this.guard('looked after', () => {
+      this.attend();
       if (this.open && this.life.world.now > this.open.until) this.close();
+      if (this.small && this.life.world.now > this.small.until) this.settle();
+      // A long quiet absence has its picture while it lasts, so that it is from then and not from your coming back.
+      if (!this.small && this.away !== undefined && this.life.world.now - this.away >= QUIET_AFTER) this.ensure(this.away);
       const today = dayOf(now, this.life.world.offset);
       if (this.store && (today !== this.clearedDay || now - this.clearedAt > HOUR)) {
         this.clearedAt = now;
@@ -299,7 +385,7 @@ export class Album {
   }
   /** As the server stops: what is going on is kept as far as it got. */
   stop(): void {
-    this.guard('closed', () => this.close());
+    this.guard('closed', () => (this.close(), this.settle()));
     this.stopListening();
     this.guard('closed', () => this.store?.close());
     this.store = null;
@@ -323,6 +409,9 @@ export class Album {
     const today = this.today;
     const moments = this.guard('listed', () => {
       if (!this.store) return [];
+      // The page may ask before anything else has happened since you came or went.
+      this.attend();
+      this.settle();
       const looked = Number(this.store.get('looked') ?? 0);
       const card = (m: Row) => ({
         id: m.id, day: m.day, at: m.at, kind: m.kind, line: this.fill(m.line), faces: m.faces, hour: Math.min(24, Math.max(0, m.hour)), cave: m.cave,
