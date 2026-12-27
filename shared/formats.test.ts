@@ -405,6 +405,7 @@ test('the words of a finger and of the owner', () => {
 });
 test('a line to all says who is on the screen, and jealousy is told', () => {
   assert.deepEqual(problems(Word, { kind: 'say', page: 'page-1', words: 'hello', seen: ['beware', 'selvedge'] }), []);
+  assert.deepEqual(problems(News, { kind: 'gusted', number: 3, when: 1, from: -1, to: 2, by: 'owner', hits: [{ who: 'beware', how: 'lifted', when: 400 }] }), []);
   assert.deepEqual(problems(News, { kind: 'heard', number: 3, when: 1, who: ['beware'], to: 'beware' }), []);
   const creature = { id: 'beware', record: read('creatures/beware').record, at: { patch: 'path', x: 0, z: 0 } };
   assert.deepEqual(problems(News, { kind: 'creature', number: 3, when: 1, creature: { ...creature, jealous: { kind: 'sulks', of: 'selvedge', since: 1 } } }), []);
