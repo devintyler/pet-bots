@@ -46,17 +46,15 @@ their work, merge, and keep the game running. Do not build large things yourself
 1. **Voices are in the running game** (merged, settings written into the saved world, restarted). Not yet listened to in
    the game. The world from before is `data/copies/replaced-voices-*.sqlite`. Still there, to remove once the owner is
    content: the listening page (unit `pets-choose`, port 8815) and the voice tuning worktree it runs from.
-2. **Thought pictures** — the owner's choices are in the `choose-results/signs-*.json` of the worktree
-   `bridge-cse_01SC1RTD26DPQtTo6qaUieBa` (two files; the later one adds the second round): side-by-side bubble layout
-   ("B"), new pictures, and one more pass wanted for "play" (perhaps also "make"). First-round picks are already in
-   `home/aim-signs.ts` on that branch, unmerged. A session is to build the rest and put up the one more page.
-3. **Round 2** of the plan (touchable world, jealousy, naming and saying things): approved to start. One world session
-   first (formats commit, then `world/`, `mind/`), then one page session from its formats commit. Its prompts are shown to
-   the owner before they are sent; trial 2 (about 5 cents) is approved for just before. Build the phone bench page for more
-   parts (`plan` part 4) with the page side.
+2. **Thought pictures** — session "pet-bots: thought pictures" (`session_01SC1RTE4iVrw9hw6ZcukkHN`): builds the chosen
+   pictures and layout "B", and puts up one more page (port 8816) for "play", "make" and the footsteps of "stroll" (the
+   owner: the feet look inverted, more than swapped). Owns `home/` (not `home/places/`) and `draw/`.
+3. **Round 2** — session "pet-bots: round 2, world side" (`session_01SC1RTDNqeAjTTdu5cgNpiU`): a formats commit first
+   (format 20, since the voices took 19), then `world/` and `mind/`. The page session follows from the formats commit,
+   once the thought pictures session is done with `home/`. Show the owner the new prompts before anything is sent; trial 2
+   (about 5 cents) just before they are switched on. Build the phone bench page for more parts with the page side.
 
-**Waiting for the owner:** whether to create the thought pictures session (auto mode refused it once) and to start
-round 2. Neither is started. Nothing else is building.
+Both created 2026-12-26 about 23:15 local, with the owner's yes. Check on them about every 10 minutes.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
