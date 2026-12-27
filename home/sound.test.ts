@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SILENT, mixFor } from './ambience.ts';
 import type { Where } from './ambience.ts';
-import { readLevels } from './mixer.ts';
+import { DEFAULTS, asText, readLevels } from './mixer.ts';
 import { heightOf } from './move-sounds.ts';
 import { DAYTIMES, TAKES, daytime, roundSeconds, tuneNotes } from './tunes.ts';
 
@@ -46,4 +46,8 @@ test('the mixer keeps only levels that make sense', () => {
   assert.deepEqual(readLevels('{"music":0.3,"voices":7,"overall":"loud","nothing":1}'), { music: 0.3 });
   assert.deepEqual(readLevels('rubbish'), {});
   assert.deepEqual(readLevels(null), {});
+});
+test('the copied text has the form of the defaults', () => {
+  assert.equal(asText({ overall: 1, music: 0.4, around: 0.85, voices: 1, things: 0 }), '{ overall: 100, music: 40, around: 85, voices: 100, things: 0 }');
+  assert.equal(asText({ overall: 1, music: 1, around: 1, voices: 1, things: 1 }), `{ ${Object.entries(DEFAULTS).map(([k, v]) => `${k}: ${v}`).join(', ')} }`);
 });

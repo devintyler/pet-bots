@@ -106,7 +106,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises, and what ties the rest together |
 | `tunes.ts` | The four quiet tunes (morning, afternoon, evening, night) as notes, the soft piano and the pan flute, and when they play: twice, then two minutes of rest; silent for a ceremony. It is an undercurrent (`MUSIC_LEVEL`) |
 | `ambience.ts` | The place: birds, crickets, an owl, the pond, wind, drips in the cave, by hour, season, weather and where the view is |
-| `mixer.ts` | This device's volumes (everything, music, surroundings, voices, movement and things), kept in the browser; in the Settings panel with "Mute all". `feel.volume` is only where a new device starts |
+| `mixer.ts` | This device's volumes (everything, music, surroundings, voices, movement and things), kept in the browser; in the Settings panel with "Mute all" and "Copy these settings". Everybody's starting levels are `DEFAULTS` there. `feel.volume` is not used |
 | `output.ts` | The one way to the speaker: louder for a phone, a compressor, and a soft ceiling so that nothing clips |
 | `move-sounds.ts` | Flapping, dancing, shaking off, stomping, sneaking, flopping and the rest. `draw/motion/mover.ts` says when, mostly by itself (`#listen`) |
 | `listen/` | The page where the owner hears the takes and marks them: `node home/listen/server.ts 8815 ADDRESS`; kept in `sound-choices/`. Only for choosing |

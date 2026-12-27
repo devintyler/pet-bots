@@ -55,7 +55,7 @@ export class Sounds {
   get awake(): boolean {
     return this.#audio?.state === 'running';
   }
-  /** One slider of the mixer, 0 to 1. Ears hear steps of loudness, not of strength: squared, the slider feels even. */
+  /** One slider of the mixer, 1 is 100 %. Ears hear steps of loudness, not of strength: squared, the slider feels even. */
   level(channel: Channel, level: number): void {
     this.#levels[channel] = level;
     this.#buses?.[channel].gain.setTargetAtTime(level ** 2, this.#audio!.currentTime, 0.05);

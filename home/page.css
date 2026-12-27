@@ -329,6 +329,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #sheet h2, .panel h2 { font-size: 20px; margin-bottom: 10px; }
 #sheet .button { margin-top: 16px; }
 #mixer { margin: 12px 0; }
+#mix-text { width: 100%; font-size: 16px; margin-top: 8px; user-select: all; } /* smaller, and an iPhone zooms in */
 @media (max-width: 560px) { /* a phone held upright: the buttons take the whole first line */
   #corner { gap: 4px; right: max(8px, env(safe-area-inset-right)); }
   #corner button { padding: 6px 8px; font-size: 14px; white-space: nowrap; }

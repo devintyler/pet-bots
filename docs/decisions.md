@@ -602,7 +602,8 @@ No paid call was made, and the running game was not touched. No format change.
 - **Everything in the game was too quiet**, for a phone too.
 - **A sound mixer** (overall, music, surroundings, voices, movement and things), kept on each device, with a way to mute all.
 - Done on the branch (builder's choices): the "Look" button and panel are now **"Settings"**, which a visitor has too; the "Sound" button
-  is the "Mute all" switch in it; `feel.volume` is only where a new device's mixer starts. Louder by about 6 dB for voices and 10 for
+  is the "Mute all" switch in it; everybody's starting volumes are `DEFAULTS` in `home/mixer.ts` (the old `feel.volume` is not used).
+  The owner will mix by ear and send the text from "Copy these settings" to the design session, to become the new default. Louder by about 6 dB for voices and 10 for
   small sounds, measured, with nothing clipping.
 - **Not heard yet:** the second round, on `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from
   the session's worktree; marks land in `sound-choices/` there.

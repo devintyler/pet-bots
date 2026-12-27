@@ -7,6 +7,17 @@ export const CHANNELS = ['overall', 'music', 'around', 'voices', 'things'] as co
 export type Channel = (typeof CHANNELS)[number];
 const NAMES: Record<Channel, string> = { overall: 'Everything', music: 'Music', around: 'Surroundings', voices: 'Voices', things: 'Movement and things' };
 const KEPT = 'mixer';
+/** How far a slider goes, in percent: above 100 so that a mix can also turn something up. */
+const MOST = 150;
+
+/**
+ * Where every slider starts, for everybody, in percent. "Copy these settings" gives a line in just this form: to make a mix
+ * the new default, put it here. A device keeps the sliders it has moved itself.
+ */
+export const DEFAULTS: Record<Channel, number> = { overall: 100, music: 100, around: 100, voices: 100, things: 100 };
+
+/** All the levels (1 is 100 %) as one short line that can be pasted above. */
+export const asText = (levels: Record<Channel, number>): string => `{ ${CHANNELS.map((c) => `${c}: ${Math.round(levels[c] * 100)}`).join(', ')} }`;
 
 /** What was kept, and only what makes sense of it. */
 export function readLevels(text: string | null): Partial<Record<Channel, number>> {
@@ -16,20 +27,22 @@ export function readLevels(text: string | null): Partial<Record<Channel, number>
   } catch {} // then as if nothing was kept
   return Object.fromEntries(CHANNELS.flatMap((c) => {
     const level = got[c];
-    return typeof level === 'number' && level >= 0 && level <= 1 ? [[c, level]] : [];
+    return typeof level === 'number' && level >= 0 && level <= MOST / 100 ? [[c, level]] : [];
   }));
 }
 
-/** Sliders into `box`. `set` hears every level, also at once; `home` gives where "Everything" starts on a new device. */
-export function mixer(box: HTMLElement, set: (channel: Channel, level: number) => void): { home(volume: number): void } {
+/** Sliders into `box`, and the button that gives them as text. `set` hears every level, also at once. */
+export function mixer(box: HTMLElement, set: (channel: Channel, level: number) => void): void {
   const kept = readLevels(localStorage.getItem(KEPT));
-  const rows = CHANNELS.map((channel) => {
+  const levels = {} as Record<Channel, number>;
+  for (const channel of CHANNELS) {
     const row = element('div', 'row'), label = element('label', '', NAMES[channel]), shown = element('output');
-    const slider = Object.assign(element('input'), { type: 'range', id: `mix-${channel}`, min: '0', max: '100', step: '1' });
+    const slider = Object.assign(element('input'), { type: 'range', id: `mix-${channel}`, min: '0', max: String(MOST), step: '1' });
     label.htmlFor = slider.id;
     const show = (level: number) => {
       slider.value = String(Math.round(level * 100));
       shown.textContent = `${slider.value} %`;
+      levels[channel] = level;
       set(channel, level);
     };
     slider.addEventListener('input', () => {
@@ -40,12 +53,29 @@ export function mixer(box: HTMLElement, set: (channel: Channel, level: number) =
     });
     row.append(label, shown, slider);
     box.append(row);
-    show(kept[channel] ?? 1);
-    return { channel, show };
+    show(kept[channel] ?? DEFAULTS[channel] / 100);
+  }
+  copier(box, () => asText(levels));
+}
+
+/** The button, and the line in a box: a phone on plain http may not let a page write to the clipboard by itself. */
+function copier(box: HTMLElement, text: () => string): void {
+  const button = Object.assign(element('button', '', 'Copy these settings'), { type: 'button' });
+  const line = Object.assign(element('textarea'), { id: 'mix-text', readOnly: true, rows: 3, hidden: true }), says = element('p', 'why');
+  line.setAttribute('aria-label', 'The volumes as text');
+  says.setAttribute('role', 'status');
+  button.addEventListener('click', async () => {
+    line.value = text();
+    line.hidden = false;
+    line.select();
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(line.value);
+      copied = true;
+    } catch {
+      copied = document.execCommand('copy'); // the older way, which also works without https
+    }
+    says.textContent = copied ? 'Copied.' : 'Select the text above and copy it.';
   });
-  return {
-    home(volume) {
-      if (kept.overall === undefined) rows[0].show(volume);
-    },
-  };
+  box.append(button, line, says);
 }

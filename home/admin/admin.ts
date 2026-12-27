@@ -54,7 +54,7 @@ for (const [key, format] of Object.entries(groups) as [keyof Settings, Format<an
   if (NOTES[key]) box.append(element('p', '', NOTES[key]));
   if (key === 'models') for (const [job, role] of Object.entries(fields(format))) box.append(roleBox(job as keyof Settings['models'], role));
   else {
-    const form = settingsForm(format, key, change);
+    const form = settingsForm(format, key, change, undefined, key === 'feel' ? ['volume'] : []); // volumes: each device's mixer
     shows.push((s) => form.show(s[key]));
     box.append(form.box);
   }

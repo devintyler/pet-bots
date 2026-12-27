@@ -105,7 +105,7 @@ scene.add(scenery.group, stage.group, touches.group);
 
 // ---- who is here, and what they do ----
 const sounds = new Sounds();
-const volumes = mixer(at('mixer'), (channel, level) => sounds.level(channel, level));
+mixer(at('mixer'), (channel, level) => sounds.level(channel, level));
 let feel: FeelSettings = startingSettings().feel;
 const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak, () => room.eggs.size > 0);
 // ---- being told the story, and who moves the view ----
@@ -226,7 +226,6 @@ function useFeel(): void {
   blur = feel.blur;
   eye.near = feel.near;
   who();
-  volumes.home(feel.volume);
   season();
 }
 /** The season to show: by the calendar, or as chosen under "Settings". */
