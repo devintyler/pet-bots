@@ -10,9 +10,9 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 ## Bugs
 | Id | P | What the owner saw | State |
 | --- | --- | --- | --- |
-| B1 | P1 | Dragging a creature or thing: right if the mouse stops before letting go, still wrong if the mouse is moving as it lets go. Wanted: a small, gentle drift on in the direction of the movement (a soft throw), and no jumping back | taken |
-| B2 | P2 | A creature sometimes plays with nothing: the same play as with a thing, emotes too, but nothing is there | taken |
-| B3 | P2 | Tapping "Something to see again" (top right) does nothing; it should open the album | taken |
+| B1 | P1 | Dragging a creature or thing: right if the mouse stops before letting go, still wrong if the mouse is moving as it lets go. Wanted: a small, gentle drift on in the direction of the movement (a soft throw), and no jumping back | to try: drag somebody or a thing with mouse or finger and let go while still moving: it drifts a little that way and stays; a walking one stays put too. Thrown up into the air it still falls down to the ground |
+| B2 | P2 | A creature sometimes plays with nothing: the same play as with a thing, emotes too, but nothing is there | to try: watch for a while: no more patting or cuddling the air. With nothing at hand they build or practise; if the thing is taken away they hop or balance instead |
+| B3 | P2 | Tapping "Something to see again" (top right) does nothing; it should open the album | to try: when the yellow note appears under Album, tap it: the album opens |
 | B5 | P2 | The game says somebody is all clean while small spots of dirt are still on it: clear them all when it counts as clean | open |
 | B6 | P2 | Zoomed in on things at the back (in the glade, from about the second step), they stay blurred | open |
 | B7 | P2 | The wind from a swipe only blows along the lowest walkway, also when the swipe is much higher | open |
@@ -22,14 +22,14 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 ## Improvements
 | Id | P | What | State |
 | --- | --- | --- | --- |
-| I1 | P2 | Sounds for sparkles, question marks and exclamation marks (hearts have one now) | taken |
-| I2 | P2 | The little orbs they build look like snow: fine outside, wrong in the cave. There they should be rocks, which tumble down instead of fading away | taken |
-| I3 | P2 | The snowman at the front of the glade should be tappable and nameable | taken |
-| I4 | P2 | Watching a moment again: a stronger vignette | taken |
-| I5 | P2 | Watching a moment again: a 2x speed | taken |
-| I6 | P2 | "Something to see again" (top right) is to say "New memory!" | taken |
-| I7 | P2 | Sound from where it is: a voice comes from its side of the screen, and farther from the view is a little quieter (today it seems to come from the middle) | taken |
-| I8 | P2 | In the cave, voices and sounds have a subtle reverb | taken |
+| I1 | P2 | Sounds for sparkles, question marks and exclamation marks (hearts have one now) | to try: sound on: small glassy notes with sparkles, a rising hm with a question mark, a pop with an exclamation mark |
+| I2 | P2 | The little orbs they build look like snow: fine outside, wrong in the cave. There they should be rocks, which tumble down instead of fading away | to try: in the cave, watch one building a heap: angular stones that stand, then tumble to the floor. Outside as before |
+| I3 | P2 | The snowman at the front of the glade should be tappable and nameable | to try: tap the snowman (winter): it sheds a little snow and offers Name it |
+| I4 | P2 | Watching a moment again: a stronger vignette | to try: watch a moment in the Album: the edges are much darker |
+| I5 | P2 | Watching a moment again: a 2x speed | to try: watch a moment in the Album and tap 2× in the bar; tap again for normal |
+| I6 | P2 | "Something to see again" (top right) is to say "New memory!" | to try: the note under Album now says New memory! |
+| I7 | P2 | Sound from where it is: a voice comes from its side of the screen, and farther from the view is a little quieter (today it seems to come from the middle) | to try: with headphones (or phone held sideways), move the view so that a talking one is left or right of the middle |
+| I8 | P2 | In the cave, voices and sounds have a subtle reverb | to try: in the cave, listen to voices and landings: a soft ring after them |
 | I9 | P2 | Zoomed in close on a creature, it notices being looked at: looks back, maybe says something; a moment for the two of you | open |
 
 ## To try
