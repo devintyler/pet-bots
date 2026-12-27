@@ -648,3 +648,11 @@ No paid call was made, and the running game was not touched. No format change.
   `home/vary.ts`; "Little body sounds" is a switch in the mixer (on), heard about twice a minute with three creatures, never twice
   from one within half a minute. In the background only the music and the place go on (creatures are not drawn, so not heard).
   **Nobody has heard any of this.**
+
+### Sound after a listen, and wanting something from the shop (owner, 2026-12-27)
+- **Music** most of the time, with short pauses and more variety; it fades out for big events.
+- **All sound stops when the tab is not in front,** with a setting to keep playing, off by default.
+- **Cave drips:** quieter, much rarer, varied. Repeated single sounds vary each time.
+- **The shop:** a creature asks for a thing it fancies, remembers for the rest of the day, is very happy to get it, and it
+  counts for the hearts.
+- Being built: the sound session again, and "pet-bots: wanting something from the shop" (`session_01SC1RTDnXAzVfRWnXcn4mRD`).
