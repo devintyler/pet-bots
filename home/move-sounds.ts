@@ -7,7 +7,7 @@ import type { Movement } from '../shared/drawing.ts';
 export { MOVEMENTS };
 export const isMovement = (what: string): what is Movement => (MOVEMENTS as readonly string[]).includes(what);
 /** The same one is not heard again sooner than this, in seconds: a dance or a long patting must not rattle. */
-export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 0.6, slide: 0.2 };
+export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3 };
 /** How high this creature is: from its name, between 0.82 and 1.22. */
 export function heightOf(id: string): number {
   let n = 0;
