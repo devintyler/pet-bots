@@ -228,6 +228,9 @@ export class Mover {
   /** Lets go of it: it falls. */
   drop(): void {
     if (!this.carried) return;
+    // It trails behind the finger while carried. It falls from where the finger is, or it would catch up after.
+    const c = this.carried;
+    this.root = { x: c.x, y: Math.max(Math.min(0, this.spot.ground), c.y - this.tall * 0.72), z: c.z };
     this.carried = null;
     // Picked up from a branch and let go of lower down: until the server says where it lands, it is where it is seen.
     this.spot = { ...this.spot, ground: Math.min(this.spot.ground, this.root.y) };

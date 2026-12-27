@@ -34,6 +34,10 @@ export class Clock {
     this.#ahead += Math.abs(wrong) > 3000 ? wrong : wrong * 0.1; // little by little: nobody should see it
     if (Math.abs(wrong) > 3000) this.#lately = [];
   }
+  /** Runs so much behind from now on: a kept moment that holds its first picture still has to begin on time after it. */
+  behind(ms: number): void {
+    this.#ahead -= ms;
+  }
   /** Milliseconds, as in every message. */
   now(): number {
     return this.#ahead + this.#stopwatch();

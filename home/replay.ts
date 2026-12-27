@@ -9,7 +9,7 @@ import type { Link, Listener, Say } from './link.ts';
 type Timer = { set(run: () => void, ms: number): unknown; stop(timer: any): void };
 const real: Timer = { set: (run, ms) => setTimeout(run, ms), stop: (timer) => clearTimeout(timer) }; // called as they are, a browser refuses them
 
-export function replay(recording: Recording, listener: Listener, { may, timer = real, pause = 3000 }: { may?: 'act' | 'look'; timer?: Timer; pause?: number } = {}): Link {
+export function replay(recording: Recording, listener: Listener, { may, timer = real, pause = 3000, hold = 0 }: { may?: 'act' | 'look'; timer?: Timer; pause?: number; hold?: number } = {}): Link {
   const { news } = recording;
   const start = news[0].when;
   const last = news[news.length - 1];
@@ -42,6 +42,7 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     const one = news[i];
     next = timer.set(() => {
       pass(one);
+      if (i === 0) began += hold; // the first picture is looked at before anything happens
       play(i + 1);
     }, one.when - now());
   };

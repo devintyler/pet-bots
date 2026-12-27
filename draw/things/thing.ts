@@ -89,6 +89,7 @@ export class Thing {
   }
   /** Out of the owner's hand. The speeds are for one second of its own time. */
   release(vx: number, vy: number, spot: Ground): void {
+    this.#fromHand();
     if (this.holder) this.holder.held = null;
     this.holder = this.carried = this.rolls = this.inHand = this.#flight = this.#toss = null;
     this.spot = spot;
@@ -130,7 +131,12 @@ export class Thing {
     this.#skid = way * 1.5 * light;
     this.turned += way * 0.5 * light;
   }
+  /** A carried thing trails behind the finger. Let go of, it starts from where the finger is, or it would catch up after. */
+  #fromHand(): void {
+    if (this.carried) this.before = { ...(this.at = { ...this.carried }) };
+  }
   drop(): void {
+    this.#fromHand();
     this.#rest();
     this.carried = null;
     this.#vy = 0;

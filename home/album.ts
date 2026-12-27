@@ -17,6 +17,8 @@ const DAYS = 5;
 const ASK_EVERY = 60_000;
 const AFTER = 3500; // ms that the last picture is played on after its last news
 const LEAST = 8000; // a quiet picture has no news at all, and is looked at for a while
+const REMEMBER = 1600; // ms that the first picture stands in its old colours before the moment begins
+const FADES = 1000; // ms that the old colours take to come back at the end, before the picture stops
 const BIG = ['hatching', 'form', 'matching', 'farewell', 'first'];
 
 export type AlbumHost = {
@@ -28,6 +30,8 @@ export type AlbumHost = {
   begin(): void;
   /** The first news of it has arrived: look at these, wherever they are. */
   look(cast: string[]): void;
+  /** The moment begins so many ms after its first picture. */
+  holds(ms: number): void;
   /** Back to how things are now. */
   end(): void;
 };
@@ -40,6 +44,9 @@ export class Album {
   #replay: Link | null = null;
   #done: ReturnType<typeof setTimeout> | undefined;
   #one: MomentCard | null = null;
+  #stops: ReturnType<typeof setTimeout>[] = [];
+  /** It is over and the picture stands: the page draws no new one. */
+  still = false;
   /** New since the panel was opened the last time: kept while it is open, so that one can see which they are. */
   #fresh = new Set<string>();
   #told = 0; // how many new ones have been spoken of
@@ -218,7 +225,7 @@ export class Album {
     }
   }
   #play(m: MomentCard, news: News[]): void {
-    document.body.classList.add('watching');
+    document.body.classList.add('watching', 'remembering');
     at('moment').hidden = false;
     at('moment-line').textContent = m.line;
     at('moment-day').textContent = this.#now ? dayName(m.day, this.#now.today) : '';
@@ -232,29 +239,34 @@ export class Album {
         this.#host.room.hear(one);
         if (one.kind !== 'welcome') return;
         began = true;
+        this.#host.holds(REMEMBER);
         this.#host.look(m.faces.map((f) => f.id));
+        this.#stops.push(setTimeout(() => document.body.classList.remove('remembering'), REMEMBER));
       },
       away: () => {},
-    }, { may: 'look', pause: 60_000 });
-    this.#done = setTimeout(() => this.#finished(), Math.max(LEAST, news.at(-1)!.when - news[0].when + AFTER));
+    }, { may: 'look', pause: 60_000, hold: REMEMBER });
+    this.#done = setTimeout(() => this.#finished(), REMEMBER + Math.max(LEAST, news.at(-1)!.when - news[0].when + AFTER));
   }
-  /** Its end: what is on the screen stays, until you say what now. */
+  /** Its end: the old colours come back, the picture stops, and stays until you say what now. */
   #finished(): void {
-    this.#replay?.close();
-    this.#replay = null;
-    clearTimeout(this.#done);
+    this.#end();
+    document.body.classList.add('remembering');
+    this.#stops.push(setTimeout(() => (this.still = true), FADES));
     at('moment-again').hidden = false;
   }
   #end(): void {
     this.#replay?.close();
     this.#replay = null;
     clearTimeout(this.#done);
+    this.#stops.forEach(clearTimeout);
+    this.#stops = [];
+    this.still = false;
   }
   stop(): void {
     if (!this.watching) return;
     this.#end();
     this.#one = null;
-    document.body.classList.remove('watching');
+    document.body.classList.remove('watching', 'remembering');
     at('moment').hidden = true;
     this.#host.end();
   }

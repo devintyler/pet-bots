@@ -316,7 +316,7 @@ export class Hand {
     this.#meets = null;
     if (h.kind === 'creature') {
       const at = this.#underHeld(h) ?? this.#straightDown(h)!;
-      stage.carry(h.id, null);
+      stage.release(h.id, h.speed, at);
       if (!(await tell({ kind: 'drop', who: h.id, at, ...(onto && { onto }) })).ok) room.putBack(h.id);
       return;
     }

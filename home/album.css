@@ -47,3 +47,12 @@
   #found.all { max-width: calc(100vw - 24px); }
   #album-says { right: max(8px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 104px); }
 }
+
+/* It is the past: dark, warm corners for as long as one is watched, and old colours over everything before and after.
+   Only a filter on the finished picture and two gradients, which a phone does without effort. */
+#picture { transition: filter .9s; }
+.remembering #picture { filter: sepia(.85) saturate(.75) contrast(.92) brightness(.97); }
+#flashback { display: none; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgb(74 43 10 / .5) 92%, rgb(48 26 4 / .72)); }
+#flashback::after { content: ''; position: absolute; inset: 0; background: rgb(214 150 50 / .2); opacity: 0; transition: opacity .9s; }
+.watching #flashback { display: block; }
+.remembering #flashback::after { opacity: 1; }

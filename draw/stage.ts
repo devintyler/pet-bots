@@ -991,6 +991,13 @@ export class LivingStage implements Stage {
     }
   }
   release(id: string, speed: Vector3, at: Spot): void {
+    const actor = this.#actors.get(id);
+    if (actor && !actor.egg) {
+      // The page knows where it will come down, so it need not fall straight and slide there once the server has answered.
+      actor.below = null;
+      this.#lift(actor, null);
+      actor.mover.landAt(this.#ground(at, actor.mover));
+    }
     const prop = this.#props.get(id);
     if (!prop) return;
     prop.over = null;

@@ -583,6 +583,7 @@ setInterval(() => !document.hidden && decide(), 1000);
 let replayed: { cast: string[]; moved: number } | null = null;
 const album = new Album({
   room, stage,
+  holds: (ms) => clock.behind(ms),
   closeOthers: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null), grown.show(null), words.close(), (at('sheet').hidden = true)),
   begin() {
     if (hand.brush) takeBrush(false);
@@ -1070,6 +1071,7 @@ function frame(time: number): void {
   if (room.place && gap > (wasHidden ? AWAY.hidden : AWAY.asleep) && album.watching) album.stop();
   else if (room.place && !recording && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack(gap);
   wasHidden = document.hidden; // a last frame may still come after the page was hidden
+  if (album.still && !resized) return; // a moment that is over stands still; turning the phone draws it anew
   if (waiting && Date.now() - waiting > PATIENCE.answer) coverUp();
   if (waiting && Date.now() - waiting > PATIENCE.atAll) isBack();
   // Changing the size wipes the canvas. It happens here, just before drawing, so that no frame is ever blank.

@@ -738,3 +738,16 @@ test('upset: now and then it looks over at the one it is about, side-eyed; with 
     stage.dispose();
   }
 });
+
+test('let go of after a quick drag, somebody or something comes down where the hand is, and does not catch up after', () => {
+  const { stage, run } = byThePool(), to = spot(1.5);
+  run(300);
+  stage.carry('beware', new Vector3(-1.5, 1.6, 0));
+  run(600);
+  stage.carry('beware', new Vector3(to.x, 1.6, 0), to); // flicked across
+  run(20);
+  stage.release('beware', new Vector3(), to);
+  const xs: number[] = [];
+  for (let i = 0; i < 100; i++) (run(20), xs.push(stage.where('beware')!.middle.x));
+  assert.ok(xs.every((x) => Math.abs(x - to.x) < 0.2), `${xs.slice(0, 8)}`);
+});
