@@ -2,7 +2,7 @@
 // Everything written in a bubble comes from a model: it is only ever set as plain text.
 import type { Act } from '../shared/messages.ts';
 import type { MARKS } from '../shared/verbs.ts';
-import { aimShows, drawn } from './aim-signs.ts';
+import { aimShows, drawn, signNow } from './aim-signs.ts';
 import { heardWith } from './babble.ts';
 
 type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number; aims?: HTMLElement | null };
@@ -23,12 +23,14 @@ export class Bubbles {
   #layer: HTMLElement;
   #portrait: (id: string) => string | null;
   #say: (act: Act, words: string) => void;
+  #eggThere: () => boolean;
   #now = new Map<string, Spoken>(); // one for each creature
 
-  constructor(layer: HTMLElement, portrait: (id: string) => string | null, say: (act: Act, words: string) => void) {
+  constructor(layer: HTMLElement, portrait: (id: string) => string | null, say: (act: Act, words: string) => void, eggThere: () => boolean) {
     this.#layer = layer;
     this.#portrait = portrait;
     this.#say = say;
+    this.#eggThere = eggThere;
   }
   /** A new act ends what the creature was saying. */
   act(act: Act): void {
@@ -88,7 +90,9 @@ export class Bubbles {
     const box = Object.assign(document.createElement('div'), { className: 'bubble thinks aims' }), row = box.appendChild(document.createElement('div')).appendChild(document.createElement('div'));
     row.className = 'picture';
     if (to) row.append(document.createElement('img'));
-    if (sign) row.appendChild(Object.assign(document.createElement('span'), { className: to ? 'sign' : 'place' })).innerHTML = drawn(sign); // our own drawings, so this may be HTML
+    // Whom it goes to and what it will do there stand side by side, the same size (the owner's choice); alone, either is larger.
+    if (to && sign) row.classList.add('pair');
+    if (sign) row.appendChild(Object.assign(document.createElement('span'), { className: to ? 'deed' : 'place' })).innerHTML = drawn(signNow(sign, this.#eggThere())); // our own drawings, so this may be HTML
     this.#layer.append(box);
     return box;
   }

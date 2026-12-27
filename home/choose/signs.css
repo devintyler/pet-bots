@@ -1,0 +1,10 @@
+/* page.css is loaded for the bubbles, so that they are the game's own. It is made for a full screen: undo that. */
+html, body { height: auto; overflow: auto; background: var(--paper); }
+/* a bit of the glade behind them, as in the game */
+.scene { display: flex; gap: 14px; align-items: flex-end; justify-content: center; justify-self: stretch; padding: 16px 6px 12px; border: var(--line); border-radius: var(--blob); background: linear-gradient(#5f8f6f, #8fb26a); }
+.scene .bubble { position: relative; left: auto; top: auto; }
+.scene .bubble > div { animation: none; }
+.designs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); margin: 10px 0; }
+.design { border: var(--line); border-radius: var(--blob); background: var(--paper); padding: 8px; display: grid; gap: 6px; justify-items: center; }
+.design[data-chosen] { box-shadow: 0 0 0 3px var(--berry); }
+.topic { margin-bottom: 22px; }

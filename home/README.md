@@ -162,3 +162,11 @@ screen comes back only after half an hour away, or when the answer takes more th
 **Speed:** both areas are built and drawn once behind the loading screen (`buildAll` in `page.ts`). A phone (a coarse pointer)
 draws at most 60 times a second, and new portraits one at a time (`oneAtATime`). The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.
+
+## Choosing little pictures
+`home/choose/` is for the owner to choose from, and nothing in the game uses it: new pictures are in `designs.ts`, shown in the
+game's own bubble. It has a little server of its own, which keeps every "Send" in `choose-results/`:
+
+    node home/tools/choose-server.ts 8816 ADDRESS      then http://ADDRESS:8816/
+
+Once the choice is made, it moves into `aim-signs.ts`, and this folder goes.
