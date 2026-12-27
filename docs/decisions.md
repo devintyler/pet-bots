@@ -578,3 +578,17 @@ the merge). No paid call was made, and the running game was not touched. What th
 - A rolling window of **5 days, 3 scenes a day**; the owner can **keep** a scene for good, otherwise it goes after the 5 days.
 - For what happened while they were away, and big moments they may have missed. Being built:
   "pet-bots: see it again, and the album" (`session_01SC1RTDCrNjB8gmsgxiXXyK`).
+
+### The sound of the home, built (2026-12-27, branch of the session, not merged)
+No paid call was made, and the running game was not touched. **Nobody has heard any of it.** What the builder chose; the owner may
+overrule it:
+- **Music** (`home/tunes.ts`): pan flute over soft piano, four tunes by the hour, between C3 and A5. A tune twice (about a minute),
+  then 100 to 160 seconds of rest. It starts a few seconds after the first touch and fades for a farewell or two who whirl.
+  Its own setting, `feel.music`, starts at 0.4 and sits under the sound volume.
+- **The place** (`home/ambience.ts`): birds by day, crickets at night, an owl outside summer, water near the pond, wind, leaves,
+  drips and echo in the cave. Neither birds nor crickets in rain.
+- **Moving** (`home/move-sounds.ts`): arms and wings, dancing, shaking off, stomping, tiptoes, a heavy walk, sliding, floating,
+  sitting, flopping, rolling, huff, sigh, yawn, sneeze, sniff, giggle, clap, petted, poked, shoved, hugged.
+- **Format 40** (renumber at the merge if wanted).
+- **To choose:** `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from the session's
+  worktree; what is marked lands in `sound-choices/` there. The game's take is `CHOSEN_TAKE` in `home/tunes.ts`.
