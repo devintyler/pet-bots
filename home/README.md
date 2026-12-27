@@ -37,9 +37,10 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=told                    scenes, each with its line at the bottom
   /home/?recording=sitting-back            the view goes by itself to whoever does the most
   /home/?recording=finger                  try your finger and your word: touch scenery, hold and swipe for wind, name the rock or a frog, say a line
-  /home/?recording=calls                   four far apart talk at once, one in the cave: what shows at the edges (on a phone add &view=yours)
+  /home/?recording=calls                   four far apart talk at once, one in the cave: what shows at the edges, words and later thoughts (on a phone add &view=yours)
   /home/?recording=eggs                    an egg that waits for room (tap it), a second egg that grows, and one that is ready
-  /home/?recording=jealous                 one sulks and one wants your eye; /draw/look/jealous.html to choose the faces and the sign
+  /home/?recording=upset-jealous           you stroke one, the others want your eye and sulk by turns; also upset-fell-out, upset-left-alone
+                                           (/draw/look/upset.html shows the three close up)
   /home/?recording=wind                    a gust every few seconds over big and small and things that lie about
   /home/?recording=dream                   a night: they dream, one after the other (on a phone add &view=yours to keep the view still)
       &near=6 &view=big-moments            how near the view comes, and who moves it (only here)
@@ -85,7 +86,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `caption.ts` | The line that says what is going on, while a scene plays |
 | `dreaming.ts`, `dreams.ts` | What sleepers dream: which picture and how long; and the bubble |
 | `tools/story-recordings.ts` | Makes the four recordings above. Lines and dreams are added by hand there |
-| `edge.ts`, `edge-place.ts` | At the edge of the screen: who is speaking out of sight, with face and words, and an egg that is ready. A tap goes there |
+| `edge.ts`, `edge-place.ts` | At the edge of the screen: who is out of sight and speaking (face and words), or has just thought of something or set off (face and picture), and an egg that is ready. Out of sight: less than 6/10 of it inside the middle 8/10 of the width, and then it has no bubble either. Thoughts: small, 3.5 s, two at most, only where speech leaves room. A tap goes there. A line to all still reaches whoever is on the screen at all |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `touches.ts`, `scenery/flecks.ts` | Scenery that answers a finger, and the gust: where each drawn thing is, and what flies off it |
 | `own-sheet.ts` | A creature's own page, in its card (owner only): rename it, and set its voice a little higher, lower, quicker or slower, with a button to hear it |

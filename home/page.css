@@ -380,6 +380,13 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 .edge.right::before { content: '›'; }
 .said-off { max-width: min(250px, calc(50vw - 8px)); }
 .said-off span { font-size: 13px; line-height: 1.22; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; min-width: 0; }
+/* a thought or a decision: smaller than what is said, and a cloud rather than a box */
+.thought-off { min-height: 36px; padding: 2px; border-style: dashed; opacity: .94; }
+.thought-off img { width: 26px; height: 26px; }
+.thought-off span { display: flex; align-items: center; gap: 2px; }
+.thought-off span svg { width: 26px; height: 26px; }
+.thought-off.left { padding-right: 8px; }
+.thought-off.right { padding-left: 8px; }
 .edge.elsewhere { background: rgb(232 228 255 / .96); }
 .egg-off { background: var(--yolk); animation: egg-glows 1.4s ease-in-out infinite; }
 .egg-off img { width: 44px; height: 44px; }

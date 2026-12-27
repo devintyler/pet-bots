@@ -38,17 +38,18 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 19: a voice may be tuned (`voice.tuned`). 20: scenery answers a touch, things have names, and you may say a line
 // 21: a line to all says who is on the screen, `heard`, and jealousy is told
 // 22: the owner may rename a creature and tune its voice a little
-// 40: the music has a volume of its own, `feel.music` (numbers between were left for work done beside this)
-export const FORMAT = 40;
+// 23: `jealous` of a creature became `upset`, which also says why
+// 24: the music has a volume of its own, `feel.music`
+export const FORMAT = 24;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
 /**
- * The ways of being jealous of you. `pushes`: gets in between. `sulks`: turns its back and peeks. `shows-off`: does its
- * tricks where you see them. `brings`: fetches you something.
+ * Why somebody is upset and wants you: it is `jealous` because you stroke another one, it has just `fell out` with a friend,
+ * or you have `left alone` the home for a whole day.
  */
-export const JEALOUSIES = ['pushes', 'sulks', 'shows-off', 'brings'] as const;
-export type Jealousy = (typeof JEALOUSIES)[number];
+export const UPSETS = ['jealous', 'fell out', 'left alone'] as const;
+export type Upset = (typeof UPSETS)[number];
 
 export const GUST_HITS = ['braces', 'pushed', 'lifted', 'stirs'] as const;
 export type GustHit = (typeof GUST_HITS)[number];
@@ -62,8 +63,9 @@ export const CreatureNow = object({
   stance: oneOf(['stand', 'sit', 'nap', 'sleep'], 'stand'), // nap: its own choice, wakes easily. sleep: night or absence
   carried: yesNo(false), // the owner is holding it up
   dirt: maybe(number(0, 1)), // how dirty it is: only to be seen, it changes nothing else. Left out: clean
-  // Jealous of you: `of` whom your hand was on when it began, at `since`. Left out: it is not (told again with `creature` news when it is over)
-  jealous: maybe(object({ kind: oneOf(JEALOUSIES), of: id(), since: moment() })),
+  // Upset, and it wants your attention since `since`. `of`: the one your hand was on, or whom it fell out with.
+  // Left out: it is not (told again with `creature` news when it is over)
+  upset: maybe(object({ why: oneOf(UPSETS), of: maybe(id()), since: moment() })),
   voiceWas: maybe(Tuned), // how its voice was before the owner changed it (own-voice.ts). Left out: not changed
 });
 export type CreatureNow = Typed<typeof CreatureNow>;
@@ -388,7 +390,7 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
     if (n.kind === 'farewell') know(i, n.who);
     if (n.kind === 'heard') [...n.who, n.to].forEach((who) => know(i, who));
     if (n.kind === 'gusted') n.hits?.forEach((h) => know(i, h.who));
-    if (n.kind === 'creature') know(i, n.creature.jealous?.of);
+    if (n.kind === 'creature') know(i, n.creature.upset?.of);
     if (n.kind === 'scene') n.cast.forEach((who) => know(i, who));
     if (n.kind === 'dream') [n.who, ...n.pictures].forEach((what) => know(i, what));
     if (n.kind === 'touched') know(i, n.point);

@@ -11,8 +11,10 @@
 //   ... --calm 0                 as the home was before there was a `pace.calm`: for a before and an after
 //   ... --moment touch          everybody near the middle of the glade, and one after the other: a branch, the blossom, the
 //                               lamp, the bush, the puddle, the round door, a gust
-//   ... --moment jealous        you stroke one for half a minute: the others come between, try to be seen, turn their backs
-//                               and peek. Then you stroke one of them
+//   ... --moment jealous        you stroke one for half a minute: the others come between, and go back and forth between
+//                               trying to be seen and sulking. After two minutes you stroke one of them
+//   ... --moment fell-out       one is shoved roughly by a friend, comes to you about it, and after a while you stroke it
+//   ... --moment left-alone     you come back after a whole day: one has felt it. After a while you stroke it
 //   ... --moment names          somebody brings what it has made and asks for a name, you give it; you name the willow too
 //   ... --moment said           you say a line to one, and a scene answers it (with --dice)
 //   ... --moment all            you say a line to all on your screen, and a scene answers it (with --dice)
@@ -83,6 +85,16 @@ if (ask.moment) {
   life.onScene = scenes;
   w.creatures.forEach((c, i) => Object.assign(c, { at: { patch: 'glade', x: -1.4 + i * 1.5, z: 0.7 }, act: null, plan: null, stance: 'stand', freeAt: w.now + 2000 + i * 700 }));
 }
+// Upset and wanting you (upset.ts): everybody has a heart for you.
+if (['jealous', 'fell-out', 'left-alone'].includes(ask.moment ?? '')) for (const c of w.creatures) c.bonds.owner = 0.45;
+if (ask.moment === 'left-alone') {
+  w.creatures.at(-1)!.bonds.owner = 0.7; // the fondest one is who feels it
+  ownerWatches(life, false);
+  advance(life, w.now + DAY);
+  // Everybody where it can be seen, and you look at the glade.
+  w.creatures.forEach((c, i) => Object.assign(c, { at: { patch: 'glade', x: -1.4 + i * 1.5, z: 0.7 }, act: null, plan: null }));
+  ownerWatches(life, true, 'glade');
+}
 // Life before the recording begins, for instance until something worth seeing is near.
 advance(life, w.now + Number(ask.after) * SECOND);
 life.news = [];
@@ -127,6 +139,13 @@ if (ask.forms || ask.match) {
 }
 const wait = (seconds: number) => advance(life, w.now + seconds * SECOND);
 const [first_, second] = w.creatures;
+/** Your hand on it for a few seconds, and what follows. */
+function stroked(who: string): void {
+  pet(life, who);
+  wait(3);
+  letGoOf(life, who);
+  wait(20);
+}
 if (ask.moment === 'touch') {
   // Whoever is to answer is brought near first; a page shows that as a step.
   for (const id of ['willow', 'moss-bed', 'lamp-post', 'bush', 'puddle', 'loft']) {
@@ -141,17 +160,22 @@ if (ask.moment === 'touch') {
   gust(life, -2, 2);
   wait(10);
 } else if (ask.moment === 'jealous') {
-  for (const c of w.creatures) c.bonds.owner = 0.45;
   for (let t = 0; t < 12; t++) {
     pet(life, first_.id);
     wait(2.5);
   }
   letGoOf(life, first_.id);
-  wait(25);
-  pet(life, second.id);
-  wait(3);
-  letGoOf(life, second.id);
-  wait(20);
+  wait(100);
+  stroked(second.id);
+} else if (ask.moment === 'fell-out') {
+  const shoved = perform(life, first_, { do: 'bump', to: second.id, how: 'rough' }, 'habit');
+  if (shoved !== 'done') throw new Error(`the shove: ${shoved}`);
+  wait(100);
+  if (!second.upset) throw new Error('nobody is upset');
+  stroked(second.id);
+} else if (ask.moment === 'left-alone') {
+  wait(100);
+  stroked(w.creatures.at(-1)!.id);
 } else if (ask.moment === 'names') {
   const plum = life.thing('plum')!;
   Object.assign(plum, { at: undefined, heldBy: first_.id });

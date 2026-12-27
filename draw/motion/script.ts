@@ -4,7 +4,7 @@
 // Three scripts can run at the same time, one on each layer. What a higher layer asks for wins:
 //   reflex   an answer to the owner's finger. Short, and what lies under it goes on
 //   act      what the server wants to be seen
-//   mood     over a quiet act, while something is the matter with it: jealous, for one (acts/jealous.ts)
+//   mood     over a quiet act, while something is the matter with it: upset, for one (acts/upset.ts)
 //   idle     small things it does by itself when there is no act
 import type { Ask, FaceAsk } from './pose.ts';
 

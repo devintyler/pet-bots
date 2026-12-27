@@ -10,7 +10,7 @@ import type { Topic } from '../words.ts';
 import { View } from './view.ts';
 import { beside, dine, front, juggle, mayLeave, outOfHiding, outOfWater, pond, shining } from './steps.ts';
 import type { Place, Spot, Touch } from '../../shared/place.ts';
-import type { Jealousy } from '../../shared/messages.ts';
+import type { Jealousy } from '../upset.ts';
 
 /** What somebody may do right after something was done to it: [weight, steps]. `o` is who did it, if anybody did. */
 export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [number, Step[]][]> = {
@@ -219,49 +219,30 @@ export const TOUCHED: Record<Touch, (v: View, p: Point, how: { dark: boolean; in
   ],
 };
 
-// ---- jealous of you (jealous.ts) -------------------------------------------------------------------------------------
+// ---- upset, and wanting you (upset.ts) -------------------------------------------------------------------------------
 
-/** One try to be seen: to the spot, out of the picture at you, and then whatever its kind does. */
-const tries = (v: View, spot: Spot, n: number, does: Step[]): Step[] => [
+/** One try to be seen: to the spot, out of the picture at you, and then what it has in mind. */
+export const beSeen = (v: View, spot: Spot, n: number, does: Step[], words?: Topic): Step[] => [
   // A step to the side and back again each time, so that it is seen to try anew.
   { do: 'go', at: { ...spot, x: spot.x + [0, 0.3, -0.25][n % 3] }, how: 'hurried' },
   { do: 'look', stay: 1, ...v.feel(n ? 'sad' : 'curious') },
   ...does,
-  ...v.say('jealous', undefined, 2),
+  ...(words ? v.say(words, undefined, 2) : []),
   { do: 'look', stay: v.between(1.5, 3), ...v.feel('love') },
 ];
-/** Its back to the one your hand is on, and now and then a peek at you. */
-const sulking = (v: View, o: Creature, times: number): Step[] =>
-  Array.from({ length: times }, (): Step[] => [{ do: 'sulk', to: o.id, stay: v.between(4, 8) }, { do: 'look', how: 'secretly', stay: 1.5 }]).flat();
 
-/** About two minutes of each. `o` is whom your hand is on, `t` a thing to bring, `spot` where it gets in your way. */
-export const JEALOUS: Record<Jealousy, (v: View, o: Creature, t: Thing | undefined, spot: Spot) => Step[]> = {
-  pushes: (v, o, _t, spot) => [
-    ...tries(v, spot, 0, [{ do: 'bump', to: o.id, how: 'playful', gentle: true }]),
-    ...tries(v, spot, 1, [{ do: 'hop', ...v.feel('joy') }, { do: 'hop' }]),
-    ...tries(v, spot, 2, [{ do: 'wave' }]),
-    ...sulking(v, o, 8),
-  ],
-  sulks: (v, o, _t, spot) => [
-    ...tries(v, spot, 0, [{ do: 'wave' }]),
-    ...sulking(v, o, 10),
-  ],
-  'shows-off': (v, o, _t, spot) => [
-    ...tries(v, spot, 0, [{ do: 'hop', ...v.feel('joy') }, { do: 'dance' }]),
-    ...tries(v, spot, 1, [v.hand ? { do: 'toss', ...v.feel('proud') } : { do: 'dance', ...v.feel('proud') }]),
-    ...tries(v, spot, 2, [{ do: 'hop', ...v.feel('joy') }, { do: 'wave' }]),
-    ...sulking(v, o, 8),
-  ],
-  brings: (v, o, t, spot) => [
-    ...(v.hand || !t ? [] : [{ do: 'take', to: t.id, how: 'hurried' } as Step]),
-    ...tries(v, spot, 0, [{ do: 'put', main: true }]),
-    ...tries(v, spot, 1, [{ do: 'look', to: t?.id }, { do: 'hop', ...v.feel('joy') }]),
-    ...tries(v, spot, 2, [{ do: 'wave' }]),
-    ...sulking(v, o, 8),
-  ],
+/** How the jealous ones try, the first few times. `o` is whom your hand is on, `t` a thing to bring. */
+export const JEALOUS: Record<Jealousy, (v: View, o: Creature, t: Thing | undefined) => { first?: Step[]; tries: Step[][] }> = {
+  pushes: (v, o) => ({ tries: [[{ do: 'bump', to: o.id, how: 'playful', gentle: true }], [{ do: 'hop', ...v.feel('joy') }, { do: 'hop' }], [{ do: 'wave' }]] }),
+  sulks: () => ({ tries: [[{ do: 'wave' }]] }),
+  'shows-off': (v) => ({ tries: [[{ do: 'hop', ...v.feel('joy') }, { do: 'dance' }], [v.hand ? { do: 'toss', ...v.feel('proud') } : { do: 'dance', ...v.feel('proud') }], [{ do: 'hop', ...v.feel('joy') }, { do: 'wave' }]] }),
+  brings: (v, _o, t) => ({
+    first: v.hand || !t ? [] : [{ do: 'take', to: t.id, how: 'hurried' }],
+    tries: [[{ do: 'put', main: true }], [{ do: 'look', to: t?.id }, { do: 'hop', ...v.feel('joy') }], [{ do: 'wave' }]],
+  }),
 };
 
-/** The owner is back. After a long time a creature may be a little offended first, and it always comes round. */
+/** The owner is back. (Whoever has felt left alone for a whole day does something else first: upset.ts.) */
 export function welcomeBack(v: View, hours: number): Step[] {
   const hello: Step[] = [
     { do: 'look', ...v.feel(hours > 20 ? 'joy' : 'happy') }, v.go(front(v, true), v.me.record.moves.weight > 0.8 ? undefined : 'hurried'), { do: 'wave', main: true },
@@ -270,18 +251,7 @@ export function welcomeBack(v: View, hours: number): Step[] {
     { do: 'sit', stay: 3 },
     { do: 'look', stay: 6, ...v.feel('love') },
   ];
-  const hurt = hours > 20 && v.chance(0.75 - 0.5 * v.mind.cheer + Math.min(0.3, hours / 240));
-  if (!hurt) return hello;
-  const peek = (): Step[] => [{ do: 'look', how: 'secretly' }, { do: 'sulk', stay: v.between(5, 11) }];
-  return [
-    { do: 'look', how: 'hard', stay: 1 },
-    ...v.say('sulk', undefined, 2),
-    { do: 'sulk', stay: v.between(8, 14), main: true, ...v.feel('cross') },
-    ...peek(),
-    ...v.maybe(0.6, ...peek()),
-    { do: 'look', stay: 2, ...v.feel('shy') },
-    ...hello.slice(1),
-  ];
+  return hello;
 }
 /** Something was put somewhere else while it was not looking. */
 export function somethingMoved(v: View, t: Thing): Step[] {

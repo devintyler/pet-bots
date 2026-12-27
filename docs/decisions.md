@@ -579,6 +579,16 @@ the merge). No paid call was made, and the running game was not touched. What th
 - For what happened while they were away, and big moments they may have missed. Being built:
   "pet-bots: see it again, and the album" (`session_01SC1RTDCrNjB8gmsgxiXXyK`).
 
+### Jealousy by turns, built (2026-12-27, branch of the session, not merged)
+No paid call was made, and the running game was not touched. **Format 23** (`jealous` of a creature became `upset`, with why). What the
+builder chose; the owner may overrule it (details in `world/README.md`):
+- **Elsewhere:** after a quarrel (knot over the head) and after a day alone (no sign). The older offended greeting after a day is
+  replaced by this: one is upset, the others are simply glad.
+- **"Goes away"** is no page of the owner's open and visible, for 30 seconds. **Some minutes** is four.
+- Not judged by eye.
+- **Tabs at the screen's edge** (asked through the design session): also for somebody only just on the screen, and for thoughts and what
+  somebody sets off to do (small, 3.5 s, two at most; `home/README.md`). Checked in Firefox at phone size, not on the phone.
+
 ### The sound of the home, built (2026-12-27, branch of the session, not merged)
 No paid call was made, and the running game was not touched. **Nobody has heard any of it.** What the builder chose; the owner may
 overrule it:
@@ -589,6 +599,6 @@ overrule it:
   drips and echo in the cave. Neither birds nor crickets in rain.
 - **Moving** (`home/move-sounds.ts`): arms and wings, dancing, shaking off, stomping, tiptoes, a heavy walk, sliding, floating,
   sitting, flopping, rolling, huff, sigh, yawn, sneeze, sniff, giggle, clap, petted, poked, shoved, hugged.
-- **Format 40** (renumber at the merge if wanted).
+- **Format 24.**
 - **To choose:** `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from the session's
   worktree; what is marked lands in `sound-choices/` there. The game's take is `CHOSEN_TAKE` in `home/tunes.ts`.

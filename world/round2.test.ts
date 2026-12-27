@@ -149,35 +149,35 @@ function threeClose(seed = 1) {
 test('a long stroke makes the others jealous, once in ten minutes, and it changes no bond', () => {
   const { life, all } = threeClose(), [a, b, c] = all;
   stroke(life, a, 6);
-  assert.ok(![b, c].some((o) => o.jealous), 'eight seconds first');
+  assert.ok(![b, c].some((o) => o.upset), 'eight seconds first');
   const bonds = [b, c].map((o) => ({ ...o.bonds }));
   stroke(life, a, 6);
-  assert.ok([b, c].every((o) => o.jealous?.of === a.id && o.plan?.idea === 'jealous'), 'both');
+  assert.ok([b, c].every((o) => o.upset?.of === a.id && o.plan?.idea === 'upset'), 'both');
   run(life, 40 * SECOND);
   for (const [i, o] of [b, c].entries())
     for (const [who, much] of Object.entries(bonds[i])) if (who !== 'owner') assert.equal(o.bonds[who], much, `${o.id} and ${who}`);
-  run(life, 3 * MINUTE);
-  assert.ok(![b, c].some((o) => o.jealous), 'it wears off');
-  assert.ok(![b, c].some((o) => o.plan?.idea === 'jealous'));
+  run(life, 4 * MINUTE);
+  assert.ok(![b, c].some((o) => o.upset), 'it wears off');
+  assert.ok(![b, c].some((o) => o.plan?.idea === 'upset'));
   for (const o of [b, c]) stand(life, o, 1);
   stroke(life, a, 12);
-  assert.ok(![b, c].some((o) => o.jealous), 'not twice in ten minutes');
+  assert.ok(![b, c].some((o) => o.upset), 'not twice in ten minutes');
 });
 
 test('a stroke for the jealous one within a minute ends it with joy', () => {
   const { life, all } = threeClose(), [a, b] = all;
   stroke(life, a, 12);
-  assert.ok(b.jealous);
+  assert.ok(b.upset);
   pet(life, b.id);
-  assert.equal(b.jealous, undefined);
-  assert.equal(b.plan?.idea, 'not jealous');
+  assert.equal(b.upset, undefined);
+  assert.equal(b.plan?.idea, 'made up');
 });
 
 test('who has no heart for you yet is not jealous', () => {
   const { life, all } = threeClose(), [a, b] = all;
   b.bonds.owner = 0.1;
   stroke(life, a, 12);
-  assert.equal(b.jealous, undefined);
+  assert.equal(b.upset, undefined);
 });
 
 test('every way of being jealous can be played', () => {
@@ -185,35 +185,34 @@ test('every way of being jealous can be played', () => {
   for (let seed = 1; seed < 40; seed++) {
     const { life, all } = threeClose(seed), [a, b] = all;
     stroke(life, a, 12);
-    if (b.jealous) kinds.add(b.jealous.kind);
+    if (b.upset) kinds.add(b.upset.way!);
     life.news = [];
     run(life, 30 * SECOND);
-    assert.ok(acts(life, b.id).length, `${b.jealous?.kind} does something`);
+    assert.ok(acts(life, b.id).length, `${b.upset?.way} does something`);
   }
   assert.deepEqual([...kinds].sort(), ['brings', 'pushes', 'shows-off', 'sulks']);
 });
 
-test('the jealous ones come between you and the stroked one, try a few times, and then turn their backs and peek', () => {
+test('the jealous ones come between you and the stroked one, try to be seen, and turn their backs between the tries', () => {
   const { life, all } = threeClose(), [a, b, c] = all;
   stroke(life, a, 12);
   const told = of(life, 'creature').map((n) => n.creature);
-  assert.deepEqual(told.filter((x) => x.jealous).map((x) => [x.id, x.jealous!.of]).sort(), [[b.id, a.id], [c.id, a.id]].sort());
-  assert.equal(welcome(life, 'p', 'act').creatures.filter((x) => x.jealous).length, 2);
-  for (const o of [b, c]) assert.equal(o.plan?.idea, 'jealous');
+  assert.deepEqual(told.filter((x) => x.upset).map((x) => [x.id, x.upset!.of]).sort(), [[b.id, a.id], [c.id, a.id]].sort());
+  assert.equal(welcome(life, 'p', 'act').creatures.filter((x) => x.upset).length, 2);
+  for (const o of [b, c]) assert.equal(o.plan?.idea, 'upset');
   const front = whereNow(a, life.world.now).at.z;
   stroke(life, a, 60);
-  run(life, 20 * SECOND); // whoever tries three times begins to sulk after about a minute
+  run(life, 20 * SECOND);
   for (const o of [b, c]) {
     const its = acts(life, o.id), ways = its.filter((x) => x.do === 'go');
     assert.ok(ways.length && ways.every((x) => x.path.length === 0 || x.path.at(-1)!.z > front), `${o.id} comes to the front`);
     assert.ok(its.some((x) => x.do === 'sulk' && x.to === a.id), `${o.id} turns its back`);
-    assert.ok(its.some((x) => x.do === 'look' && x.how === 'secretly'), `${o.id} peeks`);
   }
   life.news = [];
   pet(life, b.id);
-  assert.ok(of(life, 'creature').some((n) => n.creature.id === b.id && !n.creature.jealous), 'the page is told');
-  run(life, 3 * MINUTE);
-  assert.equal(welcome(life, 'p', 'act').creatures.some((x) => x.jealous), false);
+  assert.ok(of(life, 'creature').some((n) => n.creature.id === b.id && !n.creature.upset), 'the page is told');
+  run(life, 4 * MINUTE);
+  assert.equal(welcome(life, 'p', 'act').creatures.some((x) => x.upset), false);
 });
 
 // ---- names -----------------------------------------------------------------------------------------------------------

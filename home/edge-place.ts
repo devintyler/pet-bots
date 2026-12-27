@@ -29,3 +29,29 @@ export function arrange(wishes: readonly Wish[], top: number, bottom: number, ga
   }
   return out;
 }
+
+/** So much of the width on each side does not count as seen: what stands there is half hidden by the rim of one's eye. */
+const RIM = 0.1;
+/** So much of somebody has to be inside the rest. */
+const ENOUGH = 0.6;
+
+/**
+ * Is somebody really to be seen? All in screen units, -1 to 1 from left to right and from bottom to top: `x` its middle
+ * across, `half` half its width, `middle` its middle up and down, `top` where its head ends.
+ */
+export function inView({ x, half, middle, top }: { x: number; half: number; middle: number; top: number }): boolean {
+  if (middle < -1.1 || top > 1.15) return false;
+  const edge = 1 - 2 * RIM, shown = Math.min(edge, x + half) - Math.max(-edge, x - half);
+  return shown >= ENOUGH * Math.min(2 * half, 2 * edge);
+}
+
+/** A thought or a decision of somebody, since `from`. */
+export type Thinks = { who: string; from: number; key: string };
+/** So long it has a tab, and so many have one at once: it is to be noticed, not to fill the screen. */
+export const THOUGHT_STAYS = 3500, MOST_THOUGHTS = 2;
+
+/** Which thoughts get a tab: the newest, one for each, and nobody who is saying something (`saying`). */
+export function thoughtTabs<T extends Thinks>(all: readonly T[], saying: ReadonlySet<string>, now: number): T[] {
+  const fresh = all.filter((t) => now >= t.from && now < t.from + THOUGHT_STAYS && !saying.has(t.who)).sort((a, b) => b.from - a.from);
+  return fresh.filter((t, i) => fresh.findIndex((u) => u.who === t.who) === i).slice(0, MOST_THOUGHTS);
+}
