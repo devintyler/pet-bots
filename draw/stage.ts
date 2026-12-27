@@ -18,6 +18,7 @@ import type { SparkNow } from '../shared/shop.ts';
 import { visitorKind } from '../shared/visitor.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import { must } from '../shared/check.ts';
+import { blown } from './acts/blown.ts';
 import { GOES_ON, announce, perform, touched } from './acts/index.ts';
 import { CHOSEN, JEALOUS_FACES, moping, mopingOf } from './acts/jealous.ts';
 import type { Look, Moping } from './acts/jealous.ts';
@@ -40,6 +41,8 @@ import { hoverHeight } from './motion/rest.ts';
 import { looksUp, slumber } from './motion/moves.ts';
 import type { Vec } from './motion/pose.ts';
 import { COLOURS, Signs } from './motion/signs.ts';
+import { LASTS, gustOf, reached, wayOf } from './motion/wind.ts';
+import type { Gust } from './motion/wind.ts';
 import type { Shown } from './motion/signs.ts';
 import { CreatureDrawing } from './paint/creature.ts';
 import { drawPortrait } from './paint/portrait.ts';
@@ -144,6 +147,8 @@ export class LivingStage implements Stage {
   readonly #portraits = new Map<string, string>();
   /** How jealousy looks. The page of drawings for choosing sets others (draw/look/jealous.ts). */
   jealousy: Look = { ...CHOSEN };
+  /** The gust that is passing, how old it is in seconds, and whom it has caught. */
+  #gust: (Gust & { age: number; hit: Set<string> }) | null = null;
   #whirl: Whirl | null = null; // one at a time is quite enough
   #settings: FeelSettings = must(FeelSettings, {}, 'the starting settings');
   #place: Place | null = null;
@@ -414,6 +419,7 @@ export class LivingStage implements Stage {
     this.#signs.list = [];
     this.#ripples.clear();
     this.#interest = null;
+    this.#gust = null;
   }
   /** It is no longer one of them. What it held falls down. */
   #takeOut(actor: Actor): void {
@@ -479,6 +485,7 @@ export class LivingStage implements Stage {
   }
   #tick(time: number, dt: number): void {
     this.#blow(time, dt);
+    this.#wind(dt / this.#settings.speed);
     for (const actor of this.#actors.values()) {
       while (actor.next.length && actor.next[0].starts <= time) this.#begin(actor, actor.next.shift()!);
       const { act, mover } = actor;
@@ -556,6 +563,22 @@ export class LivingStage implements Stage {
         beat = 1 + 0.16 * Math.max(0, Math.sin(m.time * 5));
       return [{ name: this.jealousy.mark, x: top.x + 0.2 * m.facing, y: top.y + 0.24 + 0.025 * Math.sin(m.time * 2.6), z: top.z + 0.1, size: 0.15 * beat, opacity: 1, turned: 0.09 * Math.sin(m.time * 3.3), color: COLOURS[this.jealousy.mark] }];
     });
+  }
+  /** Not part of the Stage: a gust from one x to another. It catches everybody and everything as its front gets there. */
+  gust(from: number, to: number): void {
+    this.#gust = { ...gustOf(from, to), age: 0, hit: new Set() };
+  }
+  #wind(seconds: number): void {
+    const g = this.#gust;
+    if (!g) return;
+    g.age += seconds;
+    if (g.age > LASTS) return void (this.#gust = null);
+    const way = wayOf(g),
+      catches = (id: string, x: number) => !g.hit.has(id) && reached(g, g.age, x) && !!g.hit.add(id);
+    for (const { id, mover: m, egg } of this.#actors.values()) if (!egg && !m.carried && !m.swept && catches(id, m.root.x)) m.layers.reflex.start(blown(m, m.layers.reflex, way));
+    for (const { id, thing } of this.#props.values()) if (catches(id, thing.at.x)) thing.blown(way);
+    for (const egg of this.#eggs.values()) if (!egg.open && catches(egg.now.id, egg.spot.x)) egg.nudge(way * 2.6);
+    for (const [id, v] of this.#visitors) if (catches(id, v.at.x)) v.startle();
   }
   /** Not part of the Stage: your line has reached it (`heard`). It looks up, whatever else it is busy with. */
   hears(id: string): void {

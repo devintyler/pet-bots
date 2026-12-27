@@ -1,12 +1,14 @@
-// Makes three recordings for looking at what can otherwise only be waited for, each from the welcome of deep.json:
+// Makes four recordings for looking at what can otherwise only be waited for, each from the welcome of deep.json:
 //   calls.json    four far apart who talk at once, one of them in the cave: what shows at the edges of the screen
 //   eggs.json     an egg that waits for room, a second egg that grows for a minute and a half, and one that is ready
 //   jealous.json  one that sulks and one that wants your eye, for as long as you watch
+//   wind.json     a gust every few seconds, one way and the other, over big and small and some things that lie about
 //
 //   node home/tools/out-of-sight-recordings.ts
 import fs from 'node:fs';
 import { must } from '../../shared/check.ts';
 import { CreatureFile } from '../../shared/creature.ts';
+import { ItemRecord } from '../../shared/item.ts';
 import { FORMAT, Recording } from '../../shared/messages.ts';
 import type { CreatureNow, News } from '../../shared/messages.ts';
 
@@ -64,4 +66,15 @@ save(
   'One sulks and one wants your eye, because of the one in the middle.',
   [on(a, 'glade', 0, 0), on(b, 'glade', -1.5, 0.3, { jealous: { kind: 'sulks', of: a.id, since: start } }), on(c, 'glade', 1.5, 0.2, { facing: 'left', jealous: { kind: 'pushes', of: a.id, since: start } })],
   [{ kind: 'feel', when: start + 110_000, feel: welcome.feel }],
+);
+
+// ---- wind ----
+const plum = must(ItemRecord, JSON.parse(fs.readFileSync(new URL('../../shared/examples/items/bouncing-plum.json', import.meta.url), 'utf8')), 'plum');
+const lies = (id: string, x: number, z: number) => ({ id, record: plum, at: { patch: 'glade', x, z } });
+save(
+  'wind',
+  'A gust every few seconds, this way and that.',
+  [on(a, 'glade', -0.2, 0), on(b, 'glade', -1.4, 0.4), on(c, 'glade', 1.1, 0.2), on(fourth, 'glade', 2.2, -0.3)],
+  [3, 9, 15, 21, 27].map((s, i) => ({ kind: 'gusted' as const, when: start + s * 1000, from: i % 2 ? 4 : -4, to: i % 2 ? -4 : 4, by: 'owner' as const })),
+  { things: [lies('plum-1', 0.5, 0.9), lies('plum-2', -0.8, 1)] },
 );

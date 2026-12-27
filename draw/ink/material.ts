@@ -36,7 +36,13 @@ void main(){
   float k = aSway.z*aSway.z*aSway.w*uWind, ph = uTime*1.3 + aSway.x*1.1 + aSway.y*.7;
   p.x += k*(sin(ph)*.55 + sin(ph*2.3+aSway.x*3.)*.22 + .25); p.y -= k*.12*abs(sin(ph));
   if(uJolt.w>0.){ float j=uJolt.w*smoothstep(1.,.35,distance(p.xy,uJolt.xy)/uJoltWide)*step(abs(p.z-uJolt.z),.8); p.x += j*sin(uTime*34.+p.y*7.); p.y += j*.35*sin(uTime*47.+p.x*5.); }
-  if(uGust.z>0.){ float g=(p.x-uGust.x)/uGust.w; p.x += uGust.y*uGust.z*exp(-g*g)*min(.6, aSway.z*aSway.w); }
+  if(uGust.z>0.){ // bent hard as the front arrives, and swinging to rest behind it
+    float d=uGust.y*(uGust.x-p.x)/uGust.w; // how far the front is past, downwind
+    float wave=d<0.? exp(-d*d*2.) : exp(-d*.45)*cos(d*3.4);
+    float reach=aSway.w>0.? min(.5, aSway.z*(.16+aSway.w*1.5)) : 0.; // grass, leaves, vines: whatever can move at all
+    float bend=uGust.z*wave*reach;
+    p.x += uGust.y*bend; p.x += uGust.z*reach*.16*sin(uTime*23.+p.y*9.+aSway.x*5.)*exp(-abs(d)*.6); p.y -= abs(bend)*.35;
+  }
   #endif
   vec4 w = modelMatrix*vec4(p,1.);
   vN = normalize(mat3(modelMatrix)*vec3(aSlope, sqrt(max(.02, 1.-dot(aSlope,aSlope))))); vW = w.xyz;

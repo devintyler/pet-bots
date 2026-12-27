@@ -652,3 +652,30 @@ test('a foot on the ground does not slide, walking or running', () => {
     assert.ok(gone > 1 && slid / gone < 0.03, `at ${speed}: ${(slid / gone).toFixed(3)} of the way slid`);
   }
 });
+
+test('a gust lifts the small and light ones, only shoves the heavy, and all of them end where they were', () => {
+  const stage = createStage(),
+    of = (id: string, x: number, size: number, weight: number) =>
+      must(CreatureNow, { id, record: { ...beware, body: { ...beware.body, size }, moves: { ...beware.moves, weight } }, at: spot(x) }, id);
+  stage.update(T);
+  stage.creature(of('small', -1, 0.72, 0.1));
+  stage.creature(of('big', 1, 1.3, 0.9));
+  stage.thing({ id: 'plum', record: must(ItemRecord, json('items/bouncing-plum'), 'plum'), at: spot(0, 0.5), wrapped: false } as never);
+  for (let now = T; now < T + 2000; now += 16) stage.update(now);
+  const at = (id: string) => stage.where(id)!.middle.clone();
+  const before = { small: at('small'), big: at('big'), plum: at('plum') },
+    high = { small: 0, big: 0, plum: 0 }, far = { small: 0, big: 0, plum: 0 };
+  stage.gust(-2, 2);
+  for (let now = T + 2000; now < T + 8000; now += 16) {
+    stage.update(now);
+    for (const id of ['small', 'big', 'plum'] as const) {
+      if (now < T + 3600) high[id] = Math.max(high[id], at(id).y - before[id].y); // later it may hop of its own accord
+      if (now < T + 3600) far[id] = Math.max(far[id], at(id).x - before[id].x);
+    }
+  }
+  assert.ok(high.small > 0.15 && high.big < 0.1, `${high.small} ${high.big}`); // (the big one may be in a little hop of its own)
+  assert.ok(far.small > far.big && far.big > 0.02, `${far.small} ${far.big}`);
+  assert.ok(high.plum > 0.03 && far.plum > 0.05);
+  for (const id of ['small', 'big', 'plum'] as const) near(at(id).x, before[id].x, 0.03);
+  stage.dispose();
+});

@@ -180,6 +180,9 @@ export class Mover {
   jolt(strength: number): void {
     this.#push += strength;
   }
+  /** What the wind does to whatever hangs from it, and a slide out of its spot. Both die away by themselves. */
+  blow = 0;
+  shove = 0;
   /** Leans out of its spot for a moment, forward or back. It comes back by itself when this is 0 again. */
   lungeTo = 0;
   /** Does dust rise where it lands? Not out of water. */
@@ -301,7 +304,7 @@ export class Mover {
     this.#push = 0;
     if (this.carried) pushY += ((this.#speed.y - was.y) / dt) * 0.5;
     else if (this.#falling || this.#flying) pushY -= this.gravity * 0.3;
-    const pushX = ((this.#speed.x - was.x) / dt) * this.facing;
+    const pushX = ((this.#speed.x - was.x) / dt - this.blow) * this.facing; // wind drags at it like setting off the other way
     this.pose.time = this.time;
     this.pose.rootY = this.root.y - this.spot.ground + this.hover;
     this.soft.step(dt, this.pose, clamp(pushX, -60, 60) * softness, clamp(pushY, -900, 900) * softness, springiness);
@@ -364,7 +367,10 @@ export class Mover {
       // it looks where it runs, also when it has no way of its own
       if (!this.course && !this.trip && far > 0.5 && !this.#falling && Math.abs(this.#slip.x) > 0.3) this.turn.to(this.#slip.x > 0 ? -1 : 1);
     }
-    this.#lunge += (this.lungeTo - this.#lunge) * closing(dt, 18);
+    this.#lunge += (this.lungeTo + this.shove - this.#lunge) * closing(dt, this.shove ? 7 : 18);
+    this.shove *= 1 - closing(dt, 1.6);
+    if (Math.abs(this.shove) < 0.004) this.shove = 0;
+    this.blow *= 1 - closing(dt, 4);
     return this.#y + this.#courseLift;
   }
   #place(lift: number): void {

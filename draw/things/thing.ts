@@ -39,6 +39,7 @@ export class Thing {
   /** Until it hits the ground for the first time it keeps its speed to the side. */
   #aside: { x: number; z: number } | null = null;
   #squash = 0;
+  #skid = 0; // lengths per second, from a gust
   #spin = 0;
 
   constructor(record: ItemRecord, spot: Ground, low: number) {
@@ -118,6 +119,16 @@ export class Thing {
   }
   jolt(strength: number): void {
     this.#squash += strength;
+  }
+  /** A gust: what lies about hops, skids a little downwind and rocks; the small and the floating more. It finds its spot again. */
+  blown(way: 1 | -1): void {
+    this.jolt(way * 2);
+    if (this.holder || this.carried || this.rolls || this.#flight || this.falls) return;
+    const light = clamp(0.34 / this.record.size, 0.4, 1.6) * (this.record.floats ? 1.5 : 1);
+    this.#vy = 1.3 * light;
+    this.at.x += way * 0.02;
+    this.#skid = way * 1.5 * light;
+    this.turned += way * 0.5 * light;
   }
   drop(): void {
     this.#rest();
@@ -217,8 +228,10 @@ export class Thing {
       this.turned += this.#spin * dt;
       return;
     }
+    this.at.x += this.#skid * dt;
+    this.#skid *= 1 - closing(dt, 3.5);
     // it may have been let go beside its spot
-    this.at.x += (this.spot.x - this.at.x) * closing(dt, 6);
+    this.at.x += (this.spot.x - this.at.x) * closing(dt, Math.abs(this.#skid) > 0.1 ? 1 : 6);
     this.at.z += (this.spot.z - this.at.z) * closing(dt, 6);
     this.turned -= Math.sin(this.turned) * closing(dt, 6); // upright again, by the shorter way
   }

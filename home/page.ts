@@ -195,7 +195,7 @@ const room = new Room(stage, clock, {
     if (fresh && known && performance.now() - (touchedByMe.get(point) ?? -1e9) > ECHO) touches.touched(room.place!, known, how, !!until);
   },
   gusted: (from, to) => {
-    if (performance.now() - gustedByMe > ECHO) touches.gust(from, to);
+    if (performance.now() - gustedByMe > ECHO) blowAll(from, to);
   },
   lamps: () => scenery.putOut([...room.dark.keys()].flatMap((id) => {
     const point = room.place?.points.find((p) => p.id === id);
@@ -205,6 +205,11 @@ const room = new Room(stage, clock, {
 const ECHO = 4000; // ms within which the server's word about a touch is taken to be about yours
 const touchedByMe = new Map<string, number>();
 let gustedByMe = -1e9;
+/** A gust is seen in the scenery and felt by whoever stands in it. */
+function blowAll(from: number, to: number): void {
+  touches.gust(from, to);
+  living.gust(from, to);
+}
 /** What the address asks for in place of a setting, for trying it: never saved. */
 function own(settings: FeelSettings): FeelSettings {
   const near = Number(wishes.get('near')), view = wishes.get('view');
@@ -758,7 +763,7 @@ function touch(point: NonNullable<Room['place']>['points'][number]): void {
 }
 function gust(from: number, to: number): void {
   gustedByMe = performance.now();
-  touches.gust(from, to);
+  blowAll(from, to);
   tell({ kind: 'gust', from, to });
 }
 const words: Words = new Words({
@@ -1076,4 +1081,4 @@ if (!recording)
   }, 20_000);
 
 // For looking at the page from a script (home/tools), and for the curious.
-Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds } });
+Object.assign(window, { pets: { gl, room, camera, eye, stage, clock, lens, pace, scenery, hand, sounds, blow: blowAll } });
