@@ -133,7 +133,7 @@ export class Belongings {
     this.#fresh('found', [together?.found ?? [], owner], () => this.#found(owner ? (together?.found ?? []) : []));
     const t = room.things.get(this.#thing ?? '');
     if (this.#thing && !t) return this.show(null);
-    if (t) this.#fresh('thing', [t, this.#sure, [...room.creatures.keys()]], () => this.#card(t));
+    if (t) this.#fresh('thing', [t, this.#sure, room.names.get(t.id), [...room.creatures.keys()]], () => this.#card(t));
   }
   /** The tune of an opened present, whoever opens it: you, or the one who wished for it. */
   #listen(): void {
@@ -322,7 +322,7 @@ export class Belongings {
   #card(t: ThingNow): void {
     const { room, pictures } = this.#p, owner = room.may === 'act' && !t.wrapped, mine = t.in === OWNER;
     at('thing-picture').replaceChildren(pictures.of(t.id, t.record.name));
-    at('thing-name').textContent = t.record.name;
+    at('thing-name').textContent = room.names.get(t.id) ?? t.record.name;
     at('thing-note').textContent = `${t.record.note}${t.record.food && !t.wrapped ? ` ${TASTE_WORDS[t.record.food]}` : ''}`;
     const from = t.from && t.from !== t.by ? `${t.from === OWNER ? 'From you' : `From ${this.#name(t.from)}`}${t.for && t.for !== t.from ? `, for ${t.for === OWNER ? 'you' : this.#name(t.for)}` : ''}.` : '';
     at('thing-from').textContent = [t.by ? `Made by ${this.#name(t.by)}${t.for === OWNER && t.from === t.by ? ', for you' : ''}.` : '', from].filter(Boolean).join(' ');

@@ -26,6 +26,10 @@ export const LIGHT = {
   uShadowOn: { value: 0 },
   uTime: { value: 0 }, // seconds, for jelly, water, twinkling and wind
   uWind: { value: 1 },
+  // What a finger does to scenery (material.ts, only what can sway): a shake round one spot, and a gust that runs along.
+  uJolt: { value: new Vector4(0, 0, 0, 0) }, // x, y, z of the spot, and how far it is thrown
+  uJoltWide: { value: 1 }, // how far round the spot it reaches
+  uGust: { value: new Vector4(0, 0, 0, 1) }, // where the front is (x), which way it blows, how hard, and how wide it is
 };
 
 /** All the colours of one hour. The first group lights things; the second is for the sky and the whole picture. */
@@ -105,7 +109,7 @@ export function lightLamps(lamps: Lamp[]): void {
 const GLOW = { from: [-17, -0.5, -6.5], size: [34, 9, 11], steps: [136, 36, 40] } as const;
 type Glow = { map: Data3DTexture; aim: Data3DTexture; from: number[] };
 const glows = new Map<string, Glow>(); // what has been worked out, the newest last
-const KEPT = 4; // two areas, and room for a change of season
+const KEPT = 8; // two areas, a lamp of each that is out, and room for a change of season
 
 /**
  * Lamps that never move, as many as one likes: works out once how much light reaches every point of the place, and from

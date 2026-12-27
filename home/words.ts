@@ -1,0 +1,256 @@
+// What you call things, and what you say to them: the line on a card to type a name, the small card about a spot or a visitor,
+// the line to say something, your own words at the edge of the screen, and the small tag that asks for a name. Only the owner's
+// page gets any of it. What you type is only ever set as plain text.
+import type { Place } from '../shared/place.ts';
+import { VISITOR_KINDS } from '../shared/visitor.ts';
+import { SHOP } from '../shared/shop.ts';
+import type { Stage } from '../shared/drawing.ts';
+import type { Link, Say } from './link.ts';
+import type { Room } from './room.ts';
+import type { Pictures } from './together.ts';
+
+const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const SAID = 4000; // how long your own words stay at the edge of the screen
+const TAG = 3500; // and how long the tag stays at a spot that was tapped
+
+/** What can be named that is not a thing: a point of the place, or a kind of visitor. */
+export type Named = { point: string } | { visitor: string };
+
+export const linesLeft = (left: number): string => (left === 0 ? 'No more lines today' : left === 1 ? '1 line left today' : `${left} lines left today`);
+/** A kind of visitor, as one says it. */
+export const kindWords = (kind: string): string => (kind === 'leaf' ? 'the falling leaf' : `the ${kind}`);
+
+type Parts = {
+  room: Room;
+  tell: (say: Say) => ReturnType<Link['tell']>;
+  stage: Pick<Stage, 'where'>;
+  pictures: Pictures;
+  /** A picture of a point of the place: there is none of the scenery itself. */
+  sign: (point: string) => HTMLElement | null;
+  thing: () => string | null; // whose card is open
+  who: () => string | null; // whose card is open
+  /** The other cards and panels go away. */
+  closeOthers: () => void;
+  showThing: (id: string) => void;
+  /** Where on the screen a spot of the home is; null if it is not in the picture. */
+  screen: (at: { x: number; y: number; z: number }) => { x: number; y: number } | null;
+  /** Where the drawing of a point is. */
+  spot: (point: Place['points'][number]) => { x: number; y: number; z: number };
+};
+
+/** One line to type, with its button and a place for why not. */
+class Line {
+  readonly form: HTMLFormElement;
+  readonly input: HTMLInputElement;
+  readonly button: HTMLButtonElement;
+  #why: HTMLElement;
+  #busy = false;
+  constructor(id: string, send: (words: string) => Promise<{ ok: boolean; why?: string }>) {
+    this.form = at<HTMLFormElement>(id);
+    this.input = this.form.querySelector('input')!;
+    this.button = this.form.querySelector('button')!;
+    this.#why = this.form.querySelector('.why')!;
+    this.form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (this.#busy) return;
+      this.#busy = true;
+      this.#why.textContent = '';
+      const { ok, why } = await send(this.input.value.replace(/\s+/g, ' ').trim());
+      this.#busy = false;
+      if (ok) this.input.blur(); // the keyboard goes down, and one sees what happens
+      else this.#why.textContent = why ?? 'That did not work.';
+    });
+  }
+  clear(value = ''): void {
+    this.input.value = value;
+    this.#why.textContent = '';
+  }
+}
+
+export class Words {
+  #p: Parts;
+  #thing: Line;
+  #spot: Line;
+  #card: Line;
+  #say: Line;
+  #spotIs: Named | null = null;
+  #tag: { named: Named; until: number } | null = null;
+  #cardOf: string | null = null; // whose card the line on it was typed for
+  #saidUntil = 0;
+  #drawn = { thing: '', card: '', spot: '', say: '', tag: '' };
+
+  constructor(parts: Parts) {
+    this.#p = parts;
+    this.#thing = new Line('thing-naming', (name) => this.#name(this.#p.thing(), name));
+    this.#spot = new Line('spot-naming', (name) => this.#name(this.#spotIs && this.#what(this.#spotIs), name));
+    this.#card = new Line('card-say', (words) => this.#speak(this.#card, words, this.#p.who() ?? undefined));
+    this.#say = new Line('say-line', async (words) => {
+      const answer = await this.#speak(this.#say, words);
+      if (answer.ok) this.close();
+      return answer;
+    });
+    at('say-open').addEventListener('click', () => {
+      const open = at('say').hidden;
+      this.#p.closeOthers();
+      this.close();
+      at('say').hidden = !open;
+      this.#drawn.say = '';
+      this.#say.clear();
+      this.update();
+      if (open) this.#say.input.focus();
+    });
+    at('say-close').addEventListener('click', () => this.close());
+    at('spot-close').addEventListener('click', () => this.close());
+    at('name-tag').addEventListener('click', () => {
+      const wanted = this.#p.room.nameWanted, tag = this.#tag?.named;
+      if (tag) return this.show(tag);
+      if (!wanted) return;
+      if (this.#p.room.things.has(wanted.what)) return this.#p.showThing(wanted.what);
+      const kind = VISITOR_KINDS.find((k) => k === wanted.what);
+      this.show(kind ? { visitor: kind } : { point: wanted.what });
+    });
+  }
+  /** A line is being typed into: nothing should move or fade meanwhile. */
+  get typing(): boolean {
+    return document.activeElement instanceof HTMLInputElement && !!document.activeElement.closest('.line');
+  }
+  get #mine(): boolean {
+    return this.#p.room.may === 'act';
+  }
+  #what(named: Named): string {
+    return 'point' in named ? named.point : named.visitor;
+  }
+  async #name(what: string | null | undefined, name: string): Promise<{ ok: boolean; why?: string }> {
+    if (!what) return { ok: false };
+    const answer = await this.#p.tell({ kind: 'name', what, name });
+    if (answer.ok) this.#drawn.spot = this.#drawn.thing = '';
+    return answer;
+  }
+  async #speak(line: Line, words: string, to?: string): Promise<{ ok: boolean; why?: string }> {
+    if (!words) return { ok: false, why: 'Type something first.' };
+    const answer = await this.#p.tell({ kind: 'say', words, ...(to && { to }) });
+    if (!answer.ok) return answer;
+    line.clear();
+    const said = at('said');
+    said.textContent = words;
+    said.classList.add('shown');
+    this.#saidUntil = performance.now() + SAID;
+    return answer;
+  }
+
+  /** A spot of the scenery was tapped: a small tag there offers to name it. */
+  tag(named: Named): void {
+    if (!this.#mine) return;
+    this.#tag = { named, until: performance.now() + TAG };
+    this.#drawn.tag = '';
+  }
+  /** The small card about a spot or a visitor. */
+  show(named: Named): void {
+    if (!this.#mine) return;
+    this.#p.closeOthers();
+    this.close();
+    this.#spotIs = named;
+    this.#tag = null;
+    this.#spot.clear();
+    this.#drawn.spot = '';
+    at('spot').hidden = false;
+    this.update();
+  }
+  /** Its cards go away, for instance because something else was tapped. */
+  close(): void {
+    at('spot').hidden = at('say').hidden = true;
+    this.#spotIs = null;
+    this.#tag = null;
+    this.#drawn.tag = '';
+  }
+
+  /** Every frame. Only what has changed is written. */
+  update(): void {
+    const { room } = this.#p, mine = this.#mine, saying = mine ? room.saying : null, may = !!saying?.perDay;
+    at('say-open').hidden = !may;
+    if (!may) at('say').hidden = true;
+    if (!mine) at('spot').hidden = true;
+    // somebody else's card has been opened, by a portrait for instance: one card at a time
+    if ((this.#p.who() || this.#p.thing()) && (!at('spot').hidden || !at('say').hidden)) this.close();
+    const now = performance.now();
+    if (now >= this.#saidUntil) at('said').classList.remove('shown');
+
+    const thing = this.#p.thing(), t = thing ? room.things.get(thing) : undefined;
+    this.#fresh('thing', [thing, mine, t?.wrapped, t?.in === SHOP, thing && room.names.get(thing), room.nameWanted?.what === thing], () => {
+      this.#thing.form.hidden = !mine || !t || !!t.wrapped || t.in === SHOP;
+      if (!t) return;
+      const known = room.names.get(t.id) ?? '', asks = room.nameWanted?.what === t.id ? room.creatures.get(room.nameWanted.who)?.record.name : undefined;
+      this.#thing.clear(known);
+      this.#thing.input.placeholder = asks ? `${asks} wants a name for it` : 'What do you call it?';
+      this.#thing.button.textContent = known ? 'Rename' : 'Name it';
+    });
+
+    const who = this.#p.who();
+    if (who !== this.#cardOf) {
+      this.#cardOf = who;
+      this.#card.clear(); // what was typed to one is not for the next
+    }
+    this.#fresh('card', [who, may, saying?.left], () => {
+      this.#card.form.hidden = !who || !may;
+      if (!who || !may) return;
+      this.#card.input.placeholder = `Say something to ${room.creatures.get(who)?.record.name ?? 'it'}`;
+      this.#card.input.disabled = this.#card.button.disabled = !saying!.left;
+      at('card-say-left').textContent = linesLeft(saying!.left);
+    });
+    this.#fresh('say', [may, saying?.left], () => {
+      this.#say.input.disabled = this.#say.button.disabled = !saying?.left;
+      at('say-left').textContent = saying ? linesLeft(saying.left) : '';
+    });
+
+    const spot = this.#spotIs;
+    if (spot) this.#fresh('spot', [spot, room.names.get(this.#what(spot)), room.nameWanted?.what === this.#what(spot)], () => this.#spotCard(spot));
+    this.#showTag(now);
+  }
+  #fresh(what: 'thing' | 'card' | 'spot' | 'say' | 'tag', from: unknown, draw: () => void): void {
+    const now = JSON.stringify(from);
+    if (this.#drawn[what] === now) return;
+    this.#drawn[what] = now;
+    draw();
+  }
+  #spotCard(named: Named): void {
+    const { room, pictures } = this.#p, what = this.#what(named), known = room.names.get(what) ?? '';
+    const text = 'point' in named ? (room.place?.points.find((p) => p.id === what)?.text ?? '') : '';
+    let picture: HTMLElement | null = null;
+    if ('point' in named) picture = this.#p.sign(what);
+    else {
+      const one = [...room.visitors.values()].find((v) => v.kind === what);
+      picture = one ? pictures.of(one.id, what) : null;
+    }
+    at('spot-picture').replaceChildren(...(picture ? [picture] : []));
+    at('spot-name').textContent = known || ('point' in named ? 'This spot' : kindWords(what).replace(/^./, (c) => c.toUpperCase()));
+    at('spot-text').textContent = text.replace(/^./, (c) => c.toUpperCase());
+    const asks = room.nameWanted?.what === what ? room.creatures.get(room.nameWanted.who)?.record.name : undefined;
+    this.#spot.clear(known);
+    this.#spot.input.placeholder = asks ? `${asks} wants a name for it` : 'What do you call it?';
+    this.#spot.button.textContent = known ? 'Rename' : 'Name it';
+  }
+  /** The tag at a tapped spot, or at what somebody wants a name for. */
+  #showTag(now: number): void {
+    const { room, stage, screen } = this.#p, tag = at<HTMLButtonElement>('name-tag');
+    if (this.#tag && now >= this.#tag.until) this.#tag = null;
+    const wanted = this.#mine ? room.nameWanted : null;
+    const what = this.#tag ? this.#what(this.#tag.named) : wanted?.what;
+    const busy = !at('spot').hidden || (!this.#tag && this.#p.thing() === what);
+    const point = what ? room.place?.points.find((p) => p.id === what) : undefined;
+    const visitor = what ? [...room.visitors.values()].find((v) => v.kind === what) : undefined;
+    const body = what && !point ? (stage.where(visitor?.id ?? what)?.middle ?? null) : null;
+    const spot = point ? this.#p.spot(point) : body && { x: body.x, y: body.y + 0.3, z: body.z };
+    const where = what && !busy && spot ? screen(spot) : null;
+    tag.hidden = !where;
+    if (!where) return;
+    const words = this.#tag ? (room.names.get(what!) ?? 'Name it') : 'Name it?';
+    if (this.#drawn.tag !== words) {
+      this.#drawn.tag = words;
+      tag.querySelector('span')!.textContent = words;
+    }
+    tag.classList.toggle('asks', !this.#tag);
+    // below the buttons at the top, and on the screen also when the spot is at its edge
+    const half = tag.offsetWidth / 2 + 6, x = Math.min(Math.max(where.x, half), innerWidth - half), y = Math.max(where.y, tag.offsetHeight + 62);
+    tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
+}

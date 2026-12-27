@@ -16,6 +16,7 @@ const VERTEX = /* glsl */ `
 attribute vec2 aSlope; attribute vec4 aRest; attribute vec3 aColor; attribute vec4 aSurface;
 #ifdef SWAY
 attribute vec4 aSway; uniform float uTime, uWind;   // root x, root z, height above the root, looseness
+uniform vec4 uJolt, uGust; uniform float uJoltWide;   // what a finger does (light.ts)
 #endif
 varying vec3 vN, vW, vColor;
 varying vec2 vRest;
@@ -27,6 +28,8 @@ void main(){
   #ifdef SWAY
   float k = aSway.z*aSway.z*aSway.w*uWind, ph = uTime*1.3 + aSway.x*1.1 + aSway.y*.7;
   p.x += k*(sin(ph)*.55 + sin(ph*2.3+aSway.x*3.)*.22 + .25); p.y -= k*.12*abs(sin(ph));
+  if(uJolt.w>0.){ float j=uJolt.w*smoothstep(1.,.35,distance(p.xy,uJolt.xy)/uJoltWide)*step(abs(p.z-uJolt.z),.8); p.x += j*sin(uTime*34.+p.y*7.); p.y += j*.35*sin(uTime*47.+p.x*5.); }
+  if(uGust.z>0.){ float g=(p.x-uGust.x)/uGust.w; p.x += uGust.y*uGust.z*exp(-g*g)*min(.6, aSway.z*aSway.w); }
   #endif
   vec4 w = modelMatrix*vec4(p,1.);
   vN = normalize(mat3(modelMatrix)*vec3(aSlope, sqrt(max(.02, 1.-dot(aSlope,aSlope))))); vW = w.xyz;

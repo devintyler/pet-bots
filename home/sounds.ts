@@ -132,6 +132,43 @@ export class Sounds {
     const audio = this.#audio!, out = this.#place({ side: 0, near: 1 }, 0.35);
     for (const [hz, wait] of [[1760, 0], [1397, 0.13]]) for (const [k, loud, long] of [[1, 0.24, 0.9], [2.76, 0.07, 0.4], [5.4, 0.03, 0.2]]) tone(audio, out, audio.currentTime + wait, hz * k, hz * k, long, loud);
   }
+  // ---- what your finger does to the scenery ----
+  /** Two knocks on wood. */
+  knock(from: From): void {
+    if (!this.awake) return;
+    const audio = this.#audio!, out = this.#place(from, 0.45);
+    for (const wait of [0, 0.24]) {
+      const at = audio.currentTime + 0.01 + wait;
+      puff(audio, out, at, { long: 0.04, hz: 900, loud: 0.5, sharp: 2 });
+      tone(audio, out, at, 230, 150, 0.09, 0.6);
+    }
+  }
+  /** A lamp: a small click, falling when it goes out and rising when it is lit. */
+  click(from: From, dark: boolean): void {
+    if (!this.awake) return;
+    const audio = this.#audio!, out = this.#place(from, 0.3), now = audio.currentTime + 0.01;
+    puff(audio, out, now, { long: 0.02, hz: 3200, loud: 0.45, sharp: 2 });
+    tone(audio, out, now + 0.03, dark ? 660 : 440, dark ? 390 : 880, 0.22, 0.14);
+  }
+  /** A breath of wind that rises and falls. */
+  whoosh(from: From): void {
+    if (!this.awake) return;
+    const audio = this.#audio!, out = this.#place(from, 0.4), noise = audio.createBufferSource(), band = audio.createBiquadFilter(), loud = audio.createGain(), now = audio.currentTime;
+    noise.buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    const samples = noise.buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    band.type = 'bandpass';
+    band.Q.value = 1.1;
+    band.frequency.setValueAtTime(300, now);
+    band.frequency.exponentialRampToValueAtTime(1300, now + 0.4);
+    band.frequency.exponentialRampToValueAtTime(400, now + 0.9);
+    loud.gain.setValueAtTime(0, now);
+    loud.gain.linearRampToValueAtTime(0.5, now + 0.3);
+    loud.gain.linearRampToValueAtTime(0, now + 0.95);
+    noise.connect(band).connect(loud).connect(out);
+    noise.start(now);
+    noise.stop(now + 1);
+  }
   noise({ what, id, strength }: Heard, from: From, item?: ItemRecord): void {
     if (!this.awake) return;
     const audio = this.#audio!;

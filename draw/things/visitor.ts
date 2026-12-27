@@ -193,6 +193,7 @@ export class Visitor {
   #time = 0;
   #hop = 0;
   #croaked = 0;
+  #jumped = -9; // when a finger near it made it jump
   #flies = true;
 
   constructor(now: VisitorNow, time: number, winter = false) {
@@ -201,6 +202,12 @@ export class Visitor {
     this.at = { ...visitorAt(now, time) };
   }
   point = (): Vec => this.at;
+  /** A frog jumps when the water near it is touched. */
+  startle(): void {
+    if (this.view.kind !== 'frog' || this.#time - this.#jumped < 1) return;
+    this.#jumped = this.#time;
+    this.sound(0.8);
+  }
   /** `head` is where the head is of whoever it sits on, or is about to. */
   tick(dt: number, now: number, head: Vec | null): void {
     this.#time += dt;
@@ -223,7 +230,9 @@ export class Visitor {
       for (let i = 1; i < v.path.length; i++) long += Math.hypot(v.path[i].x - v.path[i - 1].x, v.path[i].z - v.path[i - 1].z);
       const jumps = Math.max(1, Math.round(long / JUMP)), part = busy ? ((now - v.starts) / Math.max(1, v.arrives - v.starts)) * jumps : 0;
       this.#hop = busy ? Math.sin((part % 1) * Math.PI) : 0;
-      to.y += this.#hop * 0.2;
+      const jumping = (this.#time - this.#jumped) / 0.7;
+      if (jumping < 1) this.#hop = Math.sin(jumping * Math.PI);
+      to.y += this.#hop * 0.2 + (jumping < 1 ? this.#hop * 0.25 : 0);
       // it croaks while it sits, about every six seconds
       const beat = Math.floor((t + own) / 6);
       if (!busy && beat !== this.#croaked) this.sound(0.6);

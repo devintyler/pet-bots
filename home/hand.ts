@@ -1,6 +1,6 @@
 // The owner's hand: one finger or the mouse, and two fingers for zooming.
 //
-//   on empty ground   drag: move the view
+//   on empty ground   drag: move the view.  Hold still until a swirl shows, then swipe: a gust of wind
 //   on a creature     tap: poke.  Hold still, then stroke: pet.  Drag away at once: pick it up, carry, drop
 //                     Held still over another one until a sign shows on that one: letting go brings the two together
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
@@ -28,6 +28,8 @@ import { SHOP } from '../shared/shop.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
 const HOLD = 320; // ms: longer than this without moving is petting
+const WINDS = 420; // ms: a finger that rests this long on nothing has taken the wind
+const GUST = 40; // pixels sideways, or it was no swipe
 const PET_AGAIN = 550; // ms between two strokes that can be seen
 const TELL_PETS = 2500; // ms between two strokes that the server hears of
 const STILL = 420; // ms that somebody has to be held still over another one, not to be just passing by
@@ -54,15 +56,20 @@ export type HandParts = {
   /** Something of the scenery that answers to a tap, such as the stone ring. True if it did. */
   scenery?: (x: number, y: number) => boolean;
   firstTouch: () => void; // sound may start now
+  /** A swipe of wind from one x of the home to another. */
+  gust?: (from: number, to: number) => void;
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
 type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; speed: Vector3; moved: number; back?: () => void }; // back: it came out of the basket, and this is called when it is let go of
+
+/** What a finger did that had rested on nothing, from where it came down to where it let go. */
+export const swipeOf = (dx: number, dy: number): 'gust' | 'tap' | 'none' => (Math.hypot(dx, dy) <= FAR_ENOUGH ? 'tap' : Math.abs(dx) >= GUST && Math.abs(dx) > Math.abs(dy) ? 'gust' : 'none');
 
 export class Hand {
   #p: HandParts;
   #fingers = new Map<number, Finger>();
   #under: string | null = null; // what the first finger came down on
-  #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'brush' | 'carry' | 'pinch' = 'none';
+  #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'brush' | 'carry' | 'pinch' | 'gust' = 'none';
   #holding: Holding | null = null;
   #landsAt: Spot | null = null; // where it would come down now
   #meets: { id: string; since: number; x: number; y: number; sure: boolean; told: number } | null = null; // whom it is held over
@@ -96,6 +103,10 @@ export class Hand {
   /** A finger is on the picture: then nothing moves it away from under it. */
   get busy(): boolean {
     return this.#fingers.size > 0;
+  }
+  /** Where the finger is that is about to make a gust of wind. */
+  get winds(): { x: number; y: number } | null {
+    return this.#mode === 'gust' ? ([...this.#fingers.values()][0] ?? null) : null;
   }
   get carrying(): string | null {
     return this.#holding?.id ?? null;
@@ -168,6 +179,8 @@ export class Hand {
       eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight, touch);
       if (touch) this.#trail = [...this.#trail.filter((t) => e.timeStamp - t.at < FRESH), { x: f.x, y: f.y, at: e.timeStamp }];
     }
+    // Off it goes up or down: that was never meant as wind, so the view moves after all.
+    if (this.#mode === 'gust' && Math.abs(f.y - f.fromY) > FAR_ENOUGH && Math.abs(f.y - f.fromY) > 1.5 * Math.abs(f.x - f.fromX)) this.#mode = 'pan';
     if (this.#mode === 'carry') this.#carry(f);
     if (this.#mode === 'brush') this.#stroke(f.x, f.y);
   }
@@ -196,10 +209,19 @@ export class Hand {
     }
     if (this.#fingers.size) return;
     if (this.#mode === 'maybe-tap' && !cancelled) this.#tap(f);
+    if (this.#mode === 'gust' && !cancelled) this.#blow(f);
     if (this.#mode === 'pet' && this.#under) this.#p.tell({ kind: 'let-be', who: this.#under });
     if (this.#mode === 'carry') this.#letGo(cancelled, f);
     if (this.#mode === 'pan' && !cancelled) this.#swipe(e.timeStamp);
     this.#mode = 'none';
+  }
+  /** A finger that rested on nothing lets go: a gust of wind, a long tap, or neither. */
+  #blow(f: Finger): void {
+    const was = swipeOf(f.x - f.fromX, f.y - f.fromY);
+    if (was === 'tap') return this.#tap(f);
+    if (was === 'none') return;
+    const x = (at: { x: number; y: number }) => Math.round(Math.max(-1000, Math.min(1000, this.#onPlane(at.x, at.y, 0).x)) * 100) / 100;
+    this.#p.gust?.(x({ x: f.fromX, y: f.fromY }), x(f));
   }
   /** The view carries on as fast as the finger was in its last moment. */
   #swipe(now: number): void {
@@ -330,6 +352,7 @@ export class Hand {
     const now = performance.now();
     const f = [...this.#fingers.values()][0];
     if (this.#mode === 'maybe-tap' && f && now - f.since > HOLD && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') this.#mode = 'pet';
+    if (this.#mode === 'maybe-tap' && f && !this.#under && now - f.since > WINDS && this.#p.room.may === 'act' && this.#p.gust) this.#mode = 'gust';
     if (this.#mode === 'pet' && f && now - this.#petted.seen > PET_AGAIN) {
       this.#petted.seen = now;
       stage.touch(this.#under!, 'pet', this.#point(this.#under!, f));

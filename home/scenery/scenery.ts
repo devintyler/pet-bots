@@ -23,7 +23,8 @@ const BUILDERS: Record<string, Builder> = { glade: buildGlade, 'glade-deep': bui
 /** Areas with scenery of their own, by their id. */
 const AREAS: Record<string, Builder> = { cave: buildCave };
 
-type Lantern = { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> };
+type Lantern = { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; lit: THREE.BufferGeometry; dark?: THREE.BufferGeometry };
+const UNLIT = '#6f6a7c'; // the paper of a lantern that has been put out
 /** One area, ready to be shown. */
 type View = { built: Built; group: THREE.Group; front: THREE.Group; hanging: Lantern[]; middle: number; roof: boolean; inked?: THREE.Mesh[] };
 
@@ -41,6 +42,7 @@ export class Scenery {
   #lastHour = -9;
   #weathers = new Weathers();
   #snowman = 0;
+  #out: { x: number; y: number; z: number }[] = []; // lamps that your finger has put out
 
   constructor(gl: THREE.WebGLRenderer, { shadowPixels = 4096 } = {}) {
     this.#gl = gl;
@@ -106,11 +108,23 @@ export class Scenery {
     this.group.clear().add(v.group, this.#weathers.group);
     v.built.snowman?.(this.#snowman);
     if (!v.built.ownGround) this.group.add(this.#ground.mesh);
-    // Lanterns only swing a little, so their light is worked out once for the whole area, and none is ever switched off.
-    const lamp = (x: number, y: number, z: number, color: string, strength: number) => ({ x, y, z, reach: 1.4 + 3.6 * Math.sqrt(strength), color: colourOf(color).map((c) => c * 1.5 * strength) });
-    bakeLamps([...v.built.lanterns.map(({ x, y, z, size, paper }) => lamp(x, y - 0.6 * size, z + 0.35, paper ?? '#ffb869', 0.95)), ...v.built.lamps.map((l) => lamp(l.x, l.y, l.z, l.color, l.strength))], v.middle);
+    this.#bake(v);
     this.#shadow.aim(new THREE.Vector3(v.middle, 0.9, -0.8));
     this.#lastHour = -9;
+  }
+  /** Lanterns only swing a little, so their light is worked out once for the whole area (and once more for each that is out). */
+  #bake(v: View): void {
+    const lamp = (x: number, y: number, z: number, color: string, strength: number) => ({ x, y, z, reach: 1.4 + 3.6 * Math.sqrt(strength), color: colourOf(color).map((c) => c * 1.5 * strength) });
+    bakeLamps([...v.built.lanterns.filter((l) => !this.#isOut(l)).map(({ x, y, z, size, paper }) => lamp(x, y - 0.6 * size, z + 0.35, paper ?? '#ffb869', 0.95)), ...v.built.lamps.map((l) => lamp(l.x, l.y, l.z, l.color, l.strength))], v.middle);
+  }
+  #isOut(l: { x: number; y: number }): boolean {
+    return this.#out.some((d) => Math.hypot(d.x - l.x, d.y - l.y) < 0.7); // the lantern is seen below its hook
+  }
+  /** Which lanterns are dark, by where they hang. */
+  putOut(at: { x: number; y: number; z: number }[]): void {
+    if (JSON.stringify(at) === JSON.stringify(this.#out)) return;
+    this.#out = at;
+    if (this.#now) this.#bake(this.#now);
   }
   /**
    * One step of building an area that is not there yet, `first` before the others. So going there does not have to wait, or
@@ -153,7 +167,7 @@ export class Scenery {
       const hook = new THREE.Group().add(mesh);
       hook.position.set(x, y, z);
       group.add(hook);
-      return { hook, mesh };
+      return { hook, mesh, lit: geometry };
     });
     built.snowman?.(this.#snowman);
     return { built, group, front, hanging, middle: AREAS[zone.id] ? (zone.left + zone.right) / 2 : 0, roof: !!zone.roof };
@@ -181,9 +195,11 @@ export class Scenery {
     // The mist begins behind the creatures, wherever the camera is: otherwise zooming out would put everything in fog.
     const mist = Math.max(0, eye.far - 8.2);
     LIGHT.uMist.value.set(9.5 + mist, 27 + mist);
-    v.hanging.forEach(({ hook, mesh }, i) => {
+    v.hanging.forEach((lantern, i) => {
+      const { hook, mesh } = lantern, out = this.#isOut(v.built.lanterns[i]);
+      mesh.geometry = out ? (lantern.dark ??= big.lantern(UNLIT, false).mesh.geometry) : lantern.lit;
       hook.rotation.z = Math.sin(time * 1.1 + i * 1.7) * 0.045 * LIGHT.uWind.value + Math.sin(time * 2.3 + i * 2) * 0.012;
-      mesh.material.uniforms.uOwnGlow.value = 0.15 + 0.9 * Math.min(h.lamps, 1.4) * flicker;
+      mesh.material.uniforms.uOwnGlow.value = out ? 0 : 0.15 + 0.9 * Math.min(h.lamps, 1.4) * flicker;
     });
     // Whatever stands right in front of the lens sinks away when the camera comes nearer, or it would fill the picture.
     v.front.position.y = -1.6 * (1 - smooth(6.2, 8, eye.far));
@@ -197,8 +213,9 @@ export class Scenery {
     }
     for (const c of b.cards) c.update(this.#gl);
   }
-  #throwAway({ built, group }: View): void {
+  #throwAway({ built, group, hanging }: View): void {
     group.removeFromParent();
+    for (const l of hanging) (l.lit.dispose(), l.dark?.dispose()); // the one not worn is not in the group
     for (const c of built.cards) c.dispose();
     group.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;

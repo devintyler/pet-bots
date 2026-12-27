@@ -1,6 +1,6 @@
 // What this page knows of the home: who and what is here. News go in, and the stage is told at the right moment.
 import type { SkyNow } from '../shared/sky.ts';
-import type { Act, CreatureNow, DreamNow, EggNow, News, SceneNow, ThingNow } from '../shared/messages.ts';
+import type { Act, CreatureNow, DreamNow, EggNow, News, SayingNow, SceneNow, ThingNow } from '../shared/messages.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { ShopNow, SparkNow } from '../shared/shop.ts';
@@ -23,6 +23,11 @@ export type RoomEvents = {
   scene?(scene: SceneNow, playing: boolean): void; // one begins; `playing`: it had begun before this page saw it
   sceneOver?(scene: number): void;
   dream?(dream: DreamNow): void;
+  /** Somebody's finger has been at the scenery: yours here or on another page. `fresh`: it has only just happened. */
+  touched?(news: Extract<News, { kind: 'touched' }>, fresh: boolean): void;
+  gusted?(from: number, to: number): void;
+  lamps?(): void; // which lamps are dark has changed
+  words?(): void; // a name, the lines left, or somebody asking for a name
 };
 
 export class Room {
@@ -41,6 +46,10 @@ export class Room {
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
   sparks = new Map<string, SparkNow>();
   shop: ShopNow | null = null; // null: there is none here
+  names = new Map<string, string>(); // that you or they have given, to things, points and kinds of visitor. The owner's pages only
+  saying: SayingNow | null = null; // lines left to say today
+  nameWanted: { who: string; what: string } | null = null;
+  dark = new Map<string, number>(); // lamps you have put out: the point, and until when
   #stage: Stage;
   #clock: Clock;
   #events: RoomEvents;
@@ -76,10 +85,17 @@ export class Room {
   /** Every frame: passes on whatever is due by now. */
   update(now: number): void {
     this.#time = now;
+    for (const [point, until] of this.dark) if (now >= until) this.lamp(point, null); // it lights itself again
     while (this.#later.length && this.#later[0].when <= now) this.#apply(this.#later.shift()!);
   }
   is(id: string): 'creature' | 'thing' | 'egg' | 'spark' | null {
     return this.creatures.has(id) ? 'creature' : this.things.has(id) ? 'thing' : this.eggs.has(id) ? 'egg' : this.sparks.has(id) ? 'spark' : null;
+  }
+  /** What you have just done to a lamp, before the server has heard of it. */
+  lamp(point: string, until: number | null): void {
+    if (until) this.dark.set(point, until);
+    else this.dark.delete(point);
+    this.#events.lamps?.();
   }
   /** It has been tapped: it flies up at once, before the server has heard of it. */
   takeSpark(id: string): void {
@@ -119,6 +135,10 @@ export class Room {
     for (const s of news.sparks ?? []) this.#spark(s);
     this.shop = news.shop ?? null;
     this.together = news.together ?? null;
+    this.names = new Map((news.names ?? []).map((n) => [n.what, n.name]));
+    this.saying = news.saying ?? null;
+    this.nameWanted = news.nameWanted ?? null;
+    this.dark = new Map((news.dark ?? []).map((d) => [d.point, d.until]));
     this.wardrobes = new Map((news.wardrobes ?? []).map((w) => [w.who, w]));
     this.#events.welcome(news, first);
     this.#events.feel(news.feel);
@@ -129,6 +149,8 @@ export class Room {
     for (const d of news.dreams ?? []) this.#events.dream?.(d);
     this.ceremony = null;
     if (news.ceremony) this.#ceremony(news.ceremony);
+    this.#events.lamps?.();
+    this.#events.words?.();
     this.#events.changed();
   }
   #apply(news: News): void {
@@ -169,6 +191,28 @@ export class Room {
         return this.#events.sceneOver?.(news.scene);
       case 'dream':
         return this.#events.dream?.(news);
+      case 'touched':
+        if (news.how === 'light') {
+          if (news.until) this.dark.set(news.point, news.until);
+          else this.dark.delete(news.point);
+          this.#events.lamps?.();
+        }
+        return this.#events.touched?.(news, this.#time - news.when < 3000);
+      case 'gusted':
+        if (this.#time - news.when < 3000) this.#events.gusted?.(news.from, news.to);
+        return;
+      case 'named':
+        if (news.name) this.names.set(news.what, news.name);
+        else this.names.delete(news.what);
+        this.#events.words?.();
+        break;
+      case 'name-wanted':
+        if (news.who) this.nameWanted = { who: news.who, what: news.what };
+        else if (this.nameWanted?.what === news.what) this.nameWanted = null;
+        return this.#events.words?.();
+      case 'saying':
+        this.saying = { left: news.left, perDay: news.perDay };
+        return this.#events.words?.();
       case 'wrap':
         // It is not gone: its egg says who is in there.
         this.creatures.delete(news.who);

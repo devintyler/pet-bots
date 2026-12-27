@@ -23,6 +23,9 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
   let number = 0; // ours, because made-up news come in between
   let next: unknown;
   let owner = true;
+  // Your finger and your word: enough to see and hear them.
+  let lines = { left: 5, perDay: 5 };
+  const dark = new Map<string, number>();
   const busy = new Map<string, number>(); // who is walking, and until when
 
   const now = () => Math.round(start + performance.now() - began);
@@ -34,7 +37,7 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     }
     if (i === 0) {
       began = performance.now();
-      for (const store of [moved, held, creatures, things, wardrobes, busy]) store.clear();
+      for (const store of [moved, held, creatures, things, wardrobes, busy, dark]) store.clear();
     }
     const one = news[i];
     next = timer.set(() => {
@@ -48,6 +51,8 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
       for (const c of one.creatures) creatures.set(c.id, c);
       for (const t of one.things) things.set(t.id, t);
       for (const w of one.wardrobes ?? []) wardrobes.set(w.who, w);
+      for (const d of one.dark ?? []) dark.set(d.point, d.until);
+      if (one.saying) lines = { ...one.saying };
       owner = (may ?? one.may) === 'act';
       return send({ ...one, may: owner ? 'act' : 'look' });
     }
@@ -56,6 +61,7 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     if (one.kind === 'hatch') creatures.set(one.creature.id, one.creature);
     if (one.kind === 'wrap') creatures.delete(one.who);
     if (one.kind === 'wardrobe') wardrobes.set(one.wardrobe.who, one.wardrobe);
+    if (one.kind === 'saying') lines = { left: one.left, perDay: one.perDay };
     if (one.kind !== 'act') return send(one);
     const { act } = one;
     if (held.has(act.who)) return; // it is dangling from a hand
@@ -107,6 +113,24 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
       creatures.set(known.id, dressed);
       send({ kind: 'creature', number: 0, when: now(), creature: dressed });
       send({ kind: 'wardrobe', number: 0, when: now(), wardrobe: next });
+    } else if (say.kind === 'touch') {
+      const welcome = news[0], point = welcome.kind === 'welcome' ? welcome.place.points.find((p) => p.id === say.point) : undefined;
+      if (!point?.touch) return { ok: false, why: 'there is nothing to touch there', lines: [] };
+      const until = point.touch === 'light' && !((dark.get(point.id) ?? 0) > now()) ? now() + 120_000 : undefined;
+      if (until) dark.set(point.id, until);
+      else dark.delete(point.id);
+      send({ kind: 'touched', number: 0, when: now(), point: point.id, how: point.touch, by: 'owner', ...(until && { until }) });
+    } else if (say.kind === 'gust') send({ kind: 'gusted', number: 0, when: now(), from: say.from, to: say.to, by: 'owner' });
+    else if (say.kind === 'name') {
+      send({ kind: 'named', number: 0, when: now(), what: say.what, name: say.name });
+      send({ kind: 'name-wanted', number: 0, when: now(), what: say.what }); // nobody asks any more
+    } else if (say.kind === 'say') {
+      if (!lines.left) return { ok: false, why: 'no more lines today', lines: [] };
+      lines = { ...lines, left: lines.left - 1 };
+      send({ kind: 'saying', number: 0, when: now(), ...lines });
+      // as the world will: whoever it was meant for looks up, and wonders
+      const hears = say.to ?? [...creatures.keys()][0];
+      if (hears) act(hears, { do: 'say', feel: 'curious', words: 'mm?' }, 2600);
     } else if (say.kind === 'what-happened') return { ok: true, lines: [recording.about] };
     else return { ok: false, why: 'a recording cannot do that', lines: [] };
     return yes;
