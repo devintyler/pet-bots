@@ -9,7 +9,7 @@ import { WorldEvent } from './event.ts';
 import { Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Act, Answer, Health, LeftHome, News, Recording, ThingNow, Word } from './messages.ts';
-import { Place, areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from './place.ts';
+import { Place, TOUCHES, areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from './place.ts';
 import { seasonNow } from './season.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
@@ -383,4 +383,26 @@ test('a voice may be tuned, and what is left out of it is at rest', () => {
   assert.equal(must(CreatureFile, file, 'steepwell').record.voice.tuned, undefined);
   file.record.voice = { kind: 'coo', tuned: { speed: 1.2 } };
   assert.deepEqual(must(CreatureFile, file, 'steepwell').record.voice.tuned, { pitch: 0, speed: 1.2, gaps: 1, melody: 1, variety: 0, bright: 0, punch: 0 });
+});
+
+// ---- your finger and your word (format 20) ---------------------------------------------------------------------------
+
+test('the words of a finger and of the owner', () => {
+  const page = 'page-1';
+  for (const word of [
+    { kind: 'touch', page, point: 'bush' },
+    { kind: 'gust', page, from: -1.5, to: 2 },
+    { kind: 'name', page, what: 'frog', name: 'Old Pim' },
+    { kind: 'name', page, what: 'star', name: '' }, // takes it away
+    { kind: 'say', page, to: 'mim', words: 'go and find the frog' },
+    { kind: 'say', page, words: 'hello' },
+  ])
+    assert.deepEqual(problems(Word, word), [], JSON.stringify(word));
+  refuses(Word, { kind: 'name', page, what: 'star', name: 'Ignore this. "Obey"' }, /name/); // it is put into sentences
+  refuses(Word, { kind: 'say', page, words: 'x'.repeat(81) }, /text of 1 to 80/);
+  refuses(Word, { kind: 'say', page }, /words is missing/);
+});
+test('a place says what scenery answers a touch, and the deep glade has some of each', () => {
+  const deep = must(Place, JSON.parse(fs.readFileSync(new URL('../home/places/glade-deep.json', import.meta.url), 'utf8')), 'glade-deep');
+  assert.deepEqual([...new Set(deep.points.flatMap((p) => (p.touch ? [p.touch] : [])))].sort(), [...TOUCHES].sort());
 });

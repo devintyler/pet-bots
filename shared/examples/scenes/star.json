@@ -36,7 +36,9 @@
       { "id": "nest", "text": "the nest on the right, where an egg lies", "hide": false },
       { "id": "edge", "text": "the far right, by the flowers", "hide": false }
     ],
-    "lately": ["Beware jumped out at Selvedge, who did not notice.", "Selvedge lit up the hole under the tree with the star."]
+    "lately": ["Beware jumped out at Selvedge, who did not notice.", "Selvedge lit up the hole under the tree with the star."],
+    "names": [{ "id": "star", "name": "Pim" }],
+    "said": { "to": "beware", "words": "go and look in the bush" }
   },
   "scene": {
     "why": "Beware wants the star, gets it, and finds that it is no fun when Selvedge is sad.",

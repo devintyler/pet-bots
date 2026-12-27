@@ -53,6 +53,8 @@ export const EVENTS = {
   'owner-took': { needs: ['who', 'thing'], text: 'took it away from `who`, out of its hands or its basket' },
   'owner-tossed': { needs: ['thing'], text: 'threw it away' },
   'owner-moved': { needs: ['thing'], text: 'put the thing somewhere else, at `at`' },
+  'owner-touched': { needs: [], text: 'touched the scenery at `point`; without one, made a gust with a swipe over open ground' },
+  'owner-said': { needs: [], text: 'said a line, to `whom` if it was meant for one. The words are not in the log' },
   'owner-bought': { needs: ['thing'], text: 'took it from the counter of the shop' },
   washed: { needs: ['who'], text: '`who` is clean again; from `owner` if that was your doing' },
   // the story

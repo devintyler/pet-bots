@@ -74,6 +74,7 @@ export const Settings = also(
     world: object({
       // Private: it stays in the saved world, and only the owner's own pages and the models get to see it.
       callsYou: about('What they call you. It may stay empty. The models are told it too', nameOrNothing(20)),
+      saying: about('Lines you may say to them in a day; 0 switches it off. Your words go to the companies whose models write the scenes', whole(0, 20, 5)),
       creatures: about('Creatures at home', whole(1, 12, 3)),
       awayDays: about('Days it goes on without you before everyone sleeps', whole(0, 14, 3)),
       nightFrom: about('Night begins (hour)', number(0, 24, 23)),

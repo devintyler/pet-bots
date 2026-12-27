@@ -12,19 +12,19 @@
 //
 // Times are the server's clock. The page works out the difference from `welcome` and keeps to it.
 import { SNOWMAN } from './sky.ts';
-import { also, colour, id, kinds, list, maybe, moment, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
+import { also, colour, id, kinds, list, maybe, moment, nameOrNothing, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 import { CreatureRecord } from './creature.ts';
 import { Ceremony, Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
-import { Place, Spot, canStand } from './place.ts';
+import { Place, Spot, TOUCHES, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
 import { SHELF_SLOTS } from './furniture.ts';
 import { SkyNow } from './sky.ts';
 import { SLOTS, ShopNow, SparkNow } from './shop.ts';
 import { Together } from './together.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
-import { VisitorNow } from './visitor.ts';
+import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
 // 2: visitors, and the verb `hop`. 3: an egg that has been tapped waits for everybody. 4: water in a place. 5: somebody sets off
@@ -34,8 +34,8 @@ import { VisitorNow } from './visitor.ts';
 // dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home,
 // weather and a snowman, falling leaves and soap bubbles. 15: more than twelve new things at once. 16: somebody has grown
 // 17: a scene is told of with a line of what is going on, and sleepers dream. 18: the verb `busy`
-// 19: a voice may be tuned (`voice.tuned`)
-export const FORMAT = 19;
+// 19: a voice may be tuned (`voice.tuned`). 20: scenery answers a touch, things have names, and you may say a line
+export const FORMAT = 20;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -157,6 +157,20 @@ const DREAM_FIELDS = {
 export const DreamNow = object(DREAM_FIELDS);
 export type DreamNow = Typed<typeof DreamNow>;
 
+// ---- your finger and your word ---------------------------------------------------------------------------------------
+
+/**
+ * A name that you gave, or that a creature gave when you did not (`by`). `what`: a thing, a point, or a kind of visitor
+ * such as `frog`. Names are private, like what they call you: only the owner's own pages get them.
+ */
+const NAME_FIELDS = { what: id(), name: text(20), by: maybe(id()) };
+export const Name = object(NAME_FIELDS);
+export type Name = Typed<typeof Name>;
+/** How many lines you may still say today, and how many there are in a day (the setting `world.saying`; 0: none). */
+const SAYING_FIELDS = { left: whole(0, 20), perDay: whole(0, 20) };
+export const SayingNow = object(SAYING_FIELDS);
+export type SayingNow = Typed<typeof SayingNow>;
+
 // ---- from the server to the page -------------------------------------------------------------------------------------
 
 const head = { number: whole(1, Number.MAX_SAFE_INTEGER), when: moment() };
@@ -184,6 +198,11 @@ export const News = kinds({
     wardrobes: maybe(list(Wardrobe, { most: 12 })), // of those who have more than their original form
     scene: maybe(SceneNow), // one that is being played, so that a page that opens in the middle knows
     dreams: maybe(list(DreamNow, { most: 12 })), // being dreamt at this moment
+    dark: maybe(list(object({ point: id(), until: moment() }), { most: 20 })), // lamps that you have put out
+    // The owner's pages only:
+    names: maybe(list(Name, { most: 200 })),
+    saying: maybe(SayingNow),
+    nameWanted: maybe(object({ who: id(), what: id() })), // somebody has brought this to the front and wants a name for it
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -217,6 +236,19 @@ export const News = kinds({
   dream: { ...head, ...DREAM_FIELDS },
   /** The weather has turned, or the snowman has grown. */
   sky: { ...head, sky: SkyNow },
+  /**
+   * Scenery was touched, and every open page shows the same: see `TOUCHES` in place.ts. For a lamp, `until` is until when
+   * it stays dark; without it, it is lit again.
+   */
+  touched: { ...head, point: id(), how: oneOf(TOUCHES), by: oneOf(['owner']), until: maybe(moment()) },
+  /** A gust that your finger made over open ground, from one x to another. */
+  gusted: { ...head, from: number(-1000, 1000), to: number(-1000, 1000), by: oneOf(['owner']) },
+  /** Something has a name now, or (with an empty `name`) has lost it. The owner's pages only. */
+  named: { ...head, what: id(), name: nameOrNothing(20), by: maybe(id()) },
+  /** `who` asks you to name `what`: its card opens the naming line. Without `who` it is not asked any more. Owner only. */
+  'name-wanted': { ...head, what: id(), who: maybe(id()) },
+  /** How many lines you may still say today. The owner's pages only. */
+  saying: { ...head, ...SAYING_FIELDS },
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
   together: { ...head, together: Together },
 });
@@ -251,6 +283,10 @@ export const Word = kinds({
   'answer-form': { ...from, who: id(), keep: yesNo() }, // out of its second egg: keep the new form, or go back to the one before
   wear: { ...from, who: id(), form: maybe(id()) }, // from its wardrobe, for a while. Without `form` it chooses for itself again
   'try-form': { ...from, who: id(), with: maybe(id()) }, // COSTS MONEY: begin a second egg now, or a matching look for two. Only with `--paid forms`
+  touch: { ...from, point: id() }, // your finger on scenery that answers: the point of the place that has `touch`
+  gust: { ...from, from: number(-1000, 1000), to: number(-1000, 1000) }, // a swipe over open ground, from x to x
+  name: { ...from, what: id(), name: nameOrNothing(20) }, // a thing, a point or a kind of visitor. Empty takes the name away
+  say: { ...from, to: maybe(id()), words: text(80) }, // one line to one of them, or without `to` to whoever hears it
   'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
   'change-setting': { ...from, path: text(60), to: plain() },
 });
@@ -311,6 +347,10 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
     if (n.kind === 'farewell') know(i, n.who);
     if (n.kind === 'scene') n.cast.forEach((who) => know(i, who));
     if (n.kind === 'dream') [n.who, ...n.pictures].forEach((what) => know(i, what));
+    if (n.kind === 'touched') know(i, n.point);
+    const nameable = (what: string) => (VISITOR_KINDS as readonly string[]).includes(what) || know(i, what);
+    if (n.kind === 'named') nameable(n.what);
+    if (n.kind === 'name-wanted') [nameable(n.what), know(i, n.who)];
     if (n.kind === 'gone') here.delete(n.id);
     if (n.kind === 'act') {
       know(i, n.act.who);

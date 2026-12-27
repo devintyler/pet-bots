@@ -19,6 +19,13 @@ export const POINT_KINDS = ['open', 'hide', 'sleep', 'nest', 'water', 'play', 's
 export const GIVES = ['spring', 'splash', 'leaves', 'chime', 'foam'] as const;
 
 /**
+ * What scenery does when a finger touches it: snow or petals come down, rings on the water, a knock at a door, a crystal
+ * rings, a lamp goes dark, leaves fly up. The page draws it and the world has somebody answer (world/touched.ts).
+ */
+export const TOUCHES = ['shake', 'ripple', 'knock', 'ring', 'light', 'rustle'] as const;
+export type Touch = (typeof TOUCHES)[number];
+
+/**
  * A step longer than this is no step: it leads through a portal. No area is wider, and two of them lie farther apart than
  * this, so everybody can tell from two spots alone.
  */
@@ -48,7 +55,7 @@ const form = object({
   // The counter of the shop: its middle, how high and how wide it is (shop.ts). Without one there is no shop here.
   counter: maybe(object({ x, z, height: number(0, 3), wide: number(0.4, 4) })),
   // Points with a name. The text is what a model reads: "the round door in the old tree, far left".
-  points: list(object({ id: id(), kind: oneOf(POINT_KINDS, 'open'), at: Spot, text: text(100), gives: maybe(oneOf(GIVES)) }), { least: 1, most: 80 }),
+  points: list(object({ id: id(), kind: oneOf(POINT_KINDS, 'open'), at: Spot, text: text(100), gives: maybe(oneOf(GIVES)), touch: maybe(oneOf(TOUCHES)) }), { least: 1, most: 80 }),
 });
 
 export const Place = also(form, (p, problem) => {

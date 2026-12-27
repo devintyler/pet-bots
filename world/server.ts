@@ -566,6 +566,7 @@ export class WorldServer {
       case 'answer-form': return answerForm(life, word.who, word.keep);
       case 'wear': return wear(life, word.who, word.form);
       case 'try-form': return tryForm(life, word.who, word.with, !!this.tailor);
+      case 'touch': case 'gust': case 'name': case 'say': return no('that is not built yet');
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }
