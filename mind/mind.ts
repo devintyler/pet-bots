@@ -93,12 +93,15 @@ export class Mind {
   /** A scene for this moment, ready for `startScene`; or null, and then habits simply go on. One question at a time. */
   async scene(situation: Situation): Promise<Scene | null> {
     if (this.busy || !situation.cast.some((c) => !c.asleep)) return null;
+    // A line that was said to them, before the owner has said yes to the words for a model: made up here, for nothing. It is
+    // not remembered as a scene: what it was about would go to a model with "the last scenes".
+    if (situation.said && !APPROVED.yourWord) {
+      this.offered = null;
+      return saidScene(situation, Math.floor(this.o.clock() % 1e9));
+    }
     this.busy = true;
     try {
-      const luck = this.luck;
-      // A line that was said to them, before the owner has said yes to the words for a model: made up here, for nothing.
-      if (situation.said && !APPROVED.yourWord) return this.offer(situation, saidScene(situation, Math.floor(this.o.clock() % 1e9)), 'nobody', {});
-      const game = this.gameFor(situation);
+      const luck = this.luck, game = this.gameFor(situation);
       if (game && chance(luck, GAME_CHANCE)) return this.offer(situation, game.scene, 'nobody', { game: game.name });
       const spark = pickSpark(situation, this.state.sparks, luck);
       const answer = await this.desk.ask(this.sceneQuestion(situation, spark), (written) => readScenes(written, situation));

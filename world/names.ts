@@ -47,7 +47,10 @@ export function giveName(life: Life, what: string, name: string, by?: string): A
   if (!nameable(life, key) || (by === undefined && key === OWNER)) return no('that cannot be named');
   const given = (w.given ??= {});
   if (!name) delete given[key];
-  else if (given[key]?.name !== name) given[key] = { name, since: by ? w.now - YOUNG : w.now, ...(by && { by }) };
+  else if (given[key]?.name !== name) {
+    given[key] = { name: remember(life, name), since: by ? w.now - YOUNG : w.now, ...(by && { by }) };
+    for (const c of w.creatures) saysName(life, c, key); // so that how each one will say it is kept too
+  }
   life.tell({ kind: 'named', what: key, name, ...(name && by && { by }) });
   if (w.wanted?.what === key) {
     delete w.wanted;
@@ -73,7 +76,7 @@ export function halfHeard(name: string, seed: number): string {
 export function saysName(life: Life, c: Creature, what: string): string | undefined {
   const given = life.world.given?.[keyOf(what)];
   if (!given) return undefined;
-  return life.world.now - given.since < YOUNG ? halfHeard(given.name, hash(`${c.id} ${given.name}`)) : given.name;
+  return remember(life, life.world.now - given.since < YOUNG ? halfHeard(given.name, hash(`${c.id} ${given.name}`)) : given.name);
 }
 /** Words that a scene has written: a name in them comes out as this one says it. */
 export function sayNames(life: Life, c: Creature, words: string): string {
@@ -84,10 +87,16 @@ export function sayNames(life: Life, c: Creature, words: string): string {
   }
   return out.slice(0, 60);
 }
-/** Every form of every given name that could stand in something that is said. */
+/** Keeps every form of a name that there has ever been: words on their way may still hold one that is gone. */
+function remember(life: Life, name: string): string {
+  const all = (life.world.everGiven ??= []);
+  if (!all.includes(name)) all.push(name);
+  return name;
+}
+/** Every name there has ever been, in every way it was or could now be said. */
 export function namesSaid(life: Life): string[] {
-  const all = Object.entries(life.world.given ?? {});
-  return all.flatMap(([what, { name }]) => [name, ...life.world.creatures.map((c) => saysName(life, c, what)!)]);
+  for (const what of Object.keys(life.world.given ?? {})) for (const c of life.world.creatures) saysName(life, c, what);
+  return life.world.everGiven ?? [];
 }
 
 // ---- now and then one of them wants a name from you ------------------------------------------------------------------

@@ -225,6 +225,7 @@ export type World = {
   touched?: Record<string, number>; // when a spot last got an answer
   dark?: Record<string, number>; // lamps that you have put out, until when
   given?: Record<string, { name: string; since: number; by?: string }>; // names. PRIVATE, like what they call you
+  everGiven?: string[]; // every given name there has been, as written and as said. PRIVATE, like `called`
   toName?: { who: string; thing: string; at: number }; // made or found just now: it may want a name for it
   wanted?: { who: string; what: string }; // it has asked you for one
   askedName?: number; // when somebody last asked

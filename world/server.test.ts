@@ -257,3 +257,23 @@ test('history cannot be changed, and there is one whole copy for each day', asyn
   assert.equal(copy.latest(10).length, 1);
   copy.close();
 });
+
+test('your finger and your word over the wire: a looker gets the falling snow, and no name, count or line', async (t) => {
+  const { at, cookie, tell } = await open(t);
+  const page = await listen(at, { cookie }), guest = await listen(at);
+  const hello = await page.next('welcome'), other = await guest.next('welcome');
+  assert.deepEqual(hello.saying, { left: 5, perDay: 5 });
+  assert.equal(other.saying, undefined);
+  assert.equal((await tell({ kind: 'name', page: other.page, what: 'bush', name: 'Gustav' }, { cookie: '' })).status, 403);
+  assert.ok((await tell({ kind: 'name', page: hello.page, what: 'bush', name: 'Gustav' })).answer.ok);
+  assert.ok((await tell({ kind: 'say', page: hello.page, words: 'go to gustav' })).answer.ok);
+  assert.ok((await tell({ kind: 'touch', page: hello.page, point: 'bush' })).answer.ok);
+  assert.ok((await tell({ kind: 'gust', page: hello.page, from: -1, to: 1 })).answer.ok);
+  assert.equal((await page.next('named')).name, 'Gustav');
+  assert.equal((await page.next('saying')).left, 4);
+  assert.equal((await guest.next('touched')).how, 'rustle');
+  await guest.next('gusted');
+  assert.ok(!/gustav|"named"|"saying"/i.test(JSON.stringify(guest.all)));
+  page.close();
+  guest.close();
+});

@@ -9,6 +9,11 @@
 //   ... --match                 only steepwell and selvedge, who match
 //   ... --after 300              begins five minutes into its life
 //   ... --calm 0                 as the home was before there was a `pace.calm`: for a before and an after
+//   ... --moment touch          everybody near the middle of the glade, and one after the other: a branch, the blossom, the
+//                               lamp, the bush, the puddle, the round door, a gust
+//   ... --moment jealous        you stroke one for a quarter of a minute, and the others see it
+//   ... --moment names          somebody brings what it has made and asks for a name, you give it; you name the willow too
+//   ... --moment said           you say a line, and a scene answers it (with --dice)
 //   ... --grown                  begins after sixteen days with you, so that somebody has grown and you are shown it
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -21,7 +26,12 @@ import { openEgg, tendNest } from '../eggs.ts';
 import { sayGoodbye } from '../farewell.ts';
 import { tendForms, tryForm } from '../forms.ts';
 import type { Drawer } from '../forms.ts';
-import { ownerWatches, pet } from '../owner.ts';
+import { letGoOf, ownerWatches, pet } from '../owner.ts';
+import { perform } from '../acts.ts';
+import { walking } from '../life.ts';
+import { giveName } from '../names.ts';
+import { say } from '../saying.ts';
+import { gust, touch } from '../touched.ts';
 import { advance } from '../run.ts';
 import { startScene } from '../scenes.ts';
 import { DAY, MINUTE, SECOND, somewhere } from '../state.ts';
@@ -31,7 +41,7 @@ import { welcome } from '../welcome.ts';
 
 const { values: ask, positionals: [file] } = parseArgs({
   allowPositionals: true,
-  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, forms: { type: 'boolean', default: false }, grown: { type: 'boolean', default: false }, match: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' }, calm: { type: 'string' } },
+  options: { area: { type: 'string' }, about: { type: 'string' }, minutes: { type: 'string', default: '10' }, seed: { type: 'string', default: '1' }, hour: { type: 'string', default: '10' }, place: { type: 'string', default: 'home/places/glade-deep.json' }, with: { type: 'string', multiple: true, default: [] }, dice: { type: 'boolean', default: false }, forms: { type: 'boolean', default: false }, grown: { type: 'boolean', default: false }, match: { type: 'boolean', default: false }, egg: { type: 'string' }, goodbye: { type: 'string' }, after: { type: 'string', default: '0' }, calm: { type: 'string' }, moment: { type: 'string' } },
 });
 if (!file || !ask.about) {
   console.error('usage: node world/tools/record.ts FILE --about "What it shows"');
@@ -59,6 +69,15 @@ if (ask.grown) {
     advance(life, w.now + DAY - 5 * MINUTE);
     ownerWatches(life, true, ask.area);
   }
+}
+// The new moments of round 2 start with everybody standing together near the front, so that one sees it.
+if (ask.moment) {
+  // No scene of your visit meanwhile: it would be in the way of what is to be seen.
+  const scenes = life.onScene;
+  life.onScene = null;
+  advance(life, w.now + 30 * SECOND);
+  life.onScene = scenes;
+  w.creatures.forEach((c, i) => Object.assign(c, { at: { patch: 'glade', x: -1.4 + i * 1.5, z: 0.7 }, act: null, plan: null, stance: 'stand', freeAt: w.now + 2000 + i * 700 }));
 }
 // Life before the recording begins, for instance until something worth seeing is near.
 advance(life, w.now + Number(ask.after) * SECOND);
@@ -102,7 +121,53 @@ if (ask.forms || ask.match) {
   tryForm(life, 'steepwell', 'selvedge', true);
   goOn(() => w.forms?.pair && !w.forms.matching);
 }
-advance(life, ask.forms || ask.match ? w.now + Number(ask.minutes) * MINUTE : until);
+const wait = (seconds: number) => advance(life, w.now + seconds * SECOND);
+const [first_, second] = w.creatures;
+if (ask.moment === 'touch') {
+  // Whoever is to answer is brought near first; a page shows that as a step.
+  for (const id of ['willow', 'moss-bed', 'lamp-post', 'bush', 'puddle', 'loft']) {
+    const c = w.creatures[w.count.act % w.creatures.length], point = w.place.points.find((p) => p.id === id)!;
+    perform(life, c, { do: 'go', at: freeSpot(w.place, { patch: 'glade', x: point.at.x + 0.7, z: 0.6 }, []), how: 'hurried' }, 'habit');
+    c.plan = null;
+    while (walking(c, w.now)) wait(1);
+    wait(2);
+    touch(life, id);
+    wait(9);
+  }
+  gust(life, -2, 2);
+  wait(10);
+} else if (ask.moment === 'jealous') {
+  for (const c of w.creatures) c.bonds.owner = 0.45;
+  for (let t = 0; t < 7; t++) {
+    pet(life, first_.id);
+    wait(2.5);
+  }
+  letGoOf(life, first_.id);
+  wait(30);
+  pet(life, second.id);
+  wait(3);
+  letGoOf(life, second.id);
+  wait(20);
+} else if (ask.moment === 'names') {
+  const plum = life.thing('plum')!;
+  Object.assign(plum, { at: undefined, heldBy: first_.id });
+  life.tellThing(plum);
+  w.toName = { who: first_.id, thing: 'plum', at: w.now };
+  first_.freeAt = w.now;
+  wait(20);
+  giveName(life, 'plum', 'Gustav');
+  wait(5);
+  giveName(life, 'willow', 'the curtain');
+  wait(20);
+} else if (ask.moment === 'said') {
+  life.thing('plum')!.at = { patch: 'glade', x: 3, z: 0.9 };
+  life.tellThing(life.thing('plum')!);
+  wait(3);
+  const answer = say(life, 'go and find the plum', first_.id);
+  if (!answer.ok) throw new Error(answer.why);
+  wait(45);
+}
+advance(life, ask.moment ? w.now : ask.forms || ask.match ? w.now + Number(ask.minutes) * MINUTE : until);
 const recording = must(Recording, JSON.parse(JSON.stringify({ about: ask.about, news: [first, ...life.news] })), file);
 // One line for each news: short, and still possible to read and compare.
 fs.writeFileSync(file, `{\n"about": ${JSON.stringify(recording.about)},\n"news": [\n${recording.news.map((n) => JSON.stringify(n)).join(',\n')}\n]\n}\n`);

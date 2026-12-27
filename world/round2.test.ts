@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act, News } from '../shared/messages.ts';
+import { DatabaseSync } from 'node:sqlite';
+import { Mind } from '../mind/mind.ts';
 import { APPROVED } from '../mind/prompts/approved.ts';
 import { moment } from '../mind/prompts/scene.ts';
 import { makeLife } from './begin.ts';
@@ -9,7 +11,7 @@ import { hide, newsFor } from './called.ts';
 import { rollScene } from './dice/roll.ts';
 import { asleep, whereNow } from './life.ts';
 import type { Life } from './life.ts';
-import { giveName, halfHeard, saysName } from './names.ts';
+import { giveName, halfHeard, namesSaid, saysName } from './names.ts';
 import { ownerWatches, pet } from './owner.ts';
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
@@ -337,4 +339,29 @@ test('round 2 leaves round 1 as it was: somebody asleep is not woken by any of i
   assert.ok(asleep(a) && !a.plan);
   assert.equal(say(life, 'wake up', a.id).ok, false);
   assert.ok(apart(whereNow(a, life.world.now).at, point(life, 'willow').at) < 2);
+});
+
+test('before the yes, a said line asks no model, and leaves nothing that a later question would hold', async () => {
+  const life = make(), got = asked(life);
+  giveName(life, 'plum', 'Gustav');
+  say(life, 'find gustav', 'beware');
+  let calls = 0;
+  const model = async () => (calls++, { text: '', finished: true, usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 } });
+  const mind = new Mind({ db: new DatabaseSync(':memory:'), settings: () => life.world.settings, clock: () => life.world.now, offset: () => 0, models: { haiku: model, deepseek: model } });
+  const scene = await mind.scene(got[0]);
+  assert.ok(scene?.beats.length);
+  assert.equal(calls, 0);
+  assert.ok(startScene(life, scene).ok);
+  mind.hear(life.events);
+  assert.deepEqual(mind.state.played, []);
+});
+
+test('a name that was changed or taken away is still kept from a page that only looks', () => {
+  const life = make(), [a] = life.world.creatures;
+  giveName(life, 'plum', 'Gustavo');
+  const half = saysName(life, a, 'plum')!;
+  giveName(life, 'plum', 'Pomona');
+  giveName(life, 'plum', '');
+  const own = namesSaid(life);
+  for (const name of ['Gustavo', 'Pomona', half]) assert.ok(own.includes(name), name);
 });
