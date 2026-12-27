@@ -559,3 +559,8 @@ the merge). No paid call was made, and the running game was not touched. What th
   gloomy while sulking; the cracked green heart over the head.
 - **The same feelings in the ordinary game too,** such as after two have fallen out, or when the owner was away a day.
 - Being built: session "pet-bots: jealousy that goes back and forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
+
+### After a look at everything (owner, 2026-12-27)
+- The rest of what was built that day looks good.
+- **A ready egg off screen:** keep both the notice and the edge marker until the next egg has been seen.
+- **Backblaze** for the copies: soon, once the changes are done.
