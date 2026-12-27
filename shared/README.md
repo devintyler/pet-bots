@@ -16,6 +16,7 @@ What the parts say to each other and keep. If two folders need to know it, it is
 | `together.ts` | How everybody stands with each other: hearts, wishes, and what is new for the owner | world → home |
 | `grown.ts` | What can be told of how somebody has grown: the difference between two records | world, home |
 | `moments.ts` | Kept moments to watch again: their cards, and one to play | world ↔ home |
+| `todo.ts` | The "To do" page: the two lists of `docs/`, and what the owner sends back about them | world ↔ home |
 | `forms.ts` | Wardrobes: the forms a creature has earned, and which one it wears. Ceremonies: what nobody should miss | world → home |
 | `settings.ts` | What the owner can adjust, with limits and texts for the admin panel | home → world, mind |
 | `shop.ts` | What is for sale and for how many sparks, and where on the counter it lies | world → home, draw |

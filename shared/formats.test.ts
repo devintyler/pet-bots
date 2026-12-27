@@ -16,6 +16,7 @@ import { Moment, Scene, Situation, readScene } from './scene.ts';
 import { Settings, changeSetting, startingSettings } from './settings.ts';
 import { SLOTS, ShopNow, onCounter } from './shop.ts';
 import { BASKET_SHOWN, SHELF_SLOTS, inBasket, onShelf } from './furniture.ts';
+import { TodoNow } from './todo.ts';
 import { Together } from './together.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, PASTIMES, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
@@ -45,6 +46,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   shop: ShopNow,
   wardrobes: Wardrobe,
   moments: MomentsNow,
+  todo: TodoNow,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');
