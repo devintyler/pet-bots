@@ -4,7 +4,7 @@ import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord, Taste } from '../shared/item.ts';
-import type { Act, EggNow, SceneNow } from '../shared/messages.ts';
+import type { Act, EggNow, Jealousy, SceneNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
@@ -31,7 +31,7 @@ export const SECOND = 1000,
 export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   do: Verb;
   at?: Spot; // for `go`: an open spot, instead of somebody or something
-  takes?: number; // `busy`: how many seconds it goes on
+  takes?: number; // how many seconds it goes on: `busy`, or a look that is to be quicker than usual
   stay?: number; // seconds it stays like that afterwards
   fails?: true; // it tries, and it goes wrong
   main?: true; // what the idea is about: this step is written in the log
@@ -115,7 +115,7 @@ export type Creature = {
   // Jealousy (jealous.ts). `strokedSince`: since when you have stroked it without a break; `envied`: the others have seen it.
   strokedSince?: number;
   envied?: true | boolean;
-  jealous?: { of: string; since: number; kind: 'pushes' | 'sulks' | 'shows-off' | 'brings' };
+  jealous?: { of: string; since: number; kind: Jealousy };
   lastJealous?: number;
   owedBy?: string; // who it was that the last answer was owed to: whom a glance goes to
   today?: Record<string, number>; // how often it had to do with whom or what, since the morning: what it may dream of
@@ -170,7 +170,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
-export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] }; told?: SceneNow }; // away: nobody watches, so it becomes a story
+export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] }; told?: SceneNow; begins?: number }; // away: nobody watches, so it becomes a story. begins: until then its cast is still taking in your line
 
 /** Something that happened while you were away. See away.ts. */
 export type Story = {
@@ -229,7 +229,7 @@ export type World = {
   toName?: { who: string; thing: string; at: number }; // made or found just now: it may want a name for it
   wanted?: { who: string; what: string }; // it has asked you for one
   askedName?: number; // when somebody last asked
-  said?: { words: string; to?: string; at: number; asked?: boolean }; // your line, until a scene has heard it. PRIVATE
+  said?: { words: string; to?: string; heard?: string[]; at: number; asked?: boolean }; // your line, until a scene has heard it. `heard`: who, if it was to all. PRIVATE
   sayings?: number[]; // when you said something, in the last 24 hours
   ceremony?: Ceremony; // what nobody should miss, going on now or lately
   forms?: Forms; // second eggs and matching pairs. Missing as long as there never was one

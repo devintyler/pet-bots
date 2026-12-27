@@ -191,6 +191,28 @@ test('every way of being jealous can be played', () => {
   assert.deepEqual([...kinds].sort(), ['brings', 'pushes', 'shows-off', 'sulks']);
 });
 
+test('the jealous ones come between you and the stroked one, try a few times, and then turn their backs and peek', () => {
+  const { life, all } = threeClose(), [a, b, c] = all;
+  stroke(life, a, 12);
+  const told = of(life, 'creature').map((n) => n.creature);
+  assert.deepEqual(told.filter((x) => x.jealous).map((x) => [x.id, x.jealous!.of]).sort(), [[b.id, a.id], [c.id, a.id]].sort());
+  assert.equal(welcome(life, 'p', 'act').creatures.filter((x) => x.jealous).length, 2);
+  for (const o of [b, c]) assert.equal(o.plan?.idea, 'jealous');
+  const front = whereNow(a, life.world.now).at.z;
+  stroke(life, a, 60);
+  for (const o of [b, c]) {
+    const its = acts(life, o.id), ways = its.filter((x) => x.do === 'go');
+    assert.ok(ways.length && ways.every((x) => x.path.length === 0 || x.path.at(-1)!.z > front), `${o.id} comes to the front`);
+    assert.ok(its.some((x) => x.do === 'sulk' && x.to === a.id), `${o.id} turns its back`);
+    assert.ok(its.some((x) => x.do === 'look' && x.how === 'secretly'), `${o.id} peeks`);
+  }
+  life.news = [];
+  pet(life, b.id);
+  assert.ok(of(life, 'creature').some((n) => n.creature.id === b.id && !n.creature.jealous), 'the page is told');
+  run(life, 3 * MINUTE);
+  assert.equal(welcome(life, 'p', 'act').creatures.some((x) => x.jealous), false);
+});
+
 // ---- names -----------------------------------------------------------------------------------------------------------
 
 test('a thing, a point and a kind of visitor can be named, and the name taken away again', () => {
@@ -273,6 +295,66 @@ test('a line makes the one spoken to look up at once, and a scene is asked for t
   assert.ok(!JSON.stringify(life.events).includes('frog'), 'the log holds no words');
   startScene(life, rollScene(got[0], 1));
   assert.equal(situationNow(life).said, undefined, 'heard once');
+});
+
+test('to one: it turns to you at once and comes a step nearer', () => {
+  const life = make(), [a] = apartFromAll(life);
+  stand(life, a, 0, 0);
+  asked(life);
+  say(life, 'come here', a.id);
+  run(life, 3 * SECOND);
+  const [first, second] = acts(life, a.id);
+  assert.deepEqual([first.do, first.to], ['look', undefined]);
+  assert.ok(second.do === 'go' && second.path.at(-1)!.z > 0.1, JSON.stringify(second));
+});
+
+test('to all: everybody on your screen who is awake reacts, each in its own way and one after the other', () => {
+  const life = make(), all = life.world.creatures, [a, b, c] = all;
+  all.forEach((o, i) => stand(life, o, -1.5 + i * 1.5, 0));
+  const got = asked(life), from = life.world.now;
+  assert.ok(say(life, 'hello all', undefined, [a.id, b.id]).ok);
+  assert.deepEqual(of(life, 'heard').map((n) => [[...n.who].sort(), n.to]), [[[a.id, b.id].sort(), undefined]]);
+  assert.deepEqual([...got[0].said!.heard!].sort(), [a.id, b.id].sort());
+  assert.ok(got[0].cast.some((x) => x.who === c.id), 'the others may be in the scene too');
+  run(life, 3 * SECOND);
+  const firsts = [a, b].map((o) => acts(life, o.id)[0]);
+  assert.notDeepEqual(firsts[0].do, firsts[1].do, 'not the same by both');
+  assert.ok(firsts[0].starts !== firsts[1].starts && firsts.every((x) => x.starts - from < SECOND), 'at once, and not in unison');
+  assert.equal(acts(life, c.id).filter((x) => x.do !== 'attend' && x.do !== 'busy').length, 0, 'the one off the screen did not hear');
+});
+
+test('to nobody who is awake is refused, and a page that cannot say who it shows means where you look', () => {
+  const life = make(), all = life.world.creatures;
+  asked(life);
+  assert.equal(say(life, 'hello', undefined, []).ok, false);
+  apartFromAll(life);
+  assert.ok(say(life, 'hello').ok);
+  assert.ok(of(life, 'heard')[0].who.length >= 1);
+});
+
+test('a scene that answers at once waits until they have been seen to hear the line', () => {
+  const life = make(), [a] = apartFromAll(life);
+  stand(life, a, 0, 0);
+  life.onScene = (s) => void startScene(life, rollScene(s, 1));
+  const from = life.world.now;
+  assert.ok(say(life, 'sing', a.id).ok);
+  assert.ok(life.world.playing?.begins);
+  run(life, 3.5 * SECOND);
+  assert.deepEqual(acts(life, a.id).slice(0, 2).map((x) => x.do), ['look', 'go'], 'its own answer first');
+  run(life, 8 * SECOND);
+  assert.ok(life.world.playing === null || !life.world.playing.begins);
+  assert.ok(of(life, 'scene').length === 1 && acts(life, a.id).some((x) => x.starts >= from + 4 * SECOND));
+});
+
+test('whoever is in a scene still glances up, and the story is not broken off', () => {
+  const life = make(), [a] = apartFromAll(life);
+  stand(life, a, 0, 0);
+  life.world.playing = { number: 1, scene: { why: 'x', beats: [], leaves: [] }, next: 0, cast: [a.id], tries: 0 };
+  asked(life);
+  assert.ok(say(life, 'psst', a.id).ok);
+  assert.deepEqual(of(life, 'heard')[0], { ...of(life, 'heard')[0], who: [a.id], to: a.id });
+  assert.deepEqual(acts(life, a.id).map((x) => x.do), ['look']);
+  assert.ok(life.world.playing);
 });
 
 test('so many lines a day, none while calls are paused, and a line waits for the one that is out', () => {

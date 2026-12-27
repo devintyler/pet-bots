@@ -25,8 +25,11 @@ function understood(s: Situation, line: string): { id: string; name: string; thi
 
 export function saidScene(s: Situation, seed: number): Scene {
   const luck: Luck = { at: seed >>> 0 }, awake = s.cast.filter((c) => !c.asleep);
-  const me = awake.find((c) => c.who === s.said?.to) ?? one(luck, awake) ?? s.cast[0];
-  const other = awake.find((c) => c !== me);
+  const able = s.said?.heard ? awake.filter((c) => s.said!.heard!.includes(c.who)) : awake;
+  const me = awake.find((c) => c.who === s.said?.to) ?? one(luck, able.length ? able : awake) ?? s.cast[0];
+  // Of a line to all, each of those who heard it makes something of its own.
+  const heard = awake.filter((c) => c !== me && s.said?.heard?.includes(c.who));
+  const other = s.said?.heard ? heard[0] : awake.find((c) => c !== me);
   const meant = understood(s, s.said?.words ?? '');
   const holds = s.things.find((t) => t.heldBy === me.who);
   const places = s.points.filter((p) => !p.hide);
@@ -42,6 +45,7 @@ export function saidScene(s: Situation, seed: number): Scene {
     ...(meant && meant.id !== holds?.id && s.things.some((t) => t.id === meant.id) ? [beat('inspect', { to: meant.id, feel: 'curious' })] : []),
     ...(meant?.thing && meant.id !== holds?.id ? [beat('take', { to: meant.id, feel: 'happy' })] : []),
     ...(other ? [{ who: other.who, do: 'look' as const, to: me.who, with: false }, { who: other.who, do: 'think' as const, about: me.who, mark: 'ask' as const, with: false }] : []),
+    ...heard.slice(1).map((c, i) => ({ who: c.who, with: false, ...([{ do: 'go', to: me.who }, { do: 'nod', feel: 'proud' }, { do: 'hop', feel: 'happy' }] as const)[i % 3] })),
     beat('hop', { feel: 'joy' }),
     beat('wave', { feel: 'proud' }), // at you: there, done
   ];

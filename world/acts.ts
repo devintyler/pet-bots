@@ -191,7 +191,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
   if (verb === 'think' && !about) return 'cannot';
   const inMind = aimOf(life, c, planned, from, long);
-  const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, how, works, path, walk, takes: verb === 'busy' ? (step.takes ?? TAKES.busy) : scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
+  const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, how, works, path, walk, takes: verb === 'busy' ? (step.takes ?? TAKES.busy) : step.takes ?? scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
   c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));
   c.mood.energy = Math.max(0, c.mood.energy - (LIVELY[verb] ?? 0) * 0.02);

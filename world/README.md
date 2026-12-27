@@ -57,7 +57,7 @@ start and the same touches always give the same week.
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
 | `jealous.ts` | The others see you stroke somebody for long: one pushes in, sulks, shows off or brings something |
 | `names.ts` | The names you give; how each creature says a new one; now and then one asks you for a name |
-| `saying.ts` | The line you say to them: who looks up, how many a day, and the scene that hears it (`dice/said.ts`) |
+| `saying.ts` | The line you say to them, to one or to all: who reacts and how, how many a day, and the scene that hears it (`dice/said.ts`) |
 | `words.ts` | What they mutter without a model, and how it is made imperfect |
 | `acts.ts` | One step becomes an act: the way there, the times, what changes hands, what the other one does |
 | `walk.ts` | Finding the way, around blocks and people |
@@ -104,7 +104,13 @@ is as before.
 - A touch answers at most once, and the same spot only every 20 seconds; the effect is told every time. Busy creatures only glance.
   Lamps light themselves after 2 minutes.
 - Jealousy comes after 8 seconds of stroking, for those with a heart for you, at most once in 10 minutes each, and changes no bond
-  (`gentle` steps).
+  (`gentle` steps). Each comes to the front beside the stroked one, tries to be seen (three times; one that sulks by nature once),
+  then turns its back and peeks. A stroke for it at any time ends it with joy; else it wears off in two minutes. `jealous` of
+  `CreatureNow` tells the page. A scene that takes it in ends it.
+- **A line to one:** it turns to you, comes a step nearer, and answers. **To all** (no `to`): everybody awake on your screen
+  (`seen` of the word `say`) does something else, the first at once and the others a moment apart. Who is too busy only looks up,
+  if that breaks nothing off; `heard` news lets the page show it for all of them. A scene that comes back at once (the made-up
+  one) waits `REACTS` (4 s), so that the answer is seen.
 - Names (`world.given`) and your line (`world.said`) are private. `newsFor` in `called.ts` keeps `named`, `saying` and `name-wanted`,
   and any words that hold a name (old ones too, `world.everGiven`), from a page that only looks. The log holds that you said
   something and to whom, never the words.
@@ -136,7 +142,7 @@ node world/tools/day.ts                         ten minutes as text
 node world/tools/pace.ts [--creatures 10]       how calm it is: how long they stay with things, and what follows a hatching
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
-node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|names|said)
+node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|names|said|all)
 node world/tools/restore.ts                     shows the copies of the world; with a name, puts that one back
 ```
 

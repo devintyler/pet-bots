@@ -157,7 +157,7 @@ export const hatching = (c: Creature, now: number) => Math.max(c.hatches ?? 0, c
 export const asleep = (c: Creature) => c.stance === 'nap' || c.stance === 'sleep';
 export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act && !c.carried && (w.now < c.act.ends || HOLDS.includes(c.act.do)) ? [c.act] : []));
 export const asNow = (c: Creature, now: number): CreatureNow => ({
-  id: c.id, record: c.record, ...(dirtSeen(c) > 0 && { dirt: dirtSeen(c) }), ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
+  id: c.id, record: c.record, ...(dirtSeen(c) > 0 && { dirt: dirtSeen(c) }), ...(c.jealous && { jealous: { ...c.jealous } }), ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
 });
 /** What the page may know of a thing: not what is in a present. */
 export function thingNow(life: Pick<Life, 'creature'>, { made, hand, record, ...t }: Thing): ThingNow {

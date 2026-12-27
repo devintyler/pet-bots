@@ -28,6 +28,7 @@ import { apart, around } from './walk.ts';
 const OUT = 'climbs out';
 const ANSWERS = 'answers: ';
 const BROUGHT = `${ANSWERS}brought together`;
+const SAID = `${ANSWERS}said`;
 
 export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
@@ -48,7 +49,7 @@ export function takeTurn(life: Life, c: Creature): void {
 
   // What was just done to it comes before what it had in mind.
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
-  const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
+  const seesItThrough = (c.plan?.idea === BROUGHT || c.plan?.idea === SAID || (c.plan?.idea === 'jealous' && !!c.jealous) || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
@@ -103,6 +104,12 @@ function nextStep(life: Life, c: Creature): void {
   if (went === 'done' && c.act && step.do !== 'hide' && step.do !== 'nap' && calmness(life.world) && behindCover(life.world.place, whereNow(c, c.act.arrives).at)) c.freeAt = Math.min(c.freeAt, c.act.ends + SECOND);
   if (went === 'done') plan.steps.shift();
   if (went !== 'cannot') return;
+  if (plan.idea === SAID && step.do === 'go') {
+    // No room for its step towards you: the rest of its answer comes all the same.
+    plan.steps.shift();
+    c.freeAt = life.world.now + 50;
+    return;
+  }
   if (plan.idea === BROUGHT && step.do !== 'wave') {
     // You put them there, so something comes of it, also where there is no room for a hug, such as inside the tree.
     plan.steps.shift();

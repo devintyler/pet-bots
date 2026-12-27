@@ -18,6 +18,7 @@ import { between } from './luck.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
 import { keepStory, lying } from './away.ts';
+import { calmed } from './jealous.ts';
 import { hasMadeEnough, wishComesTrue } from './baskets.ts';
 import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
@@ -32,7 +33,8 @@ export function areaForScene(life: Life): string | undefined {
   const of = (id?: string) => { const c = life.creature(id); return c && areaAt(place, whereNow(c, w.now).at.x)?.id; };
   if (w.farewell) return of(w.farewell.who);
   if (w.playing?.area) return w.playing.area;
-  if (w.said?.asked && w.said.to && life.creature(w.said.to)) return of(w.said.to); // the answer to your line is where that one is
+  const spoken = w.said?.asked ? (w.said.to ?? w.said.heard?.[0]) : undefined;
+  if (spoken && life.creature(spoken)) return of(spoken); // the answer to your line is where whoever heard it is
   if (owner.watching && owner.area) return owner.area;
   const up = w.creatures.filter((c) => !c.carried && !asleep(c)).map((c) => of(c.id));
   const many = (id: string) => up.filter((x) => x === id).length;
@@ -86,7 +88,9 @@ function inTheMiddle(life: Life, c: Creature): string {
 export function situationNow(life: Life, area = areaForScene(life), doing = APPROVED.fromWhereTheyAre): Situation {
   const w = life.world, at = (c: Creature) => whereNow(c, w.now).at, zone = w.place.areas?.find((a) => a.id === area);
   const inside = (spot?: { x: number }) => !!spot && (!zone || (spot.x >= zone.left && spot.x <= zone.right));
-  const here = w.creatures.filter((c) => !c.carried && inside(at(c)) && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => Number(b.id === w.farewell?.who) - Number(a.id === w.farewell?.who)).slice(0, 6);
+  // Whoever has just heard your line comes before the others: if not all fit into a scene, it is they who are in it.
+  const fresh = w.said && w.now - w.said.at < STILL_NEW ? w.said : undefined, first = (c: Creature) => (c.id === w.farewell?.who ? 2 : fresh?.to === c.id || fresh?.heard?.includes(c.id) ? 1 : 0);
+  const here = w.creatures.filter((c) => !c.carried && inside(at(c)) && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => first(b) - first(a)).slice(0, 6);
   const name = (id?: string) => life.nameOf(id, APPROVED.yourWord), season = seasonNow(w.settings.feel.season, w.now);
   // How they stand with each other, if there is something to say about it: most have known each other for a while.
   const pairs = here.flatMap((c, i) => here.slice(i + 1).map((o) => ({ c, o, close: closeness(life, c.id, o.id) }))).flatMap(({ c, o, close }) => (close >= CLOSE ? [`${c.record.name} and ${o.record.name} are close friends.`] : close < NEW ? [`${c.record.name} and ${o.record.name} hardly know each other yet.`] : []));
@@ -123,7 +127,8 @@ export function situationNow(life: Life, area = areaForScene(life), doing = APPR
   // The names that you gave to what is here, and what you have just said. `mind/` sends them only once you have said yes.
   const visitors = w.visitors.filter((v) => !v.going && inside(life.spotOf(v.id))).map((v) => v.id);
   const names = [...new Set([...things.map((t) => t.id), ...points.map((p) => p.id), ...visitors])].flatMap((id) => (givenName(life, id) ? [{ id, name: givenName(life, id)! }] : [])).slice(0, 40);
-  const said = w.said && w.now - w.said.at < STILL_NEW ? { words: w.said.words, ...(w.said.to && here.some((c) => c.id === w.said!.to) && { to: w.said.to }) } : undefined;
+  const present = (id?: string) => here.some((c) => c.id === id), heard = fresh?.heard?.filter(present);
+  const said = fresh ? { words: fresh.words, ...(present(fresh.to) && { to: fresh.to }), ...(heard?.length && { heard }) } : undefined;
   return {
     ...(names.length && { names }), ...(said && { said }),
     text: ([zone?.roof ? `They are in ${zone.name.replace(/^./, (x) => x.toLowerCase())}, under the ground.` : OUTSIDE[season], ...(zone?.roof ? [] : overhead(w, season)), ...facts, ...pairs].filter(Boolean).join(' ') || 'It is a quiet moment, and nobody has anything special to do.').slice(0, 600),
@@ -189,12 +194,14 @@ function mayAsk(life: Life): boolean {
   // One question at a time, and none while an answer still waits to be played.
   return !!life.onScene && w.owner.watching && !w.playing && !w.farewell && !w.opening && !wishComesTrue(w) && !life.night && !life.question && !life.kept;
 }
+/** So long whoever heard your line has for showing it, before a scene that hears it begins. A model takes longer anyway. */
+export const REACTS = 4 * SECOND;
 /** For your line: it counts as one of the questions of a visit, but does not wait for the gap between two. */
 export function askSaid(life: Life): boolean {
   const w = life.world, { owner, now } = w;
   if (!mayAsk(life) || afterOn(w)) return false;
   // It is asked about the part of the place where the one spoken to is, wherever you look.
-  const to = w.said?.to && life.creature(w.said.to);
+  const to = life.creature(w.said?.to ?? w.said?.heard?.[0]);
   const area = to ? areaAt(w.place, whereNow(to, now).at.x)?.id : areaForScene(life);
   const today = (owner.arrivals ?? []).filter((when) => now - when < DAY);
   if (today.length >= ARRIVALS_A_DAY || !ask(life, area)) return false;
@@ -230,13 +237,24 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   const cast = [...new Set(scene.beats.flatMap((b) => [b.who, b.to, w.things.find((t) => t.id === b.to)?.heldBy]))].filter((x) => x !== undefined && isHere(x)) as string[];
   const number = ++w.count.scene;
   const because = life.note({ kind: 'scene-began', from, who: scene.beats[0].who, scene: number });
-  if (w.said?.asked && situation.said && from === 'world' && !away) delete w.said; // it has been heard
-  w.playing = { number, scene, next: 0, cast, because, tries: 0, area, ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
-  for (const id of cast) Object.assign(life.creature(id)!, { plan: null, owed: null });
+  const answers = from === 'world' && !away && situation.said ? w.said : undefined;
+  const begins = answers && answers.at + REACTS > w.now ? answers.at + REACTS : undefined;
+  if (answers?.asked) delete w.said; // it has been heard
+  w.playing = { number, scene, next: 0, cast, because, tries: 0, area, ...(begins && { begins }), ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
+  if (!begins) takesOver(life, cast);
   w.playing.told = telling(life, w.playing, read.seconds, from === 'owner' && !!w.farewell ? 'farewell' : undefined);
   life.tell({ kind: 'scene', ...w.playing.told });
-  life.later({ when: w.now, kind: 'beat' });
+  life.later({ when: begins ?? w.now, kind: 'beat' });
   return { ok: true };
+}
+/** The story has them now: whatever each had in mind is dropped. */
+function takesOver(life: Life, cast: string[]): void {
+  for (const id of cast) {
+    const c = life.creature(id);
+    if (!c) continue;
+    calmed(life, c);
+    Object.assign(c, { plan: null, owed: null });
+  }
 }
 
 /**
@@ -283,6 +301,11 @@ export function playBeat(life: Life): void {
   if (!p) return;
   const again = (when: number) => life.later({ when: Math.max(when, w.now + 50), kind: 'beat' });
   const { beats } = p.scene;
+  if (p.begins) {
+    if (w.now < p.begins) return again(p.begins);
+    delete p.begins;
+    takesOver(life, p.cast);
+  }
   if (p.next >= beats.length) return endScene(life, true);
 
   let end = p.next + 1;

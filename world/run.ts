@@ -40,7 +40,7 @@ export function advance(life: Life, until: number): void {
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
     for (const l of w.later) if (l.when < when) [next, when] = [l, l.when];
-    for (const c of w.creatures) if (!c.carried && c.id !== w.farewell?.who && !w.playing?.cast.includes(c.id) && c.freeAt < when) [next, when] = [c, c.freeAt];
+    for (const c of w.creatures) if (!c.carried && c.id !== w.farewell?.who && !(!w.playing?.begins && w.playing?.cast.includes(c.id)) && c.freeAt < when) [next, when] = [c, c.freeAt];
     if (!next || when > until) break;
     w.now = Math.max(w.now, when);
     if ('kind' in next) {

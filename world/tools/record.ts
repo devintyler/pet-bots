@@ -11,9 +11,11 @@
 //   ... --calm 0                 as the home was before there was a `pace.calm`: for a before and an after
 //   ... --moment touch          everybody near the middle of the glade, and one after the other: a branch, the blossom, the
 //                               lamp, the bush, the puddle, the round door, a gust
-//   ... --moment jealous        you stroke one for a quarter of a minute, and the others see it
+//   ... --moment jealous        you stroke one for half a minute: the others come between, try to be seen, turn their backs
+//                               and peek. Then you stroke one of them
 //   ... --moment names          somebody brings what it has made and asks for a name, you give it; you name the willow too
-//   ... --moment said           you say a line, and a scene answers it (with --dice)
+//   ... --moment said           you say a line to one, and a scene answers it (with --dice)
+//   ... --moment all            you say a line to all on your screen, and a scene answers it (with --dice)
 //   ... --grown                  begins after sixteen days with you, so that somebody has grown and you are shown it
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -138,12 +140,12 @@ if (ask.moment === 'touch') {
   wait(10);
 } else if (ask.moment === 'jealous') {
   for (const c of w.creatures) c.bonds.owner = 0.45;
-  for (let t = 0; t < 7; t++) {
+  for (let t = 0; t < 12; t++) {
     pet(life, first_.id);
     wait(2.5);
   }
   letGoOf(life, first_.id);
-  wait(30);
+  wait(25);
   pet(life, second.id);
   wait(3);
   letGoOf(life, second.id);
@@ -159,6 +161,10 @@ if (ask.moment === 'touch') {
   wait(5);
   giveName(life, 'willow', 'the curtain');
   wait(20);
+} else if (ask.moment === 'all') {
+  const answer = say(life, 'what a day', undefined, w.creatures.map((c) => c.id));
+  if (!answer.ok) throw new Error(answer.why);
+  wait(30);
 } else if (ask.moment === 'said') {
   life.thing('plum')!.at = { patch: 'glade', x: 3, z: 0.9 };
   life.tellThing(life.thing('plum')!);

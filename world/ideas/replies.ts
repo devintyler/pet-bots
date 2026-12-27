@@ -9,7 +9,8 @@ import type { Creature, Step, Thing } from '../state.ts';
 import type { Topic } from '../words.ts';
 import { View } from './view.ts';
 import { beside, dine, front, juggle, mayLeave, outOfHiding, outOfWater, pond, shining } from './steps.ts';
-import type { Place, Touch } from '../../shared/place.ts';
+import type { Place, Spot, Touch } from '../../shared/place.ts';
+import type { Jealousy } from '../../shared/messages.ts';
 
 /** What somebody may do right after something was done to it: [weight, steps]. `o` is who did it, if anybody did. */
 export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [number, Step[]][]> = {
@@ -220,42 +221,43 @@ export const TOUCHED: Record<Touch, (v: View, p: Point, how: { dark: boolean; in
 
 // ---- jealous of you (jealous.ts) -------------------------------------------------------------------------------------
 
-export type Jealousy = 'pushes' | 'sulks' | 'shows-off' | 'brings';
-/** About two minutes of each. `o` is whom your hand is on, `t` a thing to bring. */
-export const JEALOUS: Record<Jealousy, (v: View, o: Creature, t: Thing | undefined) => Step[]> = {
-  pushes: (v, o) => [
-    { do: 'look', to: o.id, how: 'hard', ...v.feel('proud') },
-    { do: 'go', to: o.id, how: 'hurried' },
-    { do: 'bump', to: o.id, how: 'playful', gentle: true },
-    { do: 'look', stay: 4 },
-    ...v.say('jealous', undefined, 2),
-    { do: 'sit', stay: 30 },
-    { do: 'look', stay: 30, ...v.feel('love') },
-    { do: 'look', to: o.id, how: 'secretly', stay: 30 },
+/** One try to be seen: to the spot, out of the picture at you, and then whatever its kind does. */
+const tries = (v: View, spot: Spot, n: number, does: Step[]): Step[] => [
+  // A step to the side and back again each time, so that it is seen to try anew.
+  { do: 'go', at: { ...spot, x: spot.x + [0, 0.3, -0.25][n % 3] }, how: 'hurried' },
+  { do: 'look', stay: 1, ...v.feel(n ? 'sad' : 'curious') },
+  ...does,
+  ...v.say('jealous', undefined, 2),
+  { do: 'look', stay: v.between(1.5, 3), ...v.feel('love') },
+];
+/** Its back to the one your hand is on, and now and then a peek at you. */
+const sulking = (v: View, o: Creature, times: number): Step[] =>
+  Array.from({ length: times }, (): Step[] => [{ do: 'sulk', to: o.id, stay: v.between(4, 8) }, { do: 'look', how: 'secretly', stay: 1.5 }]).flat();
+
+/** About two minutes of each. `o` is whom your hand is on, `t` a thing to bring, `spot` where it gets in your way. */
+export const JEALOUS: Record<Jealousy, (v: View, o: Creature, t: Thing | undefined, spot: Spot) => Step[]> = {
+  pushes: (v, o, _t, spot) => [
+    ...tries(v, spot, 0, [{ do: 'bump', to: o.id, how: 'playful', gentle: true }]),
+    ...tries(v, spot, 1, [{ do: 'hop', ...v.feel('joy') }, { do: 'hop' }]),
+    ...tries(v, spot, 2, [{ do: 'wave' }]),
+    ...sulking(v, o, 8),
   ],
-  sulks: (v, o) => [
-    { do: 'look', to: o.id, how: 'hard', ...v.feel('sad') },
-    ...v.say('jealous', undefined, 1.2),
-    ...Array.from({ length: 10 }, (): Step[] => [{ do: 'sulk', to: o.id, stay: v.between(4, 9) }, { do: 'look', how: 'secretly', stay: 1 }]).flat(),
+  sulks: (v, o, _t, spot) => [
+    ...tries(v, spot, 0, [{ do: 'wave' }]),
+    ...sulking(v, o, 10),
   ],
-  'shows-off': (v) => [
-    { do: 'go', at: front(v), how: 'proud' },
-    ...v.say('jealous', undefined, 2),
-    ...Array.from({ length: 4 }, (): Step[] => [
-      { do: 'hop', ...v.feel('joy') },
-      v.one<Step>({ do: 'dance' }, v.hand ? { do: 'toss' } : { do: 'wave' }),
-      { do: 'look', stay: v.between(4, 8), ...v.feel('proud') },
-    ]).flat(),
+  'shows-off': (v, o, _t, spot) => [
+    ...tries(v, spot, 0, [{ do: 'hop', ...v.feel('joy') }, { do: 'dance' }]),
+    ...tries(v, spot, 1, [v.hand ? { do: 'toss', ...v.feel('proud') } : { do: 'dance', ...v.feel('proud') }]),
+    ...tries(v, spot, 2, [{ do: 'hop', ...v.feel('joy') }, { do: 'wave' }]),
+    ...sulking(v, o, 8),
   ],
-  brings: (v, _o, t) => [
+  brings: (v, o, t, spot) => [
     ...(v.hand || !t ? [] : [{ do: 'take', to: t.id, how: 'hurried' } as Step]),
-    { do: 'go', at: front(v, true), how: 'hurried', ...v.feel('happy') },
-    { do: 'put', main: true },
-    ...v.say('brought', undefined, 2),
-    { do: 'look', stay: 15, ...v.feel('love') },
-    { do: 'look', to: t?.id, stay: 10 },
-    { do: 'look', stay: 40, ...v.feel('shy') },
-    { do: 'sit', stay: 30 },
+    ...tries(v, spot, 0, [{ do: 'put', main: true }]),
+    ...tries(v, spot, 1, [{ do: 'look', to: t?.id }, { do: 'hop', ...v.feel('joy') }]),
+    ...tries(v, spot, 2, [{ do: 'wave' }]),
+    ...sulking(v, o, 8),
   ],
 };
 

@@ -583,7 +583,7 @@ export class WorldServer {
       case 'touch': return touch(life, word.point);
       case 'gust': return gust(life, word.from, word.to);
       case 'name': return giveName(life, word.what, word.name);
-      case 'say': return say(life, word.words, word.to);
+      case 'say': return say(life, word.words, word.to, word.seen);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }
