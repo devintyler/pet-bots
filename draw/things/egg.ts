@@ -8,19 +8,24 @@ import type { HungLine } from '../ink/drawing.ts';
 
 export const EGG = { half: 0.31, tall: 0.31 * 2.45 };
 /**
- * What one can tell about an egg from outside. `resting`: there is no room at home, so it sleeps. `growing`: somebody is
- * changing in there (a second egg). `ready`: it can be opened. `called`: it has been tapped. Only the news decide: no
+ * What one can tell about an egg from outside. `resting`: there is no room at home, so it sleeps. `growing`: something is
+ * on its way in there, a new one or somebody changing in a second egg. `ready`: it can be opened. `called`: it has been tapped. Only the news decide: no
  * state shows anything of who is inside.
  */
 export type EggState = 'resting' | 'growing' | 'ready' | 'called';
-export const eggState = ({ ready, called, of }: EggNow): EggState => (called ? 'called' : ready ? 'ready' : of ? 'growing' : 'resting');
-/** How large it is in each state. A second egg grows from `from` to 1 with the share of its time that has passed. */
+/** A new egg that has grown and still is not ready waits for room. A second egg has its place at home already. */
+export const eggState = ({ ready, called, of, about }: EggNow, time: number): EggState => (called ? 'called' : ready ? 'ready' : of || (about !== undefined && time < about) ? 'growing' : 'resting');
+/** How far along it is, 0 to 1. */
+export function eggAlong(now: EggNow, time: number): number {
+  const since = now.since ?? now.of?.since, about = now.about ?? now.of?.about;
+  return since === undefined || about === undefined ? 0 : clamp((time - since) / Math.max(1, about - since), 0, 1);
+}
+/** How large it is in each state. A growing one goes from `from` to 1 with the share of its time that has passed. */
 export const EGG_SIZE = { resting: 0.6, from: 0.55 };
 export function eggSize(now: EggNow, time: number): number {
-  const state = eggState(now);
+  const state = eggState(now, time);
   if (state === 'resting') return EGG_SIZE.resting;
-  if (state !== 'growing') return 1;
-  return EGG_SIZE.from + (1 - EGG_SIZE.from) * clamp((time - now.of!.since) / Math.max(1, now.of!.about - now.of!.since), 0, 1);
+  return state === 'growing' ? EGG_SIZE.from + (1 - EGG_SIZE.from) * eggAlong(now, time) : 1;
 }
 const { half: S, tall: H } = EGG,
   CUT = H * 0.56;

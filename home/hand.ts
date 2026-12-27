@@ -52,7 +52,8 @@ export type HandParts = {
   room: Room;
   tell: (say: Say) => Promise<{ ok: boolean }>;
   chosen: (id: string | null) => void; // tapped somebody, something, or the ground
-  sleepingEgg?: (id: string) => void; // tapped an egg that waits for room
+  waitingEgg?: (id: string) => void; // tapped a new egg that cannot be opened yet
+  now: () => number; // the server's clock
   basket?: (x: number, y: number) => boolean; // is this spot of the screen over the owner's basket?
   furniture?: (x: number, y: number) => Furniture | null; // is it over the basket or the shelf that stand in the home?
   /** Something of the scenery that answers to a tap, such as the stone ring. True if it did. */
@@ -261,9 +262,9 @@ export class Hand {
     if (kind === 'creature' || kind === 'thing' || room.eggs.get(id)?.of) chosen(id);
     // whoever may only look is told as well, why nothing happens
     const egg = kind === 'egg' ? room.eggs.get(id)! : null;
-    if (egg && eggState(egg) === 'resting') {
+    if (egg && !egg.of && (eggState(egg, this.#p.now()) === 'resting' || eggState(egg, this.#p.now()) === 'growing')) {
       stage.touch(id, 'poke', this.#point(id, f));
-      return this.#p.sleepingEgg?.(id);
+      return this.#p.waitingEgg?.(id);
     }
     if (room.may !== 'act') return;
     if (kind === 'spark') {

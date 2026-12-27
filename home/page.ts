@@ -34,6 +34,7 @@ import { Clock } from './clock.ts';
 import { Eye, sharpOn } from './eye.ts';
 import { Forms } from './forms.ts';
 import { eggState } from '../draw/things/egg.ts';
+import { waitingEggSays } from './forms-words.ts';
 import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
 import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
@@ -789,7 +790,7 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), sleepingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
 /** The swirl under a finger that is about to make wind. */
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;
@@ -920,15 +921,17 @@ const edge = new Edge({
     return { top: top + 8, bottom: bottom - 10 };
   },
 });
-/** A sleeping egg that was tapped says why it does not open. */
+/** A new egg that was tapped says why it does not open yet. */
 let eggSays: { id: string; until: number } | null = null;
 function sayEgg(): void {
   const box = at('egg-says'), egg = eggSays && room.eggs.get(eggSays.id), where = egg && stage.where(egg.id);
-  if (!eggSays || !egg || !where || performance.now() > eggSays.until || eggState(egg) !== 'resting') return void (box.hidden = true);
+  const state = egg && eggState(egg, clock.now());
+  if (!eggSays || !egg || !where || performance.now() > eggSays.until || (state !== 'resting' && state !== 'growing')) return void (box.hidden = true);
   const spot = screen({ x: where.middle.x, y: where.middle.y + where.height * 0.75, z: where.middle.z });
   box.hidden = !spot;
   if (!spot) return;
-  box.textContent = 'Fast asleep. This egg waits until there is room at home.';
+  const says = waitingEggSays(state, egg.about, clock.now());
+  if (box.textContent !== says) box.textContent = says;
   const half = box.offsetWidth / 2 + 8;
   box.style.transform = `translate(${Math.min(Math.max(spot.x, half), innerWidth - half).toFixed(0)}px, ${Math.max(spot.y, box.offsetHeight + 60).toFixed(0)}px) translate(-50%, -100%)`;
 }

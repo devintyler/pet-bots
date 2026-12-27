@@ -17,6 +17,7 @@ import { Turn } from './motion/turn.ts';
 import { Walk } from './motion/walk.ts';
 import { png } from './paint/portrait.ts';
 import { createStage } from './stage.ts';
+import { eggSize, eggState } from './things/egg.ts';
 import { FORMS } from './things/forms.ts';
 import { ItemDrawing } from './things/item.ts';
 
@@ -678,4 +679,13 @@ test('a gust lifts the small and light ones, only shoves the heavy, and all of t
   assert.ok(high.plum > 0.03 && far.plum > 0.05);
   for (const id of ['small', 'big', 'plum'] as const) near(at(id).x, before[id].x, 0.03);
   stage.dispose();
+});
+
+test('a new egg grows until it is expected, and sleeps after that while there is no room', () => {
+  const egg = { id: 'e', at: spot(0), main: '#3F86A0', accent: '#FFB27A', ready: false, since: T, about: T + 100_000 };
+  assert.equal(eggState(egg, T + 50_000), 'growing');
+  assert.ok(eggSize(egg, T + 10_000) < eggSize(egg, T + 90_000));
+  assert.equal(eggState(egg, T + 100_001), 'resting');
+  assert.equal(eggState({ ...egg, ready: true }, T + 100_001), 'ready');
+  assert.equal(eggState({ ...egg, since: undefined, about: undefined }, T), 'resting');
 });

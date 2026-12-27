@@ -1,6 +1,6 @@
 // Makes four recordings for looking at what can otherwise only be waited for, each from the welcome of deep.json:
 //   calls.json    four far apart who talk at once, one of them in the cave: what shows at the edges of the screen
-//   eggs.json     an egg that waits for room, a second egg that grows for a minute and a half, and one that is ready
+//   eggs.json     an egg that waits for room, a new one and a second one that grow for a minute and a half, and a ready one
 //   jealous.json  one that sulks and one that wants your eye, for as long as you watch
 //   wind.json     a gust every few seconds, one way and the other, over big and small and some things that lie about
 //
@@ -51,13 +51,14 @@ save(
 
 // ---- eggs ----
 const egg = (id: string, x: number, z: number, main: string, accent: string, more: object = {}) => ({ id, at: { patch: 'glade', x, z }, main, accent, ready: false, ...more });
-const second = egg('second', 1.7, 0.2, '#C97B9E', '#FBE3A1', { of: { who: 'thunderpuff', name: 'Thunderpuff', since: start, about: start + 90_000 } });
+const young = egg('young', 0.6, 0.7, '#D9A24E', '#FFF3CF', { since: start, about: start + 90_000 });
+const second = egg('second', 1.7, 0.2, '#C97B9E', '#FBE3A1', { since: start, about: start + 90_000, of: { who: 'thunderpuff', name: 'Thunderpuff', since: start, about: start + 90_000 } });
 save(
   'eggs',
-  'Three eggs: one waits for room, one has somebody changing inside, one is ready.',
+  'Four eggs: one waits for room, a new one and a second one are growing, one is ready.',
   [on(a, 'glade', 0, -0.6), on(b, 'glade', -2.2, 0.3)],
   [{ kind: 'egg', when: start + 90_000, egg: { ...second, ready: true } }, { kind: 'egg', when: start + 110_000, egg: { ...second, ready: true } }],
-  { eggs: [egg('resting', 3.1, 0.1, '#7FA8D9', '#F6C177'), second, egg('ready', -7.6, 0, '#8DBF6A', '#F7F0C6', { ready: true })] },
+  { eggs: [egg('resting', 3.1, 0.1, '#7FA8D9', '#F6C177'), young, second, egg('ready', -7.6, 0, '#8DBF6A', '#F7F0C6', { ready: true })] },
 );
 
 // ---- jealous ----

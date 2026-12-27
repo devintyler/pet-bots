@@ -53,7 +53,7 @@ import type { Landing } from './paint/landing.ts';
 import { Ripples } from './paint/ripples.ts';
 import type { Ring } from './paint/ripples.ts';
 import { SignsDrawing } from './paint/signs.ts';
-import { EGG, Egg, eggSize, eggState } from './things/egg.ts';
+import { EGG, Egg, eggAlong, eggSize, eggState } from './things/egg.ts';
 import { finishHatching, hatching } from './things/hatching.ts';
 import { ItemDrawing } from './things/item.ts';
 import { Spark } from './things/spark.ts';
@@ -267,7 +267,7 @@ export class LivingStage implements Stage {
     }
     if (!egg) {
       this.#eggs.set(now.id, (egg = new Egg(now)));
-      egg.grown = eggSize(now, this.#time || now.of?.since || 0); // no growing into its size when the page is opened
+      egg.grown = eggSize(now, this.#time || now.since || now.of?.since || 0); // no growing into its size when the page is opened
       this.group.add(egg.group);
     }
     egg.now = now;
@@ -678,10 +678,10 @@ export class LivingStage implements Stage {
    */
   #keepEgg(egg: Egg, dt: number): void {
     if (!egg.open && !egg.crack) {
-      const { id, of } = egg.now,
-        state = (egg.state = eggState(egg.now)),
+      const { id } = egg.now,
+        state = (egg.state = eggState(egg.now, this.#time)),
         [every, push, shine] = { called: [620, 1.5, 1], ready: [1100, 1.9, 1], growing: [2600, 1.3, 0.22], resting: [9000, 0.35, 0] }[state];
-      egg.along = of ? clamp((this.#time - of.since) / Math.max(1, of.about - of.since), 0, 1) : 0;
+      egg.along = eggAlong(egg.now, this.#time);
       egg.grown += (eggSize(egg.now, this.#time) - egg.grown) * Math.min(1, dt * 1.5);
       const beat = this.#time / every + egg.spot.x * 3.7,
         step = (dt * 1000) / this.#settings.speed,
