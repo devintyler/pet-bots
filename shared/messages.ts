@@ -34,7 +34,8 @@ import { VisitorNow } from './visitor.ts';
 // dirt, a bath, and the verb `eat`. 13: a ceremony says when it begins. 14: a shelf and a basket in the home,
 // weather and a snowman, falling leaves and soap bubbles. 15: more than twelve new things at once. 16: somebody has grown
 // 17: a scene is told of with a line of what is going on, and sleepers dream. 18: the verb `busy`
-export const FORMAT = 18;
+// 19: a voice may be tuned (`voice.tuned`)
+export const FORMAT = 19;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

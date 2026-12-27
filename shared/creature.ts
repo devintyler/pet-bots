@@ -26,6 +26,21 @@ export const HEARTS = ['orb', 'star', 'heart', 'moon', 'gem', 'leaf', 'keyhole']
 export const GAITS = ['step', 'hop', 'slide'] as const; // a `float` body floats, whatever its gait says
 export const VOICES = ['chirp', 'coo', 'squeak', 'hum', 'growl', 'chime'] as const;
 
+/**
+ * What the owner has set by ear on top of a voice, each left at rest unless said. Not written by a model: a creature has
+ * this only if somebody tuned it. `home/babble.ts` and `home/voices.ts` say what each does.
+ */
+export const Tuned = object({
+  pitch: number(-14, 14, 0), // halftones
+  speed: number(0.6, 1.6, 1), // times
+  gaps: number(0, 2, 1), // times: the pauses between words and sentences
+  melody: number(0, 2.5, 1), // times: how far the tune moves
+  variety: number(0, 1, 0), // how differently one line goes from another
+  bright: number(-12, 12, 0), // dB above 2 kHz
+  punch: number(-1, 1, 0), // below 0 a gentle start of a syllable, above 0 a snappy one
+});
+export type Tuned = Typed<typeof Tuned>;
+
 /** A part chosen from a list: a bare word, or a word with a size and a colour. "none" is the same as leaving it out. */
 const part = <const W extends string>(words: readonly W[], least = 0.5, most = 1.5) =>
   shorthand(maybe(object({ kind: oneOf(words), size: number(least, most, 1), color: maybe(colour()) })), (data) => {
@@ -111,7 +126,7 @@ const written = object({
   moves: object({ weight: number(0, 1, 0.5), bounce: number(0, 1, 0.5), tempo: number(0, 1, 0.5), gait: oneOf(GAITS, 'step') }),
   mind: object({ bold: number(0, 1, 0.5), cheer: number(0, 1, 0.6), curious: number(0, 1, 0.5) }),
   voice: maybe(
-    object({ kind: oneOf(VOICES, 'chirp'), pitch: number(0, 1, 0.5), speed: number(0, 1, 0.5), wobble: number(0, 1, 0.3) }),
+    object({ kind: oneOf(VOICES, 'chirp'), pitch: number(0, 1, 0.5), speed: number(0, 1, 0.5), wobble: number(0, 1, 0.3), tuned: maybe(Tuned) }),
   ),
 });
 
@@ -119,11 +134,11 @@ const written = object({
 export const CreatureRecord = finish(written, (r) => ({ ...r, voice: r.voice ?? voiceFor(r) }));
 export type CreatureRecord = Typed<typeof CreatureRecord>;
 
-function voiceFor({ body, moves, mind }: Typed<typeof written>) {
+function voiceFor({ body, moves, mind }: Typed<typeof written>): NonNullable<Typed<typeof written>['voice']> {
   const big = (body.size - 0.72) / (1.3 - 0.72);
   const kind = moves.weight > 0.7 ? 'growl' : moves.weight < 0.3 ? 'chirp' : mind.cheer < 0.4 ? 'hum' : 'coo';
   const two = (n: number) => Math.round(n * 100) / 100;
-  return { kind, pitch: two(1 - (big + moves.weight) / 2), speed: moves.tempo, wobble: two(0.15 + moves.bounce * 0.3) } as const;
+  return { kind, pitch: two(1 - (big + moves.weight) / 2), speed: moves.tempo, wobble: two(0.15 + moves.bounce * 0.3) };
 }
 
 /** For what a model wrote. Whoever calls this keeps the repairs: they tell which words the guide should explain better. */

@@ -377,3 +377,10 @@ test('a scene is told of with its line, and a sleeper with its dream', () => {
   const read = readScene({ why: 'x', upto: 'a'.repeat(120), beats: [good], leaves: [] }, star().situation);
   assert.ok(read.ok && read.scene.upto?.length === 90);
 });
+
+test('a voice may be tuned, and what is left out of it is at rest', () => {
+  const file = read('creatures/steepwell');
+  assert.equal(must(CreatureFile, file, 'steepwell').record.voice.tuned, undefined);
+  file.record.voice = { kind: 'coo', tuned: { speed: 1.2 } };
+  assert.deepEqual(must(CreatureFile, file, 'steepwell').record.voice.tuned, { pitch: 0, speed: 1.2, gaps: 1, melody: 1, variety: 0, bright: 0, punch: 0 });
+});
