@@ -39,8 +39,7 @@ their work, merge, and keep the game running. Do not build large things yourself
    there if the packages changed, restart, check the page answers.
 - **Auto mode has refused pushes** several times for possible leaking of information, also after the owner's yes, and once
   refused creating a session. Never work around a refusal: stop, tell the owner what was refused and why, and let them
-  decide. They can push with `git -C /home/devin/Friend/pet-bots push origin main`. On 2026-12-26 GitHub is behind the
-  main checkout by the documents of the evening.
+  decide. They can push with `git -C /home/devin/Friend/pet-bots push origin main`.
 - A refused command inside a building session: say so to the owner.
 
 ## In flight (2026-12-26, about 20:30 local)
@@ -71,6 +70,7 @@ their work, merge, and keep the game running. Do not build large things yourself
 - Open for the owner: whether the calmer pace feels right; dreams written by the model (trial 3, about 2 cents); Backblaze
   and asking for the current password (when they are home); the Claude Console spend limit.
 - Saved for later, and to be brought up again: see `backlog.md`.
-- Tidying, ask first: many finished sessions and about 40 worktrees (6.5 GB; the disk is 95 % full). Remote Control holds
-  32 sessions; a launch that stays pending means archive finished ones. A worktree with `choose-results/` or `voice-tune/`
-  is kept until its choices are in the game.
+- Tidied 2026-12-26 with the owner's yes: finished sessions archived and 29 worktrees removed. Kept: the voice tuning one
+  (unsaved work and settings), the choosing and clean-voice ones (the owner's marks) and a few of older sessions. A
+  worktree with `choose-results/` or `voice-tune/` is kept until its choices are in the game.
+- Disk: 94 % full, almost all of it outside this project (the owner's `~/Emu`, about 690 GB). This project is small.
