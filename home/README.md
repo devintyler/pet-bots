@@ -36,6 +36,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=calm                    ten quiet minutes: each stays with what it is doing (acted); `calm-before`: as the world is today
   /home/?recording=told                    scenes, each with its line at the bottom
   /home/?recording=sitting-back            the view goes by itself to whoever does the most
+  /home/?recording=finger                  try your finger and your word: touch scenery, hold and swipe for wind, name the rock or a frog, say a line
   /home/?recording=dream                   a night: they dream, one after the other (on a phone add &view=yours to keep the view still)
       &near=6 &view=big-moments            how near the view comes, and who moves it (only here)
       &look                                as somebody who may only look
@@ -44,6 +45,8 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &season=summer                       in another season
   /home/bench/                             one tap: what building the place costs on this device (with the speed server below);
                                            `node home/bench/measure.ts` gives the same numbers for this machine
+  /home/bench/?parts=3                     (or 4) the glade two or three times beside the cave: can a phone hold more parts, and
+                                           does the page live through a trip to another app (parts.ts; with the speed server)
       &speed                               how fast this device draws it (speed.ts). The first 90 seconds are recorded from the first picture
                                            on and sent by themselves; the button is the longer test. To get the numbers, serve the page with
                                            `node home/tools/speed-server.ts 8810 ADDRESS` (kept in speed-results/); from another
@@ -79,6 +82,8 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `dreaming.ts`, `dreams.ts` | What sleepers dream: which picture and how long; and the bubble |
 | `tools/story-recordings.ts` | Makes the four recordings above. Lines and dreams are added by hand there |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
+| `touches.ts`, `scenery/flecks.ts` | Scenery that answers a finger, and the gust: where each drawn thing is, and what flies off it |
+| `words.ts` | Naming and saying: the lines on the cards, your own words at the edge, the tag that offers or asks for a name |
 | `grown.ts`, `grown-words.ts` | The card for somebody who has grown: how it was and how it is, and a few words |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
@@ -126,6 +131,15 @@ builder it becomes a plain meadow. If a point moves in `glade-deep.json`, what b
 
 **Bringing two together:** somebody who is held still over another one for a moment gets a sign on that one. Letting go then makes them
 do something with each other; moving the hand away ends it.
+
+**Your finger on the scenery:** a tap on a point with `touch` in the place does its thing at once (`touches.ts`; the frog near water
+hops, a lamp goes out for two minutes) and tells the server. Where the drawing differs from the point on the ground is the table `DRAWN`
+there: it moves with `glade.ts` and `cave.ts`. A tap on any point also shows a small tag "Name it". The shake and the lean of grass are two
+numbers in the ink shader (`uJolt`, `uGust` in `draw/ink/light.ts`). **A gust:** rest a finger on nothing until a swirl shows, then swipe;
+a swipe without resting still moves the view.
+
+**Names and lines** (`words.ts`, the owner's page only): a line on the card of a thing and of a creature, a small card for a visitor or a
+spot, and the speech button beside the portraits for whoever hears it. How many lines are left comes from the server.
 
 **Things:** a tap on a thing opens its card, and a present opens at once. A thing let go of over the basket button goes into the basket.
 Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish.

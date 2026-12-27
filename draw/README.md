@@ -43,6 +43,8 @@ stage.update(serverNow);
 - What an act was about (`to`), or what it holds, stays on a creature's mind after the act: it looks at it, turns it over, chins its hands (`motion/content.ts`). Acts longer than a few seconds are filled the same way.
 - `face` (not part of `shared/drawing.ts`) is a portrait with a given feeling, for dreams.
 - `carry` with `over` shows where it would land (`paint/landing.ts`): on any level, and through whatever stands in front.
+- `startle` (not part of `shared/drawing.ts`) makes a frog near a spot hop.
+- What a finger does to scenery is `uJolt` and `uGust` (`ink/light.ts`): only what can sway takes it.
 - `busy` (`acts/busy.ts`) is a long act made of small moments, one kind for each `how`. Stills: `sheet.html?film=busy-build&long=30000`.
 - `dirt` of a creature is mud in its shader (`uDirt`); it comes and goes softly by itself. In a place that gives `foam` there are bubbles.
 - A thing `in` the SHOP is drawn on the counter of the place; `spark` shows one, and `gone` lets it fly up.
