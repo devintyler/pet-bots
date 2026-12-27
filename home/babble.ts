@@ -16,9 +16,9 @@ export type Sound = {
   loud: number;
   // ---- its colour: see voices.ts ----
   mouth: number; // below 1 a larger, darker mouth; above 1 a small, bright one
-  breath: number; // 0 clear, 1 a whisper
+  breath: number; // 0 clear, 1 a whisper: the tone is softer (no noise is added)
   shake: number; // trembling of the pitch, on top of the wobble of the voice
-  rough: number; // 0 smooth, 1 snarling
+  rough: number; // 0 smooth, 1 snarling. Not sounded: the rattle it made was heard as distortion
   second: [times: number, loud: number]; // a second tone, so many times higher
 };
 

@@ -443,3 +443,12 @@ The owner asked to try it: what stands in front of a creature turns see-through,
   creatures and eggs; sleepers only when followed, tapped or shown; whoever hides stays a secret unless followed or tapped.
 - **On by default;** the switch is under "Look", and `&through=off` in the address. Preview: `/home/?recording=behind`.
 - **Cost:** about 1 to 1.5 ms a picture on the mini PC's graphics (13 to 15 ms without), PC and phone size. Not measured on the phone.
+
+### How the voices sound (owner, 2026-12-26)
+The owner kept the game's voice over every newly designed one, and asked only for less grit. After trying it on a tuning page:
+- **No noise in any voice:** no breath and no noise before consonants; the step halfway through each syllable is eased so that it does not tick.
+- **Buzzy voices are rounded off** (saw and square waves: hum, growl, squeak): overtones fade above 3.2 kHz and the record's wobble counts up
+  to 0.5. It goes by the wave (`home/voices.ts`), so new creatures get it too. Coo, chirp and chime keep their tone and wobble.
+- **No rattle**, for a growl or for a cross voice.
+- **No other change:** pitch, speed, gaps, tune, brightness and punch stay as they were. What was set on the page's sliders is not used.
+- Built on the session's branch, not merged. Measured, not listened to: the game gives the same samples as the page's "Cleaned" with "Gentle".
