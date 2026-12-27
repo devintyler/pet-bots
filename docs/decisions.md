@@ -450,5 +450,9 @@ The owner kept the game's voice over every newly designed one, and asked only fo
 - **Buzzy voices are rounded off** (saw and square waves: hum, growl, squeak): overtones fade above 3.2 kHz and the record's wobble counts up
   to 0.5. It goes by the wave (`home/voices.ts`), so new creatures get it too. Coo, chirp and chime keep their tone and wobble.
 - **No rattle**, for a growl or for a cross voice.
-- **No other change:** pitch, speed, gaps, tune, brightness and punch stay as they were. What was set on the page's sliders is not used.
-- Built on the session's branch, not merged. Measured, not listened to: the game gives the same samples as the page's "Cleaned" with "Gentle".
+- **The owner's slider settings go in too:** pitch, speed, gaps, tune, variety, brightness and punch, as saved on the page. They are data of
+  the creature (`voice.tuned` in its record, format 19), not code. The tuned examples have them in their files; whoever is not tuned, and
+  every new creature, has only the rules above.
+- **The creatures in the saved world** get theirs from `node world/tools/tune-voices.ts SETTINGS.json --data data`, with the home stopped
+  (it keeps a copy first). Tried on a copy only.
+- Built on the session's branch, not merged. Measured, not listened to: the game gives the same samples as the page.
