@@ -206,9 +206,8 @@
       <button type="button" id="friends" aria-expanded="false" aria-controls="hearts" hidden>Hearts</button>
       <button type="button" id="basket-open" aria-expanded="false" aria-controls="basket" hidden>Basket<span id="basket-count"></span></button>
       <button type="button" id="album-open" aria-expanded="false" aria-controls="album" hidden>Album<span id="album-count"></span></button>
-      <button type="button" id="sound" aria-pressed="false">Sound</button>
       <button type="button" id="sit-back" aria-pressed="false">Sit back</button>
-      <button type="button" id="look" aria-expanded="false" aria-controls="sheet" hidden>Look</button>
+      <button type="button" id="look" aria-expanded="false" aria-controls="sheet" hidden>Settings</button>
     </div>
     <details id="looker" hidden>
       <summary>Only looking</summary>
@@ -265,11 +264,15 @@
         <button type="button" id="moment-back">Back home</button>
       </div>
     </section>
-    <aside id="sheet" hidden aria-label="Look and sound">
-      <h2>Look and sound</h2>
-      <div id="form"></div>
-      <a class="button" href="./admin/">All settings</a>
-      <a class="button" href="./left/">Who has left</a>
+    <aside id="sheet" hidden aria-label="Settings">
+      <h2>Settings</h2>
+      <button type="button" class="switch" role="switch" id="sound" aria-checked="false">Mute all</button>
+      <div id="mixer" class="rows"></div>
+      <div id="owners" hidden>
+        <div id="form"></div>
+        <a class="button" href="./admin/">All settings</a>
+        <a class="button" href="./left/">Who has left</a>
+      </div>
     </aside>
   </body>
 </html>

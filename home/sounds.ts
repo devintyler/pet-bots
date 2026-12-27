@@ -1,11 +1,19 @@
-// Everything that can be heard: the voices, and the small noises of steps, landings and things. Quiet ones.
+// Everything that can be heard: the voices, the small noises of steps, landings and things, and by way of ambience.ts,
+// tunes.ts and move-sounds.ts the sound of the place, its music, and how somebody moves. Quiet ones.
 import type { Weather } from '../shared/sky.ts';
 import type { Heard } from '../shared/drawing.ts';
 import type { ItemRecord } from '../shared/item.ts';
+import type { Season } from '../shared/season.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { babble } from './babble.ts';
 import type { Voice } from './babble.ts';
-import { playFarewell, playWhirl } from './music.ts';
+import { Ambience, mixFor } from './ambience.ts';
+import type { Where } from './ambience.ts';
+import { GAPS, isMovement, playMove } from './move-sounds.ts';
+import type { Channel } from './mixer.ts';
+import { outputOf } from './output.ts';
+import { farewellNotes, playFarewell, playWhirl } from './music.ts';
+import { Music } from './tunes.ts';
 import { puff, speak } from './voices.ts';
 
 /** What the stone in the cave says again: after how many seconds, how loud, and how many halftones lower. The page shows a bubble for each. */
@@ -15,21 +23,27 @@ export type From = { side: number; near: number };
 
 export class Sounds {
   #audio: AudioContext | null = null;
-  #out: GainNode | null = null;
-  #volume = 1;
+  /** One gain for every slider of the mixer; `overall` is behind all the others. */
+  #buses: Record<Channel, GainNode> | null = null;
+  #levels: Record<Channel, number> = { overall: 1, music: 1, around: 1, voices: 1, things: 1 };
   #endMusic: (() => void) | null = null;
   #lately = new Map<string, number>();
   #sky: Weather = 'clear';
   #outdoors: { of: Weather; stop: () => void } | null = null;
+  #music: Music | null = null;
+  #ambience: Ambience | null = null;
 
   /** Phones allow sound only after a first touch, so this has to be called from one. */
   wake(): Promise<void> {
     if (!this.#audio) {
-      this.#audio = new AudioContext();
-      this.#out = this.#audio.createGain();
-      // Many at once must not crackle.
-      this.#out.connect(this.#audio.createDynamicsCompressor()).connect(this.#audio.destination);
-      this.volume(this.#volume);
+      const audio = (this.#audio = new AudioContext()), gain = () => audio.createGain();
+      const overall = gain();
+      overall.connect(outputOf(audio));
+      this.#buses = { overall, music: gain(), around: gain(), voices: gain(), things: gain() };
+      for (const [channel, bus] of Object.entries(this.#buses)) if (channel !== 'overall') bus.connect(overall);
+      for (const [channel, level] of Object.entries(this.#levels)) this.level(channel as Channel, level);
+      this.#music = new Music(audio, this.#buses.music);
+      this.#ambience = new Ambience(audio, this.#buses.around);
     }
     const awake = this.#audio.state === 'suspended' ? this.#audio.resume() : Promise.resolve();
     this.weather(this.#sky); // it may have begun before the first touch
@@ -41,10 +55,15 @@ export class Sounds {
   get awake(): boolean {
     return this.#audio?.state === 'running';
   }
-  volume(volume: number): void {
-    this.#volume = volume;
-    // Ears hear steps of loudness, not of strength: squared, the slider feels even.
-    this.#out?.gain.setTargetAtTime(volume ** 2, this.#audio!.currentTime, 0.05);
+  /** One slider of the mixer, 1 is 100 %. Ears hear steps of loudness, not of strength: squared, the slider feels even. */
+  level(channel: Channel, level: number): void {
+    this.#levels[channel] = level;
+    this.#buses?.[channel].gain.setTargetAtTime(level ** 2, this.#audio!.currentTime, 0.05);
+  }
+  /** Where the view is and what time it is there: for the sound of the place and for which tune is played. */
+  around(where: Where & { season: Season }): void {
+    this.#music?.hour(where.hour);
+    this.#ambience?.set(mixFor(where), where.season === 'winter');
   }
   /** Rain patters and a storm howls, softly and for as long as it lasts. Snow that only falls is not heard. */
   weather(sky: Weather): void {
@@ -65,7 +84,7 @@ export class Sounds {
     loud.gain.linearRampToValueAtTime(storm ? 0.09 : 0.022, audio.currentTime + 2);
     [swell.frequency.value, much.gain.value] = storm ? [0.13, 180] : [0.4, 250];
     swell.connect(much).connect(filter.frequency);
-    noise.connect(filter).connect(loud).connect(this.#out!);
+    noise.connect(filter).connect(loud).connect(this.#buses!.around);
     noise.start();
     swell.start();
     this.#outdoors = { of: sky, stop: () => {
@@ -77,7 +96,7 @@ export class Sounds {
   }
   say(words: string, voice: Voice, feel: Feel, from: From, who = ''): void {
     if (!this.awake) return;
-    speak(this.#audio!, this.#place(from, 0.5), voice, babble(words, voice, feel, who), this.#audio!.currentTime + 0.02);
+    speak(this.#audio!, this.#place(from, 0.5, 'voices'), voice, babble(words, voice, feel, who), this.#audio!.currentTime + 0.02);
   }
   /**
    * The stone in the cave says it again (ECHOES). It is the same voice with the same melody, so that one hears who has called, but
@@ -87,7 +106,7 @@ export class Sounds {
     if (!this.awake) return;
     const audio = this.#audio!, said = babble(words, voice, feel, who), long = Math.max(0.3, ...said.map((x) => x.at + x.long));
     for (const { wait, loud, lower } of ECHOES) {
-      const out = this.#place(from, loud), pot = audio.createBiquadFilter(), dull = audio.createBiquadFilter();
+      const out = this.#place(from, loud, 'voices'), pot = audio.createBiquadFilter(), dull = audio.createBiquadFilter();
       Object.assign(pot, { type: 'peaking' });
       [pot.frequency.value, pot.Q.value, pot.gain.value] = [430, 2.5, 13]; // the hum of the hollow
       Object.assign(dull, { type: 'lowpass' });
@@ -108,13 +127,15 @@ export class Sounds {
   farewell(): void {
     if (!this.awake) return;
     this.#endMusic?.();
-    this.#endMusic = playFarewell(this.#audio!, this.#out!, this.#audio!.currentTime + 0.3);
+    this.#music?.silence(Math.max(...farewellNotes().map((t) => t.at + t.long)));
+    this.#endMusic = playFarewell(this.#audio!, this.#buses!.music, this.#audio!.currentTime + 0.3);
   }
   /** Music for two who whirl round each other. In seconds from now; `starts` may be behind us. */
   whirl(starts: number, swaps: number): void {
     if (!this.awake) return;
     this.#endMusic?.();
-    this.#endMusic = playWhirl(this.#audio!, this.#out!, this.#audio!.currentTime + starts, swaps - starts);
+    this.#music?.silence(Math.max(0, swaps) + 12);
+    this.#endMusic = playWhirl(this.#audio!, this.#buses!.music, this.#audio!.currentTime + starts, swaps - starts);
   }
   /** Three soft bells: something is happening somewhere. */
   call(): void {
@@ -126,6 +147,7 @@ export class Sounds {
   hush(): void {
     this.#endMusic?.();
     this.#endMusic = null;
+    this.#music?.soon();
   }
   /** The small bell of the shop. */
   bell(): void {
@@ -176,9 +198,10 @@ export class Sounds {
     const now = audio.currentTime;
     // The same noise of the same creature at most every 70 ms: a tumbling thing would rattle like a machine.
     const key = `${what} ${id}`;
-    if (now - (this.#lately.get(key) ?? -1) < 0.07) return;
+    if (now - (this.#lately.get(key) ?? -9) < ((isMovement(what) && GAPS[what]) || 0.07)) return;
     this.#lately.set(key, now);
     const out = this.#place(from, 0.35 * (0.3 + 0.7 * strength));
+    if (isMovement(what)) return playMove(audio, out, what, id);
     const soft = (hz: number, long: number, loud: number) => puff(audio, out, now, { long, hz: hz * (0.9 + Math.random() * 0.2), loud });
     const note = (from: number, to: number, long: number, loud: number, wait = 0) => tone(audio, out, now + wait, from, to, long, loud);
     switch (what) {
@@ -261,12 +284,12 @@ export class Sounds {
     }
   }
   /** A place on the left or right, and quieter further away. */
-  #place({ side, near }: From, loud: number): AudioNode {
+  #place({ side, near }: From, loud: number, channel: Channel = 'things'): AudioNode {
     const level = this.#audio!.createGain();
     level.gain.value = loud * (0.15 + 0.85 * near);
     const pan = this.#audio!.createStereoPanner();
     pan.pan.value = Math.max(-0.7, Math.min(0.7, side * 0.6));
-    level.connect(pan).connect(this.#out!);
+    level.connect(pan).connect(this.#buses![channel]);
     return level;
   }
 }

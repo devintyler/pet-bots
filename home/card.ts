@@ -17,7 +17,7 @@ export const whatGoodbyeMeans = (name: string): string[] => [
   'Everybody comes to the gate for a small party, right away.',
   `Then ${name} walks out through the gate and is gone for good. It cannot be stopped or undone from the game.`,
   `The others will miss ${name} for a few days, and then feel better.`,
-  `The picture of ${name} and its last words stay under “Look”, in “Who has left”.`,
+  `The picture of ${name} and its last words stay under “Settings”, in “Who has left”.`,
 ];
 
 /** Said as it is, and never as something that has to be done. */

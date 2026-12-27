@@ -328,6 +328,8 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #sheet, .panel { position: fixed; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 50px); width: min(310px, calc(100vw - 24px)); max-height: calc(100dvh - 90px); overflow: auto; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 14px 16px 16px; }
 #sheet h2, .panel h2 { font-size: 20px; margin-bottom: 10px; }
 #sheet .button { margin-top: 16px; }
+#mixer { margin: 12px 0; }
+#mix-text { width: 100%; font-size: 16px; margin-top: 8px; user-select: all; } /* smaller, and an iPhone zooms in */
 @media (max-width: 560px) { /* a phone held upright: the buttons take the whole first line */
   #corner { gap: 4px; right: max(8px, env(safe-area-inset-right)); }
   #corner button { padding: 6px 8px; font-size: 14px; white-space: nowrap; }

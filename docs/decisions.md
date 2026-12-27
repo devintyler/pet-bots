@@ -589,6 +589,7 @@ builder chose; the owner may overrule it (details in `world/README.md`):
 - **Tabs at the screen's edge** (asked through the design session): also for somebody only just on the screen, and for thoughts and what
   somebody sets off to do (small, 3.5 s, two at most; `home/README.md`). Checked in Firefox at phone size, not on the phone.
 
+
 ### See it again, and the album (owner, 2026-12-27)
 - **Asked for:** five days of moments to look back through, three for each day, chosen by code; "Keep" makes one stay; owner only.
 - **Built (branch of the session, not merged):** see `world/README.md`, "See it again". No model call, no format number raised.
@@ -614,3 +615,23 @@ builder chose; the owner may overrule it (details in `world/README.md`):
 - **Built** (branch of the session): reach **20** in the same part of the place (the glade is 32 wide, the cave 24); what counts as
   busy and who is left alone is in `world/README.md`. Kept: a heart for you, and once in 10 minutes each, so right after one jealousy
   (4 minutes) the same one does not notice for 6 more.
+
+### The sound of the home, built (2026-12-27, branch of the session, not merged)
+No paid call was made, and the running game was not touched. No format change.
+- **Music** (`home/tunes.ts`): pan flute over soft piano (the owner's pick, "both"), four tunes by the hour. A tune twice, then 100 to
+  160 seconds of rest; it fades for a farewell or two who whirl.
+- **The place** (`home/ambience.ts`): birds, crickets, an owl outside summer, the pond, wind, drips in the cave.
+- **Moving** (`home/move-sounds.ts`): flapping, dancing, shaking off, stomping, tiptoes, flopping, rolling, huff, sigh and more.
+
+### The sound, first listening (owner, 2026-12-27)
+- **The blend matters most.** Music is an undercurrent beneath the other sounds. The pond is small, not a river. Crickets quieter,
+  birds louder. **No rustling leaves.** Cave drips sound like drops, answered once and much quieter.
+- **Everything in the game was too quiet**, for a phone too.
+- **A sound mixer** (overall, music, surroundings, voices, movement and things), kept on each device, with a way to mute all.
+- Done on the branch (builder's choices): the "Look" button and panel are now **"Settings"**, which a visitor has too; the "Sound" button
+  is the "Mute all" switch in it; everybody's starting volumes are `DEFAULTS` in `home/mixer.ts` (the old `feel.volume` is not used).
+  The owner will mix by ear and send the text from "Copy these settings" to the design session, to become the new default. Louder by about 6 dB for voices and 10 for
+  small sounds, measured, with nothing clipping.
+- **Not heard yet:** the second round, on `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from
+  the session's worktree; marks land in `sound-choices/` there.
+

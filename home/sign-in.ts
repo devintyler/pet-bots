@@ -23,7 +23,7 @@ export function signInNote(note: HTMLDetailsElement, signedIn: () => void): void
     how.hidden = false;
     how.textContent =
       set === false
-        ? 'If this is your home: no password is set yet. On a device where you are the owner, open Look → All settings → Signing in, and set one. Or open your owner’s link once on this device.'
+        ? 'If this is your home: no password is set yet. On a device where you are the owner, open Settings → All settings → Signing in, and set one. Or open your owner’s link once on this device.'
         : 'The home cannot be reached at the moment.';
   });
 

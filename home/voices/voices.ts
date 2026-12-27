@@ -8,7 +8,7 @@ import { element } from '../settings-form.ts';
 import { Sounds } from '../sounds.ts';
 
 const sounds = new Sounds();
-sounds.volume(0.8);
+sounds.level('overall', 0.9);
 const words = document.getElementById('words') as HTMLInputElement;
 
 function describe(voice: Voice, who: string): string {

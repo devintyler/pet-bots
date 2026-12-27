@@ -75,7 +75,8 @@ test('in the recording everybody is at the right spot at the right time, and the
   const star = stage.where('star')!.middle,
     selvedge = stage.where('selvedge')!.middle;
   assert.ok(star.distanceTo(selvedge) < 0.6, 'the star is with Selvedge again');
-  for (const what of ['step', 'hop', 'land', 'turn', 'thing-taken']) assert.ok(sounds.some((s) => s.what === what), what);
+  // every walk in this one is sneaky, so it is tiptoes that are heard
+  for (const what of ['tiptoe', 'hop', 'land', 'turn', 'thing-taken']) assert.ok(sounds.some((s) => s.what === what), what);
 });
 for (const name of ['steepwell-alone', 'two-together'])
   test(`the recording ${name}, as the world made it: everybody arrives in time`, () => {

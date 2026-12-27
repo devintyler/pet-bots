@@ -52,6 +52,7 @@ export function* walkThere({ m, layer, act, cast }: Play): Script {
     layer.wants(hopping ? rest : style.ask); // hopping needs its own squash
     layer.looks(style.face);
   }
+  m.tread = how === 'sneaky' ? 'tiptoe' : how === 'heavy' ? 'thud' : 'step';
   if (act.do === 'chase') layer.wants({ look: () => cast.point(act.to) });
   let glance = 1;
   for (let since = m.time; m.course === course; ) {

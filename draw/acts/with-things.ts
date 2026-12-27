@@ -214,6 +214,7 @@ export function kickAhead({ m, layer, act, cast }: Play): void {
   const time = act.arrives - act.starts;
   thing.rolls = new Course(m.course.corners, act.starts, act.arrives - time * 0.12, { kind: 'hops', count: Math.max(2, Math.round(m.course.length / 0.5)), height: 0.22 });
   thing.jolt(3);
+  m.around.sound('roll', 0.6);
   layer.wants({ look: thing.point, hands: 'down' });
 }
 function* excursion({ m, layer, cast, left }: Play, thing: NonNullable<ReturnType<Play['cast']['heldBy']>>) {
@@ -234,6 +235,7 @@ function* excursion({ m, layer, cast, left }: Play, thing: NonNullable<ReturnTyp
   thing.rolls = new Course([here, { ...away, x: goal + Math.sign(goal - x) * 0.12 }], start, start + run * ms, { kind: 'hops', count: 3, height: 0.24 });
   thing.jolt(4);
   m.jolt(0.5);
+  m.around.sound('roll', 0.6);
   yield 0.25;
   layer.drop('kick');
   layer.wants({ lean: 0.17, armOut: 0.7 });

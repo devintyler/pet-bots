@@ -81,6 +81,7 @@ function* rubEye(m: Mover, layer: Layer): Script {
   m.gaze.blinkSoon();
 }
 function* sneeze(m: Mover, layer: Layer): Script {
+  m.around.sound('sneeze', 0.6);
   layer.looks({ up: 0.35, slope: -0.3, open: 0.4 });
   layer.wants({ stretch: 1.06, lean: -0.08, headA: -0.12 });
   yield 0.28;
@@ -119,6 +120,7 @@ function* hum(m: Mover, layer: Layer): Script {
 function* sniff(m: Mover, layer: Layer): Script {
   const { eyeSpread, eyeY, eyeSize } = m.bones.face;
   m.around.signs.add('tear', m.facePoint(m.random() < 0.5 ? eyeSpread : -eyeSpread, eyeY - eyeSize * 1.2), { vx: 0.05 * m.facing, vy: 0.05, size: 0.045, fall: 3.2, floor: m.spot.ground, life: 1.6 });
+  m.around.sound('sniff', 0.5);
   yield 1.1;
   layer.wants({ stretch: 1.045 });
   yield 0.16;

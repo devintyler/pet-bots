@@ -50,6 +50,7 @@ export const bump: Performance = function* ({ m, layer, act, to, left }) {
   m.lungeTo = 0.2;
   yield 0.14;
   m.jolt(0.8);
+  m.around.sound('bump', rough ? 1 : 0.6);
   m.sign(rough ? 'steam' : 'star', 2);
   yield 0.15;
   m.lungeTo = 0;
@@ -61,6 +62,7 @@ export const hug: Performance = function* ({ m, layer, left }) {
   layer.wants({ lean: 0.2, stretch: 0.95 });
   layer.looks({ ...HAPPY, blush: 1.6 });
   m.sign('heart', 3, { size: 0.11 });
+  m.around.sound('squeeze', 0.7);
   m.lungeTo = 0.08;
   for (let i = 0; left() > 0.45; i++) {
     layer.wants({ headA: i % 2 ? 0.1 : -0.06 });

@@ -139,7 +139,7 @@ const clap: Moment = function* ({ m, layer, to }) {
     layer.wants({ look: to, hands: 'up', armOut: 0.3, stretch: 1.06 });
     yield 0.13;
     layer.wants({ hands: 'mouth', stretch: 0.95 });
-    m.around.sound('step', 0.2);
+    m.around.sound('clap', 0.5);
     yield 0.13;
   }
   m.sign('star', 2);
@@ -268,6 +268,7 @@ const steps: Moment = function* ({ m, layer }) {
     layer.wants({ lean: 0.14 * s, headA: -0.18 * s, stretch: 0.92, armOut: 1.1 });
     layer.looks({ ...HAPPY, open: i % 3 ? 0.4 : 0.1 });
     if (i % 3 === 0) m.sign('note', 1, { size: 0.09 });
+    m.around.sound('dance', i % 2 ? 0.3 : 0.55);
     yield 0.18;
     layer.wants({ stretch: 1.07 });
     yield 0.18;

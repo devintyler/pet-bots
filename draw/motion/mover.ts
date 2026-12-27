@@ -1,5 +1,6 @@
 // One creature in motion. Everything comes together here, 120 times a second: scripts say what it wants, the course says
 // where it is, and the soft body makes that into motion. Nothing here draws.
+import type { Heard } from '../../shared/drawing.ts';
 import type { FeelSettings } from '../../shared/settings.ts';
 import type { Feel } from '../../shared/verbs.ts';
 import { isLeap } from '../../shared/place.ts';
@@ -29,7 +30,7 @@ export type Stance = 'stand' | 'sit' | 'nap';
 export type Around = {
   signs: Signs;
   settings: FeelSettings;
-  sound(what: 'step' | 'hop' | 'land' | 'turn' | 'splash' | 'leaves' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush', strength: number): void;
+  sound(what: Heard['what'], strength: number): void;
 };
 type Ground = { x: number; z: number; ground: number };
 
@@ -264,6 +265,32 @@ export class Mover {
   ask: Ask = {};
   #faceAsk: FaceAsk = {};
 
+  // ---- what is heard of it ----
+  /** How it walks just now, when that can be heard: set by the walk (acts/ways.ts). */
+  tread: 'step' | 'tiptoe' | 'thud' = 'step';
+  #was = { stance: 'stand' as Stance, hands: undefined as Ask['hands'], stomp: 0, armOut: 0, inAir: false, half: 0 };
+  get #winged(): boolean {
+    const { back, arms } = this.record;
+    return !!back?.kind.endsWith('wings') || arms === 'wing';
+  }
+  /**
+   * The moves that sound, told from what is asked for and what changes, so that every script that stamps, flaps its arms or
+   * sits down is heard without saying so.
+   */
+  #listen(): void {
+    const was = this.#was, { hands, stomp = 0, armOut = 0 } = this.ask, { sound } = this.around;
+    if (this.stance !== was.stance && this.stance !== 'stand') sound(this.stance === 'nap' ? 'flop' : 'sit', 0.7);
+    if (hands !== was.hands && hands === 'cross') sound('huff', 0.6);
+    if ((hands !== was.hands && hands === 'wave') || (was.armOut <= 1.4 && armOut > 1.4)) sound('flap', 0.6);
+    // a foot that was up has come down: hard, or only tapping
+    if (was.stomp > 0.02 && stomp < 0.005) sound(was.stomp >= 0.06 ? 'stomp' : 'tap', 0.8);
+    if (this.#falling && !was.inAir && this.#winged) sound('flutter', 0.7);
+    // those without steps: a slither or a breath of air, twice to a round
+    const half = Math.floor(this.walk.phase * 2);
+    if (half !== was.half && this.walk.amount > 0.5 && !this.walk.steps && !this.inAir && this.record.moves.gait !== 'hop') sound(this.floats ? 'drift' : 'slide', 0.5);
+    Object.assign(was, { stance: this.stance, hands, stomp, armOut, inAir: this.#falling, half });
+  }
+
   // ---- one tick ----------------------------------------------------------------------------------------------------------
   /** `dt` is in the creature's own time (slower at a low speed), `now` is the server's clock. */
   tick(dt: number, now: number): void {
@@ -312,7 +339,8 @@ export class Mover {
       feel: this.feel, ask: this.#faceAsk, asleep: this.asleep, dangling: !!this.carried, falling: this.#falling && this.#vy < -0.6,
       blink: this.gaze.blink, pupil: this.gaze.pupil, time: this.time, bend: this.pose.bend,
     });
-    if (this.walk.footfall()) this.around.sound('step', lerp(0.25, 0.8, this.record.moves.weight));
+    if (this.walk.footfall()) this.around.sound(this.tread, lerp(0.25, 0.8, this.record.moves.weight));
+    this.#listen();
   }
 
   #follow(now: number): void {
@@ -344,6 +372,7 @@ export class Mover {
     if (!this.trip && !this.course) {
       this.#courseLift = 0;
       this.#flying = false;
+      this.tread = 'step'; // a way of walking ends with the way
     }
     if (this.#falling && !this.carried) {
       const soft = this.record.ears?.kind === 'blanket' && this.#vy < 0 ? 0.45 : 1; // great ears are a parachute

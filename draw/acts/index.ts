@@ -109,6 +109,7 @@ export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke' | 'brush', 
     const side = Math.sign(point().x - m.root.x) * m.facing || 1;
     m.jolt(0.3);
     m.sign('heart', 1, { size: 0.1 });
+    m.around.sound('purr', 0.7);
     for (let i = 0; i < 2; i++) {
       layer.wants({ headA: 0.1 * side, lean: 0.05 * side, earUp: -0.25, stretch: 0.96 }); // it leans into the hand
       yield 0.25;
@@ -132,6 +133,7 @@ export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke' | 'brush', 
     return yield 0.2;
   }
   m.jolt(1.3);
+  m.around.sound('squish', 0.7);
   if (asleep) {
     layer.looks({ mouth: -0.4, brow: 1, tilt: 0.2 }); // it grumbles and sleeps on
     return yield 0.8;
