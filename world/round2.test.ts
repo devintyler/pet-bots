@@ -1,6 +1,7 @@
 // Your finger and your word: scenery that answers a touch, jealousy, names, and a line said to them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { TestContext } from 'node:test';
 import type { Act, News } from '../shared/messages.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { Mind } from '../mind/mind.ts';
@@ -315,7 +316,15 @@ test('the made-up scene goes to what the line names', () => {
   assert.equal(went, 6);
 });
 
-test('without the owner\'s yes to the words, a model gets no name, no line and no word of the touches', () => {
+/** The words are switched on now; what holds without them is still tried, for this one test. */
+function wordsOff(t: TestContext) {
+  const was = APPROVED.yourWord;
+  APPROVED.yourWord = false;
+  t.after(() => void (APPROVED.yourWord = was));
+}
+
+test('without the owner\'s yes to the words, a model gets no name, no line and no word of the touches', (t) => {
+  wordsOff(t);
   const life = make(), got = asked(life);
   giveName(life, 'plum', 'Gustav');
   touch(life, 'willow');
@@ -340,7 +349,8 @@ test('round 2 leaves round 1 as it was: somebody asleep is not woken by any of i
   assert.ok(apart(whereNow(a, life.world.now).at, point(life, 'willow').at) < 2);
 });
 
-test('before the yes, a said line asks no model, and leaves nothing that a later question would hold', async () => {
+test('before the yes, a said line asks no model, and leaves nothing that a later question would hold', async (t) => {
+  wordsOff(t);
   const life = make(), got = asked(life);
   giveName(life, 'plum', 'Gustav');
   say(life, 'find gustav', 'beware');
