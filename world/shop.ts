@@ -21,6 +21,7 @@ import { FIRST } from '../studio/limits.ts';
 import { full, takeAway } from './baskets.ts';
 import { bondOf, isLonely } from './bonds.ts';
 import { incubate, nestOf } from './eggs.ts';
+import { spokenFor } from './wants.ts';
 import { FOOD, ODD, choose, pictureOfEgg } from './goods.ts';
 import { asleep, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -69,7 +70,8 @@ export function deliver(life: Life): void {
   // What is due now is the morning if the next one after it is an afternoon. The first time there is everything, too.
   const next = nextDelivery(life), all = !next.all || !shop.goods.length;
   if (shop.egg && w.now - shop.egg.since > EGG_STAYS) takeEggBack(life);
-  if (all) for (const g of shop.goods.filter((x) => x.kind !== 'egg')) remove(life, g);
+  const kept = spokenFor(w); // what somebody wants stays where it is
+  if (all) for (const g of shop.goods.filter((x) => x.kind !== 'egg' && !kept.has(x.thing))) remove(life, g);
   const season = seasonNow(w.settings.feel.season, w.now), taken = (slot: number) => shop.goods.some((g) => g.slot === slot);
   const known = [...w.things.map((t) => t.record.name), ...shop.lately];
   for (const slot of [...FOOD_SLOTS, ...ODD_SLOTS]) {
@@ -121,10 +123,9 @@ export function tendShop(life: Life, shelf: () => readonly CreatureFile[]): void
     return tellShop(life);
   }
   if (!shop.wantsEgg || shop.egg || egg || given.length < FIRST) return; // the first ones are found, not bought
-  const creature = shelf().at(-1);
-  if (!creature) return;
+  const creature = shelf().at(-1), there = shop.goods.find((g) => g.slot === EGG_SLOT);
+  if (!creature || (there && spokenFor(w).has(there.thing))) return; // its place is taken by what somebody wants: later
   delete shop.wantsEgg;
-  const there = shop.goods.find((g) => g.slot === EGG_SLOT);
   if (there) remove(life, there);
   shop.egg = { creature, since: w.now };
   shop.eggAt = w.now;

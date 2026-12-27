@@ -180,7 +180,9 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #card-basket img { -webkit-user-drag: none; pointer-events: none; }
 #card-basket .portrait { width: 36px; height: 36px; }
 #card-wish { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
-#card-wish p { margin: 0; }
+#card-wish p, #card-want p { margin: 0; }
+#card-want { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
+#card-want button { min-height: 0; padding: 3px; }
 #card-wish-buttons { grid-column: 1 / -1; }
 
 /* ---- forms: the wardrobe on the card, somebody in its second egg, and the question when it comes out (forms.ts) ---- */

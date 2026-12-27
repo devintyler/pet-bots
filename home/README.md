@@ -156,7 +156,7 @@ spot. The line on a creature's card is for that one alone; the button "Say to al
 Whoever heard a line looks up (`heard`), and your own words at the edge say who that was. How many lines are left comes from the server.
 
 **Things:** a tap on a thing opens its card, and a present opens at once. A thing let go of over the basket button goes into the basket.
-Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish.
+Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish or wants a thing out of the shop.
 
 **The shelf and your basket** stand in the glade (`shelf` and `basket` in the place). The stage draws what is in them: up to six things on the shelf, and the newest five of your basket peeking out. A thing let go of on either goes there; a tap on the basket opens it.
 

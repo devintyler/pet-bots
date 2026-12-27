@@ -11,7 +11,7 @@ import { seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import { afterOn } from './after.ts';
-import { APPROVED } from '../mind/prompts/approved.ts';
+import { APPROVED, SHOP_WANT } from '../mind/prompts/approved.ts';
 import { givenName, sayNames } from './names.ts';
 import { calmness, actOver } from './pace.ts';
 import { between } from './luck.ts';
@@ -20,6 +20,7 @@ import { begin, perform } from './acts.ts';
 import { keepStory, lying } from './away.ts';
 import { calmed } from './upset.ts';
 import { hasMadeEnough, wishComesTrue } from './baskets.ts';
+import { wanted } from './wants.ts';
 import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
 import { linesFor } from './tell.ts';
@@ -113,6 +114,7 @@ export function situationNow(life: Life, area = areaForScene(life), doing = APPR
       c.sore ? `${c.record.name} is cross with ${name(c.sore.who)}.` : '',
       missing(c, w.now) > 0.1 ? `${c.record.name} misses ${name(c.misses.at(-1)!.who)}, who said goodbye and left for good.` : '',
       isLonely(c) ? `${c.record.name} feels left alone, because you have not stroked it for a long time.` : '',
+      SHOP_WANT && wanted(w, c) ? `${c.record.name} has seen the ${name(c.want!.thing)} in the shop and would love to have it. You can give it.` : '',
       c.wish ? `${c.record.name} would love to have the ${name(c.wish.thing)}, and has asked you for it.` : '',
       p && !p.finished && p.kind === 'gather' ? `${c.record.name} is collecting things.` : '',
       p && !p.finished && p.kind === 'stash' ? `${c.record.name} is hiding the ${name(p.thing)} and hopes nobody noticed.` : '',

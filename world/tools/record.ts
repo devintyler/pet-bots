@@ -19,6 +19,7 @@
 //   ... --moment said           you say a line to one, and a scene answers it (with --dice)
 //   ... --moment all            you say a line to all on your screen, and a scene answers it (with --dice)
 //   ... --moment wind           everybody stands about, two near and one asleep farther on, and you make a gust
+//   ... --moment want           at the shop it sees a thing that it would love to have, and says so; you buy it and give it
 //   ... --moment growing        a new egg lies in the nest, grows for twenty seconds, is ready, and is tapped
 //   ... --grown                  begins after sixteen days with you, so that somebody has grown and you are shown it
 import fs from 'node:fs';
@@ -32,7 +33,10 @@ import { openEgg, tendNest } from '../eggs.ts';
 import { sayGoodbye } from '../farewell.ts';
 import { tendForms, tryForm } from '../forms.ts';
 import type { Drawer } from '../forms.ts';
-import { letGoOf, ownerWatches, pet } from '../owner.ts';
+import { giveThing, letGoOf, ownerWatches, pet } from '../owner.ts';
+import { buy } from '../shop.ts';
+import { IDEAS, View } from '../ideas.ts';
+import { beginWant } from '../wants.ts';
 import { perform } from '../acts.ts';
 import { walking } from '../life.ts';
 import { giveName } from '../names.ts';
@@ -203,6 +207,18 @@ if (ask.moment === 'touch') {
   }
   openEgg(life, 'egg-4');
   wait(30);
+} else if (ask.moment === 'want') {
+  w.shop.has = 100;
+  const thing = w.shop.goods.find((g) => g.kind === 'odd')!.thing;
+  beginWant(life, first_, thing);
+  Object.assign(first_, { lastTime: {}, plan: { idea: 'still wants', steps: IDEAS['still wants'].steps(new View(life, first_))! }, freeAt: w.now });
+  wait(25);
+  const bought = buy(life, thing);
+  if (!bought.ok) throw new Error(bought.why);
+  wait(3);
+  const given = giveThing(life, thing, first_.id);
+  if (!given.ok) throw new Error(given.why);
+  wait(60);
 } else if (ask.moment === 'all') {
   const answer = say(life, 'what a day', undefined, w.creatures.map((c) => c.id));
   if (!answer.ok) throw new Error(answer.why);

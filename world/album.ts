@@ -30,15 +30,14 @@ import { actsNow, asNow, thingNow } from './life.ts';
 import type { Life } from './life.ts';
 import { sparksNow } from './shop.ts';
 import { skyNow } from './sky.ts';
-import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
+import { DAY, HOUR, MINUTE, SECOND, dayOf } from './state.ts';
 import { darkNow } from './touched.ts';
 import { asTold } from './visitors.ts';
 import { wardrobeNow } from './wardrobe.ts';
 
 /** News that replaying needs nothing of. Among them everything that holds your own words or what you named. */
 const SKIPPED = new Set<News['kind']>(['welcome', 'together', 'shop', 'saying', 'named', 'name-wanted', 'heard']);
-/** A day of the home turns at four in the morning, as the nightly copy does. */
-export const dayOf = (at: number, offset: number) => Math.floor((at + offset * MINUTE - 4 * HOUR) / DAY);
+export { dayOf };
 
 const PICTURE_EVERY = 20 * SECOND; // of the tape
 const LEAD = 6 * SECOND; // a moment from the tape begins at least so long before what made it

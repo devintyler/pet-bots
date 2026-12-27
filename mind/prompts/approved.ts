@@ -15,3 +15,6 @@ export const APPROVED = {
   yourWord: true,
 };
 export type Approved = typeof APPROVED;
+
+/** Words that the world writes into the moment, not yet shown to the owner: who would love to have a thing out of the shop (world/scenes.ts). */
+export const SHOP_WANT: boolean = false;

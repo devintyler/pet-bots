@@ -7,6 +7,7 @@ import type { Link } from './link.ts';
 import type { OwnSheet } from './own-sheet.ts';
 import type { Room } from './room.ts';
 import { OWNER } from '../shared/together.ts';
+import { SHOP } from '../shared/shop.ts';
 import { hearts } from './together.ts';
 import type { Pictures } from './together.ts';
 
@@ -22,6 +23,9 @@ export const whatGoodbyeMeans = (name: string): string[] => [
 
 /** Said as it is, and never as something that has to be done. */
 export const dirtWords = (dirt: number): string => (dirt >= 0.7 ? 'Covered in mud, and rather proud of it.' : dirt >= 0.4 ? 'A little muddy.' : dirt >= 0.15 ? 'A little dusty.' : dirt > 0 ? 'Nearly clean.' : 'Clean and shining.');
+/** What the card says about a thing out of the shop. `where`: whose it is now. */
+export const wantWords = (name: string, where: string | undefined): string =>
+  `It would love to have this: ${name}. ${where === SHOP ? 'The shop keeps it for today.' : where === OWNER ? 'It is in your basket: give it.' : 'Give it, if you like.'}`;
 /** What the bar says while you have the brush. `was`: how dirty it was when you began with it. */
 export function brushWords(name: string | undefined, dirt: number, was: number): string {
   if (!name) return 'Rub somebody with the brush.';
@@ -44,6 +48,7 @@ export class Card {
   #own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>;
   #drag: (button: HTMLElement, id: string) => void;
   #opens: () => void; // whatever else is open there goes away
+  #wanted = ''; // the thing out of the shop that whoever the card is about would love to have
   #shown = ''; // what the lower part of the card was drawn from
 
   constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, own, drag, brush }: { own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
@@ -65,6 +70,7 @@ export class Card {
     at('goodbye-ask').addEventListener('click', () => this.#goodbye(true));
     at('goodbye-no').addEventListener('click', () => this.#goodbye(false));
     at('goodbye-yes').addEventListener('click', () => this.#sayGoodbye());
+    at('card-want-picture').addEventListener('click', () => this.#wanted && this.#showThing(this.#wanted)); // to look at it, or buy it
     at('wish-yes').addEventListener('click', () => this.#wish(true));
     at('wish-no').addEventListener('click', () => this.#wish(false));
   }
@@ -88,23 +94,30 @@ export class Card {
     at('what').hidden = at('brush').hidden = at('own-open').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
     this.#forms.forCard(id);
   }
-  /** How it stands with you, what it wishes for, and what is in its basket; and small signs on the round portraits. */
+  /** How it stands with you, what it wishes for or wants out of the shop, and what is in its basket; and small signs on the round portraits. */
   together(): void {
     const { together, creatures, things, may } = this.#room;
     for (const [id, button] of this.#faces) {
       const e = together?.each.find((x) => x.who === id);
       button.classList.toggle('lonely', !!e?.lonely);
-      button.classList.toggle('wishes', !!e?.wish && !e.lonely);
+      button.classList.toggle('wishes', !!(e?.wish ?? e?.wants) && !e.lonely);
     }
     const id = this.#id, who = id && creatures.get(id);
     if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
-    const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), inside = [...things.values()].filter((t) => t.in === id);
+    const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), want = things.get(together?.each.find((x) => x.who === id)?.wants ?? ''), inside = [...things.values()].filter((t) => t.in === id);
     const mud = dirtWords(who.dirt ?? 0);
-    const now = JSON.stringify([id, mud, pair, wish?.id, may, inside.map((t) => [t.id, t.record.name])]);
+    const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name])]);
     if (now === this.#shown) return;
     this.#shown = now;
     at('card-bond').replaceChildren(...(pair ? [hearts(pair.hearts), Object.assign(document.createElement('span'), { textContent: pair.text })] : []));
     at('card-dirt').textContent = mud;
+    at('card-want').hidden = !want;
+    this.#wanted = want?.id ?? '';
+    if (want) {
+      at('card-want-picture').replaceChildren(this.#pictures.of(want.id, '?'));
+      at('card-want-picture').setAttribute('aria-label', `Look at the ${want.record.name}`);
+      at('card-want-text').textContent = wantWords(want.record.name, want.in);
+    }
     at('card-wish').hidden = !wish;
     if (wish) {
       at('card-wish-picture').replaceChildren(this.#pictures.of(wish.id, '?'));
@@ -204,7 +217,7 @@ export class Card {
     const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
     at('goodbye').hidden = !asking;
     at('card-buttons').hidden = at('card-note').hidden = at('card-bond').hidden = at('card-dirt').hidden = asking;
-    if (asking) at('card-wish').hidden = at('card-basket').hidden = at('card-forms').hidden = true;
+    if (asking) at('card-want').hidden = at('card-wish').hidden = at('card-basket').hidden = at('card-forms').hidden = true;
     else {
       this.#shown = '';
       this.together();
