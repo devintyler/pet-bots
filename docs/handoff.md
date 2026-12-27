@@ -46,18 +46,15 @@ their work, merge, and keep the game running. Do not build large things yourself
 1. **Voices are in the running game** (merged, settings written into the saved world, restarted). Not yet listened to in
    the game. The world from before is `data/copies/replaced-voices-*.sqlite`. Still there, to remove once the owner is
    content: the listening page (unit `pets-choose`, port 8815) and the voice tuning worktree it runs from.
-2. **Thought pictures** — session "pet-bots: thought pictures" (`session_01SC1RTE4iVrw9hw6ZcukkHN`): builds the chosen
-   pictures and layout "B", and puts up one more page (port 8816) for "play", "make" and the footsteps of "stroll" (the
-   owner: the feet look inverted, more than swapped). Owns `home/` (not `home/places/`) and `draw/`.
+2. **Thought pictures are in the running game** (merged without the pages that served choosing; restarted). Not yet seen
+   by the owner in the game or on the phone.
 3. **Round 2** — session "pet-bots: round 2, world side" (`session_01SC1RTDNqeAjTTdu5cgNpiU`): a formats commit first
    (format 20, since the voices took 19), then `world/` and `mind/`. The page session follows from the formats commit,
-   once the thought pictures session is done with `home/`. Show the owner the new prompts before anything is sent; trial 2
+   Show the owner the new prompts before anything is sent; trial 2
    (about 5 cents) just before they are switched on. Build the phone bench page for more parts with the page side.
 
 4. **Round 2, page side** — session "pet-bots: round 2, page side" (`session_01SC1RTCuLR7UC4nfrLFNCoN`): started from the
-   formats commit (`04b4167`) and the thought pictures branch. Merge round 2 once both sides are done.
-   The owner's last picks for the pictures are sent to session 2: "play" stays the bouncing ball, "make" is painting,
-   "stroll" is each print mirrored.
+   formats commit (`04b4167`) and the thought pictures branch. It must not bring the choosing pages back. Merge round 2 once both sides are done.
 
 All created 2026-12-26, late evening, with the owner's yes. Check on them about every 10 minutes.
 
