@@ -37,9 +37,10 @@ their work, merge, and keep the game running. Do not build large things yourself
 3. Try it on a scratch port with a **copy** of `data/` (world.sqlite, -wal, spending.sqlite), look at a still, stop it.
 4. `git push origin HEAD:main`, check it was accepted, then `git merge --ff-only origin/main` in the main checkout, `npm ci`
    there if the packages changed, restart, check the page answers.
-- **Auto mode has twice refused a push** for possible leaking of information, also after the owner's yes. Do not work
-  around it. Merging the main checkout from a local branch and restarting is allowed (nothing leaves the machine); then
-  ask the owner to run `git -C /home/devin/Friend/pet-bots push origin main`.
+- **Auto mode has refused pushes** several times for possible leaking of information, also after the owner's yes, and once
+  refused creating a session. Never work around a refusal: stop, tell the owner what was refused and why, and let them
+  decide. They can push with `git -C /home/devin/Friend/pet-bots push origin main`. On 2026-12-26 GitHub is behind the
+  main checkout by the documents of the evening.
 - A refused command inside a building session: say so to the owner.
 
 ## In flight (2026-12-26, about 20:30 local)
