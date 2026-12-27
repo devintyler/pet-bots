@@ -1,22 +1,20 @@
 # Tuning today's voices (a test page, not in the game)
 
-The owner prefers today's voice to every newly designed one. So nothing here designs a voice: it takes out noise and
-clicks, and gives sliders that start at today's values.
+The owner prefers the game's voice to every newly designed one. So nothing here designs a voice: it takes out noise and
+clicks, and gives sliders that start at the game's values. **"Cleaned" and "Gentle" have since gone into the game**
+(`../../voices.ts`); the sliders did not. "Today" on the page is the voice as it was before that.
 
     node home/voices/tune/server.ts 8815 100.78.201.111     the page; settings go to voice-tune/settings.json
     node home/voices/tune/check.ts                          the measurements (opens Firefox without a window)
 
-- `knobs.ts` is a copy of `../../babble.ts` with the sliders in it. `voice.ts` is a copy of `../../voices.ts` with
-  switches for what is removed. At rest both are the game's: a test compares the sounds, `check.ts` the samples.
+- `knobs.ts` is a copy of `../../babble.ts` with the sliders in it. `voice.ts` is a copy of `../../voices.ts` from before,
+  with switches for what is removed. `check.ts` holds that "Cleaned" with "Gentle" gives the game's very samples.
 - A creature's sliders are changes on top of its own voice (halftones, times), so copying one creature's feel to all
   keeps the differences between them.
 - `voice-tune/` is ignored: the saved settings, one file for each visit, and `creatures.json` (the owner's creatures,
   `[{id, name, size, voice}]`, read from a copy of the saved world).
 
-**Putting the settings into the game** means moving the lines marked by `knobs.` in `knobs.ts` and `gone.` in `voice.ts`
-into the game's two files, and keeping the numbers somewhere the game reads them.
-
-## What was measured (2026-12-26, Firefox; nothing was listened to)
+## What was measured (2026-12-26, Firefox, before it went into the game; nothing was listened to)
 - With nothing removed, the copy and the game give the same samples (72 renders, difference 0).
 - With the game's noise turned to silence, the game and the copy without noise differ by 0.00000003 at most: taking the
   noise out changes nothing else.

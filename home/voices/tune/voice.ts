@@ -1,5 +1,5 @@
-// Today's way of making sound (home/voices.ts), copied, with switches that leave out noise and clicks, and punch.
-// With every switch off and no punch it gives the same samples as the game. Nothing here is used by the game.
+// The game's way of making sound as it was before "Cleaned" and Gentle went in, with switches for both, and punch.
+// Cleaned with Gentle gives the same samples as home/voices.ts today (check.ts). Nothing here is used by the game.
 import type { Sound, Voice, Vowel } from '../../babble.ts';
 import { puff } from '../../voices.ts';
 
@@ -102,7 +102,7 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
     const wave2 = audio.createOscillator();
     const deep = audio.createGain();
     wave2.frequency.value = 6 + 2.5 * s.shake;
-    deep.gain.value = s.high * times * 0.035 * (soft ? Math.min(voice.wobble, soft.wobble) + s.shake * soft.shake : voice.wobble + s.shake);
+    deep.gain.value = s.high * times * 0.035 * (soft && buzzes ? Math.min(voice.wobble, soft.wobble) + s.shake * soft.shake : voice.wobble + s.shake);
     wave2.connect(deep).connect(o.frequency);
     const level = audio.createGain();
     level.gain.value = loudness;

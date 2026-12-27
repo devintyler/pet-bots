@@ -2,15 +2,14 @@
 import { babble } from '../../babble.ts';
 import type { Voice } from '../../babble.ts';
 import type { Feel } from '../../../shared/verbs.ts';
-import { speak } from '../../voices.ts';
 import { babbleWith } from './knobs.ts';
 import type { Knobs } from './knobs.ts';
-import { speakWith } from './voice.ts';
+import { NOTHING, speakWith } from './voice.ts';
 import type { Removed, Smooth } from './voice.ts';
 
 export type Line = { words: string; feel: Feel };
 export type Who = { voice: Voice; id: string };
-/** How to say it. `null` is the game's own code, untouched. */
+/** How to say it. `null` is the voice as it was before anything was taken out. */
 export type How = { knobs: Knobs; gone: Removed; smooth?: Smooth } | null;
 
 /** The game's way out: the loudness of somebody close by, the volume, and the compressor that keeps many from crackling. */
@@ -27,7 +26,7 @@ export function wayOut(audio: BaseAudioContext, volume: number, squeeze = true):
 /** Returns how long it lasts, in seconds. */
 export function say(audio: BaseAudioContext, out: AudioNode, who: Who, line: Line, how: How, when: number): number {
   const sounds = how ? babbleWith(how.knobs, line.words, who.voice, line.feel, who.id) : babble(line.words, who.voice, line.feel, who.id);
-  if (!how) speak(audio, out, who.voice, sounds, when);
+  if (!how) speakWith(audio, out, who.voice, sounds, when, NOTHING);
   else {
     let into = out;
     // Brightness is one more filter on the way, and only there when it is asked for.
