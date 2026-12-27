@@ -240,7 +240,7 @@ export class Egg {
     uTurn.value = this.#time * (ready ? 1.4 : 0.5);
     this.#halo.scale.setScalar(1 + (flash > 0 ? 1.1 + 0.5 * (1 - flash) : ready ? 0.35 + 0.3 * pulse : 0));
     this.#beam.visible = lights > 0.05 && this.crack === 0;
-    this.#beam.material.uniforms.uMuch.value = lights * (0.55 + 0.75 * pulse);
+    this.#beam.material.uniforms.uMuch.value = lights * (0.32 + 0.6 * pulse);
     this.#beam.material.uniforms.uTime.value = this.#time;
     this.#leak.value.set(...this.light, this.open ? 0 : Math.min(1.4, this.glow * 2.2));
     const R = this.#ribbon,
