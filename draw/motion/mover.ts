@@ -42,6 +42,9 @@ const STIRS = 0.12;
 /** Seconds between two of its body's bubbles, at least and at most. */
 const JIGGLE = [30, 75];
 
+/** The signs over a head that are heard, once however many of them there are. */
+const SIGN_SOUNDS: Partial<Record<SignName, Heard['what']>> = { heart: 'heart', star: 'sparkle', ask: 'ask', bang: 'bang' };
+
 export class Mover {
   readonly bones: Bones;
   readonly soft: SoftBody;
@@ -193,7 +196,8 @@ export class Mover {
   /** Does dust rise where it lands? Not out of water. */
   dusty = true;
   sign(name: SignName, count = 1, { spread = 0.5, ...how }: How & { spread?: number } = {}): void {
-    if (name === 'heart') this.around.sound('heart', 0.6);
+    const heard = SIGN_SOUNDS[name];
+    if (heard) this.around.sound(heard, 0.6);
     for (let i = 0; i < count; i++) {
       const p = this.topPoint(),
         r = this.random;

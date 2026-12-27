@@ -801,3 +801,11 @@ test('busy with a thing that is not there: no patting or hugging the air', () =>
     assert.ok(!seen.has('heart') && !seen.has('ask') && !seen.has('bang'), `${how}: ${[...seen]}`);
   }
 });
+test('sparkles, question and exclamation marks are heard, as hearts are', () => {
+  const { stage, run } = byThePool(), heard: string[] = [];
+  run(100);
+  stage.onSound = (s) => heard.push(s.what);
+  const { mover } = stage.parts().actors[0];
+  for (const name of ['heart', 'star', 'ask', 'bang'] as const) mover.sign(name, 3);
+  assert.deepEqual(heard, ['heart', 'sparkle', 'ask', 'bang']);
+});

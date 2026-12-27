@@ -115,6 +115,7 @@ const polishesIt: Moment = function* (p) {
   }
   layer.plain();
   layer.looks({ ...HAPPY, open: 0.3 });
+  m.around.sound('sparkle', 0.5);
   m.around.signs.add('star', work(p), { vy: 0.3, size: 0.09, life: 1 });
   m.around.signs.add('star', { ...work(p), x: work(p).x + 0.14 }, { vy: 0.2, size: 0.06, life: 1, delay: 0.15 });
   yield 0.8;
