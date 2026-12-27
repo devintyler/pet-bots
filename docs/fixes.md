@@ -31,6 +31,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I7 | P2 | Sound from where it is: a voice comes from its side of the screen, and farther from the view is a little quieter (today it seems to come from the middle) | taken |
 | I8 | P2 | In the cave, voices and sounds have a subtle reverb | taken |
 | I9 | P2 | Zoomed in close on a creature, it notices being looked at: looks back, maybe says something; a moment for the two of you | open |
+| I10 | P2 | The test suite has grown large: tidy it and find a way of testing that takes less time and fewer tokens (today: the whole of it, several minutes, on every merge and in every building session) | open |
 
 ## To try
 | What | Since |
