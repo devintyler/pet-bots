@@ -51,10 +51,9 @@ their work, merge, and keep the game running. Do not build large things yourself
 3. **Round 2 is in the running game** (both sides merged 2026-12-27, about 00:20). Not judged by the owner: the touch
    effects and sounds, jealousy, naming, saying. The new words for the models are **switched off**
    (`mind/prompts/approved.ts`, `yourWord`), so a said line gets a made-up scene and no model sees names or lines. The
-   owner has been shown the new prompt text; waiting for their yes to trial 2
-   (`node mind/tools/trial-word.ts --paid --keys <the .env>`, about 5 to 9 cents). Every word of it:
-   `mind/trial/word-prompts.md` in the round 2 world worktree (`bridge-cse_01SC1RTDNqeAjTTdu5cgNpiU`): keep it until
-   the trial has run. The phone bench page for more parts (`home/bench/`) waits for the owner to try it.
+   owner has been shown the new prompt text; trial 2 has run
+   (2026-12-27; answers in `mind/trial/` of the main checkout); switching the words on waits for the owner. What they
+   asked for after trying round 2 is at the end of `decisions.md`: to be built.
 
 The world from before round 2 is `data/copies/replaced-before-round2.sqlite`. Nothing is building. The page session's
 test server (unit `pets-finger-page`, port 8818) is still up.

@@ -507,3 +507,17 @@ the owner may overrule it (details in `world/README.md`):
 - **A said line** waits until a running scene is over. It is refused at night if the one spoken to sleeps, and while calls are paused.
 - **Prompt B is written and switched off** (`yourWord`). Trial 2 is `node mind/tools/trial-word.ts`, not run.
 - Open: nothing of it has been seen in a browser; the page side is not built.
+
+### Round 2 tried, and trial 2 run (owner, 2026-12-27)
+- **Saying things:** the owner wants two ways: something that **everybody on the screen** hears, and something **one creature** hears.
+  (Today the speech button is heard by the one nearest the front; a creature's card already speaks to that one.)
+- **What is said off the screen** should show at the edge of the screen, with a small face of who says it, on their side, so
+  that the owner can decide to go and watch.
+- **Jealousy cannot be seen.** It ran, but looked like watching. Wanted: a new face and animations for it, sulking that reads,
+  and trying to get the owner's attention.
+- **Wind and petting:** a swipe turned into moving the view. Fixed the same day: the wind keeps the finger, petting starts
+  after 200 ms and the wind after 250. Not yet tried by the owner.
+- Naming works. Whether creatures notice names cannot be told while the new words are off.
+- **Bench, on the phone:** three parts drew at full speed, but the page was thrown away when the owner went to another app;
+  four parts did not get built.
+- **Trial 2 run** (10 calls, 5.1 cents; `mind/trial/word-answers-*.md`, not in git). Whether to switch the words on: open.
