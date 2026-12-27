@@ -117,6 +117,20 @@ is as before.
 - While `APPROVED.yourWord` is off (`mind/prompts/approved.ts`), no model hears of names, lines or touches, and a line is answered by
   a made-up scene, also with `--paid scenes`.
 
+**Wind** (`wind.ts`): your swipe, and now and then a storm's gust at half strength. Everything in the stretch moves a little:
+things shift downwind (light ones farther), who is free is pushed or (small ones) lifted, a heavy bold one only braces, sleepers
+stir. `hits` of `gusted` says who, what and when; the move itself is an `act` `pushed` at that moment.
+
+**Room to be seen** (`room.ts`). Whoever moves in goes to one side of those who are there, far enough across that depth alone
+never hides anybody; where no such place exists it is as before. While an egg opens nobody comes to stand before it or the
+newcomer, and things that lie there are moved aside. `node world/tools/pace.ts` prints how often one hides another.
+
+**A new egg grows** for `world.eggHours` (24) before it can be opened; the first three of a home do not. `since` and `about`
+of the egg are for the page. An egg that was already in a saved world is left as it is.
+
+**What a page that only looks gets of your line:** nothing. Once a line has been said, it gets no words of any scene or dream,
+and a plain name for whatever a scene named (`hush` in `called.ts`).
+
 **Being told the story.** A scene goes to the page as `scene` and `scene-over`, with its line `upto` (the model's; dice and the pretend model
 write their own). The line and words said in a sleep are free text: the owner's name in them is held as a sign and filled in only
 for their own pages (`called.ts`). "What happened?" tells what the scenes of the last day were about.
@@ -142,7 +156,7 @@ node world/tools/day.ts                         ten minutes as text
 node world/tools/pace.ts [--creatures 10]       how calm it is: how long they stay with things, and what follows a hatching
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
-node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|names|said|all)
+node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|names|said|all|wind|growing)
 node world/tools/restore.ts                     shows the copies of the world; with a name, puts that one back
 ```
 

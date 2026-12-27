@@ -12,9 +12,10 @@ import { asleep, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, weighted } from './luck.ts';
 import { actOver, busy, glance, restOf } from './pace.ts';
-import { MINUTE, SECOND, nearThings } from './state.ts';
-import type { Creature, Step, Thing } from './state.ts';
-import { apart, dry, freeSpot } from './walk.ts';
+import { MINUTE, SECOND } from './state.ts';
+import type { Creature, Step } from './state.ts';
+import { apart } from './walk.ts';
+import { blow, light } from './wind.ts';
 import { startle } from './visitors.ts';
 import { TOUCHED, View } from './ideas.ts';
 
@@ -92,25 +93,23 @@ export function relight(life: Life, id: string): void {
   life.tell({ kind: 'touched', point: id, how: 'light', by: 'owner' });
 }
 
-/** Light enough for a gust: it rolls, floats or is small. */
-const light = (t: Thing) => !!t.at && !t.wrapped && (t.record.rolls || t.record.floats || t.record.size <= 0.14);
-/** A swipe over open ground. It takes one light thing along, and somebody runs after it. */
+/** A swipe over open ground: a gust (wind.ts). Somebody runs after what it has taken along. */
 export function gust(life: Life, from: number, to: number): Answer {
-  const w = life.world, sign = to >= from ? 1 : -1, least = Math.min(from, to) - 0.5, most = Math.max(from, to) + 0.5;
-  life.tell({ kind: 'gusted', from, to, by: 'owner' });
-  if (!fresh(life, 'gust')) return yes;
-  life.note({ kind: 'owner-touched', from: 'owner' });
-  const t = w.things.find((t) => light(t) && t.at!.x >= least && t.at!.x <= most && inArea(w.place, t.at!.x) === inArea(w.place, from));
-  if (t) {
-    t.at = freeSpot(w.place, dry(w.place, { ...t.at!, x: t.at!.x + sign * 1.2 }), nearThings(w, t.id));
-    life.tellThing(t);
+  const w = life.world;
+  if (!fresh(life, 'gust')) {
+    life.tell({ kind: 'gusted', from, to, by: 'owner' }); // it is seen all the same
+    return yes;
   }
-  const at = t?.at ?? { x: (from + to) / 2, z: 0.5 };
-  const c = nearest(life, at.x, at.z, t ? LIGHT_REACH : REACH);
-  if (!c) return yes;
-  const v = new View(life, c);
-  answers(life, c, t
-    ? [{ do: 'look', to: t.id, feel: 'surprised' }, ...v.say('windy', t.id, 1.6), { do: 'go', to: t.id, how: 'hurried' }, { do: 'inspect', to: t.id, main: true }, { do: 'laugh', feel: 'happy' }]
-    : [{ do: 'look', stay: 1, feel: 'surprised' }, ...v.say('windy', undefined, 1.6), { do: 'hop', feel: 'happy' }, { do: 'laugh' }], t?.id ?? c.id);
+  life.note({ kind: 'owner-touched', from: 'owner' });
+  const { things, reached } = blow(life, from, to, 'owner', 1, w.luck);
+  const t = w.things.find((x) => things.includes(x) && light(x)) ?? things[0];
+  const up = reached.filter((c) => free(life, c));
+  const at = t?.at;
+  const c = at ? up.sort((a, b) => apart(whereNow(a, w.now).at, at) - apart(whereNow(b, w.now).at, at))[0] : undefined;
+  if (!c || !t) return yes;
+  grow(life, c, OWNER, 'touch');
+  c.mood.affection = Math.min(1, c.mood.affection + 0.03);
+  const v = new View(life, c), blown = w.later.find((l) => l.kind === 'blown' && l.who === c.id);
+  if (blown?.kind === 'blown') blown.then = [{ do: 'look', to: t.id, feel: 'surprised' }, ...v.say('windy', t.id, 1.6), { do: 'go', to: t.id, how: 'hurried' }, { do: 'inspect', to: t.id, main: true }, { do: 'laugh', feel: 'happy' }];
   return yes;
 }

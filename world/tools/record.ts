@@ -16,6 +16,8 @@
 //   ... --moment names          somebody brings what it has made and asks for a name, you give it; you name the willow too
 //   ... --moment said           you say a line to one, and a scene answers it (with --dice)
 //   ... --moment all            you say a line to all on your screen, and a scene answers it (with --dice)
+//   ... --moment wind           everybody stands about, two near and one asleep farther on, and you make a gust
+//   ... --moment growing        a new egg lies in the nest, grows for twenty seconds, is ready, and is tapped
 //   ... --grown                  begins after sixteen days with you, so that somebody has grown and you are shown it
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -161,6 +163,22 @@ if (ask.moment === 'touch') {
   wait(5);
   giveName(life, 'willow', 'the curtain');
   wait(20);
+} else if (ask.moment === 'wind') {
+  Object.assign(w.creatures.at(-1)!, { stance: 'sleep', freeAt: w.now + DAY });
+  w.later = [];
+  wait(2);
+  gust(life, -2.5, 2.5);
+  wait(20);
+} else if (ask.moment === 'growing') {
+  w.nest = { egg: { id: 'egg-4', creature: loadCreature('thunderpuff') }, given: ['a', 'b', 'c', 'thunderpuff'], foundAt: w.now, hatchedAt: null, stretch: 1 };
+  w.settings.world.creatures = w.creatures.length + 1;
+  w.incubating = { egg: 'egg-4', since: w.now, about: w.now + 20 * SECOND };
+  for (let i = 0; i < 24; i++) {
+    tendNest(life, () => []);
+    wait(1);
+  }
+  openEgg(life, 'egg-4');
+  wait(30);
 } else if (ask.moment === 'all') {
   const answer = say(life, 'what a day', undefined, w.creatures.map((c) => c.id));
   if (!answer.ok) throw new Error(answer.why);

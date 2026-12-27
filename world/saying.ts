@@ -104,6 +104,7 @@ export function say(life: Life, words: string, to?: string, seen?: string[]): An
   const hearers = c ? [c] : everybody(life, seen);
   if (!hearers.length) return no('nobody who is awake is near enough to hear');
   w.sayings = [...today(life), w.now];
+  w.hush ??= { acts: [], scenes: [], names: [] }; // from here on a page that only looks gets none of a model's words (called.ts)
   w.said = { words, ...(to !== undefined ? { to } : { heard: hearers.map((h) => h.id) }), at: w.now };
   life.note({ kind: 'owner-said', from: 'owner', ...(to !== undefined && { whom: to }) });
   life.tell({ kind: 'saying', ...sayingNow(life) });

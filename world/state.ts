@@ -4,7 +4,7 @@ import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord, Taste } from '../shared/item.ts';
-import type { Act, EggNow, Jealousy, SceneNow } from '../shared/messages.ts';
+import type { Act, EggNow, GustHit, Jealousy, SceneNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
@@ -166,6 +166,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'relight'; point: string } // a lamp that you have put out lights itself
   | { kind: 'over-it'; who: string } // it is not jealous any more
   | { kind: 'hear-said' } // your line waits for a chance to be asked about
+  | { kind: 'blown'; who: string; how: GustHit; from: number; to?: Spot; then?: Step[] } // a gust of wind gets to it. `from`: 1 it blows to the right, -1 to the left
   | { kind: 'name-itself' } // you have said nothing: it thinks of a name itself
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */

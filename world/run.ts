@@ -5,6 +5,7 @@ import { overIt } from './jealous.ts';
 import { nameItself } from './names.ts';
 import { hearSaid } from './saying.ts';
 import { relight } from './touched.ts';
+import { isBlown } from './wind.ts';
 import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
@@ -147,6 +148,7 @@ function happen(life: Life, l: Later): void {
     case 'egg': return eggGoesOn(life);
     case 'dream': return dreamNext(life);
     case 'relight': return relight(life, l.point);
+    case 'blown': return isBlown(life, l.who, l.how, l.from, l.to, l.then);
     case 'over-it': return overIt(life, l.who);
     case 'hear-said': return hearSaid(life);
     case 'name-itself': return nameItself(life);

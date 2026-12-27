@@ -8,7 +8,7 @@ import { Mind } from '../mind/mind.ts';
 import { APPROVED } from '../mind/prompts/approved.ts';
 import { moment } from '../mind/prompts/scene.ts';
 import { makeLife } from './begin.ts';
-import { hide, newsFor } from './called.ts';
+import { hide, hushName, newsFor } from './called.ts';
 import { rollScene } from './dice/roll.ts';
 import { asleep, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -19,6 +19,7 @@ import { situationNow, startScene } from './scenes.ts';
 import { say } from './saying.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature } from './state.ts';
+import { gust as stormGust } from './sky.ts';
 import { gust, touch } from './touched.ts';
 import { welcome } from './welcome.ts';
 import { apart } from './walk.ts';
@@ -489,4 +490,66 @@ test('a scene that may repeat your line: a page that only looks gets no words of
   assert.ok(life.world.things.some((t) => t.record.name === 'Purple soup'), 'it was made');
   const hello = newsFor(welcome(life, 'p', 'look'), '', [], namesSaid(life), false, w.hush);
   assert.doesNotMatch(JSON.stringify(hello), /purple|soup/i);
+});
+
+test('after a line, however long ago, a page that only looks gets no model words, not even those said in a sleep', () => {
+  const life = make(), w = life.world, [a] = w.creatures;
+  asked(life);
+  say(life, 'purple soup', a.id);
+  w.now += 30 * DAY;
+  stand(life, a, 0);
+  delete w.said;
+  life.news = [];
+  assert.ok(startScene(life, { why: 'x', upto: 'Purple soup again.', beats: [{ who: a.id, do: 'say', words: 'purple soup' }, { who: a.id, do: 'laugh' }, { who: a.id, do: 'nod' }], leaves: [] }).ok);
+  run(life, 10 * SECOND);
+  life.tell({ kind: 'dream', who: a.id, pictures: [a.id], feel: 'calm', words: 'purple soup', until: w.now + MINUTE });
+  const seen = life.news.flatMap((n) => newsFor(n, '', [], namesSaid(life), false, w.hush) ?? []);
+  assert.ok(seen.some((n) => n.kind === 'scene') && seen.some((n) => n.kind === 'dream'));
+  assert.doesNotMatch(JSON.stringify(seen), /purple|soup/i);
+});
+
+test('a name that a model has given may hold anything, and nothing falls over it', () => {
+  const life = make(), plum = life.thing('plum')!;
+  for (const odd of ['Soup (for nobody', 'What? [*]', 'a+b|c\\', '^$.{2}']) {
+    hushName(life.world, odd);
+    const news: News = { kind: 'thing', number: 1, when: 1, thing: { ...plum, record: { ...plum.record, name: odd } } };
+    assert.equal((newsFor(news, '', [], namesSaid(life)) as Extract<News, { kind: 'thing' }>).thing.record.name, 'Something', odd);
+  }
+});
+
+// ---- wind ------------------------------------------------------------------------------------------------------------
+
+test('a gust gets to everything in its way, one after the other; sleepers sleep on, and nobody ends inside anybody', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const life = make(seed), w = life.world, [a, b, c] = w.creatures;
+    stand(life, a, 0);
+    stand(life, b, 1.5);
+    stand(life, c, 3);
+    Object.assign(c, { stance: 'sleep', freeAt: w.now + HOUR });
+    const before = new Map(w.things.filter((t) => t.at && t.at.x >= -1 && t.at.x <= 5).map((t) => [t.id, t.at!.x]));
+    life.news = [];
+    gust(life, -0.5, 4);
+    const [news] = of(life, 'gusted'), hits = news.hits!;
+    assert.deepEqual(hits.map((h) => h.who).sort(), [a.id, b.id, c.id].sort());
+    assert.equal(hits.find((h) => h.who === c.id)!.how, 'stirs');
+    assert.ok(new Set(hits.map((h) => h.when)).size > 1, 'not all at once');
+    for (const t of w.things) if (before.has(t.id) && t.at) assert.ok(t.at.x >= before.get(t.id)!, `${t.id} went against the wind`);
+    run(life, 2.5 * SECOND);
+    assert.equal(c.stance, 'sleep');
+    for (const h of hits) if (h.how === 'pushed') assert.ok(acts(life, h.who).some((x) => x.do === 'pushed' && x.path.at(-1)!.x > x.path[0].x), `seed ${seed}: ${h.who} is pushed`);
+    const up = [a, b].map((o) => whereNow(o, w.now).at);
+    assert.ok(apart(up[0], up[1], 2) > 0.3, `seed ${seed}: inside each other`);
+  }
+});
+
+test('a storm blows the same way, more gently, and says so', () => {
+  const life = make(), w = life.world;
+  w.creatures.forEach((c, i) => stand(life, c, i * 1.5));
+  w.sky.weather = 'storm';
+  w.seen = true;
+  life.news = [];
+  stormGust(life);
+  const [news] = of(life, 'gusted');
+  assert.equal(news.by, 'weather');
+  assert.ok(news.hits!.length && w.later.some((l) => l.kind === 'gust'));
 });

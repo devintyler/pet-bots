@@ -13,7 +13,8 @@ const PLAIN = new Set(['the', 'a', 'an', 'of', 'and', 'my', 'our', 'old', 'big',
 export function hide(text: string, names: readonly string[]): string {
   const all = names.flatMap((name) => [name, ...name.split(/[ '-]/).filter((p) => p && !PLAIN.has(p.toLowerCase()))]).filter(Boolean);
   if (!all.length) return text;
-  const one = [...new Set(all.map((n) => n.normalize('NFC')))].sort((a, b) => b.length - a.length).join('|'); // the longest first
+  // The longest first. Among them are names that a model has given, which may hold anything: so each is taken letter for letter.
+  const one = [...new Set(all.map((n) => n.normalize('NFC')))].sort((a, b) => b.length - a.length).map((n) => n.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')).join('|');
   return text.normalize('NFC').replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${one})(?![\\p{L}\\p{M}\\p{N}])`, 'giu'), SIGN);
 }
 /** Does it hold one of these names, or a part of one, or the sign that stands for it? Ask with the text as it will be shown. */
@@ -26,9 +27,12 @@ export function holdsName(text: string, names: readonly string[]): boolean {
 }
 /** What a thing is called on a page that is not to know your name: one made before you told it may hold it. */
 const unnamed = <T extends { record: { name: string } }>(t: T, names: readonly string[]): T => (holdsName(t.record.name, names) ? { ...t, record: { ...t.record, name: 'Something' } } : t);
-/** So long after a line of yours a scene may still repeat it: it may have waited for a model, or been kept for later. */
-const MAY_REPEAT = 60 * 60_000;
-export const mayRepeat = (w: World): boolean => (w.sayings ?? []).some((when) => w.now - when < MAY_REPEAT);
+/**
+ * May what a model writes repeat a line of yours? Once you have said one: always. A scene that heard it is remembered,
+ * summed up at night and played again as a game, so there is no time after which it is surely gone, and no telling which
+ * later scene grew out of it. (`sayings` is never empty again once there is one.)
+ */
+export const mayRepeat = (w: World): boolean => !!w.sayings?.length;
 /** The last so many numbers are kept: far more than a page can have missed and still be sent. */
 const KEPT = 400;
 export function hush(w: World, list: 'acts' | 'scenes', number: number): void {
@@ -77,7 +81,7 @@ export function newsFor(news: News, name: string, names: readonly string[], give
     return { ...s, ...(shown && { upto: shown }) } as T;
   };
   const dream = <T extends { words?: string }>({ words, ...d }: T) => {
-    const shown = words && fill(words, 40);
+    const shown = words && !(!owner && quiet) && fill(words, 40); // what is said in a sleep may come from the night's look back
     return { ...d, ...(shown && { words: shown }) } as T;
   };
   // What a thing is called, for whoever is not to know it.

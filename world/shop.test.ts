@@ -285,7 +285,7 @@ test('made clean, it stays clean for six hours, whatever it plays in, and then g
   const made = w.now;
   for (const much of [FROM.splash, FROM.leaves, FROM.make, 1]) soil(life, c, much);
   assert.equal(c.dirt, 0, 'puddles, leaves and glue slide off');
-  while (w.now - made < 5.8 * HOUR) {
+  while (w.now - made < 5.7 * HOUR) { // the last turn ends at 5.75; the six hours began a moment before `made`
     ownerWatches(life, true);
     run(life, 15 * MINUTE);
     assert.equal(c.dirt, 0, `after ${((w.now - made) / HOUR).toFixed(1)} hours`);

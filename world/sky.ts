@@ -6,16 +6,14 @@ import { areaAt } from '../shared/place.ts';
 import { seasonNow } from '../shared/season.ts';
 import { SNOWMAN_DONE } from '../shared/sky.ts';
 import type { SkyNow, Weather } from '../shared/sky.ts';
-import { begin, makeWay, others } from './acts.ts';
+import { blow } from './wind.ts';
 import { unpacks } from './baskets.ts';
 import { hasBath, soil } from './care.ts';
-import { asleep, hatching, walking, whereNow, whereTo } from './life.ts';
+import { asleep, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one } from './luck.ts';
 import { HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature, World } from './state.ts';
-import { apart, findPath } from './walk.ts';
-import { canStand } from '../shared/place.ts';
 
 export const skyNow = ({ sky }: World): SkyNow => ({ weather: sky.weather, snowman: sky.snowman });
 export const isWinter = (w: World): boolean => seasonNow(w.settings.feel.season, w.now) === 'winter';
@@ -82,23 +80,17 @@ export function clearUp(life: Life): void {
   everybodyOutside(life, blown ? 'snowman blown' : 'it clears');
 }
 
-/** A gust of wind: whoever stands about out there is pushed a little way, and says what it thinks of that. */
+/** In a storm, now and then a gust gets hold of a part of the glade, gently: half as strong as yours (wind.ts). */
 export function gust(life: Life): void {
   const w = life.world, { sky } = w;
   if (sky.weather !== 'storm' || !w.seen) return;
-  life.later({ when: w.now + between(sky.luck, 12, 40) * SECOND, kind: 'gust' });
-  // Only whoever stands well by itself: nobody is blown into another, or away from one who is busy with it.
-  const alone = (c: Creature) => w.creatures.every((o) => o === c || (o.act?.to !== c.id && apart(whereNow(o, w.now).at, whereNow(c, w.now).at) > 1.6 && apart(whereTo(o), whereNow(c, w.now).at) > 1.6));
-  const able = w.creatures.filter((c) => free(life, c) && outside(life, c) && !walking(c, w.now) && c.stance === 'stand' && alone(c));
-  if (!able.length) return;
-  const c = one(sky.luck, able), { at } = whereNow(c, w.now), to = { ...at, x: Math.round((at.x + between(sky.luck, 0.35, 0.7)) * 1000) / 1000 }; // the wind comes from the left, as the leaves fly
-  const path = canStand(w.place, to) ? findPath(w.place, at, to, others(life, c)) : null;
-  if (!path || path.length !== 2) return;
-  c.plan = null;
-  begin(life, c, { do: 'pushed', path, walk: 0.7 / w.settings.feel.speed, takes: 1.1, feel: 'surprised', faces: 'left' });
-  makeWay(life, c);
-  notices(life, c, 'blown');
+  life.later({ when: w.now + between(sky.luck, 40, 100) * SECOND, kind: 'gust' });
+  const out = w.creatures.filter((c) => !c.carried && outside(life, c));
+  if (!out.length) return;
+  const { x } = whereNow(one(sky.luck, out), w.now).at;
+  blow(life, round(x - between(sky.luck, 1.5, 3)), round(x + between(sky.luck, 1.5, 3)), 'weather', 0.5, sky.luck); // from the left, as the leaves fly
 }
+const round = (x: number) => Math.round(x * 100) / 100;
 
 /** Rain washes: whoever stands in it gets cleaner. */
 export function rainedOn(life: Life, c: Creature, hours: number): void {
