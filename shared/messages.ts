@@ -14,7 +14,8 @@
 import { SNOWMAN } from './sky.ts';
 import { also, colour, id, kinds, list, maybe, moment, nameOrNothing, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
-import { CreatureRecord } from './creature.ts';
+import { CreatureRecord, Tuned } from './creature.ts';
+import { OWN_VOICE } from './own-voice.ts';
 import { Ceremony, Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, TOUCHES, canStand } from './place.ts';
@@ -35,7 +36,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // weather and a snowman, falling leaves and soap bubbles. 15: more than twelve new things at once. 16: somebody has grown
 // 17: a scene is told of with a line of what is going on, and sleepers dream. 18: the verb `busy`
 // 19: a voice may be tuned (`voice.tuned`). 20: scenery answers a touch, things have names, and you may say a line
-export const FORMAT = 20;
+// 30: the owner may rename a creature and tune its voice a little
+export const FORMAT = 30;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -48,6 +50,7 @@ export const CreatureNow = object({
   stance: oneOf(['stand', 'sit', 'nap', 'sleep'], 'stand'), // nap: its own choice, wakes easily. sleep: night or absence
   carried: yesNo(false), // the owner is holding it up
   dirt: maybe(number(0, 1)), // how dirty it is: only to be seen, it changes nothing else. Left out: clean
+  voiceWas: maybe(Tuned), // how its voice was before the owner changed it (own-voice.ts). Left out: not changed
 });
 export type CreatureNow = Typed<typeof CreatureNow>;
 
@@ -287,6 +290,9 @@ export const Word = kinds({
   gust: { ...from, from: number(-1000, 1000), to: number(-1000, 1000) }, // a swipe over open ground, from x to x
   name: { ...from, what: id(), name: nameOrNothing(20) }, // a thing, a point or a kind of visitor. Empty takes the name away
   say: { ...from, to: maybe(id()), words: text(80) }, // one line to one of them, or without `to` to whoever hears it
+  'rename-creature': { ...from, who: id(), name: text(40) }, // longer than a name may be, so that the answer can say why not
+  // so far from how its voice was before the first change; 0 and 1 give it back
+  'tune-voice': { ...from, who: id(), pitch: number(-OWN_VOICE.pitch.most, OWN_VOICE.pitch.most), speed: number(OWN_VOICE.speed.least, OWN_VOICE.speed.most) },
   'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
   'change-setting': { ...from, path: text(60), to: plain() },
 });
