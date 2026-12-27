@@ -8,6 +8,9 @@ export class Clock {
   #hour = 12;
   #hourSet: number;
   #stopwatch: () => number;
+  // A kept moment can be watched faster: from `since` on, a second of the stopwatch is `rate` seconds here.
+  #rate = 1;
+  #since = 0;
 
   constructor(stopwatch = () => performance.now()) {
     this.#stopwatch = stopwatch;
@@ -16,7 +19,8 @@ export class Clock {
   }
   set(serverTime: number, hour: number): void {
     this.#lately = [];
-    this.#ahead = serverTime - this.#stopwatch();
+    this.#since = this.#stopwatch();
+    this.#ahead = serverTime - this.#since;
     this.#hour = hour;
     this.#hourSet = serverTime;
   }
@@ -38,9 +42,16 @@ export class Clock {
   behind(ms: number): void {
     this.#ahead -= ms;
   }
+  /** So many times as fast from now on. The next `set` keeps it. */
+  speed(rate: number): void {
+    const s = this.#stopwatch();
+    this.#ahead += (this.#rate - 1) * (s - this.#since);
+    [this.#rate, this.#since] = [rate, s];
+  }
   /** Milliseconds, as in every message. */
   now(): number {
-    return this.#ahead + this.#stopwatch();
+    const s = this.#stopwatch();
+    return this.#ahead + s + (this.#rate - 1) * (s - this.#since);
   }
   /** The time of day in the home, 0 to 24. */
   hour(): number {

@@ -9,7 +9,7 @@ import type { Link, Listener, Say } from './link.ts';
 type Timer = { set(run: () => void, ms: number): unknown; stop(timer: any): void };
 const real: Timer = { set: (run, ms) => setTimeout(run, ms), stop: (timer) => clearTimeout(timer) }; // called as they are, a browser refuses them
 
-export function replay(recording: Recording, listener: Listener, { may, timer = real, pause = 3000, hold = 0 }: { may?: 'act' | 'look'; timer?: Timer; pause?: number; hold?: number } = {}): Link {
+export function replay(recording: Recording, listener: Listener, { may, timer = real, pause = 3000, hold = 0, rate = 1 }: { may?: 'act' | 'look'; timer?: Timer; pause?: number; hold?: number; rate?: number } = {}): Link & { speed(rate: number): void } {
   const { news } = recording;
   const start = news[0].when;
   const last = news[news.length - 1];
@@ -19,7 +19,8 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
   const wardrobes = new Map<string, Wardrobe>();
   const moved = new Map<string, Spot>(); // whom the owner put somewhere else: their next path begins there
   const held = new Set<string>();
-  let began = performance.now();
+  let began = performance.now(); // when, on the stopwatch, the recording stood at its start, at the rate of now
+  let waits: { at: number; run: () => void } | null = null; // what comes next, and when by the recording's time
   let number = 0; // ours, because made-up news come in between
   let next: unknown;
   let owner = true;
@@ -28,23 +29,28 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
   const dark = new Map<string, number>();
   const busy = new Map<string, number>(); // who is walking, and until when
 
-  const now = () => Math.round(start + performance.now() - began);
+  const now = () => Math.round(start + (performance.now() - began) * rate);
+  const plan = () => {
+    timer.stop(next);
+    if (waits) next = timer.set(waits.run, (waits.at - now()) / rate);
+  };
   const send = (one: News) => listener.news({ ...one, number: ++number } as News);
   const play = (i: number) => {
     if (i === news.length) {
-      next = timer.set(() => play(0), end - now());
-      return;
+      waits = { at: end, run: () => play(0) };
+      return plan();
     }
     if (i === 0) {
       began = performance.now();
       for (const store of [moved, held, creatures, things, wardrobes, busy, dark]) store.clear();
     }
     const one = news[i];
-    next = timer.set(() => {
+    waits = { at: one.when, run: () => {
       pass(one);
-      if (i === 0) began += hold; // the first picture is looked at before anything happens
+      if (i === 0) began += hold / rate; // the first picture is looked at before anything happens
       play(i + 1);
-    }, one.when - now());
+    } };
+    plan();
   };
   const pass = (one: News) => {
     if (one.kind === 'welcome') {
@@ -142,5 +148,11 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     timer.stop(next);
     play(0); // a recording cannot say how things are now, so it begins again
   };
-  return { tell: async (say) => answer(say), shows: () => {}, there: () => {}, afresh, close: () => timer.stop(next) };
+  const speed = (to: number) => {
+    const s = performance.now();
+    began = s - ((s - began) * rate) / to; // it stands where it stood
+    rate = to;
+    plan();
+  };
+  return { tell: async (say) => answer(say), shows: () => {}, there: () => {}, afresh, speed, close: () => { waits = null; timer.stop(next); } };
 }

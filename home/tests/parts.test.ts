@@ -284,3 +284,20 @@ test('our places and the recording are right', () => {
   const dir = new URL('../places/', import.meta.url);
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) must(Place, JSON.parse(fs.readFileSync(new URL(file, dir), 'utf8')), file);
 });
+test('a kept moment watched twice as fast: the clock goes on from where it was, and at normal pace again after', () => {
+  let watch = 1000;
+  const clock = new Clock(() => watch);
+  clock.set(50_000, 12);
+  watch += 500;
+  clock.speed(2);
+  assert.equal(clock.now(), 50_500);
+  watch += 500;
+  assert.equal(clock.now(), 51_500);
+  clock.speed(1);
+  watch += 500;
+  assert.equal(clock.now(), 52_000);
+  clock.speed(2);
+  clock.set(10_000, 12); // another moment begins: the speed stays
+  watch += 100;
+  assert.equal(clock.now(), 10_200);
+});

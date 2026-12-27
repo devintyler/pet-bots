@@ -588,6 +588,7 @@ let replayed: { cast: string[]; moved: number } | null = null;
 const album = new Album({
   room, stage,
   holds: (ms) => clock.behind(ms),
+  speed: (rate) => clock.speed(rate),
   closeOthers: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null), grown.show(null), words.close(), (at('sheet').hidden = true)),
   begin() {
     if (hand.brush) takeBrush(false);
