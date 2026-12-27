@@ -54,6 +54,10 @@ start and the same touches always give the same week.
 | `goods.ts` | **What the shop can have.** Look at all of it with `node world/tools/goods-page.ts goods.png` |
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
 | `enjoy.ts` | Being stroked or brushed: it holds still until your hand is gone, and then goes on where it was |
+| `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
+| `jealous.ts` | The others see you stroke somebody for long: one pushes in, sulks, shows off or brings something |
+| `names.ts` | The names you give; how each creature says a new one; now and then one asks you for a name |
+| `saying.ts` | The line you say to them: who looks up, how many a day, and the scene that hears it (`dice/said.ts`) |
 | `words.ts` | What they mutter without a model, and how it is made imperfect |
 | `acts.ts` | One step becomes an act: the way there, the times, what changes hands, what the other one does |
 | `walk.ts` | Finding the way, around blocks and people |
@@ -96,6 +100,17 @@ is as before.
 - **What a new idea must be** (every later round): a *glance* (three seconds, in place, ends nothing), an *idea with a middle* (a heart to do
   again and a way to settle) or a *moment* (rare, with an afterwards). `pace.test.ts` must still pass: more choices, never more speed.
 
+**Your finger and your word** (format 20).
+- A touch answers at most once, and the same spot only every 20 seconds; the effect is told every time. Busy creatures only glance.
+  Lamps light themselves after 2 minutes.
+- Jealousy comes after 8 seconds of stroking, for those with a heart for you, at most once in 10 minutes each, and changes no bond
+  (`gentle` steps).
+- Names (`world.given`) and your line (`world.said`) are private. `newsFor` in `called.ts` keeps `named`, `saying` and `name-wanted`,
+  and any words that hold a name (old ones too, `world.everGiven`), from a page that only looks. The log holds that you said
+  something and to whom, never the words.
+- While `APPROVED.yourWord` is off (`mind/prompts/approved.ts`), no model hears of names, lines or touches, and a line is answered by
+  a made-up scene, also with `--paid scenes`.
+
 **Being told the story.** A scene goes to the page as `scene` and `scene-over`, with its line `upto` (the model's; dice and the pretend model
 write their own). The line and words said in a sleep are free text: the owner's name in them is held as a sign and filled in only
 for their own pages (`called.ts`). "What happened?" tells what the scenes of the last day were about.
@@ -121,7 +136,7 @@ node world/tools/day.ts                         ten minutes as text
 node world/tools/pace.ts [--creatures 10]       how calm it is: how long they stay with things, and what follows a hatching
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
-node world/tools/record.ts FILE --about "..."   saves a piece of life for the page
+node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|names|said)
 node world/tools/restore.ts                     shows the copies of the world; with a name, puts that one back
 ```
 

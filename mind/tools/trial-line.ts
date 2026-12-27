@@ -106,7 +106,7 @@ ${all.map((m, i) => `### ${i + 1}. Spark: ${m.spark}\n\nAs today:\n\n${box(m.tod
 }
 
 /** A scene as a person can read it. */
-function told(scene: Scene | undefined, raw: string, problem: string | null): string {
+export function told(scene: Scene | undefined, raw: string, problem: string | null): string {
   if (!scene) return `*No usable answer${problem ? `: ${problem}` : ''}.*\n\n${box(raw || '(nothing came)')}`;
   const beat = (b: Scene['beats'][number]) => [b.with && '+', b.who, b.do, b.to, b.about && `[${b.about}${b.mark ? ` ${b.mark}` : ''}]`, b.how && `(${b.how})`, b.feel && `· ${b.feel}`, b.words && `“${b.words}”`].filter(Boolean).join(' ');
   return `${scene.upto ? `**Line:** ${scene.upto}\n\n` : ''}*${scene.why}*\n\n${scene.beats.map((b) => `- ${beat(b)}`).join('\n')}`;

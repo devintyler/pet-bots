@@ -462,3 +462,16 @@ The owner kept the game's voice over every newly designed one, and asked only fo
 - **The creatures in the saved world** get theirs from `node world/tools/tune-voices.ts SETTINGS.json --data data`, with the home stopped
   (it keeps a copy first). Done for the owner's three on 2026-12-26; merged and running.
 - Measured, not listened to: the game gives the same samples as the page.
+
+### Round 2, world side (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched. **Format 20** (the plan said 18, which was taken). What the builder chose;
+the owner may overrule it (details in `world/README.md`):
+- **Touch:** 16 points of the deep glade answer. The front pool has no named point and does not; adding one would add a line to the
+  places a model is told. A touch counts as half a stroke for whoever answers.
+- **Jealousy:** all who see it and have a heart for you, not only one.
+- **Names:** things, points and kinds of visitor. A creature asks for a name only for what it has just made, not for things found: nothing
+  turns up to be found yet. Unanswered, it picks one from a short list in the evening.
+- **A said line** waits until a running scene is over. It is refused at night if the one spoken to sleeps, and while calls are paused.
+- **Prompt B is written and switched off** (`yourWord`). Trial 2 is `node mind/tools/trial-word.ts`, not run.
+- Open: nothing of it has been seen in a browser; the page side is not built.
+

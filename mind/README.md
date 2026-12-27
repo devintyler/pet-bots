@@ -62,6 +62,7 @@ node mind/tools/week.ts                              free: writes samples/week.m
 node mind/tools/week.ts --days 2 --seed 5 --out /tmp/x.md
 node mind/tools/prompts-file.ts                      after any change to a prompt
 node mind/tools/trial-line.ts                        trial 1: the line, and scenes from where they are. Free: writes what would be sent
+node mind/tools/trial-word.ts                        trial 2: names, and a line that was said. Free: writes what would be sent
 ```
 
 `--paid` asks real models. It waits for the owner's go: see the top of PROMPTS.md.
