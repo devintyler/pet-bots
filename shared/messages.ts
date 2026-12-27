@@ -38,7 +38,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 19: a voice may be tuned (`voice.tuned`). 20: scenery answers a touch, things have names, and you may say a line
 // 21: a line to all says who is on the screen, `heard`, and jealousy is told
 // 22: the owner may rename a creature and tune its voice a little
-export const FORMAT = 22;
+// 40: the music has a volume of its own, `feel.music` (numbers between were left for work done beside this)
+export const FORMAT = 40;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

@@ -51,6 +51,7 @@ export const FeelSettings = object({
   blur: about('Blur of near and far', number(0, 1, 0.15)),
   season: about('Season outside; "real" follows the calendar', oneOf(SEASON_WISHES, 'real')),
   volume: about('Sound volume', number(0, 1, 1)),
+  music: about('Music volume, under the sound volume; 0 is none', number(0, 1, 0.4)),
   near: about('How near the view comes when it follows', number(4, 14, 9)), // the smaller, the nearer
   storyLine: about('A line at the bottom says what is going on', yesNo(true)),
   view: about('Who moves the view; "big moments" = it goes to what should not be missed', oneOf(['yours', 'big-moments', 'sitting-back'], 'big-moments')),

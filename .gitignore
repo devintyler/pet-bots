@@ -15,3 +15,5 @@ build-asan/
 /made/
 # The owner's saved voice settings and a copy of their creatures' voices (home/voices/tune/).
 /voice-tune/
+# What the owner sends from the listening page (home/listen/).
+/sound-choices/

@@ -1,5 +1,5 @@
 // What `draw/` offers and `home/` and `studio/` use: one stage with everybody and everything on it. Only types: the
-// drawing itself is `createStage` in draw/stage.ts.
+// drawing itself is `createStage` in draw/stage.ts. (The one list here is the names of the movement sounds.)
 //
 // The stage has no window, no camera and no clock of its own. Whoever uses it says what time it is, so a studio can draw
 // a minute of life in a second, and the same news always gives the same pictures.
@@ -62,8 +62,11 @@ export type Stage = {
   dispose(): void;
 };
 
+/** The sounds of how somebody moves (home/move-sounds.ts). */
+export const MOVEMENTS = ['flap', 'flutter', 'dance', 'shake', 'stomp', 'tap', 'tiptoe', 'thud', 'slide', 'drift', 'sit', 'flop', 'roll', 'huff', 'sigh', 'yawn', 'sneeze', 'sniff', 'giggle', 'clap', 'purr', 'squish', 'bump', 'squeeze'] as const;
+export type Movement = (typeof MOVEMENTS)[number];
 export type Heard = {
-  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark' | 'clean';
+  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark' | 'clean' | Movement;
   id: string;
   strength: number; // 0 to 1
 };
