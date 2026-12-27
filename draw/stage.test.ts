@@ -629,6 +629,7 @@ test('one that sulks turns its back and sits, and is up again when the jealousy 
   assert.equal(before, null);
   assert.deepEqual(stage.moodOf('beware'), { as: 'sulk', stance: 'sit', facing: 1 });
   stage.creature(one('beware', 0, { facing: 'left' }));
+  stage.act(must(Act, { act: 2, who: 'beware', do: 'hop', path: [], starts: T + 5000, arrives: T + 5000, ends: T + 6000 }, 'hop'));
   run(T + 5000, T + 7000);
   assert.equal(stage.moodOf('beware'), null);
   assert.equal(stage.stanceOf('beware'), 'stand');
