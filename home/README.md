@@ -7,7 +7,7 @@ What the owner opens on PC and phone. Built by the **home page and sound** sessi
 - The place: its scenery, and `home/places/*.json`, which say where one can walk (`shared/place.ts`). `world/` reads
   those files.
 - Sound: babble voices, small noises, the sounds of the place and of moving, and music.
-- The admin panel and the status page.
+- The admin panel, the status page, and the owner's "To do" page.
 
 **Uses:** a `Stage` from `draw/` (`shared/drawing.ts`), and the news from the server or from a recording
 (`shared/messages.ts`).
@@ -58,7 +58,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
                                            server, such as a scratch game, add &report=8810
   /home/voices/                            every voice with every feeling, and three creatures for each kind
 node world/main.ts 8802 192.168.50.92 --place home/places/glade-deep.json     the real thing
-  /home/   /home/admin/   /home/status/   /home/left/
+  /home/   /home/admin/   /home/status/   /home/left/   /home/todo/
 ```
 
 **The place is the deep glade** (`places/glade-deep.json`); change that file by hand. The crystal cave is in the same file, as a second
@@ -115,7 +115,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `speed.ts`, `tools/speed-server.ts` | Measuring on a phone, and taking the numbers. Never part of the game server |
 | `through.ts` | Scenery in front of somebody is drawn as a grid of dots: who counts, and where the window is (see below) |
 | `scenery/` | The place. `glade.ts` says what stands where, `plants.ts` and `landmarks.ts` are the drawings, `grounds.ts` ground and water, `bank.ts` and `front.ts` what lies behind and in front, `stall.ts` the shop and the bathtub, `snail.ts` its keeper, which moves, `cave.ts` and `rocks.ts` the cave, `portal.ts` the light in the ring, `air.ts` everything that flies |
-| `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money. `admin/signing.ts`: the password, and signing other browsers out |
+| `settings-form.ts`, `admin/`, `status/` | Controls made from `shared/settings.ts`. `admin/try-forms.ts`: one transformation now, which costs money. `admin/signing.ts`: the password, and signing other browsers out. `todo/`: the two lists of `docs/`, a box for a bug or an idea, and "Works" or "Still broken" (served by `world/todo.ts`) |
 | `left/` | Who has left: everybody who was said goodbye to |
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
 

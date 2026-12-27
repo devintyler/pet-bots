@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>To do</title>
+    <link rel="icon" href="../icon.svg" />
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="./todo.css" />
+    <script type="module" src="./todo.ts"></script>
+  </head>
+  <body>
+    <main class="sheet todo">
+      <header>
+        <h1>To do</h1>
+        <a class="button" href="../admin/">Settings</a>
+        <a class="button" href="../">Back home</a>
+      </header>
+      <p class="note" id="note" role="status">Asking…</p>
+      <div id="all" hidden>
+        <section class="group">
+          <h2>Tell it</h2>
+          <form id="add">
+            <div class="choices" id="kinds" role="group" aria-label="What is it?">
+              <button type="button" data-kind="bug" aria-pressed="true">Bug</button>
+              <button type="button" data-kind="idea" aria-pressed="false">Idea</button>
+            </div>
+            <textarea id="words" rows="3" maxlength="500" aria-label="Your bug or idea" placeholder="One line or a few"></textarea>
+            <button type="submit" class="go">Send</button>
+            <p class="why" id="add-says" role="status"></p>
+          </form>
+        </section>
+        <section class="group" id="sent-box">
+          <h2>Sent, not in the lists yet</h2>
+          <ul id="sent"></ul>
+        </section>
+        <section class="group"><h2>Waiting for you to try</h2><ul id="toTry"></ul></section>
+        <section class="group"><h2>Bugs</h2><ul id="bugs"></ul></section>
+        <section class="group"><h2>Improvements</h2><ul id="improvements"></ul></section>
+        <section class="group"><h2>Next, in order</h2><ol id="next"></ol></section>
+        <details class="group"><summary><h2>Later and ideas</h2></summary><ul id="later"></ul></details>
+        <details class="group"><summary><h2>Upkeep</h2></summary><ul id="upkeep"></ul></details>
+      </div>
+    </main>
+  </body>
+</html>

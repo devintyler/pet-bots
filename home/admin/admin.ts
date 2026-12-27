@@ -118,6 +118,7 @@ link = live({
     if (news.kind === 'welcome') {
       state = news.may === 'act' ? 'owner' : 'looker';
       document.getElementById('groups')!.inert = state === 'looker';
+      document.getElementById('todo-link')!.hidden = state !== 'owner';
     }
     const loaded = await load();
     show();

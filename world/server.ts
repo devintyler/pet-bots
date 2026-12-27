@@ -51,6 +51,8 @@ import { giveName, namesSaid } from './names.ts';
 import { say, sayingNow } from './saying.ts';
 import { gust, touch } from './touched.ts';
 import { welcome } from './welcome.ts';
+import { TodoWord } from '../shared/todo.ts';
+import { DOCS, Inbox, readLists } from './todo.ts';
 
 /** The world runs this much ahead of the clock, so that the news of an act is there before the act begins. */
 const AHEAD = 250;
@@ -79,6 +81,7 @@ export type ServerOptions = {
   tailor?: Tailor; // draws new forms. IT SPENDS MONEY too, and without it nobody transforms
   spending?: () => Omit<Health, 'now' | 'lastBackup' | 'eggsInReserve'>;
   patience?: number; // how long a page may be gone before it counts as gone, in ms
+  docs?: string; // where the two lists of the To do page are; docs/ of this checkout
 };
 
 export class WorldServer {
@@ -86,6 +89,7 @@ export class WorldServer {
   door: Door;
   password: Password;
   album: Album;
+  inbox: Inbox;
   store: Store;
   http: http.Server;
   private more: http.Server[] = []; // listening on the `also` addresses
@@ -118,6 +122,7 @@ export class WorldServer {
     this.door = new Door(store.folder, []);
     this.password = new Password(store.folder, this.clock);
     this.album = new Album(store.folder, this.life);
+    this.inbox = new Inbox(store.folder, this.clock);
     this.http = this.listener();
     if (!(options.also ?? []).every(mayListenOn)) throw new Error('the server listens on named addresses of this machine, not on all of them');
     world.count.news += 1000; // pages from before a restart hold numbers that were never saved: do not give them out twice
@@ -472,6 +477,7 @@ export class WorldServer {
     if (ask.method === 'POST' && url.pathname === '/tell') return this.tell(ask, answer);
     if (ask.method === 'POST' && SIGNING.includes(url.pathname)) return this.signing(ask, answer, url.pathname);
     if (url.pathname === '/moments' || url.pathname === '/moment') return this.moments(ask, answer, url);
+    if (url.pathname === '/todo') return this.todo(ask, answer);
     if (ask.method !== 'GET' && ask.method !== 'HEAD') return void answer.writeHead(405).end();
     switch (url.pathname) {
       case '/': return void answer.writeHead(302, { location: '/home/' }).end();
@@ -524,6 +530,21 @@ export class WorldServer {
       return json(answer, 200, yes);
     }
     const why = this.album.keep(word.value.id, word.value.on);
+    return json(answer, 200, why ? no(why) : yes);
+  }
+  /** The "To do" page (todo.ts): the owner's alone. */
+  private async todo(ask: IncomingMessage, answer: ServerResponse): Promise<void> {
+    if (!this.door.isOwner(ask)) return json(answer, 403, no('only the owner sees this'));
+    if (ask.method === 'GET') {
+      const lists = readLists(this.options.docs ?? DOCS), { sent, problems } = this.inbox.waiting();
+      return json(answer, 200, { ...lists, sent, problems: [...lists.problems, ...problems] });
+    }
+    if (ask.method !== 'POST') return void answer.writeHead(405).end();
+    const data = await this.fromPage(ask, answer, 5000);
+    if (data === undefined) return;
+    const word = check(TodoWord, data);
+    if (!word.ok) return json(answer, 400, no('that cannot be sent: it is empty, or longer than 500 characters'));
+    const why = this.inbox.add(word.value);
     return json(answer, 200, why ? no(why) : yes);
   }
   /** What our own page has sent, as JSON; or undefined, and then the refusal is on its way already. */

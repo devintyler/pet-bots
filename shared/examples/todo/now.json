@@ -1,0 +1,10 @@
+{
+  "bugs": [{ "id": "B1", "p": "P1", "text": "A thrown thing jumps back", "state": "taken" }],
+  "improvements": [{ "id": "I1", "p": "P2", "text": "A sound for sparkles", "state": "open" }],
+  "toTry": [{ "text": "Eggs incubating and growing", "since": "12-27" }],
+  "next": [{ "p": "P2", "text": "A bigger world" }],
+  "later": [{ "text": "The pocket device" }],
+  "upkeep": [{ "p": "P3", "text": "Thin the log" }],
+  "sent": [{ "when": "2027-01-01T09:00:00.000Z", "kind": "broken", "item": "B1", "text": "Still jumps on the phone" }],
+  "problems": []
+}

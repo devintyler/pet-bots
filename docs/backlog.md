@@ -12,6 +12,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 | What | Added |
 | --- | --- |
 | The album: five a day, one after an hour away, "Keep" | 12-27 |
+| The "To do" page (Settings, All settings, To do) | 12-27 |
 
 ## Next, in order
 | # | P | What |
@@ -20,10 +21,23 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 | 2 | P2 | More sounds beyond those in `fixes.md` (which ones: to be said) |
 | 3 | P2 | Load only the part of the world that is looked at, and keep the view after a reload |
 | 4 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
-| 5 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
-| 6 | P3 | Bigger feelings: kinds of friendship, special days, the dust-ball tussle, eggs that are found |
+| 5 | P2 | **Hearts and feelings, reworked** (below), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
+| 6 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
 | 7 | P3 | A home that changes: big things from the shop, corners of their own, customs |
 | 8 | P3 | Coming and going: letters, days out, guests |
+
+## Asked for, to be designed with the owner first
+**Hearts and feelings, reworked (P2, with item 5)**
+- Clear rules, written down, of what raises the hearts: gifts, food from the shop, petting, and a few more such events.
+- A plain animation when a heart fills and a creature reaches its next stage; perhaps 10 hearts.
+- Something changes about every 3 hearts, for example: it talks to you more, makes you more presents, notices when you
+  come back, speaks of you to the others.
+- The same, smaller, between creatures.
+- The creature's panel is reworked along with it.
+
+**The settings, redesigned (P2; to be discussed when we get to it)**
+- The settings page is overwhelming: proper sections, the important things on top.
+- The small settings panel on the home is rewritten along with it.
 
 ## Later and ideas (P3, not scheduled)
 - The pocket device: a core part of the game; first a trial on the phone. Wants a planning talk of its own.
@@ -38,7 +52,6 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Upkeep
 | P | What |
 | --- | --- |
-| P2 | A "To do" page in the admin panel: both lists, a box to add, "Works" and "Still broken" (being built) |
 | P3 | Changing the password should ask for the current one; a spend limit in the Claude Console (only the owner) |
 | P3 | A slow DeepSeek uses up the day's money on paper (the owner decides) |
 | P3 | Thin the log (about 3,000 events a day); the running game gets a checkout of its own |

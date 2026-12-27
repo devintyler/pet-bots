@@ -1,0 +1,12 @@
+/* The To do page: one narrow column, made for a phone. */
+.todo { max-width: 640px; padding: 20px 14px 60px; }
+.todo ul, .todo ol { list-style: none; margin: 0; padding: 0; }
+.todo li { padding: 10px 0; overflow-wrap: anywhere; white-space: pre-line; }
+.todo li + li { border-top: 1.6px dashed var(--soft); }
+.todo .about { display: block; color: var(--soft); font-size: 13px; }
+.todo .about b { color: var(--berry); }
+.todo textarea { font: inherit; font-size: 16px; /* smaller, and an iPhone zooms in */ color: var(--ink); background: #fff; border: var(--line); border-radius: var(--blob); padding: 8px 14px; width: 100%; margin: 10px 0 8px; resize: vertical; }
+.todo input[type='text'] { font-size: 16px; margin: 8px 0; }
+.todo .go { background: var(--yolk); }
+.todo summary { cursor: pointer; min-height: 32px; }
+.todo summary h2 { display: inline; font-size: 21px; }
