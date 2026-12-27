@@ -28,6 +28,7 @@ import { Edge } from './edge.ts';
 import type { Where } from './edge.ts';
 import { Belongings, Pictures } from './together.ts';
 import { Card, brushWords } from './card.ts';
+import { OwnSheet, SAMPLE } from './own-sheet.ts';
 import { peek } from './scenery/snail.ts';
 import { ShopPanel } from './shop.ts';
 import { Clock } from './clock.ts';
@@ -692,7 +693,13 @@ const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.re
 const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
-const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+// "Hear it" is a tap, so it may wake the sound; whoever has it switched off hears just this once.
+const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
+  await sounds.wake();
+  sounds.say(SAMPLE, voice, 'happy', { side: 0, near: 1 }, who);
+  if (!soundOn) setTimeout(() => !soundOn && sounds.sleep(), 5000);
+} });
+const card: Card = new Card({ own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   grown.show(null); // a tap on anything else
   words.close();

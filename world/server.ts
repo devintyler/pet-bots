@@ -43,6 +43,7 @@ import { Refused } from './store.ts';
 import type { Store } from './store.ts';
 import { linesFor, sentence } from './tell.ts';
 import { newsFor } from './called.ts';
+import { rename, tuneVoice } from './own.ts';
 import { APPROVED } from '../mind/prompts/approved.ts';
 import { giveName, namesSaid } from './names.ts';
 import { say, sayingNow } from './saying.ts';
@@ -584,6 +585,12 @@ export class WorldServer {
       case 'gust': return gust(life, word.from, word.to);
       case 'name': return giveName(life, word.what, word.name);
       case 'say': return say(life, word.words, word.to, word.seen);
+      case 'rename-creature': {
+        const { answer, from, to } = rename(life, word.who, word.name);
+        if (from !== undefined) this.options.mind?.renamed(from, to!); // what a model is told comes from there too
+        return answer;
+      }
+      case 'tune-voice': return tuneVoice(life, word.who, { pitch: word.pitch, speed: word.speed });
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }

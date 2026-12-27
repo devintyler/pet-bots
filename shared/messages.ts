@@ -14,7 +14,8 @@
 import { SNOWMAN } from './sky.ts';
 import { also, colour, id, kinds, list, maybe, moment, nameOrNothing, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
-import { CreatureRecord } from './creature.ts';
+import { CreatureRecord, Tuned } from './creature.ts';
+import { OWN_VOICE } from './own-voice.ts';
 import { Ceremony, Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, TOUCHES, canStand } from './place.ts';
@@ -36,7 +37,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 17: a scene is told of with a line of what is going on, and sleepers dream. 18: the verb `busy`
 // 19: a voice may be tuned (`voice.tuned`). 20: scenery answers a touch, things have names, and you may say a line
 // 21: a line to all says who is on the screen, `heard`, and jealousy is told
-export const FORMAT = 21;
+// 22: the owner may rename a creature and tune its voice a little
+export const FORMAT = 22;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -61,6 +63,7 @@ export const CreatureNow = object({
   dirt: maybe(number(0, 1)), // how dirty it is: only to be seen, it changes nothing else. Left out: clean
   // Jealous of you: `of` whom your hand was on when it began, at `since`. Left out: it is not (told again with `creature` news when it is over)
   jealous: maybe(object({ kind: oneOf(JEALOUSIES), of: id(), since: moment() })),
+  voiceWas: maybe(Tuned), // how its voice was before the owner changed it (own-voice.ts). Left out: not changed
 });
 export type CreatureNow = Typed<typeof CreatureNow>;
 
@@ -321,6 +324,9 @@ export const Word = kinds({
   // One line. With `to`, to that one. Without, to all: `seen` are the creatures that are on your screen as you send it, and
   // every one of them that is awake hears it. Left out: everybody in the part of the place that you look at.
   say: { ...from, to: maybe(id()), words: text(80), seen: maybe(list(id(), { most: 12 })) },
+  'rename-creature': { ...from, who: id(), name: text(40) }, // longer than a name may be, so that the answer can say why not
+  // so far from how its voice was before the first change; 0 and 1 give it back
+  'tune-voice': { ...from, who: id(), pitch: number(-OWN_VOICE.pitch.most, OWN_VOICE.pitch.most), speed: number(OWN_VOICE.speed.least, OWN_VOICE.speed.most) },
   'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
   'change-setting': { ...from, path: text(60), to: plain() },
 });

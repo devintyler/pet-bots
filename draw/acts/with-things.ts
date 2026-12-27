@@ -1,6 +1,7 @@
 // Taking, giving, holding, throwing. Who has a thing is news from the server and comes when it comes. So these scripts
 // hold out their hands and wait for the moment.
 import { colourOf } from '../ink/colour.ts';
+import { BRISK } from '../../shared/verbs.ts';
 import { Course } from '../motion/course.ts';
 import { hop, HAPPY, SMUG, turnTo } from '../motion/moves.ts';
 import { LONG, linger } from './alone.ts';
@@ -219,7 +220,7 @@ function* excursion({ m, layer, cast, left }: Play, thing: NonNullable<ReturnTyp
   const ms = 1000 / m.around.settings.speed, // of the server's clock, for one second of its own
     all = left() - 1.3,
     run = all * 0.42;
-  const pace = (0.42 + 0.53 * m.record.moves.tempo) * m.bones.size * 1.9, // as `walkSeconds` has it, hurried
+  const pace = (0.42 + 0.53 * m.record.moves.tempo) * m.bones.size * 1.9 * BRISK, // as `walkSeconds` has it, hurried
     far = Math.min(1.4, pace * run),
     { x, z, ground } = m.spot;
   // into the open: ahead if there is room, else behind, else not so far

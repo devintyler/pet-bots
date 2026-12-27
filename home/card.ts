@@ -4,6 +4,7 @@ import { isLeap } from '../shared/place.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
+import type { OwnSheet } from './own-sheet.ts';
 import type { Room } from './room.ts';
 import { OWNER } from '../shared/together.ts';
 import { hearts } from './together.ts';
@@ -40,14 +41,16 @@ export class Card {
   #pictures: Pictures;
   #showThing: (id: string) => void;
   #forms: { forCard(id: string | null): void };
+  #own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>;
   #drag: (button: HTMLElement, id: string) => void;
   #opens: () => void; // whatever else is open there goes away
   #shown = ''; // what the lower part of the card was drawn from
 
-  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, drag, brush }: { brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, own, drag, brush }: { own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
+    this.#own = own;
     this.#pictures = pictures;
     this.#showThing = showThing;
     this.#room = room;
@@ -58,6 +61,7 @@ export class Card {
     at('follow').addEventListener('click', () => eye.follow(eye.following === this.#id ? null : this.#id));
     at('brush').addEventListener('click', () => this.#id && brush(this.#id));
     at('what').addEventListener('click', () => this.#ask());
+    at('own-open').addEventListener('click', () => this.#id && own.open(this.#id));
     at('goodbye-ask').addEventListener('click', () => this.#goodbye(true));
     at('goodbye-no').addEventListener('click', () => this.#goodbye(false));
     at('goodbye-yes').addEventListener('click', () => this.#sayGoodbye());
@@ -74,13 +78,14 @@ export class Card {
     at('card').hidden = !who;
     at('card-lines').hidden = true;
     this.#goodbye(false);
+    this.#own.close();
     if (!who) return this.#forms.forCard(null);
     this.#opens();
     at('card-name').textContent = who.record.name;
     at('card-note').textContent = who.record.note;
     this.#shown = '';
     this.together();
-    at('what').hidden = at('brush').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
+    at('what').hidden = at('brush').hidden = at('own-open').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
     this.#forms.forCard(id);
   }
   /** How it stands with you, what it wishes for, and what is in its basket; and small signs on the round portraits. */
@@ -95,7 +100,7 @@ export class Card {
     if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
     const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), inside = [...things.values()].filter((t) => t.in === id);
     const mud = dirtWords(who.dirt ?? 0);
-    const now = JSON.stringify([id, mud, pair, wish?.id, may, inside.map((t) => t.id)]);
+    const now = JSON.stringify([id, mud, pair, wish?.id, may, inside.map((t) => [t.id, t.record.name])]);
     if (now === this.#shown) return;
     this.#shown = now;
     at('card-bond').replaceChildren(...(pair ? [hearts(pair.hearts), Object.assign(document.createElement('span'), { textContent: pair.text })] : []));
@@ -131,7 +136,13 @@ export class Card {
     const { record } = this.#room.creatures.get(id)!, look = JSON.stringify(record);
     if (this.#looks.get(id) !== look && button.firstElementChild) {
       button.replaceChildren(record.name.slice(0, 1));
-      if (this.#id === id) at('card-note').textContent = record.note;
+      button.title = `Go to ${record.name}`; // it may have a new name
+      button.setAttribute('aria-label', button.title);
+      if (this.#id === id) {
+        at('card-name').textContent = record.name;
+        at('card-note').textContent = record.note;
+        this.#own.refresh();
+      }
     }
     this.#looks.set(id, look);
   }

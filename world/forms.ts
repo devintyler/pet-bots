@@ -24,6 +24,7 @@ import { tellEgg } from './eggs.ts';
 import { asleep, half, hatching, hourAt, isNight, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { lifeOf } from './lives.ts';
+import { keepsItsOwn } from './own.ts';
 import { between, chance } from './luck.ts';
 import { endScene } from './scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND, nearThings } from './state.ts';
@@ -87,6 +88,7 @@ export function tendForms(life: Life, tailor: Drawer | undefined): void {
   if (made.state === 'making') return;
   f.order = null;
   if (made.state === 'given-up') return void (f.last = `Nothing came of the last one, for ${all.map((c) => name(c!)).join(' and ')}: ${made.why}.`.slice(0, 200));
+  made.forms.forEach((file, i) => keepsItsOwn(all[i]!, file.record)); // renamed or tuned while it was being drawn
   if (order.kind === 'pair') f.matching = { who: order.who as [string, string], files: made.forms, tries: 0 };
   else f.turning = { who: order.who[0], file: made.forms[0], wrapsAt: w.now + (tried ? 20 * SECOND : between(w.luck, 1.5, 3.5) * HOUR), tries: 0, ...(tried && { tried }) };
 }

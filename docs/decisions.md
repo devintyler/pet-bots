@@ -540,3 +540,14 @@ Handed to the two "heard and seen" sessions:
 - **Wind does too little:** everything in its path should feel it, creatures too (brace, lift a little, move).
 
 For later: a bigger world, first made to load only the part that is looked at and to keep the view after a reload.
+
+### Name and voice, built (2026-12-27, branch of the session, not merged)
+The owner asked to be able to rename a creature and tweak its voice. **Format 30** (well clear of the other branches; renumber at
+the merge). No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
+- **Where:** "Name & voice" on a creature's card, for the signed-in owner only.
+- **Name:** at most 20 letters. Refused: empty, too long, other signs than letters, numbers, spaces, ' and -, a name somebody or
+  something at home has, what they call the owner, and a few words the game needs (you, the, egg …). Every record, kept sentence,
+  thing named after it and the model's memory get the new one. Who has left, and the names the owner gave to things, stay as written.
+- **Voice:** pitch at most 3 halftones up or down and speed at most 15 % quicker or slower, measured from how it was before the
+  first change. "As it was" gives exactly that back. The kind of voice stays. A new voice-tuning file counts as "how it was".
+- Not judged by eye or ear.

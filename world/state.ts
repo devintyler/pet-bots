@@ -1,6 +1,6 @@
 // Everything the world knows at one moment. It is plain data, without functions, so it can be saved as it is and goes on
 // after a restart as if nothing had happened. That is also why a plan is a list of steps and not a running piece of code.
-import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
+import type { CreatureFile, CreatureRecord, Tuned } from '../shared/creature.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord, Taste } from '../shared/item.ts';
@@ -62,6 +62,7 @@ export type Project = { kind: 'gather' | 'friend' | 'practise' | 'seat' | 'stash
 export type Creature = {
   id: string;
   record: CreatureRecord;
+  voiceWas?: Tuned; // its voice before the owner changed it on its page (own.ts)
   at: Spot; // where it stood when its act began; ask `whereNow` for this moment
   facing: 'left' | 'right';
   stance: 'stand' | 'sit' | 'nap' | 'sleep';
