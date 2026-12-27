@@ -4,6 +4,7 @@ import { takeMade } from '../../draw/ink/index.ts';
 import { must } from '../../shared/check.ts';
 import { Place } from '../../shared/place.ts';
 import { measure } from './measure.ts';
+import { parts } from './parts.ts';
 
 const button = document.querySelector('button')!, text = document.querySelector('p')!, bar = document.querySelector('progress')!;
 const paint = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
@@ -20,7 +21,10 @@ function screenRate(): Promise<number[]> {
   }));
 }
 
-button.addEventListener('click', async () => {
+// `?parts=3`: instead of the timing of the builders, whether the phone can hold more parts of a world (parts.ts).
+const more = Number(new URLSearchParams(location.search).get('parts'));
+if (more >= 2 && more <= 4) parts(more, button, text, bar);
+else button.addEventListener('click', async () => {
   button.hidden = true;
   text.textContent = 'Watching the screen…';
   const gaps = await screenRate();
