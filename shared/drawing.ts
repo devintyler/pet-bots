@@ -38,7 +38,7 @@ export type Stage = {
 
   // ---- for the camera, bubbles and touch ----
   /** The middle of its body, or of the thing, egg or visitor, and how tall it is. Null if it is not here. */
-  where(id: string): { middle: Vector3; height: number } | null;
+  where(id: string): { middle: Vector3; height: number; half?: number } | null; // half: half its width, of a creature
   /** What lies under the finger. */
   under(ray: Raycaster): string | null;
   /** The owner holds it here; it dangles and looks about. Null lets go of it: it falls until the act `land` comes. */
