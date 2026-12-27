@@ -767,3 +767,24 @@ test('a quick drag is over before the server says that it began: that late word 
   for (let i = 0; i < 40; i++) (run(20), xs.push(beware()));
   assert.ok(xs.every((x) => Math.abs(x - to.x) < 0.2), `${xs.slice(0, 40)}`);
 });
+test('let go of by your hand: it goes on to where it lands without a snap, and what it was about to do is off', () => {
+  const { stage, run, now } = byThePool();
+  run(1000);
+  // told ahead, as the server does: a walk that has not begun yet, and one that arrives late
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'go', path: [spot(0), spot(-2)], starts: now() + 100, arrives: now() + 1600, ends: now() + 1700 }, 'act'));
+  for (let i = 0; i < 20; i++) (stage.carry('beware', new Vector3(i * 0.03, 1.2, 0.25)), run(16));
+  const seen = stage.where('beware')!.middle.x;
+  stage.release('beware', new Vector3(1, 0, 0), spot(1));
+  stage.act(must(Act, { act: 2, who: 'beware', do: 'go', path: [spot(0), spot(-2)], starts: now() - 100, arrives: now() + 1400, ends: now() + 1500 }, 'act'));
+  let before = seen, back = 0, most = 0;
+  for (let i = 0; i < 150; i++) {
+    run(16);
+    const { x } = stage.where('beware')!.middle;
+    back = Math.max(back, before - x);
+    most = Math.max(most, x - before);
+    before = x;
+  }
+  assert.ok(back < 0.01, `went back ${back}`);
+  assert.ok(most < 0.12, `snapped ${most} in one picture`);
+  near(before, 1, 0.05);
+});

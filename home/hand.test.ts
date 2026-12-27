@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { must } from '../shared/check.ts';
+import { Place } from '../shared/place.ts';
+import type { Spot } from '../shared/place.ts';
+import { Hand } from './hand.ts';
+import type { HandParts } from './hand.ts';
+
+const place = must(Place, JSON.parse(fs.readFileSync(new URL('./places/glade-deep.json', import.meta.url), 'utf8')), 'the glade');
+type Track = [x: number, y: number, at: number][];
+
+/** A hand over a real camera and place, with the rest pretended. Drags one thing along the track; returns where it is sent. */
+function drag(track: Track, liftAt = track.at(-1)![2]): { spot: Spot; speed: Vector3 } {
+  const camera = new PerspectiveCamera(24, 16 / 9, 0.5, 80);
+  camera.position.set(0, 2, 10.5);
+  camera.lookAt(0, 1, 0);
+  camera.updateMatrixWorld();
+  const listeners = new Map<string, (e: unknown) => void>();
+  const canvas = { addEventListener: (name: string, run: (e: unknown) => void) => listeners.set(name, run), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), clientWidth: 1280, clientHeight: 720 };
+  let sent: { spot: Spot; speed: Vector3 } | null = null;
+  const stage = {
+    under: () => 'ball',
+    where: () => ({ middle: new Vector3(0, 0.2, 0.5), height: 0.4 }),
+    carry: () => {},
+    release: (_id: string, speed: Vector3, spot: Spot) => (sent = { spot, speed: speed.clone() }),
+    touch: () => {},
+  };
+  const room = { may: 'act', place, things: new Map([['ball', { id: 'ball' }]]), creatures: new Map(), is: () => 'thing', putBack: () => {} };
+  new Hand({ canvas, camera, eye: { stop: () => {}, following: null, pan: () => {} }, stage, room, tell: async () => ({ ok: true }), chosen: () => {}, firstTouch: () => {}, now: () => 0 } as unknown as HandParts);
+  const event = (name: string, [x, y, at]: Track[number]) => listeners.get(name)!({ pointerId: 1, button: 0, clientX: x, clientY: y, timeStamp: at, pointerType: 'mouse' });
+  event('pointerdown', track[0]);
+  for (const step of track.slice(1)) event('pointermove', step);
+  event('pointerup', [track.at(-1)![0], track.at(-1)![1], liftAt]);
+  return sent!;
+}
+/** To the right, 30 pixels every 16 ms. */
+const RIGHT: Track = Array.from({ length: 9 }, (_, i) => [500 + 30 * i, 500, 16 * i]);
+
+test('let go of while moving, it drifts a little on, and never back', () => {
+  const rested = drag(RIGHT, RIGHT.at(-1)![2] + 500), moving = drag(RIGHT);
+  const on = moving.spot.x - rested.spot.x;
+  assert.ok(on > 0.15 && on < 0.6, `drifts ${on}`);
+  assert.equal(rested.speed.length(), 0);
+  assert.ok(moving.speed.x > 0);
+});
+test('the other way round, the other way', () => {
+  const left = RIGHT.map(([x, y, at]): Track[number] => [1280 - x, y, at]);
+  assert.ok(drag(left).spot.x < drag(left, 2000).spot.x - 0.15);
+});
+test('however hard the flick, it is a soft throw', () => {
+  const flick: Track = [[200, 500, 0], [500, 500, 16], [900, 500, 32]];
+  assert.ok(drag(flick).spot.x - drag(flick, 2000).spot.x < 0.6);
+});

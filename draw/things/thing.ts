@@ -5,12 +5,14 @@ import { isLeap } from '../../shared/place.ts';
 import { clamp, closing, lerp } from '../ink/maths.ts';
 import type { Course } from '../motion/course.ts';
 import type { Mover } from '../motion/mover.ts';
+import { within } from '../motion/pose.ts';
 import type { Vec } from '../motion/pose.ts';
 
 type Ground = { x: number; z: number; ground: number };
 /** Gravity when the owner lets go of something. It feels right to a hand, which knows how things fall; the creatures' own throws are softer. */
 const FALLS = 18;
 const SOFT = 9.5;
+const GLIDES = 0.3; // seconds: so long it takes at least to reach its spot sideways, so that it never snaps there
 type Flight = { from: Vec; part: number; seconds: number; high: number };
 
 export class Thing {
@@ -87,16 +89,16 @@ export class Thing {
     this.#gravity = SOFT;
     this.#aside = null;
   }
-  /** Out of the owner's hand. The speeds are for one second of its own time. */
+  /** Out of the owner's hand, from where it is seen. The speeds are for one second of its own time. */
   release(vx: number, vy: number, spot: Ground): void {
-    this.#fromHand();
+    if (this.carried) this.before = { ...(this.at = within(this.at, this.carried)) };
     if (this.holder) this.holder.held = null;
     this.holder = this.carried = this.rolls = this.inHand = this.#flight = this.#toss = null;
     this.spot = spot;
     this.#gravity = FALLS;
     this.#vy = vy;
     const g = FALLS * this.#light, high = Math.max(0, this.at.y - spot.ground - this.low);
-    const time = Math.max(0.06, (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * high))) / g);
+    const time = Math.max(GLIDES, (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * high))) / g);
     // Something thrown comes down a little short of its spot, and gets there with its bounces.
     const share = Math.abs(vx) > 0.4 ? 1 - 0.3 * this.record.bounce : 1;
     this.#aside = { x: ((spot.x - this.at.x) * share) / time, z: ((spot.z - this.at.z) * share) / time };

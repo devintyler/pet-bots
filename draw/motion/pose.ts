@@ -2,6 +2,12 @@
 import type { Face, Hands } from './feelings.ts';
 
 export type Vec = { x: number; y: number; z: number };
+const TRAILS = 0.18;
+/** What your hand lets go of goes on from where it is seen, but no farther behind the finger than TRAILS: more would be catching up. */
+export function within(seen: Vec, finger: Vec): Vec {
+  const x = seen.x - finger.x, y = seen.y - finger.y, z = seen.z - finger.z, far = Math.hypot(x, y, z), part = far > TRAILS ? TRAILS / far : 1;
+  return { x: finger.x + x * part, y: finger.y + y * part, z: finger.z + z * part };
+}
 
 export const REST = {
   leg: 1, // how long the legs are: 0.5 is a deep crouch

@@ -14,7 +14,7 @@ import { CALM_BODY, FEELINGS } from './feelings.ts';
 import type { BodyFeel, Hands } from './feelings.ts';
 import { Gaze } from './gaze.ts';
 import { holdPoint, moveHands, onFace } from './hands.ts';
-import { REST, restingPose } from './pose.ts';
+import { REST, restingPose, within } from './pose.ts';
 import type { Ask, FaceAsk, Pose, Target, Vec } from './pose.ts';
 import { ASLEEP_TAIL, hoverHeight, restFoot, sitDown, sleep } from './rest.ts';
 import { Layer } from './script.ts';
@@ -230,12 +230,16 @@ export class Mover {
     this.trip = null;
     this.#slides = true;
   }
-  /** Lets go of it: it falls. */
-  drop(): void {
+  /**
+   * Lets go of it: it falls. It trails behind the finger while carried. `onward`: it is told at once where to land, and goes
+   * there from where it is seen, but from no farther behind the finger than TRAILS, or it would catch up after. Otherwise it
+   * falls from where the finger is.
+   */
+  drop(onward = false): void {
     if (!this.carried) return;
-    // It trails behind the finger while carried. It falls from where the finger is, or it would catch up after.
     const c = this.carried;
-    this.root = { x: c.x, y: Math.max(Math.min(0, this.spot.ground), c.y - this.tall * 0.72), z: c.z };
+    const hangs = { x: c.x, y: Math.max(Math.min(0, this.spot.ground), c.y - this.tall * 0.72), z: c.z };
+    this.root = onward ? within(this.root, hangs) : hangs;
     this.carried = null;
     // Picked up from a branch and let go of lower down: until the server says where it lands, it is where it is seen.
     this.spot = { ...this.spot, ground: Math.min(this.spot.ground, this.root.y) };

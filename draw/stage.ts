@@ -451,6 +451,8 @@ export class LivingStage implements Stage {
     const actor = this.#actors.get(act.who);
     // after a new connection the same act may be told again
     if (!actor || actor.act?.act === act.act || actor.next.some((a) => a.act === act.act)) return;
+    // Told late: it was to begin before this page's hand let go, so it was meant for where it stood before.
+    if (actor.handed !== undefined && act.do !== 'land' && act.starts < actor.handed) return;
     actor.next.push(act);
     actor.next.sort((a, b) => a.starts - b.starts);
   }
@@ -1003,8 +1005,8 @@ export class LivingStage implements Stage {
       // The page knows where it will come down, so it need not fall straight and slide there once the server has answered.
       actor.below = null;
       actor.handed = this.#time;
-      this.#lift(actor, null);
-      actor.mover.landAt(this.#ground(at, actor.mover));
+      this.#lift(actor, null, true);
+      actor.mover.landAt(this.#ground(at, actor.mover), 1);
     }
     const prop = this.#props.get(id);
     if (!prop) return;
@@ -1017,13 +1019,15 @@ export class LivingStage implements Stage {
     prop.thing.release(speed.x * k, speed.y * k, this.#ground(at));
     this.#look(id, prop.thing.point, 1500);
   }
-  #lift(actor: Actor, at: Vec | null): void {
+  #lift(actor: Actor, at: Vec | null, onward = false): void {
     const m = actor.mover;
-    if (!at) return m.drop();
+    if (!at) return m.drop(onward);
     if (!m.carried) {
       m.layers.act.start(null);
       m.layers.idle.ask = {};
-      if (!actor.next.length) actor.act = null;
+      // What it was about to do is off: the server has given it up too, and playing it later would take it back.
+      actor.next = [];
+      actor.act = null;
       m.stance = 'stand';
       m.course = m.trip = null;
       m.jolt(-0.6);
