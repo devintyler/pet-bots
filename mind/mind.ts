@@ -3,6 +3,7 @@
 //
 // Nothing here changes the world, and nothing here throws because of a model: at worst the answer is null.
 import type { DatabaseSync } from 'node:sqlite';
+import { renameIn } from '../shared/rename.ts';
 import { check, mend, must } from '../shared/check.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import type { Health } from '../shared/messages.ts';
@@ -74,6 +75,7 @@ export class Mind {
   private o: Options;
   private busy = false;
   private offered: { scene: Scene; spark?: string; game?: string; model: string } | null = null;
+  private renames: [from: string, to: string][] = []; // since this program started: an answer may have been on its way
 
   constructor(o: Options) {
     this.o = o;
@@ -86,6 +88,28 @@ export class Mind {
     this.state = row ? (must(MindState, JSON.parse(row.state), 'the saved memory') as MindState) : newMind(o.seed ?? 1);
     this.ledger = new Ledger(o.purse?.db ?? o.db, () => o.settings().money, () => this.wall(), o.purse?.cap, o.elsewhere);
     this.desk = new Desk({ models: o.models, ledger: this.ledger, settings: o.settings, spells: this.state.jobs, clock: o.clock, priceClock: o.priceClock ?? o.clock });
+  }
+
+  /** A creature has a new name: in what is remembered, and in an answer that is on its way. */
+  renamed(from: string, to: string): void {
+    this.renames.push([from, to]);
+    for (const kept of [this.state.heads, this.state.games, this.state.played, this.offered]) renameIn(kept, from, to);
+    const change = this.db.prepare('UPDATE scenes SET scene = ? WHERE number = ?');
+    for (const row of this.db.prepare('SELECT number, scene FROM scenes').all() as { number: number; scene: string }[]) {
+      const scene = JSON.parse(row.scene) as Scene;
+      renameIn(scene, from, to);
+      const text = JSON.stringify(scene);
+      if (text !== row.scene) change.run(text, row.number);
+    }
+    this.save();
+  }
+  /** Asks a model. A name that was changed while it was writing is changed in its answer too. */
+  private ask<T>(question: Question, read: (written: unknown) => Read<T>, most?: number) {
+    const before = this.renames.length;
+    return this.desk.ask(question, (written) => {
+      for (const [from, to] of this.renames.slice(before)) renameIn(written, from, to);
+      return read(written);
+    }, most);
   }
 
   // ---- scenes --------------------------------------------------------------------------------------------------------
@@ -104,7 +128,7 @@ export class Mind {
       const luck = this.luck, game = this.gameFor(situation);
       if (game && chance(luck, GAME_CHANCE)) return this.offer(situation, game.scene, 'nobody', { game: game.name });
       const spark = pickSpark(situation, this.state.sparks, luck);
-      const answer = await this.desk.ask(this.sceneQuestion(situation, spark), (written) => readScenes(written, situation));
+      const answer = await this.ask(this.sceneQuestion(situation, spark), (written) => readScenes(written, situation));
       if (!answer) return game ? this.offer(situation, game.scene, 'nobody', { game: game.name }) : null; // a game they know needs no model
       this.state.sparks = [...this.state.sparks, spark].slice(-60);
       const best = freshest(answer.value.map((scene) => ({ scene })), this.state.played.map((p) => p.scene));
@@ -128,7 +152,7 @@ export class Mind {
     try {
       const spark = pickSpark(situation, this.state.sparks, this.luck, AWAY);
       const fault = (scene: Scene) => (leavesTrace(scene, situation) ? null : 'nothing is left behind: at the end a thing has to lie where it was set down with `put`');
-      const answer = await this.desk.ask(this.happeningQuestion(situation, spark, hours), (written) => readScenes(written, situation, fault), left);
+      const answer = await this.ask(this.happeningQuestion(situation, spark, hours), (written) => readScenes(written, situation, fault), left);
       if (!answer) return null;
       this.state.sparks = [...this.state.sparks, spark].slice(-60);
       const best = freshest(answer.value.map((scene) => ({ scene })), this.state.played.map((p) => p.scene));
@@ -147,7 +171,7 @@ export class Mind {
     this.busy = true;
     try {
       // One try only, so a thing that cannot be drawn never makes the model of the scenes rest.
-      return (await this.desk.ask(this.wishQuestion(who, known), (written) => readWish(written, known), 1))?.value ?? null;
+      return (await this.ask(this.wishQuestion(who, known), (written) => readWish(written, known), 1))?.value ?? null;
     } catch (error) {
       console.error('no wish, because of a fault in mind/:', error);
       return null;
@@ -271,7 +295,7 @@ export class Mind {
         const events = night.events.filter((e) => e.number > since);
         const day = dayOf(who, events, this.state.played, night.say);
         if (day.length < 3) continue; // it slept all day, or has only just come: nothing to look back on
-        const answer = await this.desk.ask(this.nightQuestion(night, head, day, night.cast.length > 1), readNight);
+        const answer = await this.ask(this.nightQuestion(night, head, day, night.cast.length > 1), readNight);
         if (!answer) continue; // the same day comes up again tomorrow
         done.push({ who, kept: keepNight(this.state, head, answer.value, day, known, now, yesterday) });
         const until = events.at(-1)!.number;

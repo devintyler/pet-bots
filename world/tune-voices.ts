@@ -23,32 +23,46 @@ export function tunedFrom(settings: unknown): Map<string, Tuned> {
 }
 
 /** Gives every record found in here the setting, however deep it lies. Returns how many. */
-function give(where: unknown, tuned: Tuned): number {
+function give(where: unknown, tuned: Tuned | undefined): number {
   if (!where || typeof where !== 'object') return 0;
   const voice = (where as { voice?: { kind?: unknown; tuned?: Tuned } }).voice;
   if (voice && typeof voice === 'object' && typeof voice.kind === 'string') {
-    voice.tuned = { ...tuned };
+    if (tuned) voice.tuned = { ...tuned };
+    else delete voice.tuned;
     return 1;
   }
-  return Object.values(where).reduce<number>((n, inside) => n + give(inside, tuned), 0);
+  // `friend` in growth is a picture of somebody else's record.
+  return Object.entries(where).reduce<number>((n, [key, inside]) => n + (key === 'friend' ? 0 : give(inside, tuned)), 0);
+}
+
+/**
+ * Gives every record of one creature the setting (none: takes it away), also a form that is on its way to it. Null if nobody
+ * of that id is or was here.
+ */
+export function everyRecord(world: World, id: string, tuned: Tuned | undefined): { name: string; records: number } | null {
+  const f = world.forms;
+  const living = world.creatures.find((c) => c.id === id) ?? (f?.wrapped?.creature.id === id ? f.wrapped.creature : undefined) ?? world.left?.find((l) => l.creature.id === id)?.creature;
+  if (!living) return null;
+  const coming = [
+    f?.turning?.who === id && f.turning.file,
+    f?.wrapped?.creature.id === id && f.wrapped.file,
+    ...(f?.matching?.files.filter((_, i) => f.matching!.who[i] === id) ?? []),
+    ...(f?.order?.records.filter((_, i) => f.order!.who[i] === id) ?? []),
+  ];
+  return { name: living.record.name, records: give(living, tuned) + give(coming, tuned) };
 }
 
 export type Done = { id: string; name: string; records: number };
 /** Changes the world it is given. Creatures that are not named keep what they have. */
 export function tune(world: World, settings: Map<string, Tuned>): Done[] {
-  const f = world.forms;
   const done: Done[] = [];
   for (const [id, tuned] of settings) {
-    const living = world.creatures.find((c) => c.id === id) ?? (f?.wrapped?.creature.id === id ? f.wrapped.creature : undefined) ?? world.left?.find((l) => l.creature.id === id)?.creature;
-    if (!living) continue;
-    // Also a form that is on its way to this one.
-    const coming = [
-      f?.turning?.who === id && f.turning.file,
-      f?.wrapped?.creature.id === id && f.wrapped.file,
-      ...(f?.matching?.files.filter((_, i) => f.matching!.who[i] === id) ?? []),
-      ...(f?.order?.records.filter((_, i) => f.order!.who[i] === id) ?? []),
-    ];
-    done.push({ id, name: living.record.name, records: give(living, tuned) + give(coming, tuned) });
+    const given = everyRecord(world, id, tuned);
+    if (!given) continue;
+    // What was set on the tuning page is now how its voice is.
+    const c = world.creatures.find((x) => x.id === id);
+    if (c) delete c.voiceWas;
+    done.push({ id, ...given });
   }
   return done;
 }
