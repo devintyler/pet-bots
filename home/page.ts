@@ -24,6 +24,8 @@ import { Caption } from './caption.ts';
 import { Director, driftX, frame as framed } from './director.ts';
 import type { Somebody, Subject, ViewMode } from './director.ts';
 import { Dreams } from './dreams.ts';
+import { Edge } from './edge.ts';
+import type { Where } from './edge.ts';
 import { Belongings, Pictures } from './together.ts';
 import { Card, brushWords } from './card.ts';
 import { peek } from './scenery/snail.ts';
@@ -31,6 +33,7 @@ import { ShopPanel } from './shop.ts';
 import { Clock } from './clock.ts';
 import { Eye, sharpOn } from './eye.ts';
 import { Forms } from './forms.ts';
+import { eggState } from '../draw/things/egg.ts';
 import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
 import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
@@ -108,6 +111,7 @@ const room = new Room(stage, clock, {
   welcome(news, first) {
     answered();
     bubbles.clear();
+    edge.clear();
     caption.clear();
     dreams.clear();
     director.forget();
@@ -149,6 +153,10 @@ const room = new Room(stage, clock, {
     director.over(`scene ${scene}`, clock.now() + 4000);
   },
   dream: (dream) => dreams.dream(dream, clock.now()),
+  heard(who) {
+    who.forEach((id) => living.hears(id));
+    words.heard(who);
+  },
   farewell(who) {
     const where = stage.where(who.id);
     const watched = eye.following === who.id || (where && Math.abs(where.middle.x - eye.is.x) < 7);
@@ -400,6 +408,7 @@ function comeBack(gap: number): void {
   waiting = Date.now();
   room.startAfresh();
   bubbles.clear();
+  edge.clear();
   if (gap > AWAY.long) coverUp();
   link?.afresh();
 }
@@ -760,6 +769,7 @@ const words: Words = new Words({
   closeOthers: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null), grown.show(null), (at('sheet').hidden = true)),
   showThing: (id) => (card.show(null), belongings.show(id)),
   screen,
+  seen: onScreen,
   spot: (point) => {
     const [at] = spotsOf(room.place!, point);
     return { ...at, y: at.y + at.r * 0.8 }; // above it, so that what happens there stays to be seen
@@ -774,7 +784,7 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), scenery: (x, y) => { if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), sleepingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
 /** The swirl under a finger that is about to make wind. */
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;
@@ -869,6 +879,56 @@ function tellLine(now: number): void {
   // Above the round portraits, however many rows of them there are, where the screen is narrow.
   box.style.setProperty('--above', `${at('who').offsetHeight}px`);
 }
+
+// ---- out of sight ----
+/** Whoever is on the screen: the creatures that a line to all is said to. */
+function onScreen(): string[] {
+  return [...room.creatures.keys()].filter((id) => whereabouts(id)?.off === false);
+}
+function whereabouts(id: string): Where | null {
+  const at = stage.where(id)?.middle;
+  if (!at) return null;
+  const p = at.clone().project(camera), elsewhere = isLeap(at, eye.is);
+  if (!elsewhere && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1.1) return { off: false };
+  // In the other part of the place: that lies to the left or to the right of this one.
+  const left = elsewhere ? at.x < eye.is.x : Math.abs(p.x) > 1 ? p.x < 0 : at.x < eye.is.x;
+  return { off: true, side: left ? 'left' : 'right', y: elsewhere ? canvas.clientHeight * 0.45 : (0.5 - p.y * 0.5) * canvas.clientHeight, elsewhere };
+}
+const edge = new Edge({
+  layer: at('edges'),
+  where: whereabouts,
+  portrait: (id) => stage.portrait(id, 128),
+  name: (id) => room.creatures.get(id)?.record.name ?? 'Somebody',
+  go(id) {
+    const where = stage.where(id);
+    if (!where) return;
+    director.touched(id);
+    eye.follow(null);
+    eye.show(where.middle.x, 0.95, Math.max(eye.close, eye.farFor(3.6)));
+  },
+  // between what hangs at the top and what stands at the bottom, whatever there is of it just now
+  room() {
+    const boxes = (...ids: string[]) => ids.map((id) => at(id).getBoundingClientRect()).filter((r) => r.height > 0 && r.width > 0);
+    const top = Math.max(0, ...boxes('corner', 'found', 'notices', 'looker').map((r) => r.bottom));
+    const line = at('line').classList.contains('shown') ? ['line'] : [], said = at('said').classList.contains('shown') ? ['said'] : [];
+    const bottom = Math.min(canvas.clientHeight, ...boxes('who', 'through', ...line, ...said).map((r) => r.top));
+    return { top: top + 8, bottom: bottom - 10 };
+  },
+});
+/** A sleeping egg that was tapped says why it does not open. */
+let eggSays: { id: string; until: number } | null = null;
+function sayEgg(): void {
+  const box = at('egg-says'), egg = eggSays && room.eggs.get(eggSays.id), where = egg && stage.where(egg.id);
+  if (!eggSays || !egg || !where || performance.now() > eggSays.until || eggState(egg) !== 'resting') return void (box.hidden = true);
+  const spot = screen({ x: where.middle.x, y: where.middle.y + where.height * 0.75, z: where.middle.z });
+  box.hidden = !spot;
+  if (!spot) return;
+  box.textContent = 'Fast asleep. This egg waits until there is room at home.';
+  const half = box.offsetWidth / 2 + 8;
+  box.style.transform = `translate(${Math.min(Math.max(spot.x, half), innerWidth - half).toFixed(0)}px, ${Math.max(spot.y, box.offsetHeight + 60).toFixed(0)}px) translate(-50%, -100%)`;
+}
+/** Panels that nothing may lie over. */
+const panelOpen = () => ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say'].some((id) => !at(id).hidden) || document.getElementById('found')!.classList.contains('all');
 
 // ---- seen through the scenery ----
 const seeThrough = new SeeThrough();
@@ -981,11 +1041,14 @@ function frame(time: number): void {
     above.copy(w.middle);
     above.y += w.height * 0.5 + 0.06;
     above.project(camera);
-    return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.25 && Math.abs(above.y) < 1.4 };
+    // Farther out than a little, it is at the edge of the screen instead (edge.ts).
+    return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.05 && Math.abs(above.y) < 1.4 };
   };
   bubbles.update(now, headOf, canvas.clientWidth);
   dreams.update(now, headOf, canvas.clientWidth);
   tellLine(now);
+  edge.update(now, bubbles.said(now), [...room.eggs.values()].filter((e) => e.ready || e.called).map((e) => e.id), panelOpen() || !!hand.carrying);
+  sayEgg();
   showOver();
   showCarried();
   showWind();

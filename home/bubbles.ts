@@ -44,6 +44,10 @@ export class Bubbles {
     const s = this.#now.get(who);
     return !!s?.act.words && now >= s.act.arrives && now < s.ends;
   }
+  /** Everything that is being said aloud at this moment, wherever its speaker is. */
+  said(now: number): { who: string; words: string; arrives: number; ends: number }[] {
+    return [...this.#now].flatMap(([who, { act, ends }]) => (act.words && act.do !== 'think' && now >= act.arrives && now < ends ? [{ who, words: act.words, arrives: act.arrives, ends }] : []));
+  }
   clear(): void {
     for (const who of [...this.#now.keys()]) this.#drop(who);
   }

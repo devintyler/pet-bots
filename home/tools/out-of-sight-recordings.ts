@@ -1,0 +1,67 @@
+// Makes three recordings for looking at what can otherwise only be waited for, each from the welcome of deep.json:
+//   calls.json    four far apart who talk at once, one of them in the cave: what shows at the edges of the screen
+//   eggs.json     an egg that waits for room, a second egg that grows for a minute and a half, and one that is ready
+//   jealous.json  one that sulks and one that wants your eye, for as long as you watch
+//
+//   node home/tools/out-of-sight-recordings.ts
+import fs from 'node:fs';
+import { must } from '../../shared/check.ts';
+import { CreatureFile } from '../../shared/creature.ts';
+import { FORMAT, Recording } from '../../shared/messages.ts';
+import type { CreatureNow, News } from '../../shared/messages.ts';
+
+const file = (name: string) => new URL(`../recordings/${name}.json`, import.meta.url);
+const [welcome] = must(Recording, JSON.parse(fs.readFileSync(file('deep'), 'utf8')), 'deep').news;
+if (welcome.kind !== 'welcome') throw new Error('deep.json does not begin with a welcome');
+const place = JSON.parse(fs.readFileSync(new URL('../places/glade-deep.json', import.meta.url), 'utf8'));
+const start = welcome.when;
+const thunderpuff = must(CreatureFile, JSON.parse(fs.readFileSync(new URL('../../shared/examples/creatures/thunderpuff.json', import.meta.url), 'utf8')), 'thunderpuff').record;
+const [a, b, c] = welcome.creatures;
+const on = (who: CreatureNow, patch: string, x: number, z: number, more: Partial<CreatureNow> = {}): CreatureNow => ({ ...who, at: { patch, x, z }, stance: 'stand', feel: 'happy', carried: false, ...more });
+const fourth: CreatureNow = { id: 'thunderpuff', record: thunderpuff, at: { patch: 'glade', x: 0, z: 0 }, facing: 'left', feel: 'happy', stance: 'stand', carried: false };
+
+function save(name: string, about: string, creatures: CreatureNow[], rest: (News extends infer N ? (N extends News ? Omit<N, 'number'> : never) : never)[], more: object = {}): void {
+  const news = [{ ...welcome, format: FORMAT, place, creatures, things: [], eggs: [], visitors: [], acts: [], names: [], saying: { left: 5, perDay: 5 }, ...more }, ...rest].map((n, i) => ({ ...n, number: i + 1 }) as News);
+  fs.writeFileSync(file(name), `${JSON.stringify(must(Recording, { about, news }, name))}\n`);
+}
+
+// ---- calls ----
+let act = 0;
+const says = (who: string, seconds: number, words: string, lasts = 5) => ({
+  kind: 'act' as const,
+  when: start + seconds * 1000,
+  act: { act: ++act, who, do: 'say' as const, words, feel: 'happy' as const, path: [], starts: start + seconds * 1000, arrives: start + seconds * 1000, ends: start + (seconds + lasts) * 1000, works: true },
+});
+save(
+  'calls',
+  'Four who stand far apart talk at once, one of them in the cave.',
+  [on(a, 'glade', 0.2, 0), on(b, 'glade', -9, 0), on(c, 'glade', 8.8, -0.8), on(fourth, 'cave', 93, 0)],
+  [
+    says(b.id, 4, 'come see! i find a round one!', 7),
+    says(c.id, 4.5, 'who has take my leaf?', 7),
+    says('thunderpuff', 5, 'echo echo, it talk back to me', 7),
+    says(a.id, 8, 'where is everybody?', 4),
+    says(c.id, 14, 'flower so very very big today, i want you look it now', 6),
+    says(b.id, 15, 'splash!', 3),
+    says(a.id, 22, 'hm.', 3),
+  ],
+);
+
+// ---- eggs ----
+const egg = (id: string, x: number, z: number, main: string, accent: string, more: object = {}) => ({ id, at: { patch: 'glade', x, z }, main, accent, ready: false, ...more });
+const second = egg('second', 1.7, 0.2, '#C97B9E', '#FBE3A1', { of: { who: 'thunderpuff', name: 'Thunderpuff', since: start, about: start + 90_000 } });
+save(
+  'eggs',
+  'Three eggs: one waits for room, one has somebody changing inside, one is ready.',
+  [on(a, 'glade', 0, -0.6), on(b, 'glade', -2.2, 0.3)],
+  [{ kind: 'egg', when: start + 90_000, egg: { ...second, ready: true } }, { kind: 'egg', when: start + 110_000, egg: { ...second, ready: true } }],
+  { eggs: [egg('resting', 3.1, 0.1, '#7FA8D9', '#F6C177'), second, egg('ready', -7.6, 0, '#8DBF6A', '#F7F0C6', { ready: true })] },
+);
+
+// ---- jealous ----
+save(
+  'jealous',
+  'One sulks and one wants your eye, because of the one in the middle.',
+  [on(a, 'glade', 0, 0), on(b, 'glade', -1.5, 0.3, { jealous: { kind: 'sulks', of: a.id, since: start } }), on(c, 'glade', 1.5, 0.2, { facing: 'left', jealous: { kind: 'pushes', of: a.id, since: start } })],
+  [{ kind: 'feel', when: start + 110_000, feel: welcome.feel }],
+);
