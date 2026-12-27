@@ -14,6 +14,15 @@ const INTO = path.resolve(import.meta.dirname, '../../sound-choices');
 const MOST = 60_000; // bytes of one sending
 const VISITS = 300; // so that nobody can fill the disk
 
+/** Only what the page sends, each part cut to a length, so that what is written stays small whatever came in. */
+function understood(got: unknown): object {
+  const clip = (v: unknown, long: number) => (typeof v === 'string' ? v.slice(0, long) : undefined);
+  const { take, marks, all } = (got ?? {}) as { take?: unknown; marks?: unknown; all?: unknown };
+  if (typeof marks !== 'object' || !marks) throw new Error('not ours');
+  const some = Object.entries(marks as Record<string, { mark?: unknown; note?: unknown } | null>).slice(0, 80);
+  return { take: clip(take, 10), marks: Object.fromEntries(some.map(([key, m]) => [key.slice(0, 80), { mark: clip(m?.mark, 20), note: clip(m?.note, 300) }])), all: clip(all, 3000) };
+}
+
 /** Written beside and then moved over, so that a half-written file is never what is kept. */
 function keep(file: string, data: unknown): void {
   fs.writeFileSync(`${file}.new`, JSON.stringify(data, null, 2));
@@ -38,9 +47,7 @@ http.createServer((ask, answer) => {
   });
   ask.on('end', () => {
     try {
-      const got = JSON.parse(body);
-      if (typeof got?.marks !== 'object') throw new Error('not ours');
-      const visits = path.join(INTO, 'visits'), one = path.join(visits, `${visit}.json`), kept = { at: new Date().toISOString(), ...got };
+      const visits = path.join(INTO, 'visits'), one = path.join(visits, `${visit}.json`), kept = { at: new Date().toISOString(), ...understood(JSON.parse(body)) };
       fs.mkdirSync(visits, { recursive: true });
       if (fs.existsSync(one) || fs.readdirSync(visits).length < VISITS) keep(one, kept);
       keep(path.join(INTO, 'choices.json'), kept);
