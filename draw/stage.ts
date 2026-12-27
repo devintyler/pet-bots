@@ -269,6 +269,10 @@ export class LivingStage implements Stage {
     // whoever has nothing better to look at follows it with the eyes for a moment
     if (!this.#interest || this.#time > this.#interest.until) this.#look(now.id, v.point, 1600);
   }
+  /** Not part of the Stage: the water near this spot has been touched, and a frog that sits there jumps. */
+  startle(x: number, z: number): void {
+    for (const v of this.#visitors.values()) if (Math.hypot(v.at.x - x, v.at.z - z) < 2.5) v.startle();
+  }
   spark(now: SparkNow): void {
     if (this.#sparks.has(now.id)) return;
     const spark = new Spark(now, this.#ground(now.at), !this.#time);

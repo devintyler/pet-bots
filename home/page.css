@@ -329,3 +329,33 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 }
 @media (max-width: 1100px) and (min-width: 561px) { #notices { top: calc(max(12px, env(safe-area-inset-top)) + 56px); } }
 @media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #grown, #who .in-egg.ready, .dream .cloud, .dream .dreamt { animation: none; } #loading i, #loading-faces img, #loading-leaf, #loading-bar { animation: none; } .bubble > div { animation: none; } }
+
+/* ---- your finger and your word (words.ts) ---- */
+.line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
+.line input { flex: 1 1 140px; width: auto; min-width: 0; font-size: 16px; } /* smaller, and a phone zooms in when one types */
+.line .left { flex: 1 0 100%; font-size: 12px; color: var(--soft); }
+.line .why { flex: 1 0 100%; margin: 0; }
+.line .why:empty { display: none; }
+.line :disabled { opacity: .5; }
+/* a small card about a spot or a visitor, and the line for whoever hears it: where the other cards are */
+.small { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
+.small h2 { font-size: 20px; overflow-wrap: anywhere; }
+.small p { margin: 4px 0 10px; font-size: 14px; line-height: 1.4; }
+#spot-picture { float: right; width: 48px; height: 48px; margin: 0 0 4px 8px; }
+#spot-picture:empty { display: none; }
+#spot-picture svg { display: block; width: 100%; height: 100%; }
+#spot-picture .portrait { width: 48px; height: 48px; }
+#spot-naming { clear: both; }
+#who #say-open svg { width: 30px; height: 30px; }
+/* on a phone the keyboard lies over the page: what one types in goes up above it (page.ts) */
+body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); max-height: calc(100dvh - var(--keyboard) - 60px); overflow: auto; z-index: 3; }
+/* your own words, for a moment, at the edge of the screen */
+#said { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 130px); max-width: min(260px, 70vw); margin: 0; padding: 8px 14px 9px; background: var(--yolk); border: var(--line); border-radius: 20px 23px 5px 24px / 21px 18px 6px 19px; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; pointer-events: none; opacity: 0; translate: 16px 0; transition: opacity .3s, translate .3s; }
+#said.shown { opacity: 1; translate: 0 0; }
+#name-tag { position: fixed; left: 0; top: 0; z-index: 1; gap: 5px; min-height: 40px; padding: 4px 14px 4px 11px; background: rgb(237 244 234 / .94); box-shadow: 0 3px 10px #0003; white-space: nowrap; }
+#name-tag svg { width: 18px; height: 18px; }
+#name-tag.asks { background: var(--yolk); }
+/* wind drawn by your finger: a small swirl under it while it waits for the swipe */
+#gusting { position: fixed; left: 0; top: 0; width: 56px; height: 56px; margin: -28px; pointer-events: none; }
+#gusting svg { width: 100%; height: 100%; animation: swirl 1.1s linear infinite; filter: drop-shadow(0 1px 3px #0006); }
+@keyframes swirl { to { transform: rotate(360deg); } }

@@ -244,12 +244,12 @@ export function nest(): Drawing {
   ], 0.7);
 }
 /** Hangs from a hook at y = 0.82. */
-export function lantern(paper = '#ffc766'): Drawing {
+export function lantern(paper = '#ffc766', lit = true): Drawing {
   const glass = colourOf(paper);
   return warm([
     { outline: strip([0.012, 0.012, 0.012], 0.42), length: 0.42, y: 0.4, color: IRON },
     {
-      outline: closedCurve([[-0.13, 0.05, 1], [-0.17, 0.22], [-0.12, 0.38, 1], [0.12, 0.38, 1], [0.17, 0.22], [0.13, 0.05, 1]], 0.025), length: 0.4, color: glass, tip: shade(glass, 0.08), surface: 'glow',
+      outline: closedCurve([[-0.13, 0.05, 1], [-0.17, 0.22], [-0.12, 0.38, 1], [0.12, 0.38, 1], [0.17, 0.22], [0.13, 0.05, 1]], 0.025), length: 0.4, color: glass, tip: shade(glass, 0.08), ...(lit && { surface: 'glow' as const }), // without its flame it is only paper
       lines: [stroke(1.1, [0, 0.05], [0, 0.38]), stroke(0.9, [-0.08, 0.05], [-0.1, 0.22], [-0.07, 0.38]), stroke(0.9, [0.08, 0.05], [0.1, 0.22], [0.07, 0.38])],
     },
     { outline: closedCurve([[-0.19, 0.37, 1], [-0.1, 0.47], [0, 0.52], [0.1, 0.47], [0.19, 0.37, 1]], 0.025), length: 0.5, color: IRON, tip: shade(IRON, 0.08), surface: 'metal' },

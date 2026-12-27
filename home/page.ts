@@ -51,6 +51,9 @@ import type { Body } from './through.ts';
 import type { SkyNow, Weather } from '../shared/sky.ts';
 import { settingsForm } from './settings-form.ts';
 import { signInNote } from './sign-in.ts';
+import { Touches, nearest, spotsOf } from './touches.ts';
+import { Words } from './words.ts';
+import type { Named } from './words.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
 
@@ -78,7 +81,19 @@ const clock = new Clock();
 const living = createStage({ renderer: gl });
 const stage: Stage = living;
 const scenery = new Scenery(gl, phone ? { shadowPixels: 2816 } : {});
-scene.add(scenery.group, stage.group);
+const touches: Touches = new Touches({
+  season: () => whichSeason(),
+  sounds: {
+    leaves: (x) => sounds.noise({ what: 'leaves', id: 'finger', strength: 0.7 }, fromX(x)),
+    splash: (x) => sounds.noise({ what: 'splash', id: 'finger', strength: 0.35 }, fromX(x)),
+    chime: (x, which) => sounds.noise({ what: 'chime', id: 'finger', strength: which / 5 + 0.1 }, fromX(x)),
+    knock: (x) => sounds.knock(fromX(x)),
+    click: (x, dark) => sounds.click(fromX(x), dark),
+    whoosh: (x) => sounds.whoosh(fromX(x)),
+  },
+  startle: (x, z) => living.startle(x, z),
+});
+scene.add(scenery.group, stage.group, touches.group);
 
 // ---- who is here, and what they do ----
 const sounds = new Sounds();
@@ -165,7 +180,22 @@ const room = new Room(stage, clock, {
     belongings.refresh();
     presents();
   },
+  // Your own finger has been answered at once: what comes back from the server about it is not played again.
+  touched: ({ point, how, until }, fresh) => {
+    const known = room.place?.points.find((p) => p.id === point);
+    if (fresh && known && performance.now() - (touchedByMe.get(point) ?? -1e9) > ECHO) touches.touched(room.place!, known, how, !!until);
+  },
+  gusted: (from, to) => {
+    if (performance.now() - gustedByMe > ECHO) touches.gust(from, to);
+  },
+  lamps: () => scenery.putOut([...room.dark.keys()].flatMap((id) => {
+    const point = room.place?.points.find((p) => p.id === id);
+    return point ? [spotsOf(room.place!, point)[0]] : [];
+  })),
 });
+const ECHO = 4000; // ms within which the server's word about a touch is taken to be about yours
+const touchedByMe = new Map<string, number>();
+let gustedByMe = -1e9;
 /** What the address asks for in place of a setting, for trying it: never saved. */
 function own(settings: FeelSettings): FeelSettings {
   const near = Number(wishes.get('near')), view = wishes.get('view');
@@ -252,6 +282,7 @@ async function buildAll(season: Season): Promise<void> {
     localStorage.setItem('loading-steps', String(steps));
     fit();
     aimCamera();
+    touches.warm(true); // or the first shaken branch would hitch while its shader is made
     // The other side first, so that the one that is shown is the last to set its light.
     for (const zone of [...areas.filter((a) => a.id !== eye.area), ...areas.filter((a) => a.id === eye.area)]) {
       scenery.show(zone.id);
@@ -266,6 +297,7 @@ async function buildAll(season: Season): Promise<void> {
       for (const o of hidden) o.frustumCulled = true;
       await breathe();
     }
+    touches.warm(false);
     building(0.9);
     for (const id of room.creatures.keys()) {
       portrait(id, 128);
@@ -306,6 +338,10 @@ function speak(act: Act, words: string): void {
   }, wait * 1000));
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
+/** The same for a spot of the home, for what your finger does there. */
+function fromX(x: number): From {
+  return { side: new THREE.Vector3(x, eye.is.y, 0).project(camera).x, near: Math.max(0.3, Math.min(1, 6 / eye.is.far)) };
+}
 /** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */
 function from(id: string): From {
   const where = stage.where(id);
@@ -515,7 +551,7 @@ function decide(): void {
 }
 setInterval(() => !document.hidden && decide(), 1000);
 /** The view is not moved away from somebody who holds it, reads a card, or has asked to follow. */
-const occupied = () => hand.busy || !!eye.following || !!hand.brush || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet'].some((id) => !at(id).hidden) || travels;
+const occupied = () => hand.busy || !!eye.following || !!hand.brush || words.typing || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say'].some((id) => !at(id).hidden) || travels;
 let moved = 0;
 /** Whom the view that moves by itself is showing. */
 let showing: readonly string[] = [];
@@ -563,7 +599,7 @@ function viewOf(subject: Subject, now: number): { x: number; y: number; far: num
 let lastTouch = Date.now();
 for (const sign of ['pointerdown', 'keydown', 'wheel'] as const) window.addEventListener(sign, () => (lastTouch = Date.now()), { passive: true });
 window.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && (lastTouch = Date.now()), { passive: true });
-setInterval(() => document.body.classList.toggle('sat-back', director.mode === 'sitting-back' && Date.now() - lastTouch > 6000 && ['card', 'thing', 'hearts', 'basket', 'shop', 'sheet'].every((id) => at(id).hidden)), 500);
+setInterval(() => document.body.classList.toggle('sat-back', director.mode === 'sitting-back' && Date.now() - lastTouch > 6000 && !words.typing && ['card', 'thing', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say'].every((id) => at(id).hidden)), 500);
 
 // ---- what somebody dreams of ----
 /** The sign that stands for a point of the place in a dream: there is no picture of the scenery. */
@@ -642,6 +678,7 @@ const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => so
 const card: Card = new Card({ room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   grown.show(null); // a tap on anything else
+  words.close();
   if (id && room.creatures.has(id)) {
     director.touched(id);
     dreams.pop(id);
@@ -652,7 +689,91 @@ function chosen(id: string | null): void {
   belongings.show(null);
   card.show(id);
 }
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), scenery: (x, y) => { if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); return !!r && Math.hypot(x - r.x, y - r.y) < r.r && (goThrough(), true); }, firstTouch: () => soundOn && sounds.wake() });
+/** Where on the screen a spot of the home is, and how large a length is there; null if it is not in the picture. */
+function screen({ x, y, z }: { x: number; y: number; z: number }): { x: number; y: number; one: number } | null {
+  const p = new THREE.Vector3(x, y, z).project(camera), { left, top, width, height } = canvas.getBoundingClientRect();
+  if (isLeap({ x }, eye.is) || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) return null;
+  return { x: left + (p.x * 0.5 + 0.5) * width, y: top + (0.5 - p.y * 0.5) * height, one: height / eye.tall() };
+}
+/** A lamp's paper itself, which is small: it may hang in front of the stall. */
+function onLamp(x: number, y: number): boolean {
+  const { place } = room;
+  if (!place || room.may !== 'act') return false;
+  const lamp = place.points.find((p) => {
+    if (p.touch !== 'light') return false;
+    const [s] = spotsOf(place, p), at = screen(s);
+    return !!at && Math.hypot(at.x - x, at.y - y) < Math.max(24, 0.25 * at.one);
+  });
+  if (!lamp) return false;
+  chosen(null);
+  words.tag({ point: lamp.id });
+  touch(lamp);
+  return true;
+}
+/** A tap on the scenery: a visitor that is there, or the spot of the place that was meant. */
+function onScenery(x: number, y: number): boolean {
+  const { place } = room;
+  if (!place || room.may !== 'act') return false;
+  const visitor = nearest([...room.visitors.values()].flatMap((v) => {
+    if (v.kind === 'leaf' || v.kind === 'bubble') return []; // gone before one has thought of a name
+    const where = stage.where(v.id), at = where && screen(where.middle);
+    return at ? [{ x: at.x, y: at.y, r: 0.22 * at.one, it: v.kind }] : [];
+  }), x, y);
+  if (visitor) return chosen(null), words.show({ visitor }), true;
+  const point = nearest(place.points.filter((p) => p.kind !== 'portal').flatMap((p) => spotsOf(place, p).flatMap((s) => {
+    const at = screen(s);
+    return at ? [{ x: at.x, y: at.y, r: s.r * at.one, it: p }] : [];
+  })), x, y);
+  if (!point) return false;
+  chosen(null);
+  words.tag({ point: point.id } satisfies Named);
+  if (point.touch) touch(point);
+  return true;
+}
+/** Your finger on scenery that answers: it does at once, and the server hears of it. */
+function touch(point: NonNullable<Room['place']>['points'][number]): void {
+  const dark = point.touch === 'light' && !room.dark.has(point.id), before = room.dark.get(point.id) ?? null;
+  touchedByMe.set(point.id, performance.now());
+  if (point.touch === 'light') room.lamp(point.id, dark ? clock.now() + 120_000 : null);
+  touches.touched(room.place!, point, point.touch!, dark);
+  tell({ kind: 'touch', point: point.id }).then(({ ok }) => {
+    if (!ok && point.touch === 'light') room.lamp(point.id, before);
+  });
+}
+function gust(from: number, to: number): void {
+  gustedByMe = performance.now();
+  touches.gust(from, to);
+  tell({ kind: 'gust', from, to });
+}
+const words: Words = new Words({
+  room, tell, stage, pictures,
+  sign: (point) => dreamPicture(point, 'calm'),
+  thing: () => belongings.looksAt,
+  who: () => card.who,
+  closeOthers: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null), grown.show(null), (at('sheet').hidden = true)),
+  showThing: (id) => (card.show(null), belongings.show(id)),
+  screen,
+  spot: (point) => {
+    const [at] = spotsOf(room.place!, point);
+    return { ...at, y: at.y + at.r * 0.8 }; // above it, so that what happens there stays to be seen
+  },
+});
+addEventListener('keydown', (e) => e.key === 'Escape' && words.close());
+// A phone's keyboard lies over the page without making it smaller: what one types in has to move up (page.css).
+const lifted = () => {
+  const view = visualViewport!, keyboard = Math.max(0, innerHeight - view.height - view.offsetTop);
+  document.body.style.setProperty('--keyboard', `${keyboard}px`);
+  document.body.classList.toggle('typing', keyboard > 80);
+};
+visualViewport?.addEventListener('resize', lifted);
+visualViewport?.addEventListener('scroll', lifted);
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), scenery: (x, y) => { if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
+/** The swirl under a finger that is about to make wind. */
+function showWind(): void {
+  const sign = at('gusting'), finger = hand.winds;
+  sign.hidden = !finger;
+  if (finger) sign.style.transform = `translate(${finger.x}px, ${finger.y}px)`;
+}
 canvas.addEventListener('keydown', (e) => {
   const step = 0.12;
   if (e.key === 'ArrowLeft') eye.pan(step, 0);
@@ -839,6 +960,7 @@ function frame(time: number): void {
   lens.look.focus = focus;
   lens.look.blur = blurFor(blur, far);
   lens.look.range = reaches;
+  touches.update(short);
   seeThrough.update(short, bodies(now), scenery.inked(), camera, canvas.width, canvas.height, pace.sharpness);
   lens.draw(scene, camera);
   if (room.place && !shown) {
@@ -859,6 +981,8 @@ function frame(time: number): void {
   tellLine(now);
   showOver();
   showCarried();
+  showWind();
+  words.update();
   if (hand.brush) sayBrush();
   card.update();
   pictures.update();
