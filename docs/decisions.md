@@ -551,3 +551,17 @@ the merge). No paid call was made, and the running game was not touched. What th
 - **Voice:** pitch at most 3 halftones up or down and speed at most 15 % quicker or slower, measured from how it was before the
   first change. "As it was" gives exactly that back. The kind of voice stays. A new voice-tuning file counts as "how it was".
 - Not judged by eye or ear.
+
+### Jealousy judged, and the same feelings elsewhere (owner, 2026-12-27)
+- **Owner,** after the test page, likes all of it: trying for attention and sulking combined and by turns, until attention, the owner
+  going away, or some minutes; teary when it looks at the owner (a short side-eye at the one being petted), gloom while sulking, the
+  cracked green heart; the same feelings also in the ordinary game, kind and not too frequent, always ended by attention with joy.
+
+### Built (2026-12-27, branch of the session, not merged)
+No paid call was made, and the running game was not touched. **Format 23** (`jealous` of a creature became `upset`, with why). What the
+builder chose; the owner may overrule it (details in `world/README.md`):
+- **Elsewhere:** after a quarrel (knot over the head) and after a day alone (no sign). The older offended greeting after a day is
+  replaced by this: one is upset, the others are simply glad.
+- **"Goes away"** is no page of the owner's open and visible, for 30 seconds. **Some minutes** is four.
+- Not judged by eye.
+

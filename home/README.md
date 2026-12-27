@@ -39,7 +39,8 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
   /home/?recording=finger                  try your finger and your word: touch scenery, hold and swipe for wind, name the rock or a frog, say a line
   /home/?recording=calls                   four far apart talk at once, one in the cave: what shows at the edges (on a phone add &view=yours)
   /home/?recording=eggs                    an egg that waits for room (tap it), a second egg that grows, and one that is ready
-  /home/?recording=jealous                 one sulks and one wants your eye; /draw/look/jealous.html to choose the faces and the sign
+  /home/?recording=upset-jealous           you stroke one, the others want your eye and sulk by turns; also upset-fell-out, upset-left-alone
+                                           (/draw/look/upset.html shows the three close up)
   /home/?recording=wind                    a gust every few seconds over big and small and things that lie about
   /home/?recording=dream                   a night: they dream, one after the other (on a phone add &view=yours to keep the view still)
       &near=6 &view=big-moments            how near the view comes, and who moves it (only here)

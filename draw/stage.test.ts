@@ -627,7 +627,7 @@ test('one that sulks turns its back and sits, and is up again when the jealousy 
   stage.act(must(Act, { act: 1, who: 'beware', do: 'sulk', to: 'rival', path: [], starts: T + 1000, arrives: T + 1000, ends: T + 4800 }, 'sulk'));
   run(T + 1000, T + 5000);
   assert.equal(before, null);
-  assert.deepEqual(stage.moodOf('beware'), { as: 'sulk', stance: 'sit', facing: 1 });
+  assert.deepEqual(stage.moodOf('beware'), { as: 'sulk', stance: 'sit', facing: 1, mark: 'envy' });
   stage.creature(one('beware', 0, { facing: 'left' }));
   stage.act(must(Act, { act: 2, who: 'beware', do: 'hop', path: [], starts: T + 5000, arrives: T + 5000, ends: T + 6000 }, 'hop'));
   run(T + 5000, T + 7000);
@@ -690,4 +690,50 @@ test('a new egg grows until it is expected, and sleeps after that while there is
   assert.equal(eggState(egg, T + 100_001), 'resting');
   assert.equal(eggState({ ...egg, ready: true }, T + 100_001), 'ready');
   assert.equal(eggState({ ...egg, since: undefined, about: undefined }, T), 'resting');
+});
+
+test('upset: it tries for your eye while it waits and sulks while the world has it sulk, with a sign for why', () => {
+  const stage = createStage(),
+    one = (id: string, x: number, more = {}) => must(CreatureNow, { id, record: beware, at: spot(x), ...more }, id);
+  const run = (from: number, to: number) => {
+    for (let now = from; now <= to; now += 100) stage.update(now);
+  };
+  const act = (n: number, doing: string, at: number) => stage.act(must(Act, { act: n, who: 'beware', do: doing, path: [], starts: at, arrives: at, ends: at + 3000 }, doing));
+  stage.update(T);
+  stage.creature(one('rival', -1));
+  stage.creature(one('beware', 0));
+  for (const [i, [why, mark]] of ([['jealous', 'envy'], ['fell out', 'scribble'], ['left alone', null]] as const).entries()) {
+    const at = T + i * 12_000;
+    stage.creature(one('beware', 0, { upset: { why, ...(why !== 'left alone' && { of: 'rival' }), since: at } }));
+    act(10 * i + 1, 'wait', at);
+    run(at, at + 2000);
+    assert.equal(stage.moodOf('beware')?.as, 'seek', why);
+    assert.equal(stage.moodOf('beware')?.mark, mark, why);
+    act(10 * i + 2, 'sulk', at + 3000);
+    run(at + 2000, at + 6000);
+    assert.equal(stage.moodOf('beware')?.as, 'sulk', why);
+    stage.creature(one('beware', 0));
+    run(at + 6000, at + 8000);
+    assert.equal(stage.moodOf('beware'), null);
+  }
+  stage.dispose();
+});
+
+test('upset: now and then it looks over at the one it is about, side-eyed; with nobody it is about, never', () => {
+  for (const [of, seen] of [['rival', true], [undefined, false]] as const) {
+    const stage = createStage(),
+      one = (id: string, x: number, more = {}) => must(CreatureNow, { id, record: beware, at: spot(x), ...more }, id);
+    stage.update(T);
+    stage.creature(one('rival', -1));
+    stage.creature(one('beware', 0));
+    stage.creature(one('beware', 0, { upset: { why: of ? 'jealous' : 'left alone', ...(of && { of }), since: T } }));
+    const mover = stage.parts().actors.find((a) => a.id === 'beware')!.mover;
+    let looked = false;
+    for (let now = T; now < T + 25_000; now += 50) {
+      stage.update(now);
+      looked ||= mover.layers.mood.face.aside === -0.9;
+    }
+    assert.equal(looked, seen);
+    stage.dispose();
+  }
 });
