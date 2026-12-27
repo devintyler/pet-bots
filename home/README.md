@@ -79,7 +79,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | --- | --- |
 | `page.ts` | Ties the parts together; every frame |
 | `link.ts`, `replay.ts` | The connection, and a recording that looks the same from the inside |
-| `album.ts`, `album.css` | See it again: the "Album" button, the moments of the last five days, five a day, and playing one. The server keeps and chooses them (`world/album.ts`) |
+| `album.ts`, `album.css` | See it again: the "Album" button, the moments of the last five days, five a day, and playing one, also at twice the speed. The server keeps and chooses them (`world/album.ts`) |
 | `loading.ts` | The screen while the page loads. Small, and first |
 | `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
 | `eye.ts` | The camera, as plain sums |
@@ -123,6 +123,9 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 first looked at. `travel` in `page.ts` changes over, under a short veil: by the button at the bottom right, a tap on the ring, a portrait
 of somebody over there, following somebody through, or holding somebody in front of the ring for a moment. The server is told which
 one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `cave.ts` as the example.
+
+**From where:** a sound comes from its side of the screen (`panOf`) and is a little quieter the farther it is from the view. In the cave
+voices and noises also get a soft reverb (`CAVE` in `sounds.ts`).
 
 **The echo** in the cave is made by the page alone: whoever says something beside the point `echo-stone` is heard three times more (`ECHOES` in `sounds.ts`, `speak` in `page.ts`).
 
@@ -171,7 +174,8 @@ card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoe
 **Panning:** a finger takes the ground with it at once, and a swipe carries on (`fling` in `eye.ts`, `SWIPE` in `hand.ts`, `SLOWS`
 in `eye.ts`). The mouse glides after, without swipes.
 
-**Touch:** a tap pokes; holding still strokes; dragging picks up. A thing let go of in motion flies, and on a creature it is
+**Touch:** a tap pokes; holding still strokes; dragging picks up. Let go of in motion, somebody or something drifts a little on (`#landing` in
+`hand.ts`). A thing let go of on a creature is
 given. Dragging the ground moves the view.
 
 Carried upwards, somebody goes back into the depth: it is always over the ground that is seen under its feet (`spotSeen` in
