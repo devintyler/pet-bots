@@ -48,15 +48,16 @@ their work, merge, and keep the game running. Do not build large things yourself
    content: the listening page (unit `pets-choose`, port 8815) and the voice tuning worktree it runs from.
 2. **Thought pictures are in the running game** (merged without the pages that served choosing; restarted). Not yet seen
    by the owner in the game or on the phone.
-3. **Round 2** — session "pet-bots: round 2, world side" (`session_01SC1RTDNqeAjTTdu5cgNpiU`): a formats commit first
-   (format 20, since the voices took 19), then `world/` and `mind/`. The page side is item 4.
-   Show the owner the new prompts before anything is sent; trial 2
-   (about 5 cents) just before they are switched on. Build the phone bench page for more parts with the page side.
+3. **Round 2 is in the running game** (both sides merged 2026-12-27, about 00:20). Not judged by the owner: the touch
+   effects and sounds, jealousy, naming, saying. The new words for the models are **switched off**
+   (`mind/prompts/approved.ts`, `yourWord`), so a said line gets a made-up scene and no model sees names or lines. The
+   owner has been shown the new prompt text; waiting for their yes to trial 2
+   (`node mind/tools/trial-word.ts --paid --keys <the .env>`, about 5 to 9 cents). Every word of it:
+   `mind/trial/word-prompts.md` in the round 2 world worktree (`bridge-cse_01SC1RTDNqeAjTTdu5cgNpiU`): keep it until
+   the trial has run. The phone bench page for more parts (`home/bench/`) waits for the owner to try it.
 
-4. **Round 2, page side** — session "pet-bots: round 2, page side" (`session_01SC1RTCuLR7UC4nfrLFNCoN`): started from the
-   formats commit (`04b4167`) and the thought pictures branch. It must not bring the choosing pages back. Merge round 2 once both sides are done.
-
-All created 2026-12-26, late evening, with the owner's yes. Check on them about every 10 minutes.
+The world from before round 2 is `data/copies/replaced-before-round2.sqlite`. Nothing is building. The page session's
+test server (unit `pets-finger-page`, port 8818) is still up.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
