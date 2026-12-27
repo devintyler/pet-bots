@@ -11,7 +11,7 @@ Then the README of the folder you work in (`world/`, `home/`, `draw/`, `mind/`, 
 
 | File | What it is |
 | --- | --- |
-| [backlog.md](backlog.md) | What is left to do, in order |
+| [backlog.md](backlog.md) | The list: bugs, what to try, what is next, ideas, with priorities |
 | [handoff.md](handoff.md) | For a new design session: how to work, merge and run the game, what is in flight |
 | [plan-2026-12-26.md](plan-2026-12-26.md) | The plan for building what the owner chose from the ideas: six rounds, a design for each item, prompts and trials to approve, questions |
 | [reviews/2026-12-26-ideas.md](reviews/2026-12-26-ideas.md) | Ideas for the whole experience, to choose from: being told the story, being answered, a home that changes, guests, the pocket. With mock-up pictures |

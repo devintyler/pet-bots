@@ -5,6 +5,8 @@ their work, merge, and keep the game running. Do not build large things yourself
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
 ## How the owner likes to work
+- **`docs/backlog.md` is the list.** Write every ask into it the moment it is said, before anything else; after every merge,
+  say what is next. (Asked for on 2026-12-27: things were being dropped.)
 - Short, plain answers with a recommendation; a question at the end when something is theirs to decide. They often ask
   several things at once, and send notes while you work: record them, then pass them on.
 - They judge look, motion and sound by eye and ear. Say what was not checked. Verify a session's claims.
@@ -81,7 +83,7 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
 - Open for the owner: whether the calmer pace feels right; dreams written by the model (trial 3, about 2 cents); Backblaze
   and asking for the current password (when they are home); the Claude Console spend limit.
-- Saved for later, and to be brought up again: see `backlog.md`.
+- Saved for later: see `backlog.md`.
 - Tidied 2026-12-26 with the owner's yes: finished sessions archived and 29 worktrees removed. Kept: the voice tuning one
   (unsaved work and settings), the choosing and clean-voice ones (the owner's marks) and a few of older sessions. A
   worktree with `choose-results/` or `voice-tune/` is kept until its choices are in the game.
