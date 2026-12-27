@@ -54,7 +54,12 @@ their work, merge, and keep the game running. Do not build large things yourself
    once the thought pictures session is done with `home/`. Show the owner the new prompts before anything is sent; trial 2
    (about 5 cents) just before they are switched on. Build the phone bench page for more parts with the page side.
 
-Both created 2026-12-26 about 23:15 local, with the owner's yes. Check on them about every 10 minutes.
+4. **Round 2, page side** — session "pet-bots: round 2, page side" (`session_01SC1RTCuLR7UC4nfrLFNCoN`): started from the
+   formats commit (`04b4167`) and the thought pictures branch. Merge round 2 once both sides are done.
+   The owner's last picks for the pictures are sent to session 2: "play" stays the bouncing ball, "make" is painting,
+   "stroll" is each print mirrored.
+
+All created 2026-12-26, late evening, with the owner's yes. Check on them about every 10 minutes.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
