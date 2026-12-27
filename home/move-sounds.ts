@@ -76,14 +76,14 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
     case 'tap':
       return tone(0, 0.05, 330 * high, 250 * high, 0.14);
     case 'tiptoe': // high and tiny, like a plucked string held short
-      return tone(0, vary(0.07), 620 * high, 560 * high, 0.11, 0.004, 'triangle');
+      return tone(0, vary(0.07), 620 * high, 560 * high, 0.2, 0.004, 'triangle');
     case 'thud':
       tone(0, 0.12, 95 * high, 60, 0.4);
       return air(0, 0.09, 300, 160, 0.35, 0.7, 'lowpass', 0.15);
     case 'slide':
-      return air(0, vary(0.3), 500, 900, 0.16, 2);
+      return air(0, vary(0.3), 500, 900, 0.3, 2);
     case 'drift':
-      return air(0, vary(0.6), 600, 1000, 0.07, 3, 'bandpass', 0.5);
+      return air(0, vary(0.6), 600, 1000, 0.16, 3, 'bandpass', 0.5);
     case 'sit': // a small cushion
       tone(0, 0.09, 170 * high, 95 * high, 0.28);
       return air(0, 0.11, 700, 300, 0.22, 0.7, 'lowpass', 0.15);

@@ -112,7 +112,7 @@ export class Ambience {
       case 'crickets': {
         // a chirp is a few very short pulses; one cricket answers another from the other side
         const side = Math.random() < 0.5 ? -0.5 : 0.55, hz = side < 0 ? 4100 : 4550;
-        for (let k = 0; k < 3; k++) this.#tone(at + k * 0.055, hz, hz, 0.035, 0.012 * much, side, 0.008);
+        for (let k = 0; k < 3; k++) this.#tone(at + k * 0.055, hz, hz, 0.035, 0.024 * much, side, 0.008);
         return between(0.55, 1.3) + (Math.random() < 0.08 ? between(3, 7) : 0);
       }
       case 'owl': {
@@ -133,7 +133,7 @@ export class Ambience {
         return between(8, 18);
       case 'leaves': {
         const side = between(-0.7, 0.7);
-        for (let k = 0, n = 5 + Math.floor(Math.random() * 7); k < n; k++) this.#rustle(at + between(0, 1.6), between(0.08, 0.2), between(2800, 4800), 'bandpass', 0.011 * much, side);
+        for (let k = 0, n = 5 + Math.floor(Math.random() * 7); k < n; k++) this.#rustle(at + between(0, 1.6), between(0.08, 0.2), between(2800, 4800), 'bandpass', 0.018 * much, side);
         return wait(5, 14, much);
       }
       case 'drips': {
@@ -144,7 +144,7 @@ export class Ambience {
     }
   }
   #bird(at: number, much: number): void {
-    const side = between(-0.7, 0.7), loud = 0.02 * much * between(0.5, 1), base = between(2000, 2900), kind = Math.floor(Math.random() * (this.#winter ? 1 : 4));
+    const side = between(-0.7, 0.7), loud = 0.028 * much * between(0.6, 1), base = between(2000, 2900), kind = Math.floor(Math.random() * (this.#winter ? 1 : 4));
     if (kind === 0) {
       for (let k = 0, n = 2 + Math.floor(Math.random() * 2); k < n; k++) this.#tone(at + k * 0.22, base * 1.12, base, 0.12, loud, side, 0.02); // tee, tee
     } else if (kind === 1) {
