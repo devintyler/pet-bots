@@ -12,6 +12,6 @@ export const APPROVED = {
   dreams: false,
   /** Trial 2, prompt B: the moment tells of the names that you gave and of the line that you said. With it the world's own
    * sentences use those names too, and "Just before" and the night's lines tell of your touches and your lines. */
-  yourWord: false,
+  yourWord: true,
 };
 export type Approved = typeof APPROVED;

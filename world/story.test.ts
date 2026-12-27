@@ -123,7 +123,7 @@ test('new words are in what is sent only once they are switched on', () => {
   assert.ok(!sceneRules(off).includes('upto') && !sceneRules(off).includes('grows out of what they are doing') && !nightRules(off).includes('dream'));
   assert.ok(sceneRules(on).includes(LINE_ANSWER) && sceneRules(on).includes('grows out of what they are doing') && nightRules(on).includes(DREAM));
   // What the owner has said yes to (2026-12-26, after trial 1). Dreams wait for trial 3.
-  assert.deepEqual(APPROVED, { line: true, fromWhereTheyAre: true, dreams: false, yourWord: false });
+  assert.deepEqual(APPROVED, { line: true, fromWhereTheyAre: true, dreams: false, yourWord: true });
 });
 test('what somebody is in the middle of is told only once that is approved', () => {
   const life = make();
