@@ -6,7 +6,8 @@
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
 //   on a thing        tap: its card, and a present opens. Let go over the basket button: into the basket
 //                     Dragged out of a basket (`take`), yours or on somebody's card, or out of somebody's hands, it is carried in the same way
-//                     drag: carry. Let go while moving: throw. Let go on a creature: lend it
+//                     drag: carry. Let go on a creature: lend it
+//                     Let go of while still moving, somebody or something drifts on a little that way: a soft throw, never back
 //   on an egg         tap
 //   on a spark        tap: it is yours
 //   with the brush    rub somebody. Everything else is as always
@@ -42,7 +43,10 @@ const CALM = 12; // pixels a finger may move and still be still
 const IN_FRONT = 0.25; // carried this much nearer than the ground under it, so that a tuft of grass does not hide it
 const SWIPE = 1.4; // a swipe of a finger travels on this much faster than the finger was
 const FRESH = 90; // ms: a finger that rested this long before it let go has not swiped
-const GRAVITY = 9; // for a thrown thing, in lengths per second per second: only to guess where it will come down
+const DRIFT = 0.12; // let go of in motion, it goes on as far as the finger would have in this many seconds
+const FARTHEST = 0.55; // lengths: a soft throw, however hard the finger flicked
+const SLOW = 60; // pixels a second: slower than this, it was let go of at rest
+const ELSEWHERE = 1.2; // lengths: a drift that would land this far from where rest would (another floor, far back) is too much
 
 export type HandParts = {
   canvas: HTMLElement;
@@ -63,7 +67,7 @@ export type HandParts = {
   gust?: (from: number, to: number) => void;
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
-type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; speed: Vector3; moved: number; back?: () => void }; // back: it came out of the basket, and this is called when it is let go of
+type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; back?: () => void }; // back: it came out of the basket, and this is called when it is let go of
 
 /** What a finger did that had rested on nothing, from where it came down to where it let go. */
 export const swipeOf = (dx: number, dy: number): 'gust' | 'tap' | 'none' => (Math.hypot(dx, dy) <= FAR_ENOUGH ? 'tap' : Math.abs(dx) >= GUST && Math.abs(dx) > Math.abs(dy) ? 'gust' : 'none');
@@ -78,7 +82,7 @@ export class Hand {
   #meets: { id: string; since: number; x: number; y: number; sure: boolean; told: number } | null = null; // whom it is held over
   #petted = { seen: 0, told: 0 };
   #touch = false; // the last move was a finger's
-  #trail: { x: number; y: number; at: number }[] = []; // where a panning finger has just been: for its speed
+  #trail: { x: number; y: number; at: number }[] = []; // where a panning or carrying finger has just been: for its speed
   /** The owner has taken the brush. */
   brush = false;
   #brushed = { seen: 0, told: 0, x: 0, y: 0, who: null as string | null };
@@ -131,7 +135,7 @@ export class Hand {
     h.depth = z + IN_FRONT;
     h.at.copy(this.#onPlane(f.x, f.y, h.depth));
     h.finger.copy(h.at);
-    h.speed.set(0, 0, 0);
+    this.#trail = [];
     this.#landsAt = this.#meets = null;
   }
   /** Something is dragged out of the basket: from here on the finger belongs to the home. `back` is called when it is let go of. */
@@ -144,7 +148,7 @@ export class Hand {
     void basket;
     stage.thing({ ...out, at: ground });
     this.#fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, fromX: e.clientX, fromY: e.clientY, since: performance.now() });
-    this.#holding = { id, kind: 'thing', feet: thing.record.size, depth, finger: at.clone(), at, speed: new Vector3(), moved: performance.now(), back };
+    this.#holding = { id, kind: 'thing', feet: thing.record.size, depth, finger: at.clone(), at, back };
     this.#mode = 'carry';
   }
 
@@ -180,9 +184,12 @@ export class Hand {
     if (this.#mode === 'pan') {
       const touch = e.pointerType === 'touch';
       eye.pan(dx / canvas.clientHeight, dy / canvas.clientHeight, touch);
-      if (touch) this.#trail = [...this.#trail.filter((t) => e.timeStamp - t.at < FRESH), { x: f.x, y: f.y, at: e.timeStamp }];
+      if (touch) this.#follow(f, e.timeStamp);
     }
-    if (this.#mode === 'carry') this.#carry(f);
+    if (this.#mode === 'carry') {
+      this.#follow(f, e.timeStamp);
+      this.#carry(f);
+    }
     if (this.#mode === 'brush') this.#stroke(f.x, f.y);
   }
   /** Over whoever is under the brush now: one can go from one to the next. */
@@ -212,9 +219,20 @@ export class Hand {
     if (this.#mode === 'maybe-tap' && !cancelled) this.#tap(f);
     if (this.#mode === 'gust' && !cancelled) this.#blow(f);
     if (this.#mode === 'pet' && this.#under) this.#p.tell({ kind: 'let-be', who: this.#under });
-    if (this.#mode === 'carry') this.#letGo(cancelled, f);
+    if (this.#mode === 'carry') this.#letGo(cancelled, f, e.timeStamp);
     if (this.#mode === 'pan' && !cancelled) this.#swipe(e.timeStamp);
     this.#mode = 'none';
+  }
+  #follow(f: Finger, at: number): void {
+    this.#trail = [...this.#trail.filter((t) => at - t.at < FRESH), { x: f.x, y: f.y, at }];
+  }
+  /** How fast the finger was in its last moment, in pixels a second. Nothing, if it had come to rest. */
+  #speed(now: number): { x: number; y: number } {
+    const recent = this.#trail.filter((t) => now - t.at < FRESH), first = recent[0], last = recent.at(-1);
+    this.#trail = [];
+    if (!first || !last || last.at - first.at < 8) return { x: 0, y: 0 };
+    const by = 1000 / (last.at - first.at);
+    return { x: (last.x - first.x) * by, y: (last.y - first.y) * by };
   }
   /** A finger that rested on nothing lets go: a gust of wind, a long tap, or neither. */
   #blow(f: Finger): void {
@@ -226,12 +244,9 @@ export class Hand {
   }
   /** The view carries on as fast as the finger was in its last moment. */
   #swipe(now: number): void {
-    const { eye, canvas } = this.#p;
-    const recent = this.#trail.filter((t) => now - t.at < FRESH), first = recent[0], last = recent.at(-1);
-    this.#trail = [];
-    if (!first || !last || last.at - first.at < 8) return;
-    const by = (SWIPE * 1000) / (last.at - first.at) / canvas.clientHeight;
-    eye.fling((last.x - first.x) * by, (last.y - first.y) * by);
+    const { eye, canvas } = this.#p, speed = this.#speed(now);
+    if (!speed.x && !speed.y) return;
+    eye.fling((speed.x * SWIPE) / canvas.clientHeight, (speed.y * SWIPE) / canvas.clientHeight);
   }
   #pinch(moved: Finger, x: number, y: number): void {
     const [a, b] = [...this.#fingers.values()];
@@ -282,7 +297,7 @@ export class Hand {
     if (!where) return void (this.#mode = 'pan');
     if (eye.following === id) eye.follow(null); // or hand and camera would chase each other
     // In front of the others, so that it is not hidden behind a bush while it is carried.
-    this.#holding = { id, kind, feet: kind === 'creature' ? where.height * 0.72 : where.height * 0.5, depth: where.middle.z + IN_FRONT, finger: where.middle.clone(), at: where.middle.clone(), speed: new Vector3(), moved: performance.now() };
+    this.#holding = { id, kind, feet: kind === 'creature' ? where.height * 0.72 : where.height * 0.5, depth: where.middle.z + IN_FRONT, finger: where.middle.clone(), at: where.middle.clone() };
     this.#mode = 'carry';
     if (kind === 'creature') tell({ kind: 'pick-up', who: id }).then((a) => {
       if (a.ok) return;
@@ -293,20 +308,16 @@ export class Hand {
   #carry(f: Finger): void {
     const h = this.#holding;
     if (!h) return;
-    const now = performance.now();
     const at = this.#onPlane(f.x, f.y, h.depth);
     h.finger.copy(at); // may be below the ground at this depth: then it is on its way to the front
     at.y = Math.max(at.y, 0.12);
-    const seconds = Math.max(0.004, (now - h.moved) / 1000);
-    // The speed of the last few moments, for a throw.
-    h.speed.lerp(at.clone().sub(h.at).divideScalar(seconds), Math.min(1, seconds * 18));
     h.at.copy(at);
-    h.moved = now;
     this.#p.stage.carry(h.id, at, this.#landsAt);
   }
-  async #letGo(cancelled: boolean, f: Finger): Promise<void> {
+  async #letGo(cancelled: boolean, f: Finger, when: number): Promise<void> {
     const { stage, room, tell } = this.#p;
     const h = this.#holding;
+    const speed = this.#speed(when);
     this.#holding = null;
     h?.back?.();
     if (!h || !room.place) return;
@@ -315,8 +326,8 @@ export class Hand {
     const onto = cancelled ? null : this.over;
     this.#meets = null;
     if (h.kind === 'creature') {
-      const at = this.#underHeld(h) ?? this.#straightDown(h)!;
-      stage.release(h.id, h.speed, at);
+      const { at, on } = this.#landing(h, f, cancelled || onto ? { x: 0, y: 0 } : speed);
+      stage.release(h.id, on, at);
       if (!(await tell({ kind: 'drop', who: h.id, at, ...(onto && { onto }) })).ok) room.putBack(h.id);
       return;
     }
@@ -335,8 +346,6 @@ export class Hand {
       if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker, lend: true })).ok) room.putBack(h.id);
       return;
     }
-    if (performance.now() - h.moved > 90 || cancelled) h.speed.set(0, 0, 0); // it was held still
-    h.speed.clampLength(0, 3.4).setZ(0);
     const into = cancelled ? null : (this.#p.furniture?.(f.x, f.y) ?? null);
     if (into) {
       stage.carry(h.id, null);
@@ -345,12 +354,30 @@ export class Hand {
       if (!(await tell({ kind: into === 'basket' ? 'keep-thing' : 'shelve-thing', thing: h.id })).ok) room.putBack(h.id);
       return;
     }
-    // Work out where it will come down, and send it exactly there: the server only needs to know the end.
-    const guess = h.at.x + h.speed.x * fall(h.at.y, h.speed.y);
-    const spot = (h.speed.length() < 0.6 && this.#underHeld(h)) || spotBelow(room.place, { x: guess, y: h.at.y + Math.max(0, h.speed.y) ** 2 / (2 * GRAVITY), z: h.at.z - IN_FRONT });
+    // Where it will come down is sent exactly there: the server only needs to know the end.
+    const { at: spot, on } = this.#landing(h, f, cancelled ? { x: 0, y: 0 } : speed);
     // It falls by itself from here on. The server hears of it at once, and what it says does not disturb the fall.
-    stage.release(h.id, h.speed, spot);
+    stage.release(h.id, on, spot);
     if (!(await tell({ kind: 'move-thing', thing: h.id, at: spot })).ok) room.putBack(h.id);
+  }
+  /**
+   * Where what is let go of comes down: on the ground seen under it, and if the finger was still moving, a little farther that
+   * way. `on` is that bit, as a speed for the fall. A drifted spot that would take it the other way is not taken.
+   */
+  #landing(h: Holding, f: Finger, speed: { x: number; y: number }): { at: Spot; on: Vector3 } {
+    const rest = this.#underHeld(h) ?? this.#straightDown(h)!, still = { at: rest, on: new Vector3() };
+    const fast = Math.hypot(speed.x, speed.y);
+    if (fast < SLOW || (h.kind === 'creature' && this.#overTub(h))) return still;
+    const off = this.#onPlane(f.x + speed.x * DRIFT, f.y + speed.y * DRIFT, h.depth).sub(this.#onPlane(f.x, f.y, h.depth)).setZ(0).clampLength(0, FARTHEST);
+    const seen = (spot: Spot) => new Vector3(spot.x, heightAt(this.#p.room.place!, spot), spot.z).project(this.#p.camera), a = seen(rest);
+    for (const part of [1, 0.5]) {
+      const by = off.clone().multiplyScalar(part);
+      const moved = { ...h, finger: h.finger.clone().add(by), at: h.at.clone().add(by) };
+      const at = this.#underHeld(moved) ?? this.#straightDown(moved)!;
+      const b = seen(at), onward = (b.x - a.x) * this.#p.camera.aspect * speed.x - (b.y - a.y) * speed.y;
+      if (onward > 0 && Math.hypot(at.x - rest.x, at.z - rest.z) < ELSEWHERE) return { at, on: by.multiplyScalar(2) };
+    }
+    return still;
   }
 
   /** Every frame. */
@@ -485,5 +512,3 @@ export class Hand {
     return best;
   }
 }
-/** Seconds until something thrown up with this speed has fallen this deep. */
-const fall = (height: number, up: number) => Math.max(0.08, (up + Math.sqrt(Math.max(0, up * up + 2 * GRAVITY * Math.max(0, height)))) / GRAVITY);

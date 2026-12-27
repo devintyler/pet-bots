@@ -9,7 +9,6 @@ import { News } from '../shared/messages.ts';
 import { MomentsNow, Playback } from '../shared/moments.ts';
 import type { MomentCard, MomentWord } from '../shared/moments.ts';
 import { replay } from './replay.ts';
-import type { Link } from './link.ts';
 import type { Room } from './room.ts';
 import { element } from './settings-form.ts';
 
@@ -32,6 +31,8 @@ export type AlbumHost = {
   look(cast: string[]): void;
   /** The moment begins so many ms after its first picture. */
   holds(ms: number): void;
+  /** The moment goes so many times as fast from now on. */
+  speed(rate: number): void;
   /** Back to how things are now. */
   end(): void;
 };
@@ -41,7 +42,9 @@ const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 export class Album {
   #host: AlbumHost;
   #now: MomentsNow | null = null;
-  #replay: Link | null = null;
+  #replay: ReturnType<typeof replay> | null = null;
+  #rate = 1; // how fast the one that is watched goes
+  #left = { ms: 0, since: 0 }; // until its end, in its own time, as it was at `since`
   #done: ReturnType<typeof setTimeout> | undefined;
   #one: MomentCard | null = null;
   #stops: ReturnType<typeof setTimeout>[] = [];
@@ -54,8 +57,10 @@ export class Album {
   constructor(host: AlbumHost) {
     this.#host = host;
     at('album-open').addEventListener('click', () => (at('album').hidden ? void this.open() : this.close()));
+    at('album-says').addEventListener('click', () => void this.open());
     at('album-close').addEventListener('click', () => this.close());
     at('moment-back').addEventListener('click', () => this.stop());
+    at('moment-fast').addEventListener('click', () => this.#faster(this.#rate === 1 ? 2 : 1));
     at('moment-again').addEventListener('click', () => this.#one && void this.watch(this.#one));
     at('moment-keep').addEventListener('click', () => this.#one && void this.#keep(this.#one, at('moment-keep')));
     addEventListener('keydown', (e) => e.key === 'Escape' && (this.watching ? this.stop() : this.close()));
@@ -98,7 +103,7 @@ export class Album {
     at('album-open').classList.toggle('more', !!news.length);
     at('album-open').setAttribute('aria-label', news.length ? `See it again: ${news.length} new` : 'See it again');
     if (news.length > this.#told) {
-      says.textContent = news.length === 1 ? 'Something to see again' : `${news.length} things to see again`;
+      says.textContent = 'New memory!';
       says.classList.add('shown');
       setTimeout(() => says.classList.remove('shown'), 7000);
     }
@@ -230,6 +235,7 @@ export class Album {
     at('moment-line').textContent = m.line;
     at('moment-day').textContent = this.#now ? dayName(m.day, this.#now.today) : '';
     at('moment-again').hidden = true;
+    at('moment-fast').hidden = false;
     showKept(at('moment-keep'), m.kept);
     this.#host.begin();
     let began = false;
@@ -241,11 +247,25 @@ export class Album {
         began = true;
         this.#host.holds(REMEMBER);
         this.#host.look(m.faces.map((f) => f.id));
-        this.#stops.push(setTimeout(() => document.body.classList.remove('remembering'), REMEMBER));
+        this.#stops.push(setTimeout(() => document.body.classList.remove('remembering'), REMEMBER / this.#rate));
       },
       away: () => {},
-    }, { may: 'look', pause: 60_000, hold: REMEMBER });
-    this.#done = setTimeout(() => this.#finished(), REMEMBER + Math.max(LEAST, news.at(-1)!.when - news[0].when + AFTER));
+    }, { may: 'look', pause: 60_000, hold: REMEMBER, rate: this.#rate });
+    this.#endsIn(REMEMBER + Math.max(LEAST, news.at(-1)!.when - news[0].when + AFTER));
+  }
+  #endsIn(ms: number): void {
+    clearTimeout(this.#done);
+    this.#left = { ms, since: performance.now() };
+    this.#done = setTimeout(() => this.#finished(), ms / this.#rate);
+  }
+  #faster(rate: number): void {
+    const gone = (performance.now() - this.#left.since) * this.#rate;
+    this.#rate = rate;
+    at('moment-fast').setAttribute('aria-pressed', String(rate !== 1));
+    this.#host.speed(rate);
+    if (!this.#replay) return;
+    this.#replay.speed(rate);
+    this.#endsIn(Math.max(0, this.#left.ms - gone));
   }
   /** Its end: the old colours come back, the picture stops, and stays until you say what now. */
   #finished(): void {
@@ -253,6 +273,7 @@ export class Album {
     document.body.classList.add('remembering');
     this.#stops.push(setTimeout(() => (this.still = true), FADES));
     at('moment-again').hidden = false;
+    at('moment-fast').hidden = true;
   }
   #end(): void {
     this.#replay?.close();
@@ -266,6 +287,7 @@ export class Album {
     if (!this.watching) return;
     this.#end();
     this.#one = null;
+    this.#faster(1); // home goes at its own pace
     document.body.classList.remove('watching', 'remembering');
     at('moment').hidden = true;
     this.#host.end();

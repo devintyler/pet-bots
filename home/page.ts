@@ -58,7 +58,7 @@ import type { SkyNow, Weather } from '../shared/sky.ts';
 import { settingsForm } from './settings-form.ts';
 import { signInNote } from './sign-in.ts';
 import { Touches, nearest, spotsOf } from './touches.ts';
-import { Words } from './words.ts';
+import { Words, pointOf, snowmanPoint } from './words.ts';
 import { Album } from './album.ts';
 import type { Named } from './words.ts';
 import { mixer } from './mixer.ts';
@@ -246,8 +246,10 @@ async function fetchShapes(season: Season): Promise<void> {
 }
 /** Rain and snow are seen by the scenery and heard out of doors. */
 let weather: Weather = 'clear';
+let snowmanStands = false;
 function setSky(sky: SkyNow): void {
   weather = sky.weather;
+  snowmanStands = sky.snowman > 0;
   scenery.sky(sky);
   hearSky();
 }
@@ -365,9 +367,11 @@ function speak(act: Act, words: string): void {
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
 const here = (x: number): boolean => !isLeap({ x }, eye.is);
+/** How close by it sounds: by how far from the eye it is, so that what is at the back is a little quieter than what is in front. */
+const nearAt = (z: number): number => Math.max(0.3, Math.min(1, 6 / Math.max(1, camera.position.z - z)));
 /** The same for a spot of the home, for what your finger does there. */
 function fromX(x: number): From {
-  return { side: new THREE.Vector3(x, eye.is.y, 0).project(camera).x, near: Math.max(0.3, Math.min(1, 6 / eye.is.far)) };
+  return { side: new THREE.Vector3(x, eye.is.y, 0).project(camera).x, near: nearAt(0) };
 }
 /** Where on the screen somebody is, for the ear: what happens far outside the picture is only just heard. */
 function from(id: string): From {
@@ -375,7 +379,7 @@ function from(id: string): From {
   if (!where) return { side: 0, near: 0.5 };
   const { x } = where.middle.clone().project(camera);
   const outside = Math.max(0, Math.abs(x) - 1);
-  return { side: x, near: Math.max(0.05, Math.min(1, 6 / eye.is.far) - outside * 0.6) };
+  return { side: x, near: Math.max(0.05, nearAt(where.middle.z) - outside * 0.6) };
 }
 
 // ---- two who whirl round each other ----
@@ -586,6 +590,7 @@ let replayed: { cast: string[]; moved: number } | null = null;
 const album = new Album({
   room, stage,
   holds: (ms) => clock.behind(ms),
+  speed: (rate) => clock.speed(rate),
   closeOthers: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null), grown.show(null), words.close(), (at('sheet').hidden = true)),
   begin() {
     if (hand.brush) takeBrush(false);
@@ -676,7 +681,7 @@ setInterval(() => document.body.classList.toggle('sat-back', director.mode === '
 /** The sign that stands for a point of the place in a dream: there is no picture of the scenery. */
 const POINT_SIGNS: Partial<Record<string, NonNullable<Aim['sign']>>> = { water: 'water', view: 'view', portal: 'portal', nest: 'nest', gifts: 'gifts', play: 'play', hide: 'hide', shelf: 'shelf', shop: 'shop', farewell: 'gate', sleep: 'bed', bath: 'bath', open: 'stroll' };
 function dreamPicture(id: string, feel: Feel): HTMLElement | null {
-  const point = room.place?.points.find((p) => p.id === id);
+  const point = pointOf(room.place, id);
   if (point) {
     const box = document.createElement('span');
     box.innerHTML = drawn(signNow(POINT_SIGNS[point.kind] ?? 'stroll', room.eggs.size > 0)); // our own drawings
@@ -799,7 +804,8 @@ function onScenery(x: number, y: number): boolean {
     return at ? [{ x: at.x, y: at.y, r: 0.22 * at.one, it: v.kind }] : [];
   }), x, y);
   if (visitor) return chosen(null), words.show({ visitor }), true;
-  const point = nearest(place.points.filter((p) => p.kind !== 'portal').flatMap((p) => spotsOf(place, p).flatMap((s) => {
+  const man = snowmanStands ? snowmanPoint(place) : undefined;
+  const point = nearest([...place.points, ...(man && !isLeap(man.at, eye.is) ? [man] : [])].filter((p) => p.kind !== 'portal').flatMap((p) => spotsOf(place, p).flatMap((s) => {
     const at = screen(s);
     return at ? [{ x: at.x, y: at.y, r: s.r * at.one, it: p }] : [];
   })), x, y);
@@ -807,6 +813,7 @@ function onScenery(x: number, y: number): boolean {
   chosen(null);
   words.tag({ point: point.id } satisfies Named);
   if (point.touch) touch(point);
+  if (point === man) touches.touched(place, man, 'rustle'); // it wobbles and sheds a little snow: only to be seen, nobody is told
   return true;
 }
 const unsure = new Map<string, number | null>();

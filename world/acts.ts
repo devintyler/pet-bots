@@ -2,7 +2,7 @@
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
 import { HURTS_FOR } from './upset.ts';
 import { calmness } from './pace.ts';
-import { SEATED, walkSeconds } from '../shared/verbs.ts';
+import { HANDLES, SEATED, walkSeconds } from '../shared/verbs.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
@@ -119,6 +119,9 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const holding = life.held(c);
   const o = life.creature(step.to), thing = life.thing(step.to), planned = step;
   if (o && o !== c && step.do !== 'look' && hatching(o, now)) return 'cannot'; // it is changing, or coming out of its egg
+  // Gone, put away or in somebody else's hands: it does not go through the motions with nothing there.
+  if (step.do === 'busy' && HANDLES.includes(step.how ?? '') && !holding && !o && !life.visitor(step.to) && !(thing ? thing.at && !thing.wrapped : life.spotOf(step.to)))
+    step = { ...step, how: 'practise', to: undefined };
   if (step.do === 'take') {
     if (!thing || thing.heldBy === c.id || thing.wrapped || (thing.in && thing.in !== c.id)) return 'cannot';
     if (from === 'habit' && thing.from === OWNER && thing.for !== c.id && thing.at && now - (thing.made ?? -Infinity) < 3 * MINUTE) return 'cannot'; // just arrived for somebody else

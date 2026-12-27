@@ -17,6 +17,8 @@ export const WALKS = ['sneaky', 'hurried', 'heavy', 'proud', 'bouncy'] as const;
  * practise steps, jumps, turns
  */
 export const PASTIMES = ['play', 'tend', 'study', 'watch', 'build', 'practise'] as const;
+/** Those that need something there: it is handled, patted and looked at, and without it that is done to the air. */
+export const HANDLES: readonly string[] = ['play', 'tend', 'study'];
 export type Pastime = (typeof PASTIMES)[number];
 export const HOWS = [...WALKS, 'secretly', 'hard', 'playful', 'rough', ...PASTIMES] as const;
 export type How = (typeof HOWS)[number];

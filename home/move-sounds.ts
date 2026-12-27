@@ -8,7 +8,7 @@ import { shift, vary, versions } from './vary.ts';
 export { MOVEMENTS };
 export const isMovement = (what: string): what is Movement => (MOVEMENTS as readonly string[]).includes(what);
 /** The same one is not heard again sooner than this, in seconds: a dance or a long patting must not rattle. */
-export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3, heart: 2.5, jiggle: 5 };
+export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3, heart: 2.5, sparkle: 2.5, ask: 2, bang: 2, jiggle: 5 };
 /** How high this creature is: from its name, between 0.82 and 1.22. */
 /** For those the owner asked to have changed: the ways there are, by name. The first is the game's. */
 export const TAKES: Partial<Record<Movement, readonly string[]>> = {
@@ -163,6 +163,15 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
     case 'heart': // two small bright notes, a moment after what made it
       tone(0.12, 0.35, 740 * high, 750 * high, 0.09, 0.02);
       return tone(0.26, 0.5, 988 * high, 1000 * high, 0.075, 0.02);
+    // The other signs over a head, soft too: heard with the sign, which pops up at once.
+    case 'sparkle': // three tiny glass notes, very high, one over the other
+      return [0, 0.07, 0.15].forEach((wait, i) => tone(wait, 0.22, [1568, 2093, 2637][i] * high, [1575, 2100, 2650][i] * high, 0.045 - i * 0.008, 0.006));
+    case 'ask': // "hm?": a small note, and then one that slides up
+      tone(0.05, 0.09, 420 * high, 410 * high, 0.1, 0.02, 'triangle');
+      return tone(0.18, 0.2, 440 * high, 700 * high, 0.11, 0.04, 'triangle');
+    case 'bang': // "!": a pop, and one bright short note
+      air(0, 0.035, 1800, 900, 0.3, 1, 'bandpass', 0.1);
+      return tone(0.02, 0.16, 660 * high, 990 * high, 0.14, 0.008, 'triangle');
     case 'jiggle': {
       const way = which(what, 3);
       if (way === 0) { // two or three little bubbles

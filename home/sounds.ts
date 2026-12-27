@@ -19,8 +19,17 @@ import { puff, speak } from './voices.ts';
 
 /** What the stone in the cave says again: after how many seconds, how loud, and how many halftones lower. The page shows a bubble for each. */
 export const ECHOES = [{ wait: 1, loud: 0.62, lower: 4 }, { wait: 2.1, loud: 0.42, lower: 6 }, { wait: 3.1, loud: 0.25, lower: 8 }] as const;
+/** The cave answers everybody softly: so much of their sound goes into its room, which dies away in so many seconds. */
+export const CAVE = { much: 0.55, seconds: 1.5 } as const;
 /** From where it sounds: -1 is the left edge of the screen, 1 the right one; `near` is 1 close by and 0 far away. */
 export type From = { side: number; near: number };
+/**
+ * How far to the left or right it is heard, -1 to 1. More than the place on the screen: ears notice a small difference
+ * between the two sides hardly at all, and half way to the edge should already be clearly on that side.
+ */
+export const panOf = (side: number): number => Math.sign(side) * Math.min(0.85, Math.abs(side) ** 0.7);
+/** Across the screen, what is away from the middle is a little quieter too. */
+export const loudOf = ({ side, near }: From): number => (0.15 + 0.85 * near) * (1 - 0.15 * Math.min(1, Math.abs(side)));
 
 export class Sounds {
   #audio: AudioContext | null = null;
@@ -33,6 +42,8 @@ export class Sounds {
   /** Whether a soft body is heard when it rolls about: the switch in the mixer. */
   bubbles = true;
   #sky: Weather = 'clear';
+  #cave = false;
+  #room: GainNode | null = null; // what goes into the cave's reverb; silent outside
   #outdoors: { of: Weather; stop: () => void } | null = null;
   #music: Music | null = null;
   #ambience: Ambience | null = null;
@@ -45,6 +56,10 @@ export class Sounds {
       overall.connect(outputOf(audio));
       this.#buses = { overall, music: gain(), around: gain(), voices: gain(), things: gain() };
       for (const [channel, bus] of Object.entries(this.#buses)) if (channel !== 'overall') bus.connect(overall);
+      this.#room = gain();
+      this.#room.gain.value = this.#cave ? CAVE.much : 0;
+      this.#room.connect(roomOf(audio)).connect(overall);
+      for (const channel of ['voices', 'things'] as const) this.#buses[channel].connect(this.#room);
       for (const [channel, level] of Object.entries(this.#levels)) this.level(channel as Channel, level);
       this.#music = new Music(audio, this.#buses.music);
       this.#ambience = new Ambience(audio, this.#buses.around);
@@ -67,6 +82,8 @@ export class Sounds {
   /** Where the view is and what time it is there: for the sound of the place and for which tune is played. */
   around(where: Where & { season: Season }): void {
     this.#music?.hour(where.hour);
+    this.#cave = where.cave;
+    this.#room?.gain.setTargetAtTime(where.cave ? CAVE.much : 0, this.#audio!.currentTime, 0.2);
     this.#ambience?.set(mixFor(where), where.season === 'winter');
   }
   /** Rain patters and a storm howls, softly and for as long as it lasts. Snow that only falls is not heard. */
@@ -312,9 +329,9 @@ export class Sounds {
   /** A place on the left or right, and quieter further away. */
   #place({ side, near }: From, loud: number, channel: Channel = 'things'): AudioNode {
     const level = this.#audio!.createGain();
-    level.gain.value = loud * (0.15 + 0.85 * near);
+    level.gain.value = loud * loudOf({ side, near });
     const pan = this.#audio!.createStereoPanner();
-    pan.pan.value = Math.max(-0.7, Math.min(0.7, side * 0.6));
+    pan.pan.value = panOf(side);
     level.connect(pan).connect(this.#buses![channel]);
     return level;
   }
@@ -322,6 +339,23 @@ export class Sounds {
 
 /** Noises that are notes of a scale or a little piece: they are not moved up or down. */
 const TUNED: readonly Heard['what'][] = ['chime', 'portal', 'clean', 'spark', 'egg-opens', 'newcomer'];
+
+/** A small stone room, made of noise that dies away and gets duller as it does. Nothing is recorded. */
+function roomOf(audio: AudioContext): ConvolverNode {
+  const room = audio.createConvolver(), long = Math.round(audio.sampleRate * CAVE.seconds), gap = Math.round(audio.sampleRate * 0.025);
+  const back = audio.createBuffer(2, long, audio.sampleRate);
+  for (let side = 0; side < 2; side++) {
+    const samples = back.getChannelData(side);
+    let soft = 0;
+    for (let i = gap; i < long; i++) {
+      const gone = i / long;
+      soft += (Math.random() * 2 - 1 - soft) * (0.5 - 0.4 * gone);
+      samples[i] = soft * Math.exp(-6.9 * gone); // 60 dB down at the end
+    }
+  }
+  room.buffer = back;
+  return room;
+}
 
 function tone(audio: AudioContext, out: AudioNode, when: number, from: number, to: number, long: number, loud: number): void {
   const o = audio.createOscillator();

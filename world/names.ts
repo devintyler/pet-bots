@@ -4,6 +4,7 @@
 import type { Answer, Name } from '../shared/messages.ts';
 import { OWNER, DREAM } from '../shared/together.ts';
 import { SHOP } from '../shared/shop.ts';
+import { SNOWMAN } from '../shared/sky.ts';
 import { VISITOR_KINDS, visitorKind } from '../shared/visitor.ts';
 import { afterOn } from './after.ts';
 import { asleep } from './life.ts';
@@ -36,7 +37,7 @@ export const namesNow = (life: Life): Name[] =>
 /** A creature has its name already, and what only is wished for or lies wrapped has none to give. */
 function nameable(life: Life, what: string): boolean {
   if ((VISITOR_KINDS as readonly string[]).includes(what)) return true;
-  if (life.world.place.points.some((p) => p.id === what)) return true;
+  if (life.world.place.points.some((p) => p.id === what) || (what === SNOWMAN && !!life.world.place.snowman)) return true;
   const t = life.thing(what);
   return !!t && !t.wrapped && t.in !== DREAM && t.in !== SHOP;
 }

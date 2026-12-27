@@ -3,8 +3,8 @@
 #album-open[hidden] { display: none; }
 #album-open.more { background: var(--yolk) !important; }
 #album-count:not(:empty) { position: absolute; right: -5px; top: -7px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #c8503c; color: #fffdf5; border: 2px solid var(--ink); font-size: 12px; font-weight: 700; line-height: 16px; text-align: center; }
-#album-says { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 52px); margin: 0; padding: 6px 13px 7px; background: var(--yolk); border: var(--line); border-radius: 16px 4px 17px 15px; font-size: 14px; pointer-events: none; opacity: 0; translate: 0 -6px; transition: opacity .5s, translate .5s; }
-#album-says.shown { opacity: 1; translate: 0 0; }
+#album-says { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 52px); margin: 0; padding: 6px 13px 7px; background: var(--yolk); border: var(--line); border-radius: 16px 4px 17px 15px; font-size: 14px; color: inherit; font-family: inherit; cursor: pointer; visibility: hidden; opacity: 0; translate: 0 -6px; transition: opacity .5s, translate .5s, visibility .5s; }
+#album-says.shown { visibility: visible; opacity: 1; translate: 0 0; }
 /* Sitting back, the buttons leave the picture. This one stays while there is something new. */
 .sat-back #corner:has(#album-open.more) { opacity: 1; pointer-events: none; }
 .sat-back #corner:has(#album-open.more) > * { opacity: 0; pointer-events: none; }
@@ -28,7 +28,7 @@
 .moment .when { grid-column: 1; margin: 0; font-size: 12px; opacity: .75; }
 .moment .keep { grid-column: 2; grid-row: 2 / span 2; white-space: nowrap; }
 .moment .keep.sure { white-space: normal; max-width: 110px; }
-.keep[aria-pressed='true'], #moment-keep[aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
+.keep[aria-pressed='true'], #moment-keep[aria-pressed='true'], #moment-fast[aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
 
 /* ---- while one is watched: only the picture, what is said, and the bar ---- */
 .watching :is(#corner, #who, #found, #notices, #looker, #album-says, #edges, #name-tag) { display: none !important; }
@@ -52,7 +52,7 @@
    Only a filter on the finished picture and two gradients, which a phone does without effort. */
 #picture { transition: filter .9s; }
 .remembering #picture { filter: sepia(.85) saturate(.75) contrast(.92) brightness(.97); }
-#flashback { display: none; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgb(74 43 10 / .5) 92%, rgb(48 26 4 / .72)); }
+#flashback { display: none; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 72% 66% at 50% 48%, transparent 38%, rgb(74 43 10 / .5) 72%, rgb(38 20 2 / .86) 100%); }
 #flashback::after { content: ''; position: absolute; inset: 0; background: rgb(214 150 50 / .2); opacity: 0; transition: opacity .9s; }
 .watching #flashback { display: block; }
 .remembering #flashback::after { opacity: 1; }

@@ -14,7 +14,7 @@ import { CALM_BODY, FEELINGS } from './feelings.ts';
 import type { BodyFeel, Hands } from './feelings.ts';
 import { Gaze } from './gaze.ts';
 import { holdPoint, moveHands, onFace } from './hands.ts';
-import { REST, restingPose } from './pose.ts';
+import { REST, restingPose, within } from './pose.ts';
 import type { Ask, FaceAsk, Pose, Target, Vec } from './pose.ts';
 import { ASLEEP_TAIL, hoverHeight, restFoot, sitDown, sleep } from './rest.ts';
 import { Layer } from './script.ts';
@@ -41,6 +41,9 @@ const CATCHES_UP = 1.3;
 const STIRS = 0.12;
 /** Seconds between two of its body's bubbles, at least and at most. */
 const JIGGLE = [30, 75];
+
+/** The signs over a head that are heard, once however many of them there are. */
+const SIGN_SOUNDS: Partial<Record<SignName, Heard['what']>> = { heart: 'heart', star: 'sparkle', ask: 'ask', bang: 'bang' };
 
 export class Mover {
   readonly bones: Bones;
@@ -193,7 +196,8 @@ export class Mover {
   /** Does dust rise where it lands? Not out of water. */
   dusty = true;
   sign(name: SignName, count = 1, { spread = 0.5, ...how }: How & { spread?: number } = {}): void {
-    if (name === 'heart') this.around.sound('heart', 0.6);
+    const heard = SIGN_SOUNDS[name];
+    if (heard) this.around.sound(heard, 0.6);
     for (let i = 0; i < count; i++) {
       const p = this.topPoint(),
         r = this.random;
@@ -230,12 +234,16 @@ export class Mover {
     this.trip = null;
     this.#slides = true;
   }
-  /** Lets go of it: it falls. */
-  drop(): void {
+  /**
+   * Lets go of it: it falls. It trails behind the finger while carried. `onward`: it is told at once where to land, and goes
+   * there from where it is seen, but from no farther behind the finger than TRAILS, or it would catch up after. Otherwise it
+   * falls from where the finger is.
+   */
+  drop(onward = false): void {
     if (!this.carried) return;
-    // It trails behind the finger while carried. It falls from where the finger is, or it would catch up after.
     const c = this.carried;
-    this.root = { x: c.x, y: Math.max(Math.min(0, this.spot.ground), c.y - this.tall * 0.72), z: c.z };
+    const hangs = { x: c.x, y: Math.max(Math.min(0, this.spot.ground), c.y - this.tall * 0.72), z: c.z };
+    this.root = onward ? within(this.root, hangs) : hangs;
     this.carried = null;
     // Picked up from a branch and let go of lower down: until the server says where it lands, it is where it is seen.
     this.spot = { ...this.spot, ground: Math.min(this.spot.ground, this.root.y) };

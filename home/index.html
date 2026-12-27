@@ -252,7 +252,7 @@
       <p id="shop-about"></p>
     </aside>
     <div id="brushing" role="status" hidden><span id="brush-says">Rub somebody with the brush.</span><button type="button" id="brush-done">Done</button></div>
-    <p id="album-says" role="status"></p>
+    <button type="button" id="album-says" aria-live="polite" aria-controls="album"></button>
     <aside id="album" class="panel" hidden aria-label="See it again">
       <h2>See it again</h2>
       <p id="album-trouble" role="status"></p>
@@ -265,6 +265,7 @@
       <p id="moment-line"></p>
       <div class="buttons">
         <button type="button" id="moment-keep">☆ Keep</button>
+        <button type="button" id="moment-fast" aria-pressed="false" aria-label="Twice as fast">2×</button>
         <button type="button" id="moment-again" hidden>Once more</button>
         <button type="button" id="moment-back">Back home</button>
       </div>

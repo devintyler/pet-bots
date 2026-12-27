@@ -767,3 +767,70 @@ test('a quick drag is over before the server says that it began: that late word 
   for (let i = 0; i < 40; i++) (run(20), xs.push(beware()));
   assert.ok(xs.every((x) => Math.abs(x - to.x) < 0.2), `${xs.slice(0, 40)}`);
 });
+test('let go of by your hand: it goes on to where it lands without a snap, and what it was about to do is off', () => {
+  const { stage, run, now } = byThePool();
+  run(1000);
+  // told ahead, as the server does: a walk that has not begun yet, and one that arrives late
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'go', path: [spot(0), spot(-2)], starts: now() + 100, arrives: now() + 1600, ends: now() + 1700 }, 'act'));
+  for (let i = 0; i < 20; i++) (stage.carry('beware', new Vector3(i * 0.03, 1.2, 0.25)), run(16));
+  const seen = stage.where('beware')!.middle.x;
+  stage.release('beware', new Vector3(1, 0, 0), spot(1));
+  stage.act(must(Act, { act: 2, who: 'beware', do: 'go', path: [spot(0), spot(-2)], starts: now() - 100, arrives: now() + 1400, ends: now() + 1500 }, 'act'));
+  let before = seen, back = 0, most = 0;
+  for (let i = 0; i < 150; i++) {
+    run(16);
+    const { x } = stage.where('beware')!.middle;
+    back = Math.max(back, before - x);
+    most = Math.max(most, x - before);
+    before = x;
+  }
+  assert.ok(back < 0.01, `went back ${back}`);
+  assert.ok(most < 0.12, `snapped ${most} in one picture`);
+  near(before, 1, 0.05);
+});
+test('busy with a thing that is not there: no patting or hugging the air', () => {
+  for (const how of ['play', 'tend', 'study'] as const) {
+    const { stage, run, now } = byThePool();
+    run(1000);
+    stage.act(must(Act, { act: 1, who: 'beware', do: 'busy', how, to: 'taken-away', path: [], starts: now(), arrives: now(), ends: now() + 60_000 }, 'act'));
+    const seen = new Set<string>();
+    for (let i = 0; i < 1500; i++) {
+      run(40);
+      for (const s of stage.parts().actors[0].mover.around.signs.list) seen.add(s.name);
+    }
+    assert.ok(!seen.has('heart') && !seen.has('ask') && !seen.has('bang'), `${how}: ${[...seen]}`);
+  }
+});
+test('sparkles, question and exclamation marks are heard, as hearts are', () => {
+  const { stage, run } = byThePool(), heard: string[] = [];
+  run(100);
+  stage.onSound = (s) => heard.push(s.what);
+  const { mover } = stage.parts().actors[0];
+  for (const name of ['heart', 'star', 'ask', 'bang'] as const) mover.sign(name, 3);
+  assert.deepEqual(heard, ['heart', 'sparkle', 'ask', 'bang']);
+});
+test('what is stacked in the cave is rocks: they tumble down, and do not fade', () => {
+  const stage = createStage();
+  const floor = (x: number) => [{ x: x - 3, z: -1 }, { x: x + 3, z: -1 }, { x: x + 3, z: 1 }, { x: x - 3, z: 1 }];
+  const place = { id: 'two', name: 'Two', patches: [{ id: 'path', height: 0, corners: floor(0) }, { id: 'deep', height: 0, corners: floor(20) }], joins: [], blocks: [], points: [], areas: [{ id: 'glade', name: 'Glade', left: -5, right: 5 }, { id: 'cave', name: 'Cave', left: 15, right: 25, roof: true }] };
+  stage.place(place as unknown as Parameters<typeof stage.place>[0]);
+  stage.creature({ id: 'beware', record: beware, at: { patch: 'deep', x: 20, z: 0 }, facing: 'right', stance: 'stand', feel: 'calm', carried: false } as unknown as CreatureNow);
+  let now = 1_000_000;
+  const run = (ms: number) => stage.update((now += ms));
+  run(1000);
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'busy', how: 'build', path: [], starts: now, arrives: now, ends: now + 60_000 }, 'act'));
+  const seen = new Set<string>();
+  let lowest = Infinity, highest = 0;
+  for (let i = 0; i < 1500; i++) {
+    run(40);
+    for (const s of stage.parts().actors[0].mover.around.signs.list) {
+      seen.add(s.name);
+      if (s.name !== 'rock') continue;
+      assert.equal(Signs.look(s)?.opacity ?? 1, 1);
+      lowest = Math.min(lowest, s.y);
+      highest = Math.max(highest, s.y);
+    }
+  }
+  assert.ok(seen.has('rock') && !seen.has('crumb'), `${[...seen]}`);
+  assert.ok(highest > 0.2 && lowest < 0.14, `from ${highest} down to ${lowest}`);
+});
