@@ -443,3 +443,9 @@ The owner asked to try it: what stands in front of a creature turns see-through,
   creatures and eggs; sleepers only when followed, tapped or shown; whoever hides stays a secret unless followed or tapped.
 - **On by default;** the switch is under "Look", and `&through=off` in the address. Preview: `/home/?recording=behind`.
 - **Cost:** about 1 to 1.5 ms a picture on the mini PC's graphics (13 to 15 ms without), PC and phone size. Not measured on the phone.
+
+### Owner, 2026-12-26, evening
+- **Voices:** every newly designed voice was set aside. Today's voices stay, with the noise and syllable ticks removed, a gentle smoothing for the
+  buzzy kinds (hum, growl, squeak), and the owner's own slider settings for the creatures they tuned.
+- **Thought pictures:** chosen over two rounds, with the action and face side by side; one more pass for "play" (perhaps "make").
+- **Round 2 of the plan is to start.**

@@ -11,15 +11,16 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
   4. Memory: impressions apart from beliefs; its own words, its project and what it likes reach the habits; a life book with a slow layer.
   5. More to say and to make where the review shows it thin. Later: skills over weeks, rare days, wishes in steps, a home that keeps marks.
 
-- **The plan of 2026-12-26** (`docs/plan-2026-12-26.md`): six rounds built from the ideas the owner chose. Waiting for the owner's answers to its
-  questions (part 8), the phone measurement for a world with more parts (part 4), and the go for its prompts and trials (part 6).
+- **The plan of 2026-12-26** (`docs/plan-2026-12-26.md`): round 1 is built and live; round 2 is starting; rounds 3 to 6 follow. Before round 6:
+  the phone bench page for more parts (part 4). Dreams written by the model wait for trial 3.
+- Voices and the thought pictures: see `handoff.md`, "In flight".
 - **From the ideas of 2026-12-26, not chosen yet and not dropped** (`docs/reviews/2026-12-26-ideas.md`): see it again and the album (1c); one small
   question a day (2b); drawing them something (2d); something they want for a week (4c); the show (4e); a screen of its own (7a); one picture
   when something happened (7b); somebody else is looking (7c). The weather at your window (3f) was declined.
 
 ## 2. Smaller items
-**Asked for by the owner, 2026-12-25 (next)**
-- The tussle as a dust ball; eggs that creatures find.
+**Asked for by the owner, 2026-12-25**
+- The tussle as a dust ball; eggs that creatures find (in round 3 of the plan).
 
 **Saved for later at the owner's request: bring these up again**
 - The leap over somebody. About a day of incubation for an egg. Big moments (hatching, transformations) first when money runs low.
@@ -28,8 +29,7 @@ What is left, in the order agreed with the owner on 2026-12-24. What a thing is 
 **World**
 - More things in the world that act on a creature: there are weather, gusts, falling leaves and snow, soap bubbles and a snowman.
   Further ideas are welcome.
-- **To talk about, no decision yet:** the world should probably be a little larger, or it will feel crammed with more creatures. The cave as a
-  second place may be the answer. (The review, part 3, says: yes, and let it arrive as an event.)
+- A larger home is decided: parts to the left and right, up to twelve at home (round 6).
 
 ## 3. Housekeeping
 From `docs/reviews/2026-12-24-checkup.md` (the number is its part there) and the review of 2026-12-25. Still open:

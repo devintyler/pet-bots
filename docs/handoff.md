@@ -1,73 +1,67 @@
-# Handoff for the design session (written 2026-12-24)
+# Handoff for the design session (written 2026-12-26, evening)
 
-You are the **design partner**: you talk design with the owner, record decisions, hand building to fresh or existing
-sessions, review, merge, and keep the game running. Do not build large things yourself. Read `CLAUDE.md`,
-`docs/README.md`, then `docs/design.md`, `docs/decisions.md` (to the end), `docs/backlog.md`.
+You are the **design partner**: you talk design with the owner, record decisions, hand building to fresh sessions, check
+their work, merge, and keep the game running. Do not build large things yourself. Read `CLAUDE.md`, `docs/README.md`, then
+`docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
 ## How the owner likes to work
 - Short, plain answers with a recommendation; a question at the end when something is theirs to decide. They often ask
-  two or three things at once, and send notes while you work: record them, then pass them on.
-- They judge look, motion and sound by eye. Say what was not checked. Verify a session's claims (tests, a screenshot).
-- **Paid calls need their explicit yes**, with the prompts shown. Approved and on: scenes, away stories, wishes,
-  transformations, new eggs, within $30 a month (`PETS_CLAUDE_KEY`, `DEEPSEEK_API_KEY` in `.env`; never print them).
-- Creating a session asks them every time, auto mode or not: launch before they sleep. Overnight, tell sessions not to
-  use `send_message` and read their final reply yourself.
-- Large work goes to several sessions by area; **at most two building at once** (memory).
-- Verified in their own words over time: no cutting of game ideas; sadness is wanted, lasting harm is not.
+  several things at once, and send notes while you work: record them, then pass them on.
+- They judge look, motion and sound by eye and ear. Say what was not checked. Verify a session's claims.
+- **While a session is working, check on it about every 10 minutes** (send_later). Read its result with `list_events`,
+  kinds `result`. **After a page for choosing has been up, look in its `choose-results/` or settings files before asking the
+  owner again:** a second sending was once missed.
+- **Paid calls need their explicit yes, with the prompts shown.** Approved: scenes, away stories, wishes, transformations,
+  new eggs, within $30 a month; each trial of the plan just before its round.
+- At most two sessions building at once (memory). Creating a session asks the owner each time.
+- Fable is used for reviews, planning and hard problems; Sonnet builds. Fable counts against the normal weekly limit (up to
+  half of it).
+- On their phone (iPhone 17) they use the Tailscale address; at home also the home network. Their notes and words are never
+  copied into files or commit messages: write them in your own words.
 
-## Running and updating the game
-- User unit `pets-home` (installed, starts at login). Restart: `systemctl --user restart pets-home`. Options are in
-  `deploy/pets-home.service`; after a change run `deploy/install-autostart.sh` in the main checkout, then restart. Errors:
-  `journalctl --user -u pets-home`. **Never start the game from a session's own processes** (an out-of-memory kill takes
-  the whole Remote Control service and everything in it).
-- The owner's browser can only reach ports **8802** (game) and **8799** (plain files from `build-web/web/`, a
-  `python3 -m http.server` started by the first chat; it does not survive a reboot).
-- Game pages: `/home/`, `/home/admin/`, `/home/status/`, previews `/home/?recording=...`. The owner link is made from
-  `data/owner-key` (a secret: never in the repo).
-- `data/`: the world, spending (`spending.sqlite`), eggs and forms (`data/studio/`: do not look in, it is a surprise),
-  copies. Put a copy back with `node world/tools/restore.ts`.
+## The running game
+- User unit `pets-home`: port 8802 on 192.168.50.92 and (with `--also`) 100.78.201.111. Restart:
+  `systemctl --user restart pets-home`. Options in `deploy/pets-home.service`; after a change run
+  `deploy/install-autostart.sh` in the main checkout. Errors: `journalctl --user -u pets-home`.
+- **Never start the game from a session's own processes.** Test pages run as their own user units and only on the
+  Tailscale or home address (`pets-choose`, port 8815, is the listening and choosing page at the moment).
+- Port 8799 is the owner's old test page: leave it. The Tailscale Funnel on port 10000 belongs to something else.
+- Sign-in: the owner's link (from `data/owner-key`, a secret) or the password they set in the admin panel.
+- `data/`: never look in `data/studio/` (eggs are a surprise).
 
-## Merging (what has gone wrong before)
-1. In your worktree: `git pull --no-rebase origin main`, then merge `origin/build/<x>`.
-2. `docs/decisions.md` clashes almost every time: keep both sides, then **commit before testing** (once I tested without
-   the merge because it was not committed). Check with `git merge-base --is-ancestor`.
-3. Test a copy (`git archive HEAD`, `npm ci`, `npm test`, a few minutes). Message `FORMAT` numbers: highest, unique.
-4. Try it on a scratch port with a **copy** of `data/` (world.sqlite, -wal, spending.sqlite, owner-key), then stop it.
-   The first address a server prints is the visitor's; the owner link is the second.
-5. `git push origin HEAD:main`, **check it was accepted**, then `git merge --ff-only origin/main` in the main checkout,
-   `npm ci` there, restart, check the page answers.
-- Browser checks: Firefox build in `~/.cache/ms-playwright/firefox-1586` with the playwright package in `~/.npm/_npx`.
-- Remote Control holds 32 sessions: if a launch stays pending, archive finished ones (ask the owner).
+## Merging
+1. In your worktree: `git fetch`, `git merge --ff-only origin/main`, merge `origin/<branch>`. `docs/decisions.md` often
+   clashes: keep both sides.
+2. **Commit before testing.** Test a copy (`git archive HEAD`, `npm ci`, `npm test`; about 8 minutes, so give it its own
+   command with a long timeout). Saved-format numbers (`FORMAT`) must be highest and unique.
+3. Try it on a scratch port with a **copy** of `data/` (world.sqlite, -wal, spending.sqlite), look at a still, stop it.
+4. `git push origin HEAD:main`, check it was accepted, then `git merge --ff-only origin/main` in the main checkout, `npm ci`
+   there if the packages changed, restart, check the page answers.
+- **Auto mode has twice refused a push** for possible leaking of information, also after the owner's yes. Do not work
+  around it. Merging the main checkout from a local branch and restarting is allowed (nothing leaves the machine); then
+  ask the owner to run `git -C /home/devin/Friend/pet-bots push origin main`.
+- A refused command inside a building session: say so to the owner.
 
-## Choices and trade-offs behind what is there
-- Living drawings replaced painted art (the owner's blind tests); creatures are records, code draws them.
-- Opus must look at what it makes: in the blind vote, unlooked-at creatures were liked 1 of 12, looked-at 7 of 12.
-- Scenes: DeepSeek at low thinking, one scene per question (won the owner's and my blind reading; at high it ran out of
-  room), Haiku as backup. Haiku looks back at night. Wishes are written by the scene model, not drawn and checked by
-  Opus (cheaper; switch if they look crude).
-- TypeScript everywhere; C++ only for a future handheld. The old project is in the tag `original-painted-pipeline`.
-- One owner; home network only. The handheld will need its own narrow way in; films versus live drawing is untested.
-- Sparks can be switched off (count kept, all free). Speech that improves with growth is a future idea only.
+## In flight (2026-12-26, about 20:30 local)
+1. **Voices into the game** — session "pet-bots: voice tuning page" (`session_01SC1RTEvrFxtej71ytGc2kz`, its own branch).
+   Decided: today's voices, with the noise and ticks removed for all, "Gentle" smoothing for the buzzy kinds (also new
+   creatures), and the owner's slider settings (`voice-tune/settings.json` in that worktree) as data of each creature.
+   It is to give a tool that writes those settings into a saved world: run it **with the game stopped, after a copy**.
+   Then merge, restart, stop `pets-choose`.
+2. **Thought pictures** — the owner's choices are in the `choose-results/signs-*.json` of the worktree
+   `bridge-cse_01SC1RTD26DPQtTo6qaUieBa` (two files; the later one adds the second round): side-by-side bubble layout
+   ("B"), new pictures, and one more pass wanted for "play" (perhaps also "make"). First-round picks are already in
+   `home/aim-signs.ts` on that branch, unmerged. A session is to build the rest and put up the one more page.
+3. **Round 2** of the plan (touchable world, jealousy, naming and saying things): approved to start. One world session
+   first (formats commit, then `world/`, `mind/`), then one page session from its formats commit. Its prompts are shown to
+   the owner before they are sent; trial 2 (about 5 cents) is approved for just before. Build the phone bench page for more
+   parts (`plan` part 4) with the page side.
 
-## In flight
-Nothing. Everything built so far is merged and live (2026-12-24). The owner has not yet tried the newest changes: the snail
-shopkeeper, holding still while stroked or brushed, the clean shine, the transformation notice.
-
-## First job
-**(2026-12-25: phone performance is done, see `docs/decisions.md`. The first job now is to take the owner through the review,
-`docs/reviews/2026-12-25-fable.md`, and its questions. What follows is as it was written.)**
-
-**Phone performance.** The owner, on their phone, says it does not run well; it got worse with the latest additions (cave,
-seasons with snow and petals, more lamps, bigger trees). Measure first (speed on a phone is unknown: nothing was measured
-on a real one), then give it to one session. `docs/reviews/2026-12-24-checkup.md` section 5 has the earlier findings (page
-sent whole and uncompressed on every visit; how to read the page's sharpness).
-
-## Open with the owner
-- Pick the transformation music at port 8799 `/music/` (four takes); is 15 seconds of notice enough on a phone?
-- Keep one spare egg in reserve for the shop (up to $1 each)? Recommended: yes.
-- Then the smaller items (basket and shelf that stand in the home, names for made things, more things that act on
-  creatures, leaving by the gate). Then they live with it for a while, then the reset to the first egg (an `--empty`
-  start and three fresh eggs: see `backlog.md`). Handheld later.
-- World size: is the cave enough, or should the home be larger?
-- The PC's hardware clock is hours slow (theirs to fix: `sudo timedatectl set-local-rtc 0`); autostart after a real
-  reboot is untested.
+## After that
+- Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
+- Open for the owner: whether the calmer pace feels right; dreams written by the model (trial 3, about 2 cents); Backblaze
+  and asking for the current password (when they are home); the Claude Console spend limit.
+- Saved for later, and to be brought up again: see `backlog.md`.
+- Tidying, ask first: many finished sessions and about 40 worktrees (6.5 GB; the disk is 95 % full). Remote Control holds
+  32 sessions; a launch that stays pending means archive finished ones. A worktree with `choose-results/` or `voice-tune/`
+  is kept until its choices are in the game.
