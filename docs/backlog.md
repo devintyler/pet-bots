@@ -17,7 +17,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P1 | A round of fixes (`fixes.md`) |
+| 1 | P2 | The next round of fixes (`fixes.md`: B5 to B8, I9, I10) |
 | 2 | P2 | More sounds beyond those in `fixes.md` (which ones: to be said) |
 | 3 | P2 | Load only the part of the world that is looked at, and keep the view after a reload |
 | 4 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
