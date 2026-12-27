@@ -444,6 +444,24 @@ The owner asked to try it: what stands in front of a creature turns see-through,
 - **On by default;** the switch is under "Look", and `&through=off` in the address. Preview: `/home/?recording=behind`.
 - **Cost:** about 1 to 1.5 ms a picture on the mini PC's graphics (13 to 15 ms without), PC and phone size. Not measured on the phone.
 
+### Voices and little pictures to choose (2026-12-26, branch of the session, not merged)
+No paid call was made, the running game was not touched, and nothing in the game has changed.
+- **Owner:** the voices mostly sound gritty and alike, none really cute and bubbly; many samples first, then the creatures' voices are changed. The picture
+  for "play" reads as a basketball.
+- **Why gritty (measured):** the breath is white noise, and part of it goes to the speaker unfiltered (`voices.ts`, `breathe` into `throat`): in shy and
+  sleepy lines, and in about one creature in three. Every syllable also has a small step in loudness (a click). No clipping and no aliasing.
+- **To choose:** 20 candidate voices beside today's, and new pictures for eight signs, on `home/choose/` (`home/README.md`), served by the transient unit
+  `pets-choose` on port 8815, Tailscale only, from the session's worktree. What is sent lands in `choose-results/` there.
+- Open: nobody has heard the candidates, and nothing was tried on an iPhone.
+
+### Second round of choosing (2026-12-26, branch of the session, not merged)
+- **Owner:** today's voices are much better than the 20 new ones, and feel like the talk in animal village games, which they like; but they are static and
+  gritty. So: the same character, cleaner, with more variation in pitch, intonation and cadence. The new timbres are dropped.
+- **Pictures chosen and put into `home/aim-signs.ts`:** water, portal, nest (on a smaller base), shelf, gate, sit, give.
+- **On the page now:** each of today's voices cleaned and in six kinds of variation; second pictures for play, hide, stroll, eat, make, dance and an empty
+  nest; and three layouts for a face and a deed in one thought. The game's bubble is not changed yet.
+- An empty-nest picture will need a sign name of its own (`shared/messages.ts`, `world/aims.ts`).
+
 ### Owner, 2026-12-26, evening
 - **Voices:** every newly designed voice was set aside. Today's voices stay, with the noise and syllable ticks removed, a gentle smoothing for the
   buzzy kinds (hum, growl, squeak), and the owner's own slider settings for the creatures they tuned.
