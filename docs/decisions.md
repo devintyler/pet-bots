@@ -529,3 +529,14 @@ the owner may overrule it (details in `world/README.md`):
 - **An egg's state cannot be told.** Wanted: small while it waits or grows, a movement that says it is growing, and
   unmistakable when it is ready. (The one in the nest today rests because the home is full; only a second egg incubates.)
   Whether a new egg should also have to incubate: open.
+
+### More asked for while playing (owner, 2026-12-27)
+Handed to the two "heard and seen" sessions:
+- **A new egg incubates**, about a day, before it can be opened.
+- **Walking is too slow:** quite a bit faster.
+- **See-through only for large things** (trees, the tree house), so that bushes still hide.
+- **Crowding:** overlapping a little is fine, but whoever interacts or watches should be side by side and visible; the one
+  moving in makes room. Nobody stands before an egg that is opening.
+- **Wind does too little:** everything in its path should feel it, creatures too (brace, lift a little, move).
+
+For later: a bigger world, first made to load only the part that is looked at and to keep the view after a reload.
