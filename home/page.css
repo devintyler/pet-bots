@@ -62,7 +62,10 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .aims { opacity: .94; }
 .aims > div { padding: 4px 6px; }
 .aims .picture img, .aims .place { display: block; width: 42px; height: 42px; }
-.aims .place svg, .aims .sign svg { display: block; width: 100%; height: 100%; }
+.aims .picture.pair { display: flex; align-items: center; gap: 4px; padding: 0; }
+.aims .pair img { width: 34px; height: 34px; }
+.aims .deed { display: block; width: 39px; height: 34px; padding-left: 4px; border-left: 1.6px dotted var(--ink); }
+.aims .place svg, .aims .deed svg { display: block; width: 100%; height: 100%; }
 .bubble.leaving > div { opacity: 0; }
 .bubble.leaving::before, .bubble.leaving::after { opacity: 0; }
 .bubble p { margin: 0; font-size: 13px; line-height: 1.25; max-width: 190px; text-align: center; overflow-wrap: anywhere; }

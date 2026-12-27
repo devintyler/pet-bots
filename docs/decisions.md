@@ -480,3 +480,12 @@ The owner kept the game's voice over every newly designed one, and asked only fo
 - **The creatures in the saved world** get theirs from `node world/tools/tune-voices.ts SETTINGS.json --data data`, with the home stopped
   (it keeps a copy first). Done for the owner's three on 2026-12-26; merged and running.
 - Measured, not listened to: the game gives the same samples as the page.
+
+### Thought pictures, built (2026-12-26, branch of the session, not merged)
+No paid call was made, and the running game was not touched.
+- **In the game:** every chosen picture. A face and an action stand side by side, the same size. A nest with no egg shows the nest with a feather;
+  the page decides that itself, so `shared/` and `world/` are as before.
+- **"play" is the bouncing ball for now** (picked, with one more pass asked for). "stroll" is still the old footsteps.
+- **To choose:** four new pictures for "play" (each shows somebody playing), four for "make", four corrections of the footprints, on `home/choose/`,
+  served by the transient unit `pets-choose-signs` on port 8816, Tailscale only, from the session's worktree.
+- The pages of the earlier rounds are gone from `home/choose/`.

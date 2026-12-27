@@ -1,7 +1,7 @@
-// The pages for choosing voices and little pictures (home/choose/), and one address that takes what was marked there.
+// The page for choosing little pictures (home/choose/), and one address that takes what was marked there.
 // Only for testing: the game server takes nothing of the kind.
 //
-//   node home/tools/choose-server.ts 8815 100.78.201.111      then, on the phone: http://100.78.201.111:8815/
+//   node home/tools/choose-server.ts 8816 100.78.201.111      then, on the phone: http://100.78.201.111:8816/
 //
 // Every "Send" is kept as a file of its own in choose-results/, so that nothing is overwritten. As in speed-server.ts, only
 // our own page is heard: another web page in a browser that can reach this address is turned away.
@@ -13,7 +13,7 @@ import { mayListenOn, sendFile } from '../../tools/serve.ts';
 const INTO = path.resolve(import.meta.dirname, '../../choose-results');
 const MOST = 100_000; // bytes of one sending
 const FILES = 300; // so that nobody can fill the disk
-const PAGES = ['voices', 'signs'];
+const PAGES = ['signs'];
 /** Only the shape our pages send: id → a few words. Anything nested would be written far larger than it arrived. */
 const flat = (marks: unknown): boolean =>
   !!marks && typeof marks === 'object' && !Array.isArray(marks) &&

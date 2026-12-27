@@ -1,9 +1,9 @@
-// What both choosing pages share: the marks are kept in the browser at once, and go to the little server with one tap.
+// The choosing page's marks: they are kept in the browser at once, and go to the little server with one tap.
 import { element } from '../settings-form.ts';
 
 export type Mark = { pick?: string; text?: string };
-export function marksOf(page: 'voices' | 'signs', names: Record<string, string>) {
-  const key = `choose-${page}-2`; // the second round: marks of the first are not to show up again
+export function marksOf(page: 'signs', names: Record<string, string>) {
+  const key = `choose-${page}-3`; // the third round: earlier marks are not to show up again
   let marks: Record<string, Mark> = {};
   try {
     marks = JSON.parse(localStorage.getItem(key) ?? '{}');
