@@ -14,6 +14,7 @@ import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { begins } from './enjoy.ts';
 import { atTheNest } from './eggs.ts';
+import { UPSET, calmed, leftAlone } from './upset.ts';
 import { asksForName } from './names.ts';
 import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, occupy, restOf, roundsFor, stirs, staysWith, unhurried } from './pace.ts';
 import { PREFIX as AFTER, afterOn, afterPlan } from './after.ts';
@@ -45,11 +46,14 @@ export function takeTurn(life: Life, c: Creature): void {
 
   if (c.stance === 'nap' && !c.plan && life.night) return sleepOn(life, c, untilItStirs(life, c)); // it has lain down for the night
 
+  if (c.upset && c.plan?.idea !== UPSET) calmed(life, c); // something bigger has taken its place
+
   if (c.plan && !c.plan.steps.length && planIsThrough(life, c)) return;
 
   // What was just done to it comes before what it had in mind.
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
-  const seesItThrough = (c.plan?.idea === BROUGHT || c.plan?.idea === SAID || (c.plan?.idea === 'jealous' && !!c.jealous) || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
+  // Whoever is upset waits for you, and nothing else gets an answer from it.
+  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === SAID || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
@@ -104,8 +108,8 @@ function nextStep(life: Life, c: Creature): void {
   if (went === 'done' && c.act && step.do !== 'hide' && step.do !== 'nap' && calmness(life.world) && behindCover(life.world.place, whereNow(c, c.act.arrives).at)) c.freeAt = Math.min(c.freeAt, c.act.ends + SECOND);
   if (went === 'done') plan.steps.shift();
   if (went !== 'cannot') return;
-  if (plan.idea === SAID && step.do === 'go') {
-    // No room for its step towards you: the rest of its answer comes all the same.
+  if (plan.idea === UPSET || (plan.idea === SAID && step.do === 'go')) {
+    // No room for its step towards you, or nothing to do it with: the rest comes all the same.
     plan.steps.shift();
     c.freeAt = life.world.now + 50;
     return;
@@ -128,7 +132,7 @@ function newIdea(life: Life, c: Creature): Plan {
   startProject(life, c);
   const moved = life.thing(c.noticed ?? undefined);
   c.noticed = null;
-  if (moved?.at) return { idea: 'something moved', steps: somethingMoved(v, moved), about: moved.id };
+  if (moved?.at && v.here(moved.id)) return { idea: 'something moved', steps: somethingMoved(v, moved), about: moved.id };
   // While somebody else is at something lively, it would rather watch, or join in.
   const centre = besideTheCentre(life, c);
   v.drawnTo = centre.join?.id;
@@ -202,8 +206,9 @@ function answerTo(life: Life, c: Creature): Plan | null {
 }
 function greeting(life: Life, c: Creature): Plan | null {
   if (!c.missed || life.night || life.world.opening || life.world.farewell) return null; // an egg or a goodbye comes first: it greets you afterwards
-  const { hours, because } = c.missed;
+  const { hours, because, alone } = c.missed;
   c.missed = null;
+  if (alone && life.world.owner.watching) return leftAlone(life, c);
   const v = new View(life, c);
   return { idea: 'you are back', steps: [...welcomeBack(v, hours), ...showsYou(v)], because };
 }

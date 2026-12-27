@@ -13,7 +13,7 @@ import { DAY, MINUTE, SECOND } from './state.ts';
 import type { Creature, Step } from './state.ts';
 import { View } from './ideas.ts';
 import { free } from './touched.ts';
-import { calmed } from './jealous.ts';
+import { turnedTo } from './upset.ts';
 
 /** After so long without a chance to ask, the line is only heard if some other scene comes. */
 const GIVE_UP = 5 * MINUTE;
@@ -50,8 +50,8 @@ function nearer(life: Life, c: Creature): Step | null {
  */
 function reacts(life: Life, c: Creature, steps: (Step | null)[], wait: number): void {
   const w = life.world, mid = !!c.act && w.later.some((l) => l.by?.who === c.id && l.by.act === c.act!.act);
-  calmed(life, c); // you have spoken to it
-  Object.assign(c, { plan: { idea: 'answers: said', steps: steps.filter((s) => s !== null) }, owed: null, freeAt: mid ? c.act!.ends : w.now + wait });
+  const glad: Step[] = turnedTo(life, c) ? [{ do: 'hop', feel: 'joy' }] : []; // you have spoken to the upset one
+  Object.assign(c, { plan: { idea: 'answers: said', steps: [...glad, ...steps.filter((s) => s !== null)] }, owed: null, freeAt: mid ? c.act!.ends : w.now + wait });
 }
 
 /** To that one alone: it turns to you, comes a step nearer, and answers. */
@@ -111,7 +111,7 @@ export function say(life: Life, words: string, to?: string, seen?: string[]): An
   life.tell({ kind: 'heard', who: hearers.map((h) => h.id), ...(to !== undefined && { to }) });
   if (to === undefined) allAnswer(life, hearers);
   else if (free(life, c!)) answersYou(life, c!);
-  for (const h of hearers) if (!free(life, h)) glancesUp(life, h);
+  for (const h of hearers) if (!free(life, h)) (turnedTo(life, h), glancesUp(life, h));
   hearSaid(life);
   return yes;
 }

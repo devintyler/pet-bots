@@ -6,6 +6,8 @@ import { aimShows, drawn, signNow } from './aim-signs.ts';
 import { heardWith } from './babble.ts';
 
 type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number; aims?: HTMLElement | null };
+/** What is on somebody's mind: a picture of whom or what, a mark, or what it has set out to do. */
+export type Thought = { who: string; key: string; from: number; about?: string; mark?: keyof typeof MARKS; aim?: NonNullable<Act['aim']> };
 export type Screen = { x: number; y: number; seen: boolean }; // in pixels; just above the head
 
 const SIGNS: Record<keyof typeof MARKS, string> = {
@@ -47,6 +49,14 @@ export class Bubbles {
   /** Everything that is being said aloud at this moment, wherever its speaker is. */
   said(now: number): { who: string; words: string; arrives: number; ends: number }[] {
     return [...this.#now].flatMap(([who, { act, ends }]) => (act.words && act.do !== 'think' && now >= act.arrives && now < ends ? [{ who, words: act.words, arrives: act.arrives, ends }] : []));
+  }
+  /** What anybody has just thought, or decided to do, wherever it is (edge.ts). Words that are said aloud are not here. */
+  thoughts(): Thought[] {
+    return [...this.#now].flatMap(([who, { act }]): Thought[] => {
+      const key = `${who} ${act.act}`;
+      if (act.aim) return [{ who, key, from: act.starts, aim: act.aim }];
+      return act.about && (act.do === 'think' || !act.words) ? [{ who, key, from: act.arrives, about: act.about, ...(act.mark && { mark: act.mark }) }] : [];
+    });
   }
   clear(): void {
     for (const who of [...this.#now.keys()]) this.#drop(who);

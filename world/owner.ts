@@ -11,7 +11,7 @@ import { beginsAfter } from './after.ts';
 import { soon, stirs } from './pace.ts';
 import { bathes, besideTub, hasBath, tubAt, tubOf } from './care.ts';
 import { enjoys, letBe } from './enjoy.ts';
-import { madeUp } from './jealous.ts';
+import { LEFT_ALONE, calmed, madeUp, missedMuch, ownerGone, turnedTo } from './upset.ts';
 import { foundThem } from './away.ts';
 import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
@@ -21,7 +21,7 @@ import { begin, makeWay, others, wake } from './acts.ts';
 import { ARRIVAL, endScene } from './scenes.ts';
 import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import { timePasses } from './habits.ts';
-import { apart, dry, freeSpot } from './walk.ts';
+import { apart, dry, freeSpot, inSight } from './walk.ts';
 import { shooOff, visitorsSoon } from './visitors.ts';
 
 const yes: Answer = { ok: true, lines: [] };
@@ -43,6 +43,7 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
   if (!watching) {
     life.note({ kind: 'owner-went', from: 'owner', because: owner.came });
     ownerLeaves(life);
+    ownerGone(life);
     for (const c of w.creatures) if (c.carried) drop(life, c.id, c.at); // nobody is left hanging in the air
     return;
   }
@@ -63,6 +64,7 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
       if (c.stance === 'nap') c.freeAt = Math.min(c.freeAt, w.now + 5 * SECOND); // it has heard you in its sleep
     }
   }
+  if (away * HOUR >= LEFT_ALONE) missedMuch(life);
 }
 
 /** Near the front, on the side of the place where you look. */
@@ -134,6 +136,7 @@ export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   makeWay(life, c);
   c.mood.curiosity = Math.min(1, c.mood.curiosity + 0.3);
   c.owed = { to: 'landed', because, until: w.now + 10 * SECOND };
+  madeUp(life, c); // if it was upset: you have turned to it
   if (tub) Object.assign(c, { plan: bathTime(life, c), owed: null });
   else if (!meets && isWater(w.place, c.at.patch) && bathes(life, c, 'pond', true)) c.owed = { to: 'clean', because, until: w.now + 10 * SECOND };
   if (!meets) return yes;
@@ -173,6 +176,12 @@ export function poke(life: Life, who: string): Answer {
   timePasses(life, c);
   const because = life.note({ kind: 'owner-poked', from: 'owner', who });
   if (w.playing?.cast.includes(who)) return yes;
+  // A tap is all that an upset one needs: it is not startled.
+  if (c.upset) {
+    madeUp(life, c);
+    soon(life, c);
+    return yes;
+  }
   c.pokes.push(w.now);
   const tooMuch = c.pokes.length > 3;
   grow(life, c, OWNER, tooMuch ? 'pester' : 'play');
@@ -200,6 +209,7 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   life.tellThing(t);
   for (const c of w.creatures) {
     if (asleep(c) || c.id === had) continue; // whoever had it knows very well, and does not fetch it back at once
+    if (!inSight(w.place, whereNow(c, w.now).at, t.at)) continue;
     c.noticed = id;
     stirs(c, w.now);
     if (apart(whereNow(c, w.now).at, t.at) < 2.5) grow(life, c, OWNER, 'play'); // thrown to it, more or less
@@ -221,6 +231,7 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
   if (t.wrapped && t.for !== OWNER && t.for !== to) return no(`that one is for ${life.nameOf(t.for)}`);
   const borrows = lend && !t.record.food && !t.wrapped;
   takeFrom(life, t);
+  turnedTo(life, c); // if it was upset
   const has = life.held(c), at = whereNow(c, w.now).at;
   const feet: Spot = { ...at, x: at.x + half(c) + 0.2 };
   if (has) {

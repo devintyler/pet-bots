@@ -25,6 +25,7 @@ import { Director, driftX, frame as framed } from './director.ts';
 import type { Somebody, Subject, ViewMode } from './director.ts';
 import { Dreams } from './dreams.ts';
 import { Edge } from './edge.ts';
+import { inView } from './edge-place.ts';
 import type { Where } from './edge.ts';
 import { Belongings, Pictures } from './together.ts';
 import { Card, brushWords } from './card.ts';
@@ -894,23 +895,32 @@ function tellLine(now: number): void {
 }
 
 // ---- out of sight ----
-/** Whoever is on the screen: the creatures that a line to all is said to. */
+/** Whoever is on the screen, if only partly: the creatures that a line to all is said to. */
 function onScreen(): string[] {
-  return [...room.creatures.keys()].filter((id) => whereabouts(id)?.off === false);
+  return [...room.creatures.keys()].filter((id) => {
+    const at = stage.where(id)?.middle;
+    if (!at || isLeap(at, eye.is)) return false;
+    const p = at.clone().project(camera);
+    return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1.1;
+  });
 }
+/** `off`: it is not really in view, so it has its tab at the edge and no bubble of its own (`inView`). */
 function whereabouts(id: string): Where | null {
-  const at = stage.where(id)?.middle;
-  if (!at) return null;
-  const p = at.clone().project(camera), elsewhere = isLeap(at, eye.is);
-  if (!elsewhere && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1.1) return { off: false };
+  const found = stage.where(id);
+  if (!found) return null;
+  const at = found.middle, p = at.clone().project(camera), elsewhere = isLeap(at, eye.is);
+  const half = found.half ?? found.height / 2, side = at.clone().setX(at.x + half).project(camera);
+  const top = at.clone().setY(at.y + found.height / 2).project(camera);
+  if (!elsewhere && inView({ x: p.x, half: Math.abs(side.x - p.x), middle: p.y, top: top.y })) return { off: false };
   // In the other part of the place: that lies to the left or to the right of this one.
-  const left = elsewhere ? at.x < eye.is.x : Math.abs(p.x) > 1 ? p.x < 0 : at.x < eye.is.x;
+  const left = elsewhere ? at.x < eye.is.x : p.x < 0;
   return { off: true, side: left ? 'left' : 'right', y: elsewhere ? canvas.clientHeight * 0.45 : (0.5 - p.y * 0.5) * canvas.clientHeight, elsewhere };
 }
 const edge = new Edge({
   layer: at('edges'),
   where: whereabouts,
   portrait: (id) => stage.portrait(id, 128),
+  eggThere: () => room.eggs.size > 0,
   name: (id) => room.creatures.get(id)?.record.name ?? 'Somebody',
   go(id) {
     const where = stage.where(id);
@@ -1056,13 +1066,16 @@ function frame(time: number): void {
     above.copy(w.middle);
     above.y += w.height * 0.5 + 0.06;
     above.project(camera);
-    // Farther out than a little, it is at the edge of the screen instead (edge.ts).
     return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.05 && Math.abs(above.y) < 1.4 };
   };
-  bubbles.update(now, headOf, canvas.clientWidth);
+  // Who has a tab at the edge (edge.ts) has no bubble squeezed against the edge as well. A dream has no tab, and stays.
+  bubbles.update(now, (who) => {
+    const head = headOf(who);
+    return head && whereabouts(who)?.off ? { ...head, seen: false } : head;
+  }, canvas.clientWidth);
   dreams.update(now, headOf, canvas.clientWidth);
   tellLine(now);
-  edge.update(now, bubbles.said(now), [...room.eggs.values()].filter((e) => e.ready || e.called).map((e) => e.id), panelOpen() || !!hand.carrying);
+  edge.update(now, bubbles.said(now), bubbles.thoughts(), [...room.eggs.values()].filter((e) => e.ready || e.called).map((e) => e.id), panelOpen() || !!hand.carrying);
   sayEgg();
   showOver();
   showCarried();
