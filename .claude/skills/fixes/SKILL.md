@@ -12,7 +12,8 @@ that needs designing goes to the backlog.
 1. Add a row to `docs/fixes.md`: the next free `B` or `I` number, a priority, what the owner saw or wants in your own words
    (never their words, never names), state `open`. One row for one thing.
 2. Several at once: log all of them, then answer. Commit the file.
-3. Do not fix it on the spot unless it is P1 and blocks the owner, or they ask for it now.
+3. **Do not fix it on the spot, and do not add it to a round that is already running.** New items wait for the next batch
+   (asked for on 2026-12-27), unless the owner asks for one now.
 
 ## What the owner sends from the game
 The "To do" page in the admin panel puts what they type or tap into `data/inbox.jsonl` of the main checkout. Look there
@@ -22,9 +23,12 @@ Then append one line to that file, `{"kind":"taken","upto":"<the when of the new
 else in it. The page shows whatever is newer than the last such mark as not yet in the lists.
 
 ## A round (when the owner says to fix them)
-One builder takes every `open` item, so that fixes that touch the same code are thought of together.
+One builder takes every `open` item. The point is to fix each in the light of the whole game, not to patch it where it
+shows: what the thing is for (`docs/design.md`), what causes it, what else has the same cause, and what is planned there.
 1. Mark them `taken`. Give the builder this file, `CLAUDE.md`, `docs/README.md` and the end of `docs/decisions.md`.
-2. The builder first reads all items and writes down which share a cause or a file, then fixes them one by one.
+2. The builder first reads all items, `docs/design.md` and `docs/backlog.md`, and writes down which items share a cause
+   or a system, and where the right fix is in that system rather than in one spot. Then it fixes them in that order. Where
+   the right fix is a redesign, it says so and leaves the item open for the owner.
 3. **For each bug: reproduce it first** (a test that fails, or a readout from a real browser), then fix, then show the same
    check passing. A bug that could not be reproduced is reported as such and stays `open`: never `to try` on a guess.
 4. Each item ends as `to try` with a line on how the owner can see it, or stays `open` with the reason.
