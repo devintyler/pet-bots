@@ -489,3 +489,9 @@ No paid call was made, and the running game was not touched.
 - **To choose:** four new pictures for "play" (each shows somebody playing), four for "make", four corrections of the footprints, on `home/choose/`,
   served by the transient unit `pets-choose-signs` on port 8816, Tailscale only, from the session's worktree.
 - The pages of the earlier rounds are gone from `home/choose/`.
+
+### Thought pictures, the last choices (owner, 2026-12-26)
+- **"play" keeps the bouncing ball,** over the four pictures of somebody playing.
+- **"make" is the painting:** a picture on an easel with a brush.
+- **"stroll" is the footsteps with each print mirrored.**
+- All three are in `home/aim-signs.ts`, on the session's branch (not merged). Nothing is left to choose; `home/choose/` is no longer served.

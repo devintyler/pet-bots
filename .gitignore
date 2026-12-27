@@ -11,7 +11,6 @@ __pycache__/
 build-web/
 build-asan/
 /speed-results/
-/choose-results/
 /phone-copy/
 /made/
 # The owner's saved voice settings and a copy of their creatures' voices (home/voices/tune/).
