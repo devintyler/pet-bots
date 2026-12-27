@@ -564,3 +564,11 @@ the merge). No paid call was made, and the running game was not touched. What th
 - The rest of what was built that day looks good.
 - **A ready egg off screen:** keep both the notice and the edge marker until the next egg has been seen.
 - **Backblaze** for the copies: soon, once the changes are done.
+
+### Sound (owner, 2026-12-27)
+- **Sound was missing from the list:** music and sounds of the surroundings, and more sounds for how creatures move (flapping
+  arms and so on; the jumping one is good).
+- **Music:** a peaceful fantasy land, in soft piano or light breezy pan flute or both; very mellow, not loud, neither very
+  high nor very low. Chosen by ear from takes first.
+- Being built now: "pet-bots: the sound of the home" (`session_01SC1RTBtRpcbNWqkhTE8vVq`); merged after the jealousy work.
+- **Order after that:** the phone loading only what is looked at, then the bigger world.
