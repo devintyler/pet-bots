@@ -100,6 +100,7 @@ everything: it could be sparks that creatures generate (more when well cared for
 limited stock alone.
 
 - ✅ **Built:** the snail's shop, right of the lamp post. Four places, new things every morning.
+- ✅ **Built (branch, not merged):** a creature now and then asks for a thing on the counter, and is very happy to get it.
 - Sparks were to be earned by play and by the creatures' own creations; the egg is a mystery egg, so the owner gets a little say over chance and no more.
 - **Decided since:** try sparks, with a quick switch that turns them off. Off keeps the count as it is and makes everything in
   the store free.

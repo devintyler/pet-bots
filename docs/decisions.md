@@ -637,3 +637,13 @@ No paid call was made, and the running game was not touched. No format change.
 - **Not heard yet:** the second round, on `home/listen/`, served by the transient unit `pets-listen` on port 8815, Tailscale only, from
   the session's worktree; marks land in `sound-choices/` there.
 
+
+### A thing out of the shop, asked for (2026-12-27, branch of the session, not merged)
+The owner asked that a creature asks for a thing in the shop and is very happy to get it. No paid call was made, and the running game
+was not touched. **Format 24.** What the builder chose; the owner may overrule it (details in `world/README.md`):
+- Two of five visits to the stall end in asking, never for the egg. One wish at a time for every three at home (two at most), one a day each.
+- Said at most three times a day, only while the page is watched. The card shows the thing; the shop keeps it until the day turns at four.
+- Given it (handed or dragged), it rejoices and the others come to look; hearts rise about twice as much as for another present.
+  Not given, it is forgotten; nothing is lost.
+- The sentence that would tell a model of the wish is written and **switched off** (`SHOP_WANT` in `mind/prompts/approved.ts`).
+- Watch: `/home/?recording=want`. Not judged by eye.
