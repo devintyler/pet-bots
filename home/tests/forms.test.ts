@@ -10,7 +10,7 @@ import type { News } from '../../shared/messages.ts';
 import { Place } from '../../shared/place.ts';
 import { Clock } from '../clock.ts';
 import { Eye } from '../eye.ts';
-import { AIM_SIGNS, aimShows } from '../aim-signs.ts';
+import { AIM_SIGNS, aimShows, signNow } from '../aim-signs.ts';
 import { aboutEgg, formName, inAbout, whoChose } from '../forms-words.ts';
 import { whirlNotes } from '../music.ts';
 import { noticesNow } from '../notices-words.ts';
@@ -131,4 +131,8 @@ test('a thought when it sets off, once more on a very long way, and none when it
   assert.ok(aimShows(0, 6000, 100) && !aimShows(0, 6000, 3300) && !aimShows(0, 6000, 6000) && !aimShows(0, 6000, -10));
   assert.ok(aimShows(0, 20_000, 1000) && !aimShows(0, 20_000, 5000) && aimShows(0, 20_000, 11_000) && !aimShows(0, 20_000, 15_000));
   for (const sign of AIMS) assert.ok(AIM_SIGNS[sign].startsWith('<'));
+  // an egg is shown only while there is one; nothing else depends on it
+  assert.equal(signNow('nest', false), 'empty-nest');
+  assert.equal(signNow('nest', true), 'nest');
+  assert.equal(signNow('gate', false), 'gate');
 });

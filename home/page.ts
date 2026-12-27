@@ -19,7 +19,7 @@ import { SEASONS, seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
 import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
-import { drawn } from './aim-signs.ts';
+import { drawn, signNow } from './aim-signs.ts';
 import { Caption } from './caption.ts';
 import { Director, driftX, frame as framed } from './director.ts';
 import type { Somebody, Subject, ViewMode } from './director.ts';
@@ -83,7 +83,7 @@ scene.add(scenery.group, stage.group);
 // ---- who is here, and what they do ----
 const sounds = new Sounds();
 let feel: FeelSettings = startingSettings().feel;
-const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak);
+const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak, () => room.eggs.size > 0);
 // ---- being told the story, and who moves the view ----
 const caption = new Caption();
 const director = new Director();
@@ -572,7 +572,7 @@ function dreamPicture(id: string, feel: Feel): HTMLElement | null {
   const point = room.place?.points.find((p) => p.id === id);
   if (point) {
     const box = document.createElement('span');
-    box.innerHTML = drawn(POINT_SIGNS[point.kind] ?? 'stroll'); // our own drawings
+    box.innerHTML = drawn(signNow(POINT_SIGNS[point.kind] ?? 'stroll', room.eggs.size > 0)); // our own drawings
     return box;
   }
   const src = room.creatures.has(id) ? living.face(id, feel, 128) : stage.portrait(id, 128);
