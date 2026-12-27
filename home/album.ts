@@ -54,6 +54,7 @@ export class Album {
   constructor(host: AlbumHost) {
     this.#host = host;
     at('album-open').addEventListener('click', () => (at('album').hidden ? void this.open() : this.close()));
+    at('album-says').addEventListener('click', () => void this.open());
     at('album-close').addEventListener('click', () => this.close());
     at('moment-back').addEventListener('click', () => this.stop());
     at('moment-again').addEventListener('click', () => this.#one && void this.watch(this.#one));
@@ -98,7 +99,7 @@ export class Album {
     at('album-open').classList.toggle('more', !!news.length);
     at('album-open').setAttribute('aria-label', news.length ? `See it again: ${news.length} new` : 'See it again');
     if (news.length > this.#told) {
-      says.textContent = news.length === 1 ? 'Something to see again' : `${news.length} things to see again`;
+      says.textContent = 'New memory!';
       says.classList.add('shown');
       setTimeout(() => says.classList.remove('shown'), 7000);
     }

@@ -3,8 +3,8 @@
 #album-open[hidden] { display: none; }
 #album-open.more { background: var(--yolk) !important; }
 #album-count:not(:empty) { position: absolute; right: -5px; top: -7px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #c8503c; color: #fffdf5; border: 2px solid var(--ink); font-size: 12px; font-weight: 700; line-height: 16px; text-align: center; }
-#album-says { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 52px); margin: 0; padding: 6px 13px 7px; background: var(--yolk); border: var(--line); border-radius: 16px 4px 17px 15px; font-size: 14px; pointer-events: none; opacity: 0; translate: 0 -6px; transition: opacity .5s, translate .5s; }
-#album-says.shown { opacity: 1; translate: 0 0; }
+#album-says { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 52px); margin: 0; padding: 6px 13px 7px; background: var(--yolk); border: var(--line); border-radius: 16px 4px 17px 15px; font-size: 14px; color: inherit; font-family: inherit; cursor: pointer; visibility: hidden; opacity: 0; translate: 0 -6px; transition: opacity .5s, translate .5s, visibility .5s; }
+#album-says.shown { visibility: visible; opacity: 1; translate: 0 0; }
 /* Sitting back, the buttons leave the picture. This one stays while there is something new. */
 .sat-back #corner:has(#album-open.more) { opacity: 1; pointer-events: none; }
 .sat-back #corner:has(#album-open.more) > * { opacity: 0; pointer-events: none; }
