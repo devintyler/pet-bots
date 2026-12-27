@@ -1,6 +1,6 @@
 // Upset, and wanting you. Three things bring it on:
 //
-//   jealous      you stroke or brush somebody for more than a few seconds, and the others who have a heart for you see it
+//   jealous      you stroke or brush somebody for more than a few seconds, and the others who have a heart for you notice
 //   fell out     a friend has just shoved it roughly, or got a thing away from it
 //   left alone   you were away for a whole day: one of them, the fondest of you, has felt it
 //
@@ -13,15 +13,19 @@ import type { Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
 import type { Upset } from '../shared/messages.ts';
 import { ONE_HEART, bondOf } from './bonds.ts';
-import { asleep, half, whereNow } from './life.ts';
+import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { weighted } from './luck.ts';
 import { afterOn } from './after.ts';
 import { soon } from './pace.ts';
 import { HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature, Plan, Step } from './state.ts';
-import { freeSpot, inSight } from './walk.ts';
-import { JEALOUS, View, beSeen } from './ideas.ts';
+import { apart, freeSpot, together } from './walk.ts';
+import { begin, makeWay } from './acts.ts';
+import { unpacks } from './baskets.ts';
+import { hasBath } from './care.ts';
+import { endScene } from './scenes.ts';
+import { IDEAS, JEALOUS, View, beSeen } from './ideas.ts';
 import { front } from './ideas/steps.ts';
 import { free } from './touched.ts';
 
@@ -30,8 +34,10 @@ export const UPSET = 'upset';
 /** How one that is jealous begins: gets in between, turns its back, does its tricks, or fetches you something. */
 export type Jealousy = 'pushes' | 'sulks' | 'shows-off' | 'brings';
 
-/** Stroked for longer than this, the others notice. */
-export const NOTICED_AFTER = 8 * SECOND;
+/** Stroked for so long, somebody who is doing nothing in particular notices, and somebody who is busy. */
+export const NOTICES = { idle: 4 * SECOND, busy: 10 * SECOND };
+/** How far off it is still noticed, in the same part of the place: most of one, far more than a phone shows. */
+export const JEALOUS_REACH = 20;
 /** Jealous not more often than this, each one. */
 const REST = 10 * MINUTE;
 /** Upset for another reason not more often than this, each one. */
@@ -48,17 +54,24 @@ const TRIES: [number, number] = [18, 24], SULKS: [number, number] = [14, 20];
 /** More turns of the two than fit into `WEARS_OFF`: it is the clock that ends it. */
 const TURNS = 10;
 
-/** Call while `c` is being stroked: once per stroking, after long enough, the others have their say. */
+/**
+ * Call while `c` is being stroked, again and again: whoever can tell by now is jealous. Somebody doing nothing in
+ * particular notices soon; somebody busy, or in a scene, only after a while, and then it drops what it was doing.
+ */
 export function sees(life: Life, c: Creature): void {
   const w = life.world, { now } = w;
-  if (c.strokedSince === undefined || c.envied || now - c.strokedSince < NOTICED_AFTER) return;
-  c.envied = true;
-  const at = whereNow(c, now).at;
-  let came = 0;
+  if (c.strokedSince === undefined || w.opening || w.farewell) return; // a big moment has everybody's eyes
+  const long = now - c.strokedSince, at = whereNow(c, now).at;
   for (const o of w.creatures) {
+    if (o === c || o.upset || asleep(o) || o.carried || o.enjoys || hatching(o, now) || hasBath(o)) continue;
+    if (long < (isBusy(life, o) ? NOTICES.busy : NOTICES.idle)) continue;
     const there = whereNow(o, now).at;
-    if (o === c || o.upset || !free(life, o) || !inSight(w.place, there, at)) continue;
+    if (!together(w.place, there, at) || apart(there, at) > JEALOUS_REACH) continue;
     if (bondOf(o, OWNER) < ONE_HEART || now - (o.lastJealous ?? -Infinity) < REST) continue;
+    leavesScene(life, o);
+    // It stops where it is, also in the middle of a walk, and looks.
+    begin(life, o, { do: 'attend', to: c.id, takes: 1.2, feel: 'surprised', faces: at.x < there.x ? 'left' : 'right' });
+    makeWay(life, o);
     const v = new View(life, o), { bold, cheer } = o.record.mind, thing = v.hand ?? v.thing();
     const way = weighted<Jealousy>(w.luck, [
       ['pushes', 0.2 + bold],
@@ -67,9 +80,41 @@ export function sees(life: Life, c: Creature): void {
       ['brings', thing ? 0.2 + o.mood.affection : 0],
     ])!;
     o.lastJealous = now;
-    o.plan = begins(life, v, 'jealous', c.id, inTheWay(life, c, o, came++), JEALOUS[way](v, c, thing));
+    const before = w.creatures.filter((x) => x.upset?.of === c.id).length; // they take turns on the two sides
+    o.plan = begins(life, v, 'jealous', c.id, inTheWay(life, c, o, before), JEALOUS[way](v, c, thing));
     o.upset!.way = way;
+    o.freeAt = o.act!.ends; // the look first
   }
+}
+
+/** Not just sitting, looking or strolling about: it is in a story, at something lively, or in the middle of an answer. */
+function isBusy(life: Life, c: Creature): boolean {
+  const p = c.plan;
+  if (life.world.playing?.cast.includes(c.id) || unpacks(c)) return true;
+  if (!p?.steps.length || p.till !== undefined) return false;
+  return !IDEAS[p.idea]?.calm;
+}
+
+/** Its part in the scene is over: what was still to come with it is left out, and the others play on. */
+function leavesScene(life: Life, c: Creature): void {
+  const p = life.world.playing;
+  if (!p?.cast.includes(c.id)) return;
+  p.cast = p.cast.filter((id) => id !== c.id);
+  if (p.told) p.told.cast = p.cast;
+  const beats = p.scene.beats.slice(0, p.next);
+  let dropped = false; // the first of those that happen together: whoever comes next in the group takes its place
+  for (const beat of p.scene.beats.slice(p.next)) {
+    const its = beat.who === c.id || beat.to === c.id;
+    if (!beat.with) dropped = its;
+    else if (!its && dropped) {
+      beats.push({ ...beat, with: false });
+      dropped = false;
+      continue;
+    }
+    if (!its) beats.push(beat);
+  }
+  p.scene = { ...p.scene, beats };
+  if (!p.cast.length) endScene(life, true);
 }
 
 /**

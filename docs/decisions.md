@@ -588,3 +588,10 @@ builder chose; the owner may overrule it (details in `world/README.md`):
 - Not judged by eye.
 - **Tabs at the screen's edge** (asked through the design session): also for somebody only just on the screen, and for thoughts and what
   somebody sets off to do (small, 3.5 s, two at most; `home/README.md`). Checked in Firefox at phone size, not on the phone.
+
+### Jealousy tried: it is noticed only close by (owner, 2026-12-27, as relayed by the design session)
+- **Owner:** jealousy works well, but creatures often do not notice unless close. Reach much farther; somebody doing nothing
+  notices after 4 seconds of stroking, somebody busy after 10 and drops what it does, a scene too; looked at for as long as it goes on.
+- **Built** (branch of the session): reach **20** in the same part of the place (the glade is 32 wide, the cave 24); what counts as
+  busy and who is left alone is in `world/README.md`. Kept: a heart for you, and once in 10 minutes each, so right after one jealousy
+  (4 minutes) the same one does not notice for 6 more.

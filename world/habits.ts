@@ -108,6 +108,12 @@ function nextStep(life: Life, c: Creature): void {
   if (went === 'done' && c.act && step.do !== 'hide' && step.do !== 'nap' && calmness(life.world) && behindCover(life.world.place, whereNow(c, c.act.arrives).at)) c.freeAt = Math.min(c.freeAt, c.act.ends + SECOND);
   if (went === 'done') plan.steps.shift();
   if (went !== 'cannot') return;
+  if (plan.idea === UPSET && step.do === 'sulk' && step.to) {
+    // Whom it is about has gone off, or there is no room to turn from them: it sulks where it is (the page still turns it away).
+    delete step.to;
+    c.freeAt = life.world.now + 50;
+    return;
+  }
   if (plan.idea === UPSET || (plan.idea === SAID && step.do === 'go')) {
     // No room for its step towards you, or nothing to do it with: the rest comes all the same.
     plan.steps.shift();

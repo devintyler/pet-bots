@@ -231,7 +231,7 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
   if (t.wrapped && t.for !== OWNER && t.for !== to) return no(`that one is for ${life.nameOf(t.for)}`);
   const borrows = lend && !t.record.food && !t.wrapped;
   takeFrom(life, t);
-  turnedTo(life, c); // if it was upset
+  const glad = turnedTo(life, c); // it was upset
   const has = life.held(c), at = whereNow(c, w.now).at;
   const feet: Spot = { ...at, x: at.x + half(c) + 0.2 };
   if (has) {
@@ -272,7 +272,7 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
   if (w.playing?.cast.includes(to)) return yes;
   begin(life, c, { do: 'receive', about: id, takes: 2 });
   makeWay(life, c);
-  c.plan = borrows ? { idea: BORROWS, steps: playsWith(new View(life, c), t), because } : null;
+  c.plan = borrows ? { idea: BORROWS, steps: [...(glad ? [{ do: 'hop', feel: 'joy' } as const] : []), ...playsWith(new View(life, c), t)], because } : null;
   c.owed = borrows ? null : { to: 'gift', because, until: w.now + 10 * SECOND };
   return yes;
 }

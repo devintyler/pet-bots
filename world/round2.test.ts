@@ -148,8 +148,8 @@ function threeClose(seed = 1) {
 
 test('a long stroke makes the others jealous, once in ten minutes, and it changes no bond', () => {
   const { life, all } = threeClose(), [a, b, c] = all;
-  stroke(life, a, 6);
-  assert.ok(![b, c].some((o) => o.upset), 'eight seconds first');
+  stroke(life, a, 2.5);
+  assert.ok(![b, c].some((o) => o.upset), 'a few seconds first');
   const bonds = [b, c].map((o) => ({ ...o.bonds }));
   stroke(life, a, 6);
   assert.ok([b, c].every((o) => o.upset?.of === a.id && o.plan?.idea === 'upset'), 'both');

@@ -4,7 +4,7 @@
 // The page says so again and again while your hand is there, and `let-be` when it is gone. If that word never comes, a few
 // seconds without a stroke are enough.
 import { begin, makeWay } from './acts.ts';
-import { sees } from './upset.ts';
+import { NOTICES, sees } from './upset.ts';
 import { asleep, walking } from './life.ts';
 import type { Life } from './life.ts';
 import { SECOND } from './state.ts';
@@ -34,12 +34,16 @@ export function enjoys(life: Life, c: Creature): void {
     else remembers(life, c);
   }
   c.enjoys = true;
+  const began = c.strokedSince === undefined;
   c.strokedSince ??= now;
   sees(life, c);
   if (c.act?.do !== 'patted' || c.act.ends < now + WAITS) begin(life, c, { do: 'patted', takes: ONE_ACT });
   makeWay(life, c);
   noMore(life, c);
   life.later({ when: now + WAITS, kind: 'let-be', who: c.id });
+  // Whether anybody can tell by now is looked at with every stroke, and at these moments to the second. (After `let-be`: a
+  // single stroke is over before the first of them.)
+  if (began) for (const after of [NOTICES.idle, NOTICES.busy]) life.later({ when: now + after, kind: 'envy', who: c.id });
 }
 /** Your hand is gone: one more look at you, and it goes on. */
 export function letBe(life: Life, c: Creature): void {
@@ -58,7 +62,6 @@ export function stops(life: Life, c: Creature): void {
   noMore(life, c);
   delete c.enjoys;
   delete c.strokedSince;
-  delete c.envied;
 }
 const noMore = (life: Life, c: Creature) => void (life.world.later = life.world.later.filter((l) => !(l.kind === 'let-be' && l.who === c.id)));
 
