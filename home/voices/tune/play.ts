@@ -25,7 +25,7 @@ export function wayOut(audio: BaseAudioContext, volume: number, squeeze = true):
 
 /** Returns how long it lasts, in seconds. */
 export function say(audio: BaseAudioContext, out: AudioNode, who: Who, line: Line, how: How, when: number): number {
-  const sounds = how ? babbleWith(how.knobs, line.words, who.voice, line.feel, who.id) : babble(line.words, who.voice, line.feel, who.id);
+  const sounds = how ? babbleWith(how.knobs, line.words, who.voice, line.feel, who.id) : babble(line.words, { ...who.voice, tuned: undefined }, line.feel, who.id);
   if (!how) speakWith(audio, out, who.voice, sounds, when, NOTHING);
   else {
     let into = out;

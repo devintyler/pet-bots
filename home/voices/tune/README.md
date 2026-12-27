@@ -2,12 +2,13 @@
 
 The owner prefers the game's voice to every newly designed one. So nothing here designs a voice: it takes out noise and
 clicks, and gives sliders that start at the game's values. **"Cleaned" and "Gentle" have since gone into the game**
-(`../../voices.ts`); the sliders did not. "Today" on the page is the voice as it was before that.
+(`../../voices.ts`), and so have the sliders, as `voice.tuned` in a creature's record. "Today" on the page is the voice as
+it was before all that. `voice-tune/settings.json` reaches a saved world by `world/tools/tune-voices.ts`.
 
     node home/voices/tune/server.ts 8815 100.78.201.111     the page; settings go to voice-tune/settings.json
     node home/voices/tune/check.ts                          the measurements (opens Firefox without a window)
 
-- `knobs.ts` is a copy of `../../babble.ts` with the sliders in it. `voice.ts` is a copy of `../../voices.ts` from before,
+- `knobs.ts` is the sliders. `voice.ts` is a copy of `../../voices.ts` from before,
   with switches for what is removed. `check.ts` holds that "Cleaned" with "Gentle" gives the game's very samples.
 - A creature's sliders are changes on top of its own voice (halftones, times), so copying one creature's feel to all
   keeps the differences between them.
