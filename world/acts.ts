@@ -1,5 +1,6 @@
 // Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
+import { HURTS_FOR } from './upset.ts';
 import { calmness } from './pace.ts';
 import { SEATED, walkSeconds } from '../shared/verbs.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
@@ -251,7 +252,11 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   if (step.gentle) return;
   const deed = robs ? (works ? 'rob' : undefined) : verb === 'bump' ? (step.how === 'rough' ? 'shove' : 'chase') : DEED_OF[verb];
   if (deed) grow(life, o, c.id, deed);
-  if ((robs && works) || (verb === 'bump' && step.how === 'rough')) o.sore = { who: c.id, until: w.now + between(w.luck, 6, 25) * MINUTE };
+  if ((robs && works) || (verb === 'bump' && step.how === 'rough')) {
+    o.sore = { who: c.id, until: w.now + between(w.luck, 6, 25) * MINUTE };
+    // Once it has had its say, it may come to you about it (upset.ts).
+    life.later({ when: act.ends + 8 * SECOND, kind: 'hurt', who: o.id, until: act.ends + HURTS_FOR });
+  }
   if (verb === 'bow' || verb === 'give') o.sore = o.sore?.who === c.id ? null : o.sore;
   if (from === 'habit') o.owed = { to: step.invites ? 'invited' : robs ? (works ? 'robbed' : 'kept') : verb, by: c.id, until: act.ends + 6 * SECOND };
 }

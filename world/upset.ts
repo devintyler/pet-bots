@@ -1,0 +1,188 @@
+// Upset, and wanting you. Three things bring it on:
+//
+//   jealous      you stroke or brush somebody for more than a few seconds, and the others who have a heart for you see it
+//   fell out     a friend has just shoved it roughly, or got a thing away from it
+//   left alone   you were away for a whole day: one of them, the fondest of you, has felt it
+//
+// Whoever is comes to the front, where you see it, and goes back and forth: it tries to be seen (the page has it jump and
+// stamp while it waits), then turns its back and sulks, then tries again. Your attention ends it with joy, at any moment.
+// Otherwise it wears off after some minutes, or a moment after you have gone: that is, no page of yours is open and
+// visible any more. No bond changes by any of it. The page is told who is upset and why (`upset` of `CreatureNow`).
+import { areaAt, canStand } from '../shared/place.ts';
+import type { Spot } from '../shared/place.ts';
+import { OWNER } from '../shared/together.ts';
+import type { Upset } from '../shared/messages.ts';
+import { ONE_HEART, bondOf } from './bonds.ts';
+import { asleep, half, whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import { weighted } from './luck.ts';
+import { afterOn } from './after.ts';
+import { soon } from './pace.ts';
+import { HOUR, MINUTE, SECOND } from './state.ts';
+import type { Creature, Plan, Step } from './state.ts';
+import { apart, freeSpot } from './walk.ts';
+import { JEALOUS, View, beSeen } from './ideas.ts';
+import { front } from './ideas/steps.ts';
+import { free } from './touched.ts';
+
+/** The name of the plan of whoever is upset. */
+export const UPSET = 'upset';
+/** How one that is jealous begins: gets in between, turns its back, does its tricks, or fetches you something. */
+export type Jealousy = 'pushes' | 'sulks' | 'shows-off' | 'brings';
+
+/** Stroked for longer than this, the others notice. */
+export const NOTICED_AFTER = 8 * SECOND;
+/** Jealous not more often than this, each one. */
+const REST = 10 * MINUTE;
+/** Upset for another reason not more often than this, each one. */
+const REST_OTHERWISE = HOUR;
+export const WEARS_OFF = 4 * MINUTE;
+/** So long you have to be gone before it gives up: a look at another app does not count. */
+const GONE = 30 * SECOND;
+/** Away for so long, and somebody has felt left alone. */
+export const LEFT_ALONE = 20 * HOUR;
+/** A friend's rough deed has so long to get its turn, when something else is in the way at first. */
+export const HURTS_FOR = 2 * MINUTE;
+/** So far one can see what you are up to. */
+const SIGHT = 6;
+/** Seconds for which it tries to be seen, and for which it sulks, before it changes over. */
+const TRIES: [number, number] = [18, 24], SULKS: [number, number] = [14, 20];
+/** More turns of the two than fit into `WEARS_OFF`: it is the clock that ends it. */
+const TURNS = 10;
+
+/** Call while `c` is being stroked: once per stroking, after long enough, the others have their say. */
+export function sees(life: Life, c: Creature): void {
+  const w = life.world, { now } = w;
+  if (c.strokedSince === undefined || c.envied || now - c.strokedSince < NOTICED_AFTER) return;
+  c.envied = true;
+  const at = whereNow(c, now).at, area = areaAt(w.place, at.x)?.id;
+  let came = 0;
+  for (const o of w.creatures) {
+    const there = whereNow(o, now).at;
+    if (o === c || o.upset || !free(life, o) || areaAt(w.place, there.x)?.id !== area || apart(there, at) > SIGHT) continue;
+    if (bondOf(o, OWNER) < ONE_HEART || now - (o.lastJealous ?? -Infinity) < REST) continue;
+    const v = new View(life, o), { bold, cheer } = o.record.mind, thing = v.hand ?? v.thing();
+    const way = weighted<Jealousy>(w.luck, [
+      ['pushes', 0.2 + bold],
+      ['sulks', 0.2 + 1.2 * (1 - cheer)],
+      ['shows-off', 0.2 + cheer * (0.5 + o.record.moves.bounce)],
+      ['brings', thing ? 0.2 + o.mood.affection : 0],
+    ])!;
+    o.lastJealous = now;
+    o.plan = begins(life, v, 'jealous', c.id, inTheWay(life, c, o, came++), JEALOUS[way](v, c, thing));
+    o.upset!.way = way;
+  }
+}
+
+/**
+ * It is upset from now on, and this is its plan. `goes`: what it does the first few times that it tries to be seen, on the
+ * `spot`; afterwards it only comes back there. Between two tries it turns its back on `of`.
+ */
+function begins(life: Life, v: View, why: Upset, of: string | undefined, spot: Spot, goes: { first?: Step[]; tries: Step[][] }): Plan {
+  const w = life.world, c = v.me;
+  c.upset = { why, ...(of && { of }), since: Math.round(w.now) };
+  c.owed = null;
+  life.tellCreature(c);
+  soon(life, c);
+  life.later({ when: w.now + WEARS_OFF, kind: 'over-it', who: c.id });
+  const turns = Array.from({ length: TURNS }, (_, n): Step[] => [
+    ...(goes.tries[n] ? beSeen(v, spot, n, goes.tries[n], why === 'jealous' ? 'jealous' : why === 'left alone' ? 'sulk' : undefined) : [{ do: 'go', at: spot } as Step]),
+    { do: 'wait', stay: v.between(...TRIES) },
+    { do: 'sulk', to: of, stay: v.between(...SULKS), ...v.feel('sad') },
+  ]);
+  return { idea: UPSET, steps: [...(goes.first ?? []), ...turns.flat()], about: of };
+}
+
+/**
+ * Where the `n`th of them puts itself: nearer to you than the one your hand is on, and a little to one side, so that the
+ * hand still gets there. The second one takes the other side.
+ */
+function inTheWay(life: Life, c: Creature, o: Creature, n: number): Spot {
+  const w = life.world, { at } = whereNow(c, w.now), side = n % 2 ? -1 : 1;
+  // By how wide both are, so that the stroked one can still be seen and reached between them.
+  const wish = { patch: at.patch, x: at.x + side * (0.45 + half(c) + half(o) + 0.6 * Math.floor(n / 2)), z: at.z + 0.55 };
+  // At the very front there is no nearer: then as near as it gets.
+  while (wish.z > at.z && !canStand(w.place, wish)) wish.z -= 0.1;
+  return canStand(w.place, wish) ? wish : freeSpot(w.place, wish, w.creatures.map((o) => ({ ...whereNow(o, w.now).at, r: 0.45, flat: 2 })));
+}
+
+/**
+ * A friend was rough with `who` a few seconds ago. It comes to you about that, unless it does not care for you, has done
+ * so lately, somebody else already sits there upset, or nobody is there to come to. `until`: after that it is old news.
+ */
+export function fellOut(life: Life, who: string, until: number): void {
+  const w = life.world, { now, owner } = w, c = life.creature(who);
+  if (!c?.sore || c.sore.until <= now || c.upset) return;
+  if (!owner.watching || life.night || c.stance === 'nap' || asleep(c) || bondOf(c, OWNER) < ONE_HEART) return;
+  if (now - (c.lastHurt ?? -Infinity) < REST_OTHERWISE || w.creatures.some((o) => o.upset && o.upset.why !== 'jealous')) return;
+  if (owner.area !== undefined && areaAt(w.place, whereNow(c, now).at.x)?.id !== owner.area) return;
+  // Your hand is on it, a story has it, or a big moment is on: a little later.
+  if (!free(life, c) || afterOn(w)) {
+    if (now < until) life.later({ when: now + 10 * SECOND, kind: 'hurt', who, until });
+    return;
+  }
+  c.lastHurt = now;
+  const v = new View(life, c);
+  c.plan = begins(life, v, 'fell out', c.sore.who, front(v), { tries: [[{ do: 'look', feel: 'sad', stay: 2 }, { do: 'wave' }]] });
+}
+
+/** What it does instead of greeting you, after a whole day without you. */
+export function leftAlone(life: Life, c: Creature): Plan {
+  c.lastHurt = life.world.now;
+  const v = new View(life, c);
+  return begins(life, v, 'left alone', undefined, front(v, true), { tries: [[{ do: 'look', feel: 'sad', stay: 2 }, { do: 'wave' }]] });
+}
+
+/** It is not upset any more, and the page is told. */
+export function calmed(life: Life, c: Creature): void {
+  if (!c.upset) return;
+  delete c.upset;
+  life.tellCreature(c);
+}
+
+/**
+ * You have given it your attention: it is glad, and no longer upset. For what has an answer of its own (a word, a present);
+ * `madeUp` is for what has none. True if it was upset.
+ */
+export function turnedTo(life: Life, c: Creature): boolean {
+  if (c.missed) delete c.missed.alone; // you were quicker than it
+  if (!c.upset) return false;
+  calmed(life, c);
+  life.feels(c, 'joy', 'owner');
+  return true;
+}
+
+/** You have turned to the upset one. Call after its stroke: what it does next is joy. */
+export function madeUp(life: Life, c: Creature): void {
+  if (!turnedTo(life, c)) return;
+  const steps: Step[] = [{ do: 'look', feel: 'love', stay: 1 }, { do: 'hop', feel: 'joy' }, { do: 'dance', feel: 'joy' }, { do: 'sit', stay: 10, feel: 'love' }];
+  c.plan = { idea: 'made up', steps };
+  c.owed = null;
+  delete c.doing;
+}
+
+/** Its time is up, or you have been gone long enough. */
+export function overIt(life: Life, who: string): void {
+  const c = life.creature(who), { now, owner } = life.world;
+  if (!c?.upset) return;
+  const gone = !owner.watching && now - owner.since >= GONE - SECOND;
+  if (!gone && now - c.upset.since < WEARS_OFF - SECOND) return;
+  calmed(life, c);
+  if (c.plan?.idea !== UPSET) return;
+  c.plan = null;
+  soon(life, c);
+}
+
+/** You have just gone. */
+export function ownerGone(life: Life): void {
+  for (const c of life.world.creatures) if (c.upset) life.later({ when: life.world.now + GONE, kind: 'over-it', who: c.id });
+}
+
+/** You are back after a whole day: the one who is fondest of you has felt it. It shows when its turn to greet you comes. */
+export function missedMuch(life: Life): void {
+  const w = life.world;
+  const fondest = w.creatures.filter((c) => !c.carried && c.missed && bondOf(c, OWNER) >= ONE_HEART).sort((a, b) => bondOf(b, OWNER) - bondOf(a, OWNER))[0];
+  if (!fondest) return;
+  fondest.missed!.alone = true;
+  if (!life.night) fondest.freeAt = Math.min(fondest.freeAt, w.now + SECOND);
+}

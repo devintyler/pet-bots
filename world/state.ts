@@ -5,7 +5,7 @@ import type { WorldEvent } from '../shared/event.ts';
 import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord, Taste } from '../shared/item.ts';
 import type { Act, EggNow, GustHit, SceneNow, Upset } from '../shared/messages.ts';
-import type { Jealousy } from './jealous.ts';
+import type { Jealousy } from './upset.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
@@ -101,7 +101,7 @@ export type Creature = {
   metAt: Record<string, number>;
   opinions: { text: string; since: number }[];
   pokes: number[]; // when it was poked lately
-  missed: { hours: number; because?: number } | null; // you are back after so many hours, and it has not greeted you yet
+  missed: { hours: number; because?: number; alone?: true } | null; // you are back after so many hours, and it has not greeted you yet
   dirt: number; // 0 to 1. Only to be seen: see care.ts
   washing: number; // how dirty it was when you began to wash it
   brushedAt: number;
@@ -114,11 +114,12 @@ export type Creature = {
   fancies?: string; // something in the shop that it cannot forget
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
-  // Jealousy (jealous.ts). `strokedSince`: since when you have stroked it without a break; `envied`: the others have seen it.
+  // Upset (upset.ts). `strokedSince`: since when you have stroked it without a break; `envied`: the others have seen it.
   strokedSince?: number;
   envied?: true | boolean;
   upset?: { why: Upset; of?: string; since: number; way?: Jealousy };
   lastJealous?: number;
+  lastHurt?: number; // when it was last upset over a quarrel or over being left alone
   owedBy?: string; // who it was that the last answer was owed to: whom a glance goes to
   today?: Record<string, number>; // how often it had to do with whom or what, since the morning: what it may dream of
   whirls?: number; // until then it whirls round with a friend, and they change (forms.ts)
@@ -166,7 +167,8 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'egg' } // an egg is opening: how far is it?
   | { kind: 'dream' } // somebody asleep may be dreaming
   | { kind: 'relight'; point: string } // a lamp that you have put out lights itself
-  | { kind: 'over-it'; who: string } // it is not jealous any more
+  | { kind: 'over-it'; who: string } // it is not upset any more
+  | { kind: 'hurt'; who: string; until: number } // a friend was rough with it: it may come to you about that
   | { kind: 'hear-said' } // your line waits for a chance to be asked about
   | { kind: 'blown'; who: string; how: GustHit; from: number; to?: Spot; then?: Step[] } // a gust of wind gets to it. `from`: 1 it blows to the right, -1 to the left
   | { kind: 'name-itself' } // you have said nothing: it thinks of a name itself

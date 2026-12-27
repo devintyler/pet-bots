@@ -18,7 +18,7 @@ import { between } from './luck.ts';
 import type { Life } from './life.ts';
 import { begin, perform } from './acts.ts';
 import { keepStory, lying } from './away.ts';
-import { calmed } from './jealous.ts';
+import { calmed } from './upset.ts';
 import { hasMadeEnough, wishComesTrue } from './baskets.ts';
 import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
@@ -90,7 +90,9 @@ export function situationNow(life: Life, area = areaForScene(life), doing = APPR
   const inside = (spot?: { x: number }) => !!spot && (!zone || (spot.x >= zone.left && spot.x <= zone.right));
   // Whoever has just heard your line comes before the others: if not all fit into a scene, it is they who are in it.
   const fresh = w.said && w.now - w.said.at < STILL_NEW ? w.said : undefined, first = (c: Creature) => (c.id === w.farewell?.who ? 2 : fresh?.to === c.id || fresh?.heard?.includes(c.id) ? 1 : 0);
-  const here = w.creatures.filter((c) => !c.carried && inside(at(c)) && c.stance !== 'sleep' && !hatching(c, w.now)).sort((a, b) => first(b) - first(a)).slice(0, 6);
+  const here = w.creatures.filter((c) => !c.carried && inside(at(c)) && c.stance !== 'sleep' && !hatching(c, w.now)
+    && !c.upset && !c.missed?.alone) // whoever is upset is waiting for you, not playing a part
+.sort((a, b) => first(b) - first(a)).slice(0, 6);
   const name = (id?: string) => life.nameOf(id, APPROVED.yourWord), season = seasonNow(w.settings.feel.season, w.now);
   // How they stand with each other, if there is something to say about it: most have known each other for a while.
   const pairs = here.flatMap((c, i) => here.slice(i + 1).map((o) => ({ c, o, close: closeness(life, c.id, o.id) }))).flatMap(({ c, o, close }) => (close >= CLOSE ? [`${c.record.name} and ${o.record.name} are close friends.`] : close < NEW ? [`${c.record.name} and ${o.record.name} hardly know each other yet.`] : []));
