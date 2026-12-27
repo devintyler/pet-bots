@@ -406,13 +406,14 @@ test('the words of a finger and of the owner', () => {
   refuses(Word, { kind: 'say', page, words: 'x'.repeat(81) }, /text of 1 to 80/);
   refuses(Word, { kind: 'say', page }, /words is missing/);
 });
-test('a line to all says who is on the screen, and jealousy is told', () => {
+test('a line to all says who is on the screen, and being upset is told', () => {
   assert.deepEqual(problems(Word, { kind: 'say', page: 'page-1', words: 'hello', seen: ['beware', 'selvedge'] }), []);
   assert.deepEqual(problems(News, { kind: 'gusted', number: 3, when: 1, from: -1, to: 2, by: 'owner', hits: [{ who: 'beware', how: 'lifted', when: 400 }] }), []);
   assert.deepEqual(problems(News, { kind: 'heard', number: 3, when: 1, who: ['beware'], to: 'beware' }), []);
   const creature = { id: 'beware', record: read('creatures/beware').record, at: { patch: 'path', x: 0, z: 0 } };
-  assert.deepEqual(problems(News, { kind: 'creature', number: 3, when: 1, creature: { ...creature, jealous: { kind: 'sulks', of: 'selvedge', since: 1 } } }), []);
-  refuses(News, { kind: 'creature', number: 3, when: 1, creature: { ...creature, jealous: { kind: 'bites', of: 'selvedge', since: 1 } } }, /kind/);
+  assert.deepEqual(problems(News, { kind: 'creature', number: 3, when: 1, creature: { ...creature, upset: { why: 'jealous', of: 'selvedge', since: 1 } } }), []);
+  assert.deepEqual(problems(News, { kind: 'creature', number: 3, when: 1, creature: { ...creature, upset: { why: 'left alone', since: 1 } } }), []);
+  refuses(News, { kind: 'creature', number: 3, when: 1, creature: { ...creature, upset: { why: 'bored', since: 1 } } }, /why/);
 });
 test('a place says what scenery answers a touch, and the deep glade has some of each', () => {
   const deep = must(Place, JSON.parse(fs.readFileSync(new URL('../home/places/glade-deep.json', import.meta.url), 'utf8')), 'glade-deep');

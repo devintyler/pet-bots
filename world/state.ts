@@ -4,7 +4,8 @@ import type { CreatureFile, CreatureRecord, Tuned } from '../shared/creature.ts'
 import type { WorldEvent } from '../shared/event.ts';
 import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord, Taste } from '../shared/item.ts';
-import type { Act, EggNow, GustHit, Jealousy, SceneNow } from '../shared/messages.ts';
+import type { Act, EggNow, GustHit, SceneNow, Upset } from '../shared/messages.ts';
+import type { Jealousy } from './jealous.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
@@ -116,7 +117,7 @@ export type Creature = {
   // Jealousy (jealous.ts). `strokedSince`: since when you have stroked it without a break; `envied`: the others have seen it.
   strokedSince?: number;
   envied?: true | boolean;
-  jealous?: { of: string; since: number; kind: Jealousy };
+  upset?: { why: Upset; of?: string; since: number; way?: Jealousy };
   lastJealous?: number;
   owedBy?: string; // who it was that the last answer was owed to: whom a glance goes to
   today?: Record<string, number>; // how often it had to do with whom or what, since the morning: what it may dream of

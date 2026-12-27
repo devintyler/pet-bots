@@ -20,7 +20,7 @@ import type { VisitorNow } from '../shared/visitor.ts';
 import { must } from '../shared/check.ts';
 import { blown } from './acts/blown.ts';
 import { GOES_ON, announce, perform, touched } from './acts/index.ts';
-import { CHOSEN, JEALOUS_FACES, moping, mopingOf } from './acts/jealous.ts';
+import { CHOSEN, JEALOUS_FACES, moping } from './acts/jealous.ts';
 import type { Look, Moping } from './acts/jealous.ts';
 import type { Cast } from './acts/play.ts';
 import { gaitOf } from './acts/ways.ts';
@@ -543,14 +543,14 @@ export class LivingStage implements Stage {
    */
   #mope(actor: Actor): void {
     const { mover: m, now, act } = actor,
-      j = now.jealous,
+      j = now.upset,
       asleep = m.stance === 'nap';
     m.moodFace = j && !asleep ? { ...JEALOUS_FACES[this.jealousy.face], aside: 0 } : {};
     const quiet = !actor.egg && !m.course && !m.trip && !m.carried && !asleep && (!act || actor.over || MOPES_OVER.includes(act.do)),
-      as = j && quiet ? mopingOf(j.kind) : null;
+      as: Moping | null = j && quiet ? (act?.do === 'sulk' ? 'sulk' : 'seek') : null;
     if (as !== (actor.mopes?.as ?? null)) {
       actor.mopes = as ? { as } : null;
-      m.layers.mood.start(as ? moping(as, m, { rival: () => this.#actors.get(j!.of)?.mover.root ?? null, you: () => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }), look: () => this.jealousy }) : null);
+      m.layers.mood.start(as ? moping(as, m, { rival: () => this.#actors.get(j!.of ?? '')?.mover.root ?? null, you: () => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }), look: () => this.jealousy }) : null);
       // over: up again, unless an act or the news have it seated
       if (!as && (!act || actor.over) && !(act && GOES_ON.includes(act.do))) m.stance = now.stance === 'sit' ? 'sit' : now.stance === 'stand' ? 'stand' : 'nap';
     }
@@ -558,7 +558,7 @@ export class LivingStage implements Stage {
   /** The signs over jealous heads: large, and pulsing, so that they are seen from across the screen. */
   get #marks(): Shown[] {
     return [...this.#actors.values()].flatMap(({ mover: m, now, egg, view }) => {
-      if (!now.jealous || egg || m.stance === 'nap' || !view.group.visible || m.gone > 0.5) return [];
+      if (!now.upset || egg || m.stance === 'nap' || !view.group.visible || m.gone > 0.5) return [];
       const top = m.topPoint(),
         beat = 1 + 0.16 * Math.max(0, Math.sin(m.time * 5));
       return [{ name: this.jealousy.mark, x: top.x + 0.2 * m.facing, y: top.y + 0.24 + 0.025 * Math.sin(m.time * 2.6), z: top.z + 0.1, size: 0.15 * beat, opacity: 1, turned: 0.09 * Math.sin(m.time * 3.3), color: COLOURS[this.jealousy.mark] }];

@@ -623,7 +623,8 @@ test('one that sulks turns its back and sits, and is up again when the jealousy 
   stage.creature(one('beware', 0, { facing: 'left' }));
   run(T, T + 1000);
   const before = stage.moodOf('beware');
-  stage.creature(one('beware', 0, { facing: 'left', jealous: { kind: 'sulks', of: 'rival', since: T + 1000 } }));
+  stage.creature(one('beware', 0, { facing: 'left', upset: { why: 'jealous', of: 'rival', since: T + 1000 } }));
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'sulk', to: 'rival', path: [], starts: T + 1000, arrives: T + 1000, ends: T + 20_000 }, 'sulk'));
   run(T + 1000, T + 5000);
   assert.equal(before, null);
   assert.deepEqual(stage.moodOf('beware'), { as: 'sulk', stance: 'sit', facing: 1 });

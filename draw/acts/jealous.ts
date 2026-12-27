@@ -1,7 +1,6 @@
-// Jealous of you (`jealous` of a creature, world/jealous.ts). The server says that it is and what it does about it; this is
+// Jealous of you (`upset` of a creature, world/jealous.ts). The server says that it is and what it does about it; this is
 // how it looks while it is not busy walking or doing a trick: one that sulks turns its back, folds its arms and peeks; the
 // others try to get your eye. All of it is meant to read from across the screen, so the moves are large.
-import type { Jealousy } from '../../shared/messages.ts';
 import { hop, sitDown, standUp, turnTo } from '../motion/moves.ts';
 import type { Mover } from '../motion/mover.ts';
 import type { FaceAsk, Vec } from '../motion/pose.ts';
@@ -31,7 +30,6 @@ export type Look = { face: JealousFace; sulk: SulkFace; mark: Mark };
 export const CHOSEN: Look = { face: 'pout', sulk: 'hmph', mark: 'envy' };
 
 export type Moping = 'sulk' | 'seek';
-export const mopingOf = (kind: Jealousy): Moping => (kind === 'sulks' ? 'sulk' : 'seek');
 
 type Sees = {
   /** Where the one is that your hand was on. */

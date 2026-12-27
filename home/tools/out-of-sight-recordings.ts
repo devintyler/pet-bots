@@ -65,7 +65,7 @@ save(
 save(
   'jealous',
   'One sulks and one wants your eye, because of the one in the middle.',
-  [on(a, 'glade', 0, 0), on(b, 'glade', -1.5, 0.3, { jealous: { kind: 'sulks', of: a.id, since: start } }), on(c, 'glade', 1.5, 0.2, { facing: 'left', jealous: { kind: 'pushes', of: a.id, since: start } })],
+  [on(a, 'glade', 0, 0), on(b, 'glade', -1.5, 0.3, { upset: { why: 'jealous', of: a.id, since: start } }), on(c, 'glade', 1.5, 0.2, { facing: 'left', upset: { why: 'jealous', of: a.id, since: start } })],
   [{ kind: 'feel', when: start + 110_000, feel: welcome.feel }],
 );
 

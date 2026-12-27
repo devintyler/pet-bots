@@ -5,7 +5,6 @@ import { Color, Group, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { must } from '../../shared/check.ts';
 import { CreatureFile } from '../../shared/creature.ts';
 import { CreatureNow } from '../../shared/messages.ts';
-import type { Jealousy } from '../../shared/messages.ts';
 import { FeelSettings } from '../../shared/settings.ts';
 import { CHOSEN, JEALOUS_FACES, MARKS, SULK_FACES } from '../acts/jealous.ts';
 import { Finish } from '../ink/index.ts';
@@ -52,10 +51,9 @@ function show(): void {
   stage.afresh();
   const rival = WHO.find((n) => n !== choice.who && n === (choice.who === 'selvedge' ? 'beware' : 'selvedge'))!;
   const now = Date.now();
-  const kind: Jealousy = choice.moves === 'sulk' ? 'sulks' : 'pushes';
   const one = (id: string, x: number, facing: string, more = {}) => must(CreatureNow, { id, record: records.get(id), at: { patch: 'path', x, z: 0 }, facing, feel: 'calm', ...more }, id);
   stage.creature(one(rival, -0.9, 'right'));
-  stage.creature(one(choice.who, 0.6, 'left', choice.moves === 'none' ? {} : { jealous: { kind, of: rival, since: now } }));
+  stage.creature(one(choice.who, 0.6, 'left', choice.moves === 'none' ? {} : { upset: { why: 'jealous', of: rival, since: now } }));
 }
 function choose(): void {
   stage.jealousy = { face: choice.face, sulk: choice.sulk, mark: choice.mark } as typeof stage.jealousy;

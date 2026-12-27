@@ -6,7 +6,6 @@
 import { areaAt, canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
-import type { Jealousy } from '../shared/messages.ts';
 import { ONE_HEART, bondOf } from './bonds.ts';
 import { half, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -17,6 +16,9 @@ import type { Creature, Step } from './state.ts';
 import { apart, freeSpot } from './walk.ts';
 import { JEALOUS, View } from './ideas.ts';
 import { free } from './touched.ts';
+
+/** How one begins: gets in between, turns its back, does its tricks, or fetches you something. */
+export type Jealousy = 'pushes' | 'sulks' | 'shows-off' | 'brings';
 
 /** Stroked for longer than this, the others notice. */
 export const NOTICED_AFTER = 8 * SECOND;
@@ -44,7 +46,7 @@ export function sees(life: Life, c: Creature): void {
       ['shows-off', 0.2 + cheer * (0.5 + o.record.moves.bounce)],
       ['brings', near ? 0.2 + o.mood.affection : 0],
     ])!;
-    o.jealous = { of: c.id, since: Math.round(now), kind };
+    o.upset = { why: 'jealous', of: c.id, since: Math.round(now), way: kind };
     o.lastJealous = now;
     o.plan = { idea: 'jealous', steps: JEALOUS[kind](v, c, near, inTheWay(life, c, o, came++)), about: c.id };
     o.owed = null;
@@ -69,14 +71,14 @@ function inTheWay(life: Life, c: Creature, o: Creature, n: number): Spot {
 
 /** It is not jealous any more, and the page is told. */
 export function calmed(life: Life, c: Creature): void {
-  if (!c.jealous) return;
-  delete c.jealous;
+  if (!c.upset) return;
+  delete c.upset;
   life.tellCreature(c);
 }
 
 /** You have turned to the jealous one. Call after its stroke: what it does next is joy. */
 export function madeUp(life: Life, c: Creature): void {
-  if (!c.jealous) return;
+  if (!c.upset) return;
   calmed(life, c);
   const steps: Step[] = [{ do: 'look', feel: 'love', stay: 1 }, { do: 'hop', feel: 'joy' }, { do: 'dance', feel: 'joy' }, { do: 'sit', stay: 10, feel: 'love' }];
   c.plan = { idea: 'not jealous', steps };
@@ -85,7 +87,7 @@ export function madeUp(life: Life, c: Creature): void {
 
 export function overIt(life: Life, who: string): void {
   const c = life.creature(who);
-  if (!c?.jealous || life.world.now - c.jealous.since < WEARS_OFF - SECOND) return;
+  if (!c?.upset || life.world.now - c.upset.since < WEARS_OFF - SECOND) return;
   calmed(life, c);
   if (c.plan?.idea !== 'jealous') return;
   c.plan = null;

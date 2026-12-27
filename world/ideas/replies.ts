@@ -10,7 +10,7 @@ import type { Topic } from '../words.ts';
 import { View } from './view.ts';
 import { beside, dine, front, juggle, mayLeave, outOfHiding, outOfWater, pond, shining } from './steps.ts';
 import type { Place, Spot, Touch } from '../../shared/place.ts';
-import type { Jealousy } from '../../shared/messages.ts';
+import type { Jealousy } from '../jealous.ts';
 
 /** What somebody may do right after something was done to it: [weight, steps]. `o` is who did it, if anybody did. */
 export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [number, Step[]][]> = {
