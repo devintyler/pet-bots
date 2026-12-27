@@ -751,3 +751,19 @@ test('let go of after a quick drag, somebody or something comes down where the h
   for (let i = 0; i < 100; i++) (run(20), xs.push(stage.where('beware')!.middle.x));
   assert.ok(xs.every((x) => Math.abs(x - to.x) < 0.2), `${xs.slice(0, 8)}`);
 });
+
+test('a quick drag is over before the server says that it began: that late word does not take anybody back', () => {
+  const { stage, run, me: before } = byThePool(), to = spot(1.5);
+  const beware = () => stage.where('beware')!.middle.x;
+  run(300);
+  stage.carry('beware', new Vector3(to.x, 1.6, 0), to);
+  run(40);
+  stage.release('beware', new Vector3(), to);
+  run(60);
+  stage.creature({ ...before, carried: true }); // the answer to having picked it up, only now
+  const xs: number[] = [];
+  for (let i = 0; i < 40; i++) (run(20), xs.push(beware()));
+  stage.creature({ ...before, at: to, carried: false }); // and to having put it down
+  for (let i = 0; i < 40; i++) (run(20), xs.push(beware()));
+  assert.ok(xs.every((x) => Math.abs(x - to.x) < 0.2), `${xs.slice(0, 40)}`);
+});

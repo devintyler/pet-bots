@@ -61,6 +61,8 @@ import { Thing } from './things/thing.ts';
 import { Visitor, visitorPicture } from './things/visitor.ts';
 import { Whirl } from './things/whirl.ts';
 
+const LATE = 3000; // ms: so long after its own hand let go, a page does not believe that somebody is being carried
+
 type Actor = {
   id: string;
   now: CreatureNow;
@@ -72,6 +74,7 @@ type Actor = {
   next: Act[]; // known already, but they begin later
   egg: Egg | null; // it is hatching out of this one
   since: number; // when it was first shown
+  handed?: number; // when this page's own hand let go of it, on the server's clock; Infinity: it holds it now
   below: Under | null; // where it would land, while you hold it
   mopes: { as: Moping } | null; // upset, and not busy with something that hides it
   wet: { is: boolean; ring: number; sinks: number; last: number }; // in the water; when the next ring goes out from it
@@ -180,7 +183,10 @@ export class LivingStage implements Stage {
       announce(m, now.feel);
     }
     const busy = !!actor.next.length || (actor.act && this.#time < actor.act.ends);
-    if (now.carried !== was.carried) this.#lift(actor, now.carried ? this.#overSpot(now) : null);
+    // The server says late what this page's hand has done already. A quick drag is over before "it is picked up" comes
+    // back, and obeying that would take it up again where it was.
+    const late = now.carried && actor.handed !== undefined && this.#time - actor.handed < LATE;
+    if (now.carried !== was.carried && !late) this.#lift(actor, now.carried ? this.#overSpot(now) : null);
     if (busy || actor.egg) return; // then the act says where it is
     const at = this.#ground(now.at, m);
     if (Math.hypot(at.x - m.spot.x, at.z - m.spot.z) > 0.01 && !now.carried) m.waitsForGround ? m.landAt(at) : m.standAt(at);
@@ -977,6 +983,7 @@ export class LivingStage implements Stage {
     if (prop) prop.over = under;
     if (actor && !actor.egg) {
       actor.below = under;
+      actor.handed = at ? Infinity : this.#time;
       this.#lift(actor, at);
       if (at) this.#look(id, () => actor.mover.headPoint(), 1500);
     }
@@ -995,6 +1002,7 @@ export class LivingStage implements Stage {
     if (actor && !actor.egg) {
       // The page knows where it will come down, so it need not fall straight and slide there once the server has answered.
       actor.below = null;
+      actor.handed = this.#time;
       this.#lift(actor, null);
       actor.mover.landAt(this.#ground(at, actor.mover));
     }
