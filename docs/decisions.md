@@ -572,3 +572,12 @@ the merge). No paid call was made, and the running game was not touched. What th
   high nor very low. Chosen by ear from takes first.
 - Being built now: "pet-bots: the sound of the home" (`session_01SC1RTBtRpcbNWqkhTE8vVq`); merged after the jealousy work.
 - **Order after that:** the phone loading only what is looked at, then the bigger world.
+
+### See it again, and the album (owner, 2026-12-27)
+- **Asked for:** five days of moments to look back through, three for each day, chosen by code; "Keep" makes one stay; owner only.
+- **Built (branch of the session, not merged):** see `world/README.md`, "See it again". No model call, no format number raised.
+  What the builder chose; the owner may overrule it: a day turns at four in the morning; a kept one can be let go, and an old one is
+  then gone at once (asked twice); the picture is the little figures of who is in it on the colour of that hour, not a still;
+  quiet days are filled with two doing something together; a first time is a verb done for the first time by one creature,
+  counted from two days after the album begins (at once for a newcomer).
+- Not judged by eye or ear. Dreaming of a kept moment is not built.

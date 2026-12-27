@@ -276,7 +276,8 @@ export class Album {
     this.store.add({
       id: `m-${m.at}-${++this.counter}`, day: dayOf(m.at, this.life.world.offset), at: m.at, kind: m.kind, score,
       who, line: (m.kind === 'scene' && m.line) || lineFor(m.kind, names, m.verb),
-      faces: who.slice(0, 6).map((id) => ({ id, record: known.get(id)! })),
+      // Where it is about two, the picture (and the view, when it is watched) is of them and not of everybody who was about.
+      faces: (['made-up', 'first', 'together'].includes(m.kind) ? who.filter((id) => m.who.has(id)) : who).slice(0, 6).map((id) => ({ id, record: known.get(id)! })),
       hour: welcome.hour, cave: !!(spot && areaAt(place, spot.x)?.roof), away: m.away, kept: false, format: FORMAT,
       news: [m.picture.welcome, ...m.news], place: m.picture.place,
     });

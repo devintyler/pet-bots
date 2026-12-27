@@ -58,6 +58,7 @@ import { settingsForm } from './settings-form.ts';
 import { signInNote } from './sign-in.ts';
 import { Touches, nearest, spotsOf } from './touches.ts';
 import { Words } from './words.ts';
+import { Album } from './album.ts';
 import type { Named } from './words.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import type { From } from './sounds.ts';
@@ -384,15 +385,17 @@ setInterval(joinWhirl, 200);
 // ---- the connection ----
 const listener: Listener = {
   news: (news) => {
+    if (album.watching) return; // the room is showing a kept moment; afterwards it asks how things are now
     room.hear(news);
     if (!recording && !waiting && news.kind !== 'welcome') clock.heard(news.when);
+    if (news.kind === 'welcome') void album.ask();
   },
   away: (away) => (at('away').hidden = !away),
 };
 let link: Link | null = null;
 // Signed in: the home is asked for again, and this time it greets the owner.
 signInNote(at<HTMLDetailsElement>('looker'), () => link?.afresh());
-const tell: Link['tell'] = async (say) => link?.tell(say) ?? { ok: false, lines: [] };
+const tell: Link['tell'] = async (say) => (!album.watching && link?.tell(say)) || { ok: false, lines: [] }; // what was is not to be touched
 const recording = wishes.get('recording');
 if (recording && /^[a-z0-9-]+$/.test(recording)) {
   let file = await fetch(`./recordings/${recording}.json`); // ours, or one of the examples
@@ -455,7 +458,7 @@ function showArea(): void {
   at('through').hidden = !other;
   at('through-name').textContent = short.replace(/^./, (x) => x.toUpperCase());
   at('through').setAttribute('aria-label', `Go to ${other?.name ?? ''}`);
-  link?.shows(eye.area);
+  if (!album.watching) link?.shows(eye.area);
   hearSky();
 }
 const otherArea = () => (room.place ? (areasOf(room.place).find((a) => a.id !== eye.area) ?? null) : null);
@@ -568,8 +571,47 @@ function decide(): void {
   director.choose(now, { somebody, scene: room.scene, here: (x) => areaAt(place, x)?.id === eye.area || !place.areas });
 }
 setInterval(() => !document.hidden && decide(), 1000);
+// ---- see it again ----
+/** Whom a kept moment is about, for the view; null once you have moved it yourself. */
+let replayed: { cast: string[]; moved: number } | null = null;
+const album = new Album({
+  room, stage,
+  closeOthers: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null), grown.show(null), words.close(), (at('sheet').hidden = true)),
+  begin() {
+    if (hand.brush) takeBrush(false);
+    card.show(null);
+    eye.follow(null);
+    at('dusk').classList.remove('falls');
+    at('last-words').classList.remove('shown');
+    sounds.hush();
+    room.startAfresh();
+    edge.clear();
+  },
+  look(cast) {
+    const where = cast.map((id) => room.creatures.get(id)?.at).filter((x) => x !== undefined);
+    if (!where.length || !room.place) return;
+    const x = where.reduce((sum, s) => sum + s.x, 0) / where.length;
+    eye.enter(areaAt(room.place, where[0].x)?.id ?? eye.area, x, 0.95, eye.farFor(3.6));
+    showArea();
+    replayed = { cast, moved: eye.moved };
+  },
+  end() {
+    replayed = null;
+    at('dusk').classList.remove('falls');
+    at('last-words').classList.remove('shown');
+    sounds.hush();
+    room.startAfresh();
+    bubbles.clear();
+    // A new connection, and with it a new welcome: how everything is now.
+    if (recording) return link?.afresh();
+    link?.close();
+    link = live(listener);
+    link.shows(eye.area);
+  },
+});
+
 /** The view is not moved away from somebody who holds it, reads a card, or has asked to follow. */
-const occupied = () => hand.busy || !!eye.following || !!hand.brush || words.typing || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say'].some((id) => !at(id).hidden) || travels;
+const occupied = () => hand.busy || !!eye.following || !!hand.brush || words.typing || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'album'].some((id) => !at(id).hidden) || travels;
 let moved = 0;
 /** Whom the view that moves by itself is showing. */
 let showing: readonly string[] = [];
@@ -589,7 +631,8 @@ function direct(now: number): void {
     director.handed(now);
     showing = []; // the view is yours again
   }
-  const { subject } = director, { place } = room;
+  if (replayed && replayed.moved !== eye.moved) replayed = null;
+  const subject: Subject | null = album.watching ? replayed && { cast: replayed.cast.filter((id) => room.creatures.has(id)) } : director.subject, { place } = room;
   if (!subject || !place || occupied()) return;
   // Whom it shows: they are kept sharp, also after the view has stopped moving.
   if (subject === 'drift') showing = [];
@@ -701,6 +744,8 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
 } });
 const card: Card = new Card({ own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
+  album.close();
+  if (album.watching) return;
   grown.show(null); // a tap on anything else
   words.close();
   if (id && room.creatures.has(id)) {
@@ -943,7 +988,7 @@ function sayEgg(): void {
   box.style.transform = `translate(${Math.min(Math.max(spot.x, half), innerWidth - half).toFixed(0)}px, ${Math.max(spot.y, box.offsetHeight + 60).toFixed(0)}px) translate(-50%, -100%)`;
 }
 /** Panels that nothing may lie over. */
-const panelOpen = () => ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say'].some((id) => !at(id).hidden) || document.getElementById('found')!.classList.contains('all');
+const panelOpen = () => ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'album'].some((id) => !at(id).hidden) || document.getElementById('found')!.classList.contains('all');
 
 // ---- seen through the scenery ----
 const seeThrough = new SeeThrough();
@@ -1004,7 +1049,9 @@ function frame(time: number): void {
   lastFrame = Date.now();
   if (preparing) return;
   // A recording cannot say how things are now. It goes on by itself, and the stage leaves out what was missed.
-  if (room.place && !recording && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack(gap);
+  // A moment that was being watched when you went away is over.
+  if (room.place && gap > (wasHidden ? AWAY.hidden : AWAY.asleep) && album.watching) album.stop();
+  else if (room.place && !recording && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack(gap);
   wasHidden = document.hidden; // a last frame may still come after the page was hidden
   if (waiting && Date.now() - waiting > PATIENCE.answer) coverUp();
   if (waiting && Date.now() - waiting > PATIENCE.atAll) isBack();
@@ -1083,6 +1130,7 @@ requestAnimationFrame(frame);
 // out. Not from a recording: its creatures do not live here.
 if (!recording)
   setInterval(() => {
+    if (album.watching) return;
     const faces = [...room.creatures.values()].flatMap(({ id, record }) => {
       const picture = document.hidden ? null : stage.portrait(id, 128);
       return picture ? [{ name: record.name, picture }] : [];

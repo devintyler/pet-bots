@@ -7,7 +7,7 @@ import type { Wardrobe } from '../shared/forms.ts';
 import type { Link, Listener, Say } from './link.ts';
 
 type Timer = { set(run: () => void, ms: number): unknown; stop(timer: any): void };
-const real: Timer = { set: (run, ms) => setTimeout(run, ms), stop: clearTimeout };
+const real: Timer = { set: (run, ms) => setTimeout(run, ms), stop: (timer) => clearTimeout(timer) }; // called as they are, a browser refuses them
 
 export function replay(recording: Recording, listener: Listener, { may, timer = real, pause = 3000 }: { may?: 'act' | 'look'; timer?: Timer; pause?: number } = {}): Link {
   const { news } = recording;

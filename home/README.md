@@ -78,6 +78,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | --- | --- |
 | `page.ts` | Ties the parts together; every frame |
 | `link.ts`, `replay.ts` | The connection, and a recording that looks the same from the inside |
+| `album.ts`, `album.css` | See it again: the "Album" button, the moments of the last five days, and playing one. The server keeps and chooses them (`world/album.ts`) |
 | `loading.ts` | The screen while the page loads. Small, and first |
 | `room.ts`, `clock.ts` | Who and what is here; news is shown at its own moment, by the server's clock |
 | `eye.ts` | The camera, as plain sums |
