@@ -1,7 +1,7 @@
-// Which three moments of a day are shown, and what is written under them. Only sums and words: no model, no files.
+// Which five moments of a day are shown, and what is written under them. Only sums and words: no model, no files.
 import type { MomentKind } from '../shared/moments.ts';
 
-export const A_DAY = 3;
+export const A_DAY = 5;
 
 export type Ranked = { id: string; kind: MomentKind; score: number; who: string[]; at: number };
 
@@ -9,10 +9,10 @@ export type Ranked = { id: string; kind: MomentKind; score: number; who: string[
 const BIG: MomentKind[] = ['hatching', 'form', 'matching', 'farewell'];
 /** After those: one first time, one quarrel made up, and then the best scenes. Whatever is left fills the rest. */
 const TURNS: ((k: MomentKind) => boolean)[] = [(k) => k === 'first', (k) => k === 'made-up', (k) => k === 'scene'];
-const FALLBACK: Record<MomentKind, number> = { hatching: 5, form: 5, matching: 5, farewell: 5, 'made-up': 3, first: 2, scene: 4, together: 1 };
+const FALLBACK: Record<MomentKind, number> = { hatching: 5, form: 5, matching: 5, farewell: 5, 'made-up': 3, first: 2, scene: 4, together: 1, small: 0 };
 
 /**
- * `best` first by score; somebody who is in a moment already taken counts against another one, so that the three are
+ * `best` first by score; somebody who is in a moment already taken counts against another one, so that they are
  * not all about the same two.
  */
 export function choose<T extends Ranked>(all: T[], most = A_DAY): T[] {
@@ -29,7 +29,7 @@ export function choose<T extends Ranked>(all: T[], most = A_DAY): T[] {
   };
   while (take((m) => BIG.includes(m.kind)));
   for (const turn of TURNS) take((m) => turn(m.kind));
-  for (const rank of [5, 4, 3, 2, 1]) while (take((m) => FALLBACK[m.kind] === rank));
+  for (const rank of [5, 4, 3, 2, 1, 0]) while (take((m) => FALLBACK[m.kind] === rank));
   return taken.sort((a, b) => a.at - b.at);
 }
 
@@ -48,6 +48,10 @@ const WORDS: Record<string, [first: string, did: string]> = {
 /** The line under the picture, when no model has said what a scene was about. `verb`: for `first` and `together`. */
 export function lineFor(kind: MomentKind, names: string[], verb = ''): string {
   const [a = 'Somebody', b] = names, both = b ? `${a} and ${b}` : a;
+  if (kind === 'small') {
+    if (verb === 'quiet') return 'A quiet while';
+    return (b ? `${a} and ${b}, while you were away` : `${a}, while you were away`).slice(0, 90);
+  }
   const line = {
     hatching: `${a} came out of the egg`,
     form: `${a} came out changed`,

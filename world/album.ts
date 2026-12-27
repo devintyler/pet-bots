@@ -371,4 +371,4 @@ export class Album {
 }
 
 const pair = (a: string, b: string) => [a, b].sort().join('+');
-const weight = (kind: MomentKind) => ({ hatching: 5, form: 5, matching: 5, farewell: 6, first: 3, 'made-up': 4, scene: 2, together: 1 })[kind];
+const weight = (kind: MomentKind) => ({ hatching: 5, form: 5, matching: 5, farewell: 6, first: 3, 'made-up': 4, scene: 2, together: 1, small: 0 })[kind];

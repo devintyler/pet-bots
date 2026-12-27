@@ -1,6 +1,7 @@
 {
   "today": 20819,
   "moments": [
-    { "id": "m-1798794000000-1", "day": 20819, "at": 1798794000000, "kind": "hatching", "line": "Mim came out of the egg", "hour": 9, "fresh": true, "away": true }
+    { "id": "m-1798794000000-1", "day": 20819, "at": 1798794000000, "kind": "hatching", "line": "Mim came out of the egg", "hour": 9, "fresh": true, "away": true },
+    { "id": "s-1798790000000-20819", "day": 20819, "at": 1798790000000, "kind": "small", "line": "Mim, while you were away", "hour": 8, "away": true }
   ]
 }

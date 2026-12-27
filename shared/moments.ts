@@ -10,9 +10,10 @@ import { News } from './messages.ts';
 
 /**
  * Why it was kept. `hatching`, `form` (out of the second egg), `matching`, `farewell` and `first` are the big moments;
- * `made-up` is a quarrel made up; `scene` is a scene that was played; `together` is two doing something, for quiet days.
+ * `made-up` is a quarrel made up; `scene` is a scene that was played; `together` is two doing something, for quiet days;
+ * `small` is the little thing that is held from while you were away, so that there is always something to see.
  */
-export const MOMENT_KINDS = ['hatching', 'form', 'matching', 'farewell', 'first', 'made-up', 'scene', 'together'] as const;
+export const MOMENT_KINDS = ['hatching', 'form', 'matching', 'farewell', 'first', 'made-up', 'scene', 'together', 'small'] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
 export const MomentCard = object({
