@@ -231,6 +231,17 @@ test('a thing, a point and a kind of visitor can be named, and the name taken aw
   assert.equal(life.nameOf('plum'), 'Bouncing plum');
 });
 
+test('the snowman can be named too, where one is built', () => {
+  const life = make(), at = life.world.place.snowman;
+  life.world.place.snowman = { x: -3.1, z: 1.82 };
+  assert.ok(giveName(life, 'snowman', 'Gustav').ok);
+  assert.equal(life.nameOf('snowman'), 'Gustav');
+  assert.ok(welcome(life, 'p', 'act').names?.some((n) => n.what === 'snowman'));
+  delete life.world.place.snowman;
+  assert.equal(giveName(life, 'snowman', 'Bob').ok, false);
+  life.world.place.snowman = at;
+});
+
 test('a new name comes out half heard, the same way each time by the same one, and after three days right', () => {
   const life = make(), [a, b] = life.world.creatures;
   giveName(life, 'plum', 'Gustavo');

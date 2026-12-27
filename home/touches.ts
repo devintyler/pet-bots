@@ -7,6 +7,7 @@ import type { Gust } from '../draw/motion/wind.ts';
 import { Ripples } from '../draw/paint/ripples.ts';
 import type { Place, Touch } from '../shared/place.ts';
 import type { Season } from '../shared/season.ts';
+import { SNOWMAN } from '../shared/sky.ts';
 import { Flecks } from './scenery/flecks.ts';
 import type { Fleck, Shape } from './scenery/flecks.ts';
 
@@ -41,6 +42,7 @@ export function spotsOf(place: Place, point: Point): Spot3[] {
   const drawn = DRAWN[point.id];
   if (drawn) return drawn;
   const floor = place.patches.find((p) => p.id === point.at.patch)?.height ?? 0;
+  if (point.id === SNOWMAN) return [{ x: point.at.x, y: floor + 0.45, z: point.at.z, r: 0.5 }];
   return [{ x: point.at.x, y: floor + 0.3, z: point.at.z, r: 0.4 }];
 }
 

@@ -4,6 +4,7 @@
 import type { Place } from '../shared/place.ts';
 import { VISITOR_KINDS } from '../shared/visitor.ts';
 import { SHOP } from '../shared/shop.ts';
+import { SNOWMAN } from '../shared/sky.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Link, Say } from './link.ts';
 import type { Room } from './room.ts';
@@ -12,6 +13,12 @@ import type { Pictures } from './together.ts';
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SAID = 4000; // how long your own words stay at the edge of the screen
 const TAG = 3500; // and how long the tag stays at a spot that was tapped
+
+/** The snowman, as a spot like any other: it can be tapped and named. It is not a point of the place, so nobody walks to it. */
+export const snowmanPoint = (place: Place): Place['points'][number] | undefined =>
+  place.snowman && { id: SNOWMAN, kind: 'view', at: { patch: place.patches[0].id, ...place.snowman }, text: 'the snowman that they built' };
+export const pointOf = (place: Place | null | undefined, id: string): Place['points'][number] | undefined =>
+  place?.points.find((p) => p.id === id) ?? (place && id === SNOWMAN ? snowmanPoint(place) : undefined);
 
 /** What can be named that is not a thing: a point of the place, or a kind of visitor. */
 export type Named = { point: string } | { visitor: string };
@@ -238,7 +245,7 @@ export class Words {
   }
   #spotCard(named: Named): void {
     const { room, pictures } = this.#p, what = this.#what(named), known = room.names.get(what) ?? '';
-    const text = 'point' in named ? (room.place?.points.find((p) => p.id === what)?.text ?? '') : '';
+    const text = 'point' in named ? (pointOf(room.place, what)?.text ?? '') : '';
     let picture: HTMLElement | null = null;
     if ('point' in named) picture = this.#p.sign(what);
     else {
@@ -246,7 +253,7 @@ export class Words {
       picture = one ? pictures.of(one.id, what) : null;
     }
     at('spot-picture').replaceChildren(...(picture ? [picture] : []));
-    at('spot-name').textContent = known || ('point' in named ? 'This spot' : kindWords(what).replace(/^./, (c) => c.toUpperCase()));
+    at('spot-name').textContent = known || ('point' in named ? (what === SNOWMAN ? 'The snowman' : 'This spot') : kindWords(what).replace(/^./, (c) => c.toUpperCase()));
     at('spot-text').textContent = text.replace(/^./, (c) => c.toUpperCase());
     const asks = room.nameWanted?.what === what ? room.creatures.get(room.nameWanted.who)?.record.name : undefined;
     this.#spot.clear(known);
@@ -260,7 +267,7 @@ export class Words {
     const wanted = this.#mine ? room.nameWanted : null;
     const what = this.#tag ? this.#what(this.#tag.named) : wanted?.what;
     const busy = !at('spot').hidden || (!this.#tag && this.#p.thing() === what);
-    const point = what ? room.place?.points.find((p) => p.id === what) : undefined;
+    const point = what ? pointOf(room.place, what) : undefined;
     const visitor = what ? [...room.visitors.values()].find((v) => v.kind === what) : undefined;
     const body = what && !point ? (stage.where(visitor?.id ?? what)?.middle ?? null) : null;
     const spot = point ? this.#p.spot(point) : body && { x: body.x, y: body.y + 0.3, z: body.z };
