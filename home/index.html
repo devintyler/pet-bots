@@ -8,6 +8,7 @@
     <link rel="icon" href="./icon.svg" />
     <link rel="stylesheet" href="./paper.css" />
     <link rel="stylesheet" href="./page.css" />
+    <link rel="stylesheet" href="./album.css" />
     <script type="importmap">
       { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
     </script>
@@ -204,6 +205,7 @@
       <button type="button" id="shop-open" aria-expanded="false" aria-controls="shop" hidden></button>
       <button type="button" id="friends" aria-expanded="false" aria-controls="hearts" hidden>Hearts</button>
       <button type="button" id="basket-open" aria-expanded="false" aria-controls="basket" hidden>Basket<span id="basket-count"></span></button>
+      <button type="button" id="album-open" aria-expanded="false" aria-controls="album" hidden>Album<span id="album-count"></span></button>
       <button type="button" id="sound" aria-pressed="false">Sound</button>
       <button type="button" id="sit-back" aria-pressed="false">Sit back</button>
       <button type="button" id="look" aria-expanded="false" aria-controls="sheet" hidden>Look</button>
@@ -247,6 +249,22 @@
       <p id="shop-about"></p>
     </aside>
     <div id="brushing" role="status" hidden><span id="brush-says">Rub somebody with the brush.</span><button type="button" id="brush-done">Done</button></div>
+    <p id="album-says" role="status"></p>
+    <aside id="album" class="panel" hidden aria-label="See it again">
+      <h2>See it again</h2>
+      <p id="album-trouble" role="status"></p>
+      <div id="album-list"></div>
+      <div class="buttons"><button type="button" id="album-close">Close</button></div>
+    </aside>
+    <section id="moment" hidden aria-label="Watching it again">
+      <p id="moment-day"></p>
+      <p id="moment-line"></p>
+      <div class="buttons">
+        <button type="button" id="moment-keep">☆ Keep</button>
+        <button type="button" id="moment-again" hidden>Once more</button>
+        <button type="button" id="moment-back">Back home</button>
+      </div>
+    </section>
     <aside id="sheet" hidden aria-label="Look and sound">
       <h2>Look and sound</h2>
       <div id="form"></div>

@@ -418,6 +418,7 @@ export class LivingStage implements Stage {
     this.#ripples.clear();
     this.#interest = null;
     this.#gust = null;
+    this.#time = 0; // whatever comes next may be of an earlier time, such as a moment that is watched again
   }
   /** It is no longer one of them. What it held falls down. */
   #takeOut(actor: Actor): void {

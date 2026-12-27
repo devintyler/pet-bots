@@ -41,11 +41,16 @@ export class Life {
   /** Called when somebody has changed by growing up, for the same reason. */
   onGrown: ((c: Creature) => void) | null = null;
 
+  /** Hears everything that is told and noted, as it happens (album.ts). It only looks, and must not throw. */
+  watch?: { told(news: News): void; noted(event: WorldEvent): void };
+
   constructor(world: World) {
     this.world = world;
   }
   tell(news: Told): void {
-    this.news.push({ number: ++this.world.count.news, when: Math.round(this.world.now), ...news } as News);
+    const whole = { number: ++this.world.count.news, when: Math.round(this.world.now), ...news } as News;
+    this.news.push(whole);
+    this.watch?.told(whole);
   }
   /** Writes an event down and gives its number, so that what follows from it can point back. */
   note(event: Omit<WorldEvent, 'number' | 'when'>): number {
@@ -55,6 +60,7 @@ export class Life {
     this.events.push(whole);
     w.recent.push(whole);
     if (w.recent.length > 60) w.recent.shift();
+    this.watch?.noted(whole);
     // Whom or what somebody had to do with today, for its dreams.
     const who = this.creature(whole.who), with_ = whole.thing ?? whole.whom ?? whole.point;
     if (who && with_) (who.today ??= {})[with_] = (who.today[with_] ?? 0) + 1;
