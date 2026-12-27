@@ -647,3 +647,11 @@ was not touched. **Format 24.** What the builder chose; the owner may overrule i
   Not given, it is forgotten; nothing is lost.
 - The sentence that would tell a model of the wish is written and **switched off** (`SHOP_WANT` in `mind/prompts/approved.ts`).
 - Watch: `/home/?recording=want`. Not judged by eye.
+
+### Sound after a listen, and wanting something from the shop (owner, 2026-12-27)
+- **Music** most of the time, with short pauses and more variety; it fades out for big events.
+- **All sound stops when the tab is not in front,** with a setting to keep playing, off by default.
+- **Cave drips:** quieter, much rarer, varied. Repeated single sounds vary each time.
+- **The shop:** a creature asks for a thing it fancies, remembers for the rest of the day, is very happy to get it, and it
+  counts for the hearts.
+- Being built: the sound session again, and "pet-bots: wanting something from the shop" (`session_01SC1RTDnXAzVfRWnXcn4mRD`).
