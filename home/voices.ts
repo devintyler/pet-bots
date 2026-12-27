@@ -34,7 +34,17 @@ export const buzzes = (wave: OscillatorType): boolean => wave === 'sawtooth' || 
 
 /** Plays the sounds one after the other, starting at `when` by the clock of `audio`. */
 export function speak(audio: BaseAudioContext, out: AudioNode, voice: Voice, sounds: Sound[], when: number): void {
-  for (const sound of sounds) syllable(audio, out, voice, sound, when + sound.at);
+  let into = out;
+  // A voice tuned brighter or softer has one more filter on its way.
+  if (voice.tuned?.bright) {
+    const shelf = audio.createBiquadFilter();
+    shelf.type = 'highshelf';
+    shelf.frequency.value = 2000;
+    shelf.gain.value = voice.tuned.bright;
+    shelf.connect(out);
+    into = shelf;
+  }
+  for (const sound of sounds) syllable(audio, into, voice, sound, when + sound.at);
 }
 
 function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Sound, when: number): void {
@@ -42,14 +52,24 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
   const ends = when + s.long;
   const rings = voice.kind === 'chime' ? 0.25 : 0.05; // a bell rings on
   const shape = audio.createGain(); // how loud it is from moment to moment
+  // Punch, if tuned: a snappy start is quicker, goes higher for a moment and settles; a gentle one comes slowly.
+  const punch = voice.tuned?.punch ?? 0;
+  const attack = b.attack * 4 ** -punch;
+  const top = s.loud * (1 + 0.5 * Math.max(0, punch));
+  const held = s.loud * 0.85 * (1 - 0.15 * punch);
+  const turn = when + Math.max(attack, s.long * 0.55);
   shape.gain.setValueAtTime(0, when);
-  shape.gain.linearRampToValueAtTime(s.loud, when + b.attack);
-  // Halfway through it eases to 0.85. Over 12 ms: all at once it ticks. In a syllable too short for that, just after.
-  const turn = when + Math.max(b.attack, s.long * 0.55);
-  const early = Math.max(when + b.attack, turn - 0.012);
+  shape.gain.linearRampToValueAtTime(top, when + attack);
+  let level = top, settled = when + attack;
+  if (punch > 0 && when + attack + 0.04 < turn - 0.006) {
+    [level, settled] = [s.loud, when + attack + 0.04];
+    shape.gain.linearRampToValueAtTime(level, settled);
+  }
+  // Halfway through it eases down. Over 12 ms: all at once it ticks. In a syllable too short for that, just after.
+  const early = Math.max(settled, turn - 0.012);
   const [from, to] = turn - early > 0.004 ? [early, turn] : [turn, turn + 0.006];
-  shape.gain.setValueAtTime(s.loud, from);
-  shape.gain.linearRampToValueAtTime(s.loud * 0.85, to);
+  shape.gain.setValueAtTime(level, from);
+  shape.gain.linearRampToValueAtTime(held, to);
   shape.gain.exponentialRampToValueAtTime(0.001, ends + rings);
   const even = audio.createGain();
   even.gain.value = b.even * (buzzes(b.wave) ? ROUND.level : 1);
