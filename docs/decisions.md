@@ -597,3 +597,13 @@ builder chose; the owner may overrule it (details in `world/README.md`):
   quiet days are filled with two doing something together; a first time is a verb done for the first time by one creature,
   counted from two days after the album begins (at once for a newcomer).
 - Not judged by eye or ear. Dreaming of a kept moment is not built.
+
+### After trying jealousy and the sounds, and the album's numbers (owner, 2026-12-27)
+- **Jealousy is working great, but is often not noticed:** reach widened a lot (not the whole screen: they are often off it);
+  somebody idle notices after 4 seconds of stroking, somebody busy after 10, and stops what it is doing.
+- **Sound:** the whole game louder without clipping; a mixer in a "Settings" panel, with the Sound button moved there, and a
+  button that copies the settings, so that the owner's mix can become the default. Music is an undercurrent.
+- **Album:** five a day; after an hour or more away there is always at least one new one; at the end of the day the best
+  five stay (kept ones stay as well). Merged and saving from 2026-12-27, about 15:00; these changes being built.
+- The merge of the album is in `main` on the mini PC. **Auto mode refused its upload** ("sensitive information leakage"), also
+  after the owner's yes: the owner pushes, or adds a rule.
