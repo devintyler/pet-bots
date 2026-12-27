@@ -49,7 +49,7 @@ their work, merge, and keep the game running. Do not build large things yourself
 2. **Thought pictures are in the running game** (merged without the pages that served choosing; restarted). Not yet seen
    by the owner in the game or on the phone.
 3. **Round 2** — session "pet-bots: round 2, world side" (`session_01SC1RTDNqeAjTTdu5cgNpiU`): a formats commit first
-   (format 20, since the voices took 19), then `world/` and `mind/`. The page session follows from the formats commit,
+   (format 20, since the voices took 19), then `world/` and `mind/`. The page side is item 4.
    Show the owner the new prompts before anything is sent; trial 2
    (about 5 cents) just before they are switched on. Build the phone bench page for more parts with the page side.
 
