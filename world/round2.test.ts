@@ -315,14 +315,13 @@ test('the made-up scene goes to what the line names', () => {
   assert.equal(went, 6);
 });
 
-test('until the owner has said yes to the words, a model gets no name, no line and no word of the touches', () => {
+test('without the owner\'s yes to the words, a model gets no name, no line and no word of the touches', () => {
   const life = make(), got = asked(life);
   giveName(life, 'plum', 'Gustav');
   touch(life, 'willow');
   say(life, 'sing for me');
-  assert.equal(APPROVED.yourWord, false);
   const s = got[0], ask = (approved: typeof APPROVED) => moment({ situation: s, heads: [], games: [], played: [], spark: 'show', talk: 0.5, names: (id) => id, approved });
-  const off = ask(APPROVED);
+  const off = ask({ ...APPROVED, yourWord: false });
   assert.ok(!/Gustav|sing for me|touched the|said something/.test(off), off);
   const on = ask({ ...APPROVED, yourWord: true });
   assert.match(on, /\*\*Names the one who watches has given\*\*\n- `plum`: "Gustav"/);

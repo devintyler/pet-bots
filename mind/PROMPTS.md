@@ -8,27 +8,6 @@ and a paid run refuses to start if the two differ.
 
 Switched on in `mind/prompts/approved.ts`, one by one. Everything below this section is what is sent now.
 
-### `yourWord`: names, and something said (trial 2, prompt B)
-
-Two parts of the moment of a scene, before the spark, each only when there is something. The names and the line are examples.
-
-~~~text
-**Names the one who watches has given**
-- `frog-1`: "Gustav"
-- `gift-stone`: "the table"
-The creatures have heard these names. They may use them, and those who heard one only lately still get it a little wrong.
-~~~
-
-~~~text
-**The one who watches has just said something**
-To `mim`: "go and find the frog"
-They heard it. They understand single words better than whole sentences, and are sure they understood. Let the scene show what
-they make of it: do it, do something near it, do the opposite, ask back, or be too busy. They do not answer in sentences, and
-nobody explains the mistake.
-~~~
-
-Where the line is meant for nobody in particular, it reads "To all of them:". With it on, the sentences the world makes for a model also use the given names, and "Just before" and the night's lines can say "You touched the willow.", "You made a gust of wind.", "You said something to Mim." (to a model: "The one who watches ...").
-
 ### `dreams`: the night answers with a dream (trial 3, prompt C)
 
 In the night rules, before "Answer with one JSON object", and a field `"dream": {"pictures": ["...", "..."], "feel": "...", "words": "..."}` in the answer.

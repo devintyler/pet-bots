@@ -521,3 +521,11 @@ the owner may overrule it (details in `world/README.md`):
 - **Bench, on the phone:** three parts drew at full speed, but the page was thrown away when the owner went to another app;
   four parts did not get built.
 - **Trial 2 run** (10 calls, 5.1 cents; `mind/trial/word-answers-*.md`, not in git). Whether to switch the words on: open.
+
+### After trial 2 (owner, 2026-12-27)
+- **The new words are on** (`yourWord`): a model now reads the names the owner gave, the lines they say and that they touched.
+- **The game reloads on the phone** often after going to another app. That is memory: a bigger world has to load its parts as
+  one goes, and the view should survive a reload.
+- **An egg's state cannot be told.** Wanted: small while it waits or grows, a movement that says it is growing, and
+  unmistakable when it is ready. (The one in the nest today rests because the home is full; only a second egg incubates.)
+  Whether a new egg should also have to incubate: open.

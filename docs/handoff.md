@@ -52,7 +52,7 @@ their work, merge, and keep the game running. Do not build large things yourself
    effects and sounds, jealousy, naming, saying. The new words for the models are **switched off**
    (`mind/prompts/approved.ts`, `yourWord`), so a said line gets a made-up scene and no model sees names or lines. The
    owner has been shown the new prompt text; trial 2 has run
-   (2026-12-27; answers in `mind/trial/` of the main checkout); switching the words on waits for the owner. What they
+   (2026-12-27; answers in `mind/trial/` of the main checkout); the words were switched on with their yes. What they
    asked for after trying round 2 is at the end of `decisions.md`: to be built.
 
 The world from before round 2 is `data/copies/replaced-before-round2.sqlite`. Nothing is building. The page session's
