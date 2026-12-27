@@ -6,7 +6,7 @@ What the owner opens on PC and phone. Built by the **home page and sound** sessi
 - The page, the camera, touch, bubbles, and the blur and glow over the whole picture.
 - The place: its scenery, and `home/places/*.json`, which say where one can walk (`shared/place.ts`). `world/` reads
   those files.
-- Sound: babble voices and small noises.
+- Sound: babble voices, small noises, the sounds of the place and of moving, and music.
 - The admin panel and the status page.
 
 **Uses:** a `Stage` from `draw/` (`shared/drawing.ts`), and the news from the server or from a recording
@@ -102,7 +102,11 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `tools/takes/` | The four takes of the music for two who match that the owner chose from ("the night sky", now in `music.ts`), and what makes a listening page |
 | `music.ts` | The music for a goodbye and for two who whirl, as notes and how they are played |
 | `sign-in.ts` | The note "Only looking" in the corner: tapped, it asks for the owner's password |
-| `voices.ts`, `sounds.ts` | From those sums to sound; the small noises |
+| `voices.ts`, `sounds.ts` | From those sums to sound; the small noises, and what ties the rest together |
+| `tunes.ts` | The four quiet tunes (morning, afternoon, evening, night) as notes, the soft piano and the pan flute, and when they play: twice, then two minutes of rest; silent for a ceremony. Its volume is the setting `feel.music` |
+| `ambience.ts` | The place: birds, crickets, an owl, the pond, wind, leaves, drips in the cave, by hour, season, weather and where the view is |
+| `move-sounds.ts` | Flapping, dancing, shaking off, stomping, sneaking, flopping and the rest. `draw/motion/mover.ts` says when, mostly by itself (`#listen`) |
+| `listen/` | The page where the owner hears the takes and marks them: `node home/listen/server.ts 8815 ADDRESS`; kept in `sound-choices/`. Only for choosing |
 | `lens.ts`, `pace.ts` | Blur (more of it near by), glow and colours; fewer pixels when it is slow; at most 60 pictures a second on a phone |
 | `speed.ts`, `tools/speed-server.ts` | Measuring on a phone, and taking the numbers. Never part of the game server |
 | `through.ts` | Scenery in front of somebody is drawn as a grid of dots: who counts, and where the window is (see below) |

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening: the sound of the home</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; background: #f6f1e4; color: #2e2a24; margin: 0 auto; max-width: 40rem; padding: 0.8rem 0.8rem 6rem; }
+  h1 { font-size: 1.3rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  .one { background: #fffaf0; border: 1px solid #ddd3bd; border-radius: 12px; padding: 0.6rem; margin: 0.5rem 0; }
+  .row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 0.55rem 1rem; border-radius: 999px; border: 1px solid #8a7f68; background: #fff; }
+  button.on { background: #3f6b4f; color: #fff; }
+  .name { flex: 1; min-width: 9rem; }
+  select, input, textarea { font: inherit; }
+  input[type=text], textarea { width: 100%; box-sizing: border-box; margin-top: 0.4rem; border: 1px solid #ccc0a8; border-radius: 8px; padding: 0.35rem; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: #2e2a24; color: #fff; padding: 0.6rem; display: flex; gap: 0.8rem; justify-content: center; align-items: center; }
+</style>
+</head>
+<body>
+<h1>The sound of the home: listen and mark</h1>
+<p>Everything plays at about the loudness it has in the game. What you mark is saved at once. Tap a sound again for another
+version of it: no two are quite alike.</p>
+<h2>1. The afternoon tune: which one?</h2>
+<div id="takes"></div>
+<h2>2. The other times of day</h2>
+<p>Written in the manner I recommend (pan flute over soft piano).</p>
+<div id="days"></div>
+<h2>3. The sounds of the place</h2>
+<p>These come now and then, so give each half a minute.</p>
+<div id="places"></div>
+<h2>4. How creatures move</h2>
+<div id="moves"></div>
+<h2>Anything else?</h2>
+<textarea id="all" rows="4" placeholder="Too loud, too quiet, something still silent that should not be …"></textarea>
+<footer><button type="button" id="quiet">Stop all</button><span id="state">Nothing marked yet</span></footer>
+<script type="module" src="page.ts"></script>
+</body>
+</html>
