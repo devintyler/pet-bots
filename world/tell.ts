@@ -59,6 +59,8 @@ export function sentence(e: WorldEvent, name: Name): string | null {
     case 'egg-found': return 'An egg was found.';
     case 'hatched': return `${who} hatched.`;
     case 'left': return `${who} said goodbye and left.`;
+    case 'owner-touched': return e.point ? `You touched the ${e.point.replaceAll('-', ' ')}.` : 'You made a gust of wind.';
+    case 'owner-said': return e.whom ? `You said something to ${whom}.` : 'You said something.';
     case 'owner-came': return 'You came.';
     case 'owner-went': return 'You left.';
     case 'owner-picked-up': return `You picked up ${who}.`;

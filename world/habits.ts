@@ -14,6 +14,7 @@ import { perform, wake } from './acts.ts';
 import { longSleep, showsYou } from './away.ts';
 import { begins } from './enjoy.ts';
 import { atTheNest } from './eggs.ts';
+import { asksForName } from './names.ts';
 import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, occupy, restOf, roundsFor, stirs, staysWith, unhurried } from './pace.ts';
 import { PREFIX as AFTER, afterOn, afterPlan } from './after.ts';
 import { comingOn, planIsThrough, waitsForIt } from './forms.ts';
@@ -49,7 +50,7 @@ export function takeTurn(life: Life, c: Creature): void {
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
   const seesItThrough = (c.plan?.idea === BROUGHT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed');
   if (seesItThrough) c.owed = null;
-  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
+  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
     const turned = urgent.idea.endsWith(' begins'); // the weather: there is something else to do now
     if (turned) stirs(c, now);

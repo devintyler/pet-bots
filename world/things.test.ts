@@ -87,7 +87,7 @@ test('a name for a thing never holds what you are called, however it is written,
   const t = w.things.at(-1)!;
   t.record = { ...t.record, name: 'Ann pebble' }; // made before you told them
   life.tellThing(t);
-  const news = life.news.at(-1)!, seen = (name: string) => { const n = newsFor(news, name, w.called); return n.kind === 'thing' ? n.thing.record.name : ''; };
+  const news = life.news.at(-1)!, seen = (name: string) => { const n = newsFor(news, name, w.called)!; return n.kind === 'thing' ? n.thing.record.name : ''; };
   assert.deepEqual([seen(''), seen('Mary Ann')], ['Something', 'Ann pebble']);
 });
 

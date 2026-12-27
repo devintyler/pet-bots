@@ -52,8 +52,8 @@ export function moments(): Moment[] {
     if (w.playing || today.cast.filter((c) => !c.asleep).length < 2) continue;
     const spark = pickSpark(today, used, luck);
     used.push(spark);
-    const todayQ = { ...mind.sceneQuestion(today, spark), rules: sceneRules({ line: false, fromWhereTheyAre: false, dreams: false }) };
-    const askedQ = { ...mind.sceneQuestion(asked, spark), rules: sceneRules({ line: true, fromWhereTheyAre: true, dreams: false }) };
+    const todayQ = { ...mind.sceneQuestion(today, spark), rules: sceneRules({ line: false, fromWhereTheyAre: false, dreams: false, yourWord: false }) };
+    const askedQ = { ...mind.sceneQuestion(asked, spark), rules: sceneRules({ line: true, fromWhereTheyAre: true, dreams: false, yourWord: false }) };
     out.push({ spark, today, todayQ, asked, askedQ });
   }
   return out;

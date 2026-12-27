@@ -19,7 +19,8 @@ import type { Idea } from './ideas/view.ts';
 
 export { View } from './ideas/view.ts';
 export type { Idea } from './ideas/view.ts';
-export { REPLIES, somethingMoved, welcomeBack } from './ideas/replies.ts';
+export { JEALOUS, REPLIES, TOUCHED, somethingMoved, welcomeBack } from './ideas/replies.ts';
+export type { Jealousy } from './ideas/replies.ts';
 export { BORROWS, bathTime, howItShines, itsPresent, outOfHiding, outOfWater, playsWith } from './ideas/steps.ts';
 
 /** Every idea by its name. The order matters: the dice go through them in it. */

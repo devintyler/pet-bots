@@ -6,6 +6,7 @@ import { FEELS, MARK_NAMES } from '../../shared/verbs.ts';
 import { between, chance, one, roll, weighted } from '../../world/luck.ts';
 import type { Luck } from '../../world/luck.ts';
 import { CallFailed, wholeText } from '../ask/question.ts';
+import { saidScene } from '../../world/dice/said.ts';
 import type { Asker } from '../ask/question.ts';
 import type { Line } from '../day.ts';
 import type { Head, Played } from '../memory.ts';
@@ -39,6 +40,7 @@ const small = (name: string) => name[0].toLowerCase() + name.slice(1);
 // ---- scenes ----------------------------------------------------------------------------------------------------------
 
 function writeScenes(s: Situation, spark: string, luck: Luck, away: boolean): Scene[] {
+  if (s.said && !away) return [saidScene(s, Math.floor(roll(luck) * 1e9))];
   const several = s.cast.filter((c) => !c.asleep).length > 1;
   const found: Scene[] = [], all = away ? (several ? AWAY_TOGETHER : AWAY_ALONE) : s.cast.length > 1 ? TOGETHER : ALONE;
   for (let tries = 0; tries < 60 && found.length < 3; tries++) {

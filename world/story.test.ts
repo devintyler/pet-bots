@@ -62,7 +62,7 @@ test('the name of the owner reaches only their own pages, also through the line 
   }
   assert.match(JSON.stringify(newsFor(began, 'Pim', w.called)), /for Pim\./);
   // Run into another word it is not found as a word: then a looker gets no text at all.
-  const joined = newsFor({ ...began, upto: 'Beware calls it Pimsday.' } as News, '', ['Pim']);
+  const joined = newsFor({ ...began, upto: 'Beware calls it Pimsday.' } as News, '', ['Pim'])!;
   assert.ok(joined.kind === 'scene' && joined.upto === undefined);
 });
 
@@ -119,11 +119,11 @@ test('the night keeps a dream only of what there is, and a new night replaces it
 // ---- words that wait for the owner -----------------------------------------------------------------------------------
 
 test('new words are in what is sent only once they are switched on', () => {
-  const off = { line: false, fromWhereTheyAre: false, dreams: false }, on = { line: true, fromWhereTheyAre: true, dreams: true };
+  const off = { line: false, fromWhereTheyAre: false, dreams: false, yourWord: false }, on = { line: true, fromWhereTheyAre: true, dreams: true, yourWord: true };
   assert.ok(!sceneRules(off).includes('upto') && !sceneRules(off).includes('grows out of what they are doing') && !nightRules(off).includes('dream'));
   assert.ok(sceneRules(on).includes(LINE_ANSWER) && sceneRules(on).includes('grows out of what they are doing') && nightRules(on).includes(DREAM));
   // What the owner has said yes to (2026-12-26, after trial 1). Dreams wait for trial 3.
-  assert.deepEqual(APPROVED, { line: true, fromWhereTheyAre: true, dreams: false });
+  assert.deepEqual(APPROVED, { line: true, fromWhereTheyAre: true, dreams: false, yourWord: false });
 });
 test('what somebody is in the middle of is told only once that is approved', () => {
   const life = make();

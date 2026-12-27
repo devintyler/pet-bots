@@ -26,10 +26,10 @@ export const CLOSE = 0.6, NEW = 0.16;
 /** Above this it shows that it feels left alone. */
 export const LONELY = 0.4;
 
-export type Deed = 'pet' | 'gift' | 'play' | 'lift' | 'wish' | 'pester' | 'give' | 'hug' | 'comfort' | 'dance' | 'chase' | 'show' | 'wave' | 'say' | 'sorry' | 'meet' | 'sit' | 'rob' | 'shove' | 'scare';
+export type Deed = 'touch' | 'pet' | 'gift' | 'play' | 'lift' | 'wish' | 'pester' | 'give' | 'hug' | 'comfort' | 'dance' | 'chase' | 'show' | 'wave' | 'say' | 'sorry' | 'meet' | 'sit' | 'rob' | 'shove' | 'scare';
 /** How much closer it brings the one to whom it is done. The first ones are yours, the others are among creatures. */
 const DEEDS: Record<Deed, number> = {
-  pet: 0.006, gift: 0.014, play: 0.008, lift: 0.003, wish: 0.018, pester: -0.002,
+  touch: 0.003, pet: 0.006, gift: 0.014, play: 0.008, lift: 0.003, wish: 0.018, pester: -0.002,
   give: 0.008, hug: 0.005, comfort: 0.007, dance: 0.004, chase: 0.004, show: 0.002, wave: 0.001, say: 0.001, sorry: 0.006, meet: 0.002, sit: 0.003,
   rob: -0.002, shove: -0.002, scare: -0.0005,
 };
@@ -39,7 +39,7 @@ const A_DAY = 0.034;
 export const ONE_HEART = 0.2;
 export const DEED_OF: Partial<Record<Verb, Deed>> = { give: 'give', hug: 'hug', comfort: 'comfort', dance: 'dance', chase: 'chase', show: 'show', wave: 'wave', say: 'say', bow: 'sorry', scare: 'scare' };
 /** What helps against feeling alone, and how much of it: a few strokes, or one present. */
-const CHEERS: Partial<Record<Deed, number>> = { pet: 0.14, gift: 0.5, play: 0.25, lift: 0.08, wish: 0.8 };
+const CHEERS: Partial<Record<Deed, number>> = { touch: 0.07, pet: 0.14, gift: 0.5, play: 0.25, lift: 0.08, wish: 0.8 };
 const FORGETS = { yours: 3 * HOUR, theirs: 8 * HOUR }; // after so long, doing the same again counts half as new
 
 export const bondOf = (c: Creature, other: string): number => c.bonds[other] ?? STRANGERS;

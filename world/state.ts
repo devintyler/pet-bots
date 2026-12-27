@@ -42,6 +42,7 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   own?: true; // a bath of its own accord, which takes only the worst off
   opens?: true; // `inspect`: a present that is for it, which it unwraps
   meant?: string; // `make`: whom it is for
+  gentle?: true; // `bump`: no harm meant and nothing learnt: no bond changes, and nothing is owed for it
 };
 /** A small intention with a beginning and an end. */
 export type Plan = {
@@ -111,6 +112,11 @@ export type Creature = {
   fancies?: string; // something in the shop that it cannot forget
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
+  // Jealousy (jealous.ts). `strokedSince`: since when you have stroked it without a break; `envied`: the others have seen it.
+  strokedSince?: number;
+  envied?: true | boolean;
+  jealous?: { of: string; since: number; kind: 'pushes' | 'sulks' | 'shows-off' | 'brings' };
+  lastJealous?: number;
   owedBy?: string; // who it was that the last answer was owed to: whom a glance goes to
   today?: Record<string, number>; // how often it had to do with whom or what, since the morning: what it may dream of
   whirls?: number; // until then it whirls round with a friend, and they change (forms.ts)
@@ -157,6 +163,10 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'forms' } // a second egg or a matching pair goes on: see forms.ts
   | { kind: 'egg' } // an egg is opening: how far is it?
   | { kind: 'dream' } // somebody asleep may be dreaming
+  | { kind: 'relight'; point: string } // a lamp that you have put out lights itself
+  | { kind: 'over-it'; who: string } // it is not jealous any more
+  | { kind: 'hear-said' } // your line waits for a chance to be asked about
+  | { kind: 'name-itself' } // you have said nothing: it thinks of a name itself
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
@@ -211,6 +221,15 @@ export type World = {
   opening?: Opening;
   after?: After; // a big moment that the home still stays with: after.ts
   dreams?: Dreams; // what sleepers dream: dreams.ts
+  // Your finger and your word: touched.ts, names.ts, saying.ts. All left out until first used.
+  touched?: Record<string, number>; // when a spot last got an answer
+  dark?: Record<string, number>; // lamps that you have put out, until when
+  given?: Record<string, { name: string; since: number; by?: string }>; // names. PRIVATE, like what they call you
+  toName?: { who: string; thing: string; at: number }; // made or found just now: it may want a name for it
+  wanted?: { who: string; what: string }; // it has asked you for one
+  askedName?: number; // when somebody last asked
+  said?: { words: string; to?: string; at: number; asked?: boolean }; // your line, until a scene has heard it. PRIVATE
+  sayings?: number[]; // when you said something, in the last 24 hours
   ceremony?: Ceremony; // what nobody should miss, going on now or lately
   forms?: Forms; // second eggs and matching pairs. Missing as long as there never was one
   visitors: Visitor[];

@@ -13,7 +13,11 @@ import { outside } from '../sky.ts';
 import { bondOf, isLonely } from '../bonds.ts';
 import type { Creature, Step, Thing, Visitor } from '../state.ts';
 import { mutter } from '../words.ts';
+import { saysName } from '../names.ts';
 import type { Topic } from '../words.ts';
+
+/** Stands where a given name goes, while the words are made. */
+const HOLE = '¶';
 
 /** The moment, as one creature sees it. */
 export class View {
@@ -146,9 +150,12 @@ export class View {
   /** Says something, now and then only with a picture. The owner's setting decides how often it speaks at all. */
   say(topic: Topic, about?: string, share = 1, extra: Partial<Step> = {}): Step[] {
     if (!this.chance(Math.min(1, this.w.settings.pace.talk * 1.1 * share))) return [];
-    const name = about && this.life.nameOf(about);
+    // A name that you gave is said as this one knows it, and no rule that makes words come out wrong touches it.
+    const given = about ? saysName(this.life, this.me, about) : undefined;
+    const name = given ? HOLE : about && this.life.nameOf(about, false);
     // Said to one of the others, it is not about you.
-    return [{ do: 'say', words: extra.to ? mutter(this.luck, topic, name, 0.35) : this.mutter(topic, name, 0.35), about, ...extra }];
+    const words = extra.to ? mutter(this.luck, topic, name, 0.35) : this.mutter(topic, name, 0.35);
+    return [{ do: 'say', words: given ? words.replaceAll(HOLE, given).slice(0, 60) : words, about, ...extra }];
   }
   /** Words for nobody in particular, or for you: then your name may be in them, if you have told them one. */
   mutter(topic: Topic, about: string | undefined, skill: number): string { return mutter(this.luck, topic, about, skill, !!this.w.settings.world.callsYou); }

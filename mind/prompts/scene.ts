@@ -25,6 +25,22 @@ const verbLine = ([name, v]: [string, VerbRules]) => {
 export const FROM_WHERE_THEY_ARE = `
 - It grows out of what they are doing. The moment says what each is busy with: begin there, and let somebody who was content where it
   was stay there for a beat or two before anything pulls it away. Nobody has to hurry.`;
+/** Prompt B: two parts of the moment, each only when there is something. The names and the line are filled in. */
+export const NAMES_HEAD = '**Names the one who watches has given**';
+export const NAMES_TAIL = 'The creatures have heard these names. They may use them, and those who heard one only lately still get it a little wrong.';
+export const SAID_HEAD = '**The one who watches has just said something**';
+export const SAID_TAIL = `They heard it. They understand single words better than whole sentences, and are sure they understood. Let the scene show what
+they make of it: do it, do something near it, do the opposite, ask back, or be too busy. They do not answer in sentences, and
+nobody explains the mistake.`;
+/** What is typed stands between quotes on one line, whatever it holds. */
+const quoted = (s: string) => `"${s.replace(/\s+/g, ' ').replaceAll('"', "'").trim()}"`;
+function yourWord({ names, said }: Situation): string[] {
+  return [
+    ...(names?.length ? [`${NAMES_HEAD}\n${names.map((n) => `- \`${n.id}\`: ${quoted(n.name)}`).join('\n')}\n${NAMES_TAIL}`] : []),
+    ...(said ? [`${SAID_HEAD}\nTo ${said.to ? `\`${said.to}\`` : 'all of them'}: ${quoted(said.words)}\n${SAID_TAIL}`] : []),
+  ];
+}
+
 /** Prompt A: the answer also says what somebody is up to. It stands in place of the last line. */
 export const LINE_ANSWER = `\`{"scenes": [{"upto": "...", "why": "one sentence: what the scene is about", "beats": [ ... ], "leaves": [...]}, ...]}\`
 
@@ -108,9 +124,9 @@ const theirName = (called: string) => called && `
 **The name of the one who watches**
 The creatures call the one who watches ${called}. They may use that name when they want to: when they speak to that person, miss them or think about them. Now and then, not in every line and not in every scene. It is spelled exactly like this.`;
 
-export type Asked = { situation: Situation; heads: Head[]; games: Game[]; played: Played[]; spark: string; talk: number; names: (id: string) => string; away?: number }; // away: nobody has been watching for so many hours
+export type Asked = { situation: Situation; heads: Head[]; games: Game[]; played: Played[]; spark: string; talk: number; names: (id: string) => string; away?: number; approved?: Approved }; // away: nobody has been watching for so many hours
 
-export function moment({ situation: s, heads, games, played, spark, talk, names, away }: Asked): string {
+export function moment({ situation: s, heads, games, played, spark, talk, names, away, approved = APPROVED }: Asked): string {
   const awake = s.cast.filter((c) => !c.asleep);
   const pulls = s.cast.length < 2 ? [] : awake.flatMap((a) => s.cast.filter((b) => b !== a && !b.asleep).map((b) => `\`${a.who}\` ${canPull(a.mind.bold, b.mind.bold, false) ? 'can' : 'cannot'} pull things from \`${b.who}\``));
   const row = [...s.cast.map((c) => ({ id: c.who, x: c.at.x })), ...s.things.flatMap((t) => (t.at ? [{ id: t.id, x: t.at.x }] : []))].sort((a, b) => a.x - b.x);
@@ -133,7 +149,7 @@ ${watcher(s.text)} It is ${clock(s.hour)}.
 - From left to right: ${row.map((r) => `\`${r.id}\``).join(', ')}.${pulls.length ? `\n- ${pulls.join('; ')}.` : ''}
 - Talking: ${talk < 0.05 ? 'nobody says a word in these scenes; bubbles with pictures only' : talk < 0.35 ? 'one or two of the beats have words' : talk < 0.7 ? 'about one beat in five has words' : 'about one beat in three has words'}.
 
-${away === undefined ? '' : `${awayMoment(away)}\n\n`}**The spark**
+${approved.yourWord ? yourWord(s).map((part) => `${part}\n\n`).join('') : ''}${away === undefined ? '' : `${awayMoment(away)}\n\n`}**The spark**
 ${(away === undefined ? SPARKS : AWAY)[spark]?.text ?? spark}
 
 ${SCENES === 1 ? 'Write the scene, as the only one in "scenes".' : `Write the ${SCENES} scenes.`}`,

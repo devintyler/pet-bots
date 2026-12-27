@@ -1,0 +1,340 @@
+// Your finger and your word: scenery that answers a touch, jealousy, names, and a line said to them.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Act, News } from '../shared/messages.ts';
+import { APPROVED } from '../mind/prompts/approved.ts';
+import { moment } from '../mind/prompts/scene.ts';
+import { makeLife } from './begin.ts';
+import { hide, newsFor } from './called.ts';
+import { rollScene } from './dice/roll.ts';
+import { asleep, whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import { giveName, halfHeard, saysName } from './names.ts';
+import { ownerWatches, pet } from './owner.ts';
+import { advance } from './run.ts';
+import { situationNow, startScene } from './scenes.ts';
+import { say } from './saying.ts';
+import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
+import type { Creature } from './state.ts';
+import { gust, touch } from './touched.ts';
+import { welcome } from './welcome.ts';
+import { apart } from './walk.ts';
+
+const make = (seed = 1, creatures = ['steepwell', 'selvedge', 'beware']) => {
+  const life = makeLife({ now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures });
+  ownerWatches(life, true);
+  advance(life, life.world.now + 30 * SECOND);
+  life.news = [];
+  return life;
+};
+const run = (life: Life, ms: number) => advance(life, life.world.now + ms);
+const of = <K extends News['kind']>(life: Life, kind: K) => life.news.filter((n) => n.kind === kind) as Extract<News, { kind: K }>[];
+const acts = (life: Life, who: string): Act[] => of(life, 'act').flatMap((n) => (n.act.who === who ? [n.act] : []));
+const point = (life: Life, id: string) => life.world.place.points.find((p) => p.id === id)!;
+/** Puts somebody there with nothing on its mind. */
+function stand(life: Life, c: Creature, x: number, z = 0.6, patch = 'glade'): void {
+  Object.assign(c, { at: { patch, x, z }, act: null, plan: null, owed: null, stance: 'stand', freeAt: life.world.now + 60 * SECOND });
+}
+/** Everybody far from everything, so that only the one that is meant is near. */
+function apartFromAll(life: Life): Creature[] {
+  const all = life.world.creatures;
+  all.forEach((c, i) => stand(life, c, 9 + i));
+  return all;
+}
+
+// ---- touch -----------------------------------------------------------------------------------------------------------
+
+test('a touched branch is shown to every page, and the nearest one that is awake answers', () => {
+  const life = make(), [a, b] = apartFromAll(life), at = point(life, 'willow').at;
+  stand(life, a, at.x + 0.6);
+  stand(life, b, at.x + 2);
+  life.news = [];
+  assert.ok(touch(life, 'willow').ok);
+  assert.deepEqual(of(life, 'touched').map((n) => [n.point, n.how, n.by]), [['willow', 'shake', 'owner']]);
+  assert.ok(life.events.some((e) => e.kind === 'owner-touched' && e.point === 'willow'));
+  assert.equal(a.plan?.idea, 'answers: touched');
+  assert.equal(b.plan, null);
+  run(life, 6 * SECOND);
+  assert.ok(acts(life, a.id).length);
+  assert.equal(touch(life, 'middle').ok, false, 'nothing there answers');
+});
+
+test('the same point answers again only after twenty seconds, and shows its effect all the same', () => {
+  const life = make(), [a] = apartFromAll(life);
+  stand(life, a, point(life, 'willow').at.x + 0.6);
+  touch(life, 'willow');
+  run(life, 5 * SECOND);
+  const times = () => life.events.filter((e) => e.kind === 'owner-touched').length;
+  const before = times();
+  life.news = [];
+  touch(life, 'willow');
+  assert.equal(of(life, 'touched').length, 1);
+  assert.equal(times(), before);
+  run(life, 20 * SECOND);
+  touch(life, 'willow');
+  assert.equal(times(), before + 1);
+});
+
+test('whoever is busy only glances, and keeps its plan; whoever plays in a scene is left alone', () => {
+  const life = make(), [a] = apartFromAll(life);
+  stand(life, a, point(life, 'willow').at.x + 0.6);
+  a.plan = { idea: 'stroll', steps: [{ do: 'sit', stay: 30 }] };
+  touch(life, 'willow');
+  assert.equal(a.plan?.idea, 'stroll');
+  assert.ok(a.plan!.steps.length > 1 && a.plan!.steps.at(-1)!.do === 'sit');
+
+  const other = make(), [c] = apartFromAll(other);
+  stand(other, c, point(other, 'willow').at.x + 0.6);
+  other.world.playing = { number: 1, scene: { why: 'x', beats: [], leaves: [] }, next: 0, cast: [c.id], tries: 0 };
+  touch(other, 'willow');
+  assert.equal(c.plan, null);
+});
+
+test('a lamp goes dark, and lights itself after two minutes; a second tap lights it at once', () => {
+  const life = make();
+  apartFromAll(life);
+  touch(life, 'lamp-post');
+  assert.equal(of(life, 'touched')[0].until, life.world.now + 2 * MINUTE);
+  assert.equal(welcome(life, 'p', 'look').dark?.[0].point, 'lamp-post');
+  life.news = [];
+  run(life, 2 * MINUTE + SECOND);
+  assert.deepEqual(of(life, 'touched').map((n) => [n.point, n.until]), [['lamp-post', undefined]]);
+  assert.equal(welcome(life, 'p', 'act').dark, undefined);
+  touch(life, 'lamp-post');
+  life.news = [];
+  touch(life, 'lamp-post');
+  assert.equal(of(life, 'touched')[0].until, undefined);
+});
+
+test('a ripple makes the frog jump, and a gust takes a light thing along and somebody goes after it', () => {
+  const life = make(), [a] = apartFromAll(life), plum = life.thing('plum')!;
+  plum.at = { patch: 'glade', x: 2, z: 0.8 };
+  delete plum.heldBy;
+  stand(life, a, 0.5);
+  life.news = [];
+  assert.ok(gust(life, 1, 3).ok);
+  assert.equal(of(life, 'gusted').length, 1);
+  assert.ok(plum.at.x > 2.5, 'the plum rolled on the way of the finger');
+  run(life, 8 * SECOND);
+  assert.ok(acts(life, a.id).some((x) => x.to === 'plum'));
+
+  life.world.visitors.push({ id: 'frog-9', kind: 'frog', path: [{ ...point(life, 'jetty-end').at, y: 0.1 }], starts: life.world.now, arrives: life.world.now, leaves: life.world.now + HOUR });
+  life.news = [];
+  touch(life, 'jetty-end');
+  assert.ok(of(life, 'visitor').some((n) => n.visitor.id === 'frog-9'));
+});
+
+// ---- jealous ---------------------------------------------------------------------------------------------------------
+
+/** As the page strokes: every couple of seconds. */
+function stroke(life: Life, c: Creature, seconds: number): void {
+  for (let t = 0; t < seconds; t += 2.5) {
+    pet(life, c.id);
+    run(life, 2.5 * SECOND);
+  }
+}
+function threeClose(seed = 1) {
+  const life = make(seed), all = life.world.creatures;
+  all.forEach((c, i) => {
+    stand(life, c, -1 + i * 1.6);
+    c.bonds.owner = 0.4;
+  });
+  return { life, all };
+}
+
+test('a long stroke makes the others jealous, once in ten minutes, and it changes no bond', () => {
+  const { life, all } = threeClose(), [a, b, c] = all;
+  stroke(life, a, 6);
+  assert.ok(![b, c].some((o) => o.jealous), 'eight seconds first');
+  const bonds = [b, c].map((o) => ({ ...o.bonds }));
+  stroke(life, a, 6);
+  assert.ok([b, c].every((o) => o.jealous?.of === a.id && o.plan?.idea === 'jealous'), 'both');
+  run(life, 40 * SECOND);
+  for (const [i, o] of [b, c].entries())
+    for (const [who, much] of Object.entries(bonds[i])) if (who !== 'owner') assert.equal(o.bonds[who], much, `${o.id} and ${who}`);
+  run(life, 3 * MINUTE);
+  assert.ok(![b, c].some((o) => o.jealous), 'it wears off');
+  assert.ok(![b, c].some((o) => o.plan?.idea === 'jealous'));
+  for (const o of [b, c]) stand(life, o, 1);
+  stroke(life, a, 12);
+  assert.ok(![b, c].some((o) => o.jealous), 'not twice in ten minutes');
+});
+
+test('a stroke for the jealous one within a minute ends it with joy', () => {
+  const { life, all } = threeClose(), [a, b] = all;
+  stroke(life, a, 12);
+  assert.ok(b.jealous);
+  pet(life, b.id);
+  assert.equal(b.jealous, undefined);
+  assert.equal(b.plan?.idea, 'not jealous');
+});
+
+test('who has no heart for you yet is not jealous', () => {
+  const { life, all } = threeClose(), [a, b] = all;
+  b.bonds.owner = 0.1;
+  stroke(life, a, 12);
+  assert.equal(b.jealous, undefined);
+});
+
+test('every way of being jealous can be played', () => {
+  const kinds = new Set<string>();
+  for (let seed = 1; seed < 40; seed++) {
+    const { life, all } = threeClose(seed), [a, b] = all;
+    stroke(life, a, 12);
+    if (b.jealous) kinds.add(b.jealous.kind);
+    life.news = [];
+    run(life, 30 * SECOND);
+    assert.ok(acts(life, b.id).length, `${b.jealous?.kind} does something`);
+  }
+  assert.deepEqual([...kinds].sort(), ['brings', 'pushes', 'shows-off', 'sulks']);
+});
+
+// ---- names -----------------------------------------------------------------------------------------------------------
+
+test('a thing, a point and a kind of visitor can be named, and the name taken away again', () => {
+  const life = make();
+  for (const what of ['plum', 'willow', 'frog']) assert.ok(giveName(life, what, 'Gustav').ok, what);
+  assert.equal(life.nameOf('plum'), 'Gustav');
+  assert.equal(life.nameOf('frog-3'), 'Gustav');
+  assert.equal(life.nameOf('plum', false), 'Bouncing plum');
+  assert.equal(of(life, 'named').length, 3);
+  assert.equal(welcome(life, 'p', 'act').names?.length, 3);
+  assert.equal(giveName(life, 'steepwell', 'Bob').ok, false, 'a creature has its name');
+  assert.equal(giveName(life, 'nothing-here', 'Bob').ok, false);
+  assert.ok(giveName(life, 'plum', '').ok);
+  assert.equal(life.nameOf('plum'), 'Bouncing plum');
+});
+
+test('a new name comes out half heard, the same way each time by the same one, and after three days right', () => {
+  const life = make(), [a, b] = life.world.creatures;
+  giveName(life, 'plum', 'Gustavo');
+  const first = saysName(life, a, 'plum')!;
+  assert.notEqual(first, 'Gustavo');
+  assert.equal(saysName(life, a, 'plum'), first);
+  assert.ok(saysName(life, b, 'plum'));
+  life.world.now += 3 * DAY + SECOND;
+  assert.equal(saysName(life, a, 'plum'), 'Gustavo');
+  for (const name of ['Bo', 'Pim', 'the table', 'Old Nob', 'Banana']) for (let seed = 0; seed < 4; seed++) assert.notEqual(halfHeard(name, seed).toLowerCase(), name.toLowerCase(), `${name} ${seed}`);
+});
+
+test('a page that only looks gets no name, no news of one, and no words that hold one', () => {
+  const life = make();
+  giveName(life, 'plum', 'Gustav');
+  const hello = welcome(life, 'p', 'look'), own = ['Gustav'];
+  const seen = newsFor(hello, '', [], own) as Extract<News, { kind: 'welcome' }>;
+  assert.equal(seen.names, undefined);
+  assert.equal(seen.saying, undefined);
+  for (const n of of(life, 'named')) assert.equal(newsFor(n, '', [], own), null);
+  const said: News = { kind: 'act', number: 1, when: 1, act: { act: 1, who: 'beware', do: 'say', words: 'oh. gustav', path: [], starts: 1, arrives: 1, ends: 2, works: true } };
+  assert.equal((newsFor(said, '', [], own) as Extract<News, { kind: 'act' }>).act.words, undefined);
+  assert.equal((newsFor(said, hide('x', []), [], own, true) as Extract<News, { kind: 'act' }>).act.words, 'oh. gustav');
+});
+
+test('now and then somebody asks you for a name, once a day at most, and names it itself at night if you say nothing', () => {
+  const life = make(), [a, b] = apartFromAll(life), plum = life.thing('plum')!;
+  Object.assign(plum, { heldBy: a.id, at: undefined });
+  life.world.toName = { who: a.id, thing: 'plum', at: life.world.now };
+  a.freeAt = life.world.now;
+  run(life, 2 * SECOND);
+  assert.deepEqual(of(life, 'name-wanted').map((n) => [n.what, n.who]), [['plum', a.id]]);
+  run(life, MINUTE);
+  Object.assign(b, { plan: null, freeAt: life.world.now });
+  const rock = life.thing('rock')!;
+  Object.assign(rock, { heldBy: b.id, at: undefined });
+  life.world.toName = { who: b.id, thing: 'rock', at: life.world.now };
+  run(life, 2 * SECOND);
+  assert.equal(of(life, 'name-wanted').length, 1, 'not twice a day');
+  life.news = [];
+  run(life, 16 * HOUR);
+  const named = of(life, 'named');
+  assert.deepEqual(named.map((n) => [n.what, n.by]), [['plum', a.id]]);
+  assert.ok(named[0].name);
+});
+
+// ---- a said line -----------------------------------------------------------------------------------------------------
+
+function asked(life: Life) {
+  const got: ReturnType<typeof situationNow>[] = [];
+  life.onScene = (s) => void got.push(s);
+  return got;
+}
+
+test('a line makes the one spoken to look up at once, and a scene is asked for that hears it', () => {
+  const life = make(), [a] = life.world.creatures, got = asked(life);
+  const before = life.world.settings.world.saying;
+  assert.ok(say(life, 'go and find the frog', a.id).ok);
+  assert.equal(a.plan?.idea, 'answers: said');
+  assert.deepEqual(got[0]?.said, { to: a.id, words: 'go and find the frog' });
+  assert.deepEqual(of(life, 'saying').at(-1) && [of(life, 'saying').at(-1)!.left, of(life, 'saying').at(-1)!.perDay], [before - 1, before]);
+  const event = life.events.find((e) => e.kind === 'owner-said')!;
+  assert.equal(event.whom, a.id);
+  assert.ok(!JSON.stringify(life.events).includes('frog'), 'the log holds no words');
+  startScene(life, rollScene(got[0], 1));
+  assert.equal(situationNow(life).said, undefined, 'heard once');
+});
+
+test('so many lines a day, none while calls are paused, and a line waits for the one that is out', () => {
+  const life = make(), got = asked(life);
+  life.world.settings.world.saying = 2;
+  assert.ok(say(life, 'one').ok);
+  life.question = { who: 'beware', next: Infinity };
+  assert.ok(say(life, 'two').ok);
+  assert.equal(say(life, 'three').ok, false);
+  assert.equal(got.length, 1);
+  life.question = null;
+  run(life, 10 * SECOND);
+  assert.equal(got.length, 2, 'the second one is asked about when the first is done');
+  assert.equal(got[1].said?.words, 'two');
+  run(life, DAY);
+  assert.ok(say(life, 'again').ok);
+  life.world.settings.money.paused = true;
+  assert.equal(say(life, 'now').ok, false);
+  life.world.settings.money.paused = false;
+  life.world.settings.world.saying = 0;
+  assert.equal(say(life, 'now').ok, false);
+});
+
+test('the made-up scene goes to what the line names', () => {
+  let went = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const life = make(seed);
+    life.thing('plum')!.at = { patch: 'glade', x: 2, z: 0.8 };
+    delete life.thing('plum')!.heldBy;
+    stand(life, life.creature('beware')!, 0); // on this side of the portal, where the plum is
+    const got = asked(life);
+    say(life, 'find the plum', 'beware');
+    const scene = rollScene(got[0], seed);
+    assert.ok(scene.beats.length >= 6);
+    assert.ok(!JSON.stringify(scene).includes('find the plum'), 'the line is not quoted');
+    if (scene.beats.some((b) => b.who === 'beware' && b.to === 'plum')) went++;
+    const played = startScene(life, scene);
+    assert.ok(played.ok, JSON.stringify([seed, played]));
+  }
+  assert.equal(went, 6);
+});
+
+test('until the owner has said yes to the words, a model gets no name, no line and no word of the touches', () => {
+  const life = make(), got = asked(life);
+  giveName(life, 'plum', 'Gustav');
+  touch(life, 'willow');
+  say(life, 'sing for me');
+  assert.equal(APPROVED.yourWord, false);
+  const s = got[0], ask = (approved: typeof APPROVED) => moment({ situation: s, heads: [], games: [], played: [], spark: 'show', talk: 0.5, names: (id) => id, approved });
+  const off = ask(APPROVED);
+  assert.ok(!/Gustav|sing for me|touched the|said something/.test(off), off);
+  const on = ask({ ...APPROVED, yourWord: true });
+  assert.match(on, /\*\*Names the one who watches has given\*\*\n- `plum`: "Gustav"/);
+  assert.match(on, /\*\*The one who watches has just said something\*\*\nTo all of them: "sing for me"/);
+});
+
+test('round 2 leaves round 1 as it was: somebody asleep is not woken by any of it', () => {
+  const life = make(), [a] = apartFromAll(life);
+  Object.assign(a, { stance: 'sleep', freeAt: life.world.now + HOUR });
+  stand(life, life.world.creatures[1], 12);
+  stand(life, life.world.creatures[2], 13);
+  a.at = { patch: 'glade', x: point(life, 'willow').at.x + 0.3, z: 0.6 };
+  touch(life, 'willow');
+  assert.ok(asleep(a) && !a.plan);
+  assert.equal(say(life, 'wake up', a.id).ok, false);
+  assert.ok(apart(whereNow(a, life.world.now).at, point(life, 'willow').at) < 2);
+});

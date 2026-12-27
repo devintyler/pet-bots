@@ -1,6 +1,10 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
 import { dreamNext } from './dreams.ts';
+import { overIt } from './jealous.ts';
+import { nameItself } from './names.ts';
+import { hearSaid } from './saying.ts';
+import { relight } from './touched.ts';
 import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
@@ -30,6 +34,8 @@ export function advance(life: Life, until: number): void {
   if (w.farewell && !w.later.some((l) => l.kind === 'farewell')) life.later({ when: w.now, kind: 'farewell' });
   if (w.opening && !w.later.some((l) => l.kind === 'egg')) life.later({ when: w.now, kind: 'egg' });
   if (formsGoOnBy(w) && !w.later.some((l) => l.kind === 'forms')) life.later({ when: w.now, kind: 'forms' });
+  for (const [point, until] of Object.entries(w.dark ?? {})) if (!w.later.some((l) => l.kind === 'relight' && l.point === point)) life.later({ when: Math.max(w.now, until), kind: 'relight', point });
+  if (w.wanted && !w.later.some((l) => l.kind === 'name-itself')) life.later({ when: life.nextTime(w.settings.world.nightFrom), kind: 'name-itself' });
   if (!w.later.some((l) => l.kind === 'dream')) life.later({ when: w.now + 15_000, kind: 'dream' });
   for (;;) {
     let next: Later | Creature | null = null, when = Infinity;
@@ -140,6 +146,10 @@ function happen(life: Life, l: Later): void {
     case 'visitor': return visitorThinks(life, l.who);
     case 'egg': return eggGoesOn(life);
     case 'dream': return dreamNext(life);
+    case 'relight': return relight(life, l.point);
+    case 'over-it': return overIt(life, l.who);
+    case 'hear-said': return hearSaid(life);
+    case 'name-itself': return nameItself(life);
     case 'startle': return startle(life, l.who);
   }
 }

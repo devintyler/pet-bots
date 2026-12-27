@@ -4,6 +4,7 @@
 // The page says so again and again while your hand is there, and `let-be` when it is gone. If that word never comes, a few
 // seconds without a stroke are enough.
 import { begin, makeWay } from './acts.ts';
+import { sees } from './jealous.ts';
 import { asleep, walking } from './life.ts';
 import type { Life } from './life.ts';
 import { SECOND } from './state.ts';
@@ -33,6 +34,8 @@ export function enjoys(life: Life, c: Creature): void {
     else remembers(life, c);
   }
   c.enjoys = true;
+  c.strokedSince ??= now;
+  sees(life, c);
   if (c.act?.do !== 'patted' || c.act.ends < now + WAITS) begin(life, c, { do: 'patted', takes: ONE_ACT });
   makeWay(life, c);
   noMore(life, c);
@@ -54,6 +57,8 @@ export function letBe(life: Life, c: Creature): void {
 export function stops(life: Life, c: Creature): void {
   noMore(life, c);
   delete c.enjoys;
+  delete c.strokedSince;
+  delete c.envied;
 }
 const noMore = (life: Life, c: Creature) => void (life.world.later = life.world.later.filter((l) => !(l.kind === 'let-be' && l.who === c.id)));
 

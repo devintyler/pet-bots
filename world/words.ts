@@ -122,6 +122,21 @@ export const LINES = {
   otherSide: ['oh. other place', 'same me, other air', 'I went through', 'hello new here'],
   comeAlong: ['come with!', 'through the ring!', 'we go look', 'you and me and the ring'],
   invite: ['come sit', 'look what I have', 'play?'],
+  // ---- your finger and your word ----
+  shaken: ['on my head!', 'the tree sneezed', 'who shook the up', 'it is raining bits'],
+  snowShaken: ['cold neck!', 'the tree threw it', 'my head is winter', 'who shook the up'],
+  ripple: ['the water moved', 'who poked the water', 'a round wave', 'I saw that'],
+  whoKnocks: ['who is there', 'nobody is home', 'come in?', 'knock yourself'],
+  knockBack: ['knock knock', 'I knock too', 'is it you in there'],
+  ringIt: ['ding! my turn', 'that was my note', 'I know the next one'],
+  wentDark: ['hey. the light', 'who ate the lamp', 'it is dark on me', 'bring it back'],
+  litAgain: ['there it is', 'you gave it back'],
+  rustled: ['something is in there', 'it shivers', 'the bush talks', 'did you see'],
+  windy: ['it took my air', 'whoosh', 'wait, come back', 'the wind has hands'],
+  heard: ['yes yes', 'I know', 'oh! that', 'what? oh', 'I am good at this', 'say the middle again'],
+  askName: ['what is its name', 'you name it', 'what do we call it'],
+  jealous: ['and me?', 'my head too', 'I am here also', 'look at me'],
+  brought: ['for you. only you', 'look what I have'],
 } as const;
 export type Topic = keyof typeof LINES;
 

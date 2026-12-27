@@ -2,6 +2,7 @@
 // for. The owner's part answers a word from the page; the creatures' part is called by their habits and scenes.
 //
 // Nothing that you gave, and nothing that was here from the beginning, is ever thrown away by a creature.
+import { noteForName } from './names.ts';
 import type { Answer } from '../shared/messages.ts';
 import { SHOP } from '../shared/shop.ts';
 import { SHELF, SHELF_SLOTS, onShelf } from '../shared/furniture.ts';
@@ -100,6 +101,7 @@ export function hasMade(life: Life, c: Creature, about?: string, meant?: string,
   const t = add(life, name ? { ...record, name } : record, { heldBy: c.id, by: c.id, made: now, ...(meant && { for: meant }) });
   life.note({ kind: 'thing-made', from: playing ? 'scene' : 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
+  if (!name) noteForName(life, c.id, t.id); // what a scene has named has its name
 }
 /** Into its own basket. */
 export function keep(life: Life, c: Creature, t: Thing): void {

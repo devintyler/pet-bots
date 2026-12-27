@@ -25,6 +25,8 @@ import { keepNight, readNight } from './night.ts';
 import type { Kept } from './night.ts';
 import { NIGHT_RULES, nightHome, nightMoment } from './prompts/night.ts';
 import { SCENE_RULES, home, moment } from './prompts/scene.ts';
+import { APPROVED } from './prompts/approved.ts';
+import { saidScene } from '../world/dice/said.ts';
 import { AWAY } from './prompts/away.ts';
 import { pickSpark } from './prompts/sparks.ts';
 import { WISH_RULES, wishMoment } from './prompts/wish.ts';
@@ -93,7 +95,10 @@ export class Mind {
     if (this.busy || !situation.cast.some((c) => !c.asleep)) return null;
     this.busy = true;
     try {
-      const luck = this.luck, game = this.gameFor(situation);
+      const luck = this.luck;
+      // A line that was said to them, before the owner has said yes to the words for a model: made up here, for nothing.
+      if (situation.said && !APPROVED.yourWord) return this.offer(situation, saidScene(situation, Math.floor(this.o.clock() % 1e9)), 'nobody', {});
+      const game = this.gameFor(situation);
       if (game && chance(luck, GAME_CHANCE)) return this.offer(situation, game.scene, 'nobody', { game: game.name });
       const spark = pickSpark(situation, this.state.sparks, luck);
       const answer = await this.desk.ask(this.sceneQuestion(situation, spark), (written) => readScenes(written, situation));
@@ -168,7 +173,9 @@ export class Mind {
     this.offered = { scene, model, ...how };
     for (const c of situation.cast) headOf(this.state, c.who, c.name).name = c.name;
     // What is remembered is the plain scene; how it is pronounced is new every time.
-    const own = (who: string) => this.state.heads.find((h) => h.who === who)?.words.map((w) => w.says) ?? [];
+    // A name that you gave is right as you wrote it; who has heard it only lately gets it wrong in the world (world/names.ts).
+    const yours = situation.names?.map((n) => n.name) ?? [];
+    const own = (who: string) => [...yours, ...(this.state.heads.find((h) => h.who === who)?.words.map((w) => w.says) ?? [])];
     return {
       ...scene,
       beats: scene.beats.map((b) => {

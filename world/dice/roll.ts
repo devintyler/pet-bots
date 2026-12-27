@@ -9,6 +9,7 @@ import type { Beat, Scene, Situation } from '../../shared/scene.ts';
 import { rulesOf } from '../../shared/verbs.ts';
 import type { Feel, Verb } from '../../shared/verbs.ts';
 import { chance, roll, weighted } from '../luck.ts';
+import { saidScene } from './said.ts';
 import type { Luck } from '../luck.ts';
 
 type Mind = Situation['cast'][number]['mind'];
@@ -34,6 +35,7 @@ const ANSWER: Partial<Record<Verb, Choice[]>> = {
 };
 
 export function rollScene(situation: Situation, seed: number, seconds = 45): Scene {
+  if (situation.said && situation.cast.some((c) => !c.asleep)) return saidScene(situation, seed);
   const luck: Luck = { at: seed >>> 0 }, moment = new Moment(situation), beats: Beat[] = [];
   let long = 0;
   for (let i = 0; i < 40 && long < seconds && beats.length < 20; i++) {

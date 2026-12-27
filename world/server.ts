@@ -43,6 +43,10 @@ import { Refused } from './store.ts';
 import type { Store } from './store.ts';
 import { linesFor, sentence } from './tell.ts';
 import { newsFor } from './called.ts';
+import { APPROVED } from '../mind/prompts/approved.ts';
+import { giveName, namesSaid } from './names.ts';
+import { say, sayingNow } from './saying.ts';
+import { gust, touch } from './touched.ts';
 import { welcome } from './welcome.ts';
 
 /** The world runs this much ahead of the clock, so that the news of an act is there before the act begins. */
@@ -219,9 +223,14 @@ export class WorldServer {
 
   private toldTogether = -Infinity;
   private together = '';
+  private saying = '';
   /** Hearts, wishes and what is new, whenever any of it has changed. */
   private tellTogether(now: number): void {
     this.toldTogether = now;
+    // What is left of your lines: it changes with a line, with the day and with the setting.
+    const saying = sayingNow(this.life), left = JSON.stringify(saying);
+    if (this.saying && left !== this.saying) this.life.tell({ kind: 'saying', ...saying });
+    this.saying = left;
     const together = togetherNow(this.life), text = JSON.stringify(together);
     if (text === this.together) return;
     this.together = text;
@@ -251,7 +260,9 @@ export class WorldServer {
     w.nextHappening = w.now + HOUR; // if nothing comes of it: no money, a pause, a model that is down
     const area = areaAt(w.place, asked.cast[0].at.x)?.id;
     life.asking = area ?? null;
-    const scene = await this.options.mind!.happening(asked, (w.now - w.owner.since) / HOUR).finally(() => (life.asking = null));
+    const { said, ...unheard } = asked; // your line is for a scene that you see
+    void said;
+    const scene = await this.options.mind!.happening(unheard, (w.now - w.owner.since) / HOUR).finally(() => (life.asking = null));
     if (!scene || !this.http.listening) return;
     this.tick();
     w.nextHappening = w.now + between(w.luck, 2, 3) * HOUR;
@@ -282,13 +293,15 @@ export class WorldServer {
     this.save(); // so that the last events are in the log
     const { life } = this, mind = this.options.mind!, { things, place, left, now, forms } = life.world;
     const creatures = [...life.world.creatures, ...(forms?.wrapped ? [forms.wrapped.creature] : [])]; // in its second egg it dreams of the day too
+    // Until the owner has said yes to the words for a model, it hears nothing of your names, your lines or your touches.
+    const given = APPROVED.yourWord, events = this.store.after(mind.lookedUntil(creatures.map((c) => c.id)));
     await mind.lookBack({
       cast: creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: c.at, feel: 'calm', asleep: true, opinions: [] })),
-      things: things.filter((t) => t.in !== DREAM && t.in !== SHOP).map((t) => ({ id: t.id, name: life.nameOf(t.id)!, fixed: false })),
+      things: things.filter((t) => t.in !== DREAM && t.in !== SHOP).map((t) => ({ id: t.id, name: life.nameOf(t.id, given)!, fixed: false })),
       points: place.points.map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })),
-      events: this.store.after(mind.lookedUntil(creatures.map((c) => c.id))),
+      events: given ? events : events.filter((e) => e.kind !== 'owner-touched' && e.kind !== 'owner-said'),
       gone: left.filter((l) => now - l.when < 5 * DAY).map(({ creature: c }) => ({ who: c.id, name: c.record.name })),
-      say: (e) => sentence(e, (id) => life.nameOf(id)),
+      say: (e) => sentence(e, (id) => life.nameOf(id, given)),
     });
     // What the night made of their day is what they dream of from now on.
     dreamsOf(life.world).said = Object.fromEntries(creatures.flatMap((c) => {
@@ -373,8 +386,9 @@ export class WorldServer {
 
   /** What the creatures call the owner is nobody else's business: a visitor hears "you" instead (called.ts). */
   private say(news: News, page: Page): string {
-    const { world: w } = this.life;
-    return written(newsFor(news, page.may === 'act' ? w.settings.world.callsYou : '', w.called), page);
+    const { world: w } = this.life, owner = page.may === 'act';
+    const shown = newsFor(news, owner ? w.settings.world.callsYou : '', w.called, owner ? [] : namesSaid(this.life), owner);
+    return shown ? written(shown, page) : '';
   }
   private send(): void {
     const { news } = this.life;
@@ -566,7 +580,10 @@ export class WorldServer {
       case 'answer-form': return answerForm(life, word.who, word.keep);
       case 'wear': return wear(life, word.who, word.form);
       case 'try-form': return tryForm(life, word.who, word.with, !!this.tailor);
-      case 'touch': case 'gust': case 'name': case 'say': return no('that is not built yet');
+      case 'touch': return touch(life, word.point);
+      case 'gust': return gust(life, word.from, word.to);
+      case 'name': return giveName(life, word.what, word.name);
+      case 'say': return say(life, word.words, word.to);
       case 'what-happened': return { ok: true, lines: this.whatHappened(word.who) };
       case 'change-setting': return this.change(word.path, word.to);
     }

@@ -238,6 +238,7 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   if (verb === 'bump') answer(middle(0.3), 'pushed', end, step.how === 'rough' ? 'cross' : 'surprised', step.how === 'rough' ? 0.45 : 0.22);
   if (verb === 'scare') answer(middle(0.3), 'startled', end, bold < 0.55 ? 'scared' : 'surprised', 0.18);
   if (verb === 'dance') answer(act.arrives, 'dance-along', act.ends, 'happy');
+  if (step.gentle) return;
   const deed = robs ? (works ? 'rob' : undefined) : verb === 'bump' ? (step.how === 'rough' ? 'shove' : 'chase') : DEED_OF[verb];
   if (deed) grow(life, o, c.id, deed);
   if ((robs && works) || (verb === 'bump' && step.how === 'rough')) o.sore = { who: c.id, until: w.now + between(w.luck, 6, 25) * MINUTE };
@@ -266,7 +267,7 @@ export function giveAnswer(life: Life, l: Extract<Later, { kind: 'answer' }>): v
   if (l.feel) life.feels(o, l.feel, w.playing ? 'scene' : 'habit');
   const walk = l.push ? 0.45 / w.settings.feel.speed : 0;
   begin(life, o, { do: l.do, to: c.id, path, walk, takes: Math.max(0.8, (l.ends - w.now) / SECOND - (path.length ? walk : 0)), faces: facingTo(path.at(-1) ?? at, from, 'right'), because: l.by?.act });
-  if (l.do !== 'patted' && l.do !== 'receive') o.plan = null; // after something big it thinks of something new
+  if (l.do !== 'patted' && l.do !== 'receive' && !o.enjoys) o.plan = null; // after something big it thinks of something new
 }
 
 // ---- where to stand --------------------------------------------------------------------------------------------------

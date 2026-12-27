@@ -8,7 +8,8 @@ import { bondOf, isClose, isNew } from '../bonds.ts';
 import type { Creature, Step, Thing } from '../state.ts';
 import type { Topic } from '../words.ts';
 import { View } from './view.ts';
-import { beside, dine, front, juggle, mayLeave, outOfHiding, shining } from './steps.ts';
+import { beside, dine, front, juggle, mayLeave, outOfHiding, outOfWater, pond, shining } from './steps.ts';
+import type { Place, Touch } from '../../shared/place.ts';
 
 /** What somebody may do right after something was done to it: [weight, steps]. `o` is who did it, if anybody did. */
 export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [number, Step[]][]> = {
@@ -166,6 +167,96 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
   ],
   kept: (v, o) => [[1, [{ do: 'refuse', to: o?.id }, { do: 'flee', to: o?.id }]], [v.mind.cheer, [{ do: 'show', to: o?.id }]]],
   take: () => [],
+};
+
+// ---- your finger on the scenery (touched.ts) -------------------------------------------------------------------------
+
+type Point = Place['points'][number];
+/** What the nearest one may do when a spot is touched: [weight, steps]. `inside`: it is in there, and the knock is for it. */
+export const TOUCHED: Record<Touch, (v: View, p: Point, how: { dark: boolean; inside: boolean }) => [number, Step[]][]> = {
+  shake: (v, p) => {
+    const under = apart(v.at, p.at) < 1.2, snow = isWinter(v.w);
+    const on: Step[] = [{ do: 'look', to: p.id, ...v.feel('surprised') }, ...v.say(snow ? 'snowShaken' : 'shaken', undefined, 1.6), { do: 'refuse' }, { do: 'look', stay: 1 }];
+    if (!under) return [[1, [{ do: 'look', to: p.id, ...v.feel('curious') }, { do: 'go', to: p.id, how: 'hurried' }, ...on.slice(1)]]];
+    return [
+      [1.2 - v.mind.bold, on],
+      [v.mind.cheer, [{ do: 'look', to: p.id, ...v.feel('surprised') }, { do: 'laugh', ...v.feel('joy') }]],
+      [v.mind.bold, [{ do: 'hop', to: p.id, ...v.feel('joy') }, ...v.say(snow ? 'snowShaken' : 'shaken', undefined, 1.2), { do: 'hop', to: p.id }]],
+      [1 - v.mind.bold, [{ do: 'look', to: p.id, ...v.feel('scared') }, { do: 'go', to: v.point()!, how: 'hurried' }, { do: 'look', to: p.id, how: 'hard' }]],
+    ];
+  },
+  ripple: (v, p) => {
+    const water = pond(v), edge = water?.from[0];
+    return [
+      [1, [{ do: 'look', to: p.id, ...v.feel('curious') }, { do: 'go', to: p.id, how: 'hurried' }, ...v.say('ripple', undefined, 1.6), { do: 'look', to: p.id, how: 'hard', stay: 3 }]],
+      [1 - v.mind.bold, [{ do: 'look', to: p.id, how: 'hard', stay: 2, ...v.feel('curious') }, ...v.say('ripple', undefined, 1.4)]],
+      [p.gives === 'splash' ? 1 + v.mind.bold : 0, [{ do: 'hop', to: p.id, ...v.feel('joy') }, { do: 'laugh' }]],
+      [edge && apart(p.at, v.at) < 3 && !p.gives ? v.mind.bold : 0, edge ? [{ do: 'go', at: edge.dry, how: 'hurried' }, { do: 'go', at: edge.in, ...v.feel('joy') }, { do: 'laugh' }, ...outOfWater(v, water!.patch.id)] : []],
+    ];
+  },
+  knock: (v, p, { inside }) => inside
+    ? [
+      [1, [{ do: 'look', ...v.feel('surprised') }, ...v.say('whoKnocks', undefined, 3), { do: 'wave' }]],
+      [v.mind.cheer, [{ do: 'go', at: front(v), how: 'bouncy' }, { do: 'look' }, ...v.say('whoKnocks', undefined, 2)]],
+      [1 - v.mind.bold, [{ do: 'look', how: 'secretly', ...v.feel('shy') }, ...v.say('knockBack', undefined, 2)]],
+    ]
+    : [
+      [1, [{ do: 'look', to: p.id, ...v.feel('curious') }, { do: 'go', to: p.id }, ...v.say('knockBack', undefined, 2), { do: 'wait', stay: 4 }]],
+      [1 - v.mind.bold, [{ do: 'look', to: p.id, how: 'hard' }, ...v.say('whoKnocks', undefined, 2)]],
+    ],
+  ring: (v, p) => [
+    [1, [{ do: 'look', to: p.id, ...v.feel('happy') }, ...v.say('ringIt', undefined, 1.8), { do: 'hop', to: p.id, ...v.feel('joy') }, { do: 'look' }]],
+    [1 - v.mind.bold, [{ do: 'look', to: p.id, how: 'hard', ...v.feel('surprised') }, { do: 'dance' }]],
+  ],
+  light: (v, p, { dark }) => dark
+    ? [[1, [{ do: 'look', to: p.id, how: 'hard', ...v.feel('surprised') }, ...v.say('wentDark', undefined, 3), { do: 'go', to: p.id, how: 'heavy' }, { do: 'look', to: p.id }, { do: 'sit', stay: 20, ...v.feel('sad') }, { do: 'look' }]]]
+    : [[1, [{ do: 'look', to: p.id, ...v.feel('happy') }, ...v.say('litAgain', undefined, 1.6), { do: 'nod' }]]],
+  rustle: (v, p) => [
+    [p.gives === 'leaves' ? v.mind.bold + v.mind.cheer : 0, [{ do: 'go', to: p.id, how: 'hurried' }, { do: 'hop', to: p.id, ...v.feel('joy') }, { do: 'laugh' }]],
+    [1, [{ do: 'look', to: p.id, ...v.feel('curious') }, { do: 'go', to: p.id, how: 'sneaky' }, ...v.say('rustled', undefined, 1.8), { do: 'look', to: p.id, how: 'hard', stay: 3 }]],
+    [1 - v.mind.bold, [{ do: 'look', to: p.id, ...v.feel('scared') }, ...v.say('rustled', undefined, 1.4), { do: 'look', to: p.id, how: 'secretly', stay: 2 }]],
+  ],
+};
+
+// ---- jealous of you (jealous.ts) -------------------------------------------------------------------------------------
+
+export type Jealousy = 'pushes' | 'sulks' | 'shows-off' | 'brings';
+/** About two minutes of each. `o` is whom your hand is on, `t` a thing to bring. */
+export const JEALOUS: Record<Jealousy, (v: View, o: Creature, t: Thing | undefined) => Step[]> = {
+  pushes: (v, o) => [
+    { do: 'look', to: o.id, how: 'hard', ...v.feel('proud') },
+    { do: 'go', to: o.id, how: 'hurried' },
+    { do: 'bump', to: o.id, how: 'playful', gentle: true },
+    { do: 'look', stay: 4 },
+    ...v.say('jealous', undefined, 2),
+    { do: 'sit', stay: 30 },
+    { do: 'look', stay: 30, ...v.feel('love') },
+    { do: 'look', to: o.id, how: 'secretly', stay: 30 },
+  ],
+  sulks: (v, o) => [
+    { do: 'look', to: o.id, how: 'hard', ...v.feel('sad') },
+    ...v.say('jealous', undefined, 1.2),
+    ...Array.from({ length: 10 }, (): Step[] => [{ do: 'sulk', to: o.id, stay: v.between(4, 9) }, { do: 'look', how: 'secretly', stay: 1 }]).flat(),
+  ],
+  'shows-off': (v) => [
+    { do: 'go', at: front(v), how: 'proud' },
+    ...v.say('jealous', undefined, 2),
+    ...Array.from({ length: 4 }, (): Step[] => [
+      { do: 'hop', ...v.feel('joy') },
+      v.one<Step>({ do: 'dance' }, v.hand ? { do: 'toss' } : { do: 'wave' }),
+      { do: 'look', stay: v.between(4, 8), ...v.feel('proud') },
+    ]).flat(),
+  ],
+  brings: (v, _o, t) => [
+    ...(v.hand || !t ? [] : [{ do: 'take', to: t.id, how: 'hurried' } as Step]),
+    { do: 'go', at: front(v, true), how: 'hurried', ...v.feel('happy') },
+    { do: 'put', main: true },
+    ...v.say('brought', undefined, 2),
+    { do: 'look', stay: 15, ...v.feel('love') },
+    { do: 'look', to: t?.id, stay: 10 },
+    { do: 'look', stay: 40, ...v.feel('shy') },
+    { do: 'sit', stay: 30 },
+  ],
 };
 
 /** The owner is back. After a long time a creature may be a little offended first, and it always comes round. */

@@ -11,6 +11,7 @@ import { beginsAfter } from './after.ts';
 import { soon, stirs } from './pace.ts';
 import { bathes, besideTub, hasBath, tubAt, tubOf } from './care.ts';
 import { enjoys, letBe } from './enjoy.ts';
+import { madeUp } from './jealous.ts';
 import { foundThem } from './away.ts';
 import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
@@ -155,6 +156,7 @@ export function pet(life: Life, who: string): Answer {
   if (asleep(c)) return yes; // it sleeps on, and dreams well
   life.feels(c, 'love', 'owner', because);
   enjoys(life, c);
+  madeUp(life, c);
   return yes;
 }
 

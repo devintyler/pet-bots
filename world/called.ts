@@ -30,17 +30,28 @@ export function heard(words: string, name: string, most = MOST): string {
   const said = words.replaceAll(SIGN, name || 'you');
   return said.length <= most ? said : words.replaceAll(SIGN, 'you');
 }
-/** The news as one page may have them. `name`: '' for a visitor. `names`: every name there has ever been. */
-export function newsFor(news: News, name: string, names: readonly string[]): News {
+/** What only the owner's own pages may hear of: names, what is left of your lines, and a name that is wanted. */
+const YOURS: readonly News['kind'][] = ['named', 'saying', 'name-wanted'];
+/**
+ * The news as one page may have them, or null if this page is not to hear of them at all. `name`: what they call you, ''
+ * for a visitor or if there is none. `names`: every name there has ever been. `given`: every name that you have given to
+ * a thing or a place, in every way somebody says it: words with one in them are only for you. `owner`: your own page.
+ */
+export function newsFor(news: News, name: string, names: readonly string[], given: readonly string[] = [], owner = !!name): News | null {
+  if (!owner && YOURS.includes(news.kind)) return null;
+  const theirs = (text: string) => !owner && !!given.length && holdsName(text, given);
   // Words from a world that was saved before there was a sign may still hold a name: so they are looked through once more.
-  const say = (act: Act): Act => (act.words ? { ...act, words: heard(hide(act.words, names), name) } : act);
-  if (news.kind === 'act') return { ...news, act: say(news.act) };
+  const say = (act: Act): Act => {
+    if (!act.words) return act;
+    const { words, ...rest } = act, shown = heard(hide(words, names), name);
+    return theirs(shown) ? rest : { ...act, words: shown };
+  };
   // The line of a scene and words said in a sleep are free text too: looked through in the same way.
   // Whoever is not to know the name gets no text at all if something of it is still in there, such as inside a longer word:
   // as with the name of a thing. (`undefined` is left out of what is sent.)
   const fill = (text: string, most: number) => {
     const shown = heard(hide(text, names), name, most).slice(0, most);
-    return !name && holdsName(shown, names) ? undefined : shown;
+    return (!name && holdsName(shown, names)) || theirs(shown) ? undefined : shown;
   };
   const line = <T extends { upto?: string }>({ upto, ...s }: T) => {
     const shown = upto && fill(upto, 90);
@@ -50,9 +61,13 @@ export function newsFor(news: News, name: string, names: readonly string[]): New
     const shown = words && fill(words, 40);
     return { ...d, ...(shown && { words: shown }) } as T;
   };
+  if (news.kind === 'act') return { ...news, act: say(news.act) };
   if (news.kind === 'scene') return line(news);
   if (news.kind === 'dream') return dream(news);
-  if (news.kind === 'welcome') return { ...news, acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(!name && { things: news.things.map((t) => unnamed(t, names)) }) };
+  if (news.kind === 'welcome') {
+    const { names: yours, saying, nameWanted, ...shared } = news;
+    return { ...shared, ...(owner && { names: yours, saying, nameWanted }), acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(!name && { things: news.things.map((t) => unnamed(t, names)) }) };
+  }
   if (news.kind === 'thing' && !name) return { ...news, thing: unnamed(news.thing, names) };
   return news;
 }

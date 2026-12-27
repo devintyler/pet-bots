@@ -11,7 +11,7 @@ import type { Line } from '../day.ts';
 import { AWAY_CALLS, Mind, WISH_CALLS } from '../mind.ts';
 import { MODELS, costOf, worstCase } from '../models.ts';
 import { AWAY } from '../prompts/away.ts';
-import { FROM_WHERE_THEY_ARE, LINE_ANSWER, home } from '../prompts/scene.ts';
+import { FROM_WHERE_THEY_ARE, LINE_ANSWER, NAMES_HEAD, NAMES_TAIL, SAID_HEAD, SAID_TAIL, home } from '../prompts/scene.ts';
 import { DREAM } from '../prompts/night.ts';
 import { APPROVED } from '../prompts/approved.ts';
 import { SPARKS } from '../prompts/sparks.ts';
@@ -69,6 +69,7 @@ function switchedOff(): string {
   const off = [
     !APPROVED.line && `### \`line\`: the scene answer says what somebody is up to (trial 1, prompt A)\n\nIn place of the last line of the scene rules:\n\n${box(LINE_ANSWER)}`,
     !APPROVED.fromWhereTheyAre && `### \`fromWhereTheyAre\`: a scene starts from what they are doing (trial 1, prompt J)\n\nOne more point under "What makes a good scene". With it, the moment also gets a sentence for each one that is in the middle of something, such as "Mim is staying by the plum, in no hurry."\n\n${box(FROM_WHERE_THEY_ARE)}`,
+    !APPROVED.yourWord && `### \`yourWord\`: names, and something said (trial 2, prompt B)\n\nTwo parts of the moment of a scene, before the spark, each only when there is something. The names and the line are examples.\n\n${box(`${NAMES_HEAD}\n- \`frog-1\`: "Gustav"\n- \`gift-stone\`: "the table"\n${NAMES_TAIL}`)}\n\n${box(`${SAID_HEAD}\nTo \`mim\`: "go and find the frog"\n${SAID_TAIL}`)}\n\nWhere the line is meant for nobody in particular, it reads "To all of them:". With it on, the sentences the world makes for a model also use the given names, and "Just before" and the night\'s lines can say "You touched the willow.", "You made a gust of wind.", "You said something to Mim." (to a model: "The one who watches ...").`,
     !APPROVED.dreams && `### \`dreams\`: the night answers with a dream (trial 3, prompt C)\n\nIn the night rules, before "Answer with one JSON object", and a field \`"dream": {"pictures": ["...", "..."], "feel": "...", "words": "..."}\` in the answer.\n\n${box(DREAM)}`,
   ].filter(Boolean);
   return off.length ? `## Written, and not sent: waiting for the owner\n\nSwitched on in \`mind/prompts/approved.ts\`, one by one. Everything below this section is what is sent now.\n\n${off.join('\n\n')}\n\n` : '';
