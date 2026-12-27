@@ -23,7 +23,7 @@ export class Sounds {
   #outdoors: { of: Weather; stop: () => void } | null = null;
 
   /** Phones allow sound only after a first touch, so this has to be called from one. */
-  wake(): void {
+  wake(): Promise<void> {
     if (!this.#audio) {
       this.#audio = new AudioContext();
       this.#out = this.#audio.createGain();
@@ -31,8 +31,9 @@ export class Sounds {
       this.#out.connect(this.#audio.createDynamicsCompressor()).connect(this.#audio.destination);
       this.volume(this.#volume);
     }
-    if (this.#audio.state === 'suspended') this.#audio.resume();
+    const awake = this.#audio.state === 'suspended' ? this.#audio.resume() : Promise.resolve();
     this.weather(this.#sky); // it may have begun before the first touch
+    return awake;
   }
   sleep(): void {
     this.#audio?.suspend();

@@ -57,6 +57,7 @@ start and the same touches always give the same week.
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
 | `jealous.ts` | The others see you stroke somebody for long: one pushes in, sulks, shows off or brings something |
 | `names.ts` | The names you give; how each creature says a new one; now and then one asks you for a name |
+| `own.ts` | The owner renames a creature or tunes its voice: every record of it, and every kept sentence, gets the change |
 | `saying.ts` | The line you say to them: who looks up, how many a day, and the scene that hears it (`dice/said.ts`) |
 | `words.ts` | What they mutter without a model, and how it is made imperfect |
 | `acts.ts` | One step becomes an act: the way there, the times, what changes hands, what the other one does |

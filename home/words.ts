@@ -190,7 +190,7 @@ export class Words {
       this.#cardOf = who;
       this.#card.clear(); // what was typed to one is not for the next
     }
-    this.#fresh('card', [who, may, saying?.left], () => {
+    this.#fresh('card', [who, may, saying?.left, room.creatures.get(who ?? '')?.record.name], () => {
       this.#card.form.hidden = !who || !may;
       if (!who || !may) return;
       this.#card.input.placeholder = `Say something to ${room.creatures.get(who)?.record.name ?? 'it'}`;

@@ -134,6 +134,15 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #card ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.4; }
 #card ul li { margin-bottom: 5px; }
 #card [hidden] { display: none; }
+/* its name and voice (own-sheet.ts): while that is open, the card shows nothing else */
+#card.own > :not(#own) { display: none; }
+#own .line input { flex-basis: 100px; }
+#own .row { font-size: 14px; }
+#own .buttons { margin-top: 12px; }
+#own button:disabled { opacity: .5; }
+#own-says:empty { display: none; }
+#own-naming { margin-top: 8px; }
+#own .why.done { color: var(--soft); }
 #card ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 

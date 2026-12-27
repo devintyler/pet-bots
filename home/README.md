@@ -83,6 +83,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `tools/story-recordings.ts` | Makes the four recordings above. Lines and dreams are added by hand there |
 | `hand.ts`, `ground.ts` | Touch, and where something lands that is let go of |
 | `touches.ts`, `scenery/flecks.ts` | Scenery that answers a finger, and the gust: where each drawn thing is, and what flies off it |
+| `own-sheet.ts` | A creature's own page, in its card (owner only): rename it, and set its voice a little higher, lower, quicker or slower, with a button to hear it |
 | `words.ts` | Naming and saying: the lines on the cards, your own words at the edge, the tag that offers or asks for a name |
 | `grown.ts`, `grown-words.ts` | The card for somebody who has grown: how it was and how it is, and a few words |
 | `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |

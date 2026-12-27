@@ -81,10 +81,30 @@
           <button type="button" id="goodbye-no">No, stay</button>
         </div>
       </div>
+      <div id="own" hidden>
+        <h2 id="own-title"></h2>
+        <form id="own-naming" class="line">
+          <input type="text" id="own-name" maxlength="20" aria-label="Its name" autocomplete="off" enterkeyhint="done" />
+          <button type="submit">Rename</button>
+          <p class="why" id="own-name-why" role="status"></p>
+        </form>
+        <div class="rows">
+          <div class="row"><label for="own-pitch">Pitch of its voice</label><output id="own-pitch-says" for="own-pitch"></output><input type="range" id="own-pitch" /></div>
+          <div class="row"><label for="own-speed">How fast it talks</label><output id="own-speed-says" for="own-speed"></output><input type="range" id="own-speed" /></div>
+        </div>
+        <div class="buttons">
+          <button type="button" id="own-hear">Hear it</button>
+          <button type="button" id="own-keep">Keep this voice</button>
+          <button type="button" id="own-back">As it was</button>
+        </div>
+        <p id="own-says" role="status"></p>
+        <div class="buttons"><button type="button" id="own-done">Done</button></div>
+      </div>
       <div class="buttons" id="card-buttons">
         <button type="button" id="follow" aria-pressed="false">Follow</button>
         <button type="button" id="brush" hidden>Brush</button>
         <button type="button" id="what" hidden>What happened?</button>
+        <button type="button" id="own-open" hidden>Name &amp; voice</button>
         <button type="button" id="goodbye-ask" hidden>Say goodbye…</button>
         <button type="button" id="close" aria-label="Close">Close</button>
       </div>
