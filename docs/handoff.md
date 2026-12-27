@@ -63,8 +63,9 @@ test server (unit `pets-finger-page`, port 8818) is still up.
 eggs that incubate (a setting, `eggHours`) and show their state, faster walking (`BRISK` in `shared/verbs.ts`), less
 crowding, stronger wind, see-through only for large things, and each creature's "Name & voice" sheet. Waiting for the
 owner: judging all of it; the three choices of jealousy faces and sign (test page: unit `pets-page-look`, port 8824;
-`draw/look/jealous.html`). Test pages still up: `pets-page-look`, `pets-own-page` (8821), `pets-finger-page` (8818),
-`pets-choose` (8815); their worktrees are kept while they run. Nothing is building.
+`draw/look/jealous.html`). (Judged since: see the end of `decisions.md`.) The test pages were stopped and the finished
+sessions' folders removed on 2026-12-27, with the owner's yes. Building now: "pet-bots: jealousy that goes back and
+forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
 Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 

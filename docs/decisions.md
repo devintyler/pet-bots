@@ -552,16 +552,33 @@ the merge). No paid call was made, and the running game was not touched. What th
   first change. "As it was" gives exactly that back. The kind of voice stays. A new voice-tuning file counts as "how it was".
 - Not judged by eye or ear.
 
-### Jealousy judged, and the same feelings elsewhere (owner, 2026-12-27)
-- **Owner,** after the test page, likes all of it: trying for attention and sulking combined and by turns, until attention, the owner
-  going away, or some minutes; teary when it looks at the owner (a short side-eye at the one being petted), gloom while sulking, the
-  cracked green heart; the same feelings also in the ordinary game, kind and not too frequent, always ended by attention with joy.
+### Jealousy and walking, judged (owner, 2026-12-27)
+- **Walking at 1.6 is good.**
+- **Jealousy:** first trying for the owner's attention (jumping, stamping), then sulking, then back and forth until they get
+  attention, the owner goes away, or a few minutes pass. Faces: teary, with a short side eye at the one being petted;
+  gloomy while sulking; the cracked green heart over the head.
+- **The same feelings in the ordinary game too,** such as after two have fallen out, or when the owner was away a day.
+- Being built: session "pet-bots: jealousy that goes back and forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
-### Built (2026-12-27, branch of the session, not merged)
+### After a look at everything (owner, 2026-12-27)
+- The rest of what was built that day looks good.
+- **A ready egg off screen:** keep both the notice and the edge marker until the next egg has been seen.
+- **Backblaze** for the copies: soon, once the changes are done.
+
+### Sound (owner, 2026-12-27)
+- **Sound was missing from the list:** music and sounds of the surroundings, and more sounds for how creatures move (flapping
+  arms and so on; the jumping one is good).
+- **Music:** a peaceful fantasy land, in soft piano or light breezy pan flute or both; very mellow, not loud, neither very
+  high nor very low. Chosen by ear from takes first.
+- Being built now: "pet-bots: the sound of the home" (`session_01SC1RTBtRpcbNWqkhTE8vVq`); merged after the jealousy work.
+- **Order after that:** the phone loading only what is looked at, then the bigger world.
+
+### Jealousy by turns, built (2026-12-27, branch of the session, not merged)
 No paid call was made, and the running game was not touched. **Format 23** (`jealous` of a creature became `upset`, with why). What the
 builder chose; the owner may overrule it (details in `world/README.md`):
 - **Elsewhere:** after a quarrel (knot over the head) and after a day alone (no sign). The older offended greeting after a day is
   replaced by this: one is upset, the others are simply glad.
 - **"Goes away"** is no page of the owner's open and visible, for 30 seconds. **Some minutes** is four.
 - Not judged by eye.
-
+- **Tabs at the screen's edge** (asked through the design session): also for somebody only just on the screen, and for thoughts and what
+  somebody sets off to do (small, 3.5 s, two at most; `home/README.md`). Checked in Firefox at phone size, not on the phone.
