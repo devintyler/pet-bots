@@ -5,7 +5,7 @@
     { "a": "selvedge", "b": "owner", "hearts": 4, "text": "loves you" }
   ],
   "each": [
-    { "who": "beware", "lonely": true },
+    { "who": "beware", "lonely": true, "wants": "good-12" },
     { "who": "selvedge", "wish": "wish-7", "full": true }
   ],
   "found": [

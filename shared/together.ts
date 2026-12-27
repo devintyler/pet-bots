@@ -20,6 +20,7 @@ export const Together = object({
       who: id(),
       lonely: yesNo(false), // nobody has stroked it or played with it for too long. A few strokes help
       wish: maybe(id()), // a thing `in` DREAM
+      wants: maybe(id()), // a thing that it has seen in the shop and would love to be given
       full: yesNo(false), // its basket
     }),
     { most: 12 },
