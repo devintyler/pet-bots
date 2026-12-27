@@ -9,13 +9,13 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { MomentCard, MomentKind } from '../shared/moments.ts';
-import { A_DAY, choose } from './album-choose.ts';
+import { choose } from './album-choose.ts';
 import type { Ranked } from './album-choose.ts';
 import { copyInto } from './store.ts';
 
 /** How many days can be looked back through, today included. */
 export const DAYS = 5;
-const CANDIDATES = 40; // at most this many of one day are held until the day is over
+const CANDIDATES = 200; // at most this many of one day are held until the day is over: a busy day has some forty
 export const MOST_KEPT = 200;
 
 export type Moment = Ranked & {
@@ -25,6 +25,7 @@ export type Moment = Ranked & {
   hour: number;
   cave: boolean;
   away: boolean;
+  absence?: number; // it happened while you were away: since when
   kept: boolean;
   format: number; // of the news, so that old ones can still be read
   news: string[]; // each as JSON; the first is the welcome, without its place
@@ -89,29 +90,40 @@ export class AlbumStore {
   remove(id: string): void {
     this.db.prepare('DELETE FROM moments WHERE id = ?').run(id);
   }
-  /** Is it still one that would be shown if nobody had asked to keep it? */
+  /**
+   * Is it still one that would be shown if nobody had asked to keep it? A day that is not over still holds everything.
+   */
   stays(id: string, today: number): boolean {
     const row = this.rows('id = ?', id)[0];
     if (!row || row.day <= today - DAYS) return false;
-    // The day is not over: everything of it is still held.
-    return row.day >= today || choose(this.rows('day = ?', row.day)).some((x) => x.id === id);
+    if (row.day >= today) return true;
+    const window = this.rows('kept = 1 OR day > ?', today - DAYS).map((m) => (m.id === id ? { ...m, kept: false } : m));
+    return this.pick(window, today).some((m) => m.id === id);
   }
-  /** Those of the window that are shown, three for each day, and all that are kept. */
+  /** The five best of each day of the window, all that are kept, which count for none of the five, and see `pick`. */
   shown(today: number): Row[] {
-    const all = this.rows('kept = 1 OR day > ?', today - DAYS);
-    const days = new Set(all.map((m) => m.day));
-    return [...days].flatMap((day) => {
-      const these = all.filter((m) => m.day === day), three = day > today - DAYS ? choose(these, A_DAY) : [];
-      return [...three, ...these.filter((m) => m.kept && !three.includes(m))];
-    });
+    return this.pick(this.rows('kept = 1 OR day > ?', today - DAYS), today);
   }
-  /** Clears what is over: older than the window, and of the days that are over all but the three. Kept ones stay. */
+  /**
+   * From the time you were away last (`back`), and the one that is going on (`away`), one is shown in any case, also if the
+   * day had five better ones: the best of that time, until you are away for long again.
+   */
+  private pick(all: Row[], today: number): Row[] {
+    const recent = all.filter((m) => m.day > today - DAYS);
+    const out = [...new Set(recent.map((m) => m.day))].flatMap((day) => choose(recent.filter((m) => m.day === day && !m.kept)));
+    out.push(...all.filter((m) => m.kept));
+    for (const since of [this.get('away'), this.get('back')]) {
+      if (!since) continue;
+      const theirs = recent.filter((m) => m.absence === Number(since));
+      if (theirs.length && !theirs.some((m) => out.includes(m))) out.push(choose(theirs, 1)[0]);
+    }
+    return out;
+  }
+  /** Clears what is over: older than the window, and of the days that are over all that is not shown. Kept ones stay. */
   clear(today: number): void {
     this.db.prepare('DELETE FROM moments WHERE kept = 0 AND day <= ?').run(today - DAYS);
-    for (let day = today - DAYS + 1; day < today; day++) {
-      const these = this.rows('day = ?', day), stay = new Set(choose(these).map((x) => x.id));
-      for (const x of these) if (!x.kept && !stay.has(x.id)) this.remove(x.id);
-    }
+    const stay = new Set(this.shown(today).map((m) => m.id));
+    for (const m of this.rows('kept = 0 AND day < ?', today)) if (!stay.has(m.id)) this.remove(m.id);
     this.db.exec('DELETE FROM places WHERE mark NOT IN (SELECT place FROM moments); PRAGMA incremental_vacuum;');
   }
   copy(file: string): void {

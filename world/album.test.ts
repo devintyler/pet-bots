@@ -61,11 +61,12 @@ function playable(album: Album) {
   return moments;
 }
 
-test('three of a day: the big ones first, then a first time, a quarrel made up, and the best scenes with others in them', () => {
+test('five of a day: the big ones first, then a first time, a quarrel made up, and the best scenes with others in them', () => {
   const m = (id: string, kind: MomentKind, score: number, who: string[]) => ({ id, kind, score, who, at: Number(id.slice(1)) });
   const day = [m('m1', 'scene', 30, ['a', 'b']), m('m2', 'scene', 28, ['a', 'b']), m('m3', 'scene', 20, ['c', 'd']), m('m4', 'made-up', 5, ['a', 'b']), m('m5', 'together', 50, ['c'])];
-  assert.deepEqual(choose(day).map((x) => x.id), ['m1', 'm3', 'm4']);
-  assert.deepEqual(choose([...day, m('m6', 'hatching', 1, ['e']), m('m7', 'first', 1, ['d'])]).map((x) => x.id), ['m4', 'm6', 'm7']);
+  assert.deepEqual(choose(day, 3).map((x) => x.id), ['m1', 'm3', 'm4']);
+  assert.deepEqual(choose([...day, m('m6', 'hatching', 1, ['e']), m('m7', 'first', 1, ['d'])], 3).map((x) => x.id), ['m4', 'm6', 'm7']);
+  assert.deepEqual(choose([...day, m('m6', 'small', 99, ['e'])]).map((x) => x.id), ['m1', 'm2', 'm3', 'm4', 'm5']);
   assert.deepEqual(choose([m('m1', 'together', 1, ['a'])]).map((x) => x.id), ['m1']);
 });
 
@@ -74,7 +75,7 @@ test('what happens is kept and plays again: scenes, a hatching and a goodbye', (
   run(30 * MINUTE);
   const w = life.world;
   const scenes = playable(album);
-  assert.ok(scenes.length >= 1 && scenes.length <= 3, `${scenes.length} moments`);
+  assert.ok(scenes.length >= 1 && scenes.length <= 5, `${scenes.length} moments`);
 
   const creature = loadCreature('thunderpuff');
   w.settings.world.creatures = 6;
@@ -125,6 +126,74 @@ test('five days, then it is gone, unless it is kept; a kept one can be let go ag
   store.clear(dayOf(life.world.now, 0));
   assert.equal(store.db.prepare('SELECT COUNT(*) AS n FROM places').get()!.n, 0);
   store.close();
+});
+
+/** A moment as the store holds it, for trying what stays. */
+const row = (id: string, day: number, score: number, more: object = {}) => ({ id, day, at: day * DAY + score, kind: 'scene' as const, score, who: ['a'], line: id, faces: [], hour: 9, cave: false, away: false, kept: false, format: 1, news: ['{}'], place: '{}', ...more });
+
+test('at the end of a day its best five stay; kept ones stay too and use up none of the five', (t) => {
+  const store = new AlbumStore(temp(t));
+  t.after(() => store.close());
+  for (let i = 1; i <= 9; i++) store.add(row(`m-${i}`, 100, i));
+  store.keep('m-9', true);
+  store.keep('m-1', true);
+  const ids = () => store.shown(100).map((m) => m.id).sort();
+  assert.deepEqual(ids(), ['m-1', 'm-4', 'm-5', 'm-6', 'm-7', 'm-8', 'm-9']);
+  store.clear(100); // the day is not over: all of it is weighed at its end
+  assert.equal(store.rows().length, 9);
+  store.add(row('m-10', 100, 10)); // late in the day, and better
+  store.clear(101);
+  assert.deepEqual(store.rows().map((m) => m.id).sort(), ['m-1', 'm-10', 'm-5', 'm-6', 'm-7', 'm-8', 'm-9']);
+});
+
+test('the time you were away last is shown, however good the rest of the day was', (t) => {
+  const store = new AlbumStore(temp(t));
+  t.after(() => store.close());
+  for (let i = 2; i <= 7; i++) store.add(row(`m-${i}`, 100, i));
+  store.add(row('s-1', 100, 1, { kind: 'small', absence: 5000 }));
+  const has = (today: number) => store.shown(today).some((m) => m.id === 's-1');
+  assert.equal(has(100), false);
+  store.set('back', '5000');
+  assert.equal(has(100), true);
+  store.clear(101); // also when the day is over before you have looked
+  assert.equal(has(101), true);
+  store.set('back', '9000'); // you have been away again
+  store.clear(101);
+  assert.equal(store.rows('id = ?', 's-1').length, 0);
+});
+
+test('back after an hour or more there is always something new to watch from that time; after less, nothing is made up', (t) => {
+  const { life, album, run } = home(t);
+  run(10 * MINUTE);
+  album.looked();
+  const newAway = () => playable(album).filter((m) => m.fresh && m.away);
+  const awayFor = (ms: number) => {
+    ownerWatches(life, false);
+    run(ms);
+    ownerWatches(life, true);
+    run(2 * SECOND);
+  };
+  awayFor(20 * MINUTE);
+  assert.equal(album.cards().moments.filter((m) => m.kind === 'small').length, 0);
+
+  album.looked();
+  awayFor(2 * HOUR);
+  assert.ok(newAway().length >= 1, 'something from the two hours');
+
+  // Nothing at all stirs: a quiet picture, from while you were gone.
+  run(MINUTE);
+  album.looked();
+  ownerWatches(life, false);
+  const since = life.world.now;
+  life.world.now += 3 * HOUR;
+  album.tick(life.world.now);
+  life.world.now += HOUR;
+  ownerWatches(life, true);
+  life.news = [];
+  const [quiet] = newAway();
+  assert.equal(quiet.line, 'A quiet while');
+  assert.ok(quiet.at >= since && quiet.at < life.world.now);
+  assert.equal(album.play(quiet.id).news[0].kind, 'welcome');
 });
 
 test('a kept moment from another version plays, or says why not', (t) => {

@@ -1,5 +1,5 @@
 // See it again: the button, the panel with the moments of the last days, and playing one of them. What is kept, and which
-// three of a day, the server has decided (world/album.ts). The owner's page only.
+// five of a day, the server has decided (world/album.ts). The owner's page only.
 //
 // While one is watched, the page is fed from what was kept instead of from the server (replay.ts), and everything that
 // comes from the server meanwhile is dropped. When it ends, the page asks how things are now, as after a pause.
@@ -16,6 +16,7 @@ import { element } from './settings-form.ts';
 const DAYS = 5;
 const ASK_EVERY = 60_000;
 const AFTER = 3500; // ms that the last picture is played on after its last news
+const LEAST = 8000; // a quiet picture has no news at all, and is looked at for a while
 const BIG = ['hatching', 'form', 'matching', 'farewell', 'first'];
 
 export type AlbumHost = {
@@ -235,7 +236,7 @@ export class Album {
       },
       away: () => {},
     }, { may: 'look', pause: 60_000 });
-    this.#done = setTimeout(() => this.#finished(), news.at(-1)!.when - news[0].when + AFTER);
+    this.#done = setTimeout(() => this.#finished(), Math.max(LEAST, news.at(-1)!.when - news[0].when + AFTER));
   }
   /** Its end: what is on the screen stays, until you say what now. */
   #finished(): void {

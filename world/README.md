@@ -290,11 +290,17 @@ things stood and the news that followed, which the page plays like a recording. 
 who whirl, a goodbye, a quarrel made up, a first time (a verb, for each creature), and now and then two doing something
 together, so that a quiet day has something too. It only reads the world, and no fault in it can stop the game.
 
-- **Three of a day** (`album-choose.ts`, no model): the big moments first, then a first time, a quarrel made up, and the
-  best scenes with different creatures in them. A day turns at four in the morning. While a day runs, all of it is held;
-  once it is over, all but its three go. After five days they go too. "Keep" makes one stay (at most 200).
+- **Five of a day** (`album-choose.ts`, no model): the big moments first, then a first time, a quarrel made up, and the
+  best scenes with different creatures in them. A day turns at four in the morning. While a day runs, all of it is held,
+  and at its end all of it is weighed together: the best five stay, and go after five days. "Keep" makes one stay for good
+  (at most 200); a kept one is not one of the five.
+- **Away** is when no page of yours is open and visible, on any device; a page left open on a screen counts as there.
+  Back after an hour or more, there is something new from that time, shown beside the day's five if it is not one of them,
+  until you are away that long again. If nothing big happened, it is the best little thing seen (`small`): two doing
+  something together, else somebody doing something lively or with a thing, else anything anybody did; one is held for
+  each day of a long absence. If nothing stirred at all, it is a quiet picture of how things were.
 - **Where:** `data/moments.sqlite`, a file of its own, copied beside the nightly copy of the world. `restore.ts` does not
-  touch it. About 10 KB for a moment: some 400 KB while a busy day runs, about 1 MB for the whole window.
+  touch it. About 10 KB for a moment: some 400 KB while a busy day runs, about half a MB for the whole window.
 - **Old ones after a format change:** each is read with `mend`, which drops what the game no longer knows. If its
   beginning cannot be read, the page says so. When a field is renamed, an old moment loses it; convert it in `play` if
   that would matter.
