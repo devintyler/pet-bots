@@ -33,9 +33,20 @@ const says = (who: string, seconds: number, words: string, lasts = 5) => ({
   when: start + seconds * 1000,
   act: { act: ++act, who, do: 'say' as const, words, feel: 'happy' as const, path: [], starts: start + seconds * 1000, arrives: start + seconds * 1000, ends: start + (seconds + lasts) * 1000, works: true },
 });
+/** It has something on its mind, or sets off to do something: a tab with a picture, if it is out of sight. */
+const thinks = (who: string, seconds: number, about: string) => ({
+  kind: 'act' as const,
+  when: start + seconds * 1000,
+  act: { act: ++act, who, do: 'think' as const, about, mark: 'love' as const, feel: 'happy' as const, path: [], starts: start + seconds * 1000, arrives: start + seconds * 1000, ends: start + (seconds + 5) * 1000, works: true },
+});
+const setsOff = (who: string, seconds: number, from: number, to: number, aim: { to?: string; sign?: 'water' | 'bed' }) => ({
+  kind: 'act' as const,
+  when: start + seconds * 1000,
+  act: { act: ++act, who, do: 'go' as const, aim, feel: 'happy' as const, path: [{ patch: 'glade', x: from, z: 0 }, { patch: 'glade', x: to, z: 0 }], starts: start + seconds * 1000, arrives: start + (seconds + 6) * 1000, ends: start + (seconds + 6) * 1000, works: true },
+});
 save(
   'calls',
-  'Four who stand far apart talk at once, one of them in the cave.',
+  'Four who stand far apart talk at once, one of them in the cave; later they think of things and set off.',
   [on(a, 'glade', 0.2, 0), on(b, 'glade', -9, 0), on(c, 'glade', 8.8, -0.8), on(fourth, 'cave', 93, 0)],
   [
     says(b.id, 4, 'come see! i find a round one!', 7),
@@ -45,6 +56,11 @@ save(
     says(c.id, 14, 'flower so very very big today, i want you look it now', 6),
     says(b.id, 15, 'splash!', 3),
     says(a.id, 22, 'hm.', 3),
+    thinks(b.id, 30, a.id),
+    setsOff(c.id, 31, 8.8, 7.8, { sign: 'water' }),
+    thinks('thunderpuff', 32, a.id),
+    setsOff(b.id, 40, -9, -8, { to: c.id, sign: 'bed' }),
+    says(c.id, 41, 'who is there?', 4),
   ],
 );
 

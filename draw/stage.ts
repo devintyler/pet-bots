@@ -919,13 +919,13 @@ export class LivingStage implements Stage {
 
   // ---- for the camera, bubbles and touch ---------------------------------------------------------------------------------
 
-  where(id: string): { middle: Vector3; height: number } | null {
+  where(id: string): { middle: Vector3; height: number; half?: number } | null {
     const actor = this.#actors.get(id),
       prop = this.#props.get(id),
       egg = this.#eggs.get(id);
     if (actor && !(actor.egg && !actor.view.group.visible)) {
       const { root, hover, tall } = actor.mover;
-      return { middle: new Vector3(root.x, root.y + hover + tall / 2, root.z), height: tall };
+      return { middle: new Vector3(root.x, root.y + hover + tall / 2, root.z), height: tall, half: actor.mover.bones.half };
     }
     if (prop) return { middle: new Vector3(prop.thing.at.x, prop.thing.at.y, prop.thing.at.z), height: prop.thing.record.size * 2 };
     const visitor = this.#visitors.get(id);
