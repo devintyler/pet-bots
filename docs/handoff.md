@@ -69,12 +69,12 @@ forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
 Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 
-**As of 2026-12-27, about 15:20:**
-- In the running game: the album, jealousy noticed from farther, the sound with its mixer (in "Settings"). Waiting for the
-  owner to mix and paste the copied line: it replaces `DEFAULTS` in `home/mixer.ts`.
-- Album session (`session_01SC1RTDCrNjB8gmsgxiXXyK`) is building: five a day, one on return after an hour away.
-- **Auto mode refuses `git push origin main`** ("sensitive information leakage"): commit, update the main checkout from
-  the branch, and give the owner `git -C /home/devin/Friend/pet-bots push origin main` to run.
+**As of 2026-12-27, about 16:00:**
+- In the running game: the album (five a day, one after an hour away, the flashback look), jealousy noticed from farther,
+  the sound with its mixer, the drag fix. Waiting for the owner to mix and paste the copied line: it replaces `DEFAULTS`
+  in `home/mixer.ts`. Nothing is building.
+- **Auto mode refuses** `git push origin main`, and some messages to sessions ("sensitive information leakage"): commit,
+  update the main checkout from the branch, and give the owner `git -C /home/devin/Friend/pet-bots push origin main`.
 - Test pages still up: `pets-listen` 8815, `pets-album-test` 8818, `pets-page-upset` 8827 (stop with the owner's yes).
 
 ## After that
