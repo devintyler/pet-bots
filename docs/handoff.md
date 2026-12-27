@@ -71,13 +71,13 @@ forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
 Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 
-**As of 2026-12-27, about 16:00:**
-- In the running game: the album (five a day, one after an hour away, the flashback look), jealousy noticed from farther,
-  the sound with its mixer, the drag fix. Waiting for the owner to mix and paste the copied line: it replaces `DEFAULTS`
-  in `home/mixer.ts`. Nothing is building.
-- **Auto mode refuses** `git push origin main`, and some messages to sessions ("sensitive information leakage"): commit,
-  update the main checkout from the branch, and give the owner `git -C /home/devin/Friend/pet-bots push origin main`.
-- Test pages still up: `pets-listen` 8815, `pets-album-test` 8818, `pets-page-upset` 8827 (stop with the owner's yes).
+**As of 2026-12-27, about 17:30:**
+- Nothing is building. The open items are in `fixes.md` (next: a round of fixes, with the `fixes` skill) and `backlog.md`.
+- Finished sessions archived; merged branches (here and on GitHub) and their folders removed; test pages stopped. Kept:
+  unmerged work (`build/connect`, `review/fable`, `review/opus`, two older session branches) and the folder of the
+  earlier design session, which is still open.
+- **Auto mode sometimes refuses** `git push origin main` and messages to sessions: commit, update the main checkout from
+  the branch, and give the owner `git -C /home/devin/Friend/pet-bots push origin main`.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
