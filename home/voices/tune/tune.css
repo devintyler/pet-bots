@@ -1,7 +1,7 @@
 /* Big enough for a thumb. */
 body { -webkit-text-size-adjust: 100%; }
 button { min-height: 48px; touch-action: manipulation; }
-.sheet { padding-bottom: 80px; }
+.sheet { padding-bottom: 150px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .pair button { min-height: 76px; font-size: 1.25rem; }
 button[aria-pressed='true'] { outline: 4px solid currentColor; outline-offset: -6px; }
@@ -18,5 +18,7 @@ label.switch input { width: 26px; height: 26px; flex: none; }
 table { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
 td, th { padding: 4px 6px; text-align: right; border-bottom: 1px solid #0002; }
 td:first-child, th:first-child { text-align: left; }
-#state { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 6px; text-align: center; background: #fffbea; color: #333; font-size: 0.85rem; }
-#state:empty { display: none; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 4px 8px calc(6px + env(safe-area-inset-bottom)); text-align: center; background: #fffbea; color: #333; border-top: 1px solid #0003; }
+.bar p { margin: 0; font-size: 0.85rem; }
+.bar .title { font-weight: bold; }
+#smooth { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

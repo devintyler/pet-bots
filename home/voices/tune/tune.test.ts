@@ -39,7 +39,10 @@ test('the sliders do what their names say', () => {
 });
 
 test('only known names with numbers in their bounds are kept', () => {
-  const good = { gone: CLEANED, creatures: { 'game:pim': rest() } };
+  const good = { gone: CLEANED, smooth: 2, creatures: { 'game:pim': rest() } };
+  const { smooth: _, ...older } = good;
+  assert.deepEqual(understood(older), { ...older, smooth: 0 }, 'what was saved before there was a smooth is kept');
+  assert.equal(understood({ ...good, smooth: 4 }), null);
   assert.deepEqual(understood(good), good);
   for (const k of KNOBS) assert.equal(understood({ ...good, creatures: { 'game:pim': { ...rest(), [k]: SLIDERS[k].max + 1 } } }), null);
   assert.equal(understood({ ...good, creatures: { '../x': rest() } }), null);

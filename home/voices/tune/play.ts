@@ -6,12 +6,12 @@ import { speak } from '../../voices.ts';
 import { babbleWith } from './knobs.ts';
 import type { Knobs } from './knobs.ts';
 import { speakWith } from './voice.ts';
-import type { Removed } from './voice.ts';
+import type { Removed, Smooth } from './voice.ts';
 
 export type Line = { words: string; feel: Feel };
 export type Who = { voice: Voice; id: string };
 /** How to say it. `null` is the game's own code, untouched. */
-export type How = { knobs: Knobs; gone: Removed } | null;
+export type How = { knobs: Knobs; gone: Removed; smooth?: Smooth } | null;
 
 /** The game's way out: the loudness of somebody close by, the volume, and the compressor that keeps many from crackling. */
 export function wayOut(audio: BaseAudioContext, volume: number, squeeze = true): { in: AudioNode; off: () => void } {
@@ -39,7 +39,7 @@ export function say(audio: BaseAudioContext, out: AudioNode, who: Who, line: Lin
       shelf.connect(out);
       into = shelf;
     }
-    speakWith(audio, into, who.voice, sounds, when, how.gone, how.knobs.punch);
+    speakWith(audio, into, who.voice, sounds, when, how.gone, how.knobs.punch, how.smooth);
   }
   return Math.max(0, ...sounds.map((s) => s.at + s.long));
 }

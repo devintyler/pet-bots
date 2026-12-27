@@ -26,3 +26,18 @@ into the game's two files, and keeping the numbers somewhere the game reads them
   least in Firefox; an iPhone was not measured.
 - "Brightness" (the middle of the spectrum) falls when cleaned, by a few per cent for tones alone and much more for
   lines with many hissing consonants: the noise itself is high. The notes are untouched.
+
+## "Smooth the buzz" (added after the owner heard "Cleaned")
+Some voices still sounded distorted to the owner: the two hums and the growl, all built on a saw wave. The switch has
+three strengths (`SMOOTH` in `voice.ts`): a low-pass on saw and square tones only (below the edge the overtones stay as
+they were), a limit on the wobble, and no rattle. Nobody has measured what causes the distortion; this is a try.
+
+Measured in Firefox over six lines, for the two hums and the growl with the owner's slider settings, against off:
+
+| | Gentle | Medium | Strong |
+| --- | --- | --- | --- |
+| Loudness | within 0.1 dB | within 0.2 dB | within 0.4 dB |
+| Brightness (middle of the spectrum) | -3 to -7 % | -6 to -11 % | -9 to -16 % |
+| Strength above 1.5 kHz | -1.4 to -1.6 dB | -3.2 to -3.4 dB | -6.8 to -7.2 dB |
+| Strength above 3 kHz | -5 to -7 dB | -9 to -11 dB | -15 to -16 dB |
+| Wobble at most (the record's part) | 0.5 | 0.35 | 0.2 |

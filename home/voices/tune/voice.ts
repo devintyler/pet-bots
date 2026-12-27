@@ -16,6 +16,18 @@ export const NOTHING: Removed = { breath: false, hiss: false, pop: false, tick: 
 /** What "cleaned" means until the owner says otherwise. The rattle is not noise, so it stays. */
 export const CLEANED: Removed = { breath: true, hiss: true, pop: true, tick: true, rattle: false };
 
+/**
+ * "Smooth the buzz": a saw or square wave is rounded off above so many Hz (below it, every overtone stays as it was), the
+ * wobble of the pitch is held down, and nothing rattles. `level` makes up the loudness that the rounding takes away.
+ */
+export const SMOOTH = [
+  null, // off
+  { name: 'Gentle', above: 3200, wobble: 0.5, shake: 1, level: 1.01 },
+  { name: 'Medium', above: 2200, wobble: 0.35, shake: 0.7, level: 1.025 },
+  { name: 'Strong', above: 1400, wobble: 0.2, shake: 0.5, level: 1.045 },
+] as const;
+export type Smooth = 0 | 1 | 2 | 3;
+
 const MOUTH: Record<Vowel, [number, number]> = { a: [1100, 1900], e: [750, 2600], i: [450, 3300], o: [700, 1300], u: [480, 1050] };
 type Build = { wave: OscillatorType; mouth: number; size: number; even: number; attack: number; over?: [number, number]; rough?: number; hop?: number };
 const BUILD: Record<Voice['kind'], Build> = {
@@ -27,12 +39,14 @@ const BUILD: Record<Voice['kind'], Build> = {
   chime: { even: 0.6, wave: 'sine', mouth: 0.15, size: 1.2, attack: 0.004, over: [2.76, 0.22] },
 };
 
-export function speakWith(audio: BaseAudioContext, out: AudioNode, voice: Voice, sounds: Sound[], when: number, gone: Removed, punch = 0): void {
-  for (const sound of sounds) syllable(audio, out, voice, sound, when + sound.at, gone, punch);
+export function speakWith(audio: BaseAudioContext, out: AudioNode, voice: Voice, sounds: Sound[], when: number, gone: Removed, punch = 0, smooth: Smooth = 0): void {
+  for (const sound of sounds) syllable(audio, out, voice, sound, when + sound.at, gone, punch, smooth);
 }
 
-function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Sound, when: number, gone: Removed, punch: number): void {
+function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Sound, when: number, gone: Removed, punch: number, smooth: Smooth): void {
   const b = BUILD[voice.kind];
+  const soft = SMOOTH[smooth];
+  const buzzes = b.wave === 'sawtooth' || b.wave === 'square';
   const ends = when + s.long;
   const rings = voice.kind === 'chime' ? 0.25 : 0.05;
   // Punch: a snappy start is quicker, goes higher for a moment and settles; a gentle one comes slowly.
@@ -58,7 +72,7 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
   } else shape.gain.setValueAtTime(held, turn);
   shape.gain.exponentialRampToValueAtTime(0.001, ends + rings);
   const even = audio.createGain();
-  even.gain.value = b.even;
+  even.gain.value = b.even * (soft && buzzes ? soft.level : 1);
   shape.connect(even).connect(out);
 
   const throat = audio.createGain();
@@ -88,11 +102,17 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
     const wave2 = audio.createOscillator();
     const deep = audio.createGain();
     wave2.frequency.value = 6 + 2.5 * s.shake;
-    deep.gain.value = s.high * times * 0.035 * (voice.wobble + s.shake);
+    deep.gain.value = s.high * times * 0.035 * (soft ? Math.min(voice.wobble, soft.wobble) + s.shake * soft.shake : voice.wobble + s.shake);
     wave2.connect(deep).connect(o.frequency);
     const level = audio.createGain();
     level.gain.value = loudness;
-    o.connect(level).connect(throat);
+    if (soft && (wave === 'sawtooth' || wave === 'square')) {
+      const round = audio.createBiquadFilter();
+      round.type = 'lowpass';
+      round.frequency.value = Math.max(soft.above, 3 * s.high * times); // a high note keeps its first overtones
+      round.Q.value = -3; // in dB: no bump at the edge
+      o.connect(round).connect(level).connect(throat);
+    } else o.connect(level).connect(throat);
     for (const x of [o, wave2]) (x.start(when), x.stop(ends + rings + 0.02));
   };
   tone(1, 0.5 * (1 - 0.65 * s.breath), b.wave);
@@ -100,7 +120,7 @@ function syllable(audio: BaseAudioContext, out: AudioNode, voice: Voice, s: Soun
   if (s.breath && !gone.breath) breathe(audio, throat, when, ends, 0.5 * s.breath);
   if (b.over) tone(b.over[0], b.over[1], 'sine');
 
-  if ((b.rough || s.rough) && !gone.rattle) {
+  if ((b.rough || s.rough) && !gone.rattle && !soft) {
     const tremble = audio.createOscillator();
     const deep = audio.createGain();
     tremble.frequency.value = (b.rough ?? 34) * (1 + 0.5 * s.rough);

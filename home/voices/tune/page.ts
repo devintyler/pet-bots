@@ -9,8 +9,8 @@ import { compare } from './measure.ts';
 import { say, wayOut } from './play.ts';
 import type { How, Line } from './play.ts';
 import type { Saved } from './saved.ts';
-import { CLEANED, REMOVABLE } from './voice.ts';
-import type { Removed } from './voice.ts';
+import { CLEANED, REMOVABLE, SMOOTH } from './voice.ts';
+import type { Removed, Smooth } from './voice.ts';
 
 const LINES: Line[] = [
   { words: 'Good morning! I found a shiny thing.', feel: 'happy' },
@@ -38,7 +38,7 @@ for (const id of ['steepwell', 'selvedge', 'beware', 'thunderpuff']) {
 }
 const all = [...mine, ...examples];
 
-const state: Saved = { gone: { ...CLEANED, ...got.saved?.gone }, creatures: {} };
+const state: Saved = { gone: { ...CLEANED, ...got.saved?.gone }, smooth: got.saved?.smooth ?? 0, creatures: {} };
 for (const c of all) state.creatures[c.key] = { ...rest(), ...got.saved?.creatures[c.key] };
 
 // ---- saving ----
@@ -66,6 +66,7 @@ addEventListener('pagehide', () => waiting && void send());
 
 // ---- sound ----
 let audio: AudioContext | null = null, playing: (() => void) | null = null, turn = 0;
+let lastPlayed: { who: One; line: Line; how: () => How } | null = null; // to say again when the buzz switch is flipped
 /** Has to begin from a tap: phones allow sound only then. */
 function wake(): AudioContext {
   // so that an iPhone plays it also with the silent switch on, where it knows how
@@ -75,7 +76,9 @@ function wake(): AudioContext {
   if (audio.state !== 'running') void audio.resume();
   return audio;
 }
-function play(who: One, line: Line, how: How): number {
+function play(who: One, line: Line, saying: () => How): number {
+  lastPlayed = { who, line, how: saying };
+  const how = saying();
   const a = wake();
   playing?.(); // one voice at a time
   const out = wayOut(a, 0.8);
@@ -84,6 +87,19 @@ function play(who: One, line: Line, how: How): number {
 }
 const stop = () => turn++; // ends a round of everyone
 
+// ---- the buzz switch, always within reach ----
+for (const [level, soft] of SMOOTH.entries()) {
+  const button = $('smooth').appendChild(element('button', '', soft?.name ?? 'Off'));
+  button.setAttribute('aria-pressed', String(level === state.smooth));
+  button.addEventListener('click', () => {
+    state.smooth = level as Smooth;
+    for (const other of $('smooth').children) other.setAttribute('aria-pressed', String(other === button));
+    save();
+    stop();
+    if (lastPlayed) play(lastPlayed.who, lastPlayed.line, lastPlayed.how);
+  });
+}
+
 // ---- part 1 ----
 let compared = all[0]!, comparedLine = 0, last: 'today' | 'cleaned' = 'today';
 const quoted = (line: Line) => `“${line.words}” (${line.feel})`;
@@ -91,7 +107,7 @@ function hear(side: 'today' | 'cleaned'): void {
   stop();
   last = side;
   for (const id of ['today', 'cleaned']) $(id).setAttribute('aria-pressed', String(id === side));
-  play(compared, LINES[comparedLine]!, side === 'today' ? null : { knobs: rest(), gone: state.gone });
+  play(compared, LINES[comparedLine]!, () => (side === 'today' ? null : { knobs: rest(), gone: state.gone, smooth: state.smooth }));
 }
 for (const c of all) {
   const chip = $('compare-who').appendChild(element('button', '', c.name));
@@ -140,7 +156,7 @@ $('measure').addEventListener('click', async () => {
 const cards = new Map<string, () => void>(); // shows the state of a card again
 let before: Record<string, Knobs> | null = null; // for taking back "copy to all"
 const shown = (k: Knob, n: number) => (k === 'pitch' || k === 'bright' ? `${n > 0 ? '+' : ''}${n}` : k === 'variety' ? `${Math.round(n * 100)}%` : k === 'punch' ? `${n > 0 ? '+' : ''}${Math.round(n * 100)}` : `×${n.toFixed(2)}`);
-const tuned = (who: One): How => ({ knobs: state.creatures[who.key]!, gone: state.gone });
+const tuned = (who: One) => (): How => ({ knobs: state.creatures[who.key]!, gone: state.gone, smooth: state.smooth });
 
 function card(who: One): HTMLElement {
   const box = element('section', 'group creature');
