@@ -6,28 +6,18 @@ owner has seen it work, or drops it. After every merge the design session says w
 
 Priority: **P1** broken or in the way · **P2** wanted soon · **P3** someday. The order within a part is the order of work.
 
-## Bugs
-| P | What | State |
-| --- | --- | --- |
-| P2 | The game often reloads on the phone after another app has been in front | Waits for "load only what is looked at" |
+Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds. This list is for features.
 
-## To try (in the game, not yet confirmed by the owner)
+## To try (features)
 | What | Added |
 | --- | --- |
-| Quick drag and let go stays where it was let go | 12-27 |
-| Sound, second round: more music, fades, quieter drips, variation, hearts, body sounds, "keep playing in the background" | 12-27 |
-| A creature asks for something out of the shop | 12-27 |
-| Watching a moment again looks like a flashback | 12-27 |
 | The album: five a day, one after an hour away, "Keep" | 12-27 |
-| Jealousy noticed from farther (after 4 seconds idle, 10 busy) | 12-27 |
-| New eggs incubate and grow (seen only with the next egg) | 12-27 |
-| Name and voice sheet on a creature's card | 12-27 |
 
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P2 | The owner's sound mix becomes the default (waits for the copied line) |
-| 2 | P2 | More sounds (which ones: to be said) |
+| 1 | P1 | A round of fixes (`fixes.md`) |
+| 2 | P2 | More sounds beyond those in `fixes.md` (which ones: to be said) |
 | 3 | P2 | Load only the part of the world that is looked at, and keep the view after a reload |
 | 4 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
 | 5 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
@@ -48,8 +38,7 @@ Priority: **P1** broken or in the way · **P2** wanted soon · **P3** someday. T
 ## Upkeep
 | P | What |
 | --- | --- |
-| P2 | Delete the old sound branch on GitHub: it holds the owner's marks from the listening page |
-| P2 | Stop the test pages that are still up, and remove finished sessions' folders |
+| P2 | A "To do" page in the admin panel that shows both lists (asked about, not yet decided) |
 | P3 | Changing the password should ask for the current one; a spend limit in the Claude Console (only the owner) |
 | P3 | A slow DeepSeek uses up the day's money on paper (the owner decides) |
 | P3 | Thin the log (about 3,000 events a day); the running game gets a checkout of its own |

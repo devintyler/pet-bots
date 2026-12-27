@@ -16,7 +16,7 @@ const MOST = 150;
  * Where every slider starts, for everybody, in percent. "Copy these settings" gives a line in just this form: to make a mix
  * the new default, put it here. A device keeps the sliders it has moved itself.
  */
-export const DEFAULTS: Record<Channel, number> = { overall: 100, music: 100, around: 100, voices: 100, things: 100 };
+export const DEFAULTS: Record<Channel, number> = { overall: 115, music: 60, around: 100, voices: 100, things: 90 };
 
 /** All the levels (1 is 100 %) as one short line that can be pasted above. */
 export const asText = (levels: Record<Channel, number>): string => `{ ${CHANNELS.map((c) => `${c}: ${Math.round(levels[c] * 100)}`).join(', ')} }`;

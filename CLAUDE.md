@@ -11,7 +11,8 @@ pocket device. Code runs the world and language models write what happens. Caref
 - `docs/architecture.md` — how the game is built now: parts, folders, which model does what, money, order of work.
 - `docs/design.md` — the vision, goals, anti-goals and "Core mechanics and what each is for", with what is built and what is
   not. Where it differs from the two files above, those win.
-- `docs/backlog.md` — what is left to do. The README of each folder says how that part works.
+- `docs/fixes.md` — bugs and small improvements, and `docs/backlog.md` — features. **Write every one the owner mentions into
+  its list at once** (the `fixes` skill in `.claude/skills/`). The README of each folder says how that part works.
 - `spikes/visual-test/` — the living drawings the owner adopted (README and RECORD). A throwaway: `draw/` is the rebuilt
   version; do not copy from the spike.
 - `docs/borrowing-from-xfriend-bot.md` — patterns worth copying from `/home/devin/Friend/xfriend-bot` (read-only
