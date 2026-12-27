@@ -58,6 +58,14 @@ their work, merge, and keep the game running. Do not build large things yourself
    the owner before they are sent; trial 2 (about 5 cents) is approved for just before. Build the phone bench page for more
    parts (`plan` part 4) with the page side.
 
+**Stopped, waiting for the owner (about 20:40):**
+- The voice session's work is built (its report: 489 tests pass) but its commit of the slider part was refused by auto mode.
+  It waits for the owner's answer in that session. Nothing of the voices is in the game. After it has committed and pushed:
+  merge, then `node world/tools/tune-voices.ts <that worktree>/voice-tune/settings.json --data data` in the main checkout with
+  `pets-home` stopped.
+- The thought pictures session was not created (refused by auto mode); ask the owner before trying again.
+- Round 2 is not started. Nothing else is building.
+
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
 - Open for the owner: whether the calmer pace feels right; dreams written by the model (trial 3, about 2 cents); Backblaze
