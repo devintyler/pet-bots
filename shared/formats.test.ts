@@ -313,6 +313,7 @@ test('the small answers', () => {
   const egg = { id: 'egg-1', at: { patch: 'ground', x: 0, z: 0 }, main: '#c9b6e4', accent: '#f6d98b' };
   assert.deepEqual(problems(News, { kind: 'egg', number: 3, when: 1, egg: { ...egg, called: true } }), []);
   assert.deepEqual(problems(News, { kind: 'egg', number: 3, when: 1, egg }), []);
+  assert.deepEqual(problems(News, { kind: 'egg', number: 3, when: 1, egg: { ...egg, since: 1, about: 2 } }), []); // it is still growing
 });
 test('hearts, wishes and what is new are told as a whole', () => {
   const together = read('together/evening');
