@@ -809,3 +809,28 @@ test('sparkles, question and exclamation marks are heard, as hearts are', () => 
   for (const name of ['heart', 'star', 'ask', 'bang'] as const) mover.sign(name, 3);
   assert.deepEqual(heard, ['heart', 'sparkle', 'ask', 'bang']);
 });
+test('what is stacked in the cave is rocks: they tumble down, and do not fade', () => {
+  const stage = createStage();
+  const floor = (x: number) => [{ x: x - 3, z: -1 }, { x: x + 3, z: -1 }, { x: x + 3, z: 1 }, { x: x - 3, z: 1 }];
+  const place = { id: 'two', name: 'Two', patches: [{ id: 'path', height: 0, corners: floor(0) }, { id: 'deep', height: 0, corners: floor(20) }], joins: [], blocks: [], points: [], areas: [{ id: 'glade', name: 'Glade', left: -5, right: 5 }, { id: 'cave', name: 'Cave', left: 15, right: 25, roof: true }] };
+  stage.place(place as unknown as Parameters<typeof stage.place>[0]);
+  stage.creature({ id: 'beware', record: beware, at: { patch: 'deep', x: 20, z: 0 }, facing: 'right', stance: 'stand', feel: 'calm', carried: false } as unknown as CreatureNow);
+  let now = 1_000_000;
+  const run = (ms: number) => stage.update((now += ms));
+  run(1000);
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'busy', how: 'build', path: [], starts: now, arrives: now, ends: now + 60_000 }, 'act'));
+  const seen = new Set<string>();
+  let lowest = Infinity, highest = 0;
+  for (let i = 0; i < 1500; i++) {
+    run(40);
+    for (const s of stage.parts().actors[0].mover.around.signs.list) {
+      seen.add(s.name);
+      if (s.name !== 'rock') continue;
+      assert.equal(Signs.look(s)?.opacity ?? 1, 1);
+      lowest = Math.min(lowest, s.y);
+      highest = Math.max(highest, s.y);
+    }
+  }
+  assert.ok(seen.has('rock') && !seen.has('crumb'), `${[...seen]}`);
+  assert.ok(highest > 0.2 && lowest < 0.14, `from ${highest} down to ${lowest}`);
+});

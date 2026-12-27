@@ -21,6 +21,8 @@ export type Cast = {
   gives(m: Mover): Place['points'][number]['gives'] | null;
   /** What lies in the heap of leaves at this time of the year. */
   season(): Season;
+  /** Is this creature under the ground, such as in the cave? */
+  roofed(m: Mover): boolean;
   /** Where the watcher is, seen from this creature. */
   watcher(m: Mover): Vec;
   now(): number;

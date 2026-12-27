@@ -198,8 +198,10 @@ const leansToSee: Moment = function* ({ m, layer, to }) {
 // ---- building -----------------------------------------------------------------------------------------------------------
 
 const PEBBLES: Colour[] = [[0.62, 0.6, 0.66], [0.8, 0.68, 0.5], [0.5, 0.64, 0.7], [0.78, 0.52, 0.42], [0.9, 0.86, 0.74]];
-/** Stacks pebbles one on the other, pats them, and is pleased; sometimes the whole heap tumbles. */
-const stacks: Moment = function* ({ m, layer, left }) {
+const ROCKS: Colour[] = [[0.46, 0.47, 0.58], [0.56, 0.52, 0.6], [0.4, 0.5, 0.57], [0.62, 0.55, 0.52]];
+/** Stacks pebbles one on the other, pats them, and is pleased; sometimes the whole heap tumbles. In the cave they are rocks. */
+const stacks: Moment = function* ({ m, layer, left, cast }) {
+  const rocky = cast.roofed(m), name = rocky ? 'rock' : 'crumb', colours = rocky ? ROCKS : PEBBLES;
   const size = m.bones.size, stones = 3 + Math.floor(m.random() * 3), tumbles = m.random() < 0.3;
   const spot = (dx: number, up: number) => m.toWorld(0.46 * size + dx, up);
   const stays = stones * 0.75 + 2;
@@ -209,14 +211,16 @@ const stacks: Moment = function* ({ m, layer, left }) {
     yield 0.28;
     layer.wants({ look: () => spot(0, 0.1 + i * 0.1), lean: 0.22, stretch: 0.82, leg: 0.6 });
     yield 0.2;
-    m.around.signs.add('crumb', spot((m.random() - 0.5) * 0.04, 0.05 + i * 0.1), { size: 0.125 - i * 0.012, life: stays - i * 0.55, color: PEBBLES[Math.floor(m.random() * PEBBLES.length)] });
+    // Outside they melt away one after the other; rocks stand, and then tumble down, the top one first.
+    const lasts = rocky ? { life: stays + 1.8, topples: stays - i * 0.7, floor: spot(0, 0).y } : { life: stays - i * 0.55 };
+    m.around.signs.add(name, spot((m.random() - 0.5) * 0.04, 0.05 + i * 0.1), { size: 0.125 - i * 0.012, ...lasts, color: colours[Math.floor(m.random() * colours.length)] });
     m.around.sound('step', 0.2);
     yield 0.27;
   }
   layer.plain();
   if (tumbles) {
     layer.looks({ pupil: 0.7, open: 0.6, brow: 1, browUp: 0.3 });
-    for (let i = 0; i < 7; i++) m.around.signs.add('crumb', spot(0, 0.2), { vx: (m.random() - 0.5) * 1.4, vy: 0.3 + m.random() * 0.7, fall: 4, size: 0.04, life: 0.8, color: PEBBLES[i % PEBBLES.length] });
+    for (let i = 0; i < 7; i++) m.around.signs.add(name, spot(0, 0.2), { vx: (m.random() - 0.5) * 1.4, vy: 0.3 + m.random() * 0.7, fall: 4, size: 0.04, life: rocky ? 2 : 0.8, color: colours[i % colours.length], ...(rocky && { floor: spot(0, 0).y }) });
     m.around.sound('land', 0.4);
     yield 0.6;
     yield* giggle(m, layer, 5);

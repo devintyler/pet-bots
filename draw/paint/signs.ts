@@ -44,6 +44,10 @@ void main(){
     d=min(abs(length(e-vec2(.78,.78))-.56)-.17, 1.);
     d=max(d,max(e.x,e.y)-.82);
   }
+  else if(IS(ROCK)){ // a lumpy stone with flat sides
+    d=max(max(dot(p,vec2(.0,1.))-.6,dot(p,vec2(.0,-1.))-.55),max(dot(p,vec2(.94,.34))-.78,dot(p,vec2(-.98,.2))-.72));
+    d=max(d,max(max(dot(p,vec2(.6,.8))-.68,dot(p,vec2(-.57,.82))-.7),max(dot(p,vec2(.66,-.75))-.72,dot(p,vec2(-.7,-.71))-.7)));
+  }
   else d=length(p)-.5;
   float w=fwidth(p.x)*1.1, all=1.-smoothstep(-w,w,d-.13), within=1.-smoothstep(-w,w,d);
   vec3 c=mix(vColor*.22+vec3(.0,.01,.05),vColor*(1.05+.2*smoothstep(-.4,.8,p.y)),within);
