@@ -1,11 +1,17 @@
-// Everything that can be heard: the voices, and the small noises of steps, landings and things. Quiet ones.
+// Everything that can be heard: the voices, the small noises of steps, landings and things, and by way of ambience.ts,
+// tunes.ts and move-sounds.ts the sound of the place, its music, and how somebody moves. Quiet ones.
 import type { Weather } from '../shared/sky.ts';
 import type { Heard } from '../shared/drawing.ts';
 import type { ItemRecord } from '../shared/item.ts';
+import type { Season } from '../shared/season.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { babble } from './babble.ts';
 import type { Voice } from './babble.ts';
-import { playFarewell, playWhirl } from './music.ts';
+import { Ambience, mixFor } from './ambience.ts';
+import type { Where } from './ambience.ts';
+import { GAPS, isMovement, playMove } from './move-sounds.ts';
+import { farewellNotes, playFarewell, playWhirl } from './music.ts';
+import { Music } from './tunes.ts';
 import { puff, speak } from './voices.ts';
 
 /** What the stone in the cave says again: after how many seconds, how loud, and how many halftones lower. The page shows a bubble for each. */
@@ -21,6 +27,9 @@ export class Sounds {
   #lately = new Map<string, number>();
   #sky: Weather = 'clear';
   #outdoors: { of: Weather; stop: () => void } | null = null;
+  #music: Music | null = null;
+  #musicVolume = 0;
+  #ambience: Ambience | null = null;
 
   /** Phones allow sound only after a first touch, so this has to be called from one. */
   wake(): Promise<void> {
@@ -30,6 +39,9 @@ export class Sounds {
       // Many at once must not crackle.
       this.#out.connect(this.#audio.createDynamicsCompressor()).connect(this.#audio.destination);
       this.volume(this.#volume);
+      this.#music = new Music(this.#audio, this.#out);
+      this.#music.volume(this.#musicVolume);
+      this.#ambience = new Ambience(this.#audio, this.#out);
     }
     const awake = this.#audio.state === 'suspended' ? this.#audio.resume() : Promise.resolve();
     this.weather(this.#sky); // it may have begun before the first touch
@@ -45,6 +57,16 @@ export class Sounds {
     this.#volume = volume;
     // Ears hear steps of loudness, not of strength: squared, the slider feels even.
     this.#out?.gain.setTargetAtTime(volume ** 2, this.#audio!.currentTime, 0.05);
+  }
+  /** The music's own volume, under the sound volume. */
+  music(volume: number): void {
+    this.#musicVolume = volume;
+    this.#music?.volume(volume);
+  }
+  /** Where the view is and what time it is there: for the sound of the place and for which tune is played. */
+  around(where: Where & { season: Season }): void {
+    this.#music?.hour(where.hour);
+    this.#ambience?.set(mixFor(where), where.season === 'winter');
   }
   /** Rain patters and a storm howls, softly and for as long as it lasts. Snow that only falls is not heard. */
   weather(sky: Weather): void {
@@ -108,12 +130,14 @@ export class Sounds {
   farewell(): void {
     if (!this.awake) return;
     this.#endMusic?.();
+    this.#music?.silence(Math.max(...farewellNotes().map((t) => t.at + t.long)));
     this.#endMusic = playFarewell(this.#audio!, this.#out!, this.#audio!.currentTime + 0.3);
   }
   /** Music for two who whirl round each other. In seconds from now; `starts` may be behind us. */
   whirl(starts: number, swaps: number): void {
     if (!this.awake) return;
     this.#endMusic?.();
+    this.#music?.silence(Math.max(0, swaps) + 12);
     this.#endMusic = playWhirl(this.#audio!, this.#out!, this.#audio!.currentTime + starts, swaps - starts);
   }
   /** Three soft bells: something is happening somewhere. */
@@ -126,6 +150,7 @@ export class Sounds {
   hush(): void {
     this.#endMusic?.();
     this.#endMusic = null;
+    this.#music?.soon();
   }
   /** The small bell of the shop. */
   bell(): void {
@@ -176,9 +201,10 @@ export class Sounds {
     const now = audio.currentTime;
     // The same noise of the same creature at most every 70 ms: a tumbling thing would rattle like a machine.
     const key = `${what} ${id}`;
-    if (now - (this.#lately.get(key) ?? -1) < 0.07) return;
+    if (now - (this.#lately.get(key) ?? -9) < ((isMovement(what) && GAPS[what]) || 0.07)) return;
     this.#lately.set(key, now);
     const out = this.#place(from, 0.35 * (0.3 + 0.7 * strength));
+    if (isMovement(what)) return playMove(audio, out, what, id);
     const soft = (hz: number, long: number, loud: number) => puff(audio, out, now, { long, hz: hz * (0.9 + Math.random() * 0.2), loud });
     const note = (from: number, to: number, long: number, loud: number, wait = 0) => tone(audio, out, now + wait, from, to, long, loud);
     switch (what) {

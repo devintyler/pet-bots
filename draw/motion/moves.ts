@@ -76,7 +76,8 @@ export function* stretchUp(m: Mover, layer: Layer): Script {
   m.jolt(0.6);
   yield 0.35;
 }
-export function* yawn(_: Mover, layer: Layer): Script {
+export function* yawn(m: Mover, layer: Layer): Script {
+  m.around.sound('yawn', 0.6);
   layer.wants({ stretch: 1.1, headA: -0.16, earUp: -0.2, hands: 'mouth' });
   layer.looks({ ...SMUG, open: 1.1, wide: 1.1 });
   yield 0.95;
@@ -111,6 +112,7 @@ export function* slumber(m: Mover, layer: Layer): Script {
 export function* shakeOff(m: Mover, layer: Layer): Script {
   layer.wants({ stretch: 0.9 });
   yield 0.15;
+  m.around.sound('shake', 0.7);
   const from = m.time;
   while (m.time - from < 0.62) {
     const t = m.time - from,
@@ -148,6 +150,7 @@ export function* looksUp(m: Mover, layer: Layer): Script {
 export function* giggle(m: Mover, layer: Layer, times: number): Script {
   layer.looks({ squeeze: 1, open: 1, wide: 1.4 });
   if (!m.held) layer.wants({ hands: 'belly' });
+  m.around.sound('giggle', 0.7);
   for (let i = 0; i < times; i++) {
     layer.wants({ stretch: i % 2 ? 1.06 : 0.9, headA: i % 2 ? -0.12 : 0.04 });
     yield 0.13;

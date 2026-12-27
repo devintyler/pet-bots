@@ -94,7 +94,6 @@ export const stomp: Performance = function* ({ m, layer, left }) {
     yield 0.13;
     layer.wants({ stomp: 0, stretch: 0.9 });
     m.jolt(0.7);
-    m.around.sound('step', 1);
     m.around.signs.add('puff', m.toWorld(-0.1, 0.03), { vx: -0.4 * m.facing, vy: 0.2, size: 0.05 });
     yield 0.18;
   }
@@ -108,6 +107,7 @@ export const dance = (beat: 0 | 1): Performance =>
       layer.wants({ lean: 0.14 * s, headA: -0.2 * s, stretch: 0.92, armOut: 1.2 });
       layer.looks({ ...HAPPY, open: i % 3 ? 0.45 : 0.1 });
       if (i % 3 === beat) m.sign('note', 1, { size: 0.1 });
+      m.around.sound('dance', i % 2 ? 0.45 : 0.8);
       yield 0.17;
       layer.wants({ stretch: 1.07 });
       yield 0.17;
@@ -197,6 +197,7 @@ export const sulk: Performance = function* ({ m, layer, cast, act }) {
   if (from && !act.faces) yield* turnTo(m, layer, -(Math.sign(from.root.x - m.root.x) || 1)); // its back to them
   yield* sitDown(m, layer);
   m.sign('steam', 1, { spread: 0.2 });
+  m.around.sound('huff', 0.7);
   for (;;) {
     layer.wants({ bend: 0.22, headA: 0.2, earUp: -0.7, look: () => m.toWorld(1, 0.1) });
     layer.looks({ up: 0.6, mouth: -1.1, brow: 1, tilt: 0.25, blush: 1.4 });
@@ -204,6 +205,7 @@ export const sulk: Performance = function* ({ m, layer, cast, act }) {
     layer.wants({ stretch: 1.08 });
     yield 0.4;
     layer.wants({ stretch: 0.92 }); // a sigh
+    m.around.sound('sigh', 0.6);
     m.around.signs.add('puff', m.toWorld(0.35, m.tall * 0.6), { vx: 0.3 * m.facing, size: 0.04, life: 0.7 });
     yield 0.4;
     layer.drop('stretch');

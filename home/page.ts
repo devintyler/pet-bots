@@ -224,6 +224,7 @@ function useFeel(): void {
   eye.near = feel.near;
   who();
   sounds.volume(feel.volume);
+  sounds.music(feel.music);
   season();
 }
 /** The season to show: by the calendar, or as chosen under "Look". */
@@ -249,6 +250,11 @@ function setSky(sky: SkyNow): void {
 function hearSky(): void {
   sounds.weather(room.place && areaAt(room.place, eye.is.x)?.roof ? 'clear' : weather);
 }
+// The sound of the place and the tune: both follow the view, the hour and the season, which change slowly.
+setInterval(() => {
+  if (!room.place) return;
+  sounds.around({ hour: clock.hour(), season: whichSeason(), weather, cave: !!areaAt(room.place, eye.is.x)?.roof, x: eye.is.x });
+}, 1000);
 /** Snow, blossom or falling leaves: by the calendar, or as chosen under "Look". A new season is built while the page is open. */
 function season(): void {
   const wish = SEASONS.find((s) => s === wishes.get('season')) ?? feel.season;
@@ -844,6 +850,7 @@ const form = settingsForm(
     else if (key === 'near') eye.near = tried.near;
     else if (key === 'storyLine' || key === 'view') return; // nothing to try out: it shows once it is saved
     else if (key === 'volume') sounds.volume(tried.volume);
+    else if (key === 'music') sounds.music(tried.music);
     else stage.feel(tried);
   },
 );
