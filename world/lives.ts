@@ -9,7 +9,7 @@ import type { Creature } from './state.ts';
 
 /** What was done to it, in the measure of a visit: one stroking is many strokes. */
 const BY_YOU: [string, number, string][] = [
-  ['pet', 8, 'stroked'], ['play', 1, 'played with'], ['gift', 0.5, 'given presents'], ['wish', 0.25, 'granted wishes'], ['lift', 4, 'carried about'], ['pester', 2, 'teased'],
+  ['pet', 8, 'stroked'], ['play', 1, 'played with'], ['gift', 0.5, 'given presents'], ['wish', 0.25, 'granted wishes'], ['want', 0.25, 'given what it asked for'], ['lift', 4, 'carried about'], ['pester', 2, 'teased'],
 ];
 const WITH_FRIENDS: Record<string, string> = { hug: 'hug', dance: 'dance together', chase: 'run after each other', give: 'give each other things', comfort: 'comfort each other', show: 'show each other what they have found', say: 'talk', sit: 'sit side by side' };
 /** What the ideas of ideas.ts are called when somebody loves them. */

@@ -11,6 +11,7 @@ import { SHELF } from '../../shared/furniture.ts';
 import { SNOWMAN_DONE } from '../../shared/sky.ts';
 import { canBuild, isWinter } from '../sky.ts';
 import { isFull, isIts, tubAt, tubOf } from '../care.ts';
+import { MOST_ASKS, beginWant, mayWant, wantShown } from '../wants.ts';
 import { calmness } from '../pace.ts';
 import { bondOf, isClose, isLonely, isNew } from '../bonds.ts';
 import type { Step, World } from '../state.ts';
@@ -18,6 +19,13 @@ import { View } from './view.ts';
 import type { Idea } from './view.ts';
 import { dine, front, goTogether, hideout, intoView, juggle, mayLeave, mine, outOfHiding, outOfTub, outOfWater, pond } from './steps.ts';
 
+/** So many visits to the shop, of those on which it may, end in asking for something. */
+const WANTS = 0.4;
+/** It comes to the front and says what it would love to have, with the picture of it. In the evening it is calm about it. */
+function askFor(v: View, thing: string): Step[] {
+  v.me.want!.asked++;
+  return [v.go(front(v)), { do: 'say', about: thing, mark: 'love', words: v.mutter(v.dusk ? 'wantLater' : 'want', v.life.nameOf(thing, false), 0.45), main: true, ...v.feel(v.dusk ? 'calm' : 'shy') }];
+}
 /** Between two things that somebody makes of its own accord. */
 const APART = 5 * 60 * 60_000;
 /** Where one stands to build on the snowman: just behind it, so that it is not in the way of the watcher's eye. */
@@ -423,7 +431,10 @@ export const ALONE: Record<string, Idea> = {
     only: (v) => v.w.shop.goods.length > 0 && v.place.points.some((p) => p.kind === 'shop'), calm: true, rest: 170, wants: (v) => 0.3 + 0.5 * v.mind.curious,
     steps: (v) => {
       const at = v.place.points.find((p) => p.kind === 'shop')!.id, all = v.w.shop.goods.map((g) => g.thing), first = v.one(...all), last = v.one(...all);
-      v.me.fancies = last;
+      // Mostly it only cannot forget one of them. Now and then it asks you for it.
+      const asks = mayWant(v.w, v.me, last) && v.chance(WANTS);
+      if (asks) beginWant(v.life, v.me, last);
+      else if (!v.me.want) v.me.fancies = last;
       return [
         v.go(at),
         { do: 'look', to: at, how: 'hard', ...v.feel('curious') },
@@ -431,8 +442,16 @@ export const ALONE: Record<string, Idea> = {
         ...v.say('shop', undefined, 1.6, { main: true }),
         v.think(last, 'love'),
         ...(v.watched ? v.maybe(0.5, { do: 'look', stay: 2 }) : []),
-        v.one<Step>({ do: 'nod' }, { do: 'wave' }, { do: 'wait', stay: 2 }),
+        ...(asks && v.watched ? askFor(v, last) : [v.one<Step>({ do: 'nod' }, { do: 'wave' }, { do: 'wait', stay: 2 })]),
       ];
+    },
+  },
+  /** It still would love to have it, and says so: a few times in a day at most (wants.ts). */
+  'still wants': {
+    only: (v) => v.watched && !!wantShown(v.w, v.me) && v.me.want!.asked < MOST_ASKS, calm: true, rest: 50, wants: () => 1.2,
+    steps: (v) => {
+      const { thing } = v.me.want!;
+      return [v.think(thing, 'love'), ...askFor(v, thing), { do: 'look', stay: 3 }];
     },
   },
   // ---- making things, and what becomes of them ----

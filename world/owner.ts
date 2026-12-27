@@ -9,6 +9,7 @@ import { bathTime, playsWith, BORROWS, View } from './ideas.ts';
 import { front } from './ideas/steps.ts';
 import { beginsAfter } from './after.ts';
 import { soon, stirs } from './pace.ts';
+import { wanted } from './wants.ts';
 import { bathes, besideTub, hasBath, tubAt, tubOf } from './care.ts';
 import { enjoys, letBe } from './enjoy.ts';
 import { LEFT_ALONE, calmed, madeUp, missedMuch, ownerGone, turnedTo } from './upset.ts';
@@ -229,7 +230,8 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
   if (t.heldBy === to || t.in === to) return yes;
   if (t.in === SHOP) return no('that has to be bought first');
   if (t.wrapped && t.for !== OWNER && t.for !== to) return no(`that one is for ${life.nameOf(t.for)}`);
-  const borrows = lend && !t.record.food && !t.wrapped;
+  const hoped = wanted(w, c)?.id === id; // the very thing it asked you for: that is a present, however it gets it
+  const borrows = lend && !hoped && !t.record.food && !t.wrapped;
   takeFrom(life, t);
   const glad = turnedTo(life, c); // it was upset
   const has = life.held(c), at = whereNow(c, w.now).at;
@@ -244,9 +246,14 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
   if (borrows) grow(life, c, OWNER, 'play'); // something to play with, from you
   else {
     // Its own present back is no present, and the same thing twice is only half of one.
-    if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, c.fancies === id ? 'wish' : 'gift'); // just what it had looked at in the shop!
+    if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, hoped ? 'want' : c.fancies === id ? 'wish' : 'gift'); // `fancies`: what it had looked at in the shop
     if (c.fancies === id) delete c.fancies;
     Object.assign(t, { from: OWNER, for: to });
+  }
+  if (hoped) {
+    delete c.want;
+    c.got = id; // it is happy about it as soon as it can be (itsWanted)
+    c.mood.joy = Math.min(1, c.mood.joy + 0.3);
   }
   delete t.wrapped;
   delete t.in;
@@ -269,11 +276,12 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
   life.tellThing(t);
   life.feels(c, 'joy', 'owner', because);
   c.mood.affection = Math.min(1, c.mood.affection + 0.1);
+  if (hoped && w.playing?.cast.includes(to)) endScene(life, false, because); // this is more important than any story
   if (w.playing?.cast.includes(to)) return yes;
   begin(life, c, { do: 'receive', about: id, takes: 2 });
   makeWay(life, c);
   c.plan = borrows ? { idea: BORROWS, steps: [...(glad ? [{ do: 'hop', feel: 'joy' } as const] : []), ...playsWith(new View(life, c), t)], because } : null;
-  c.owed = borrows ? null : { to: 'gift', because, until: w.now + 10 * SECOND };
+  c.owed = borrows || hoped ? null : { to: 'gift', because, until: w.now + 10 * SECOND };
   return yes;
 }
 /** A full basket: what has been in it longest and is not from you, or else simply the longest, is set down beside it. */

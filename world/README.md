@@ -50,6 +50,7 @@ start and the same touches always give the same week.
 | `growth.ts` | Growing up: small steps every night, from your bond and a close friend, and the sign that somebody has grown |
 | `baskets.ts` | Things that belong to somebody: made, wrapped, opened, kept, thrown away, wished for. And what is shown off on the shelf |
 | `making.ts` | What they can make and what they can wish for, drawn from the forms of `shared/item.ts`. A thing that a scene has named (`words` with `make`) is drawn after its name, or as an odd thing of its own |
+| `wants.ts` | A thing out of the shop that somebody asks you for, and its joy when it gets it |
 | `shop.ts` | The stall of the snail: what lies on it and when that changes, buying, an egg now and then, and the sparks |
 | `goods.ts` | **What the shop can have.** Look at all of it with `node world/tools/goods-page.ts goods.png` |
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
@@ -126,6 +127,13 @@ is as before.
 things shift downwind (light ones farther), who is free is pushed or (small ones) lifted, a heavy bold one only braces, sleepers
 stir. `hits` of `gusted` says who, what and when; the move itself is an `act` `pushed` at that moment.
 
+**A thing out of the shop** (`wants.ts`, format 24). Two visits in five to the stall end in asking for one of the things, never the
+egg: one wish at a time for every three at home (two at most), and one a day each. The card shows the thing; it says so at most
+three times a day, and only while you look; the shop keeps the thing. It holds until the day turns at four, or until the thing is
+somebody else's, and then it is forgotten: nothing is lost. Handing it over in either way is a present: it rejoices (`itsWanted`),
+the others come and look, and your hearts rise about twice as much as for another present. Asleep, it rejoices on waking. The
+sentence for a model is written and switched off (`SHOP_WANT` in `mind/prompts/approved.ts`).
+
 **Out of sight** (`inSight` in `walk.ts`: the same part of the place, at most 6 away). What you do is answered only by those who can see
 it: a moved thing is noticed, a present you open is seen by its giver, and a scene is told only what you did in its own part. Whoever
 you do it to (its hands, its basket, a word to it) answers wherever it is.
@@ -165,7 +173,7 @@ node world/tools/day.ts                         ten minutes as text
 node world/tools/pace.ts [--creatures 10]       how calm it is: how long they stay with things, and what follows a hatching
 node world/tools/day.ts --with selvedge --minutes 5 --dice
 node world/tools/day.ts --days 1 --alone        a day without you
-node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|fell-out|left-alone|names|said|all|wind|growing)
+node world/tools/record.ts FILE --about "..."   saves a piece of life for the page (--moment touch|jealous|fell-out|left-alone|names|said|all|wind|growing|want)
 node world/tools/restore.ts                     shows the copies of the world; with a name, puts that one back
 ```
 

@@ -8,6 +8,8 @@ import type { Life } from '../life.ts';
 import { behindCover } from '../state.ts';
 import { OWNER } from '../../shared/together.ts';
 import { UNPACKS } from '../baskets.ts';
+import { GOT } from '../wants.ts';
+import { beginsAfter } from '../after.ts';
 import { BATH, besideTub, isFull, tasteOf, tubOf } from '../care.ts';
 import type { Creature, Plan, Step, Thing } from '../state.ts';
 import { View } from './view.ts';
@@ -21,6 +23,29 @@ export function itsPresent(life: Life, c: Creature): Plan | null {
   if (!t || now - (c.lastTime[UNPACKS] ?? -Infinity) < 8000) return null;
   c.lastTime[UNPACKS] = now;
   return { idea: UNPACKS, steps: openIt(new View(life, c), t) };
+}
+/**
+ * You have given it what it asked you for. Very happy, so that one sees it from anywhere: it jumps, says so, dances, and
+ * the others come and look (after.ts). Null if there is nothing to be happy about.
+ */
+export function itsWanted(life: Life, c: Creature): Plan | null {
+  const t = life.thing(c.got);
+  if (!c.got) return null;
+  delete c.got;
+  if (!t || (t.heldBy !== c.id && t.in !== c.id && !(t.at && together(life.world.place, t.at, whereNow(c, life.world.now).at)))) return null;
+  const v = new View(life, c), held = t.heldBy === c.id;
+  life.feels(c, 'joy', 'owner');
+  beginsAfter(life, 'present', c.id, v.at);
+  return { idea: GOT, steps: [
+    ...(!held && t.at ? [{ do: 'take', to: t.id } as Step] : []),
+    { do: 'hop', ...v.feel('joy') },
+    { do: 'say', words: v.mutter('gotWant', t.record.name, 0.45), about: t.id, mark: 'love', ...v.feel('joy') },
+    { do: 'hop', ...v.feel('joy') },
+    { do: 'dance', main: true, ...v.feel('joy') },
+    ...(t.record.food
+      ? (held || t.at ? dine(v, t) : [])
+      : [...(held || t.at ? juggle(v, t, 2) : []), { do: 'look', stay: 3, ...v.feel('love') } as Step, { do: 'wave', ...v.feel('love') } as Step, ...(held || t.at ? [{ do: 'put', keep: true } as Step] : [])]),
+  ] };
 }
 /** It runs to its present, tears it open, cannot believe it, and plays with what was inside. */
 export function openIt(v: View, t: Thing): Step[] {

@@ -14,6 +14,7 @@ import { soon } from './pace.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
+import { rejoices } from './wants.ts';
 import { holdsName } from './called.ts';
 import { drawSomebody, drawThing, drawYou, dreamUp, makeNamed, makeSmall, tidyName, modelOf, modelOfThing } from './making.ts';
 import { SECOND, nearThings, DAY, MINUTE } from './state.ts';
@@ -265,7 +266,7 @@ function arrive(life: Life, c: Creature, t: Thing): void {
 export const UNPACKS = 'open its present';
 export const unpacks = (c: Creature) => c.plan?.idea === UNPACKS;
 /** A wish has just come true, or is being unpacked. No scene begins then: it would take the happy one away from it. */
-export const wishComesTrue = (w: World) => w.creatures.some((c) => unpacks(c) || (!asleep(c) && w.things.some((t) => t.wrapped && t.for === c.id && w.now - (t.made ?? 0) < 60 * SECOND)));
+export const wishComesTrue = (w: World) => w.creatures.some((c) => unpacks(c) || rejoices(c) || (!asleep(c) && w.things.some((t) => t.wrapped && t.for === c.id && w.now - (t.made ?? 0) < 60 * SECOND)));
 /** It has torn off the paper. */
 export function unwrap(life: Life, c: Creature, t: Thing): void {
   if (!t.wrapped || t.for !== c.id || !t.at) return;

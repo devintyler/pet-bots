@@ -16,11 +16,12 @@ import { begins } from './enjoy.ts';
 import { atTheNest } from './eggs.ts';
 import { UPSET, calmed, leftAlone } from './upset.ts';
 import { asksForName } from './names.ts';
+import { GOT, tendWant } from './wants.ts';
 import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, occupy, restOf, roundsFor, stirs, staysWith, unhurried } from './pace.ts';
 import { PREFIX as AFTER, afterOn, afterPlan } from './after.ts';
 import { comingOn, planIsThrough, waitsForIt } from './forms.ts';
 import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
-import { IDEAS, REPLIES, View, itsPresent, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
+import { IDEAS, REPLIES, View, itsPresent, itsWanted, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
@@ -34,6 +35,7 @@ const SAID = `${ANSWERS}said`;
 export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
   timePasses(life, c);
+  tendWant(life, c);
   // Sparks are left by time spent content, not by ideas finished: those are fewer and longer now.
   if (calmness(w) && !asleep(c) && !walking(c, now)) maybeSpark(life, c);
 
@@ -53,9 +55,9 @@ export function takeTurn(life: Life, c: Creature): void {
   // What was just done to it comes before what it had in mind.
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
   // Whoever is upset waits for you, and nothing else gets an answer from it.
-  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === SAID || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
+  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === SAID || c.plan?.idea === GOT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
   if (seesItThrough) c.owed = null;
-  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : itsPresent(life, c)) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
+  const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : (itsPresent(life, c) ?? itsWanted(life, c))) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
     const turned = urgent.idea.endsWith(' begins'); // the weather: there is something else to do now
     if (turned) stirs(c, now);

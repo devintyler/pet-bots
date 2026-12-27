@@ -649,6 +649,16 @@ No paid call was made, and the running game was not touched. No format change.
   from one within half a minute. In the background only the music and the place go on (creatures are not drawn, so not heard).
   **Nobody has heard any of this.**
 
+### A thing out of the shop, asked for (2026-12-27, branch of the session, not merged)
+The owner asked that a creature asks for a thing in the shop and is very happy to get it. No paid call was made, and the running game
+was not touched. **Format 24.** What the builder chose; the owner may overrule it (details in `world/README.md`):
+- Two of five visits to the stall end in asking, never for the egg. One wish at a time for every three at home (two at most), one a day each.
+- Said at most three times a day, only while the page is watched. The card shows the thing; the shop keeps it until the day turns at four.
+- Given it (handed or dragged), it rejoices and the others come to look; hearts rise about twice as much as for another present.
+  Not given, it is forgotten; nothing is lost.
+- The sentence that would tell a model of the wish is written and **switched off** (`SHOP_WANT` in `mind/prompts/approved.ts`).
+- Watch: `/home/?recording=want`. Not judged by eye.
+
 ### Sound after a listen, and wanting something from the shop (owner, 2026-12-27)
 - **Music** most of the time, with short pauses and more variety; it fades out for big events.
 - **All sound stops when the tab is not in front,** with a setting to keep playing, off by default.

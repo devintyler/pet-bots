@@ -28,6 +28,9 @@ export const SECOND = 1000,
   HOUR = 60 * MINUTE,
   DAY = 24 * HOUR;
 
+/** Which day of the home it is. It turns at four in the morning, as the nightly copy does. */
+export const dayOf = (at: number, offset: number) => Math.floor((at + offset * MINUTE - 4 * HOUR) / DAY);
+
 /** One thing to do. A beat of a scene is one too, so that habits and scenes are played by the same code (acts.ts). */
 export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   do: Verb;
@@ -112,6 +115,9 @@ export type Creature = {
   doing?: { act: number; step: Step }; // the step of its plan that this act is
   shinesAt?: number; // when it last became clean by your hand
   fancies?: string; // something in the shop that it cannot forget
+  want?: { thing: string; day: number; asked: number }; // and this one it has asked you for, today: see wants.ts
+  wantedOn?: number; // the last day on which it began to want something
+  got?: string; // you have given it what it wanted, and it has not been happy about it yet
   strolls: number; // times it got up this night
   misses: Missed[]; // friends who have said goodbye
   // Upset (upset.ts). `strokedSince`: since when you have stroked it without a break.

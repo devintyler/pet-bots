@@ -135,7 +135,7 @@ function mixed(a: string, b: string, share: number): string {
 /** What has been done to it so far, in the measure of a visit: one stroking is many strokes. */
 function livedSoFar(life: Life, c: Creature): Lived {
   const n = (deed: string) => c.past[`${OWNER} ${deed}`] ?? 0;
-  const much = { strokes: n('pet') / 8 + n('lift') / 4, games: n('play'), presents: n('gift') + 2 * n('wish'), teasing: n('pester') / 2 };
+  const much = { strokes: n('pet') / 8 + n('lift') / 4, games: n('play'), presents: n('gift') + 2 * (n('wish') + n('want')), teasing: n('pester') / 2 };
   const all = Object.values(much).reduce((sum, m) => sum + m, 0) || 1;
   // Its mark comes from one friend; as long as that one is close, nobody else counts.
   const close = life.world.creatures.filter((o) => o !== c && bondOf(c, o.id) >= CLOSE).sort((a, b) => bondOf(c, b.id) - bondOf(c, a.id));
