@@ -236,11 +236,11 @@ export function pastime(life: Life, c: Creature, ids: (string | undefined)[], se
   if (about && somebody(about)) return does('watch', about);
   if (hand) return does(chance(luck, 0.7) ? 'play' : 'study', hand.id);
   if (about) return does(weighted<Pastime>(luck, [['play', 2], ['tend', 2], ['study', 1]])!, about);
-  // Nothing at hand. Rather somebody who is at something, or else something on the spot.
+  // Nothing at hand. Rather somebody who is at something, or else something on the spot that needs no thing.
   const lively = livelyNear(life, c).find((o) => somebody(o.id));
   if (lively && chance(luck, 0.6)) return does('watch', lively.id);
   const { bounce } = c.record.moves;
-  return does(weighted<Pastime>(luck, [['build', 3], ['tend', 2], ['practise', c.mood.energy * (0.5 + 2 * bounce)]])!);
+  return does(weighted<Pastime>(luck, [['build', 5], ['practise', c.mood.energy * (0.5 + 2 * bounce)]])!);
 }
 
 // ---- glances -----------------------------------------------------------------------------------------------------------

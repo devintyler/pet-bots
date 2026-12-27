@@ -93,7 +93,8 @@ is as before.
   hand, being robbed, scared, hugged or given something, an egg, a goodbye and a scene end it.
 - **Something to see:** plain standing and looking round lasts only a few seconds. The rest of any stay goes into the verb `busy` (`occupy`):
   playing with a thing, tending it, going over it, watching somebody or something, building a heap, practising. It is broken off like
-  anything else and nobody waits for it to end (`actOver`). `tools/pace.ts` measures plain waiting, and `pace.test.ts` caps it.
+  anything else and nobody waits for it to end (`actOver`). Playing, tending and going over need something there: with nothing
+  at hand it practises instead, also when the thing is taken away in the middle of it (`HANDLES`). `tools/pace.ts` measures plain waiting, and `pace.test.ts` caps it.
 - **One centre:** while somebody in that part of the place is at something lively, the others lean to calm ideas, to watching, or to joining in.
 - **Afterwards** (`after.ts`, `world.after`): after a hatching everybody stays for some minutes. No scene is asked for, no visitor comes.
 - **After a scene** its cast keeps the end of it (`keepsTheEnd` in `scenes.ts`), and the next one is counted from there.

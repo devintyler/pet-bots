@@ -1,6 +1,7 @@
 // Somebody who stays where it is and goes on with something (the verb `busy`), for half a minute or more. The point is
 // that one sees what it is at: each kind is a string of small moments with something moving or coming off it, and never
 // more than a breath between them.
+import { HANDLES } from '../../shared/verbs.ts';
 import type { Pastime } from '../../shared/verbs.ts';
 import type { Colour } from '../ink/colour.ts';
 import { HAPPY, SMUG, giggle, hop, turnTo } from '../motion/moves.ts';
@@ -11,9 +12,11 @@ type Moment = (p: Play) => Script;
 
 export const busy: Performance = function* (p) {
   const { m, layer, act, left } = p;
-  const moments = PASTIMES_DONE[(act.how ?? 'build') as Pastime] ?? PASTIMES_DONE.build;
   let last = -1;
   while (left() > 1.2) {
+    // Looked at anew each time: the thing may be taken away in the middle of it.
+    const how = HANDLES.includes(act.how ?? '') && !there(p) ? 'practise' : ((act.how ?? 'build') as Pastime);
+    const moments = PASTIMES_DONE[how] ?? PASTIMES_DONE.build;
     // Never the same one twice running.
     let next = Math.floor(m.random() * (moments.length - (last < 0 ? 0 : 1)));
     if (last >= 0 && next >= last) next++;
@@ -24,8 +27,15 @@ export const busy: Performance = function* (p) {
   yield left();
 };
 
+/** Within this of its middle, a thing is beside it. */
+const REACH = 1.2;
 /** The thing it is busy with: in its hands, or lying beside it. */
-const its = ({ m, act, cast }: Play) => cast.heldBy(m) ?? cast.thing(act.to);
+const its = ({ m, act, cast }: Play) => {
+  const held = cast.heldBy(m), thing = held ?? cast.thing(act.to);
+  return held ?? (thing && !thing.holder && !thing.carried && Math.hypot(thing.at.x - m.root.x, thing.at.z - m.root.z) < REACH ? thing : null);
+};
+/** Is there anything to be busy with: its thing, or somebody or a spot that the act is about? */
+const there = (p: Play) => !!its(p) || (!p.cast.thing(p.act.to) && !!p.to());
 /** Where its work lies: at the thing, or on the ground in front of it. */
 const work = (p: Play) => its(p)?.point() ?? p.to() ?? p.m.toWorld(0.4 * p.m.bones.size, 0.08);
 

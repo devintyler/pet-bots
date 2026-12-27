@@ -788,3 +788,16 @@ test('let go of by your hand: it goes on to where it lands without a snap, and w
   assert.ok(most < 0.12, `snapped ${most} in one picture`);
   near(before, 1, 0.05);
 });
+test('busy with a thing that is not there: no patting or hugging the air', () => {
+  for (const how of ['play', 'tend', 'study'] as const) {
+    const { stage, run, now } = byThePool();
+    run(1000);
+    stage.act(must(Act, { act: 1, who: 'beware', do: 'busy', how, to: 'taken-away', path: [], starts: now(), arrives: now(), ends: now() + 60_000 }, 'act'));
+    const seen = new Set<string>();
+    for (let i = 0; i < 1500; i++) {
+      run(40);
+      for (const s of stage.parts().actors[0].mover.around.signs.list) seen.add(s.name);
+    }
+    assert.ok(!seen.has('heart') && !seen.has('ask') && !seen.has('bang'), `${how}: ${[...seen]}`);
+  }
+});
