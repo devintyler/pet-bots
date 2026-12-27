@@ -58,12 +58,15 @@ their work, merge, and keep the game running. Do not build large things yourself
 The world from before round 2 is `data/copies/replaced-before-round2.sqlite`. Nothing is building. The page session's
 test server (unit `pets-finger-page`, port 8818) is still up.
 
-**Building now (2026-12-27, about 10:25):**
-- "heard and seen, world side" (`session_01SC1RTG6irqQ75aHMFbCKsS`) and "heard and seen, page side"
-  (`session_01SC1RTCZR6hP1q1A2cy6bUZ`): what is under "More asked for while playing" and "After trial 2" in `decisions.md`.
-  Merge the world side first. The world side was also sent two privacy fixes for pages that only look.
-- "a creature's own settings" (`session_01SC1RTC7wAujucpobk9LCD2`): rename a creature and tweak its voice. Merge it last
-  (format numbers may need renumbering).
+**In the running game since 2026-12-27, about 11:20** (format 22; the world from before is
+`data/copies/replaced-before-heard.sqlite`): saying to all or to one, speech at the screen's edge, jealousy that shows,
+eggs that incubate (a setting, `eggHours`) and show their state, faster walking (`BRISK` in `shared/verbs.ts`), less
+crowding, stronger wind, see-through only for large things, and each creature's "Name & voice" sheet. Waiting for the
+owner: judging all of it; the three choices of jealousy faces and sign (test page: unit `pets-page-look`, port 8824;
+`draw/look/jealous.html`). Test pages still up: `pets-page-look`, `pets-own-page` (8821), `pets-finger-page` (8818),
+`pets-choose` (8815); their worktrees are kept while they run. Nothing is building.
+
+Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
