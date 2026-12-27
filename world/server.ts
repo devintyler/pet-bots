@@ -387,7 +387,7 @@ export class WorldServer {
   /** What the creatures call the owner is nobody else's business: a visitor hears "you" instead (called.ts). */
   private say(news: News, page: Page): string {
     const { world: w } = this.life, owner = page.may === 'act';
-    const shown = newsFor(news, owner ? w.settings.world.callsYou : '', w.called, owner ? [] : namesSaid(this.life), owner);
+    const shown = newsFor(news, owner ? w.settings.world.callsYou : '', w.called, owner ? [] : namesSaid(this.life), owner, w.hush);
     return shown ? written(shown, page) : '';
   }
   private send(): void {

@@ -3,7 +3,7 @@
 import { SNOWMAN, SNOWMAN_DONE } from '../shared/sky.ts';
 import { Moment, readScene } from '../shared/scene.ts';
 import type { SceneNow } from '../shared/messages.ts';
-import { hide } from './called.ts';
+import { hide, hush, mayRepeat } from './called.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import { areaAt } from '../shared/place.ts';
@@ -240,7 +240,9 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   const answers = from === 'world' && !away && situation.said ? w.said : undefined;
   const begins = answers && answers.at + REACTS > w.now ? answers.at + REACTS : undefined;
   if (answers?.asked) delete w.said; // it has been heard
-  w.playing = { number, scene, next: 0, cast, because, tries: 0, area, ...(begins && { begins }), ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
+  const mine = mayRepeat(w);
+  if (mine) hush(w, 'scenes', number);
+  w.playing = { number, scene, next: 0, cast, because, tries: 0, area, ...(mine && { mine }), ...(begins && { begins }), ...(away && { away: { began: w.now, before: lying(w), moved: [] } }) };
   if (!begins) takesOver(life, cast);
   w.playing.told = telling(life, w.playing, read.seconds, from === 'owner' && !!w.farewell ? 'farewell' : undefined);
   life.tell({ kind: 'scene', ...w.playing.told });

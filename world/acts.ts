@@ -8,7 +8,8 @@ import { canStand } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
 import { OWNER } from '../shared/together.ts';
-import { VIEW } from './making.ts';
+import { VIEW, tidyName } from './making.ts';
+import { hush, hushName } from './called.ts';
 import { aimOf } from './aims.ts';
 import { isTrace } from './away.ts';
 import { full, isScrap, unpacks, hasMadeEnough } from './baskets.ts';
@@ -22,6 +23,7 @@ import type { Creature, Later, Step } from './state.ts';
 import { along, apart, dry, findPath, freeSpot, pathLength, together } from './walk.ts';
 import type { Round } from './walk.ts';
 import { shooOff } from './visitors.ts';
+import { HIDES, before, inSight, onShow, toTheSide } from './room.ts';
 import { visitorKind } from '../shared/visitor.ts';
 
 /** How long the verb itself takes once it is there, in seconds at speed 0.7. The walk comes on top. */
@@ -78,6 +80,7 @@ export function begin(life: Life, c: Creature, act: Omit<Act, 'act' | 'who' | 's
   };
   for (const key of Object.keys(whole) as (keyof Act)[]) if (whole[key] === undefined) delete whole[key];
   c.act = whole;
+  if (whole.words && w.playing?.mine && w.playing.cast.includes(c.id)) hush(w, 'acts', whole.act);
   c.stance = whole.do === 'nap' ? 'nap' : ['sit', 'sulk'].includes(whole.do) || (c.stance === 'sit' && !way.length && SEATED.includes(whole.do)) ? 'sit' : 'stand';
   c.freeAt = whole.ends;
   life.tell({ kind: 'act', act: whole });
@@ -157,7 +160,12 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const aim = target(life, c, here, step, partner);
   if (!aim || (aim.stand && !hasRoom(aim.stand, others(life, c, partner)))) return 'cannot';
   const mustStay = partner && step.do in CLOSE && step.do !== 'go'; // it will stand still for this
-  const path = aim.stand && apart(here, aim.stand) > 0.08 ? wayTo(life, c, here, aim.stand, thing?.id, mustStay ? partner : undefined) : [];
+  const wayThere = () => (aim.stand && apart(here, aim.stand) > 0.08 ? wayTo(life, c, here, aim.stand, thing?.id, mustStay ? partner : undefined) : []);
+  let path = wayThere();
+  if (!path && aim.else) {
+    aim.stand = aim.else;
+    path = wayThere();
+  }
   if (!path) return 'cannot';
   if (step.do === 'go' && !path.length && from === 'habit') {
     c.freeAt = now + 50; // it is there already
@@ -187,6 +195,8 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (step.do === 'sulk') faces = partner ? (faces === 'left' ? 'right' : 'left') : faces;
   if (step.away && (!isScrap(holding!) || holding!.hand?.who === c.id)) step = { ...step, away: undefined };
   const { do: verb, to, mark, words, how } = step;
+  // Noted now: the thing is made later, when the scene may be over.
+  if (verb === 'make' && words && from === 'scene' && w.playing?.mine) hushName(w, tidyName(words));
   // It has flown away meanwhile, or it is you: then there is no picture of it.
   const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
   if (verb === 'think' && !about) return 'cannot';
@@ -272,7 +282,7 @@ export function giveAnswer(life: Life, l: Extract<Later, { kind: 'answer' }>): v
 
 // ---- where to stand --------------------------------------------------------------------------------------------------
 
-type Aim = { stand?: Spot; look?: Spot; drop?: Spot };
+type Aim = { stand?: Spot; look?: Spot; drop?: Spot; else?: Spot };
 
 /** Where it has to be for this step, and what it then looks at. */
 function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creature): Aim | null {
@@ -288,7 +298,7 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
     return point ? { stand: freeSpot(w.place, point.at, crowd) } : null;
   }
   if (verb === 'flee' && partner) return { stand: farFrom(life, c, whereTo(partner)), look: whereTo(partner) };
-  if (verb === 'go' && step.at) return { stand: freeSpot(w.place, step.at, crowd) };
+  if (verb === 'go' && step.at) return aside(life, c, freeSpot(w.place, step.at, crowd));
   if (verb === 'put') {
     const point = w.place.points.find((p) => p.id === to), center = point?.kind === 'gifts' ? inFrontOf(w.place, point.at) : to ? life.spotOf(to) : undefined;
     const { size } = life.held(c)!.record;
@@ -320,8 +330,10 @@ function target(life: Life, c: Creature, here: Spot, step: Step, partner?: Creat
     const stand = standBeside(life, c, here, spot, half(c) + size + (verb === 'take' ? 0.02 : 0.1));
     return stand && { stand, look: spot };
   }
-  return { stand: freeSpot(w.place, spot, [...crowd, ...lyingAbout(life)]), look: undefined };
+  return aside(life, c, freeSpot(w.place, spot, [...crowd, ...lyingAbout(life)]));
 }
+/** To that spot, or a little to one side of it where it can be seen. `else`: the spot itself, if no way leads to the other. */
+const aside = (life: Life, c: Creature, wish: Spot): Aim => ({ stand: toTheSide(life, c, wish), else: wish });
 /** Presents lie a step nearer to the watcher than the stone itself, which stands between a bush and a toadstool. */
 function inFrontOf(place: Place, at: Spot): Spot {
   let best = at;
@@ -330,16 +342,19 @@ function inFrontOf(place: Place, at: Spot): Spot {
 }
 /** Beside something: on the side it comes from if there is room, and otherwise around it. */
 function standBeside(life: Life, c: Creature, here: Spot, there: Spot, gap: number, partner?: Creature): Spot | null {
-  const { place } = life.world, crowd = others(life, c, partner);
+  const w = life.world, { place } = w, crowd = others(life, c, partner);
   const side = here.x < there.x ? -1 : 1;
   // On a small patch, such as the end of the jetty, there is no room for the whole gap: then closer, or half over it.
   // Never with somebody: two creatures would stand inside each other.
-  for (const share of partner ? [1] : [1, 0.6, 0.25])
-    for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
-      for (const s of [side, -side]) {
-        const spot = { patch: there.patch, x: Math.round((there.x + s * gap * share) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
-        if (canStand(place, spot) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
-      }
+  // First of all where it is in nobody's way to be seen, on either side; if there is no such place, wherever there is room,
+  // only never before an egg that is opening.
+  for (const seen of [true, false])
+    for (const share of partner ? [1] : [1, 0.6, 0.25])
+      for (const dz of [0.03, 0.2, -0.17, 0.34, -0.3])
+        for (const s of [side, -side]) {
+          const spot = { patch: there.patch, x: Math.round((there.x + s * gap * share) * 1000) / 1000, z: Math.round((there.z + dz) * 1000) / 1000 };
+          if (canStand(place, spot) && (seen ? inSight(life, c, spot, HIDES) : onShow(w)?.who === c.id || !before(w, spot, half(c))) && crowd.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
+        }
   return null;
 }
 function besideFeet(life: Life, c: Creature, at: Spot, facing: Creature['facing'], size: number): Spot {

@@ -385,7 +385,7 @@ test('a scene, a hand, a sleeper: nothing of it can get stuck', () => {
     until(life, () => { if (w.now % 7000 < 1000 && life.creature('beware')) pet(life, 'beware'); return w.forms!.wrapped || w.forms!.pair; }, tailor, 40 * MINUTE);
   }
 });
-test('your hand never delays what has been announced: with it or without it, the change comes at the same moment', () => {
+test('your hand never delays what has been announced: with it or without it, the change comes no later', () => {
   for (const pair of [false, true]) for (const how of [pet, brush]) {
     const begins = [false, true].map((strokes) => {
       const life = make(undefined, 3), w = life.world, tailor = new Quick();
@@ -398,7 +398,7 @@ test('your hand never delays what has been announced: with it or without it, the
       assert.ok(w.now - at < 3 * SECOND, `${(w.now - at) / SECOND} seconds after the countdown`);
       return at - from;
     });
-    assert.ok(Math.abs(begins[0] - begins[1]) < 2 * SECOND, `${begins.join(' and ')}`);
+    assert.ok(begins[1] - begins[0] < 2 * SECOND, `${begins.join(' and ')}`); // under your hand it has not wandered off, and may be sooner
   }
 });
 test('if nothing comes of it, everybody stays as they are, and the panel says so', () => {

@@ -160,10 +160,10 @@ function days(calm: number, seed: number, long: number) {
     skill: mean(w.creatures, (c) => c.skill), sparks, made, dirt: dirt / looks,
   };
 }
-// A week, two homes each way: the dice move single ones about. (Over three weeks it was looked at by hand, and was level too.)
+// A week, four homes each way: the dice move single ones about. (Over three weeks it was looked at by hand, and was level too.)
 test('over a week hearts, skill, sparks, dirt and making come out about as before', () => {
   const [before, now] = [0, 0.6].map((calm) => {
-    const homes = [1, 2].map((seed) => days(calm, seed, 7));
+    const homes = [1, 2, 3, 4].map((seed) => days(calm, seed, 7));
     return Object.fromEntries(Object.keys(homes[0]).map((key) => [key, mean(homes, (h) => h[key as keyof typeof h])])) as (typeof homes)[number];
   });
   within('hearts with you, against before', now.heartsYou - before.heartsYou, -0.5, 0.5);

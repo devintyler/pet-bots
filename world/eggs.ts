@@ -1,6 +1,9 @@
 // Eggs in the home: one turns up in the nest, rests there while the home is full, and hatches when you tap it. When it is
 // time for one is decided in studio/nest.ts. No model and no files are needed here: the creature moves in with its egg.
 //
+// A new egg grows for about a day (`world.eggHours`) before it can be opened, and the page shows how far it is. The first
+// three of a home do not: a new player meets somebody at once (studio/nest.ts, FIRST).
+//
 // Hatching is something they all share (`world.opening`):
 //   coming    you have tapped the egg. Everybody drops what they are doing, wakes up if need be, and comes running. The egg
 //             waits until all of them are there, but not for ever: somebody may be dangling from your hand.
@@ -15,6 +18,7 @@ import type { Answer, EggNow } from '../shared/messages.ts';
 import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { due, find, newNest, open, shown } from '../studio/nest.ts';
+import { FIRST } from '../studio/limits.ts';
 import type { Nest } from '../studio/nest.ts';
 import { wake } from './acts.ts';
 import { beginsAfter } from './after.ts';
@@ -23,9 +27,10 @@ import { asNow, asleep, half, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, roll } from './luck.ts';
 import { endScene } from './scenes.ts';
-import { SECOND, addCreature } from './state.ts';
+import { HOUR, SECOND, addCreature, nearThings } from './state.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
-import { apart, freeSpot, together } from './walk.ts';
+import { apart, dry, freeSpot, together } from './walk.ts';
+import { HIDES, before, covers, toTheSide } from './room.ts';
 import { tellWardrobe } from './wardrobe.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
@@ -61,14 +66,26 @@ export function tendNest(life: Life, shelf: () => readonly CreatureFile[]): void
     const next = creatures.length ? find(nestOf(w), creatures, moment, roll(w.luck)) : null;
     if (next) {
       w.nest = next;
+      incubate(life);
       life.note({ kind: 'egg-found', from: 'world', thing: next.egg!.id });
     }
   }
   tellEgg(life);
 }
+/** Call it when an egg has just been laid into the nest, found or bought. */
+export function incubate(life: Life): void {
+  const w = life.world, { egg, given } = nestOf(w), hours = w.settings.world.eggHours;
+  if (egg && given.length > FIRST && hours) w.incubating = { egg: egg.id, since: Math.round(w.now), about: Math.round(w.now + hours * HOUR) };
+}
+/** The egg of the nest as the page knows it: with how far it has grown, if it has to. */
+function inTheNest(w: World): EggNow | null {
+  const egg = shown(nestOf(w), nestPoint(w), home(w)), grows = w.incubating;
+  if (!egg || grows?.egg !== egg.id) return egg;
+  return { ...egg, ready: egg.ready && w.now >= grows.about, since: grows.since, about: grows.about };
+}
 /** Tells the page about a new egg, and also when it can be opened now, or not any more, or when the nest has moved. */
 export function tellEgg(life: Life): void {
-  const w = life.world, before = w.eggs, eggs = [shown(nestOf(w), nestPoint(w), home(w)), secondEgg(w)].filter((e): e is EggNow => !!e);
+  const w = life.world, before = w.eggs, eggs = [inTheNest(w), secondEgg(w)].filter((e): e is EggNow => !!e);
   w.eggs = eggs.map((e) => (w.opening?.egg === e.id ? { ...e, ready: false, called: true } : e));
   for (const egg of w.eggs) if (JSON.stringify(egg) !== JSON.stringify(before.find((e) => e.id === egg.id))) life.tell({ kind: 'egg', egg });
 }
@@ -83,12 +100,14 @@ export function openEgg(life: Life, id: string): Answer {
   if (second?.id === id) {
     if (!second.ready) return { ok: false, why: `${second.of!.name} needs a little longer in there`, lines: [] };
   } else {
+    if (w.incubating?.egg === id && w.now < w.incubating.about) return { ok: false, why: 'it is still growing', lines: [] };
     const able = open(nestOf(w), id, home(w), w.now);
     if ('why' in able) return { ok: false, why: able.why, lines: [] };
   }
   if (w.playing) endScene(life, false);
   w.opening = { egg: id, stage: 'coming', at, ...(second?.id === id && { second: true }), until: w.now + long(w, w.creatures.every((c) => together(w.place, whereNow(c, w.now).at, at)) ? WAITS : 2 * WAITS) }; // through the portal it is twice as far
   w.later = w.later.filter((l) => l.kind !== 'egg');
+  clearsTheWay(life);
   tellEgg(life);
   eggGoesOn(life);
   return { ok: true, lines: [] };
@@ -136,18 +155,32 @@ function fetch(life: Life, c: Creature): void {
   // Whoever is just waking up does that first. Anybody else drops what they are doing, but not all in the same moment.
   c.freeAt = c.act?.do === 'wake' ? Math.max(w.now, c.act.ends) : Math.min(Math.max(c.freeAt, w.now), w.now + between(w.luck, 200, 1100));
 }
-/** To the left and right of the nest and a little in front, so that nobody hides the egg from you. Rather on its own side. */
+/** To the left and right of the nest, near seats first, rather on its own side. Never before the egg. */
 function seatFor(life: Life, c: Creature): Spot {
   const w = life.world, nest = nestSpot(w), side = whereNow(c, w.now).at.x < nest.x ? -1 : 1;
   const taken = w.creatures.filter((o) => o !== c && !o.carried).map((o) => ({ ...((o.plan?.idea === COMES && o.plan.steps.find((s) => s.do === 'go')?.at) || (o.act?.path.at(-1) ?? o.at)), r: half(c) + half(o) }));
-  for (const [far, dz] of [[1.15, 0.3], [2.1, 0.55], [2.1, 0.95], [3, 0.7]])
-    for (const s of [side, -side]) {
-      const spot = { patch: nest.patch, x: nest.x + s * far, z: nest.z + dz };
-      // Not at the foot of the ledge or right in front of the ring either: somebody may still have to come out there.
-      const inTheWay = w.place.joins.some((j) => [j.from, j.to].some((e) => e.patch === spot.patch && apart(e, spot) < 0.7));
-      if (!inTheWay && canStand(w.place, spot) && taken.every((o) => o.patch !== spot.patch || apart(spot, o, 2) >= o.r)) return spot;
-    }
-  return freeSpot(w.place, { ...nest, z: nest.z + 0.6 }, taken.map((o) => ({ ...o, flat: 2 })));
+  // With room to see each other first; where that does not do, a little closer, and farther out.
+  for (const room of [1, HIDES])
+    for (let far = 1.1; far <= 3.4; far += 0.25)
+      for (const dz of [0.3, 0.55, 0.95, 0.05, -0.3])
+        for (const s of [side, -side]) {
+          const spot = { patch: nest.patch, x: nest.x + s * far, z: nest.z + dz };
+          // Not at the foot of the ledge or right in front of the ring either: somebody may still have to come out there.
+          const inTheWay = w.place.joins.some((j) => [j.from, j.to].some((e) => e.patch === spot.patch && apart(e, spot) < 0.7));
+          if (!inTheWay && canStand(w.place, spot) && !before(w, spot, half(c)) && taken.every((o) => !covers(w, spot, o, o.r, room))) return spot;
+        }
+  return toTheSide(life, c, freeSpot(w.place, { ...nest, z: nest.z + 0.6 }, taken.map((o) => ({ ...o, flat: 2 }))));
+}
+
+/** Whatever lies before the egg is moved aside, so that it is not hidden behind a rock. */
+function clearsTheWay(life: Life): void {
+  const w = life.world, nest = nestSpot(w);
+  for (const t of w.things) {
+    if (!t.at || !before(w, t.at, t.record.size)) continue;
+    const side = t.at.x < nest.x ? -1 : 1;
+    t.at = freeSpot(w.place, dry(w.place, { ...t.at, x: nest.x + side * (0.45 + t.record.size) }), nearThings(w, t.id));
+    life.tellThing(t);
+  }
 }
 
 /** What somebody does at the nest whenever it has nothing else to do; null: it may go its own ways (habits.ts asks). */
@@ -184,6 +217,7 @@ function hatch(life: Life): void {
       return tellEgg(life);
     }
     w.nest = opened.nest;
+    delete w.incubating;
     c = addCreature(w, opened.creature);
   }
   w.eggs = w.eggs.filter((e) => e.id !== o.egg);

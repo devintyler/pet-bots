@@ -279,7 +279,7 @@ export function secondEgg(w: World): EggNow | null {
   const e = w.forms?.wrapped;
   if (!e) return null;
   const { main, accent } = originalOf(e.creature).colors;
-  return { id: e.egg, at: e.at, main, accent, ready: w.now >= e.ready, of: { who: e.creature.id, name: name(e.creature), since: Math.round(e.since), about: Math.round(e.ready) } };
+  return { id: e.egg, at: e.at, main, accent, ready: w.now >= e.ready, since: Math.round(e.since), about: Math.round(e.ready), of: { who: e.creature.id, name: name(e.creature), since: Math.round(e.since), about: Math.round(e.ready) } };
 }
 /** It comes out (eggs.ts): the same creature with everything it knows, in its new form. The page asks about it when it stands there. */
 export function comesOut(life: Life): Creature {

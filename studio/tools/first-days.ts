@@ -49,7 +49,7 @@ export async function firstDays({ incubator, time, log = () => {} }: { incubator
       const answer = openEgg(life, egg.id);
       if (!answer.ok) throw new Error(answer.why);
       log(`day ${day()}: ${egg.id} is tapped, and hatches when everybody has come`);
-    } else if (egg && !egg.ready && !egg.called) {
+    } else if (egg && !egg.ready && !egg.called && !(egg.about && time.now < egg.about)) { // not one that is still growing
       log(`day ${day()}: ${egg.id} rests in the nest, because the home is full. Now there is room for one more`);
       w.settings.world.creatures++;
       tendNest(life, () => []);

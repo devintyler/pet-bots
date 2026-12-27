@@ -93,10 +93,10 @@ function remember(life: Life, name: string): string {
   if (!all.includes(name)) all.push(name);
   return name;
 }
-/** Every name there has ever been, in every way it was or could now be said. */
+/** Every name there has ever been, in every way it was or could now be said, and those a scene may have made of your line. */
 export function namesSaid(life: Life): string[] {
   for (const what of Object.keys(life.world.given ?? {})) for (const c of life.world.creatures) saysName(life, c, what);
-  return life.world.everGiven ?? [];
+  return [...(life.world.everGiven ?? []), ...(life.world.hush?.names ?? [])];
 }
 
 // ---- now and then one of them wants a name from you ------------------------------------------------------------------

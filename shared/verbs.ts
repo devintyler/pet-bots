@@ -94,9 +94,12 @@ export const MARK_NAMES = Object.keys(MARKS) as (keyof typeof MARKS)[];
 /** How much faster or slower each way of walking is. */
 export const WALK_SPEED: Record<(typeof WALKS)[number], number> = { sneaky: 0.62, hurried: 1.9, heavy: 0.55, proud: 0.85, bouncy: 1 };
 
+/** How brisk everybody is on their feet: the one number to turn. The ways of walking keep their differences. */
+export const BRISK = 1.6;
+
 /** Seconds on the watcher's clock. `speed` is the owner's setting (0.7): at half speed everything takes twice as long. */
 export function walkSeconds(distance: number, record: { body: { size: number }; moves: { tempo: number } }, speed: number, how?: How): number {
-  const pace = (0.42 + 0.53 * record.moves.tempo) * record.body.size; // measured in the visual test, per second at speed 1
+  const pace = (0.42 + 0.53 * record.moves.tempo) * record.body.size * BRISK; // per second at speed 1; without BRISK as measured in the visual test
   const style = how && how in WALK_SPEED ? WALK_SPEED[how as keyof typeof WALK_SPEED] : 1.15;
   return distance <= 0 ? 0 : (distance / (pace * style) + 0.4) / speed; // 0.4: setting off and coming to a stop
 }

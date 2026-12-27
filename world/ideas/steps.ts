@@ -154,7 +154,9 @@ export function front(v: View, toYou = false): Spot {
     const x = v.portal!.there.x, { corners, id } = around(v.w.place, x).patches[0];
     return { patch: id, x: x + ((yours.left + yours.right) / 2 - x) * v.between(0.3, 0.6), z: Math.max(...corners.map((c) => c.z)) - v.between(0.12, 0.3) };
   }
-  const patch = v.w.place.patches.find((p) => p.id === v.at.patch)!, { left, right } = areaAt(v.w.place, v.at.x) ?? { left: 0, right: 0 }, middle = (left + right) / 2;
+  const on = v.w.place.patches.find((p) => p.id === v.at.patch)!;
+  // From up on something it comes down to the ground: a toadstool has no front to speak of.
+  const patch = on.height > 0 ? v.place.patches[0] : on, { left, right } = areaAt(v.w.place, v.at.x) ?? { left: 0, right: 0 }, middle = (left + right) / 2;
   const near = Math.max(...patch.corners.map((c) => c.z));
   return { patch: patch.id, x: middle + (v.at.x - middle) * 0.6 + v.between(-0.3, 0.3), z: near - v.between(0.12, 0.3) };
 }

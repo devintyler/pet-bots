@@ -10,8 +10,9 @@ import { loadCreature, makeLife } from '../begin.ts';
 import { rollScene } from '../dice/roll.ts';
 import { openEgg, tendNest } from '../eggs.ts';
 import { afterOn } from '../after.ts';
-import { asleep, walking, whereNow } from '../life.ts';
+import { asleep, half, walking, whereNow } from '../life.ts';
 import type { Life } from '../life.ts';
+import { before, covers } from '../room.ts';
 import { ownerWatches } from '../owner.ts';
 import { advance } from '../run.ts';
 import { startScene } from '../scenes.ts';
@@ -56,6 +57,7 @@ export type Pace = {
   inScene: number; // in a scene, or watching one
   plain: number; // share of the time of plain waiting: standing or sitting and doing nothing in particular
   plainLong: number; // share of the time in plain waiting that has gone on for longer than a moment
+  hidden: number; // share of the time in which a creature that stands somewhere has more than its edge behind or before another
 };
 
 /** Plain waiting that goes on for longer than this many seconds is what gets boring to watch. */
@@ -82,7 +84,7 @@ export function measure(choice: Choice = {}): Pace {
   advance(life, w.now + 2 * MINUTE); // they have said hello
   life.news = [];
   const lasted: number[] = [], spell = new Map<string, { idea: string; since: number }>();
-  let starts = 0, breath = 0, walks = 0, still = 0, acts = 0, inScene = 0, samples = 0, plain = 0, plainLong = 0;
+  let starts = 0, breath = 0, walks = 0, still = 0, acts = 0, inScene = 0, samples = 0, plain = 0, plainLong = 0, hidden = 0, standing = 0;
   const waiting = new Map<string, number>(); // since when
   const end = w.now + hours * HOUR, began = w.now;
   while (w.now < end) {
@@ -90,6 +92,11 @@ export function measure(choice: Choice = {}): Pace {
     for (const n of life.news) if (n.kind === 'act') acts++;
     life.news = [];
     life.events = [];
+    const stand = w.creatures.filter((c) => !c.carried && !walking(c, w.now));
+    for (const c of stand) {
+      standing++;
+      if (stand.some((o) => o !== c && covers(w, whereNow(c, w.now).at, whereNow(o, w.now).at, half(c) + half(o)))) hidden++;
+    }
     for (const c of w.creatures) {
       samples++;
       const playing = w.playing, area = areaAt(w.place, whereNow(c, w.now).at.x)?.id;
@@ -121,7 +128,7 @@ export function measure(choice: Choice = {}): Pace {
   return {
     ideaHalf: at(0.5), ideaNine: at(0.9), aMinute: atLeast(60), threeMinutes: atLeast(180),
     newPerHour: starts / n / hours, somethingEvery: (hours * 3600) / Math.max(1, starts),
-    breath: breath / samples, walking: walks / samples, still: still / samples, actsPerMinute: acts / n / (hours * 60), inScene: inScene / samples, plain: plain / samples, plainLong: plainLong / samples,
+    breath: breath / samples, walking: walks / samples, still: still / samples, actsPerMinute: acts / n / (hours * 60), inScene: inScene / samples, plain: plain / samples, plainLong: plainLong / samples, hidden: hidden / Math.max(1, standing),
   };
 }
 
@@ -131,6 +138,7 @@ export type Hatching = {
   firstIdea: number; // seconds until the newcomer has an ordinary idea of its own; 600: none
   moment: number; // seconds that what follows lasts, afterglow included
   farAfterOne: number; // how far from the nest the farthest one is after a minute
+  before: number; // share of the time from the tap to the end of the welcome in which somebody stands before the egg or the newcomer
 };
 const WATCH = 600, FEW_STEPS = 4;
 /** What happens after an egg has opened. */
@@ -142,11 +150,18 @@ export function measureHatching(choice: Choice = {}): Hatching {
   tendNest(life, () => []);
   openEgg(life, 'egg-1');
   const nest = w.place.points.find((p) => p.kind === 'nest')!.at, far = (id: string) => apart(whereNow(life.creature(id)!, w.now).at, nest);
-  while (!life.creature('thunderpuff')) advance(life, w.now + STEP);
+  let watched = 0, inFront = 0;
+  const looks = () => {
+    if (!w.opening) return;
+    watched++;
+    if (w.creatures.some((c) => c.id !== 'thunderpuff' && !walking(c, w.now) && before(w, whereNow(c, w.now).at, half(c)))) inFront++;
+  };
+  while (!life.creature('thunderpuff')) advance(life, w.now + STEP), looks();
   const hatched = w.now, others = w.creatures.filter((c) => c.id !== 'thunderpuff').map((c) => c.id);
-  const out: Hatching = { welcome: WATCH, firstLeaves: WATCH, firstIdea: WATCH, moment: WATCH, farAfterOne: 0 };
+  const out: Hatching = { welcome: WATCH, firstLeaves: WATCH, firstIdea: WATCH, moment: WATCH, farAfterOne: 0, before: 0 };
   while (w.now - hatched < WATCH * SECOND) {
     advance(life, w.now + STEP);
+    looks();
     life.news = [];
     life.events = [];
     const t = (w.now - hatched) / SECOND, newcomer = life.creature('thunderpuff')!;
@@ -156,6 +171,7 @@ export function measureHatching(choice: Choice = {}): Hatching {
     if (out.firstIdea === WATCH && !w.opening && !afterOn(w) && newcomer.plan && newcomer.plan.idea !== 'new here' && !asleep(newcomer)) out.firstIdea = t;
     if (t >= 60 && !out.farAfterOne) out.farAfterOne = Math.max(...others.map(far));
   }
+  out.before = inFront / Math.max(1, watched);
   return out;
 }
 
@@ -173,6 +189,7 @@ const AIMS: [keyof Pace, string, string, (x: number) => string][] = [
   ['inScene', 'in a scene, or watching one', 'about 17 %', percent],
   ['plain', 'plain waiting: nothing to see', 'under 20 %', percent],
   ['plainLong', 'of it, going on for over 10 seconds', 'under 5 %', percent],
+  ['hidden', 'standing where one hides another', 'as little as may be', percent],
 ];
 function percent(x: number) { return `${Math.round(x * 100)} %`; }
 const span = (values: number[], show: (x: number) => string) => {
@@ -193,5 +210,6 @@ if (process.argv[1] === import.meta.filename) {
   console.log('\nAfter a hatching');
   for (const [key, label, aim] of [['welcome', 'the welcome is over after', ''], ['moment', 'what follows lasts', '240 to 360 s'], ['firstLeaves', 'somebody is a few steps away after', 'not before 180 s'], ['firstIdea', "the newcomer's first ordinary idea", 'after its nap']] as const)
     console.log(`${label.padEnd(38)}${span(after.map((r) => r[key]), seconds).padEnd(20)}${aim}`);
+  console.log(`${'somebody before the egg or newcomer'.padEnd(38)}${span(after.map((r) => r.before), percent)}`);
   console.log(`${'farthest from the nest after a minute'.padEnd(38)}${span(after.map((r) => r.farAfterOne), (x) => `${x.toFixed(1)} steps`)}`);
 }

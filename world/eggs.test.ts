@@ -151,3 +151,26 @@ test('if the home becomes full while they come, the egg rests again', () => {
   assert.equal(life.world.creatures.length, 3);
   assert.deepEqual(life.world.eggs.map((e) => [e.ready, e.called]), [[false, undefined]]);
 });
+
+test('a new egg grows for a day before it can be opened; the first three of a home do not', () => {
+  const life = withEgg(), w = life.world;
+  assert.deepEqual([w.eggs[0].ready, w.eggs[0].since], [true, undefined], 'one that was there stays as it is');
+  w.nest = { ...w.nest!, egg: null, given: ['a', 'b', 'c'], foundAt: w.now - 30 * 24 * HOUR, hatchedAt: w.now - 30 * 24 * HOUR };
+  w.eggs = [];
+  life.news = [];
+  tendNest(life, () => [loadCreature('thunderpuff')]);
+  const egg = w.eggs[0];
+  assert.deepEqual([egg.ready, egg.since, egg.about], [false, w.now, w.now + 24 * HOUR]);
+  assert.ok(life.news.some((n) => n.kind === 'egg' && n.egg.about === egg.about));
+  assert.equal(openEgg(life, egg.id).ok, false);
+  w.now += 24 * HOUR;
+  tendNest(life, () => []);
+  assert.ok(w.eggs[0].ready);
+  assert.ok(openEgg(life, egg.id).ok);
+
+  const young = withEgg(), y = young.world;
+  y.nest = { ...y.nest!, egg: null, given: ['a'], foundAt: y.now - 2 * 24 * HOUR, hatchedAt: y.now - 2 * 24 * HOUR };
+  y.eggs = [];
+  tendNest(young, () => [loadCreature('thunderpuff')]);
+  assert.deepEqual([y.eggs[0].ready, y.eggs[0].since], [true, undefined]);
+});

@@ -20,7 +20,7 @@ import { lay } from '../studio/nest.ts';
 import { FIRST } from '../studio/limits.ts';
 import { full, takeAway } from './baskets.ts';
 import { bondOf, isLonely } from './bonds.ts';
-import { nestOf } from './eggs.ts';
+import { incubate, nestOf } from './eggs.ts';
 import { FOOD, ODD, choose, pictureOfEgg } from './goods.ts';
 import { asleep, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -143,6 +143,7 @@ export function buy(life: Life, id: string): Answer {
     if (nest.egg) return no('there is an egg in the nest already');
     if (!shop.egg) return no('that is not here any more');
     w.nest = lay(nest, shop.egg.creature, w.now, roll(shop.luck));
+    incubate(life);
     life.note({ kind: 'owner-bought', from: 'owner', thing: w.nest.egg!.id });
     takeEggBack(life);
   } else {

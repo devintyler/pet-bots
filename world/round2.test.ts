@@ -201,6 +201,7 @@ test('the jealous ones come between you and the stroked one, try a few times, an
   for (const o of [b, c]) assert.equal(o.plan?.idea, 'jealous');
   const front = whereNow(a, life.world.now).at.z;
   stroke(life, a, 60);
+  run(life, 20 * SECOND); // whoever tries three times begins to sulk after about a minute
   for (const o of [b, c]) {
     const its = acts(life, o.id), ways = its.filter((x) => x.do === 'go');
     assert.ok(ways.length && ways.every((x) => x.path.length === 0 || x.path.at(-1)!.z > front), `${o.id} comes to the front`);
@@ -455,4 +456,37 @@ test('a name that was changed or taken away is still kept from a page that only 
   giveName(life, 'plum', '');
   const own = namesSaid(life);
   for (const name of ['Gustavo', 'Pomona', half]) assert.ok(own.includes(name), name);
+});
+
+test('a page that only looks gets a plain name for a thing that is called like a name you gave', () => {
+  const life = make(), plum = life.thing('plum')!;
+  giveName(life, 'willow', 'Gustav');
+  const thing: News = { kind: 'thing', number: 1, when: 1, thing: { ...plum, record: { ...plum.record, name: 'Hat for Gustav' } } };
+  const seen = newsFor(thing, '', [], namesSaid(life)) as Extract<News, { kind: 'thing' }>;
+  assert.equal(seen.thing.record.name, 'Something');
+  plum.record = { ...plum.record, name: 'Gustav cup' };
+  const hello = newsFor(welcome(life, 'p', 'look'), '', [], namesSaid(life)) as Extract<News, { kind: 'welcome' }>;
+  assert.equal(hello.things.find((t) => t.id === 'plum')!.record.name, 'Something');
+  const own = newsFor(thing, 'Sam', [], [], true) as Extract<News, { kind: 'thing' }>;
+  assert.equal(own.thing.record.name, 'Hat for Gustav');
+});
+
+test('a scene that may repeat your line: a page that only looks gets no words of it, and a plain name for what is made', () => {
+  const life = make(), w = life.world, [a] = w.creatures;
+  w.creatures.forEach((c, i) => stand(life, c, -1 + i * 1.6));
+  asked(life);
+  say(life, 'purple soup please', a.id);
+  run(life, 5 * SECOND);
+  const hand = life.held(a);
+  if (hand) delete hand.heldBy, (hand.at = { patch: 'glade', x: 3, z: 0.9 });
+  life.news = [];
+  const written = { why: 'x', upto: 'Somebody heard purple soup.', beats: [{ who: a.id, do: 'say', words: 'purple soup' }, { who: a.id, do: 'make', words: 'Purple soup' }, { who: a.id, do: 'laugh' }, { who: a.id, do: 'nod' }], leaves: [] };
+  assert.ok(startScene(life, written).ok);
+  run(life, 40 * SECOND);
+  const seen = (owner: boolean) => life.news.flatMap((n) => newsFor(n, '', [], owner ? [] : namesSaid(life), owner, w.hush) ?? []);
+  assert.match(JSON.stringify(seen(true)), /heard purple soup[\s\S]*Purple soup/);
+  assert.doesNotMatch(JSON.stringify(seen(false)), /purple|soup/i);
+  assert.ok(life.world.things.some((t) => t.record.name === 'Purple soup'), 'it was made');
+  const hello = newsFor(welcome(life, 'p', 'look'), '', [], namesSaid(life), false, w.hush);
+  assert.doesNotMatch(JSON.stringify(hello), /purple|soup/i);
 });

@@ -22,6 +22,7 @@ function thing(life: Life): string {
   delete c.made; // as on a new day
   hasMade(life, c);
   const t = life.world.things.at(-1)!;
+  delete t.record.food; // a plain thing: what comes out of the dice may be something to eat, and that would be eaten
   moveThing(life, t.id, { patch: 'glade', x: 3, z: 1 });
   return t.id;
 }

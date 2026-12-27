@@ -170,7 +170,8 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
-export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] }; told?: SceneNow; begins?: number }; // away: nobody watches, so it becomes a story. begins: until then its cast is still taking in your line
+export type Hush = { acts: number[]; scenes: number[]; names: string[] };
+export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] }; told?: SceneNow; begins?: number; mine?: boolean }; // away: nobody watches, so it becomes a story. begins: until then its cast is still taking in your line
 
 /** Something that happened while you were away. See away.ts. */
 export type Story = {
@@ -231,6 +232,10 @@ export type World = {
   askedName?: number; // when somebody last asked
   said?: { words: string; to?: string; heard?: string[]; at: number; asked?: boolean }; // your line, until a scene has heard it. `heard`: who, if it was to all. PRIVATE
   sayings?: number[]; // when you said something, in the last 24 hours
+  // What a scene may have taken from your line, kept from a page that only looks (called.ts): the numbers of the acts with
+  // words and of the scenes, the last ones, and every name such a scene has given to what was made. PRIVATE
+  hush?: Hush;
+  incubating?: { egg: string; since: number; about: number }; // the egg of the nest, while it grows. None: it can be opened as soon as there is room
   ceremony?: Ceremony; // what nobody should miss, going on now or lately
   forms?: Forms; // second eggs and matching pairs. Missing as long as there never was one
   visitors: Visitor[];
