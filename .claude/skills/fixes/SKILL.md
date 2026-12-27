@@ -16,7 +16,10 @@ that needs designing goes to the backlog.
 
 ## What the owner sends from the game
 The "To do" page in the admin panel puts what they type or tap into `data/inbox.jsonl` of the main checkout. Look there
-when you pick up the lists, and before a round: put each new line into its list, then mark it taken in.
+when you pick up the lists, and before a round: put each new line into its list, in your own words.
+
+Then append one line to that file, `{"kind":"taken","upto":"<the when of the newest line you took in>"}`, and change nothing
+else in it. The page shows whatever is newer than the last such mark as not yet in the lists.
 
 ## A round (when the owner says to fix them)
 One builder takes every `open` item, so that fixes that touch the same code are thought of together.

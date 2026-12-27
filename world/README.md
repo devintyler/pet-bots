@@ -313,3 +313,14 @@ together, so that a quiet day has something too. It only reads the world, and no
   beginning cannot be read, the page says so. When a field is renamed, an old moment loses it; convert it in `play` if
   that would matter.
 - **Not built:** creatures dreaming of a kept moment.
+
+## The "To do" page
+
+`/todo` (`todo.ts`, the page is `home/todo/`), for the owner alone. `GET` reads `docs/fixes.md` and `docs/backlog.md` of the
+checkout the server runs from, each time, so an edit shows without a restart; a file or part that cannot be read is named
+on the page. `POST` adds a bug, an idea, "works" or "still broken" to `data/inbox.jsonl`, one JSON object a line (at most
+10 a minute, 500 characters each, 1 MB in all). The server never writes the docs. What the owner typed is in that file
+only: not in git, a log, an event or a prompt. Whoever takes it into the lists appends `{"kind":"taken","upto":"…"}` (the
+`fixes` skill).
+
+The lists are read by their `## ` headings and column names (`Id`, `P`, `State`, `What…`): rename one, and the page says so.
