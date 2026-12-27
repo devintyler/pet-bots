@@ -36,7 +36,9 @@ export const Situation = object({
   points: list(object({ id: id(), text: text(100), hide: yesNo(false) }), { most: 40 }),
   lately: list(text(160), { most: 12 }), // what happened before this, oldest first
   names: maybe(list(object({ id: id(), name: text(20) }), { most: 40 })), // that the one who watches has given, to what is here
-  said: maybe(object({ to: maybe(id()), words: text(80) })), // what the one who watches has just said
+  // What the one who watches has just said. Without `to` it is to all, and `heard` is who of the cast heard it. `heard` is
+  // for the made-up scene: no prompt holds it.
+  said: maybe(object({ to: maybe(id()), words: text(80), heard: maybe(list(id(), { most: 12 })) })),
 });
 export type Situation = Typed<typeof Situation>;
 

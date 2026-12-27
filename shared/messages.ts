@@ -35,9 +35,17 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // weather and a snowman, falling leaves and soap bubbles. 15: more than twelve new things at once. 16: somebody has grown
 // 17: a scene is told of with a line of what is going on, and sleepers dream. 18: the verb `busy`
 // 19: a voice may be tuned (`voice.tuned`). 20: scenery answers a touch, things have names, and you may say a line
-export const FORMAT = 20;
+// 21: a line to all says who is on the screen, `heard`, and jealousy is told
+export const FORMAT = 21;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
+
+/**
+ * The ways of being jealous of you. `pushes`: gets in between. `sulks`: turns its back and peeks. `shows-off`: does its
+ * tricks where you see them. `brings`: fetches you something.
+ */
+export const JEALOUSIES = ['pushes', 'sulks', 'shows-off', 'brings'] as const;
+export type Jealousy = (typeof JEALOUSIES)[number];
 
 export const CreatureNow = object({
   id: id(),
@@ -48,6 +56,8 @@ export const CreatureNow = object({
   stance: oneOf(['stand', 'sit', 'nap', 'sleep'], 'stand'), // nap: its own choice, wakes easily. sleep: night or absence
   carried: yesNo(false), // the owner is holding it up
   dirt: maybe(number(0, 1)), // how dirty it is: only to be seen, it changes nothing else. Left out: clean
+  // Jealous of you: `of` whom your hand was on when it began, at `since`. Left out: it is not (told again with `creature` news when it is over)
+  jealous: maybe(object({ kind: oneOf(JEALOUSIES), of: id(), since: moment() })),
 });
 export type CreatureNow = Typed<typeof CreatureNow>;
 
@@ -74,7 +84,9 @@ export type ThingNow = Typed<typeof ThingNow>;
 /**
  * An egg gives away its colours, and nothing else. `ready`: it can be tapped. `called`: it has been tapped, and waits until
  * everybody has come running to watch.
- * `of`: a second egg. Somebody who lives here has wrapped itself up in it, since then, and comes out changed; ready at about `about`.
+ * `of`: a second egg. Somebody who lives here has wrapped itself up in it and comes out changed. `since`: the moment it wrapped
+ * itself up. `about`: when it is expected to be ready (`ready` turns true then). The share of the way, for showing it grow,
+ * is (now - since) / (about - since), held between 0 and 1.
  */
 export const EggNow = object({
   id: id(), at: Spot, main: colour(), accent: colour(), ready: yesNo(false), called: maybe(yesNo()),
@@ -247,6 +259,11 @@ export const News = kinds({
   named: { ...head, what: id(), name: nameOrNothing(20), by: maybe(id()) },
   /** `who` asks you to name `what`: its card opens the naming line. Without `who` it is not asked any more. Owner only. */
   'name-wanted': { ...head, what: id(), who: maybe(id()) },
+  /**
+   * Your line has been heard by these, at this moment: the page shows that each of them looks up, also one that is too busy to
+   * do anything else about it. `to`: it was said to that one alone. The owner's pages only.
+   */
+  heard: { ...head, who: list(id(), { most: 12 }), to: maybe(id()) },
   /** How many lines you may still say today. The owner's pages only. */
   saying: { ...head, ...SAYING_FIELDS },
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
@@ -286,7 +303,9 @@ export const Word = kinds({
   touch: { ...from, point: id() }, // your finger on scenery that answers: the point of the place that has `touch`
   gust: { ...from, from: number(-1000, 1000), to: number(-1000, 1000) }, // a swipe over open ground, from x to x
   name: { ...from, what: id(), name: nameOrNothing(20) }, // a thing, a point or a kind of visitor. Empty takes the name away
-  say: { ...from, to: maybe(id()), words: text(80) }, // one line to one of them, or without `to` to whoever hears it
+  // One line. With `to`, to that one. Without, to all: `seen` are the creatures that are on your screen as you send it, and
+  // every one of them that is awake hears it. Left out: everybody in the part of the place that you look at.
+  say: { ...from, to: maybe(id()), words: text(80), seen: maybe(list(id(), { most: 12 })) },
   'what-happened': { ...from, who: maybe(id()) }, // the answer comes in `lines`
   'change-setting': { ...from, path: text(60), to: plain() },
 });
@@ -345,6 +364,8 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
     if (n.kind === 'wardrobe') know(i, n.wardrobe.who);
     if (n.kind === 'ceremony') n.ceremony.who.forEach((who) => know(i, who));
     if (n.kind === 'farewell') know(i, n.who);
+    if (n.kind === 'heard') [...n.who, n.to].forEach((who) => know(i, who));
+    if (n.kind === 'creature') know(i, n.creature.jealous?.of);
     if (n.kind === 'scene') n.cast.forEach((who) => know(i, who));
     if (n.kind === 'dream') [n.who, ...n.pictures].forEach((what) => know(i, what));
     if (n.kind === 'touched') know(i, n.point);

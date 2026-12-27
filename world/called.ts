@@ -31,7 +31,7 @@ export function heard(words: string, name: string, most = MOST): string {
   return said.length <= most ? said : words.replaceAll(SIGN, 'you');
 }
 /** What only the owner's own pages may hear of: names, what is left of your lines, and a name that is wanted. */
-const YOURS: readonly News['kind'][] = ['named', 'saying', 'name-wanted'];
+const YOURS: readonly News['kind'][] = ['named', 'saying', 'name-wanted', 'heard'];
 /**
  * The news as one page may have them, or null if this page is not to hear of them at all. `name`: what they call you, ''
  * for a visitor or if there is none. `names`: every name there has ever been. `given`: every name that you have given to
