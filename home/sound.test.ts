@@ -78,5 +78,6 @@ test('the mixer keeps only levels that make sense', () => {
 });
 test('the copied text has the form of the defaults', () => {
   assert.equal(asText({ overall: 1, music: 0.4, around: 0.85, voices: 1, things: 0 }), '{ overall: 100, music: 40, around: 85, voices: 100, things: 0 }');
-  assert.equal(asText({ overall: 1, music: 1, around: 1, voices: 1, things: 1 }), `{ ${Object.entries(DEFAULTS).map(([k, v]) => `${k}: ${v}`).join(', ')} }`);
+  const levels = Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, v / 100])) as typeof DEFAULTS; // whatever they are just now
+  assert.equal(asText(levels), `{ ${Object.entries(DEFAULTS).map(([k, v]) => `${k}: ${v}`).join(', ')} }`);
 });
