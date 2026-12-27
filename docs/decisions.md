@@ -551,3 +551,11 @@ the merge). No paid call was made, and the running game was not touched. What th
 - **Voice:** pitch at most 3 halftones up or down and speed at most 15 % quicker or slower, measured from how it was before the
   first change. "As it was" gives exactly that back. The kind of voice stays. A new voice-tuning file counts as "how it was".
 - Not judged by eye or ear.
+
+### Jealousy and walking, judged (owner, 2026-12-27)
+- **Walking at 1.6 is good.**
+- **Jealousy:** first trying for the owner's attention (jumping, stamping), then sulking, then back and forth until they get
+  attention, the owner goes away, or a few minutes pass. Faces: teary, with a short side eye at the one being petted;
+  gloomy while sulking; the cracked green heart over the head.
+- **The same feelings in the ordinary game too,** such as after two have fallen out, or when the owner was away a day.
+- Being built: session "pet-bots: jealousy that goes back and forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
