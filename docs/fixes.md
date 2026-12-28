@@ -17,6 +17,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B9 | P2 | Creatures still stand right in front of one another (seen in the cave, two sharing a moment with a jar while a third is almost wholly hidden behind them) | to try: watch three of them: whoever ends up hidden takes a step aside a moment later, unless it is in a scene just then (then after it) |
 | B10 | P2 | Watching a moment again, the same line shows twice, one above the other: show it once | to try: watch a kept scene from the Album: its line stands once, under the picture |
 | B12 | P3 | (Seen by a builder, read in the code) A wave at somebody busy interrupts it; if it then does not wave back, it has dropped what it was doing for nothing and starts something else | open |
+| B13 | P2 | A creature (Moonbrim, 12-28) stays inside the old tree's hollow for a long time: scenes keep giving it things to do and they play out as if it did them, but it never comes out. Nothing should be able to get stuck in a place like that. To think of with the tree home, which turns the hollow into its door | open |
 
 ## Improvements
 | Id | P | What | State |
@@ -28,6 +29,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I14 | P2 | The shelf is theirs to arrange (6 places only): they may swap or take down what the owner put there too, and what the owner takes down they may decide about as well; nothing of the owner's is held back from them there | to try: put things on the shelf and watch over an hour or more: now and then one swaps yours for its own, or takes one down. Take one down yourself and leave it lying: one may put it back or keep it. Nothing that stood there is thrown away; your basket stays yours |
 | I15 | P2 | The tests that judge by chance (the pace comparison above all: a few lucky worlds, minutes each run) cost builders most of an hour when they fail: make them steady and short | to try: builders should lose less time on failures that have nothing to do with their change. The long pace comparison is about half as long; a full run takes about 3 minutes as before |
 | I16 | P2 | Two sound mixes to start from, one for the iPhone and one for the desktop, chosen by the kind of device and not by browser (no Android for now). The phone's silent switch stays the way to mute it | to try: both mixes start as before. On the phone and on the PC, mix by ear and press Copy these settings: the line begins with iPhone or desktop. Send both to become the two new defaults |
+| I17 | P2 | Watching a kept moment from the Album, there is a button back to the Album, not only the way home | open |
 
 ## To try
 | What | Since |
