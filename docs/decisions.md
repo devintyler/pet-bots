@@ -692,3 +692,11 @@ No paid call was made, and the running game was not touched. No format change. W
   several homes. A real fault found on the way and fixed: an answer already on its way disturbed two who were whirling.
 - **Sound** (I16): `DEFAULTS` in `home/mixer.ts` holds a mix for `iPhone` (iPads too) and one for `desktop` (everything
   else), both as before; the copied line begins with its kind.
+
+### Hearts and feelings: the owner's answers so far (2026-12-28)
+- About seven weeks to ten hearts with the owner: right. **Hearts with the owner never fall**; long absence shows as a
+  feeling instead, perhaps a whole day's mood until petted and fed.
+- The next stage is not told on the card. A heart fills only while the owner is there to see it.
+- Between creatures five hearts, and **these go up and down** with what they do to each other (stealing lowers them).
+- **The hearts already earned are not doubled:** the creatures have not been around that long.
+- **The stages read as dull** (from a summary): they want something livelier. Not yet agreed.
