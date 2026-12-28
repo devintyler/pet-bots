@@ -65,10 +65,12 @@ function happen(life: Life, l: Later): void {
   switch (l.kind) {
     case 'hold': {
       const t = life.thing(l.thing), c = life.creature(l.who);
-      if (!t || !c || c.carried || t.heldBy !== l.from || (t.in && t.in !== c.id) || t.wrapped || life.held(c)) return;
+      if (!t || !c || c.carried || t.heldBy !== l.from || (t.in && t.in !== c.id && t.in !== SHELF) || t.wrapped || life.held(c)) return;
       const at = t.at;
+      if (t.in === SHELF) t.theirs = true; // also what stood there before this was noted
       delete t.at;
       delete t.in;
+      delete t.slot;
       t.heldBy = c.id;
       if (l.gift) Object.assign(t, { from: l.from, for: c.id });
       const from = w.playing ? 'scene' : 'habit';
@@ -85,14 +87,13 @@ function happen(life: Life, l: Later): void {
       // A present goes into its basket wherever it would set it down; what it has only borrowed never does.
       if (hand ? !hand.lent : l.keep) return keep(life, life.creature(l.who)!, t);
       // A swap: it takes the other's place, and that one comes into its hands.
-      const old = l.swap && !hand ? life.thing(l.swap) : undefined, swaps = old?.in === SHELF && old.theirs;
+      const old = l.swap && !hand ? life.thing(l.swap) : undefined, swaps = old?.in === SHELF;
       const slot = swaps ? old.slot! : l.shelve && !hand ? freeOnShelf(w) : null; // a full shelf: it lies in front of it
       if (slot !== null) {
-        t.theirs = true;
         if (swaps) {
           delete old.in;
           delete old.slot;
-          delete old.theirs;
+          old.theirs = true;
           old.heldBy = l.who;
           life.tellThing(old);
         }

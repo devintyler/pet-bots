@@ -125,7 +125,7 @@ It can be passed on, fed or displayed.
   glows or makes a noise in its own way.
 - ✅ **Wishes** (`--paid wishes`): a model thinks up something that nobody there can make. Yes or no is on the creature's card; no costs
   nothing. A granted wish falls from above as a present.
-- ✅ **Display:** a basket stands in the glade with the newest of yours peeking out, and the shelf shows six things, yours and theirs.
+- ✅ **Display:** a basket stands in the glade with the newest of yours peeking out, and the shelf shows six things, yours and theirs, and is theirs to arrange.
 - ✅ **Things that a model makes up in a scene** keep the name it gives them; code draws them.
 
 ## Care (carefree)

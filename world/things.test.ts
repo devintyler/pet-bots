@@ -42,20 +42,22 @@ test('the shelf takes six things, and each comes down again when you want it', (
   for (const n of life.news) must(News, JSON.parse(JSON.stringify(n)), 'news');
 });
 
-test('left alone for a while, they show some of what they make on the shelf, and nothing comes off it unless another takes its place', long(import.meta.filename, 'world/baskets.ts'), () => {
+test('left alone for a while, they show some of what they make on the shelf, and nothing that has stood there is lost', long(import.meta.filename, 'world/baskets.ts', 'world/ideas/alone.ts'), () => {
   const life = make();
   ownerWatches(life, true);
+  const shown = new Set<string>();
   let most = 0, first = 0;
   for (let i = 0; i < 4500 && !(first && i > first + 24 * 60); i++) { // up to three days (they do not make much), and a day more once something is up
-    const before = life.world.things.filter((t) => t.in === SHELF).map((t) => t.slot);
     advance(life, life.world.now + MINUTE);
-    const after = life.world.things.filter((t) => t.in === SHELF).map((t) => t.slot);
-    for (const slot of before) assert.ok(after.includes(slot), `place ${slot} was emptied`);
-    most = Math.max(most, life.world.things.filter((t) => t.in === SHELF).length);
+    const there = life.world.things.filter((t) => t.in === SHELF);
+    for (const t of there) shown.add(t.id);
+    most = Math.max(most, there.length);
     if (most && !first) first = i;
     life.news = [];
   }
   assert.ok(most > 0 && most <= SHELF_SLOTS, `${most} on the shelf`);
+  // They take things down again, and may give them away: but not one of them is gone. (Food would be eaten; they make none.)
+  for (const id of shown) assert.ok(life.thing(id), `${id} is gone`);
 });
 
 test('a thing that a scene has named keeps that name, and looks like what it says, or like nothing else', () => {

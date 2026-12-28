@@ -9,6 +9,7 @@ import { canStand } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
 import { OWNER } from '../shared/together.ts';
+import { SHELF } from '../shared/furniture.ts';
 import { VIEW, tidyName } from './making.ts';
 import { hush, hushName } from './called.ts';
 import { aimOf } from './aims.ts';
@@ -37,6 +38,8 @@ const TAKES: Record<Verb, number> = {
 const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1, take: 0.1, scare: 0.12, bump: 0.12, bow: 0.25, dance: 0.25, show: 0.35, inspect: 0.15, put: 0.1, go: 0.35, hop: 0.35 };
 /** In `lastTime`: when it last went through the portal. It has a good look round before it goes back. */
 export const CROSSED = 'went through the portal';
+/** So near the shelf's spot one stands to take a thing down from it. */
+const AT_SHELF = 1.3;
 /** Verbs that somebody awake answers by turning towards the one who does them. */
 const NOTICED: readonly Verb[] = ['say', 'wave', 'give', 'show', 'hug', 'comfort', 'bow', 'inspect', 'dance'];
 /** What is fun to do: see `perform`. */
@@ -127,7 +130,10 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (step.do === 'busy' && HANDLES.includes(step.how ?? '') && !holding && !o && !life.visitor(step.to) && !(thing ? thing.at && !thing.wrapped : life.spotOf(step.to)))
     step = { ...step, how: 'practise', to: undefined };
   if (step.do === 'take') {
-    if (!thing || thing.heldBy === c.id || thing.wrapped || (thing.in && thing.in !== c.id)) return 'cannot';
+    if (!thing || thing.heldBy === c.id || thing.wrapped || (thing.in && thing.in !== c.id && thing.in !== SHELF)) return 'cannot';
+    // Off the shelf only when it stands at it.
+    const shelf = thing.in === SHELF ? w.place.points.find((p) => p.kind === 'shelf')?.at : undefined;
+    if (thing.in === SHELF && !(shelf && apart(shelf, here) < AT_SHELF)) return 'cannot';
     if (from === 'habit' && thing.from === OWNER && thing.for !== c.id && thing.at && now - (thing.made ?? -Infinity) < 3 * MINUTE) return 'cannot'; // just arrived for somebody else
     if (from === 'habit' && isTrace(life, thing.id)) return 'cannot'; // you should find it as it was left
     if (holding) {
@@ -136,7 +142,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
     }
   }
   if (step.do === 'take' && thing!.in) {
-    // Out of its own basket: it is in its hands where it stands.
+    // Out of its own basket, or down from the shelf it stands at: it is in its hands where it is.
     const act = begin(life, c, { do: 'receive', about: thing!.id, takes: scale(life, 1.6) });
     life.later({ when: act.starts + Math.round((act.ends - act.starts) * 0.3), by: { who: c.id, act: act.act }, kind: 'hold', thing: thing!.id, who: c.id, gift: false });
     return 'done';

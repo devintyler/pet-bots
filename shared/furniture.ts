@@ -3,7 +3,7 @@
 // draws the furniture and the stage what is in it, so where each lies is worked out here, once.
 import type { Place } from './place.ts';
 
-/** A thing that is `in` this is shown off on the shelf. Anybody can look at it; only you take it down. */
+/** A thing that is `in` this is shown off on the shelf. Anybody can look at it, and you or a creature may take it down. */
 export const SHELF = 'shelf';
 /** Three on the lower board and three on the upper one. */
 export const SHELF_SLOTS = 6;

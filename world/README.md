@@ -148,9 +148,12 @@ who each cover a part), so a moment after anybody has moved, `makeRoom` looks ag
 front, take a step aside; whoever is in a scene, answering or being come to stays put. `node world/tools/pace.ts` prints
 how often one hides another.
 
-**The shelf** (`swap on the shelf` in `ideas/alone.ts`): one of them may put something of its own in the place of something
-that another had put there, and take that one (`theirs` of a thing). What you put up stays where it is, as does whatever
-stood there before swapping came.
+**The shelf** (`ideas/alone.ts`) is theirs to arrange, what you put up included. `swap on the shelf`: one puts something of
+its own in the place of what stands there and takes that. `take off the shelf`, seldom and rather when all six places are
+taken: it takes a thing down and keeps it, plays with it, gives it to a friend or stands it beside the shelf. `what came
+down`: what lies about after standing there (you took it down too) may go up again or into its basket. None of them ever
+throws away a thing that has stood there (`theirs` of a thing), though something to eat may still be eaten. What is in
+your basket is yours alone.
 
 **The echo stone** (`echo.ts`): whoever in a scene says something close to it gets a fright, those near run off and the
 scene goes on where they are; somebody in no scene comes to try it. Once in a scene.

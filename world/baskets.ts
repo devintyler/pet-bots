@@ -1,7 +1,8 @@
 // What becomes of things that belong to somebody: made, wrapped, opened, put into a basket, taken out, thrown away, wished
 // for. The owner's part answers a word from the page; the creatures' part is called by their habits and scenes.
 //
-// Nothing that you gave, and nothing that was here from the beginning, is ever thrown away by a creature.
+// Nothing that you gave, nothing that was here from the beginning, and nothing that has stood on the shelf is ever thrown
+// away by a creature.
 import { noteForName } from './names.ts';
 import type { Answer } from '../shared/messages.ts';
 import { SHOP } from '../shared/shop.ts';
@@ -39,8 +40,8 @@ export const basketOf = (w: World, who: string): Thing[] => w.things.filter((t) 
 export const full = (w: World, who: string): boolean => basketOf(w, who).length >= (who === OWNER ? YOUR_ROOM : ROOM);
 /** A present that waits for you. The others are wrapped wishes, and belong to whoever wished for them. */
 export const isYours = (t: Thing) => !!t.wrapped && t.for === OWNER;
-/** Something it may throw away: made here, and not a present from you. */
-export const isScrap = (t: Thing) => !!t.by && t.from !== OWNER;
+/** Something it may throw away: made here, not a present from you, and never shown off on the shelf. */
+export const isScrap = (t: Thing) => !!t.by && t.from !== OWNER && !t.theirs;
 /** Things of their own making that anybody can see. */
 export const lyingAbout = (w: World) => w.things.filter((t) => t.at && t.made && !t.wrapped);
 
@@ -150,11 +151,11 @@ export function freeOnShelf(w: World): number | null {
   const taken = new Set(w.things.filter((t) => t.in === SHELF).map((t) => t.slot));
   return [...Array(SHELF_SLOTS).keys()].find((i) => !taken.has(i)) ?? null;
 }
-/** It stands there to be looked at. Nobody takes it down but you. */
+/** It stands there to be looked at, until you or one of them takes it down. */
 export function toShelf(life: Life, t: Thing, slot: number): void {
   delete t.heldBy;
   delete t.at;
-  Object.assign(t, { in: SHELF, slot });
+  Object.assign(t, { in: SHELF, slot, theirs: true });
   life.tellThing(t);
 }
 export function shelveThing(life: Life, id: string): Answer {
@@ -168,7 +169,6 @@ export function shelveThing(life: Life, id: string): Answer {
   takeFrom(life, t);
   delete t.in;
   life.note({ kind: 'owner-moved', from: 'owner', thing: id });
-  delete t.theirs;
   toShelf(life, t, slot);
   return yes;
 }
