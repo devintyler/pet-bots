@@ -797,3 +797,14 @@ This goes over `reviews/2026-12-28-tree-home.md` and `-hearts.md` wherever they 
   back rooms show over the fire. **Presents may be traded or given away**, to be switched off if it happens often or is
   not liked; the same thing earns hearts only once. **A golden creature keeps its footsteps, glow and whatever else is
   added in every outfit.**
+
+### The two designs, revised with the owner's answers (2026-12-28)
+Design only: nothing is built, no paid call was made.
+- `reviews/2026-12-28-tree-home.md`: the ring is a tight circle round a fire, seen at a slant; pictures at 1, 2, 4, 7 and
+  12 rooms on a phone, 12 on a PC, and a room close up (`img/tree-home/`). At twelve on a phone a room's floor is 70
+  points across and nothing is hidden. The door is held; inside is silent but for the fire; six nights in ten at home;
+  presents taken back, and given away seldom with a switch, a thing earning hearts once. Four fires to choose from.
+- `reviews/2026-12-28-hearts.md`: the golden look by code and by Opus to compare; footsteps fade; a golden creature
+  keeps them in every outfit; the first transformation at 6.
+- Still open: how seldom a present is given away (proposed: one a week, to a friend, never the thing it asked for);
+  whether it has its room's things in its hands anywhere; the golden thing's price; the cap and model for talking.
