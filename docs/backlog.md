@@ -11,8 +11,8 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
-| 2 | P2 | **Hearts and feelings, reworked** (below), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
+| 1 | P2 | Backblaze for the copies of the world: built and off, on branch `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1`; waits for the owner's account and key (`deploy/README.md` there) |
+| 2 | P2 | **Hearts and feelings, reworked** (below; proposal in `reviews/2026-12-28-hearts.md`, six questions open), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
 | 3 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
 | 4 | P3 | A home that changes: big things from the shop, corners of their own, customs |
 | 5 | P3 | Coming and going: letters, days out, guests |

@@ -74,15 +74,15 @@ forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
 Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 
-**As of 2026-12-27, late evening:**
-- Everything built that day is in the running game and confirmed by the owner, the phone loading and sound included.
-  Nothing is building; only `pets-home` runs.
-- Open: `fixes.md` (I14 shelf, I15 steadier tests, I16 a sound mix for iPhone and one for desktop) and `backlog.md`
-  (next: Backblaze, then the hearts and feelings rework, to be designed with the owner first). The owner will test the
-  phone's sound mix and send both lines for `DEFAULTS` in `home/mixer.ts`.
+**As of 2026-12-28, about 00:45:**
+- The overnight fix round is in the running game (I14 shelf, I15 steadier tests, I16 a sound mix for iPhone and desktop),
+  to be tried. The world from before: `data/copies/replaced-before-shelf.sqlite`. Nothing is building.
+- **Waiting for the owner:** the six questions of `reviews/2026-12-28-hearts.md` (a "yes to all" is an answer); the
+  Backblaze account and key, then merge `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1` (steps in its
+  `deploy/README.md`); the two lines from "Copy these settings" for `home/mixer.ts`; the push to GitHub.
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round; tests `npm run check`, `npm test`,
-  `npm run test:merge`; **the owner pushes to GitHub** (`git -C /home/devin/Friend/pet-bots push origin main`); auto
-  mode may also refuse messages to sessions, so give a builder a complete brief at the start.
+  `npm run test:merge`; **the owner pushes** (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also
+  refuse messages to sessions, so give a builder a complete brief at the start.
 - The next design session: read this, then `decisions.md` to the end.
 
 ## After that
