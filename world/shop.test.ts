@@ -415,6 +415,7 @@ test('in a week they go to the shop, take a bath, and eat something, all by them
   startWish(life, w.creatures[0]);
   answerWish(life, w.creatures[0].id, true);
   ownerWatches(life, true);
+  w.creatures[1].dirt = 0.9; // whether one gets this dirty by itself within the time, the dice decide
   for (let i = 0; i < 4; i++) {
     run(life, 9 * HOUR);
     for (const n of life.news) must(News, JSON.parse(JSON.stringify(n)), 'news');

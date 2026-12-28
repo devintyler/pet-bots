@@ -274,6 +274,7 @@ test('whoever leaves leaves its things here', () => {
   ownerWatches(life, true);
   hasMade(life, c);
   const t = life.held(c)!;
+  delete t.record.food; // what comes out of the dice may be something to eat, and that would be eaten
   delete t.heldBy;
   t.in = c.id;
   startWish(life, c);
