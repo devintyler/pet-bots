@@ -178,6 +178,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'hear-said' } // your line waits for a chance to be asked about
   | { kind: 'blown'; who: string; how: GustHit; from: number; to?: Spot; then?: Step[] } // a gust of wind gets to it. `from`: 1 it blows to the right, -1 to the left
   | { kind: 'name-itself' } // you have said nothing: it thinks of a name itself
+  | { kind: 'room' } // somebody has moved: is anybody hidden behind the others now?
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out

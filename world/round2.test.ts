@@ -21,6 +21,7 @@ import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature } from './state.ts';
 import { gust as stormGust } from './sky.ts';
 import { gust, touch } from './touched.ts';
+import { BEHIND, behind } from './room.ts';
 import { welcome } from './welcome.ts';
 import { apart } from './walk.ts';
 
@@ -577,4 +578,17 @@ test('a storm blows the same way, more gently, and says so', () => {
   const [news] = of(life, 'gusted');
   assert.equal(news.by, 'weather');
   assert.ok(news.hits!.length && w.later.some((l) => l.kind === 'gust'));
+});
+
+test('nobody stays behind the others: two who each cover a part of a third leave it hidden, and somebody steps aside', () => {
+  const life = make(), w = life.world, [a, b, c] = w.creatures, cave = (x: number, z: number, o: Creature) => stand(life, o, x, z, 'cave');
+  const wide = (o: Creature) => 0.3 * o.record.body.size;
+  cave(96, -0.6, a);
+  cave(96 - (wide(a) + wide(b)) * 0.55, 0.2, b);
+  cave(96 + (wide(a) + wide(c)) * 0.55, 0.2, c);
+  assert.ok(behind(w, a) >= BEHIND, `${behind(w, a)}`);
+  w.later = w.later.filter((l) => l.kind !== 'room' && l.kind !== 'ask-scene');
+  life.later({ when: w.now + SECOND, kind: 'room' });
+  run(life, 6 * SECOND);
+  assert.ok(behind(w, a) < BEHIND, `still ${behind(w, a)}`);
 });

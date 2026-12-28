@@ -87,6 +87,8 @@ export function begin(life: Life, c: Creature, act: Omit<Act, 'act' | 'who' | 's
   c.stance = whole.do === 'nap' ? 'nap' : ['sit', 'sulk'].includes(whole.do) || (c.stance === 'sit' && !way.length && SEATED.includes(whole.do)) ? 'sit' : 'stand';
   c.freeAt = whole.ends;
   life.tell({ kind: 'act', act: whole });
+  // Somebody is somewhere else now: a moment after it has got there, is everybody still to be seen? (room.ts)
+  if ((way.length || act.do === 'land') && !w.later.some((l) => l.kind === 'room')) life.later({ when: arrives + 1200, kind: 'room' });
   shooOff(life, c, whole.do, way.length > 0);
   return whole;
 }

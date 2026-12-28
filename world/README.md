@@ -141,7 +141,13 @@ you do it to (its hands, its basket, a word to it) answers wherever it is.
 
 **Room to be seen** (`room.ts`). Whoever moves in goes to one side of those who are there, far enough across that depth alone
 never hides anybody; where no such place exists it is as before. While an egg opens nobody comes to stand before it or the
-newcomer, and things that lie there are moved aside. `node world/tools/pace.ts` prints how often one hides another.
+newcomer, and things that lie there are moved aside. Not every way of getting somewhere can ask first (a chase, the wind, two
+who each cover a part), so a moment after anybody has moved, `makeRoom` looks again and has the hidden one, or one in
+front, take a step aside; whoever is in a scene, answering or being come to stays put. `node world/tools/pace.ts` prints
+how often one hides another.
+
+**What is a loss** (`consoled` in `upset.ts`): whoever is given something, or picks something up, is over having lost
+something. After a scene only somebody left empty-handed sits sad, and nobody plays with a sad face.
 
 **A new egg grows** for `world.eggHours` (24) before it can be opened; the first three of a home do not. `since` and `about`
 of the egg are for the page. An egg that was already in a saved world is left as it is.
