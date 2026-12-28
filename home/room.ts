@@ -1,4 +1,5 @@
 // What this page knows of the home: who and what is here. News go in, and the stage is told at the right moment.
+import type { Line } from '../shared/wind.ts';
 import type { SkyNow } from '../shared/sky.ts';
 import type { Act, CreatureNow, DreamNow, EggNow, News, SayingNow, SceneNow, ThingNow } from '../shared/messages.ts';
 import type { Stage } from '../shared/drawing.ts';
@@ -25,7 +26,7 @@ export type RoomEvents = {
   dream?(dream: DreamNow): void;
   /** Somebody's finger has been at the scenery: yours here or on another page. `fresh`: it has only just happened. */
   touched?(news: Extract<News, { kind: 'touched' }>, fresh: boolean): void;
-  gusted?(from: number, to: number): void;
+  gusted?(from: number, to: number, line: Partial<Line>): void;
   lamps?(): void; // which lamps are dark has changed
   words?(): void; // a name, the lines left, or somebody asking for a name
   heard?(who: string[]): void; // your line has reached these
@@ -200,7 +201,7 @@ export class Room {
         }
         return this.#events.touched?.(news, this.#time - news.when < 3000);
       case 'gusted':
-        if (this.#time - news.when < 3000) this.#events.gusted?.(news.from, news.to);
+        if (this.#time - news.when < 3000) this.#events.gusted?.(news.from, news.to, { up: news.up, slope: news.slope });
         return;
       case 'named':
         if (news.name) this.names.set(news.what, news.name);

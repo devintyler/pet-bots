@@ -629,7 +629,7 @@ export class WorldServer {
       case 'wear': return wear(life, word.who, word.form);
       case 'try-form': return tryForm(life, word.who, word.with, !!this.tailor);
       case 'touch': return touch(life, word.point);
-      case 'gust': return gust(life, word.from, word.to);
+      case 'gust': return gust(life, word.from, word.to, word.up === undefined ? undefined : { up: word.up, slope: word.slope ?? 0 });
       case 'name': return giveName(life, word.what, word.name);
       case 'say': return say(life, word.words, word.to, word.seen);
       case 'rename-creature': {

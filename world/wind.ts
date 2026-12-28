@@ -6,6 +6,8 @@
 import { areaAt, canStand, isWater } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import type { GustHit } from '../shared/messages.ts';
+import { inWind } from '../shared/wind.ts';
+import type { Line } from '../shared/wind.ts';
 import { begin, makeWay, others } from './acts.ts';
 import { asleep, half, walking, whereNow, whereTo } from './life.ts';
 import type { Life } from './life.ts';
@@ -33,8 +35,10 @@ const midway = (life: Life, c: Creature) => !!c.act && life.world.later.some((l)
 
 export type Blown = { things: Thing[]; reached: Creature[] };
 
-/** `strength` 1 is your own gust. `by` whom it is told. */
-export function blow(life: Life, from: number, to: number, by: 'owner' | 'weather', strength: number, luck: Luck): Blown {
+/** `strength` 1 is your own gust. `by` whom it is told. `line`: how high it blows; without one, at every height. */
+export function blow(life: Life, from: number, to: number, by: 'owner' | 'weather', strength: number, luck: Luck, line?: Line): Blown {
+  const ground = (s: Spot) => w.place.patches.find((p) => p.id === s.patch)?.height ?? 0;
+  const felt = (s: Spot, tall: number) => inWind(line ?? {}, ground(s), tall, s.z);
   const w = life.world, sign = to >= from ? 1 : -1, least = Math.min(from, to) - 0.5, most = Math.max(from, to) + 0.5;
   const area = areaAt(w.place, from)?.id;
   const inPath = (s: Spot) => s.x >= least && s.x <= most && areaAt(w.place, s.x)?.id === area;
@@ -43,7 +47,7 @@ export function blow(life: Life, from: number, to: number, by: 'owner' | 'weathe
   const may = (s: Spot) => canStand(w.place, s) && !isWater(w.place, s.patch) && areaAt(w.place, s.x)?.id === area;
 
   const things: Thing[] = [];
-  for (const t of downwind(w.things.filter((t) => t.at && inPath(t.at)), (t) => t.at!)) {
+  for (const t of downwind(w.things.filter((t) => t.at && inPath(t.at) && felt(t.at, t.record.size)), (t) => t.at!)) {
     const far = strength * (light(t) ? between(luck, 0.7, 1.2) : between(luck, 0.12, 0.3));
     const taken = [...nearThings(w, t.id), ...w.creatures.map((c) => ({ ...whereTo(c), r: half(c) + t.record.size, flat: 2 }))];
     for (const share of [1, 0.7, 0.45, 0.2]) {
@@ -57,7 +61,7 @@ export function blow(life: Life, from: number, to: number, by: 'owner' | 'weathe
   }
 
   // Indoors, in the hollow of the old tree, there is no wind.
-  const reached = downwind(w.creatures.filter((c) => !c.carried && inPath(whereNow(c, w.now).at) && whereNow(c, w.now).at.patch !== 'hollow'), (c) => whereNow(c, w.now).at);
+  const reached = downwind(w.creatures.filter((c) => !c.carried && inPath(whereNow(c, w.now).at) && felt(whereNow(c, w.now).at, half(c) * 2) && whereNow(c, w.now).at.patch !== 'hollow'), (c) => whereNow(c, w.now).at);
   const taken: (Spot & { r: number })[] = [];
   const hits = reached.map((c) => {
     const at = whereNow(c, w.now).at;
@@ -81,7 +85,7 @@ export function blow(life: Life, from: number, to: number, by: 'owner' | 'weathe
     if (how !== 'stirs') life.later({ when, kind: 'blown', who: c.id, how, from: sign, ...(goal && { to: goal }) });
     return { who: c.id, how, when };
   });
-  life.tell({ kind: 'gusted', from, to, by, hits });
+  life.tell({ kind: 'gusted', from, to, by, hits, ...line });
   return { things, reached };
 }
 

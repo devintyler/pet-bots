@@ -30,6 +30,7 @@ export const LIGHT = {
   uJolt: { value: new Vector4(0, 0, 0, 0) }, // x, y, z of the spot, and how far it is thrown
   uJoltWide: { value: 1 }, // how far round the spot it reaches
   uGust: { value: new Vector4(0, 0, 0, 1) }, // where the front is (x), which way it blows, how hard, and how wide it is
+  uGustLine: { value: new Vector3(0, 0, 1000) }, // how high it blows: at z = 0, how that rises towards the watcher, and how far above and below
 };
 
 /** All the colours of one hour. The first group lights things; the second is for the sky and the whole picture. */

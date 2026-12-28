@@ -16,7 +16,7 @@ const VERTEX = /* glsl */ `
 attribute vec2 aSlope; attribute vec4 aRest; attribute vec3 aColor; attribute vec4 aSurface;
 #ifdef SWAY
 attribute vec4 aSway; uniform float uTime, uWind;   // root x, root z, height above the root, looseness
-uniform vec4 uJolt, uGust; uniform float uJoltWide;   // what a finger does (light.ts)
+uniform vec4 uJolt, uGust; uniform vec3 uGustLine; uniform float uJoltWide;   // what a finger does (light.ts)
 #endif
 varying vec3 vN, vW, vColor;
 varying vec2 vRest;
@@ -40,7 +40,9 @@ void main(){
     float d=uGust.y*(uGust.x-p.x)/uGust.w; // how far the front is past, downwind
     float wave=d<0.? exp(-d*d*2.) : exp(-d*.45)*cos(d*3.4);
     float reach=aSway.w>0.? min(.5, aSway.z*(.16+aSway.w*1.5)) : 0.; // grass, leaves, vines: whatever can move at all
-    float bend=uGust.z*wave*reach;
+    float high=abs(p.y-uGustLine.x-uGustLine.y*p.z);
+    float bend=uGust.z*wave*reach*(1.-smoothstep(uGustLine.z,uGustLine.z*2.,high));
+    reach*=1.-smoothstep(uGustLine.z,uGustLine.z*2.,high);
     p.x += uGust.y*bend; p.x += uGust.z*reach*.16*sin(uTime*23.+p.y*9.+aSway.x*5.)*exp(-abs(d)*.6); p.y -= abs(bend)*.35;
   }
   #endif

@@ -127,7 +127,7 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
       if (until) dark.set(point.id, until);
       else dark.delete(point.id);
       send({ kind: 'touched', number: 0, when: now(), point: point.id, how: point.touch, by: 'owner', ...(until && { until }) });
-    } else if (say.kind === 'gust') send({ kind: 'gusted', number: 0, when: now(), from: say.from, to: say.to, by: 'owner' });
+    } else if (say.kind === 'gust') send({ kind: 'gusted', number: 0, when: now(), from: say.from, to: say.to, up: say.up, slope: say.slope, by: 'owner' });
     else if (say.kind === 'name') {
       send({ kind: 'named', number: 0, when: now(), what: say.what, name: say.name });
       send({ kind: 'name-wanted', number: 0, when: now(), what: say.what }); // nobody asks any more

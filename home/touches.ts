@@ -4,6 +4,8 @@ import { Group } from 'three';
 import { LIGHT } from '../draw/ink/index.ts';
 import { frontAt, gustOf, strengthAt, wayOf } from '../draw/motion/wind.ts';
 import type { Gust } from '../draw/motion/wind.ts';
+import { BAND } from '../shared/wind.ts';
+import type { Line } from '../shared/wind.ts';
 import { Ripples } from '../draw/paint/ripples.ts';
 import type { Place, Touch } from '../shared/place.ts';
 import type { Season } from '../shared/season.ts';
@@ -147,18 +149,22 @@ export class Touches {
   }
 
   /** A gust from one x to another: the grass leans as it passes, and light things fly along. */
-  gust(from: number, to: number): void {
+  gust(from: number, to: number, line: Partial<Line> = {}): void {
+    // The leaves and streaks fly along the line that was swiped; the weather's own wind stays near the ground.
+    const along = (z: number, under: number, over: number) => Math.max(0.03, line.up === undefined ? rand(under, over) : line.up + (line.slope ?? 0) * z + rand(-0.35, 0.35));
+    LIGHT.uGustLine.value.set(line.up ?? 0, line.slope ?? 0, line.up === undefined ? 1000 : BAND);
     const way = Math.sign(to - from) || 1, cave = (from + to) / 2 > 50, season = cave ? 'summer' : this.#p.season();
     this.#gust = { ...gustOf(from, to), age: 0 };
     const snow = season === 'winter';
     for (let i = 0; i < 90; i++) {
       const u = Math.random();
-      const f: Fleck = { x: from + (to - from) * u - way * rand(0, 0.4), y: rand(0.03, 0.7), z: rand(-0.6, 1.5), vx: way * rand(1.8, 3.4), vy: rand(0.1, 1.5), fall: 1.1, drag: 1.1, floor: 0.03, size: snow ? rand(0.018, 0.038) : rand(0.035, 0.065), colour: pick(cave ? GLINTS : LEAVES[season]), shape: cave ? 'glint' : snow ? 'disc' : 'leaf', life: rand(1.4, 2.6), wait: u * 0.5 };
+      const z = rand(-0.6, 1.5);
+      const f: Fleck = { x: from + (to - from) * u - way * rand(0, 0.4), y: along(z, 0.03, 0.7), z, vx: way * rand(1.8, 3.4), vy: rand(0.1, 1.5), fall: 1.1, drag: 1.1, floor: 0.03, size: snow ? rand(0.018, 0.038) : rand(0.035, 0.065), colour: pick(cave ? GLINTS : LEAVES[season]), shape: cave ? 'glint' : snow ? 'disc' : 'leaf', life: rand(1.4, 2.6), wait: u * 0.5 };
       this.#flecks.add(f);
     }
     for (let i = 0; i < 18; i++) {
-      const u = i / 18;
-      this.#flecks.add({ x: from + (to - from) * u, y: rand(0.35, 1.3), z: rand(0.2, 1), vx: way * 4.5, drag: 2.5, size: rand(0.18, 0.3), colour: '#ffffff', shape: 'streak', life: 0.45, wait: u * 0.55 }, Math.PI / 2 + rand(-0.06, 0.06));
+      const u = i / 18, z = rand(0.2, 1);
+      this.#flecks.add({ x: from + (to - from) * u, y: along(z, 0.35, 1.3), z, vx: way * 4.5, drag: 2.5, size: rand(0.18, 0.3), colour: '#ffffff', shape: 'streak', life: 0.45, wait: u * 0.55 }, Math.PI / 2 + rand(-0.06, 0.06));
     }
     this.#p.sounds.whoosh((from + to) / 2);
   }

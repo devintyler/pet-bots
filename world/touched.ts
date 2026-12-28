@@ -1,6 +1,7 @@
 // Your finger on the home. The page shows what happens to the scenery at once and tells; here every other page is told
 // too, a lamp stays dark for a while, a frog jumps, and the nearest one that is awake answers. Whoever is busy only
 // glances and goes on (pace.ts). At most one answers each touch, and the same spot only every twenty seconds.
+import type { Line } from '../shared/wind.ts';
 import type { Answer } from '../shared/messages.ts';
 import { areaAt } from '../shared/place.ts';
 import type { Place } from '../shared/place.ts';
@@ -94,14 +95,14 @@ export function relight(life: Life, id: string): void {
 }
 
 /** A swipe over open ground: a gust (wind.ts). Somebody runs after what it has taken along. */
-export function gust(life: Life, from: number, to: number): Answer {
+export function gust(life: Life, from: number, to: number, line?: Line): Answer {
   const w = life.world;
   if (!fresh(life, 'gust')) {
-    life.tell({ kind: 'gusted', from, to, by: 'owner' }); // it is seen all the same
+    life.tell({ kind: 'gusted', from, to, by: 'owner', ...line }); // it is seen all the same
     return yes;
   }
   life.note({ kind: 'owner-touched', from: 'owner' });
-  const { things, reached } = blow(life, from, to, 'owner', 1, w.luck);
+  const { things, reached } = blow(life, from, to, 'owner', 1, w.luck, line);
   const t = w.things.find((x) => things.includes(x) && light(x)) ?? things[0];
   const up = reached.filter((c) => free(life, c));
   const at = t?.at;

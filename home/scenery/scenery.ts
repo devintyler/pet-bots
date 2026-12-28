@@ -198,7 +198,7 @@ export class Scenery {
     v.hanging.forEach((lantern, i) => {
       const { hook, mesh } = lantern, out = this.#isOut(v.built.lanterns[i]);
       mesh.geometry = out ? (lantern.dark ??= big.lantern(UNLIT, false).mesh.geometry) : lantern.lit;
-      hook.rotation.z = Math.sin(time * 1.1 + i * 1.7) * 0.045 * LIGHT.uWind.value + Math.sin(time * 2.3 + i * 2) * 0.012 + gusted(v.built.lanterns[i].x);
+      hook.rotation.z = Math.sin(time * 1.1 + i * 1.7) * 0.045 * LIGHT.uWind.value + Math.sin(time * 2.3 + i * 2) * 0.012 + gusted(v.built.lanterns[i]);
       mesh.material.uniforms.uOwnGlow.value = out ? 0 : 0.15 + 0.9 * Math.min(h.lamps, 1.4) * flicker;
     });
     // Whatever stands right in front of the lens sinks away when the camera comes nearer, or it would fill the picture.
@@ -232,10 +232,10 @@ export class Scenery {
   }
 }
 
-/** How far a gust swings a lantern that hangs at this x: the same wave as bends the grass (draw/ink/material.ts). */
-function gusted(x: number): number {
-  const { x: front, y: way, z: strength, w: wide } = LIGHT.uGust.value;
-  if (!strength) return 0;
+/** How far a gust swings a lantern that hangs there: the same wave as bends the grass (draw/ink/material.ts). */
+function gusted({ x, y, z }: { x: number; y: number; z: number }): number {
+  const { x: front, y: way, z: strength, w: wide } = LIGHT.uGust.value, line = LIGHT.uGustLine.value;
+  if (!strength || Math.abs(y - line.x - line.y * z) > line.z * 2) return 0;
   const past = (way * (front - x)) / wide;
   return way * strength * 0.5 * (past < 0 ? Math.exp(-past * past * 2) : Math.exp(-past * 0.45) * Math.cos(past * 3.4));
 }

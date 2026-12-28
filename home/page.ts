@@ -17,6 +17,7 @@ import type { Act, Aim } from '../shared/messages.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { SEASONS, seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
+import type { Line } from '../shared/wind.ts';
 import { FeelSettings, startingSettings } from '../shared/settings.ts';
 import { Bubbles } from './bubbles.ts';
 import { drawn, signNow } from './aim-signs.ts';
@@ -202,8 +203,8 @@ const room = new Room(stage, clock, {
     const known = room.place?.points.find((p) => p.id === point);
     if (fresh && known && performance.now() - (touchedByMe.get(point) ?? -1e9) > ECHO) touches.touched(room.place!, known, how, !!until);
   },
-  gusted: (from, to) => {
-    if (performance.now() - gustedByMe > ECHO) blowAll(from, to);
+  gusted: (from, to, line) => {
+    if (performance.now() - gustedByMe > ECHO) blowAll(from, to, line);
   },
   lamps: () => scenery.putOut([...room.dark.keys()].flatMap((id) => {
     const point = room.place?.points.find((p) => p.id === id);
@@ -214,9 +215,9 @@ const ECHO = 4000; // ms within which the server's word about a touch is taken t
 const touchedByMe = new Map<string, number>();
 let gustedByMe = -1e9;
 /** A gust is seen in the scenery and felt by whoever stands in it. */
-function blowAll(from: number, to: number): void {
-  touches.gust(from, to);
-  living.gust(from, to);
+function blowAll(from: number, to: number, line?: Partial<Line>): void {
+  touches.gust(from, to, line);
+  living.gust(from, to, line);
 }
 /** What the address asks for in place of a setting, for trying it: never saved. */
 function own(settings: FeelSettings): FeelSettings {
@@ -831,10 +832,10 @@ function touch(point: NonNullable<Room['place']>['points'][number]): void {
     unsure.delete(point.id);
   });
 }
-function gust(from: number, to: number): void {
+function gust(from: number, to: number, line: Line): void {
   gustedByMe = performance.now();
-  blowAll(from, to);
-  tell({ kind: 'gust', from, to });
+  blowAll(from, to, line);
+  tell({ kind: 'gust', from, to, ...line });
 }
 const words: Words = new Words({
   room, tell, stage, pictures,

@@ -26,6 +26,7 @@ import { OWNER } from '../shared/together.ts';
 import { SHELF } from '../shared/furniture.ts';
 import type { Room } from './room.ts';
 import type { Furniture } from './furniture.ts';
+import type { Line } from '../shared/wind.ts';
 import { SHOP } from '../shared/shop.ts';
 
 const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
@@ -63,8 +64,8 @@ export type HandParts = {
   /** Something of the scenery that answers to a tap, such as the stone ring. True if it did. */
   scenery?: (x: number, y: number) => boolean;
   firstTouch: () => void; // sound may start now
-  /** A swipe of wind from one x of the home to another. */
-  gust?: (from: number, to: number) => void;
+  /** A swipe of wind from one x of the home to another, at the height of the swiped line. */
+  gust?: (from: number, to: number, line: Line) => void;
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
 type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; back?: () => void }; // back: it came out of the basket, and this is called when it is let go of
@@ -239,8 +240,11 @@ export class Hand {
     const was = swipeOf(f.x - f.fromX, f.y - f.fromY);
     if (was === 'tap') return this.#tap(f);
     if (was === 'none') return;
-    const x = (at: { x: number; y: number }) => Math.round(Math.max(-1000, Math.min(1000, this.#onPlane(at.x, at.y, 0).x)) * 100) / 100;
-    this.#p.gust?.(x({ x: f.fromX, y: f.fromY }), x(f));
+    const to = (n: number, most: number) => Math.round(Math.max(-most, Math.min(most, n)) * 100) / 100;
+    const [a, b] = [this.#onPlane(f.fromX, f.fromY, 0), this.#onPlane(f.x, f.y, 0)];
+    // The line on the screen, taken into the home: how high it is at z = 0, and how much higher a step towards the eye.
+    const eye = this.#p.camera.position, up = (a.y + b.y) / 2;
+    this.#p.gust?.(to(a.x, 1000), to(b.x, 1000), { up: to(up, 60), slope: to((eye.y - up) / eye.z, 10) });
   }
   /** The view carries on as fast as the finger was in its last moment. */
   #swipe(now: number): void {
