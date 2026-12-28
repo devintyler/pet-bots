@@ -216,3 +216,20 @@ everything. Numbers: `docs/reviews/2026-12-27-phone-memory.md`.
 **Speed:** what this page holds is built and drawn once behind the loading screen (`buildAll` in `page.ts`). A phone (a coarse pointer)
 draws at most 60 times a second, and new portraits one at a time (`oneAtATime`). The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.
+
+## The tree home, a look (`tree/`)
+
+A page of its own for judging how homes in the old tree should look, before anything is built into the game (step 1 of
+`docs/reviews/2026-12-28-tree-home.md`). It uses made-up creatures and keeps nothing on a server; a choice of fire stays in this
+browser (`tree-fire`). Nothing in the game or its saved formats uses it. Serve it with
+`node tools/serve.ts PORT ADDRESS`, then open `/home/tree/`. Address bits: `?start=ring&rooms=12`, `&room=3` (close), `&hour=night`,
+`&fire=2`, `&fires`, `&memory`, `&door=open`. `node home/tree/stills.ts FOLDER` takes pictures at phone and PC sizes.
+
+| File | What it does |
+| --- | --- |
+| `ring.ts`, `look.ts` | Where the rooms stand (a tight circle, the door in the gap, the slant) and how a room looks (wall, pattern, lamp, rug, never like its neighbour): plain sums, tested in `ring.test.ts` |
+| `paint.ts`, `outside.ts`, `fires.ts` | Everything drawn with a pen: the trunk and its floor, the rooms and the pillars that join them, the door, the glade side, the four fires |
+| `people.ts` | Twelve made-up creatures, the game's own stage drawn once, standing and asleep, as small pictures; then the graphics card is let go |
+| `sound.ts` | The door (knock, creak, thud), four crackles, tapping and snoring; outside it is the game's own `ambience.ts`. Phone rules as `home/page.ts`: made in a touch, woken by any touch that ends, silent out of sight |
+| `memory.ts` | Adds up what the page holds: the "Memory" button |
+| `tree.ts` | The page: state, the door held two seconds, touches, buttons, the fire sheet |

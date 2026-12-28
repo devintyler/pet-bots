@@ -1,0 +1,578 @@
+// The look of homes in the old tree, on a page of its own, to be judged on a phone before anything is built into the game
+// (step 1 of docs/reviews/2026-12-28-tree-home.md). Made-up creatures, nothing saved, nothing sent to a server.
+//
+//   /home/tree/                    the glade side: hold the door
+//   /home/tree/?start=ring&rooms=12   straight inside, with twelve rooms (also &room=3, &hour=night, &fire=2, &memory, &fires)
+import { FIRES, drawFire, fireLight } from './fires.ts';
+import type { FireKind } from './fires.ts';
+import { dice, mix, pickLook } from './look.ts';
+import type { Look } from './look.ts';
+import { canvasBytes, note, report } from './memory.ts';
+import { drawOutside, doorAt } from './outside.ts';
+import { drawBark, drawDoorway, drawName, drawPillar, drawRoom, drawShaft, drawTrunk, roomWorld, sx, sy } from './paint.ts';
+import type { Cam, Env, Hour, Room, State } from './paint.ts';
+import { madeUp, pictures } from './people.ts';
+import { LAMPS, RUGS, WALLS } from './look.ts';
+import { MOST_ROOMS, TILT, onFloor, ringRadius, scaleFor, slotAngle, wallHeight } from './ring.ts';
+import { TreeSound } from './sound.ts';
+
+const ask = new URLSearchParams(location.search);
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = $<HTMLCanvasElement>('view'), g = canvas.getContext('2d')!;
+const touch = matchMedia('(pointer: coarse)').matches;
+const DPR = Math.min(Number(ask.get('dpr')) || devicePixelRatio || 1, 2);
+/** A room's full size on the screen, in pixels to its radius: 60 is a floor 120 points across, as in the design. */
+const FULL = touch ? 60 : 78;
+const HOLD = 2; // seconds that the door is held
+
+// ----------------------------------------------------------------------------------------------- the rooms
+/** What each room is in the end. Two are still being built; one is golden; some sleep, some are out. */
+const FINAL: State[] = ['awake', 'awake', 'asleep', 'building', 'out', 'awake', 'awake', 'asleep', 'awake', 'building', 'out', 'awake'];
+const GOLD = 6;
+type Live = Room & { k: number; leaving: number | null; born: number; change: { from: Look; to: Look; t: number } | null };
+
+const rgbOf = (look: Look) => ({ wall: WALLS[look.wall], lamp: LAMPS[look.lamp], rug: RUGS[look.rug] });
+const looks: Look[] = [];
+{
+  const roll = dice(2024);
+  for (let k = 0; k < MOST_ROOMS; k++) looks.push(pickLook(roll, k === 0 ? [] : k === MOST_ROOMS - 1 ? [looks[k - 1], looks[0]] : [looks[k - 1]]));
+}
+let rooms: Live[] = [];
+let ringR = ringRadius(1), S = 40; // the ring's radius and the scale, both animated
+let focus = -1, focusAmount = 0; // which room is close, and how close the view is
+let mode: 'outside' | 'ring' | 'room' = 'outside';
+let hour: Hour = (ask.get('hour') as Hour) || 'day';
+let look: FireKind = (Number(ask.get('fire') ?? JSON.parse(localStorage.getItem('tree-fire') ?? '{}').look ?? 0) % 4) as FireKind;
+let hearing: FireKind | null = null;
+let flare = 0, time = 0;
+let pictureSet: Awaited<ReturnType<typeof pictures>> = [];
+let names: string[] = [];
+
+const nowSeconds = () => performance.now() / 1000;
+const ease = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
+const outBack = (v: number) => 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2;
+const living = () => rooms.filter((r) => r.leaving === null);
+
+function makeRoom(k: number): Live {
+  const state = FINAL[k], look = looks[k];
+  return {
+    k, name: names[k], state, gold: k === GOLD, pics: pictureSet[k], seed: k + 1, angle: slotAngle(k, living().length + 1), radius: ringR, grow: 0, ...rgbOf(look), pattern: look.pattern, was: null, mixing: 1, look,
+    lit: state === 'building' ? 0 : 1, leaving: null, born: nowSeconds(), change: null,
+  };
+}
+function setCount(n: number): void {
+  n = Math.max(1, Math.min(MOST_ROOMS, n));
+  const have = living();
+  if (n > have.length) for (let k = have.length; k < n; k++) rooms.push(makeRoom(k));
+  else for (const r of have.slice(n)) r.leaving = nowSeconds();
+  if (focus >= n) back();
+  flare = Math.max(flare, 0.5);
+  dockFor();
+}
+
+// ----------------------------------------------------------------------------------------------- sound
+const sound = new TreeSound();
+const wake = () => void sound.wake();
+// iOS lets sound begin when a finger comes up, not when it goes down, and may stop it again at any time: every touch that
+// ends, wherever it was, wakes it if it is not running (as home/page.ts does).
+for (const kind of ['pointerup', 'touchend', 'click', 'keydown'] as const) addEventListener(kind, () => !sound.muted && !sound.awake && wake(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => sound.shown(!document.hidden));
+const inside = () => mode !== 'outside' && door.phase !== 'entering';
+function tellSound(): void {
+  const places = rooms.filter((r) => r.leaving === null);
+  sound.rooms(places.filter((r) => r.state === 'building' || r.lit < 1).length, places.filter((r) => r.state === 'asleep').length);
+  sound.place(inside() ? 'inside' : 'outside', hour);
+  sound.fire(hearing ?? soundKind(), 1 - focusAmount * 0.4);
+}
+const soundKind = (): FireKind => (JSON.parse(localStorage.getItem('tree-fire') ?? '{}').sound ?? look) as FireKind;
+
+// ----------------------------------------------------------------------------------------------- the door
+const door = { held: 0, holdStart: null as number | null, pointer: { x: 0, y: 0 }, phase: 'idle' as 'idle' | 'opening' | 'entering' | 'leaving' | 'closing', open: 0, t: 0, knock: 0, veil: 0 };
+const bark = document.createElement('canvas');
+bark.width = 512;
+bark.height = 768;
+drawBark(bark.getContext('2d')!, bark.width, bark.height, 11);
+const BARK: [number, number] = [bark.width, bark.height];
+note('bark', 'bark picture (512 x 768)', canvasBytes(bark));
+
+function openDoor(): void {
+  door.phase = 'opening';
+  door.t = 0;
+  sound.creak(1.1);
+}
+function goBackOut(): void {
+  if (door.phase !== 'idle') return;
+  door.phase = 'leaving';
+  door.t = 0;
+  focus = -1;
+  focusAmount = 0;
+  sound.thud();
+}
+
+// ----------------------------------------------------------------------------------------------- the view
+let W = 0, H = 0, usable = 0;
+function resize(): void {
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  usable = H - $('dock').offsetHeight;
+  note('view', `the screen (${canvas.width} x ${canvas.height})`, canvasBytes(canvas));
+}
+addEventListener('resize', resize);
+document.fonts?.ready.then(resize); // the buttons may change size when the font arrives
+
+/** The camera for the ring and for one room close, and how far the view has moved between the two. */
+function camera(): Cam {
+  const Sr = S, trunk = Math.max(5.4, ringR + 1.8);
+  // the front lip of the trunk sits just above the buttons, so that what is above it is tall dark wood: you are inside
+  const ringO = { x: W / 2, y: usable - 14 - (trunk * TILT + 0.2) * Sr };
+  const room = rooms.find((r) => r.k === focus);
+  if (!room || focusAmount <= 0) return { ox: ringO.x, oy: ringO.y, S: Sr };
+  const Sf = Math.min(W * 0.43, usable * 0.3), w = roomWorld(room), e = ease(focusAmount);
+  const closeO = { x: W / 2 - w.x * Sf, y: usable * 0.56 - w.y * Sf * TILT };
+  return { ox: ringO.x + (closeO.x - ringO.x) * e, oy: ringO.y + (closeO.y - ringO.y) * e, S: Sr + (Sf - Sr) * e };
+}
+
+function update(dt: number): void {
+  const t = nowSeconds(), n = living().length;
+  ringR += (ringRadius(n) - ringR) * (1 - Math.exp(-dt * 3.2));
+  S += (scaleFor(n, W, usable, FULL) - S) * (1 - Math.exp(-dt * 3.2));
+  focusAmount += ((mode === 'room' ? 1 : 0) - focusAmount) * (1 - Math.exp(-dt * 6));
+  if (Math.abs(focusAmount - (mode === 'room' ? 1 : 0)) < 0.002) focusAmount = mode === 'room' ? 1 : 0;
+  for (const r of rooms) {
+    if (r.leaving === null) {
+      const k = living().indexOf(r);
+      r.angle += (slotAngle(k, n) - r.angle) * (1 - Math.exp(-dt * 4));
+      r.radius = ringR;
+      r.grow = Math.min(1, Math.max(0, outBack(Math.min(1, (t - r.born) / 1.2))));
+    } else r.grow = Math.max(0, 1 - ease(Math.min(1, (t - r.leaving) / 0.7)));
+    if (r.change) {
+      r.change.t = Math.min(1, r.change.t + dt / 1.4);
+      const e = ease(r.change.t), from = rgbOf(r.change.from), to = rgbOf(r.change.to);
+      r.wall = mix(from.wall, to.wall, e);
+      r.lamp = mix(from.lamp, to.lamp, e);
+      r.rug = mix(from.rug, to.rug, e);
+      r.pattern = r.change.to.pattern;
+      r.was = r.change.from.pattern;
+      r.mixing = e;
+      if (r.change.t >= 1) {
+        r.look = r.change.to;
+        r.was = null;
+        r.mixing = 1;
+        r.change = null;
+      }
+    }
+    if (r.state !== 'building' && r.lit < 1) r.lit = Math.min(1, r.lit + dt / 1.6);
+  }
+  rooms = rooms.filter((r) => r.leaving === null || r.grow > 0.01);
+  flare = Math.max(0, flare - dt * 0.45);
+  // the door
+  if (door.holdStart !== null && door.phase === 'idle') {
+    door.held = Math.min(1, (t - door.holdStart) / HOLD);
+    if (door.held >= 1) {
+      door.holdStart = null;
+      openDoor();
+    }
+  } else if (door.phase === 'idle') door.held = Math.max(0, door.held - dt * 2);
+  door.knock = Math.max(0, door.knock - dt * 2.5);
+  if (door.phase === 'idle') door.veil = Math.max(0, door.veil - dt * 1.8); // the warm light of the door fades from the eyes
+  door.t += dt;
+  if (door.phase === 'opening') {
+    door.open = Math.min(1, door.t / 1.1);
+    if (door.t > 1.1) {
+      door.phase = 'entering';
+      door.t = 0;
+      tellSound(); // the glade goes quiet as you step in
+    }
+  } else if (door.phase === 'entering') {
+    door.veil = Math.max(0, (door.t - 0.35) / 0.6);
+    if (door.t > 1.0) {
+      mode = 'ring';
+      door.phase = 'idle';
+      door.held = 0;
+      door.open = 0;
+      flare = 1.4; // it burns up when somebody comes in
+      sound.thud(); // the door closes behind you
+      dockFor();
+      tellSound();
+    }
+  } else if (door.phase === 'leaving') {
+    door.veil = Math.min(1, door.t / 0.45);
+    if (door.t > 0.5) {
+      mode = 'outside';
+      door.phase = 'closing';
+      door.t = 0;
+      door.open = 1;
+      dockFor();
+      tellSound();
+    }
+  } else if (door.phase === 'closing') {
+    door.veil = Math.max(0, 1 - door.t / 0.6);
+    door.open = Math.max(0, 1 - Math.max(0, door.t - 0.3) / 1.0);
+    if (door.t > 1.3) {
+      door.phase = 'idle';
+      sound.thud();
+    }
+  }
+  time = t;
+}
+
+const envNow = (): Env => ({ hour, time, focus, zoom: focusAmount, fireLevel: ({ day: 1, dusk: 0.9, night: 0.72 }[hour] + flare) });
+
+function drawInside(c: Cam, env: Env): void {
+  const trunk = Math.max(5.4, ringR + 1.8);
+  g.fillStyle = '#120a06';
+  g.fillRect(0, 0, W, H);
+  drawTrunk(g, c, trunk, bark, BARK, env);
+  drawShaft(g, c, env, W, sy(c, -trunk * 0.4));
+  const fireR = Math.min(1, Math.max(0.42, (ringR - 1) * 0.36)), fx = sx(c, 0), fy = sy(c, 0);
+  const focused = rooms.find((r) => r.k === focus);
+  const raiseOf = (r: Live) => (r === focused ? ease(focusAmount) : 0);
+  // everything that stands on the floor, from the back to the front
+  type Item = { y: number; draw: () => void };
+  const items: Item[] = [];
+  const ordered = [...rooms].sort((a, b) => a.k - b.k);
+  for (const r of ordered) {
+    const w = roomWorld(r);
+    items.push({ y: w.y, draw: () => {
+        // the rooms in front of the close one would cover it: they fade out; the others stay, dimmed, so that it is still one tree
+        const infront = focused && r !== focused && w.y > roomWorld(focused).y + 0.3;
+        g.globalAlpha = infront ? 1 - ease(focusAmount) : 1;
+        drawRoom(g, c, r, env, raiseOf(r), c.S * r.grow > 36 ? 1 : 0, focused && r !== focused ? 0.6 * ease(focusAmount) : 0);
+        g.globalAlpha = 1;
+      } });
+  }
+  for (let i = 0; i + 1 < ordered.length; i++) {
+    const a = roomWorld(ordered[i]), b = roomWorld(ordered[i + 1]), qx = (a.x + b.x) / 2, qy = (a.y + b.y) / 2;
+    const h = Math.max(wallHeight(Math.atan2(qy, qx)), raiseOf(ordered[i]) * 1.12, raiseOf(ordered[i + 1]) * 1.12) * Math.min(ordered[i].grow, ordered[i + 1].grow);
+    items.push({ y: focused && (ordered[i] === focused || ordered[i + 1] === focused) && focusAmount > 0.5 ? -99 : Math.max(a.y, b.y) + 0.01, draw: () => drawPillar(g, c, qx, qy, h, 0.34) });
+  }
+  // a pillar on each side of the door's gap in the ring joins the last room to the trunk's wall too
+  if (ordered.length) {
+    for (const edge of [ordered[0], ordered[ordered.length - 1]]) {
+      const a = roomWorld(edge), door2 = onFloor(Math.PI / 2, ringR), qx = (a.x + door2.x) / 2 + (a.x < 0 ? 0.05 : -0.05), qy = (a.y + door2.y) / 2;
+      if (ordered.length >= 2) items.push({ y: Math.max(a.y, door2.y) + 0.01, draw: () => drawPillar(g, c, qx, qy, wallHeight(Math.PI / 2) + 0.15, 0.3) });
+    }
+  }
+  items.push({ y: 0, draw: () => drawFire(g, look, fx, fy, fireR * c.S, env.time, env.fireLevel) });
+  items.sort((a, b) => a.y - b.y);
+  for (const item of items) item.draw();
+  fireLight(g, fx, fy - c.S * 0.3, Math.max(trunk, ringR + 1) * c.S * 0.75, env.time, env.fireLevel, ease(focusAmount));
+  drawDoorway(g, c, trunk, env, Math.sin(env.time * 1.3));
+  for (const r of ordered) if (!focused || r === focused || focusAmount < 0.3) drawName(g, c, r);
+}
+
+function frame(): void {
+  requestAnimationFrame(frame);
+  if (document.hidden) return;
+  const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000);
+  if (touch && t - last < 30) return; // 30 pictures a second on a phone: the fire does not need more
+  last = t;
+  const began = performance.now();
+  update(dt);
+  if (!$('fires').hidden) return drawGallery();
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const c = camera(), env = envNow();
+  const entering = door.phase === 'entering', leaving = door.phase === 'leaving', closing = door.phase === 'closing';
+  if (mode === 'outside' || entering || leaving) {
+    // while going in, the view moves in at the door; the glade is in front of it
+    const d = doorAt(W, usable), zoom = entering ? 1 + 5 * ease(Math.min(1, door.t)) : closing ? 1 + 3 * (1 - ease(Math.min(1, door.t / 1.3))) : 1;
+    g.save();
+    g.translate(d.x, d.y - d.h / 2);
+    g.scale(zoom, zoom);
+    g.translate(-d.x, -(d.y - d.h / 2));
+    drawOutside(g, W, usable + 0, hour, living(), door.open, door.held, time, bark, BARK, door.knock);
+    g.restore();
+    if (door.holdStart !== null || (door.held > 0 && door.phase === 'idle')) drawRing(door.pointer.x, door.pointer.y, door.held);
+  } else drawInside(c, env);
+  if (door.veil > 0.001) {
+    g.fillStyle = `rgba(255,214,150,${door.veil})`;
+    g.fillRect(0, 0, W, H);
+  }
+  if (!sound.awake && !sound.muted) $('hint').dataset.sound = 'wait';
+  else delete $('hint').dataset.sound;
+  hintFor();
+  soundLabel();
+  frameMs += (performance.now() - began - frameMs) * 0.05;
+}
+let last = 0, frameMs = 0;
+
+/** The ring that fills round the finger while the door is held. */
+function drawRing(x: number, y: number, amount: number): void {
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(30,15,6,.55)';
+  g.lineWidth = 9;
+  g.beginPath();
+  g.arc(x, y, 34, 0, Math.PI * 2);
+  g.stroke();
+  g.strokeStyle = '#ffd24a';
+  g.beginPath();
+  g.arc(x, y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * amount);
+  g.stroke();
+}
+
+// ----------------------------------------------------------------------------------------------- touches
+/** Which room is at this point of the screen, the one in front first. */
+function roomAt(x: number, y: number): Live | null {
+  const c = camera(), found = [...rooms].filter((r) => r.leaving === null && r.grow > 0.5).sort((a, b) => roomWorld(b).y - roomWorld(a).y);
+  for (const r of found) {
+    const w = roomWorld(r), cx = sx(c, w.x), cy = sy(c, w.y), u = c.S * r.grow;
+    const onFloor = ((x - cx) / (u * 1.1)) ** 2 + ((y - cy) / (u * 1.1 * TILT)) ** 2 <= 1;
+    const onCreature = Math.abs(x - cx) < u * 0.6 && y > cy - u * 1.3 && y < cy;
+    if (onFloor || onCreature) return r;
+  }
+  return null;
+}
+function onDoorOutside(x: number, y: number): boolean {
+  const d = doorAt(W, usable);
+  return Math.abs(x - d.x) < d.w * 0.65 && y > d.y - d.h - 10 && y < d.y + 30;
+}
+function onDoorInside(x: number, y: number): boolean {
+  const c = camera(), trunk = Math.max(5.4, ringR + 1.8), px = sx(c, 0), py = sy(c, trunk + 0.3);
+  return Math.abs(x - px) < c.S * 1.1 && y > py - c.S * 1.5 && y < py + c.S * 0.5;
+}
+let tap: { x: number; y: number; at: number; id: number } | null = null;
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => {
+  wake();
+  canvas.setPointerCapture(e.pointerId);
+  tap = { x: e.clientX, y: e.clientY, at: performance.now(), id: e.pointerId };
+  if (mode === 'outside' && door.phase === 'idle' && onDoorOutside(e.clientX, e.clientY)) {
+    door.holdStart = nowSeconds();
+    door.pointer = { x: e.clientX, y: e.clientY };
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (door.holdStart !== null) door.pointer = { x: e.clientX, y: e.clientY };
+});
+const release = (e: PointerEvent, cancelled: boolean) => {
+  if (door.holdStart !== null) {
+    // let go before the time is up: a short touch only knocks
+    door.holdStart = null;
+    door.knock = 1;
+    sound.knock();
+    if (!cancelled) toast('Hold the door a little longer: about two seconds.');
+  }
+  const start = tap;
+  tap = null;
+  if (cancelled || !start || start.id !== e.pointerId || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14 || performance.now() - start.at > 600) return;
+  if (mode === 'ring') {
+    if (onDoorInside(e.clientX, e.clientY)) return goBackOut();
+    const r = roomAt(e.clientX, e.clientY);
+    if (r) {
+      if (r.lit < 1 || r.state === 'building') toast(`${r.name}'s room is not ready yet.`);
+      focus = r.k;
+      mode = 'room';
+      dockFor();
+      tellSound();
+    }
+  } else if (mode === 'room') {
+    const r = roomAt(e.clientX, e.clientY);
+    if (r?.k !== focus) back();
+  }
+};
+canvas.addEventListener('pointerup', (e) => release(e, false));
+canvas.addEventListener('pointercancel', (e) => release(e, true));
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') back();
+  else if (e.key === '+' || e.key === '=') setCount(living().length + 1);
+  else if (e.key === '-') setCount(living().length - 1);
+});
+function back(): void {
+  if (mode !== 'room') return;
+  mode = 'ring';
+  dockFor();
+  tellSound();
+}
+
+// ----------------------------------------------------------------------------------------------- buttons
+const dock = $('dock');
+function button(text: string, onTap: () => void, options: { strong?: boolean; pressed?: boolean; label?: string } = {}): HTMLButtonElement {
+  const b = Object.assign(document.createElement('button'), { textContent: text, type: 'button' });
+  if (options.strong) b.className = 'strong';
+  if (options.pressed !== undefined) b.setAttribute('aria-pressed', String(options.pressed));
+  if (options.label) b.setAttribute('aria-label', options.label);
+  b.addEventListener('click', () => (wake(), onTap()));
+  return b;
+}
+/** "Tap for sound" until the browser lets it play: a phone starts it only from a touch, and an iPhone's silent switch mutes it. */
+function soundLabel(): void {
+  const b = document.getElementById('sound-button');
+  if (!b) return;
+  const text = sound.muted ? 'Sound off' : sound.awake ? 'Sound on' : 'Tap for sound';
+  if (b.textContent !== text) b.textContent = text;
+  b.title = 'An iPhone’s silent switch mutes the sound of a page.';
+}
+const HOURS: Hour[] = ['day', 'dusk', 'night'];
+function dockFor(): void {
+  dock.replaceChildren();
+  const row = () => dock.appendChild(Object.assign(document.createElement('div'), { className: 'row' }));
+  const first = row(), second = row();
+  const count = Object.assign(document.createElement('span'), { className: 'count', textContent: `${living().length} ${living().length === 1 ? 'room' : 'rooms'}` });
+  if (mode !== 'room') first.append(button('−', () => setCount(living().length - 1), { label: 'One room fewer' }), count, button('+', () => setCount(living().length + 1), { label: 'One room more' }));
+  if (mode === 'ring') first.append(button('New look', changeSomeLook, { strong: true }));
+  if (mode === 'room') {
+    const room = rooms.find((r) => r.k === focus);
+    first.append(button('← The ring', back));
+    if (room && (room.lit < 1 || room.state === 'building')) first.append(button('Third heart: light it', () => lightUp(room!), { strong: true }));
+    else first.append(button('Change its look', () => changeLook(room!), { strong: true }));
+  }
+  if (mode !== 'outside') first.append(button('Fires', openFires));
+  second.append(button(hour[0].toUpperCase() + hour.slice(1), () => ((hour = HOURS[(HOURS.indexOf(hour) + 1) % 3]), dockFor(), tellSound())));
+  second.append(Object.assign(button('', () => (sound.mute(!sound.muted), dockFor()), { pressed: !sound.muted }), { id: 'sound-button' }));
+  soundLabel();
+  second.append(button('Memory', openMemory));
+  if (mode === 'ring') second.append(button('Out', goBackOut));
+  usable = H - dock.offsetHeight;
+}
+function changeLook(room: Live): void {
+  if (room.change || room.state === 'building') return;
+  const neighbours = rooms.filter((r) => r.leaving === null && Math.abs(r.k - room.k) === 1).map((r) => r.look);
+  const to = pickLook(dice(Math.floor(performance.now())), neighbours, room.look);
+  room.change = { from: room.look, to, t: 0 };
+}
+function changeSomeLook(): void {
+  const candidates = living().filter((r) => r.state !== 'building' && !r.change);
+  if (candidates.length) changeLook(candidates[Math.floor(Math.random() * candidates.length)]);
+}
+function lightUp(room: Live): void {
+  room.state = 'awake';
+  flare = 1.2; // the fire flares for a moment when a room is earned
+  dockFor();
+}
+
+let toastTimer = 0;
+function toast(text: string): void {
+  $('hint').textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => ($('hint').textContent = ''), 2600);
+}
+/** What to do now, said at the top, unless something was just said. */
+function hintFor(): void {
+  const hint = $('hint');
+  if (toastTimer && hint.textContent) return;
+  const text = mode === 'outside' ? 'Hold the door for about two seconds.' : mode === 'ring' ? 'Tap a room to go close. Tap the door to go out.' : 'Tap outside the room to go back.';
+  const sounding = '';
+  if (hint.textContent !== text + sounding && !(door.phase !== 'idle' && !text)) hint.textContent = door.phase === 'idle' ? text + sounding : '';
+}
+
+// ----------------------------------------------------------------------------------------------- the four fires
+const choice = (): { look?: number; sound?: number; note?: string } => JSON.parse(localStorage.getItem('tree-fire') ?? '{}');
+const save = (patch: object) => localStorage.setItem('tree-fire', JSON.stringify({ ...choice(), ...patch }));
+const galleries: { big: HTMLCanvasElement; small: HTMLCanvasElement }[] = [];
+function buildFires(): void {
+  const cards = $('fire-cards');
+  FIRES.forEach((fire, i) => {
+    const card = document.createElement('article'), pair = Object.assign(document.createElement('div'), { className: 'pair' });
+    card.className = 'card';
+    const big = document.createElement('canvas'), small = document.createElement('canvas'); // sized when the sheet opens, and let go when it closes
+    big.style.width = '190px';
+    big.style.height = '190px';
+    small.style.width = '130px';
+    small.style.height = '110px';
+    galleries.push({ big, small });
+    pair.append(big, small);
+    const buttons = Object.assign(document.createElement('div'), { className: 'buttons' });
+    const hear = button('Hear', () => ((hearing = hearing === i ? null : (i as FireKind)), (hear.textContent = hearing === i ? 'Stop' : 'Hear'), updateFires(), tellSound(), sound.place('inside', hour)));
+    buttons.append(hear, button('Use this look', () => (save({ look: i }), (look = i as FireKind), updateFires())), button('Use this sound', () => (save({ sound: i }), updateFires(), tellSound())));
+    card.append(Object.assign(document.createElement('h3'), { textContent: `${i + 1}. ${fire.name}` }), Object.assign(document.createElement('p'), { textContent: fire.about }), pair, buttons);
+    card.dataset.fire = String(i);
+    cards.append(card);
+  });
+  $<HTMLTextAreaElement>('fire-note').value = choice().note ?? '';
+  $('fire-note').addEventListener('input', () => (save({ note: ($('fire-note') as HTMLTextAreaElement).value }), updateFires()));
+  $('fire-copy').addEventListener('click', () => {
+    const line = $('fire-line').textContent ?? '';
+    navigator.clipboard?.writeText(line).then(() => ($('fire-copy').textContent = 'Copied'), () => ($('fire-copy').textContent = 'Copy by hand: the line is above'));
+  });
+  $('fires-close').addEventListener('click', closeFires);
+}
+function updateFires(): void {
+  const c = choice();
+  $('fire-line').textContent = `Tree fire: look ${(c.look ?? 0) + 1} (${FIRES[c.look ?? 0].name}), sound ${(c.sound ?? c.look ?? 0) + 1} (${FIRES[c.sound ?? c.look ?? 0].name}).${c.note ? ` Note: ${c.note}` : ''}`;
+  $('fire-copy').textContent = 'Copy my choice';
+  $('fire-cards').querySelectorAll<HTMLElement>('.card').forEach((card, i) => card.classList.toggle('mine', i === (c.look ?? 0) || i === (c.sound ?? c.look ?? 0)));
+}
+/** The little pictures hold memory only while the sheet is open: a canvas of no size holds none. */
+function sizeGallery(open: boolean): void {
+  for (const { big, small } of galleries) {
+    big.width = open ? 190 * DPR : 0;
+    big.height = open ? 190 * DPR : 0;
+    small.width = open ? 130 * DPR : 0;
+    small.height = open ? 110 * DPR : 0;
+  }
+}
+function openFires(): void {
+  sizeGallery(true);
+  $('fires').hidden = false;
+  updateFires();
+}
+function closeFires(): void {
+  $('fires').hidden = true;
+  sizeGallery(false);
+  hearing = null;
+  $('fire-cards').querySelectorAll<HTMLElement>('.buttons button:first-child').forEach((b) => (b.textContent = 'Hear'));
+  look = (choice().look ?? look) as FireKind;
+  tellSound();
+}
+function drawGallery(): void {
+  galleries.forEach(({ big, small }, i) => {
+    for (const [cv, r, level] of [[big, 56, 1], [small, 32, 1]] as const) {
+      const p = cv.getContext('2d')!, w = cv.width / DPR, h = cv.height / DPR;
+      p.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const floor = p.createRadialGradient(w / 2, h * 0.8, 0, w / 2, h * 0.8, w * 0.75);
+      floor.addColorStop(0, '#9a6e40');
+      floor.addColorStop(1, '#3b2415');
+      p.fillStyle = floor;
+      p.fillRect(0, 0, w, h);
+      drawFire(p, i as FireKind, w / 2, h * (cv === big ? 0.8 : 0.76), r, time, level);
+      fireLight(p, w / 2, h * 0.6, w * 0.5, time, level);
+    }
+  });
+}
+
+// ----------------------------------------------------------------------------------------------- memory
+function openMemory(): void {
+  note('audio', 'sound: noise buffers (there is none before the first touch)', sound.bytes);
+  $('memory').hidden = false;
+  $('memory-text').textContent = report(living().length);
+}
+$('memory-close').addEventListener('click', () => ($('memory').hidden = true));
+
+// ----------------------------------------------------------------------------------------------- start
+async function start(): Promise<void> {
+  const records = await madeUp();
+  names = records.map((r) => r.name);
+  const say = $('loading-text');
+  pictureSet = await pictures(records, 440, (done) => (say.textContent = `Waking the creatures… ${done} of ${records.length}`));
+  note('creatures', `${pictureSet.length * 2} pictures of creatures (about ${pictureSet[0].stand.bitmap.width}² each)`, pictureSet.reduce((sum, p) => sum + canvasBytes(p.stand.bitmap) + canvasBytes(p.sleep.bitmap), 0));
+  buildFires();
+  mode = ask.get('start') === 'ring' || ask.has('room') ? 'ring' : 'outside';
+  hour = (ask.get('hour') as Hour) || 'day';
+  resize();
+  const n = Math.max(1, Math.min(MOST_ROOMS, Number(ask.get('rooms') ?? 7)));
+  for (let k = 0; k < n; k++) {
+    const r = makeRoom(k);
+    r.born = nowSeconds() - 5; // they have been there
+    rooms.push(r);
+  }
+  ringR = ringRadius(n);
+  S = scaleFor(n, W, usable, FULL);
+  for (const r of rooms) (r.grow = 1, (r.angle = slotAngle(r.k, n)), (r.radius = ringR));
+  if (ask.has('room')) (focus = Number(ask.get('room')), (mode = 'room'), (focusAmount = 1));
+  if (ask.get('door') === 'open') door.open = 1;
+  dockFor();
+  resize();
+  tellSound();
+  $('loading').hidden = true;
+  if (ask.has('fires')) openFires();
+  if (ask.has('memory')) openMemory();
+  requestAnimationFrame(frame);
+  // a few handles for the scripts that look at the page (home/tree/stills.ts); nothing in the page uses them
+  (window as unknown as { tree: object }).tree = { sound, frameMs: () => frameMs, setCount, get mode() { return mode; }, report: () => report(living().length), doorAt, rooms: () => rooms };
+}
+start().catch((error) => {
+  $('loading-text').textContent = `Something went wrong: ${error?.message ?? error}`;
+  throw error;
+});

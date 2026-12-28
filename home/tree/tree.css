@@ -1,0 +1,32 @@
+/* The tree home page: one canvas over the whole screen, a dock of buttons at the bottom, two sheets that cover it. */
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #1a0f08; color: #fff1d6; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+#hint { position: fixed; left: 0; right: 0; top: max(8px, env(safe-area-inset-top)); margin: 0 auto; width: fit-content; max-width: 94vw; padding: 6px 14px; text-align: center; font-size: 15px; line-height: 1.35; background: rgba(26, 15, 8, 0.72); border-radius: 18px; pointer-events: none; }
+#hint:empty { display: none; }
+#dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 8px max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: linear-gradient(transparent, rgba(20, 11, 6, 0.86) 30%); }
+#dock .row { display: flex; gap: 8px; justify-content: center; width: 100%; }
+#dock button, .panel button { white-space: nowrap; min-height: 46px; min-width: 46px; padding: 6px 14px; font: inherit; font-weight: 700; color: #fff1d6; background: rgba(60, 38, 22, 0.92); border: 1.6px solid #c8955a; border-radius: 16px 18px 15px 19px / 18px 15px 19px 16px; }
+#dock button:active, .panel button:active { background: #7a4d2a; }
+#dock button[aria-pressed='true'] { background: #a8602a; }
+#dock button.strong, .panel button.strong { background: #f3bf4b; color: #2a1709; border-color: #f3bf4b; }
+#dock .count { align-self: center; min-width: 74px; text-align: center; font-weight: 700; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: #1a0f08; }
+#loading[hidden] { display: none; }
+.panel { position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: #24150c; padding: 0 12px max(24px, env(safe-area-inset-bottom)); user-select: text; -webkit-user-select: text; }
+.panel header { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: max(10px, env(safe-area-inset-top)) 0 10px; background: #24150c; }
+.panel h2 { font-size: 22px; }
+.about { margin: 0 0 12px; color: #e5cfa8; font-size: 15px; }
+#fire-cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.card { background: #33200f; border: 1.6px solid #6b4526; border-radius: 18px; padding: 10px; display: grid; gap: 8px; }
+.card h3 { font-size: 18px; }
+.card p { margin: 0; font-size: 14px; color: #e5cfa8; }
+.card .pair { display: flex; gap: 10px; align-items: flex-end; }
+.card canvas { border-radius: 12px; background: #4a2e1a; max-width: 100%; }
+.card .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.card.mine { border-color: #f3bf4b; }
+.choice { margin: 16px 0; display: grid; gap: 8px; }
+.choice textarea { font: inherit; padding: 8px 10px; border-radius: 12px; border: 1.6px solid #6b4526; background: #1a0f08; color: #fff1d6; resize: vertical; }
+#fire-line { margin: 0; font-weight: 700; color: #ffd88a; }
+#memory-text { white-space: pre-wrap; font: 14px/1.5 ui-monospace, Menlo, monospace; }
+@media (max-height: 520px) { #dock { flex-wrap: nowrap; padding-top: 4px; } #dock .row { width: auto; } #hint { font-size: 13px; padding: 3px 10px; } }
