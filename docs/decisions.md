@@ -764,3 +764,8 @@ This goes over the two entries above and over the proposal wherever they differ.
   circle that grows as creatures gain a place. To play with one, another calls and it comes out; **no visiting at home,
   for now.** The owner can also drag a creature into its home. Later: colouring rooms further, storing things, more.
 - **A big new feature, for the list.** No creature is near it yet, so other things may be built first.
+- **More (same day):** **5:** it asks questions and the owner answers, but it does not remember well. **7:** it begins to
+  recall the answers, and goes on asking. The keepsake is dropped. The ring grows when a creature reaches 3; perhaps an
+  empty dark room already when it moves in, if that reads well. On a goodbye the ring closes up, what the owner gave comes
+  back, and the golden item leaves with the creature. After the reset everybody earns it all from the start. To try the
+  levels: a creature can be set to any heart in a test home, and tests play through them.
