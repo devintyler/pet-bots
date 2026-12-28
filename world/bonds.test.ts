@@ -8,7 +8,8 @@ import { ItemRecord } from '../shared/item.ts';
 import { Recording } from '../shared/messages.ts';
 import type { News } from '../shared/messages.ts';
 import { DREAM, OWNER, Together } from '../shared/together.ts';
-import { answerWish, basketOf, hasMade, keepThing, openPresent, startWish, throwAway, tossThing } from './baskets.ts';
+import { answerWish, basketOf, hasMade, keepThing, openPresent, shelveThing, startWish, throwAway, tossThing } from './baskets.ts';
+import { SHELF } from '../shared/furniture.ts';
 import { fillIn, loadCreature, makeLife } from './begin.ts';
 import { ONE_HEART, bondOf, grow, isLonely, seen, togetherNow } from './bonds.ts';
 import { sayGoodbye } from './farewell.ts';
@@ -406,4 +407,21 @@ test('you may take something away from somebody: out of its hands or its basket,
   const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 4, creatures: ['steepwell'] }), before = life.events.length;
   moveThing(life, 'rock', { patch: 'path', x: 0, z: 0 });
   assert.ok(!life.events.slice(before).some((e) => e.kind === 'owner-took'), 'what lies about belongs to nobody');
+});
+
+test('a creature swaps something of its own for something that one of them put on the shelf, and leaves yours alone', () => {
+  const life = make(['steepwell', 'selvedge']), w = life.world;
+  const [theirs, mine, offer] = w.things;
+  ownerWatches(life, true);
+  assert.ok(shelveThing(life, mine.id).ok);
+  Object.assign(theirs, { at: undefined, in: SHELF, slot: 1, theirs: true, by: 'selvedge' });
+  Object.assign(offer, { at: undefined, in: 'steepwell' });
+  const steps = IDEAS['swap on the shelf'].steps(new View(life, life.creature('steepwell')!))!;
+  assert.ok(steps.some((s) => s.swap === theirs.id));
+  life.creature('steepwell')!.at = { patch: 'glade', x: -4.6, z: 0.2 };
+  does(life, 'steepwell', steps);
+  assert.deepEqual([offer.in, offer.slot, offer.theirs], [SHELF, 1, true], 'its own stands where the other stood');
+  assert.ok(theirs.in === 'steepwell' || theirs.heldBy === 'steepwell', JSON.stringify(theirs));
+  assert.deepEqual([mine.in, mine.theirs], [SHELF, undefined], 'what you put up stays');
+  assert.equal(IDEAS['swap on the shelf'].only!(new View(life, life.creature('selvedge')!)), false, 'it has nothing to offer');
 });

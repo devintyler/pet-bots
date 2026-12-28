@@ -146,6 +146,10 @@ who each cover a part), so a moment after anybody has moved, `makeRoom` looks ag
 front, take a step aside; whoever is in a scene, answering or being come to stays put. `node world/tools/pace.ts` prints
 how often one hides another.
 
+**The shelf** (`swap on the shelf` in `ideas/alone.ts`): one of them may put something of its own in the place of something
+that another had put there, and take that one (`theirs` of a thing). What you put up stays where it is, as does whatever
+stood there before swapping came.
+
 **What is a loss** (`consoled` in `upset.ts`): whoever is given something, or picks something up, is over having lost
 something. After a scene only somebody left empty-handed sits sad, and nobody plays with a sad face.
 

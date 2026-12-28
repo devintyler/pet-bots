@@ -166,8 +166,8 @@ export const asNow = (c: Creature, now: number): CreatureNow => ({
   id: c.id, record: c.record, ...(dirtSeen(c) > 0 && { dirt: dirtSeen(c) }), ...(c.upset && { upset: { why: c.upset.why, ...(c.upset.of && { of: c.upset.of }), since: c.upset.since } }), ...(c.voiceWas && { voiceWas: c.voiceWas }), ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
 });
 /** What the page may know of a thing: not what is in a present. */
-export function thingNow(life: Pick<Life, 'creature'>, { made, hand, record, ...t }: Thing): ThingNow {
-  void made, hand;
+export function thingNow(life: Pick<Life, 'creature'>, { made, hand, theirs, record, ...t }: Thing): ThingNow {
+  void made, hand, theirs;
   const maker = life.creature(t.from ?? t.by), whose = t.for === OWNER ? undefined : life.creature(t.for)?.record.name;
   return { ...t, record: t.wrapped ? paper(maker && modelOf(maker.record), whose) : record };
 }

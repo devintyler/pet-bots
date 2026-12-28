@@ -168,6 +168,7 @@ export function shelveThing(life: Life, id: string): Answer {
   takeFrom(life, t);
   delete t.in;
   life.note({ kind: 'owner-moved', from: 'owner', thing: id });
+  delete t.theirs;
   toShelf(life, t, slot);
   return yes;
 }

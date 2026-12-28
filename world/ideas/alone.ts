@@ -36,6 +36,10 @@ const ECHO = 'echo-stone';
 /** Heavy after a meal, or after a swim: a good time to lie down. */
 const drowsy = (v: View) => v.w.now - Math.max(v.me.meals.at(-1) ?? -Infinity, v.me.lastTime.swim ?? -Infinity) < 15 * 60_000;
 
+/** What it could put up instead: its own, though nothing that you gave it, and nothing that it has only borrowed. */
+const toOffer = (v: View) => (v.hand ? [v.hand] : v.basket).filter((t) => t.from !== OWNER && !t.record.food && !t.wrapped && t.hand?.who !== v.me.id);
+const toHave = (v: View) => v.w.things.filter((t) => t.in === SHELF && t.theirs && t.by !== v.me.id);
+
 /** Alone, on an ordinary day. */
 export const ALONE: Record<string, Idea> = {
   stroll: {
@@ -517,6 +521,24 @@ export const ALONE: Record<string, Idea> = {
         { do: 'look', to: t.id, how: 'hard', stay: 1.5, ...v.feel(own ? 'proud' : 'curious') },
         ...v.say(own ? 'onShelf' : 'shelf', t.id, 1.8, { main: true }),
         ...(v.watched ? [{ do: 'wave' } as Step] : [{ do: 'nod' } as Step]),
+      ];
+    },
+  },
+  /** Puts something of its own on the shelf, and takes what one of them had put there. What you put up stays. */
+  'swap on the shelf': {
+    only: (v) => v.here(v.w.place.points.find((p) => p.kind === 'shelf')?.id) && toOffer(v).length > 0 && toHave(v).length > 0,
+    rest: 120,
+    wants: (v) => 0.15 + 0.3 * v.mind.curious,
+    steps: (v) => {
+      const at = v.w.place.points.find((p) => p.kind === 'shelf')!.id, mine = v.hand ?? v.one(...toOffer(v)), theirs = v.one(...toHave(v));
+      return [
+        ...(v.hand ? [] : [{ do: 'take', to: mine.id } as Step]),
+        v.go(at),
+        { do: 'look', to: theirs.id, how: 'hard', stay: 1.5, ...v.feel('curious') },
+        { do: 'put', to: at, swap: theirs.id, main: true },
+        ...v.say('shelf', theirs.id, 1.8),
+        { do: 'look', to: theirs.id, ...v.feel('happy') },
+        { do: 'put', keep: true },
       ];
     },
   },

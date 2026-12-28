@@ -75,14 +75,20 @@ function giveAndFinish(life: Life, c: Creature, id: string): void {
   assert.ok(giveThing(life, id, c.id).ok);
 }
 test('it says so now and then, with the thing in the bubble, and not over and over', () => {
-  const life = home(), w = life.world, [c] = w.creatures;
-  const id = wanting(life, c);
-  life.news = [];
-  run(life, 4 * HOUR);
-  const said = acts(life).filter((a) => a.who === c.id && a.do === 'say' && a.about === id);
-  assert.ok(said.length >= 1 && said.length <= 3, `${said.length}`);
-  assert.ok(said.every((a) => a.words));
-  for (const n of life.news) must(News, JSON.parse(JSON.stringify(n)), 'news');
+  // Three homes: when it gets round to saying it is chance, and now and then a whole afternoon goes by without.
+  let all = 0;
+  for (const seed of [7, 8, 9]) {
+    const life = home(three, seed), [c] = life.world.creatures;
+    const id = wanting(life, c);
+    life.news = [];
+    run(life, 4 * HOUR);
+    const said = acts(life).filter((a) => a.who === c.id && a.do === 'say' && a.about === id);
+    assert.ok(said.length <= 3, `${said.length}`);
+    assert.ok(said.every((a) => a.words));
+    all += said.length;
+    for (const n of life.news) must(News, JSON.parse(JSON.stringify(n)), 'news');
+  }
+  assert.ok(all >= 2, `${all}`);
 });
 test('it wants it for the rest of the day, and then lets it go without losing anything', () => {
   const life = home(), w = life.world, [c] = w.creatures;

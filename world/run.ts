@@ -9,6 +9,7 @@ import { isBlown } from './wind.ts';
 import { built, gust } from './sky.ts';
 import { isWater } from '../shared/place.ts';
 import { visitorKind } from '../shared/visitor.ts';
+import { SHELF } from '../shared/furniture.ts';
 import { giveAnswer } from './acts.ts';
 import { tendKept } from './answers.ts';
 import { freeOnShelf, hasMade, keep, throwAway, toShelf, unwrap, wrap } from './baskets.ts';
@@ -83,8 +84,18 @@ function happen(life: Life, l: Later): void {
       if (hand) delete t.hand;
       // A present goes into its basket wherever it would set it down; what it has only borrowed never does.
       if (hand ? !hand.lent : l.keep) return keep(life, life.creature(l.who)!, t);
-      const slot = l.shelve && !hand ? freeOnShelf(w) : null; // a full shelf: it lies in front of it
+      // A swap: it takes the other's place, and that one comes into its hands.
+      const old = l.swap && !hand ? life.thing(l.swap) : undefined, swaps = old?.in === SHELF && old.theirs;
+      const slot = swaps ? old.slot! : l.shelve && !hand ? freeOnShelf(w) : null; // a full shelf: it lies in front of it
       if (slot !== null) {
+        t.theirs = true;
+        if (swaps) {
+          delete old.in;
+          delete old.slot;
+          delete old.theirs;
+          old.heldBy = l.who;
+          life.tellThing(old);
+        }
         life.note({ kind: 'thing-put', from: w.playing ? 'scene' : 'habit', who: l.who, thing: t.id, at: l.at });
         return toShelf(life, t, slot);
       }

@@ -42,14 +42,15 @@ test('the shelf takes six things, and each comes down again when you want it', (
   for (const n of life.news) must(News, JSON.parse(JSON.stringify(n)), 'news');
 });
 
-test('left alone for a while, they show some of what they make on the shelf, and nobody takes it down', long(import.meta.filename, 'world/baskets.ts'), () => {
+test('left alone for a while, they show some of what they make on the shelf, and nothing comes off it unless another takes its place', long(import.meta.filename, 'world/baskets.ts'), () => {
   const life = make();
   ownerWatches(life, true);
   let most = 0, first = 0;
   for (let i = 0; i < 4500 && !(first && i > first + 24 * 60); i++) { // up to three days (they do not make much), and a day more once something is up
-    const before = life.world.things.filter((t) => t.in === SHELF).map((t) => t.id);
+    const before = life.world.things.filter((t) => t.in === SHELF).map((t) => t.slot);
     advance(life, life.world.now + MINUTE);
-    for (const id of before) assert.equal(life.thing(id)?.in, SHELF);
+    const after = life.world.things.filter((t) => t.in === SHELF).map((t) => t.slot);
+    for (const slot of before) assert.ok(after.includes(slot), `place ${slot} was emptied`);
     most = Math.max(most, life.world.things.filter((t) => t.in === SHELF).length);
     if (most && !first) first = i;
     life.news = [];
