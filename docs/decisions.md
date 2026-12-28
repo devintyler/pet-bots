@@ -769,3 +769,11 @@ This goes over the two entries above and over the proposal wherever they differ.
   empty dark room already when it moves in, if that reads well. On a goodbye the ring closes up, what the owner gave comes
   back, and the golden item leaves with the creature. After the reset everybody earns it all from the start. To try the
   levels: a creature can be set to any heart in a test home, and tests play through them.
+
+### Hearts and the tree home: two design documents, for the owner (2026-12-28)
+Design only: nothing is built, no paid call was made. Both wait for the owner's answers.
+- `reviews/2026-12-28-hearts.md` is rewritten around the new ladder: every heart from 1 to 10, questions at 5 and 7
+  leading to talking at 9 (Haiku, about a hundredth of a cent a line, a first draft of the prompt), thoughts by code, the
+  first transformation at 6, the golden tenth, pairs, and an order of building with "Set hearts" in a test home.
+- `reviews/2026-12-28-tree-home.md` is new: the door in the old tree, the ring of rooms, a room and what it keeps, and
+  what it costs a phone. Recommended: a cut-away over the glade, not a third place. Mock-ups in `img/tree-home/`.
