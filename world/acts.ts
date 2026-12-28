@@ -1,6 +1,6 @@
 // Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
-import { HURTS_FOR } from './upset.ts';
+import { HURTS_FOR, calmed } from './upset.ts';
 import { calmness } from './pace.ts';
 import { HANDLES, SEATED, walkSeconds } from '../shared/verbs.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
@@ -39,6 +39,8 @@ const CLOSE: Partial<Record<Verb, number>> = { hug: 0, comfort: 0.05, give: 0.1,
 export const CROSSED = 'went through the portal';
 /** Verbs that somebody awake answers by turning towards the one who does them. */
 const NOTICED: readonly Verb[] = ['say', 'wave', 'give', 'show', 'hug', 'comfort', 'bow', 'inspect', 'dance'];
+/** What is fun to do: see `perform`. */
+const PLAYS: readonly Verb[] = ['dance', 'laugh', 'hop', 'toss', 'kick', 'chase'];
 const LIVELY: Partial<Record<Verb, number>> = { kick: 0.35, chase: 0.6, flee: 0.4, dance: 0.4, toss: 0.15, hop: 0.3, scare: 0.3, stomp: 0.1, bump: 0.2 };
 
 /** done: it has begun. later: something had to come first (waking up, letting somebody pass); try again when it is free. */
@@ -155,6 +157,8 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   // Whoever plays in a scene is not to be disturbed by those who do not: it would let go of what the story is about.
   const plays = (who: string | undefined) => !!who && !!w.playing?.cast.includes(who);
   if (from === 'habit' && !plays(c.id) && !['go', 'look', 'busy'].includes(step.do) && (plays(o?.id ?? thing?.heldBy) || (o && o !== c && (unpacks(o) || hasBath(o))))) return 'cannot';
+  // Nobody plays with a sad face: what it goes and plays has cheered it up, unless sadness was what was asked for.
+  if (!step.feel && PLAYS.includes(step.do) && c.feel.is === 'sad' && c.feel.until > now) life.feels(c, 'happy', from, because);
   if (step.do === 'chase') return chase(life, c, o!, step, from, because);
 
   // ---- 2. where to stand, and the way there ----
@@ -237,6 +241,7 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   const answer = (at: number, what: Extract<Later, { kind: 'answer' }>['do'], ends: number, feel?: Feel, push?: number) =>
     life.later({ when: at, by, kind: 'answer', who: o.id, to: c.id, do: what, ends, feel, push });
   const verb = step.do;
+  if (verb === 'dance') calmed(life, o); // it dances along: not with tears in its eyes
   const robs = verb === 'take';
   const wakes = ['hug', 'bump', 'scare'].includes(verb) || (robs && works);
   if (asleep(o) && !wakes) return; // it sleeps on, and never knows
@@ -494,6 +499,7 @@ function chase(life: Life, c: Creature, o: Creature, step: Step, from: 'habit' |
     c.stirred = o.stirred = 1;
     grow(life, o, c.id, 'chase');
     o.plan = null;
+    calmed(life, o);
     if (from === 'habit') o.owed = { to: caught ? 'caught' : 'chase', by: c.id, until: flees.ends + 6 * SECOND };
     life.later({ when: act.arrives, by: { who: c.id, act: act.act }, kind: 'did', who: c.id, step, works: caught, from, because });
     return 'done';

@@ -283,7 +283,8 @@ function keepsTheEnd(life: Life, p: NonNullable<Life['world']['playing']>): void
     const c = life.creature(id);
     if (!c || asleep(c) || c.carried) continue;
     const mine = p.scene.beats.findLast((b) => b.who === id), done = p.scene.beats.findLast((b) => b.to === id);
-    const robbed = p.scene.beats.findLast((b) => b.do === 'take' && life.held(life.creature(b.who)!)?.id === b.to && b.who !== id && p.scene.beats.some((x) => x.who === id && x.to === b.to));
+    // Empty-handed and given nothing: whoever traded or got something is not left sitting sad.
+    const robbed = life.held(c) || p.scene.beats.some((b) => b.do === 'give' && b.to === id) ? undefined : p.scene.beats.findLast((b) => b.do === 'take' && life.held(life.creature(b.who)!)?.id === b.to && b.who !== id && p.scene.beats.some((x) => x.who === id && x.to === b.to));
     const hold = between(luck, 30, 90) * calm, v = (to: string | undefined) => (to && life.creature(to) ? to : undefined);
     const partner = v(mine?.to) ?? v(done?.who);
     const steps: Step[] = mine?.do === 'sulk' ? [{ do: 'sulk', to: v(mine.to), stay: hold }]

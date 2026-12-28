@@ -10,7 +10,7 @@ import type { Life } from './life.ts';
 import { drop, giveThing, ownerWatches, pet, pickUp, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { say } from './saying.ts';
-import { situationNow } from './scenes.ts';
+import { situationNow, startScene } from './scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature } from './state.ts';
 
@@ -264,4 +264,85 @@ test('it changes nothing for good: bonds with each other stay as they were', () 
   const bonds = [a, b, c].map((o) => ({ ...o.bonds, owner: 0 }));
   run(life, 3.5 * MINUTE);
   assert.deepEqual([a, b, c].map((o) => ({ ...o.bonds, owner: 0 })), bonds);
+});
+
+// ---- what is a loss, and what is not --------------------------------------------------------------------------------
+
+const thingsOf = (life: Life) => life.world.things.slice(0, 2);
+function hold(life: Life, c: Creature, i: number) {
+  const t = thingsOf(life)[i];
+  delete t.at;
+  t.heldBy = c.id;
+  return t;
+}
+/** Three side by side, the first two with something in their hands, and a scene of these beats between them. */
+function traded(beats: (a: string, b: string, x: string, y: string) => object[]) {
+  const { life, all } = three(), [a, b] = all, x = hold(life, b, 0), y = hold(life, a, 1);
+  for (const c of all) Object.assign(c, { freeAt: life.world.now, feel: { is: 'calm', until: 0 } });
+  life.world.owner.area = 'glade';
+  const started = startScene(life, { why: 'x', beats: beats(a.id, b.id, x.id, y.id), leaves: [] });
+  assert.deepEqual(started, { ok: true });
+  for (let i = 0; i < 400 && life.world.playing; i++) run(life, 250);
+  return { life, a, b, x, y };
+}
+const saddened = (b: Creature) => b.plan?.steps.some((s) => s.feel === 'sad');
+
+test('after a trade nobody sits there sad: each has something new', () => {
+  const { life, b, x, y } = traded((a, b, x, y) => [
+    { who: b, do: 'look', to: x }, { who: a, do: 'put' }, { who: a, do: 'take', to: x }, { who: b, do: 'take', to: y },
+  ]);
+  assert.equal(life.held(b)?.id, y.id, 'the trade happened');
+  assert.ok(x.heldBy);
+  assert.ok(!saddened(b), JSON.stringify(b.plan));
+  assert.notEqual(b.feel.until > life.world.now ? b.feel.is : 'calm', 'sad');
+  run(life, 20 * SECOND);
+  assert.equal(b.upset, undefined);
+});
+
+test('who only loses something still sits there sad', () => {
+  const { life, b, x } = traded((a, b, x) => [{ who: b, do: 'look', to: x }, { who: a, do: 'put' }, { who: a, do: 'take', to: x }]);
+  assert.notEqual(x.heldBy, b.id);
+  assert.ok(!life.held(b) && saddened(b), JSON.stringify(b.plan));
+});
+
+test('who is given something afterwards is not sad any more, and has not fallen out', () => {
+  const { life, all } = three(), [a, b] = all, x = hold(life, b, 0);
+  all.forEach((c) => (c.freeAt = life.world.now + 10 * MINUTE));
+  assert.equal(perform(life, a, { do: 'take', to: x.id }, 'habit'), 'done');
+  run(life, 2 * SECOND);
+  b.feel = { is: 'sad', until: life.world.now + MINUTE };
+  const y = thingsOf(life)[1];
+  delete y.at;
+  y.heldBy = a.id;
+  delete x.heldBy;
+  x.at = { patch: 'glade', x: 8, z: 0.6 };
+  a.act = null;
+  assert.equal(perform(life, a, { do: 'give', to: b.id }, 'habit'), 'done');
+  run(life, 30 * SECOND);
+  assert.ok(life.events.some((e) => e.kind === 'thing-given' && e.whom === b.id && e.thing === y.id), 'it got the present');
+  assert.equal(b.sore, null);
+  assert.equal(b.upset, undefined);
+  assert.ok(!(b.feel.is === 'sad' && b.feel.until > life.world.now));
+});
+
+test('playing is not done with a sad face', () => {
+  const { life, all } = three(), [a] = all;
+  for (const verb of ['dance', 'laugh', 'hop'] as const) {
+    Object.assign(a, { feel: { is: 'sad', until: life.world.now + MINUTE }, act: null });
+    assert.equal(perform(life, a, { do: verb }, 'habit'), 'done');
+    assert.notEqual(a.act!.feel, 'sad', verb);
+  }
+  // unless that is what was asked for
+  Object.assign(a, { act: null });
+  perform(life, a, { do: 'dance', feel: 'sad' }, 'scene');
+  assert.equal(a.act!.feel, 'sad');
+});
+
+test('who is drawn into a dance is not upset while it dances', () => {
+  const { life, b, c } = jealousOne();
+  Object.assign(c, { act: null, plan: null, freeAt: life.world.now + MINUTE, at: { ...b.at, x: b.at.x + 0.8 } });
+  Object.assign(b, { act: null, freeAt: life.world.now + MINUTE });
+  assert.equal(perform(life, c, { do: 'dance', to: b.id }, 'habit'), 'done');
+  run(life, 4 * SECOND);
+  assert.equal(b.upset, undefined);
 });

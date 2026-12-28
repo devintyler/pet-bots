@@ -176,6 +176,17 @@ export function leftAlone(life: Life, c: Creature): Plan {
   return begins(life, v, 'left alone', undefined, front(v, true), { tries: [[{ do: 'look', feel: 'sad', stay: 2 }, { do: 'wave' }]] });
 }
 
+/**
+ * It has something new: given to it, or picked up after losing something. Whoever does is not sad or cross about a loss,
+ * and has not fallen out with anybody over it. What things mean between two is for the hearts rework to say.
+ */
+export function consoled(life: Life, c: Creature): void {
+  const lost = !!c.sore && c.sore.until > life.world.now, low = c.feel.until > life.world.now && (c.feel.is === 'sad' || (lost && c.feel.is === 'cross'));
+  c.sore = null;
+  if (c.upset?.why === 'fell out') calmed(life, c);
+  if (low) life.feels(c, 'happy', 'world');
+}
+
 /** It is not upset any more, and the page is told. */
 export function calmed(life: Life, c: Creature): void {
   if (!c.upset) return;

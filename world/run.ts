@@ -1,7 +1,7 @@
 // Lets time pass. Whoever runs the world says until when; everything that is due before that happens in its order. So it
 // makes no difference whether a week goes by in one go or in a million small steps.
 import { dreamNext } from './dreams.ts';
-import { fellOut, overIt, sees } from './upset.ts';
+import { consoled, fellOut, overIt, sees } from './upset.ts';
 import { nameItself } from './names.ts';
 import { hearSaid } from './saying.ts';
 import { relight } from './touched.ts';
@@ -72,6 +72,7 @@ function happen(life: Life, l: Later): void {
       const from = w.playing ? 'scene' : 'habit';
       if (l.gift) life.note({ kind: 'thing-given', from, who: l.from!, whom: c.id, thing: t.id });
       else life.note({ kind: 'thing-taken', from, who: c.id, whom: l.from, thing: t.id, at });
+      consoled(life, c);
       return life.tellThing(t);
     }
     case 'put': {
