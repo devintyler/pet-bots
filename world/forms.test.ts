@@ -30,6 +30,7 @@ import { lifeOf } from './lives.ts';
 import { connect } from './models.ts';
 import { sayGoodbye } from './farewell.ts';
 import { drop, ownerWatches, pet, pickUp, poke } from './owner.ts';
+import { giveAnswer } from './acts.ts';
 import { advance } from './run.ts';
 import { startScene } from './scenes.ts';
 import { rollScene } from './dice/roll.ts';
@@ -334,6 +335,13 @@ test('two whirl round each other for a while, and nobody can disturb them', () =
     go(life, 20 * SECOND, tailor);
     assert.ok(life.news.some((n) => n.kind === 'act' && n.act.do === 'dance' && n.act.starts > ends), 'they are glad');
   }
+});
+test('an answer that was on its way does not disturb somebody who whirls', () => {
+  const life = make(), w = life.world, a = life.creature('steepwell')!;
+  a.whirls = w.now + 20 * SECOND;
+  const act = a.act;
+  giveAnswer(life, { kind: 'answer', when: w.now, who: 'steepwell', to: 'selvedge', do: 'dance-along', ends: w.now + 2 * SECOND });
+  assert.equal(a.act, act);
 });
 test('what the owner chose holds for a day, and can be changed at any time', () => {
   const life = make(['steepwell'], 5, 'corner'), c = rehatched(life), form = c.wardrobe!.wears;

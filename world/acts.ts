@@ -286,7 +286,7 @@ function turnTo(life: Life, o: Creature, c: Creature | undefined, act: Act): voi
 /** Called at its moment by the world: the answer that `partnerAnswers` planned. */
 export function giveAnswer(life: Life, l: Extract<Later, { kind: 'answer' }>): void {
   const w = life.world, o = life.creature(l.who), c = life.creature(l.to);
-  if (!o || !c || o.carried) return;
+  if (!o || !c || o.carried || hatching(o, w.now)) return; // whoever whirls or comes out of an egg answers nothing
   if (asleep(o)) life.note({ kind: 'woke', from: 'world', who: o.id });
   const at = whereNow(o, w.now).at, from = whereNow(c, w.now).at;
   let path: Spot[] = [];
