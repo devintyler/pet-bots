@@ -265,7 +265,7 @@ test('a thing can be picked up again wherever it lies: in the hollow, on the jet
 });
 test('nobody stays behind the bush for long', () => {
   let long = 0, times = 0;
-  for (let seed = 1; seed < 7; seed++) {
+  for (let seed = 1; seed < 11; seed++) {
     const life = make({ place: GLADE, seed }), c = life.world.creatures[0];
     ownerWatches(life, true);
     for (let s = 0, since = 0; s < 2 * 3600; s++) {
@@ -279,6 +279,7 @@ test('nobody stays behind the bush for long', () => {
       }
     }
   }
+  // Ten homes: in six, how often anybody goes behind it at all came to just under the thirty that a share needs.
   assert.ok(times > 30 && long < times * 0.08, `${long} of ${times}`);
 });
 

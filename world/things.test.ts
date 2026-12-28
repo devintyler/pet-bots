@@ -146,7 +146,7 @@ test('what you lend is used and then set down again, and is still whose it was',
     assert.ok(t.at && !t.in, `seed ${seed}: it lies on the ground, not in a basket`);
     assert.deepEqual([t.from, t.for], [undefined, undefined]);
     const used = life.news.slice(before).flatMap((n) => (n.kind === 'act' && n.act.who === c.id ? [n.act.do] : []));
-    assert.ok(used.some((d) => ['busy', 'toss', 'kick'].includes(d)), `seed ${seed}: ${used}`);
+    assert.ok(used.some((d) => ['busy', 'toss', 'kick', 'run-away'].includes(d)), `seed ${seed}: ${used}`); // run away with: a game of tag over it is use too
   }
 });
 
