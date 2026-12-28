@@ -808,3 +808,9 @@ Design only: nothing is built, no paid call was made.
   keeps them in every outfit; the first transformation at 6.
 - Still open: how seldom a present is given away (proposed: one a week, to a friend, never the thing it asked for);
   whether it has its room's things in its hands anywhere; the golden thing's price; the cap and model for talking.
+
+### The room's look, and the last two tree questions (owner, 2026-12-28)
+- The room as drawn is good. **It chooses, and changes once in a while (not often), its wall colour and perhaps a
+  pattern, its lamp's colour and its rug's colour.**
+- **Presents given away:** at most once a week a creature, only to a friend, never what it asked for: yes.
+- **It can use what is in its room wherever it is,** and is seen carrying presents home: yes.
