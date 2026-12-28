@@ -1,6 +1,7 @@
 // The place, ready to be shown: builds what belongs to it, lets the lanterns swing, and follows the hour of the day.
 // Rich scenery is slow scenery, so: what is far away is drawn once on cards, the ground is painted once, shadows are drawn
 // again only when the sun has moved, and strips outside the picture are skipped.
+// A `lean` one, on a phone, holds only the area that is shown: the others are thrown away, and built anew on going there.
 import * as THREE from 'three';
 import { LIGHT, SceneryShadow, bakeLamps, colourOf, hourLook, inkMaterial, smooth, useLook } from '../../draw/ink/index.ts';
 import { areasOf, onlyArea } from '../../shared/place.ts';
@@ -13,6 +14,7 @@ import { Ground } from './grounds.ts';
 import * as big from './landmarks.ts';
 import { buildMeadow } from './meadow.ts';
 import { WARM_INK } from './plants.ts';
+import { letGo } from './thrift.ts';
 import { paintFor } from './season.ts';
 import { Weathers } from './weather.ts';
 import type { SkyNow } from '../../shared/sky.ts';
@@ -43,9 +45,11 @@ export class Scenery {
   #weathers = new Weathers();
   #snowman = 0;
   #out: { x: number; y: number; z: number }[] = []; // lamps that your finger has put out
+  readonly lean: boolean;
 
-  constructor(gl: THREE.WebGLRenderer, { shadowPixels = 4096 } = {}) {
+  constructor(gl: THREE.WebGLRenderer, { shadowPixels = 4096, lean = false } = {}) {
     this.#gl = gl;
+    this.lean = lean;
     this.#shadow = new SceneryShadow({ middle: new THREE.Vector3(0, 0.9, -0.8), half: { x: 15.5, y: 4 }, pixels: Math.min(shadowPixels, gl.capabilities.maxTextureSize) });
   }
   /** A new place, or the same one again: then nothing is built anew. Call `show` afterwards. */
@@ -95,6 +99,7 @@ export class Scenery {
     const place = this.#place, zone = place && areasOf(place).find((a) => a.id === area);
     if (!zone) return;
     this.#paint(zone); // also for the ground, which is painted later
+    this.#keepOnly(area); // first, so that there is room for the new one
     if (!this.#views.has(area)) {
       const steps = this.#start(place, zone);
       let done = steps.next();
@@ -105,6 +110,7 @@ export class Scenery {
     const v = this.#views.get(area)!;
     if (v === this.#now) return;
     this.#now = v;
+    if (this.lean && v.built.ownGround) this.#ground.release(); // the meadow is not seen from here
     this.group.clear().add(v.group, this.#weathers.group);
     v.built.snowman?.(this.#snowman);
     if (!v.built.ownGround) this.group.add(this.#ground.mesh);
@@ -126,6 +132,34 @@ export class Scenery {
     this.#out = at;
     if (this.#now) this.#bake(this.#now);
   }
+  has(area: string): boolean {
+    return this.#views.has(area);
+  }
+  /** What a lean one does not hold: everything but this area. */
+  #keepOnly(area: string): void {
+    if (!this.lean) return;
+    for (const id of this.#begun.keys()) if (id !== area) this.#begun.delete(id); // nothing of it was sent to the graphics
+    for (const [id, v] of this.#views) {
+      if (id === area) continue;
+      if (v === this.#now) (this.#now = null, this.group.clear());
+      this.#throwAway(v);
+      this.#views.delete(id);
+    }
+  }
+  /**
+   * Gives back the pictures that are only worked out from the shapes: cards, ground and shadow. They come back by
+   * themselves with the next picture. For a page that is out of sight.
+   */
+  release(): void {
+    for (const v of this.#views.values()) for (const c of v.built.cards) c.release();
+    this.#ground.release();
+    this.#shadow.release();
+  }
+  /** The graphics has lost its memory: a lean one has no copy of the shapes, so everything has to be built anew. */
+  lost(): void {
+    this.release();
+    this.#clear();
+  }
   /**
    * One step of building an area that is not there yet, `first` before the others. So going there does not have to wait, or
    * the loading screen can move between the steps. A step takes a tenth of a second or so on a PC, seconds on a phone.
@@ -133,8 +167,10 @@ export class Scenery {
    */
   prepare(first?: string): boolean {
     const place = this.#place, missing = place ? areasOf(place).filter((a) => !this.#views.has(a.id)) : [];
-    const zone = missing.find((a) => a.id === first) ?? missing[0];
+    // A lean one builds what is asked for and nothing else.
+    const zone = missing.find((a) => a.id === first) ?? (this.lean ? undefined : missing[0]);
     if (!place || !zone) return false;
+    this.#keepOnly(zone.id);
     this.#paint(zone);
     const step = this.#start(place, zone).next();
     if (step.done) this.#views.set(zone.id, this.#finish(step.value, zone));
@@ -156,7 +192,8 @@ export class Scenery {
   #finish(built: Built, zone: Area): View {
     this.#begun.delete(zone.id);
     const group = new THREE.Group(), front = new THREE.Group();
-    for (const bunch of built.front) front.add(bunch);
+    built.still.forEach(letGo);
+    for (const bunch of built.front) front.add(letGo(bunch));
     group.add(...built.still, ...built.loose, ...built.cards.map((c) => c.card), front, built.air.group);
     built.cards.forEach((c, i) => (c.card.renderOrder = i)); // the farthest first, so that they lie over each other
     const hanging = built.lanterns.map(({ x, y, z, size, paper }): Lantern => {
@@ -213,6 +250,22 @@ export class Scenery {
     }
     for (const c of b.cards) c.update(this.#gl);
   }
+  /** The shapes of each area that is built, in bytes by part: what is kept in the page's own memory (memory-panel.ts). */
+  shapeBytes(): Record<string, Record<string, number>> {
+    const all: Record<string, Record<string, number>> = {};
+    for (const [area, { built, hanging }] of this.#views) {
+      const size = (things: THREE.Object3D[]) => {
+        let bytes = 0;
+        for (const thing of things) thing.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          for (const a of [...Object.values((o.geometry as THREE.BufferGeometry).attributes), o.geometry.index]) bytes += (a as THREE.BufferAttribute | null)?.array?.byteLength ?? 0;
+        });
+        return bytes;
+      };
+      all[area] = { 'near scenery': size(built.still), 'water and floors': size(built.loose), 'in front': size(built.front), 'what flies': size([built.air.group]), lanterns: size(hanging.map((l) => l.hook)) };
+    }
+    return all;
+  }
   #throwAway({ built, group, hanging }: View): void {
     group.removeFromParent();
     for (const l of hanging) (l.lit.dispose(), l.dark?.dispose()); // the one not worn is not in the group
@@ -227,6 +280,7 @@ export class Scenery {
     for (const v of this.#views.values()) this.#throwAway(v);
     this.#views.clear();
     this.#begun.clear();
+    this.#shadow.changed();
     this.#now = this.#shown = null;
     this.group.clear();
   }

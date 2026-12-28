@@ -19,6 +19,7 @@ import { GREEN } from './plants.ts';
 import { shimmer } from './portal.ts';
 import { keeperOf, putStallAndTub } from './stall.ts';
 import { inSeason, now } from './season.ts';
+import { letGo } from './thrift.ts';
 
 export type Hanging = { x: number; y: number; z: number; size: number; paper?: string }; // a lantern on its hook
 export type Lamp = { x: number; y: number; z: number; color: string; strength: number };
@@ -266,7 +267,7 @@ function growingSnowman(at: { x: number; z: number }): { group: THREE.Group; sho
     group,
     show(stage) {
       if (stage && !made.has(stage)) {
-        const mesh = new Still().add(small.snowman(stage), { x: at.x, y: -0.012, z: at.z, size: 1.05 }).mesh();
+        const mesh = letGo(new Still().add(small.snowman(stage), { x: at.x, y: -0.012, z: at.z, size: 1.05 }).mesh());
         made.set(stage, mesh);
         group.add(mesh);
       }
@@ -315,7 +316,7 @@ export function farAway(kit: Kit): DrawnOnce[] {
   const layer = (z: number, half: number, high: number, sharp: number, fill: (add: (d: Drawing, x: number, y: number, size: number, dim?: number, deep?: number) => void) => void) => {
     const still = new Still();
     fill((d, x, y, size, dim = 0.8, deep = luck() * 3) => still.add(d, { x, y, z: -deep, size, flip: luck() < 0.5, tint: big.tinted(dim) }));
-    return new DrawnOnce([still.mesh({ far: true })], { left: -half, right: half, low: -0.6, high, z, sharp });
+    return new DrawnOnce([letGo(still.mesh({ far: true }))], { left: -half, right: half, low: -0.6, high, z, sharp });
   };
   return [
     layer(-17, 27, 6, 34, (add) => {

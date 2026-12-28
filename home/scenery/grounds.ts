@@ -64,6 +64,13 @@ export class Ground {
       new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: fragment, uniforms: { ...LIGHT, uPicture: { value: null } } }),
     );
   }
+  /** Gives the picture's memory back. It is painted again when it is next needed. */
+  release(): void {
+    this.#picture?.dispose();
+    this.#picture = null;
+    this.#painted = '';
+    this.mesh.material.uniforms.uPicture.value = null;
+  }
   /** Paints the picture for the season, if that has not been done yet. */
   paint(gl: THREE.WebGLRenderer): void {
     if (this.#painted === now.season) return;

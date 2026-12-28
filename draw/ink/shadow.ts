@@ -57,6 +57,13 @@ export class SceneryShadow {
     LIGHT.uShadowMap.value = this.#target.depthTexture;
     LIGHT.uShadowOn.value = 1;
   }
+  /** Gives the picture's memory back. It is drawn again when it is next needed. */
+  release(): void {
+    LIGHT.uShadowOn.value = 0;
+    LIGHT.uShadowMap.value = null;
+    this.#target.dispose();
+    this.changed();
+  }
   dispose(): void {
     LIGHT.uShadowOn.value = 0;
     LIGHT.uShadowMap.value = null;

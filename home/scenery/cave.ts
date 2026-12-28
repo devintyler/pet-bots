@@ -17,6 +17,7 @@ import { fall, floorOf, water } from './grounds.ts';
 import * as big from './landmarks.ts';
 import { shimmer } from './portal.ts';
 import * as rock from './rocks.ts';
+import { letGo } from './thrift.ts';
 
 const FLOOR = 0.5; // the height of the main path
 const BLUE = '#6fc8f0', VIOLET = '#b49af0', AMBER = '#ffb765', ROSE = '#f0a8d0', MINT = '#8fe6cf';
@@ -245,7 +246,7 @@ function farWall(X: number, pillars: Drawing[], cones: Drawing[], crystals: Reco
     for (let x = -half; x < half; x += 0.9) still.add(cones[Math.floor(luck() * 3)], { x: X + x, y: between(6.6, 7.6), z: -luck(), size: between(1.1, 1.9), tint: big.tinted(dim) });
     // crystals only on the ground: up there one could not see what they hold on to
     for (let x = -half; x < half; x += 1.8) if (luck() < 0.6 && Math.abs(x) > 4.5) still.add(any[Math.floor(luck() * any.length)], { x: X + x, y: -0.3, z: 0.5, size: between(0.9, 1.7), flip: luck() < 0.5, tint: big.tinted(0.75) });
-    return new DrawnOnce([still.mesh({ far: true })], { left: X - half, right: X + half, low: -0.6, high: 9, z, sharp });
+    return new DrawnOnce([letGo(still.mesh({ far: true }))], { left: X - half, right: X + half, low: -0.6, high: 9, z, sharp });
   };
   return [layer(-12, 24, 0.55, 2.4, 40), layer(-7.5, 19, 0.7, 2.7, 60)];
 }
