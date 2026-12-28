@@ -78,7 +78,8 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 - The running game holds everything built up to the overnight round (I14 to I16, "to try"). Nothing is building.
 - **Now: the hearts and feelings rework, in design with the owner.** Read the end of `decisions.md` (their answers,
   which go over the proposal) and `reviews/2026-12-28-hearts.md`. The owner said "we'll continue this" on the golden
-  look. Open: the thing at 9, where the hiding spot is, the name for the owner, when the first transformation comes,
+  look. Decided since: 9 is talking freely with that creature from its panel, and seeing its thoughts.
+  Open: where the hiding spot is, the name for the owner, when the first transformation comes,
   the golden look (code or Opus, footsteps). Build nothing until they say so. Then: fold the answers into the proposal
   (the Fable session `session_01SC1RTEx4C1RuGzYnRdCJ3u` can do it) and build in the proposal's small steps.
 - **Why it is wanted:** hearts do too little today; they should change behaviour (shy at first, won over), each stage

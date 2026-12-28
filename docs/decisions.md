@@ -734,3 +734,14 @@ This goes over the proposal `reviews/2026-12-28-hearts.md` wherever the two diff
 - **Owner on the six (2026-12-28):** the glass sign is out (much like tapping its face, and it would fill a phone screen).
   The star or seeing what it thinks appeal. Their idea, not yet decided: its thoughts show only while the owner is
   focused on it, and the owner can talk with it freely, without a limit, in its side panel.
+
+### Heart 9 decided: talking, and its thoughts (owner, 2026-12-28)
+- **At 9 the owner can talk with that creature**, typing freely in its side panel, **and sees its thoughts** while focused
+  on it (its panel open, or following it). Both come only with 9, for that one creature. No star for now.
+- **The thoughts** are made by code from what it really wants and plans: true, and free.
+- **Talking:** short, childlike answers in its own imperfect English and babble, so that it stays a creature. It keeps a
+  few things it was told, not the whole talk. It is a paid call inside the $30 month, with a daily cap set high enough to
+  be met rarely. The prompt is shown to the owner before any paid call.
+- The owner accepts the trade-offs: this is a small memory of talks, where `design.md` had ruled out long chat memory;
+  and what they type goes to the model company, as the lines they say already do.
+- Like all of it, gone once the owner says goodbye to that creature.

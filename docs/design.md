@@ -45,7 +45,7 @@ Betrayal: Fresh Bites, Ruffy and the Riverside, Chicken Journey, Goodboy Galaxy.
 The limit is on lasting harm: no death and no permanent side effects.
 
 ## Non-goals
-- No spoken or recorded voices: invented sounds only. No long chat memory.
+- No spoken or recorded voices: invented sounds only. No long chat memory (at heart 9 one keeps a few things from talks: `decisions.md`, 2026-12-28).
 - Not a general assistant. No cloud service for others.
 - One owner. Somebody else may look on their phone, and no more. (A second owner was considered and set aside.)
 - No breeding or combination-solving.
