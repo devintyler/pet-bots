@@ -777,3 +777,18 @@ Design only: nothing is built, no paid call was made. Both wait for the owner's 
   first transformation at 6, the golden tenth, pairs, and an order of building with "Set hearts" in a test home.
 - `reviews/2026-12-28-tree-home.md` is new: the door in the old tree, the ring of rooms, a room and what it keeps, and
   what it costs a phone. Recommended: a cut-away over the glade, not a third place. Mock-ups in `img/tree-home/`.
+
+### The tree home, the owner's answers to the two designs (2026-12-28)
+This goes over `reviews/2026-12-28-tree-home.md` and `-hearts.md` wherever they differ.
+- **The ring is always a tight circle** that gets bigger with each room, not a large circle that slowly fills.
+- **Before it is built:** things and a creature are inside the tree's hollow now; move everything out first.
+- **The door** opens by holding it a couple of seconds, like the portal, and is seen to swing open. Try the doll's-house
+  cut-away, but it must **feel like being inside the tree**: no sounds from outside, though notices and what is said
+  elsewhere still show, as in the cave.
+- **Sleep:** they choose. A sleepy one may sleep outside; about six nights in ten in its room.
+- **The owner can take back** what they gave (for a mistake). **A creature may trade or give away a present**, not often.
+  (The design session was asked whether that is a bad idea; see its answer, still to be agreed.)
+- **The golden look:** try both (drawn by code, and by Opus: paid, its prompt shown first) and compare.
+- **Golden footsteps** fade after a few seconds.
+- **The dark room:** yes, with a little hammer and saw, to show it is being built.
+- **The first transformation at 6:** yes.
