@@ -399,6 +399,7 @@ test('the words of a finger and of the owner', () => {
   const page = 'page-1';
   for (const word of [
     { kind: 'touch', page, point: 'bush' },
+    { kind: 'look-at', page, who: 'beware' },
     { kind: 'gust', page, from: -1.5, to: 2 },
     { kind: 'gust', page, from: -1.5, to: 2, up: 2.4, slope: -0.1 }, // swiped high up
     { kind: 'name', page, what: 'frog', name: 'Old Pim' },

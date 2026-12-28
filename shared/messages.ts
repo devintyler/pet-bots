@@ -306,6 +306,7 @@ export const Word = kinds({
   drop: { ...from, who: id(), at: Spot, onto: maybe(id()) }, // `onto`: let go of right over this one, so that the two do something. // the server answers with the act `land`, on free ground nearby
   pet: { ...from, who: id() },
   poke: { ...from, who: id() },
+  'look-at': { ...from, who: id() }, // the view has rested close on this one for a moment: it may notice, and look back
   'move-thing': { ...from, thing: id(), at: Spot },
   'give-thing': { ...from, thing: id(), to: id(), lend: maybe(yesNo()) }, // `lend`: it uses it and puts it down again (dragged onto it). Without: it is its own now
   'open-egg': { ...from, egg: id() }, // tapped a ready egg
