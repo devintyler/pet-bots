@@ -186,6 +186,7 @@ test('everything they make or wish for is a proper thing, and a drawing shows wh
 test('it makes something, and what is laid on the stone for presents is a secret until you open it', () => {
   const life = make(), w = life.world;
   ownerWatches(life, true);
+  life.creature('steepwell')!.at = { patch: 'glade', x: 0.5, z: 0.4 }; // near the stone: from the far end the walk outlasts `does`
   does(life, 'steepwell', [{ do: 'make', about: 'selvedge', main: true }, { do: 'put', to: 'gift-stone' }]);
   const t = w.things.find((x) => x.by === 'steepwell')!;
   assert.ok(t?.wrapped && t.at && t.for === OWNER, JSON.stringify(t));

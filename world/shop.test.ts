@@ -254,7 +254,7 @@ test('brushing makes clean, little by little, and it is glad; also somebody clea
   run(life, 5 * SECOND);
   Object.assign(c, { plan: null, act: null, freeAt: w.now + 60 * SECOND }); // standing about, not on its way somewhere
   c.dirt = 0.8;
-  const bond = bondOf(c, OWNER);
+  const bond = bondOf(c, OWNER), lay = w.shop.lying.length;
   let strokes = 0;
   life.news = []; // the hop may begin already while the loop lets the last moment pass
   for (; c.dirt > 0; strokes++) {
@@ -264,7 +264,9 @@ test('brushing makes clean, little by little, and it is glad; also somebody clea
   }
   assert.ok(strokes >= 4 && strokes <= 9, `${strokes} strokes`);
   assert.equal(life.events.filter((e) => e.kind === 'washed').length, 1);
-  assert.ok(bondOf(c, OWNER) > bond && c.glow >= 1);
+  assert.ok(bondOf(c, OWNER) > bond);
+  // So much work is worth a spark: it is still on its way, or lies there already (whether it falls at once is up to the dice).
+  assert.ok(c.glow + (w.shop.lying.length - lay) >= 1, `${c.glow}, ${w.shop.lying.length - lay} lying`);
   run(life, 12 * SECOND);
   assert.ok(acts(life).some((a) => a.do === 'dance' || a.do === 'hop'), 'it shows how it shines');
   assert.ok(brush(life, c.id).ok);
