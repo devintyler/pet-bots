@@ -25,6 +25,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
   come back, speaks of you to the others.
 - The same, smaller, between creatures.
 - The creature's panel is reworked along with it.
+Also asked (2026-12-28), being talked over: talking freely with a creature from its side panel, and seeing its thoughts while focused on it (perhaps what heart 9 gives).
 
 **The settings, redesigned (P2; to be discussed when we get to it)**
 - The settings page is overwhelming: proper sections, the important things on top.

@@ -731,3 +731,6 @@ This goes over the proposal `reviews/2026-12-28-hearts.md` wherever the two diff
 - **Heart 9, six new ideas** (part 9 of the proposal, for the owner to choose; nothing decided): each belongs to that
   one creature and the owner. Recommended: it draws its sign on the owner's side of the glass, new each day, and a tap
   on it calls that creature.
+- **Owner on the six (2026-12-28):** the glass sign is out (much like tapping its face, and it would fill a phone screen).
+  The star or seeing what it thinks appeal. Their idea, not yet decided: its thoughts show only while the owner is
+  focused on it, and the owner can talk with it freely, without a limit, in its side panel.
