@@ -84,6 +84,7 @@ const phone = matchMedia('(pointer: coarse)').matches;
  */
 const lean = wishes.get('keep') !== 'all' && (phone || wishes.has('lean'));
 THRIFT.on = lean;
+let panel: MemoryPanel | null = null; // only with &memory: it is loaded at the end of this file
 // Areas are built again and again then: whatever is not in the file from the server is remembered once it is worked out.
 if (lean) made.keep = made.known;
 
@@ -614,6 +615,7 @@ function goThrough(): void {
   card.show(null);
   belongings.show(null);
   eye.follow(null);
+  director.handed(clock.now()); // you have moved the view: it does not take you straight back, which would build both anew
   // To somebody, if there is anybody over there; otherwise to the ring.
   const who = [...room.creatures.keys()].map((id) => stage.where(id)?.middle).find((m) => m && m.x >= other.left && m.x <= other.right);
   travel(other.id, { x: who?.x ?? door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 3 });
@@ -631,6 +633,7 @@ function carryThrough(seconds: number): void {
   held = 0;
   armed = false;
   sounds.noise({ what: 'portal', id: 'ring', strength: 1 }, { side: 0, near: 1 });
+  director.handed(clock.now());
   travel(other.id, { x: door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 2, far: Math.min(eye.wants.far, 9) }, () => {
     aimCamera();
     hand.through(door.there.z + 0.5);
@@ -1308,7 +1311,7 @@ function frame(time: number): void {
   notices.update();
 }
 // What the page holds, only with &memory in the address.
-const panel: MemoryPanel | null = wishes.has('memory') ? (await import('./memory-panel.ts')).memoryPanel({ canvas, scenery, lean }) : null;
+if (wishes.has('memory')) panel = (await import('./memory-panel.ts')).memoryPanel({ canvas, scenery, lean });
 // How fast is this device? Only with &speed in the address. Before the first picture, so that the start is measured too.
 if (wishes.has('speed')) (await import('./speed.ts')).speed({ gl, lens, pace, scenery, creatures: stage.group, room, stage, refit: () => (resized = true) });
 requestAnimationFrame(frame);

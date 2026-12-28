@@ -99,6 +99,9 @@ ones skip shadows and lamps, which is where the time goes.
 **3. Drawn once.** `DrawnOnce` makes a flat picture of what is far away or right in front, and shows that on a card. Call
 `changed()` when the light has changed.
 
+With `THRIFT.on` (`ink/thrift.ts`, a phone) `mesh()` leaves the `Still` empty, and a `DrawnOnce` has its smoothing only while
+it draws. `release()` on a `DrawnOnce` or a `SceneryShadow` gives its picture back until it is next needed.
+
 **4. The light.** `lightHour(19.5)` sets sun, sky and mist for everything, and returns the colours for a sky (`skyTop`,
 `skyLow`, `skyGlow`, `stars`) and for the whole picture (`warmth`, `exposure`). On a page with a `Stage`, call `stage.light`
 instead: it does this too, and puts the glow of creatures and eggs among the lamps. Then use `hourLook(hour)` for the sky.

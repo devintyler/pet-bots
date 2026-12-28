@@ -58,6 +58,8 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
                                            `node home/bench/measure.ts` gives the same numbers for this machine
   /home/bench/?parts=3                     (or 4) the glade two or three times beside the cave: can a phone hold more parts, and
                                            does the page live through a trip to another app (parts.ts; with the speed server)
+      &memory                              what the page holds, and whether it lives through a trip to another app (memory-panel.ts;
+                                           numbers go to the speed server). &keep=all: a phone as it was before; &lean: a PC as a phone
       &speed                               how fast this device draws it (speed.ts). The first 90 seconds are recorded from the first picture
                                            on and sent by themselves; the button is the longer test. To get the numbers, serve the page with
                                            `node home/tools/speed-server.ts 8810 ADDRESS` (kept in speed-results/); from another
@@ -126,7 +128,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `tools/browser.ts` | A Firefox without a window that a script can steer: open, touch, take a picture |
 
 **Two areas, one picture:** only one is shown (`eye.area`), and each has its scenery, lamps and light in `scenery/scenery.ts`, built when it is
-first looked at. `travel` in `page.ts` changes over, under a short veil: by the button at the bottom right, a tap on the ring, a portrait
+first looked at (on a phone only the one that is shown is held: "Memory" below). `travel` in `page.ts` changes over, under a short veil: by the button at the bottom right, a tap on the ring, a portrait
 of somebody over there, following somebody through, or holding somebody in front of the ring for a moment. The server is told which
 one is shown. A new area is an entry in `AREAS` (`scenery/scenery.ts`), with `cave.ts` as the example.
 
@@ -200,6 +202,17 @@ Water, floors, the light in the stone ring and what is drawn once on cards stay 
 the page asks for a new `welcome`, holds its last picture for that moment, and shows everybody where they are now. The loading
 screen comes back only after half an hour away, or when the answer takes more than a second and a half (`comeBack` in `page.ts`).
 
-**Speed:** both areas are built and drawn once behind the loading screen (`buildAll` in `page.ts`). A phone (a coarse pointer)
+**Memory:** a phone throws away a page that holds much, above all behind another app, so there (`lean` in `page.ts`):
+only the area that is shown is built, and another is built on the way to it, under the veil (`rebuild`); the far cards let go
+of their smoothing once drawn, a `Still` of what it collected, and the page of its copy of shapes the graphics has
+(`THRIFT` in `draw/ink/thrift.ts`, `scenery/thrift.ts`); out of sight the cards, ground, shadow, lens passes and canvas are
+given back and made again with the next picture. If the graphics loses its memory, the area is built anew. A PC keeps
+everything. Numbers: `docs/reviews/2026-12-27-phone-memory.md`.
+
+**Where you were:** the area, the place and zoom, who is followed and "Sit back" are kept in the browser every second
+(`view.ts`), and a page loaded anew within 12 hours begins there. An open card, album or setting does not come back. An
+`&area=` in the address wins.
+
+**Speed:** what this page holds is built and drawn once behind the loading screen (`buildAll` in `page.ts`). A phone (a coarse pointer)
 draws at most 60 times a second, and new portraits one at a time (`oneAtATime`). The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.

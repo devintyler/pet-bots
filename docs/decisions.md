@@ -666,3 +666,13 @@ was not touched. **Format 24.** What the builder chose; the owner may overrule i
 - **The shop:** a creature asks for a thing it fancies, remembers for the rest of the day, is very happy to get it, and it
   counts for the hearts.
 - Being built: the sound session again, and "pet-bots: wanting something from the shop" (`session_01SC1RTDnXAzVfRWnXcn4mRD`).
+
+### Load only what is looked at, built (2026-12-27, branch of the session, not merged)
+No paid call was made, and the running game was not touched. No format change. Numbers and why: `reviews/2026-12-27-phone-memory.md`.
+- A phone holds only the area looked at; going through the portal builds the other under the veil. Graphics 624 MB before,
+  270 in the glade and 153 in the cave now (counted on the mini PC, not on the phone). A PC is as before.
+- A reload begins where one was. What the builder chose; the owner may overrule it: for 12 hours, then where most of them
+  are; who is followed and "Sit back" come back too.
+- Also changed: the button to the other part (and carrying somebody through) now counts as moving the view. Before, a phone
+  held upright could bounce straight back from a part where nobody was.
+- Not tried on the phone. Not judged: the wait on the way through.

@@ -12,7 +12,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 | # | P | What |
 | --- | --- | --- |
 | 1 | P2 | The fix round that is being built (`fixes.md`) |
-| 2 | P2 | Load only the part of the world that is looked at, and keep the view after a reload |
+| 2 | P2 | Load only the part of the world that is looked at, and keep the view after a reload (built on a branch, to merge and try) |
 | 3 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
 | 4 | P2 | **Hearts and feelings, reworked** (below), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
 | 5 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
