@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SILENT, mixFor } from './ambience.ts';
 import type { Where } from './ambience.ts';
-import { DEFAULTS, asText, readLevels } from './mixer.ts';
+import { DEFAULTS, asText, kindOf, readLevels } from './mixer.ts';
 import { heightOf } from './move-sounds.ts';
 import { loudOf, panOf, wantsWaking } from './sounds.ts';
 import { DAYTIMES, TAKES, TUNES, bigEvent, daytime, programme, roundSeconds, tuneNotes } from './tunes.ts';
@@ -77,10 +77,24 @@ test('the mixer keeps only levels that make sense', () => {
   assert.deepEqual(readLevels('rubbish'), {});
   assert.deepEqual(readLevels(null), {});
 });
-test('the copied text has the form of the defaults', () => {
-  assert.equal(asText({ overall: 1, music: 0.4, around: 0.85, voices: 1, things: 0 }), '{ overall: 100, music: 40, around: 85, voices: 100, things: 0 }');
-  const levels = Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, v / 100])) as typeof DEFAULTS; // whatever they are just now
-  assert.equal(asText(levels), `{ ${Object.entries(DEFAULTS).map(([k, v]) => `${k}: ${v}`).join(', ')} }`);
+test('the copied text has the form of the defaults, and says which kind of device it is from', () => {
+  assert.equal(asText('iPhone', { overall: 1, music: 0.4, around: 0.85, voices: 1, things: 0 }), 'iPhone: { overall: 100, music: 40, around: 85, voices: 100, things: 0 },');
+  for (const [kind, mix] of Object.entries(DEFAULTS)) { // whatever they are just now
+    const levels = Object.fromEntries(Object.entries(mix).map(([k, v]) => [k, v / 100])) as typeof mix;
+    assert.equal(asText(kind as keyof typeof DEFAULTS, levels), `${kind}: { ${Object.entries(mix).map(([k, v]) => `${k}: ${v}`).join(', ')} },`);
+  }
+});
+test('iPhones and iPads start from one mix, everything else from the other, whatever the browser', () => {
+  const agent = (os: string, browser: string) => `Mozilla/5.0 (${os}) ${browser}`;
+  const safari = 'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1', chrome = 'AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1';
+  assert.equal(kindOf(agent('iPhone; CPU iPhone OS 19_0 like Mac OS X', safari), 5), 'iPhone');
+  assert.equal(kindOf(agent('iPhone; CPU iPhone OS 19_0 like Mac OS X', chrome), 5), 'iPhone');
+  assert.equal(kindOf(agent('iPad; CPU OS 19_0 like Mac OS X', safari), 5), 'iPhone');
+  assert.equal(kindOf(agent('Macintosh; Intel Mac OS X 10_15_7', safari), 5), 'iPhone'); // an iPad as it usually calls itself
+  assert.equal(kindOf(agent('Macintosh; Intel Mac OS X 10_15_7', safari), 0), 'desktop');
+  assert.equal(kindOf(agent('X11; Linux x86_64', 'Gecko/20100101 Firefox/140.0'), 0), 'desktop');
+  assert.equal(kindOf(agent('Windows NT 10.0; Win64; x64', 'Chrome/140.0'), 10), 'desktop'); // a touch screen changes nothing
+  assert.equal(kindOf(agent('Linux; Android 16', 'Chrome/140.0 Mobile'), 5), 'desktop');
 });
 test('a sound comes from its side of the screen, clearly so half way to the edge, and a little quieter out there', () => {
   assert.equal(panOf(0), 0);

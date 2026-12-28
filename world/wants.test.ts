@@ -96,8 +96,9 @@ test('it wants it for the rest of the day, and then lets it go without losing an
   run(life, 9 * HOUR);
   assert.equal(wanted(w, c)?.id, id, 'still in the evening');
   run(life, DAY);
-  assert.equal(c.want, undefined);
-  assert.equal(togetherNow(life).each.find((e) => e.who === c.id)!.wants, undefined);
+  // That wish is gone. A new one may have begun on the new day: that is up to chance.
+  assert.notEqual(c.want?.thing, id);
+  assert.notEqual(togetherNow(life).each.find((e) => e.who === c.id)!.wants, id);
   assert.ok(bondOf(c, OWNER) >= bond && !c.sore && !c.upset);
 });
 test('what somebody wants stays in the shop, also when new things come or an egg wants its place', () => {

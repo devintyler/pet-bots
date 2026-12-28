@@ -69,29 +69,39 @@ test('switched off there is no weather, and what had begun ends', () => {
 });
 
 test('they answer to rain: they say so, catch drops or get under cover, and get cleaner', () => {
-  const life = make(SUMMER), { world: w } = life;
-  ownerWatches(life, true);
-  run(life, MINUTE);
-  for (const c of w.creatures) c.dirt = 0.6;
-  begins(life, 'rain', 30);
-  const { seen, said } = ideas(life, 12 * MINUTE);
+  // Three homes: which of these somebody has a mind for in one shower is up to the dice.
+  const seen = new Set<string>(), said: string[] = [], dirt: number[] = [];
+  for (const seed of [7, 8, 9]) {
+    const life = make(SUMMER, seed), { world: w } = life;
+    ownerWatches(life, true);
+    run(life, MINUTE);
+    for (const c of w.creatures) c.dirt = 0.6;
+    begins(life, 'rain', 30);
+    const shower = ideas(life, 12 * MINUTE);
+    for (const i of shower.seen) seen.add(i);
+    said.push(...shower.said);
+    dirt.push(...w.creatures.map((c) => c.dirt));
+  }
+  assert.ok(dirt.some((d) => d < 0.5), dirt.join(' '));
   assert.ok(['catch drops', 'under cover', 'shake dry'].filter((i) => seen.has(i)).length >= 2, [...seen].join(', '));
-  assert.ok(said.length > 3);
-  assert.ok(w.creatures.some((c) => c.dirt < 0.5), w.creatures.map((c) => c.dirt).join(' '));
+  assert.ok(said.length > 9);
 });
 
 test('a storm blows them about a little, and never into each other', () => {
-  const life = make(WINTER, 3);
-  ownerWatches(life, true);
-  run(life, MINUTE);
-  begins(life, 'storm', 40);
+  // Three homes together: in one of them everybody may be in the cave or indoors, out of the wind, the whole time.
   let pushed = 0;
-  for (let t = 0; t < 30 * MINUTE; t += SECOND) {
-    run(life, SECOND);
-    pushed += life.news.filter((n) => n.kind === 'act' && n.act.do === 'pushed' && n.act.to === undefined).length;
-    life.news = [];
+  for (const seed of [3, 4, 5]) {
+    const life = make(WINTER, seed);
+    ownerWatches(life, true);
+    run(life, MINUTE);
+    begins(life, 'storm', 40);
+    for (let t = 0; t < 30 * MINUTE; t += SECOND) {
+      run(life, SECOND);
+      pushed += life.news.filter((n) => n.kind === 'act' && n.act.do === 'pushed' && n.act.to === undefined).length;
+      life.news = [];
+    }
   }
-  assert.ok(pushed > 2, `${pushed} gusts that moved somebody`);
+  assert.ok(pushed > 5, `${pushed} gusts that moved somebody`);
 });
 
 test('in winter they build the snowman themselves, piece by piece, and a storm may take its face off', () => {
@@ -144,6 +154,9 @@ test('a scene may look at the snowman and walk to it, and whatever the moment sa
   const life = make(), { world: w } = life, [c] = w.creatures;
   ownerWatches(life, true);
   run(life, MINUTE);
+  // Wherever the minute has taken them, and whatever they have built in it: all here in the glade, and no snowman yet.
+  w.creatures.forEach((x, i) => Object.assign(x, { at: { patch: 'glade', x: i * 1.2, z: 0.6 }, act: null, plan: null }));
+  w.sky.snowman = 0;
   assert.ok(!situationNow(life, 'glade').points.some((p) => p.id === SNOWMAN), 'there is none yet');
   w.sky.snowman = SNOWMAN_DONE;
   c.dear.thing = 'gone-long-ago';

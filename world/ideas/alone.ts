@@ -6,7 +6,7 @@ import { somewhere } from '../state.ts';
 import { missing } from '../habits.ts';
 import { OWNER } from '../../shared/together.ts';
 import { VIEW } from '../making.ts';
-import { LYING_ABOUT, drawingIsDue, hasMadeEnough, full, isScrap, lyingAbout, startWish } from '../baskets.ts';
+import { LYING_ABOUT, drawingIsDue, freeOnShelf, hasMadeEnough, full, isScrap, lyingAbout, startWish } from '../baskets.ts';
 import { SHELF } from '../../shared/furniture.ts';
 import { SNOWMAN_DONE } from '../../shared/sky.ts';
 import { canBuild, isWinter } from '../sky.ts';
@@ -38,7 +38,10 @@ const drowsy = (v: View) => v.w.now - Math.max(v.me.meals.at(-1) ?? -Infinity, v
 
 /** What it could put up instead: its own, though nothing that you gave it, and nothing that it has only borrowed. */
 const toOffer = (v: View) => (v.hand ? [v.hand] : v.basket).filter((t) => t.from !== OWNER && !t.record.food && !t.wrapped && t.hand?.who !== v.me.id);
-const toHave = (v: View) => v.w.things.filter((t) => t.in === SHELF && t.theirs && t.by !== v.me.id);
+const toHave = (v: View) => v.w.things.filter((t) => t.in === SHELF && t.by !== v.me.id);
+const shelfPoint = (v: View) => v.w.place.points.find((p) => p.kind === 'shelf')?.id;
+/** What has stood on the shelf and now lies about. */
+const cameDown = (v: View) => v.loose.filter((t) => t.theirs);
 
 /** Alone, on an ordinary day. */
 export const ALONE: Record<string, Idea> = {
@@ -524,7 +527,7 @@ export const ALONE: Record<string, Idea> = {
       ];
     },
   },
-  /** Puts something of its own on the shelf, and takes what one of them had put there. What you put up stays. */
+  /** Puts something of its own on the shelf, and takes what stood there, whoever had put it up: you too. */
   'swap on the shelf': {
     only: (v) => v.here(v.w.place.points.find((p) => p.kind === 'shelf')?.id) && toOffer(v).length > 0 && toHave(v).length > 0,
     rest: 120,
@@ -539,6 +542,45 @@ export const ALONE: Record<string, Idea> = {
         ...v.say('shelf', theirs.id, 1.8),
         { do: 'look', to: theirs.id, ...v.feel('happy') },
         { do: 'put', keep: true },
+      ];
+    },
+  },
+  /**
+   * Takes a thing down, also one that you put up, and then does with it as it likes: keeps it, plays with it, gives it to a
+   * friend or stands it beside the shelf. Seldom, so that the shelf is not bare; rather when there is no room left on it.
+   */
+  'take off the shelf': {
+    only: (v) => !v.hand && !full(v.w, v.me.id) && v.here(shelfPoint(v)) && v.w.things.some((t) => t.in === SHELF),
+    rest: 240,
+    wants: (v) => 0.08 + 0.12 * v.mind.curious + (freeOnShelf(v.w) === null ? 0.15 : 0),
+    steps: (v) => {
+      const t = v.one(...v.w.things.filter((x) => x.in === SHELF)), friend = v.friend;
+      return [
+        v.go(shelfPoint(v)!),
+        { do: 'look', to: t.id, how: 'hard', stay: 1.5, ...v.feel('curious') },
+        { do: 'take', to: t.id, main: true },
+        ...v.say('take', t.id, 1.6),
+        ...v.one<Step[]>(
+          [{ do: 'put', keep: true }],
+          [...juggle(v, t, 1), { do: 'put', keep: true }],
+          friend ? [{ do: 'give', to: friend.id, ...v.feel('happy') }] : [{ do: 'put', keep: true }],
+          [{ do: 'put' }, { do: 'look', to: t.id, ...v.feel('happy') }],
+        ),
+      ];
+    },
+  },
+  /** What has been taken down from the shelf and lies there, by you too: it may go up again, or into its basket. */
+  'what came down': {
+    only: (v) => !v.hand && cameDown(v).length > 0,
+    rest: 120,
+    wants: (v) => 0.2 + 0.3 * v.mind.curious,
+    steps: (v) => {
+      const t = v.one(...cameDown(v)), shelf = v.shelf, up = !!shelf && v.chance(0.5);
+      if (!up && full(v.w, v.me.id)) return null;
+      return [
+        { do: 'take', to: t.id },
+        ...v.say('take', t.id, 1),
+        ...(up ? [{ do: 'go', to: shelf! } as Step, { do: 'put', to: shelf!, main: true, ...v.feel('proud') } as Step, ...v.say('onShelf', undefined, 1)] : [{ do: 'put', keep: true, main: true } as Step]),
       ];
     },
   },

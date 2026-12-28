@@ -559,14 +559,15 @@ test('a swipe high up blows high up: whoever stands on the ground below does not
   stand(life, a, long.x, long.z, long.patch);
   stand(life, b, long.x, 0.6);
   stand(life, c, 9);
-  const things = w.things.map((t) => t.at?.x);
+  const below = () => w.things.flatMap((t) => (t.at && t.at.patch !== long.patch ? [[t.id, t.at.x]] : [])); // something may lie on the branch
+  const things = below();
   const up = w.place.patches.find((p) => p.id === long.patch)!.height + 0.5;
   life.news = [];
   gust(life, long.x - 2, long.x + 2, { up, slope: 0 });
   const [news] = of(life, 'gusted');
   assert.deepEqual(news.hits!.map((h) => h.who), [a.id]);
   assert.deepEqual([news.up, news.slope], [up, 0], 'every page shows it at that height');
-  assert.deepEqual(w.things.map((t) => t.at?.x), things, 'nothing on the ground has shifted');
+  assert.deepEqual(below(), things, 'nothing on the ground has shifted');
 });
 
 test('a storm blows the same way, more gently, and says so', () => {

@@ -13,13 +13,24 @@ const BUBBLES = 'bubbles';
 const MOST = 150;
 
 /**
- * Where every slider starts, for everybody, in percent. "Copy these settings" gives a line in just this form: to make a mix
- * the new default, put it here. A device keeps the sliders it has moved itself.
+ * A phone's small speaker wants another mix than a computer's, so there are two to start from. `iPhone` is for iPhones and
+ * iPads, `desktop` for everything else; which browser it is does not matter.
  */
-export const DEFAULTS: Record<Channel, number> = { overall: 115, music: 60, around: 100, voices: 100, things: 90 };
+export type Kind = 'iPhone' | 'desktop';
+/** `agent` and `touches` are the navigator's. An iPad calls itself a Mac, but no Mac has a screen to touch. */
+export const kindOf = (agent: string, touches: number): Kind => (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && touches > 1) ? 'iPhone' : 'desktop');
+
+/**
+ * Where every slider starts, for everybody, in percent. "Copy these settings" gives a line in just this form, with the kind
+ * of device it was mixed on: to make a mix the new default, put the line here. A device keeps the sliders it has moved itself.
+ */
+export const DEFAULTS: Record<Kind, Record<Channel, number>> = {
+  iPhone: { overall: 115, music: 60, around: 100, voices: 100, things: 90 },
+  desktop: { overall: 115, music: 60, around: 100, voices: 100, things: 90 },
+};
 
 /** All the levels (1 is 100 %) as one short line that can be pasted above. */
-export const asText = (levels: Record<Channel, number>): string => `{ ${CHANNELS.map((c) => `${c}: ${Math.round(levels[c] * 100)}`).join(', ')} }`;
+export const asText = (kind: Kind, levels: Record<Channel, number>): string => `${kind}: { ${CHANNELS.map((c) => `${c}: ${Math.round(levels[c] * 100)}`).join(', ')} },`;
 
 /** What was kept, and only what makes sense of it. */
 export function readLevels(text: string | null): Partial<Record<Channel, number>> {
@@ -40,6 +51,7 @@ export function readLevels(text: string | null): Partial<Record<Channel, number>
 export function mixer(box: HTMLElement, set: (channel: Channel, level: number) => void, bubbles: (on: boolean) => void, behind: (plays: boolean) => void): void {
   const kept = readLevels(localStorage.getItem(KEPT));
   const levels = {} as Record<Channel, number>;
+  const kind = kindOf(navigator.userAgent, navigator.maxTouchPoints);
   for (const channel of CHANNELS) {
     const row = element('div', 'row'), label = element('label', '', NAMES[channel]), shown = element('output');
     const slider = Object.assign(element('input'), { type: 'range', id: `mix-${channel}`, min: '0', max: String(MOST), step: '1' });
@@ -58,11 +70,11 @@ export function mixer(box: HTMLElement, set: (channel: Channel, level: number) =
     });
     row.append(label, shown, slider);
     box.append(row);
-    show(kept[channel] ?? DEFAULTS[channel] / 100);
+    show(kept[channel] ?? DEFAULTS[kind][channel] / 100);
   }
   onOff(box, 'Little body sounds', BUBBLES, true, bubbles);
   onOff(box, 'Keep playing in the background', BEHIND, false, behind);
-  copier(box, () => asText(levels));
+  copier(box, () => asText(kind, levels));
 }
 
 /** A switch that is kept on this device; `starts` is how it is until somebody changes it. */

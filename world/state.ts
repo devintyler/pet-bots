@@ -138,7 +138,7 @@ export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string
   // You have handed it to `who`, and this says what becomes of it when `who` is done. `lent`: it is set down again, and never
   // put away. Otherwise it is a present: wherever `who` would set it down, it goes into its basket instead.
   hand?: { who: string; lent?: true };
-  theirs?: true; // on the shelf because one of them put it there: another may swap it. What you put up stays
+  theirs?: true; // it has stood on the shelf: from then on it is theirs to move about too, and none of them ever throws it away
 };
 
 /** A small animal that drops by. See visitors.ts. */

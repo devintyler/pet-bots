@@ -30,6 +30,7 @@ import { lifeOf } from './lives.ts';
 import { connect } from './models.ts';
 import { sayGoodbye } from './farewell.ts';
 import { drop, ownerWatches, pet, pickUp, poke } from './owner.ts';
+import { giveAnswer } from './acts.ts';
 import { advance } from './run.ts';
 import { startScene } from './scenes.ts';
 import { rollScene } from './dice/roll.ts';
@@ -335,6 +336,13 @@ test('two whirl round each other for a while, and nobody can disturb them', () =
     assert.ok(life.news.some((n) => n.kind === 'act' && n.act.do === 'dance' && n.act.starts > ends), 'they are glad');
   }
 });
+test('an answer that was on its way does not disturb somebody who whirls', () => {
+  const life = make(), w = life.world, a = life.creature('steepwell')!;
+  a.whirls = w.now + 20 * SECOND;
+  const act = a.act;
+  giveAnswer(life, { kind: 'answer', when: w.now, who: 'steepwell', to: 'selvedge', do: 'dance-along', ends: w.now + 2 * SECOND });
+  assert.equal(a.act, act);
+});
 test('what the owner chose holds for a day, and can be changed at any time', () => {
   const life = make(['steepwell'], 5, 'corner'), c = rehatched(life), form = c.wardrobe!.wears;
   answerForm(life, 'steepwell', true);
@@ -390,6 +398,9 @@ test('your hand never delays what has been announced: with it or without it, the
   for (const pair of [false, true]) for (const how of [pet, brush]) {
     const begins = [false, true].map((strokes) => {
       const life = make(undefined, 3), w = life.world, tailor = new Quick();
+      // The two start side by side in the open. Coming from far off, a first try to meet can fail, and where they are sent
+      // next is up to the dice, which your hand has stirred meanwhile.
+      ['beware', 'selvedge'].forEach((id, i) => Object.assign(life.creature(id)!, { at: { patch: 'glade', x: -0.6 + i * 1.2, z: 0.4 }, act: null, plan: null }));
       tryForm(life, 'beware', pair ? 'selvedge' : undefined, true);
       until(life, () => w.forms!.turning?.tries || w.forms!.matching?.spots, tailor);
       const from = w.now, hand = () => { if (strokes) for (const id of ['beware', 'selvedge']) if (life.creature(id)) how(life, id); };

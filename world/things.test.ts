@@ -42,20 +42,22 @@ test('the shelf takes six things, and each comes down again when you want it', (
   for (const n of life.news) must(News, JSON.parse(JSON.stringify(n)), 'news');
 });
 
-test('left alone for a while, they show some of what they make on the shelf, and nothing comes off it unless another takes its place', long(import.meta.filename, 'world/baskets.ts'), () => {
+test('left alone for a while, they show some of what they make on the shelf, and nothing that has stood there is lost', long(import.meta.filename, 'world/baskets.ts', 'world/ideas/alone.ts'), () => {
   const life = make();
   ownerWatches(life, true);
+  const shown = new Set<string>();
   let most = 0, first = 0;
   for (let i = 0; i < 4500 && !(first && i > first + 24 * 60); i++) { // up to three days (they do not make much), and a day more once something is up
-    const before = life.world.things.filter((t) => t.in === SHELF).map((t) => t.slot);
     advance(life, life.world.now + MINUTE);
-    const after = life.world.things.filter((t) => t.in === SHELF).map((t) => t.slot);
-    for (const slot of before) assert.ok(after.includes(slot), `place ${slot} was emptied`);
-    most = Math.max(most, life.world.things.filter((t) => t.in === SHELF).length);
+    const there = life.world.things.filter((t) => t.in === SHELF);
+    for (const t of there) shown.add(t.id);
+    most = Math.max(most, there.length);
     if (most && !first) first = i;
     life.news = [];
   }
   assert.ok(most > 0 && most <= SHELF_SLOTS, `${most} on the shelf`);
+  // They take things down again, and may give them away: but not one of them is gone. (Food would be eaten; they make none.)
+  for (const id of shown) assert.ok(life.thing(id), `${id} is gone`);
 });
 
 test('a thing that a scene has named keeps that name, and looks like what it says, or like nothing else', () => {
@@ -107,7 +109,7 @@ test('a creature makes one or two things a day, whoever proposes it, and a drawi
       hasMade(life, c, 'view'); // always a drawing, if it were up to whoever asks
       if (w.things.length === before) continue;
       today++;
-      if (w.things.at(-1)!.record.layers[0].w === 0.98) drawings++;
+      if (w.sinceDrawing === 0) drawings++; // (by its shape, a small thing can look like a drawing)
     }
     assert.ok(today === 1 || today === 2, `${today} on day ${day}`);
     assert.equal(perform(life, c, { do: 'make' }, 'scene'), 'cannot');
@@ -144,7 +146,7 @@ test('what you lend is used and then set down again, and is still whose it was',
     assert.ok(t.at && !t.in, `seed ${seed}: it lies on the ground, not in a basket`);
     assert.deepEqual([t.from, t.for], [undefined, undefined]);
     const used = life.news.slice(before).flatMap((n) => (n.kind === 'act' && n.act.who === c.id ? [n.act.do] : []));
-    assert.ok(used.some((d) => ['busy', 'toss', 'kick'].includes(d)), `seed ${seed}: ${used}`);
+    assert.ok(used.some((d) => ['busy', 'toss', 'kick', 'run-away'].includes(d)), `seed ${seed}: ${used}`); // run away with: a game of tag over it is use too
   }
 });
 

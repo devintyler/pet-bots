@@ -682,3 +682,13 @@ No paid call was made, and the running game was not touched. No format change. N
 - In short: ten hearts with you by a written list of points (about seven weeks), hearts never fall, something new at 3, 6, 9
   and 10, a moment when a heart fills; five hearts for a pair; gift, trade and taking told apart at the end (B8); a new card.
 - Six questions wait for the owner at its end.
+
+### A night of fixes: the shelf, the tests, two sound mixes (2026-12-28; on a branch, not merged)
+No paid call was made, and the running game was not touched. No format change. What the builder chose; the owner may overrule it:
+- **The shelf** (I14): they swap or take down anything, also what you put up. A taken-down thing they keep, play with, give away or
+  stand beside it; what you take down and leave lying may go up again or into a basket. Seldom (about once in a few hours
+  of watching). Nothing that has stood on the shelf is thrown away (food may be eaten). Your basket stays yours.
+- **Tests** (I15): tests that judged by where the dice happened to leave everybody now set that up themselves or judge over
+  several homes. A real fault found on the way and fixed: an answer already on its way disturbed two who were whirling.
+- **Sound** (I16): `DEFAULTS` in `home/mixer.ts` holds a mix for `iPhone` (iPads too) and one for `desktop` (everything
+  else), both as before; the copied line begins with its kind.

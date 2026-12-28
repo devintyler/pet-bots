@@ -162,9 +162,9 @@ for (const [what, attend] of ATTENTION)
     run(life, 30 * SECOND);
     attend(life, b);
     assert.equal(b.upset, undefined);
+    assert.equal(b.feel.is, 'joy'); // at once: seconds later a leaf or a bubble may have surprised it, which is up to the dice
     life.news = [];
     run(life, 12 * SECOND);
-    assert.ok(acts(life, b.id).some((x) => x.feel === 'joy') || b.feel.is === 'joy', `${b.feel.is}: ${acts(life, b.id).map((x) => `${x.do} ${x.feel}`)}`);
     assert.ok(!acts(life, b.id).some((x) => x.do === 'sulk'));
   });
 
@@ -259,11 +259,12 @@ test('after some hours away nobody is upset', () => {
   assert.ok(all.every((c) => !c.upset));
 });
 
-test('it changes nothing for good: bonds with each other stay as they were', () => {
+test('it costs nothing for good: no bond with each other falls', () => {
   const { life, a, b, c } = jealousOne();
-  const bonds = [a, b, c].map((o) => ({ ...o.bonds, owner: 0 }));
+  const all = [a, b, c], bonds = all.map((o) => all.map((x) => o.bonds[x.id] ?? 0));
   run(life, 3.5 * MINUTE);
-  assert.deepEqual([a, b, c].map((o) => ({ ...o.bonds, owner: 0 })), bonds);
+  // It may rise: in three and a half minutes they meet, sit and talk like any other day, and which of that happens is up to the dice.
+  all.forEach((o, i) => all.forEach((x, j) => assert.ok((o.bonds[x.id] ?? 0) >= bonds[i][j], `${o.id} and ${x.id}`)));
 });
 
 // ---- what is a loss, and what is not --------------------------------------------------------------------------------

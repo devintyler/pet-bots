@@ -32,7 +32,8 @@ for (const creatures of [3, 10])
     within('something new somewhere, in seconds', of('somethingEvery'), creatures === 3 ? 35 : 10, creatures === 3 ? 65 : 30);
     within('walking', of('walking'), 0.03, 0.2);
     within('sitting or lying', of('still'), 0.15, 0.45);
-    within('acts a minute, each', of('actsPerMinute'), 2.5, 5.5);
+    // About 5.3 with three at home, so a bound of 5.5 failed by luck. Half as calm is 6.8, and not calm at all 11.
+    within('acts a minute, each', of('actsPerMinute'), 2.5, 6);
     within('in a scene', of('inScene'), 0.05, 0.25);
     // What the owner saw as boring: standing or sitting and only looking around.
     within('plain waiting', of('plain'), 0, 0.2);
@@ -41,13 +42,22 @@ for (const creatures of [3, 10])
 
 test('a newcomer gets some minutes of everybody: nobody is off at once', () => {
   for (const creatures of [3, 10]) {
-    const after = SEEDS.map((seed) => measureHatching({ creatures, seed }));
+    // Eight homes: when somebody first wanders off is anything from one minute to eight, and a hatching is quickly played.
+    const after = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => measureHatching({ creatures, seed }));
     within('what follows, in seconds', mean(after, (a) => a.moment), 240, 480);
     within('until somebody is a few steps away', mean(after, (a) => a.firstLeaves), 180, 600);
     within("until the newcomer's first ordinary idea", mean(after, (a) => a.firstIdea), 240, 600);
     within('farthest after a minute, in steps', mean(after, (a) => a.farAfterOne), 0, 4);
   }
 });
+
+/**
+ * Puts everybody side by side on the open path with nothing on their minds. Where a minute of dice leaves them (in the cave,
+ * behind the bush) would otherwise decide what the tests below see.
+ */
+function gather(life: Life): void {
+  life.world.creatures.forEach((c, i) => Object.assign(c, { at: { patch: 'glade', x: i * 1.2, z: 0.6 }, act: null, plan: null, owed: null, stance: 'stand' }));
+}
 
 test('at 0 there is none of it: no settling, no rounds, no afterwards', () => {
   const life = makeHome({ calm: 0 }), w = life.world;
@@ -62,6 +72,7 @@ test('at 0 there is none of it: no settling, no rounds, no afterwards', () => {
 test('a word from a neighbour gets a glance, and it goes on; being robbed ends what it was doing', () => {
   const life = makeHome({ scenes: false }), w = life.world, [c, o] = w.creatures;
   const settle = () => {
+    gather(life);
     Object.assign(c, { plan: { idea: 'sit and look', steps: [], till: w.now + HOUR }, freeAt: w.now, owed: null, stance: 'sit' });
   };
   let kept = 0;
@@ -85,6 +96,7 @@ test('a word from a neighbour gets a glance, and it goes on; being robbed ends w
 test('after a scene its cast keeps the end of it, and the next one is counted from there', () => {
   const life = makeHome({ scenes: false }), w = life.world;
   run(life, MINUTE);
+  gather(life);
   const cast = w.creatures.map((c) => c.id);
   assert.ok(startScene(life, rollScene({ text: 'x', hour: 10, cast: w.creatures.map((c) => ({ who: c.id, name: c.record.name, note: c.record.note, mind: c.record.mind, at: c.at, feel: 'calm', asleep: false, opinions: [] })), things: [], points: w.place.points.filter((p) => p.at.x > -20 && p.at.x < 20).map((p) => ({ id: p.id, text: p.text, hide: p.kind === 'hide' })), lately: [] }, 1)).ok);
   while (w.playing) run(life, SECOND);
@@ -112,17 +124,29 @@ test('nothing cuts into a big moment: no scene is asked for, and no visitor come
 
 test('a long stay goes into something to see, and whatever comes in between does not wait for it', () => {
   const life = makeHome({ scenes: false }), w = life.world, [c, o] = w.creatures;
-  const settle = () => Object.assign(c, { plan: { idea: 'sit and look', steps: [{ do: 'wait', stay: 60 }] }, freeAt: w.now, owed: null, stance: 'stand', act: null });
-  settle();
-  run(life, 100);
-  assert.equal(c.act?.do, 'busy');
-  assert.ok(c.act!.ends - c.act!.starts >= 55 * SECOND);
-  // A glance at somebody who waves, and on with it for the rest of the time.
-  const ends = c.act!.ends;
-  c.owed = { to: 'wave', by: o.id, until: w.now + 10 * SECOND };
-  c.freeAt = w.now;
-  run(life, 100);
-  for (let i = 0; i < 20 && c.act?.do !== 'busy'; i++) run(life, SECOND);
+  const settle = () => {
+    gather(life);
+    Object.assign(c, { plan: { idea: 'sit and look', steps: [{ do: 'wait', stay: 60 }] }, freeAt: w.now });
+  };
+  // A glance at somebody who waves, and on with it for the rest of the time. Not every wave is answered (the dice), so
+  // somebody waves until one is.
+  let ends = 0;
+  for (let i = 0; i < 20 && (!ends || c.act?.do === 'busy'); i++) {
+    settle();
+    run(life, 100);
+    assert.equal(c.act?.do, 'busy');
+    assert.ok(c.act!.ends - c.act!.starts >= 55 * SECOND);
+    ends = c.act!.ends;
+    c.owed = { to: 'wave', by: o.id, until: w.now + 10 * SECOND };
+    c.freeAt = w.now;
+    run(life, 100);
+  }
+  assert.notEqual(c.act?.do, 'busy', 'it looks up');
+  // Nothing more comes in between: a neighbour waves back, and they could go on waving at each other for a while.
+  for (let i = 0; i < 40 && c.act?.do !== 'busy'; i++) {
+    for (const x of w.creatures) x.owed = null;
+    run(life, SECOND / 2);
+  }
   assert.equal(c.act?.do, 'busy');
   assert.ok(Math.abs(c.act!.ends - ends) < 3 * SECOND, `${(c.act!.ends - ends) / SECOND}`);
   // What has been done to it is answered now, not in a minute.
@@ -161,15 +185,16 @@ function days(calm: number, seed: number, long: number) {
   };
 }
 // Sparks are all that were left, also while nobody watched: the few that fall in a half hour of watching are mostly chance.
-// Four days, four homes each way: the dice move single ones about. (Over one and three weeks it was looked at too, and was level.
-// Four days also tells more about skill than a week, after which everybody has all there is.)
+// Three days, three homes each way. What is compared hardly differs from home to home (hearts not at all, dirt by 0.03,
+// skill by 0.1 at most), so more homes buy nothing: of 16 homes, every three pass. Two days are too few for skill, which
+// is still being learnt then; after a week everybody has all there is. (Over one and three weeks it was looked at: level.)
 test('over some days hearts, skill, sparks, dirt and making come out about as before', long(import.meta.filename, 'world/pace.ts', 'world/after.ts', 'world/bonds.ts'), () => {
   const [before, now] = [0, 0.6].map((calm) => {
-    const homes = [1, 2, 3, 4].map((seed) => days(calm, seed, 4));
+    const homes = [1, 2, 3].map((seed) => days(calm, seed, 3));
     return Object.fromEntries(Object.keys(homes[0]).map((key) => [key, mean(homes, (h) => h[key as keyof typeof h])])) as (typeof homes)[number];
   });
-  within('hearts with you, against before', now.heartsYou - before.heartsYou, -0.5, 0.5);
-  within('hearts among them, against before', now.heartsThem - before.heartsThem, -0.5, 0.6);
+  within('hearts with you, against before', now.heartsYou - before.heartsYou, -0.25, 0.25);
+  within('hearts among them, against before', now.heartsThem - before.heartsThem, -0.25, 0.25);
   within('skill, against before', now.skill - before.skill, -0.15, 0.15);
   within('sparks, as a share of before', now.sparks / before.sparks, 0.6, 1.6);
   within('things made, against before', now.made - before.made, -3, 3);

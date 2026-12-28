@@ -39,8 +39,13 @@ const carried = { why: 'Selvedge took the rock to the flowers and stood there fo
 function atNoon(life: Life): void {
   run(life, 4 * HOUR);
   for (const t of life.world.things) if (t.heldBy) Object.assign(t, { heldBy: undefined, at: { ...whereNow(life.creature(t.heldBy)!, life.world.now).at } });
-  life.thing('rock')!.at = { patch: 'glade', x: 0, z: 0.5 };
+  const rock = life.thing('rock')!;
+  delete rock.in; // in the four hours somebody may have put it into its basket
+  delete rock.wrapped;
+  rock.at = { patch: 'glade', x: 0, z: 0.5 };
   life.world.creatures.forEach((c, i) => Object.assign(c, { at: { patch: 'glade', x: 1.5 + 2 * i, z: 0.2 }, act: null, plan: null, stance: 'stand', freeAt: life.world.now + 500 }));
+  // The other two do nothing of their own while a story plays: one of them may else walk off with the rock.
+  for (const c of life.world.creatures) if (c.id !== 'selvedge') c.freeAt = life.world.now + 3 * MINUTE;
 }
 
 // ---- away ------------------------------------------------------------------------------------------------------------
