@@ -60,6 +60,8 @@ export class Album {
     at('album-says').addEventListener('click', () => void this.open());
     at('album-close').addEventListener('click', () => this.close());
     at('moment-back').addEventListener('click', () => this.stop());
+    // Back to the list the moment was picked from, not all the way home.
+    at('moment-album').addEventListener('click', () => (this.stop(), void this.open()));
     at('moment-fast').addEventListener('click', () => this.#faster(this.#rate === 1 ? 2 : 1));
     at('moment-again').addEventListener('click', () => this.#one && void this.watch(this.#one));
     at('moment-keep').addEventListener('click', () => this.#one && void this.#keep(this.#one, at('moment-keep')));

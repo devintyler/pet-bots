@@ -255,7 +255,7 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   if (asleep(o) && !wakes) return; // it sleeps on, and never knows
   // It turns to whoever comes, and stands still so that the other one gets to it. Not when somebody creeps up.
   const sees = NOTICED.includes(verb) || (robs && step.how !== 'sneaky');
-  if (sees && !asleep(o)) turnTo(life, o, c, act);
+  if (sees && !asleep(o) && !(from === 'habit' && breaksOff(life, o))) turnTo(life, o, c, act);
   else if (walking(o, w.now) && verb in CLOSE) turnTo(life, o, undefined, act); // stops for a reason of its own
   const end = act.ends + 300;
   if (robs) answer(act.arrives, works ? 'startled' : 'tug', end, works ? (bold > 0.5 ? 'cross' : 'sad') : 'cross');
@@ -275,6 +275,15 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   }
   if (verb === 'bow' || verb === 'give') o.sore = o.sore?.who === c.id ? null : o.sore;
   if (from === 'habit') o.owed = { to: step.invites ? 'invited' : robs ? (works ? 'robbed' : 'kept') : verb, by: c.id, until: act.ends + 6 * SECOND };
+}
+
+/** What may be broken off for a glance at somebody who waves: nothing is lost with any of these. */
+const IDLY: readonly string[] = ['look', 'wait', 'say', 'nod', 'wave', 'laugh', 'inspect', 'sit', 'think', 'attend', 'busy'];
+/** Is it in the middle of something that turning to a passing wave would spoil? Then it carries on and the wave goes unanswered. */
+function breaksOff(life: Life, o: Creature): boolean {
+  const { act } = o;
+  if (!act || act.ends <= life.world.now) return false;
+  return !IDLY.includes(act.do) || life.world.later.some((l) => l.by?.who === o.id && l.by.act === act.act);
 }
 
 /** `attend`: it stands still and faces the one who is coming, until that is over. */
