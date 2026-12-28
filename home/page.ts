@@ -966,7 +966,10 @@ function showOver(): void {
 
 // ---- the line that says what is going on ----
 function tellLine(now: number): void {
-  const box = at('line'), line = hand.brush ? null : caption.line(now, eye.area, feel.storyLine);
+  const box = at('line');
+  let line = hand.brush ? null : caption.line(now, eye.area, feel.storyLine);
+  // While a moment is watched again, the panel below already says what it was: not the same words twice.
+  if (album.watching && line === at('moment-line').textContent) line = null;
   box.classList.toggle('shown', !!line);
   if (!line || box.textContent === line) return;
   box.textContent = line; // from a model: only ever plain text
