@@ -21,6 +21,7 @@ import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature } from './state.ts';
 import { gust as stormGust } from './sky.ts';
 import { gust, touch } from './touched.ts';
+import { lookedAt } from './looked.ts';
 import { BEHIND, behind } from './room.ts';
 import { welcome } from './welcome.ts';
 import { apart } from './walk.ts';
@@ -591,4 +592,17 @@ test('nobody stays behind the others: two who each cover a part of a third leave
   life.later({ when: w.now + SECOND, kind: 'room' });
   run(life, 6 * SECOND);
   assert.ok(behind(w, a) < BEHIND, `still ${behind(w, a)}`);
+});
+
+test('looked at closely, it looks back out of the picture at you, but not again at once', () => {
+  const life = make(), [a] = apartFromAll(life);
+  life.news = [];
+  assert.ok(lookedAt(life, a.id).ok);
+  run(life, 2 * SECOND);
+  const first = acts(life, a.id)[0];
+  assert.deepEqual([first?.do, first?.to], ['look', undefined], 'without `to` it looks at the watcher');
+  run(life, MINUTE);
+  Object.assign(a, { plan: null, act: null });
+  assert.ok(lookedAt(life, a.id).ok);
+  assert.equal(a.plan, null, 'it has only just done that');
 });

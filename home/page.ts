@@ -35,6 +35,7 @@ import { peek } from './scenery/snail.ts';
 import { ShopPanel } from './shop.ts';
 import { Clock } from './clock.ts';
 import { Eye, sharpNear, sharpOn } from './eye.ts';
+import { CLOSE_BY, Gaze, inTheMiddle } from './gaze.ts';
 import { Forms } from './forms.ts';
 import { eggState } from '../draw/things/egg.ts';
 import { waitingEggSays } from './forms-words.ts';
@@ -1061,6 +1062,21 @@ function bodies(now: number): Body[] {
   ];
 }
 
+// ---- you have come close ----
+const gaze = new Gaze();
+/** Whom the view is on, if it has been brought close by hand and is left there: the world hears of it (gaze.ts). */
+function look(now: number): void {
+  const watching = !waiting && !album.watching && !hand.busy && !hand.brush && room.may === 'act' && eye.is.far <= CLOSE_BY && Date.now() - touchedAt < THERE;
+  const on = watching ? inTheMiddle([...room.creatures.keys()].flatMap((id) => {
+    const w = stage.where(id);
+    if (!w || !eye.sees(w.middle.x)) return [];
+    const { x, y } = above.copy(w.middle).project(camera);
+    return [{ id, x, y }];
+  })) : null;
+  const who = gaze.update(now, on);
+  if (who) void tell({ kind: 'look-at', who });
+}
+
 // ---- every frame ----
 function aimCamera(): void {
   const { x, y, far } = eye.is;
@@ -1141,6 +1157,7 @@ function frame(time: number): void {
   lens.look.blur = blurFor(blur, far);
   lens.look.range = reaches;
   touches.update(short);
+  look(now);
   seeThrough.update(short, bodies(now), scenery.inked(), camera, canvas.width, canvas.height, pace.sharpness);
   lens.draw(scene, camera);
   if (room.place && !shown) {

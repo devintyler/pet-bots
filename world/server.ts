@@ -50,6 +50,7 @@ import { APPROVED } from '../mind/prompts/approved.ts';
 import { giveName, namesSaid } from './names.ts';
 import { say, sayingNow } from './saying.ts';
 import { gust, touch } from './touched.ts';
+import { lookedAt } from './looked.ts';
 import { welcome } from './welcome.ts';
 import { TodoWord } from '../shared/todo.ts';
 import { DOCS, Inbox, readLists } from './todo.ts';
@@ -609,6 +610,7 @@ export class WorldServer {
       case 'drop': return drop(life, word.who, word.at, word.onto);
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);
+      case 'look-at': return lookedAt(life, word.who);
       case 'move-thing': return moveThing(life, word.thing, word.at);
       case 'give-thing': return giveThing(life, word.thing, word.to, word.lend);
       case 'open-egg': return openEgg(life, word.egg);
