@@ -34,6 +34,8 @@ shows: what the thing is for (`docs/design.md`), what causes it, what else has t
 4. Each item ends as `to try` with a line on how the owner can see it, or stays `open` with the reason.
 5. Testing (`CLAUDE.md`, "Tests"): while working, `npm run check` and no full run; one `npm test` at the end, after the
    last commit. Reproducing a bug means one named file: `npm run check -- world/x.test.ts`.
+   A test that judges by chance and fails: give it ten minutes at most, then say so and leave it. Do not prove it over
+   many worlds (on 12-27 that took most of an hour).
 6. Merge, `npm run test:merge`, try on a copy of the world, restart (see `docs/handoff.md`). Then tell the owner the list by id.
 
 ## After
