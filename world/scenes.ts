@@ -11,6 +11,7 @@ import { seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import { afterOn } from './after.ts';
+import { fright, heardByTheStone } from './echo.ts';
 import { APPROVED, SHOP_WANT } from '../mind/prompts/approved.ts';
 import { givenName, sayNames } from './names.ts';
 import { calmness, actOver } from './pace.ts';
@@ -321,6 +322,8 @@ export function playBeat(life: Life): void {
     delete p.begins;
     takesOver(life, p.cast);
   }
+  const scared = fright(life, p);
+  if (scared !== null) return again(scared);
   if (p.next >= beats.length) return endScene(life, true);
 
   let end = p.next + 1;
@@ -334,6 +337,7 @@ export function playBeat(life: Life): void {
 
   const moment = new Moment(situationNow(life, p.area));
   let last = w.now;
+  const spoke: string[] = [];
   for (const [i, beat] of now.entries()) {
     const c = life.creature(beat.who)!, has = life.held(c);
     // Half a minute went by while a model was thinking, and somebody has picked something up: down with it first.
@@ -343,11 +347,13 @@ export function playBeat(life: Life): void {
     if (went === 'later' && i === 0 && p.tries++ < 6) return again(c.act!.ends + 50);
     if (went !== 'done') continue;
     moment.apply(beat);
+    if (c.act!.words) spoke.push(c.id);
     last = Math.max(last, c.act!.ends);
   }
   p.tries = 0;
   p.last = p.next; // if you hold somebody up, this is where it goes on
   p.next = end;
+  heardByTheStone(life, p, spoke);
   for (const id of p.cast) lookOn(life, life.creature(id)!, life.creature(now[0].who)!, last);
   again(last + 250);
 }

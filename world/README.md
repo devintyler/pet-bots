@@ -56,6 +56,7 @@ start and the same touches always give the same week.
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
 | `enjoy.ts` | Being stroked or brushed: it holds still until your hand is gone, and then goes on where it was |
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
+| `echo.ts` | The stone in the cave that says it again: what a scene and a passer-by make of it |
 | `upset.ts` | Somebody is jealous, has just fallen out or was left alone: by turns it tries for your eye and sulks |
 | `names.ts` | The names you give; how each creature says a new one; now and then one asks you for a name |
 | `own.ts` | The owner renames a creature or tunes its voice: every record of it, and every kept sentence, gets the change |
@@ -149,6 +150,9 @@ how often one hides another.
 **The shelf** (`swap on the shelf` in `ideas/alone.ts`): one of them may put something of its own in the place of something
 that another had put there, and take that one (`theirs` of a thing). What you put up stays where it is, as does whatever
 stood there before swapping came.
+
+**The echo stone** (`echo.ts`): whoever in a scene says something close to it gets a fright, those near run off and the
+scene goes on where they are; somebody in no scene comes to try it. Once in a scene.
 
 **What is a loss** (`consoled` in `upset.ts`): whoever is given something, or picks something up, is over having lost
 something. After a scene only somebody left empty-handed sits sad, and nobody plays with a sad face.

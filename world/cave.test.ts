@@ -182,3 +182,30 @@ test('a world from before the cave loads, and everybody stays where they were', 
   moveInto(saved, whole);
   assert.deepEqual([saved.creatures.map((c) => c.at), saved.things.map((t) => t.at ?? t.heldBy ?? t.in), saved.place.areas?.length], [before, things, 2]);
 });
+
+test('a scene before the echo stone: whoever says something gets a fright, runs off and carries on; another comes to try it', () => {
+  const life = make(), w = life.world, [a, b, c] = w.creatures, stone = w.place.points.find((p) => p.id === 'echo-stone')!.at;
+  ownerWatches(life, true, 'cave');
+  const put = (o: typeof a, x: number) => Object.assign(o, { at: { patch: 'cave', x, z: -0.5 }, act: null, plan: null, owed: null, stance: 'stand', freeAt: w.now + HOUR });
+  put(a, stone.x + 0.7);
+  put(b, stone.x - 0.7);
+  put(c, stone.x + 4);
+  c.freeAt = w.now + SECOND;
+  const from = (o: typeof a) => Math.hypot(whereNow(o, w.now).at.x - stone.x, whereNow(o, w.now).at.z - stone.z);
+  life.news = [];
+  const beats = [{ who: a.id, do: 'say', words: 'hallo' }, { who: b.id, do: 'nod' }, { who: a.id, do: 'say', words: 'here we go' }, { who: b.id, do: 'laugh' }, { who: a.id, do: 'wave', to: b.id }];
+  assert.deepEqual(startScene(life, { why: 'x', beats, leaves: [] }, { area: 'cave' }), { ok: true });
+  let tries = false;
+  const lines: number[] = [];
+  let seen = 0;
+  for (let i = 0; i < 300 && (w.playing || i < 60); i++) {
+    advance(life, w.now + 250);
+    tries ||= c.plan?.idea === 'echo';
+    for (const n of life.news.slice(seen)) if (n.kind === 'act' && n.act.who === a.id && n.act.words) lines.push(from(a));
+    seen = life.news.length;
+  }
+  const scared = life.news.filter((n) => n.kind === 'act' && n.act.do === 'startled').map((n) => (n as Extract<typeof n, { kind: 'act' }>).act.who);
+  assert.ok(scared.includes(a.id), 'it has a fright');
+  assert.ok(lines.length === 2 && lines[1] > 1.5, `the second line is said away from the stone: ${lines}`);
+  assert.ok(tries, 'who was not in it is intrigued');
+});
