@@ -74,13 +74,16 @@ forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
 Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 
-**As of 2026-12-27, about 17:30:**
-- Nothing is building. The open items are in `fixes.md` (next: a round of fixes, with the `fixes` skill) and `backlog.md`.
-- Finished sessions archived; merged branches (here and on GitHub) and their folders removed; test pages stopped. Kept:
-  unmerged work (`build/connect`, `review/fable`, `review/opus`, two older session branches) and the folder of the
-  earlier design session, which is still open.
-- **Do not push to GitHub: the owner does it** (asked for on 2026-12-27). Commit, update the main checkout from the branch,
-  and give them `git -C /home/devin/Friend/pet-bots push origin main`.
+**As of 2026-12-27, late evening:**
+- Everything built that day is in the running game and confirmed by the owner, the phone loading and sound included.
+  Nothing is building; only `pets-home` runs.
+- Open: `fixes.md` (I14 shelf, I15 steadier tests, I16 a sound mix for iPhone and one for desktop) and `backlog.md`
+  (next: Backblaze, then the hearts and feelings rework, to be designed with the owner first). The owner will test the
+  phone's sound mix and send both lines for `DEFAULTS` in `home/mixer.ts`.
+- How it works now: log every ask first (`fixes` skill); fixes wait for a round; tests `npm run check`, `npm test`,
+  `npm run test:merge`; **the owner pushes to GitHub** (`git -C /home/devin/Friend/pet-bots push origin main`); auto
+  mode may also refuse messages to sessions, so give a builder a complete brief at the start.
+- The next design session: read this, then `decisions.md` to the end.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
