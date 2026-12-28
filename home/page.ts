@@ -34,7 +34,7 @@ import { OwnSheet, SAMPLE } from './own-sheet.ts';
 import { peek } from './scenery/snail.ts';
 import { ShopPanel } from './shop.ts';
 import { Clock } from './clock.ts';
-import { Eye, sharpOn } from './eye.ts';
+import { Eye, sharpNear, sharpOn } from './eye.ts';
 import { Forms } from './forms.ts';
 import { eggState } from '../draw/things/egg.ts';
 import { waitingEggSays } from './forms-words.ts';
@@ -467,7 +467,8 @@ function showArea(): void {
   const { place } = room, zone = place && areasOf(place).find((a) => a.id === eye.area);
   if (!zone) return;
   scenery.show(eye.area);
-  deep = 0.35 - Math.min(...onlyArea(place, zone).patches.flatMap((p) => p.corners.map((c) => c.z)));
+  const depths = onlyArea(place, zone).patches.flatMap((p) => p.corners.map((c) => c.z));
+  [deep, ahead] = [0.35 - Math.min(...depths), Math.max(...depths)];
   const other = otherArea(), short = other?.name.split(' ').at(-1) ?? '';
   at('through').hidden = !other;
   at('through-name').textContent = short.replace(/^./, (x) => x.toUpperCase());
@@ -1067,6 +1068,7 @@ function fit(): void {
   camera.updateProjectionMatrix();
 }
 let deep = 0; // how far behind the sharp part somebody can still stand
+let ahead = 0; // and how far to the front the ground reaches
 let resized = true;
 new ResizeObserver(() => (resized = true)).observe(canvas);
 
@@ -1119,7 +1121,8 @@ function frame(time: number): void {
   // Whoever is looked at is sharp, also at the back. (Only two numbers for the lens: it costs nothing more on a phone.)
   const depths = lookedAt().map((p) => -above.copy(p).applyMatrix4(camera.matrixWorldInverse).z);
   const usual = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too
-  const sharp = sharpOn(depths, camera.position.z - 0.35, usual);
+  const front = camera.position.z - 0.35;
+  const sharp = depths.length ? sharpOn(depths, front, usual) : sharpNear(far, camera.position.z - ahead, front + deep, { focus: front, range: usual });
   const eases = 1 - Math.exp(-short * 5);
   focus += (sharp.focus - focus) * eases;
   reaches += (sharp.range - reaches) * eases;

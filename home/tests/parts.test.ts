@@ -10,7 +10,7 @@ import { babble, heardWith, mannerOf, syllables } from '../babble.ts';
 import { blurFor } from '../lens.ts';
 import { VOICES } from '../../shared/creature.ts';
 import { Clock } from '../clock.ts';
-import { Eye, sharpOn } from '../eye.ts';
+import { Eye, sharpNear, sharpOn } from '../eye.ts';
 import { spotBelow, spotSeen } from '../ground.ts';
 import { howFar, nextLine } from '../loading.ts';
 import { farewellNotes } from '../music.ts';
@@ -300,4 +300,14 @@ test('a kept moment watched twice as fast: the clock goes on from where it was, 
   clock.set(10_000, 12); // another moment begins: the speed stays
   watch += 100;
   assert.equal(clock.now(), 10_200);
+});
+
+test('brought near by hand, with nobody in particular looked at, all the ground one can stand on is sharp, also at the back', () => {
+  // the camera is at 3.2; the walkable ground reaches from 1.6 in front of z = 0 to 4.7 behind it
+  const usual = { focus: 2.85, range: 1.3 }, near = sharpNear(3.2, 3.2 - 1.6, 3.2 + 4.7, usual);
+  assert.ok(near.focus - near.range <= 1.6 && near.focus + near.range >= 7.9, `${near.focus} ${near.range}`);
+  // from the usual distance nothing changes, and in between it comes on gradually
+  assert.deepEqual(sharpNear(10.5, 8.9, 15.2, usual), usual);
+  const between = sharpNear(7, 5.4, 11.7, usual);
+  assert.ok(between.range > usual.range && between.focus + between.range < 11.7);
 });

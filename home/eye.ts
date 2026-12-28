@@ -201,5 +201,16 @@ export function sharpOn(depths: readonly number[], otherwise: number, range: num
   const least = Math.min(...depths), most = Math.max(...depths);
   return { focus: (least + most) / 2, range: Math.max(range, (most - least) / 2 + 0.2) };
 }
+/**
+ * With nobody looked at and the view brought near: whatever the watcher has come to see may be at the very back, so
+ * the sharp part spreads over all the ground one can stand on, from `front` to `back` (distances from the camera).
+ * It comes on gradually between the usual distance and following distance. The scenery behind stays soft.
+ */
+export function sharpNear(far: number, front: number, back: number, usual: { focus: number; range: number }): { focus: number; range: number } {
+  const near = clamp((8.2 - far) / 2.5, 0, 1);
+  const [from, to] = [Math.min(front, usual.focus - usual.range), Math.max(back, usual.focus + usual.range)];
+  const mix = (a: number, b: number) => a + (b - a) * near;
+  return { focus: mix(usual.focus, (from + to) / 2), range: mix(usual.range, (to - from) / 2) };
+}
 /** At which height the view looks at somebody: at its middle near by, and from far away with more ground and trees. */
 export const lookAt = (watched: { y: number; height: number }, far: number): number => watched.y + watched.height * 0.15 + (far - NEAR) * 0.06;
