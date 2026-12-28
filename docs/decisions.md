@@ -700,3 +700,7 @@ No paid call was made, and the running game was not touched. No format change. W
 - Between creatures five hearts, and **these go up and down** with what they do to each other (stealing lowers them).
 - **The hearts already earned are not doubled:** the creatures have not been around that long.
 - **The stages read as dull** (from a summary): they want something livelier. Not yet agreed.
+- **Further (same morning):** the heart count stays what it is today, now out of ten: it should feel like a journey.
+  **Hearts should change behaviour far more:** before three, a creature is shy of the owner, even hides, and has to be
+  won over. They like where livelier stages go but not yet the one for 9; whether to stop at 9, go to 12, or make the
+  tenth need something special is open.

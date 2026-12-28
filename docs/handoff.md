@@ -77,7 +77,10 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 **As of 2026-12-28, about 00:45:**
 - The overnight fix round is in the running game (I14 shelf, I15 steadier tests, I16 a sound mix for iPhone and desktop),
   to be tried. The world from before: `data/copies/replaced-before-shelf.sqlite`. Nothing is building.
-- **Waiting for the owner:** the six questions of `reviews/2026-12-28-hearts.md` (a "yes to all" is an answer); the
+- **Hearts:** the owner answered the first proposal (end of `decisions.md`); it is being revised by the same Fable
+  session (`session_01SC1RTEx4C1RuGzYnRdCJ3u`): shy before 3 hearts, livelier stages, what happens at the top. Then
+  show the owner the open choices. Build nothing of it before they choose.
+- **Waiting for the owner:** the
   Backblaze account and key, then merge `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1` (steps in its
   `deploy/README.md`); the two lines from "Copy these settings" for `home/mixer.ts`; the push to GitHub.
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round; tests `npm run check`, `npm test`,
