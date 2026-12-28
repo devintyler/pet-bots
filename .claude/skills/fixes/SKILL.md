@@ -32,7 +32,9 @@ shows: what the thing is for (`docs/design.md`), what causes it, what else has t
 3. **For each bug: reproduce it first** (a test that fails, or a readout from a real browser), then fix, then show the same
    check passing. A bug that could not be reproduced is reported as such and stays `open`: never `to try` on a guess.
 4. Each item ends as `to try` with a line on how the owner can see it, or stays `open` with the reason.
-5. Merge, test a copy, try on a copy of the world, restart (see `docs/handoff.md`). Then tell the owner the list by id.
+5. Testing (`CLAUDE.md`, "Tests"): while working, `npm run check` and no full run; one `npm test` at the end, after the
+   last commit. Reproducing a bug means one named file: `npm run check -- world/x.test.ts`.
+6. Merge, `npm run test:merge`, try on a copy of the world, restart (see `docs/handoff.md`). Then tell the owner the list by id.
 
 ## After
 Remove a row only when the owner has seen it work or drops it. If they say it still happens, set it back to `open` and add

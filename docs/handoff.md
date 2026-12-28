@@ -34,8 +34,11 @@ their work, merge, and keep the game running. Do not build large things yourself
 ## Merging
 1. In your worktree: `git fetch`, `git merge --ff-only origin/main`, merge `origin/<branch>`. `docs/decisions.md` often
    clashes: keep both sides.
-2. **Commit before testing.** Test a copy (`git archive HEAD`, `npm ci`, `npm test`; about 8 minutes, so give it its own
-   command with a long timeout). Saved-format numbers (`FORMAT`) must be highest and unique.
+2. **Commit before testing**, then `npm run test:merge` in that worktree (`npm ci` first if it has no packages or they
+   changed; 10 minute timeout). If a building session's full run passed on exactly this tree, it says so and runs nothing:
+   the usual case when `main` had not moved. Otherwise it runs everything, about 3 minutes. No separate copy is needed; the
+   mark is only left when `git status` is clean, new files included. Saved-format numbers (`FORMAT`) must be highest and
+   unique.
 3. Try it on a scratch port with a **copy** of `data/` (world.sqlite, -wal, spending.sqlite), look at a still, stop it.
 4. `git push origin HEAD:main`, check it was accepted, then `git merge --ff-only origin/main` in the main checkout, `npm ci`
    there if the packages changed, restart, check the page answers.

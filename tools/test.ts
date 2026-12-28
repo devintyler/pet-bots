@@ -101,7 +101,7 @@ stream.on('test:pass', (t) => {
 });
 stream.on('test:fail', (t) => {
   if (t.details.type === 'suite') return;
-  failures.push({ file: rel(t.file), at: `${rel(t.file)}:${t.line}`, name: t.name, why: reason(t.details.error) });
+  failures.push({ file: rel(t.file), at: `${rel(t.file)}:${t.line}`, name: t.name.replace(`${root}/`, ''), why: reason(t.details.error) });
 });
 for (const event of ['test:stderr', 'test:stdout'] as const)
   stream.on(event, (t) => printed.set(rel(t.file), [...(printed.get(rel(t.file)) ?? []), ...lines(t.message)].slice(-12)));

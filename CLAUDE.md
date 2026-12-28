@@ -60,5 +60,12 @@ pocket device. Code runs the world and language models write what happens. Caref
   and merged into `main` (and pushed), remove your own worktree and its branch as the last step (`git worktree remove
   <path>` + `git branch -d <branch>`, never `-D`). Leave it if the work is unmerged or waiting for the owner's review.
   Never touch another session's worktree.
-- Tests: `npm ci` once per worktree, then `npm test` (checks the types, then runs every `*.test.ts`; free, two to three minutes).
-  The spikes have their own: `npm ci` and `npm test` inside their folder.
+- Tests (free; `npm ci` once per worktree). Output is a summary, with detail only for failures. Do not use `node --test` on
+  the whole of it, and do not run everything while working:
+  - **While working:** `npm run check -- <the test files of what you are changing>`, as often as you like. Before a commit
+    `npm run check`: types, and what the changes since `main` can affect, without the long tests (under 2 minutes).
+  - **At the end, once:** commit, then `npm test`: everything (about 3 minutes; give it a 10 minute timeout). Not again for
+    changes to documents only.
+  - **Merging:** `npm run test:merge` on the committed result. It runs nothing if this very tree has already passed.
+  - A test that takes over 5 seconds is marked with `long()` (`tools/long.ts`), unless it is about privacy, money limits or
+    saved worlds. The spikes have their own: `npm ci` and `npm test` inside their folder.
