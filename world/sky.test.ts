@@ -81,17 +81,20 @@ test('they answer to rain: they say so, catch drops or get under cover, and get 
 });
 
 test('a storm blows them about a little, and never into each other', () => {
-  const life = make(WINTER, 3);
-  ownerWatches(life, true);
-  run(life, MINUTE);
-  begins(life, 'storm', 40);
+  // Three homes together: in one of them everybody may be in the cave or indoors, out of the wind, the whole time.
   let pushed = 0;
-  for (let t = 0; t < 30 * MINUTE; t += SECOND) {
-    run(life, SECOND);
-    pushed += life.news.filter((n) => n.kind === 'act' && n.act.do === 'pushed' && n.act.to === undefined).length;
-    life.news = [];
+  for (const seed of [3, 4, 5]) {
+    const life = make(WINTER, seed);
+    ownerWatches(life, true);
+    run(life, MINUTE);
+    begins(life, 'storm', 40);
+    for (let t = 0; t < 30 * MINUTE; t += SECOND) {
+      run(life, SECOND);
+      pushed += life.news.filter((n) => n.kind === 'act' && n.act.do === 'pushed' && n.act.to === undefined).length;
+      life.news = [];
+    }
   }
-  assert.ok(pushed > 2, `${pushed} gusts that moved somebody`);
+  assert.ok(pushed > 5, `${pushed} gusts that moved somebody`);
 });
 
 test('in winter they build the snowman themselves, piece by piece, and a storm may take its face off', () => {
@@ -144,6 +147,9 @@ test('a scene may look at the snowman and walk to it, and whatever the moment sa
   const life = make(), { world: w } = life, [c] = w.creatures;
   ownerWatches(life, true);
   run(life, MINUTE);
+  // Wherever the minute has taken them, and whatever they have built in it: all here in the glade, and no snowman yet.
+  w.creatures.forEach((x, i) => Object.assign(x, { at: { patch: 'glade', x: i * 1.2, z: 0.6 }, act: null, plan: null }));
+  w.sky.snowman = 0;
   assert.ok(!situationNow(life, 'glade').points.some((p) => p.id === SNOWMAN), 'there is none yet');
   w.sky.snowman = SNOWMAN_DONE;
   c.dear.thing = 'gone-long-ago';
