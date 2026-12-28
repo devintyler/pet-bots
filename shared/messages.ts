@@ -11,6 +11,7 @@
 //   GET  /forms     FormsNow: whether a transformation can be tried, for the admin panel.
 //
 // Times are the server's clock. The page works out the difference from `welcome` and keeps to it.
+import { WIND_LINE } from './wind.ts';
 import { SNOWMAN } from './sky.ts';
 import { also, colour, id, kinds, list, maybe, moment, nameOrNothing, number, object, oneOf, plain, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
@@ -274,6 +275,7 @@ export const News = kinds({
    */
   gusted: {
     ...head, from: number(-1000, 1000), to: number(-1000, 1000), by: oneOf(['owner', 'weather']),
+    up: maybe(WIND_LINE.up), slope: maybe(WIND_LINE.slope), // how high it blows (wind.ts). Left out: at every height
     hits: maybe(list(object({ who: id(), how: oneOf(GUST_HITS), when: moment() }), { most: 12 })),
   },
   /** Something has a name now, or (with an empty `name`) has lost it. The owner's pages only. */
@@ -322,7 +324,8 @@ export const Word = kinds({
   wear: { ...from, who: id(), form: maybe(id()) }, // from its wardrobe, for a while. Without `form` it chooses for itself again
   'try-form': { ...from, who: id(), with: maybe(id()) }, // COSTS MONEY: begin a second egg now, or a matching look for two. Only with `--paid forms`
   touch: { ...from, point: id() }, // your finger on scenery that answers: the point of the place that has `touch`
-  gust: { ...from, from: number(-1000, 1000), to: number(-1000, 1000) }, // a swipe over open ground, from x to x
+  // a swipe over open ground, from x to x, at the height of the line that was swiped (wind.ts)
+  gust: { ...from, from: number(-1000, 1000), to: number(-1000, 1000), up: maybe(WIND_LINE.up), slope: maybe(WIND_LINE.slope) },
   name: { ...from, what: id(), name: nameOrNothing(20) }, // a thing, a point or a kind of visitor. Empty takes the name away
   // One line. With `to`, to that one. Without, to all: `seen` are the creatures that are on your screen as you send it, and
   // every one of them that is awake hears it. Left out: everybody in the part of the place that you look at.

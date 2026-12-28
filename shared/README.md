@@ -21,6 +21,7 @@ What the parts say to each other and keep. If two folders need to know it, it is
 | `settings.ts` | What the owner can adjust, with limits and texts for the admin panel | home → world, mind |
 | `shop.ts` | What is for sale and for how many sparks, and where on the counter it lies | world → home, draw |
 | `own-voice.ts` | How far the owner may change one creature's voice, and the sums for it | home, world |
+| `wind.ts` | The height of a swipe's wind, and whom it reaches | home ↔ world, draw |
 | `season.ts` | Which season it is outside | home, world |
 | `drawing.ts` | What a stage of living drawings can do (types only) | draw → home, studio |
 
