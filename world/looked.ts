@@ -6,12 +6,9 @@ import { View } from './ideas.ts';
 import { asleep, hatching } from './life.ts';
 import type { Life } from './life.ts';
 import { chance } from './luck.ts';
-import { MINUTE, SECOND } from './state.ts';
+import { SECOND } from './state.ts';
 import type { Step } from './state.ts';
 import { free } from './touched.ts';
-
-/** Not more often than this, each one: it stays something that happens, not a button. */
-const REST = 5 * MINUTE;
 
 export function lookedAt(life: Life, who: string): Answer {
   const c = life.creature(who), w = life.world;
@@ -19,8 +16,6 @@ export function lookedAt(life: Life, who: string): Answer {
   const yes: Answer = { ok: true, lines: [] };
   // In a story, upset, or with something better to do, it does not notice.
   if (c.carried || asleep(c) || c.upset || c.enjoys || hatching(c, w.now) || w.playing?.cast.includes(who) || w.farewell || w.opening || !free(life, c)) return yes;
-  if (w.now - (c.lastTime['looked at'] ?? -Infinity) < REST) return yes;
-  c.lastTime['looked at'] = w.now;
   c.mood.affection = Math.min(1, c.mood.affection + 0.02); // watching counts
   const v = new View(life, c), shy = c.record.mind.bold < 0.35;
   const steps: Step[] = [
