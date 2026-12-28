@@ -56,3 +56,10 @@ export const Together = object({
   ),
 });
 export type Together = Typed<typeof Together>;
+
+/** What the admin panel of a test home shows for "Set hearts" (`on`: only a test home started with `--test-hearts` has it). */
+export const HeartsNow = object({
+  on: yesNo(),
+  who: list(object({ id: id(), name: text(60), hearts: number(0, YOUR_HEARTS) }), { most: 12 }),
+});
+export type HeartsNow = Typed<typeof HeartsNow>;

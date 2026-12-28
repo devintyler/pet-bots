@@ -17,7 +17,7 @@ import { Settings, changeSetting, startingSettings } from './settings.ts';
 import { SLOTS, ShopNow, onCounter } from './shop.ts';
 import { BASKET_SHOWN, SHELF_SLOTS, inBasket, onShelf } from './furniture.ts';
 import { TodoNow } from './todo.ts';
-import { Together } from './together.ts';
+import { HeartsNow, Together } from './together.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, PASTIMES, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
 
@@ -43,6 +43,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   recordings: Recording,
   left: LeftHome,
   together: Together,
+  hearts: HeartsNow,
   shop: ShopNow,
   wardrobes: Wardrobe,
   moments: MomentsNow,
@@ -335,6 +336,11 @@ test('hearts with the owner: nine are earned, the golden tenth is whole, and a p
   for (const hearts of [9.5, 10.5, -1]) refuses(Together, one('owner', hearts), /hearts/);
   for (const hearts of [0, 4.5, 5]) assert.deepEqual(problems(Together, one('selvedge', hearts)), [], `${hearts} between two`);
   refuses(Together, one('selvedge', 5.5), /at most 5/);
+});
+test('the panel that sets hearts in a test home', () => {
+  const now = read('hearts/now');
+  assert.deepEqual(problems(HeartsNow, now), []);
+  refuses(HeartsNow, { ...now, who: [{ id: 'beware', name: 'Beware', hearts: 11 }] }, /hearts/);
 });
 test('a thing is in exactly one place: on the ground, in somebody\'s hands, or in a basket', () => {
   const thing = { id: 'made-1', record: read('items/paper-boat') };
