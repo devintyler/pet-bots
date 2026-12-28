@@ -52,7 +52,7 @@ the copies are lost.** It has to exist somewhere that is not this machine, or it
 | `inbox.jsonl`, your notes from the admin panel | the code (it is on GitHub), your sound mix and marks in the checkout |
 
 The bucket keeps the last 7 nights, then one a week for 5 weeks and one a month for a year (and the very first, for a while).
-That is tens of megabytes now; Backblaze's first 10 GB are free (look at their price page, this is from memory).
+That is a few megabytes now; Backblaze's first 10 GB are free (look at their price page, this is from memory).
 
 **Your part, once** (in the main checkout, after this is in `main`):
 1. At backblaze.com, sign in (or make an account) and open **B2 Cloud Storage**.
