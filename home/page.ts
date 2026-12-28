@@ -1011,6 +1011,17 @@ at('sound').addEventListener('click', () => {
   showSound();
 });
 
+// iOS lets sound begin when a finger comes up, not when it goes down, and may stop it again at any time: every touch
+// that ends, wherever it was, wakes it if it is not running.
+for (const kind of ['pointerup', 'touchend', 'click', 'keydown'] as const)
+  addEventListener(kind, () => soundOn && !sounds.awake && void sounds.wake(), { capture: true, passive: true });
+// Said in the settings while the sound is being held back, so that a silent phone can be told apart from a quiet one.
+setInterval(() => {
+  const held = soundOn && !sounds.awake;
+  at('sound-state').hidden = !held;
+  if (held) at('sound-state').textContent = `The browser is holding the sound back (${sounds.state ?? 'not started'}). Tap anywhere.`;
+}, 1000);
+
 // Out of sight all is quiet, unless this device is set to play on.
 document.addEventListener('visibilitychange', () => sounds.shown(soundOn && (playsBehind || !document.hidden)));
 // The tune fades out for what is big: a hatching, a transformation, a goodbye, a kept moment.

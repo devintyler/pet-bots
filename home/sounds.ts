@@ -31,6 +31,9 @@ export const panOf = (side: number): number => Math.sign(side) * Math.min(0.85, 
 /** Across the screen, what is away from the middle is a little quieter too. */
 export const loudOf = ({ side, near }: From): number => (0.15 + 0.85 * near) * (1 - 0.15 * Math.min(1, Math.abs(side)));
 
+/** Anything that is not running wants waking: iOS also says "interrupted", after a call or another app. */
+export const wantsWaking = (state: string): boolean => state !== 'running' && state !== 'closed';
+
 export class Sounds {
   #audio: AudioContext | null = null;
   /** One gain for every slider of the mixer; `overall` is behind all the others. */
@@ -64,12 +67,17 @@ export class Sounds {
       this.#music = new Music(audio, this.#buses.music);
       this.#ambience = new Ambience(audio, this.#buses.around);
     }
-    const awake = this.#audio.state === 'suspended' ? this.#audio.resume() : Promise.resolve();
+    // Refused where this was no touch that the browser counts: the next one asks again.
+    const awake = wantsWaking(this.#audio.state) ? this.#audio.resume().catch(() => {}) : Promise.resolve();
     this.weather(this.#sky); // it may have begun before the first touch
     return awake;
   }
   sleep(): void {
     this.#audio?.suspend();
+  }
+  /** What the browser says of the sound; nothing before the first touch. */
+  get state(): string | undefined {
+    return this.#audio?.state;
   }
   get awake(): boolean {
     return this.#audio?.state === 'running';
@@ -176,7 +184,7 @@ export class Sounds {
   }
   /** The page has gone out of sight, or is back. Nothing is made before the first touch. */
   shown(may: boolean): void {
-    void (may ? this.#audio?.resume() : this.#audio?.suspend());
+    void (may ? this.#audio?.resume() : this.#audio?.suspend())?.catch(() => {});
   }
   /** The small bell of the shop. */
   bell(): void {

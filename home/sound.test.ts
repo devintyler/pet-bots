@@ -4,7 +4,7 @@ import { SILENT, mixFor } from './ambience.ts';
 import type { Where } from './ambience.ts';
 import { DEFAULTS, asText, readLevels } from './mixer.ts';
 import { heightOf } from './move-sounds.ts';
-import { loudOf, panOf } from './sounds.ts';
+import { loudOf, panOf, wantsWaking } from './sounds.ts';
 import { DAYTIMES, TAKES, TUNES, bigEvent, daytime, programme, roundSeconds, tuneNotes } from './tunes.ts';
 import type { Happening } from './tunes.ts';
 import { shift, versions } from './vary.ts';
@@ -88,4 +88,8 @@ test('a sound comes from its side of the screen, clearly so half way to the edge
   assert.equal(panOf(-0.5), -panOf(0.5));
   assert.ok(panOf(3) <= 0.85 && panOf(1) > 0.8);
   assert.ok(loudOf({ side: 1, near: 0.6 }) < loudOf({ side: 0, near: 0.6 }) && loudOf({ side: 1, near: 0.6 }) > 0.8 * loudOf({ side: 0, near: 0.6 }));
+});
+
+test('a sound that iOS has interrupted is woken as a suspended one is', () => {
+  assert.deepEqual(['running', 'suspended', 'interrupted', 'closed'].map(wantsWaking), [false, true, true, false]);
 });
