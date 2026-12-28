@@ -279,6 +279,7 @@ export class Hand {
     if (nothing && this.#p.scenery?.(f.x, f.y)) return;
     if (!id || !kind) return chosen(null);
     if (kind === 'creature' || kind === 'thing' || room.eggs.get(id)?.of) chosen(id);
+    else chosen(null); // a spark or an egg in the nest: that is somewhere else than the card that is open
     // whoever may only look is told as well, why nothing happens
     const egg = kind === 'egg' ? room.eggs.get(id)! : null;
     if (egg && !egg.of && (eggState(egg, this.#p.now()) === 'resting' || eggState(egg, this.#p.now()) === 'growing')) {

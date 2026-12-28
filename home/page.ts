@@ -505,6 +505,8 @@ function travel(area: string, to: { x: number; y?: number; far?: number }, then 
 function goThrough(): void {
   const other = otherArea(), door = ring();
   if (!other || !door) return;
+  card.show(null);
+  belongings.show(null);
   eye.follow(null);
   // To somebody, if there is anybody over there; otherwise to the ring.
   const who = [...room.creatures.keys()].map((id) => stage.where(id)?.middle).find((m) => m && m.x >= other.left && m.x <= other.right);
@@ -922,6 +924,12 @@ const form = settingsForm(
 form.show(feel);
 at('form').append(form.box);
 at('mixer').addEventListener('pointerdown', () => soundOn && sounds.wake()); // so that a slider is heard at once
+// A tap anywhere else closes the card of somebody or of a thing. Taps into the home are the hand's (`chosen` below);
+// this is for every button and panel. What belongs with a card is left alone.
+document.addEventListener('click', (e) => {
+  const on = e.target as Element;
+  if (on !== canvas && !on.closest('#card, #thing, #egg, #who, #name-tag, #spot, #say')) (card.show(null), belongings.show(null));
+}, true);
 at('look').addEventListener('click', () => {
   const sheet = at('sheet');
   sheet.hidden = !sheet.hidden;
