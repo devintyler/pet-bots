@@ -137,14 +137,13 @@ test('a long stay goes into something to see, and whatever comes in between does
 /** Some days: two sittings a day of half an hour, with a little stroking. */
 function days(calm: number, seed: number, long: number) {
   const life = makeHome({ calm, sceneMinutes: calm ? 6 : 3, seed }), w = life.world;
-  let sparks = 0, made = 0, dirt = 0, looks = 0;
+  let made = 0, dirt = 0, looks = 0;
   for (let sitting = 0; sitting < 2 * long; sitting++) {
     ownerWatches(life, true);
     for (let m = 0; m < 30; m++) {
       run(life, MINUTE);
       if (m % 15 === 0) for (const c of w.creatures) pet(life, c.id);
       for (const c of w.creatures) (dirt += c.dirt), looks++;
-      sparks += life.news.filter((n) => n.kind === 'spark').length;
       made += life.events.filter((e) => e.kind === 'thing-made').length;
       w.shop.lying.length = 0; // you take them
       life.news = [];
@@ -158,9 +157,10 @@ function days(calm: number, seed: number, long: number) {
   const ids = w.creatures.map((c) => c.id);
   return {
     heartsYou: mean(w.creatures, (c) => hearts(c.bonds.owner ?? 0)), heartsThem: mean(ids.map((a, i) => hearts(closeness(life, a, ids[(i + 1) % ids.length]))), (x) => x),
-    skill: mean(w.creatures, (c) => c.skill), sparks, made, dirt: dirt / looks,
+    skill: mean(w.creatures, (c) => c.skill), sparks: w.shop.count, made, dirt: dirt / looks,
   };
 }
+// Sparks are all that were left, also while nobody watched: the few that fall in a half hour of watching are mostly chance.
 // Four days, four homes each way: the dice move single ones about. (Over one and three weeks it was looked at too, and was level.
 // Four days also tells more about skill than a week, after which everybody has all there is.)
 test('over some days hearts, skill, sparks, dirt and making come out about as before', long(import.meta.filename, 'world/pace.ts', 'world/after.ts', 'world/bonds.ts'), () => {
