@@ -18,6 +18,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B10 | P2 | Watching a moment again, the same line shows twice, one above the other: show it once | to try: watch a kept scene from the Album: its line stands once, under the picture |
 | B12 | P3 | (Seen by a builder, read in the code) A wave at somebody busy interrupts it; if it then does not wave back, it has dropped what it was doing for nothing and starts something else | to try: wave at somebody who is in the middle of making or doing something with its hands: it carries on and finishes; a wave at an idle one still turns it |
 | B13 | P1 | A creature stays stuck: seen with Moonbrim inside the old tree's hollow for hours (12-28), while scenes gave it things to do that played without it ever leaving. **Reproduced on a copy:** it stood exactly on the edge of the ground there, and `findPath` (`world/walk.ts`) finds no way from a point on an edge, even with nobody about; a hair inside, it does. It is so on every patch, not only the tree. A likely way of getting there: a drop outside the ground is put exactly on the edge (`ontoGround`, whose comment says a little way in). The fix is that both go a little way in, with a test over every edge; nothing should be able to stay stuck | to try: anybody standing on the edge of the ground (the tree's hollow too) walks again, and what is dropped outside the ground lands a little inside. Watch whoever was stuck there: it walks off at its next scene or habit |
+| B14 | P2 | A tap elsewhere closes the other cards and windows, but the shop's stays open: it should close too (left over from I13) | open |
 
 ## Improvements
 | Id | P | What | State |
@@ -30,6 +31,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I15 | P2 | The tests that judge by chance (the pace comparison above all: a few lucky worlds, minutes each run) cost builders most of an hour when they fail: make them steady and short | to try: builders should lose less time on failures that have nothing to do with their change. The long pace comparison is about half as long; a full run takes about 3 minutes as before |
 | I16 | P2 | Two sound mixes to start from, one for the iPhone and one for the desktop, chosen by the kind of device and not by browser (no Android for now). The phone's silent switch stays the way to mute it | to try: both mixes start as before. On the phone and on the PC, mix by ear and press Copy these settings: the line begins with iPhone or desktop. Send both to become the two new defaults |
 | I17 | P2 | Watching a kept moment from the Album, there is a button back to the Album, not only the way home | to try: watch a kept moment from the Album: the bar has an Album button beside Back home that returns to the list. On a narrow phone the bar wraps to two rows (not seen in a browser by the builder) |
+| I18 | P2 | A tap on a creature's wish goes to the shop window, where the owner can get the thing for that creature in particular; it is given to it right away, and the view goes there to see it | open |
 
 ## To try
 | What | Since |
