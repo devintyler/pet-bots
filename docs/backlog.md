@@ -11,7 +11,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P2 | Load only the part of the world that is looked at, and keep the view after a reload (built on a branch, to merge and try) |
+| 1 | P2 | Load only the part of the world that is looked at, and keep the view after a reload (in the game, to try on the phone) |
 | 2 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
 | 3 | P2 | **Hearts and feelings, reworked** (below), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
 | 4 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
