@@ -24,75 +24,76 @@ function blob(x, y, s, color, asleep = false) {
     <ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s * 0.86}" fill="${color}" stroke="${INK}" stroke-width="${s * 0.09}"/>${eye}`;
 }
 
-/** Points on an ellipse, evenly spaced along the line, leaving a gap at the bottom for the way out. */
-function along(cx, cy, rx, ry, n, gap) {
-  const steps = 2000, pts = [];
-  let len = 0, last = null;
-  const from = Math.PI / 2 + gap / 2, to = Math.PI / 2 + 2 * Math.PI - gap / 2; // bottom is 90 degrees: y grows downward
-  for (let i = 0; i <= steps; i++) {
-    const t = from + ((to - from) * i) / steps, p = { x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t) };
-    if (last) len += Math.hypot(p.x - last.x, p.y - last.y);
-    pts.push({ ...p, len });
-    last = p;
-  }
-  const at = (d) => pts.find((p) => p.len >= d) ?? pts[pts.length - 1];
-  return { total: len, spots: Array.from({ length: n }, (_, i) => at(((i + 0.5) * len) / n)), line: pts };
+/** A small hammer and saw: this room is being built. */
+function tools(x, y, k) {
+  return `<g transform="translate(${x} ${y}) scale(${k})" stroke="#e6d3b8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <g transform="translate(-13 2) rotate(-25)"><path d="M0 -8v26" stroke-width="4.5"/><rect x="-11" y="-17" width="22" height="10" rx="2.5" fill="#e6d3b8" stroke-width="2"/></g>
+    <g transform="translate(13 2) rotate(25)"><path d="M-6 -16h9l3 30h-12z" stroke-width="2.5" fill="#8a7362"/><path d="M6 -13l4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5" stroke-width="1.8"/><rect x="-7" y="-27" width="12" height="11" rx="4" stroke-width="3"/></g>
+  </g>`;
 }
 
+// One size for a room at full zoom, in points on the screen, and the gaps: between two rooms, and the door's place in the circle.
+const ROOM = 60, BETWEEN = 8, DOOR = 34;
 /**
- * The ring. `rooms`: one entry each, { dark } for a room nobody has earned yet, { gold } for a golden one, { away } if its
- * owner is out in the glade just now.
+ * The circle on which `n` rooms and the door stand shoulder to shoulder: as small as it can be. A room and the door each take the
+ * angle their width needs at that radius; with one or two rooms there is circle to spare, and they keep together at the top.
  */
-function ring({ w, h, rooms, title, note, tall }) {
-  const n = rooms.length, cx = w / 2, cy = h * (tall ? 0.47 : 0.5), gap = 0.95;
-  const most = Math.min(w / 2 - 26, tall ? 170 : 300); // how far the ring may reach sideways
-  // The ring is as large as its rooms need, and no larger; on a phone held upright it grows taller than wide.
-  const want = (n * 118) / (2 * Math.PI - gap); // the radius at which rooms of full size touch
-  const r0 = Math.max(122, want); // never so small that the lamp in the middle has no room
-  let rx = Math.min(r0, most - 40), ry = tall ? Math.min(r0 * r0 / rx, h * 0.33) : rx;
-  if (!tall) ry = rx = Math.min(r0, h * 0.36);
-  const a = along(cx, cy, rx, ry, n, gap), pod = Math.max(26, Math.min(52, (a.total / n) * 0.44));
-  const hall = Math.min(92, Math.max(30, Math.min(rx, ry) - pod - 22));
-  const linePath = a.line.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
-  const door = { x: cx, y: cy + ry + 6 };
+function tight(n) {
+  const least = n === 1 ? 50 : n === 2 ? 70 : ROOM + 20, angle = (half, r) => 2 * Math.asin(Math.min(1, half / r));
+  const around = (r) => n * angle(ROOM + BETWEEN / 2, r) + angle(DOOR, r);
+  let lo = least, hi = 2000;
+  if (around(least) <= 2 * Math.PI) hi = least; // room to spare
+  else for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (around(mid) > 2 * Math.PI) lo = mid; else hi = mid; }
+  const r = hi, step = angle(ROOM + BETWEEN / 2, r);
+  // From the top (-90 degrees), half to each side.
+  return { r, angles: Array.from({ length: n }, (_, i) => -Math.PI / 2 + (i - (n - 1) / 2) * step) };
+}
+export const sizes = (n, w, h) => { const { r } = tight(n), zoom = Math.min(1, (Math.min(w / 2 - 10, (h - 190) / 2)) / (r + ROOM + 6)); return { zoom, across: Math.round(2 * ROOM * zoom) }; };
+
+/**
+ * The ring. `rooms`: one entry each, { dark } for a room that is still being built, { gold } for a golden one, { away } if its
+ * owner is out in the glade just now, { asleep }.
+ */
+function ring({ w, h, rooms, title, note }) {
+  const n = rooms.length, { r, angles } = tight(n), { zoom, across } = sizes(n, w, h);
+  const cx = w / 2, cy = 96 + (h - 190) / 2, R = r * zoom, pod = ROOM * zoom, lamp = Math.min(R - pod - 8 * zoom, 46); // with one or two rooms there is no room for it: only its light
+  const spot = (a, far = R) => ({ x: cx + far * Math.cos(a), y: cy + far * Math.sin(a) });
+  const door = spot(Math.PI / 2);
   const podsSvg = rooms.map((room, i) => {
-    const [name, color] = WHO[i], p = a.spots[i], dark = room.dark;
-    const wall = dark ? '#3a2a20' : color, glow = dark ? '' : `<circle cx="${p.x}" cy="${p.y}" r="${pod * 1.35}" fill="${room.gold ? '#ffd76a' : color}" opacity="0.22"/>`;
-    const rim = room.gold ? `<circle cx="${p.x}" cy="${p.y}" r="${pod + 4}" fill="none" stroke="#ffd24a" stroke-width="4"/>` : '';
-    const inside = dark
-      ? `<text x="${p.x}" y="${p.y + pod * 0.16}" text-anchor="middle" font-size="${pod * 0.5}" fill="#6d5646">?</text>`
-      : room.away
-        ? `<ellipse cx="${p.x}" cy="${p.y + pod * 0.42}" rx="${pod * 0.5}" ry="${pod * 0.16}" fill="${INK}" opacity="0.25"/>`
+    const [, color] = WHO[i], p = spot(angles[i]), dark = room.dark;
+    const glow = dark ? '' : `<circle cx="${p.x}" cy="${p.y}" r="${pod * 1.3}" fill="${room.gold ? '#ffd76a' : color}" opacity="0.2"/>`;
+    const rim = room.gold ? `<circle cx="${p.x}" cy="${p.y}" r="${pod + 3.5}" fill="none" stroke="#ffd24a" stroke-width="4"/>` : '';
+    const inside = dark ? tools(p.x, p.y - pod * 0.08, pod / 44)
+      : room.away ? `<ellipse cx="${p.x}" cy="${p.y + pod * 0.42}" rx="${pod * 0.5}" ry="${pod * 0.16}" fill="${INK}" opacity="0.25"/>`
         : blob(p.x, p.y + pod * 0.12, pod * 0.42, color, room.asleep);
     const star = room.gold ? `<path transform="translate(${p.x + pod * 0.55} ${p.y - pod * 0.5}) scale(${pod / 60})" d="M0 -12 3.5 -4 12 -4 5 2 8 11 0 5.5 -8 11 -5 2 -12 -4 -3.5 -4z" fill="#ffd24a" stroke="${INK}" stroke-width="2"/>` : '';
     return `${glow}<circle cx="${p.x}" cy="${p.y}" r="${pod}" fill="${dark ? '#2b1e17' : '#fff4dc'}" stroke="${INK}" stroke-width="3" ${dark ? 'stroke-dasharray="6 6"' : ''}/>
-      ${dark ? '' : `<circle cx="${p.x}" cy="${p.y}" r="${pod - 5}" fill="${wall}" opacity="0.45"/>`}${rim}${inside}${star}`;
+      ${dark ? '' : `<circle cx="${p.x}" cy="${p.y}" r="${pod - 5}" fill="${color}" opacity="0.45"/>`}${rim}${inside}${star}`;
   }).join('');
   // Names on small plates at the lower edge of each room, drawn last so that no neighbour covers them.
   const names = rooms.map((room, i) => {
-    const [name] = WHO[i], p = a.spots[i], size = Math.max(11, Math.min(15, pod * 0.3)), text = room.dark ? `${name}: not yet` : name, wide = text.length * size * 0.62 + 14;
+    const [name] = WHO[i], p = spot(angles[i]), size = Math.max(11, Math.min(15, pod * 0.3)), wide = name.length * size * 0.62 + 14;
     return `<rect x="${p.x - wide / 2}" y="${p.y + pod - size * 0.9}" width="${wide}" height="${size + 8}" rx="${(size + 8) / 2}" fill="${room.dark ? '#2b1e17' : '#fff4dc'}" stroke="${INK}" stroke-width="2"/>
-      <text x="${p.x}" y="${p.y + pod + size * 0.28}" text-anchor="middle" font-size="${size}" font-weight="600" fill="${room.dark ? '#b39a86' : INK}">${text}</text>`;
+      <text x="${p.x}" y="${p.y + pod + size * 0.28}" text-anchor="middle" font-size="${size}" font-weight="600" fill="${room.dark ? '#b39a86' : INK}">${name}</text>`;
   }).join('');
+  const dw = DOOR * zoom * 0.8;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}" font-family="DejaVu Sans, sans-serif">
     <defs>
       <radialGradient id="wood" cx="50%" cy="46%" r="70%"><stop offset="0" stop-color="#6b4a33"/><stop offset="1" stop-color="#2c1d15"/></radialGradient>
       <radialGradient id="lamp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient>
     </defs>
     <rect width="${w}" height="${h}" fill="url(#wood)"/>
-    ${[0.62, 0.78, 0.94, 1.1].map((k) => `<ellipse cx="${cx}" cy="${cy}" rx="${(rx + pod) * k + 40}" ry="${(ry + pod) * k + 40}" fill="none" stroke="#1f140e" stroke-width="2" opacity="0.35"/>`).join('')}
-    <path d="${linePath}" fill="none" stroke="#8c6746" stroke-width="${pod * 0.7}" stroke-linecap="round" opacity="0.9"/>
-    <path d="${linePath}" fill="none" stroke="#b08a63" stroke-width="${pod * 0.38}" stroke-linecap="round" opacity="0.9"/>
-    <circle cx="${cx}" cy="${cy}" r="${hall * 1.5}" fill="url(#lamp)"/>
-    <circle cx="${cx}" cy="${cy}" r="${hall}" fill="#8c6746" stroke="${INK}" stroke-width="3"/>
-    <circle cx="${cx}" cy="${cy}" r="${hall * 0.36}" fill="#ffd98a" stroke="${INK}" stroke-width="2.5"/>
-    <text x="${cx}" y="${cy + hall * 0.36 + 16}" text-anchor="middle" font-size="11" fill="#fbe9cf">the lamp</text>
+    ${[1.12, 1.3, 1.5, 1.72].map((k) => `<circle cx="${cx}" cy="${cy}" r="${(R + pod) * k}" fill="none" stroke="#1f140e" stroke-width="2" opacity="0.3"/>`).join('')}
+    <circle cx="${cx}" cy="${cy}" r="${R + pod + 7}" fill="#5d4130" stroke="${INK}" stroke-width="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${Math.max(lamp * 2.6, R, 60)}" fill="url(#lamp)"/>
+    ${lamp >= 10 ? `<circle cx="${cx}" cy="${cy}" r="${lamp}" fill="#ffd98a" stroke="${INK}" stroke-width="2.5"/>` : ''}
     ${podsSvg}
     ${names}
-    <path d="M${door.x - 30} ${door.y + 40}v-34a30 30 0 0 1 60 0v34z" fill="#bfe3c4" stroke="${INK}" stroke-width="3"/>
-    <text x="${door.x}" y="${door.y + 60}" text-anchor="middle" font-size="13" font-weight="600" fill="#fbe9cf">out to the glade</text>
+    <path d="M${door.x - dw} ${door.y + pod + 9}v${-pod - dw * 0.4}a${dw} ${dw} 0 0 1 ${dw * 2} 0v${pod + dw * 0.4}z" fill="#bfe3c4" stroke="${INK}" stroke-width="3"/>
+    <text x="${door.x}" y="${door.y + pod + 30}" text-anchor="middle" font-size="13" font-weight="600" fill="#fbe9cf">the door, out to the glade</text>
     <text x="${w / 2}" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#fbe9cf">${title}</text>
     <text x="${w / 2}" y="56" text-anchor="middle" font-size="12.5" fill="#e3c9a8">${note}</text>
+    <text x="${w / 2}" y="${h - 16}" text-anchor="middle" font-size="12" fill="#c9ad8c">a room: ${across} points across${zoom < 1 ? ` (the view stepped back to ${Math.round(zoom * 100)}%)` : ''}</text>
   </svg>`;
 }
 
@@ -160,13 +161,17 @@ function room() {
 }
 
 const lit = (n, more = {}) => Array.from({ length: n }, (_, i) => ({ ...(more[i] ?? {}) }));
+const phone = (rooms, note) => ({ w: 390, h: 750, svg: () => ring({ w: 390, h: 750, rooms, title: 'Inside the old tree', note }) });
 const PICTURES = {
-  'ring-1-phone': { w: 390, h: 750, svg: () => ring({ w: 390, h: 750, tall: true, rooms: lit(1), title: 'Inside the old tree', note: 'one room: the first to reach three hearts' }) },
-  'ring-4-phone': { w: 390, h: 750, svg: () => ring({ w: 390, h: 750, tall: true, rooms: lit(4, { 1: { away: true }, 3: { dark: true } }), title: 'Inside the old tree', note: 'four live here; an option: a dark room until three hearts' }) },
-  'ring-12-phone': { w: 390, h: 750, svg: () => ring({ w: 390, h: 750, tall: true, rooms: lit(12, { 0: { gold: true }, 2: { asleep: true }, 4: { away: true }, 7: { asleep: true }, 9: { away: true }, 11: { dark: true } }), title: 'Inside the old tree', note: 'twelve, on a phone held upright' }) },
-  'ring-12-pc': { w: 1280, h: 720, svg: () => ring({ w: 1280, h: 720, tall: false, rooms: lit(12, { 0: { gold: true }, 2: { asleep: true }, 4: { away: true }, 7: { asleep: true }, 9: { away: true }, 11: { dark: true } }), title: 'Inside the old tree', note: 'twelve, on a PC' }) },
+  'ring-1-phone': phone(lit(1), 'one room: the first to reach three hearts'),
+  'ring-2-phone': phone(lit(2, { 1: { dark: true } }), 'two live here; the second room is being built'),
+  'ring-4-phone': phone(lit(4, { 1: { away: true }, 3: { dark: true } }), 'four; one is out in the glade, one room is being built'),
+  'ring-7-phone': phone(lit(7, { 2: { asleep: true }, 5: { away: true } }), 'seven'),
+  'ring-12-phone': phone(lit(12, { 0: { gold: true }, 2: { asleep: true }, 4: { away: true }, 7: { asleep: true }, 9: { away: true }, 11: { dark: true } }), 'twelve, on a phone held upright'),
+  'ring-12-pc': { w: 1280, h: 720, svg: () => ring({ w: 1280, h: 720, rooms: lit(12, { 0: { gold: true }, 2: { asleep: true }, 4: { away: true }, 7: { asleep: true }, 9: { away: true }, 11: { dark: true } }), title: 'Inside the old tree', note: 'twelve, on a PC' }) },
   'room-phone': { w: 390, h: 750, svg: room },
 };
+for (const n of [1, 2, 3, 4, 5, 7, 9, 12]) console.log(n, 'rooms: phone', sizes(n, 390, 750).across, 'pc', sizes(n, 1280, 720).across);
 
 // Drawn at twice the size (two pixels to a point), so that it is sharp on a phone.
 const profile = mkdtempSync(path.join(tmpdir(), 'tree-home-'));
