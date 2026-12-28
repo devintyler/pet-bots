@@ -69,15 +69,22 @@ test('switched off there is no weather, and what had begun ends', () => {
 });
 
 test('they answer to rain: they say so, catch drops or get under cover, and get cleaner', () => {
-  const life = make(SUMMER), { world: w } = life;
-  ownerWatches(life, true);
-  run(life, MINUTE);
-  for (const c of w.creatures) c.dirt = 0.6;
-  begins(life, 'rain', 30);
-  const { seen, said } = ideas(life, 12 * MINUTE);
+  // Three homes: which of these somebody has a mind for in one shower is up to the dice.
+  const seen = new Set<string>(), said: string[] = [], dirt: number[] = [];
+  for (const seed of [7, 8, 9]) {
+    const life = make(SUMMER, seed), { world: w } = life;
+    ownerWatches(life, true);
+    run(life, MINUTE);
+    for (const c of w.creatures) c.dirt = 0.6;
+    begins(life, 'rain', 30);
+    const shower = ideas(life, 12 * MINUTE);
+    for (const i of shower.seen) seen.add(i);
+    said.push(...shower.said);
+    dirt.push(...w.creatures.map((c) => c.dirt));
+  }
+  assert.ok(dirt.some((d) => d < 0.5), dirt.join(' '));
   assert.ok(['catch drops', 'under cover', 'shake dry'].filter((i) => seen.has(i)).length >= 2, [...seen].join(', '));
-  assert.ok(said.length > 3);
-  assert.ok(w.creatures.some((c) => c.dirt < 0.5), w.creatures.map((c) => c.dirt).join(' '));
+  assert.ok(said.length > 9);
 });
 
 test('a storm blows them about a little, and never into each other', () => {

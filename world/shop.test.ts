@@ -386,11 +386,13 @@ test('nobody eats what is meant for somebody else, what is on the counter, or wh
   const life = make({ creatures: three }), { world: w } = life;
   ownerWatches(life, true);
   w.things.push({ id: 'mine', record: FOOD[0].record, in: OWNER }, { id: 'hers', record: FOOD[1].record, at: { patch: 'glade', x: 0, z: 0.6 }, for: 'selvedge', from: OWNER });
+  let whose = 'selvedge'; // handed on, by that one or by one who plays with it, it is the other one's
   for (let i = 0; i < 60; i++) {
     run(life, 10 * MINUTE);
     for (const e of life.events.splice(0)) {
+      if (e.kind === 'thing-given' && e.thing === 'hers') whose = e.whom!;
       if (e.kind !== 'thing-eaten') continue;
-      assert.ok(e.thing !== 'mine' && (e.thing !== 'hers' || e.who === 'selvedge') && !e.thing!.startsWith('good-'));
+      assert.ok(e.thing !== 'mine' && (e.thing !== 'hers' || e.who === whose) && !e.thing!.startsWith('good-'));
     }
   }
   assert.ok(['plum', 'rock', 'boat', 'jar'].every((id) => life.thing(id)));

@@ -109,7 +109,7 @@ test('a creature makes one or two things a day, whoever proposes it, and a drawi
       hasMade(life, c, 'view'); // always a drawing, if it were up to whoever asks
       if (w.things.length === before) continue;
       today++;
-      if (w.things.at(-1)!.record.layers[0].w === 0.98) drawings++;
+      if (w.sinceDrawing === 0) drawings++; // (by its shape, a small thing can look like a drawing)
     }
     assert.ok(today === 1 || today === 2, `${today} on day ${day}`);
     assert.equal(perform(life, c, { do: 'make' }, 'scene'), 'cannot');
