@@ -792,3 +792,8 @@ This goes over `reviews/2026-12-28-tree-home.md` and `-hearts.md` wherever they 
 - **Golden footsteps** fade after a few seconds.
 - **The dark room:** yes, with a little hammer and saw, to show it is being built.
 - **The first transformation at 6:** yes.
+- **More (same day):** in the middle a **fireplace that is always lit**, not a lamp, to be designed the way the other
+  elements were. The ring is **not seen from above** but at a slant, much like the glade and a little higher, so that the
+  back rooms show over the fire. **Presents may be traded or given away**, to be switched off if it happens often or is
+  not liked; the same thing earns hearts only once. **A golden creature keeps its footsteps, glow and whatever else is
+  added in every outfit.**
