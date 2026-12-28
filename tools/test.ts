@@ -91,7 +91,8 @@ function reason(error: any): string {
   return [...message, ...here.map((l) => l.replaceAll(`file://${root}/`, '').replaceAll(`${root}/`, ''))].join('\n');
 }
 
-const stream = run({ files: files.map((f) => path.join(root, f)), concurrency: os.availableParallelism(), timeout: 10 * 60_000 });
+const stream = run({ files: files.map((f) => path.join(root, f)), concurrency: Math.max(1, os.availableParallelism() - 1) // one core stays free for the game
+, timeout: 10 * 60_000 });
 stream.on('test:pass', (t) => {
   if (t.skip !== undefined) return void left.push(t.name);
   if (t.details.type === 'suite') return;
