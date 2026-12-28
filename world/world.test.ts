@@ -274,7 +274,7 @@ test('nobody stays behind the bush for long', () => {
       else {
         if (since) times++;
         if (since > 12) long++;
-        assert.ok(since < 30, `seed ${seed}: hidden for ${since} seconds`);
+        assert.ok(since < 45, `seed ${seed}: hidden for ${since} seconds`); // two things done back there in a row take up to 35
         since = 0;
       }
     }

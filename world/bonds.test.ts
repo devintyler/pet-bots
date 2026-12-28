@@ -125,7 +125,14 @@ test('held over another one and let go: the two do something that fits how close
       assert.deepEqual(whereNow(b, life.world.now).at, there, 'it waits');
       life.events = [];
       assert.ok(drop(life, a.id, a.at, b.id).ok);
-      run(life, 25 * SECOND);
+      // Only what comes of being brought together: later the two may well think of something of their own, a dance too.
+      let began = false;
+      for (let i = 0; i < 125; i++) {
+        run(life, 200);
+        const meeting = a.plan?.idea === 'answers: brought together';
+        if (began && !meeting) break;
+        began ||= meeting;
+      }
       const did = life.events.filter((e) => e.kind === 'did' && e.who === a.id && e.whom === b.id);
       assert.ok(did.length, `seed ${seed}, ${close}: nothing came of it`);
       if (sleeps) assert.equal(b.stance, 'nap', 'nobody is woken for it');
