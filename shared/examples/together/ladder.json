@@ -1,0 +1,12 @@
+{
+  "pairs": [
+    { "a": "beware", "b": "owner", "hearts": 0.5, "text": "does not know you yet" },
+    { "a": "pip", "b": "owner", "hearts": 2.4, "text": "is getting used to you" },
+    { "a": "selvedge", "b": "owner", "hearts": 9, "text": "would follow you anywhere" },
+    { "a": "steepwell", "b": "owner", "hearts": 10, "text": "would follow you anywhere" },
+    { "a": "beware", "b": "pip", "hearts": 1.5, "text": "are getting to know each other", "cross": true },
+    { "a": "pip", "b": "selvedge", "hearts": 5, "text": "belong together" }
+  ],
+  "each": [],
+  "found": []
+}

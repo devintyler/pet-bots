@@ -629,6 +629,7 @@ export class WorldServer {
       case 'say-goodbye': return sayGoodbye(life, word.who);
       case 'answer-form': return answerForm(life, word.who, word.keep);
       case 'wear': return wear(life, word.who, word.form);
+      case 'set-hearts': return no('hearts can only be set in a test home');
       case 'try-form': return tryForm(life, word.who, word.with, !!this.tailor);
       case 'touch': return touch(life, word.point);
       case 'gust': return gust(life, word.from, word.to, word.up === undefined ? undefined : { up: word.up, slope: word.slope ?? 0 });

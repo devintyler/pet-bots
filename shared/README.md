@@ -13,7 +13,7 @@ What the parts say to each other and keep. If two folders need to know it, it is
 | `scene.ts` | The situation a scene starts from, the scene, and `readScene`: which beats are possible | world → mind → world |
 | `event.ts` | What happened: numbers, ids and fixed words | world → mind, home |
 | `messages.ts` | News from the server, words from the page, and a `Recording` of news | world ↔ home |
-| `together.ts` | How everybody stands with each other: hearts, wishes, and what is new for the owner | world → home |
+| `together.ts` | How everybody stands with each other: hearts (with the owner nine earned and a golden tenth; a pair has one number of five), wishes, and what is new for the owner | world → home |
 | `grown.ts` | What can be told of how somebody has grown: the difference between two records | world, home |
 | `moments.ts` | Kept moments to watch again: their cards, and one to play | world ↔ home |
 | `todo.ts` | The "To do" page: the two lists of `docs/`, and what the owner sends back about them | world ↔ home |
