@@ -676,3 +676,13 @@ No paid call was made, and the running game was not touched. No format change. N
 - Also changed: the button to the other part (and carrying somebody through) now counts as moving the view. Before, a phone
   held upright could bounce straight back from a part where nobody was.
 - Not tried on the phone. Not judged: the wait on the way through.
+
+### A night of fixes: the shelf, the tests, two sound mixes (2026-12-28; on a branch, not merged)
+No paid call was made, and the running game was not touched. No format change. What the builder chose; the owner may overrule it:
+- **The shelf** (I14): they swap or take down anything, also what you put up. A taken-down thing they keep, play with, give away or
+  stand beside it; what you take down and leave lying may go up again or into a basket. Seldom (about once in a few hours
+  of watching). Nothing that has stood on the shelf is thrown away (food may be eaten). Your basket stays yours.
+- **Tests** (I15): tests that judged by where the dice happened to leave everybody now set that up themselves or judge over
+  several homes. A real fault found on the way and fixed: an answer already on its way disturbed two who were whirling.
+- **Sound** (I16): `DEFAULTS` in `home/mixer.ts` holds a mix for `iPhone` (iPads too) and one for `desktop` (everything
+  else), both as before; the copied line begins with its kind.
