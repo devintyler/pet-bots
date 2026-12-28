@@ -22,7 +22,9 @@ const make = (seed = 3, scenes = false): Life => {
 const acts = (life: Life): Act[] => life.news.flatMap((n) => (n.kind === 'act' ? [n.act] : []));
 /** Sends steepwell from the pond on a way of its own, and gives the act of the first long walk. */
 function sets(steps: Step[]): Act | undefined {
-  const life = make(), [c] = life.world.creatures;
+  const life = make(), [c, ...others] = life.world.creatures;
+  // The others stand about in the glade, not wherever the dice have put them: in the cave they are nobody to walk to.
+  others.forEach((o, i) => Object.assign(o, { at: { patch: 'glade', x: i * 1.5, z: 0.6 }, act: null, plan: null, freeAt: life.world.now + 60 * SECOND }));
   Object.assign(c, { at: { patch: 'glade', x: -7.5, z: 0.4 }, act: null, plan: { idea: 'x', steps }, freeAt: life.world.now });
   advance(life, life.world.now + 2 * SECOND);
   return acts(life).find((a) => a.who === c.id && a.path.length);
@@ -40,6 +42,7 @@ test('it thinks of what it is going to do, or to whom, or where', () => {
   assert.ok(!take || take.aim === undefined || take.aim.to === thing);
 });
 test('only on long ways, and not all the time', () => {
+  let said = 0, ways = 0; // of the very long ways, over the three homes: in one home there are too few to judge by
   for (const seed of [1, 2, 3]) {
     const life = make(seed, true), minutes = 30;
     advance(life, life.world.now + minutes * MINUTE);
@@ -48,10 +51,12 @@ test('only on long ways, and not all the time', () => {
     assert.ok(aims.every((a) => a.path.length > 1));
     const rate = aims.length / minutes / 3;
     assert.ok(rate > 0.1 && rate < 2.2, `${rate.toFixed(2)} a minute for each of them`);
-    assert.ok(long.filter((a) => a.aim).length > long.length * 0.6, 'most of the very long ways say what they are for');
+    said += long.filter((a) => a.aim).length;
+    ways += long.length;
     for (const id of life.world.creatures.map((c) => c.id)) {
       const mine = aims.filter((a) => a.who === id);
       mine.forEach((a, i) => i && assert.ok(a.starts - mine[i - 1].starts >= 18 * SECOND));
     }
   }
+  assert.ok(said > ways * 0.6, `most of the very long ways say what they are for: ${said} of ${ways}`);
 });
