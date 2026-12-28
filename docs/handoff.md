@@ -74,19 +74,23 @@ forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
 
 Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
 
-**As of 2026-12-28, about 00:45:**
-- The overnight fix round is in the running game (I14 shelf, I15 steadier tests, I16 a sound mix for iPhone and desktop),
-  to be tried. The world from before: `data/copies/replaced-before-shelf.sqlite`. Nothing is building.
-- **Hearts:** the owner answered the first proposal (end of `decisions.md`); it is being revised by the same Fable
-  session (`session_01SC1RTEx4C1RuGzYnRdCJ3u`): shy before 3 hearts, livelier stages, what happens at the top. Then
-  show the owner the open choices. Build nothing of it before they choose.
-- **Waiting for the owner:** the
-  Backblaze account and key, then merge `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1` (steps in its
-  `deploy/README.md`); the two lines from "Copy these settings" for `home/mixer.ts`; the push to GitHub.
-- How it works now: log every ask first (`fixes` skill); fixes wait for a round; tests `npm run check`, `npm test`,
-  `npm run test:merge`; **the owner pushes** (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also
-  refuse messages to sessions, so give a builder a complete brief at the start.
-- The next design session: read this, then `decisions.md` to the end.
+**As of 2026-12-28, about 09:45:**
+- The running game holds everything built up to the overnight round (I14 to I16, "to try"). Nothing is building.
+- **Now: the hearts and feelings rework, in design with the owner.** Read the end of `decisions.md` (their answers,
+  which go over the proposal) and `reviews/2026-12-28-hearts.md`. The owner said "we'll continue this" on the golden
+  look. Open: the thing at 9, where the hiding spot is, the name for the owner, when the first transformation comes,
+  the golden look (code or Opus, footsteps). Build nothing until they say so. Then: fold the answers into the proposal
+  (the Fable session `session_01SC1RTEx4C1RuGzYnRdCJ3u` can do it) and build in the proposal's small steps.
+- **Why it is wanted:** hearts do too little today; they should change behaviour (shy at first, won over), each stage
+  should leave something one can see, and the top should be a long saving-up with a celebration: a journey.
+- **After it: a reset of the world** (how: `archive/backlog-2026-12-24.md`; it needs paid eggs: ask first).
+- **Also waiting for the owner:** the Backblaze account and key, then merge
+  `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1` (steps in its `deploy/README.md`); the lines from "Copy these
+  settings" for `home/mixer.ts`; the push to GitHub. Open small items: `fixes.md` (B12, and whatever has come since).
+- How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
+  `npm run check`, `npm test`, `npm run test:merge`; **the owner pushes**
+  (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also refuse messages to sessions, so give a
+  builder a complete brief at the start; be sparing of CPU and memory with several builders.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.

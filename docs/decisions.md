@@ -708,3 +708,23 @@ No paid call was made, and the running game was not touched. No format change. W
 - **The proposal is revised** (second version, same file) with these answers: shy under three hearts and a table of how
   each stage behaves; several ideas for each stage; three options for the top (recommended: nine earned hearts and a
   golden tenth that needs a heart's wish from the shop); pairs up and down. Six questions are open at its end.
+
+### Hearts and feelings: decided, and still open (owner, 2026-12-28)
+This goes over the proposal `reviews/2026-12-28-hearts.md` wherever the two differ.
+- **Nine hearts that are earned, and a golden tenth.** The tenth is a **special thing in the shop, far dearer than
+  anything else**, so that the owner has to save sparks (stars) for it. Then it **transforms into a special look**, with
+  a **ceremony that all creatures come to celebrate**.
+- **The golden look:** not a huge change, but obvious; perhaps a new animation such as **golden footsteps**. Try it
+  drawn by code first; Opus may well be better.
+- **At 3:** a **keepsake**, more special than an ordinary thing they make.
+- **At 6:** it **shows the owner its hiding spot** in a corner somewhere (where is to be worked out), and **asks
+  questions it remembers**.
+- **At 9: not settled.** A permanent object in the home is a nice idea, or perhaps the tune. Whatever it is **fades if
+  the owner says goodbye** to that creature.
+- **Today's creatures and shyness:** it does not matter, the world is **reset after this work**, which is the chance to
+  try shyness. **Shyness must not be overdone:** that would be boring.
+- **Between creatures:** agreed: at most one heart lost in a day.
+- **Transformations:** smaller ones are still wanted, besides the big one at the top. When the first one comes is open
+  (the design session suggests between stages, about five hearts, so that no stage is crowded).
+- Still open: the thing at 9; where the hiding spot is; the name it makes up for the owner (not chosen, not refused);
+  the first transformation's place.
