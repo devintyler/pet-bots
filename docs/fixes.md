@@ -10,13 +10,12 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 ## Bugs
 | Id | P | What the owner saw | State |
 | --- | --- | --- | --- |
-| B1 | P1 | Dragging a creature or thing: right if the mouse stops before letting go, still wrong if the mouse is moving as it lets go. Wanted: a small, gentle drift on in the direction of the movement (a soft throw), and no jumping back | to try: drag somebody or a thing with mouse or finger and let go while still moving: it drifts a little that way and stays; a walking one stays put too. Thrown up into the air it still falls down to the ground |
-| B2 | P2 | A creature sometimes plays with nothing: the same play as with a thing, emotes too, but nothing is there | to try: watch for a while: no more patting or cuddling the air. With nothing at hand they build or practise; if the thing is taken away they hop or balance instead |
-| B3 | P2 | Tapping "Something to see again" (top right) does nothing; it should open the album | to try: when the yellow note appears under Album, tap it: the album opens |
 | B5 | P2 | The game says somebody is all clean while small spots of dirt are still on it: clear them all when it counts as clean | open |
 | B6 | P2 | Zoomed in on things at the back (in the glade, from about the second step), they stay blurred | open |
 | B7 | P2 | The wind from a swipe only blows along the lowest walkway, also when the swipe is much higher | open |
-| B8 | P2 | A creature shows sadness, even crying, while it also plays or looks cheerful. The owner does not know why: the model's writing, or a feeling we lack falling back to the nearest one. Looked at on 12-27: in the recent scenes the model chose no odd feelings, and it cannot invent one. Likely causes, not reproduced: code makes whoever ends a scene without a thing that somebody else took sit sad, also when the story was a friendly trade (`keepsTheEnd` in `world/scenes.ts`); the same kind of take may bring on "fell out" (`world/upset.ts`). Belongs with the hearts and feelings rework | open |
+| B8 | P2 | A creature shows sadness, even crying, while it also plays or looks cheerful. The owner does not know why: the model's writing, or a feeling we lack falling back to the nearest one. Looked at on 12-27: in the recent scenes the model chose no odd feelings, and it cannot invent one. Likely causes, not reproduced: code makes whoever ends a scene without a thing that somebody else took sit sad, also when the story was a friendly trade (`keepsTheEnd` in `world/scenes.ts`); the same kind of take may bring on "fell out" (`world/upset.ts`). Confirmed by the owner on 12-27: after a trade, one sat sad while holding the new thing. Belongs with the hearts and feelings rework | open |
+| B9 | P2 | Creatures still stand right in front of one another (seen in the cave, two sharing a moment with a jar while a third is almost wholly hidden behind them) | open |
+| B10 | P2 | Watching a moment again, the same line shows twice, one above the other: show it once | open |
 | B4 | P2 | The game often reloads on the phone after another app has been in front | with "load only what is looked at" (backlog) |
 
 ## Improvements
@@ -31,7 +30,9 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I7 | P2 | Sound from where it is: a voice comes from its side of the screen, and farther from the view is a little quieter (today it seems to come from the middle) | to try: with headphones (or phone held sideways), move the view so that a talking one is left or right of the middle |
 | I8 | P2 | In the cave, voices and sounds have a subtle reverb | to try: in the cave, listen to voices and landings: a soft ring after them |
 | I9 | P2 | Zoomed in close on a creature, it notices being looked at: looks back, maybe says something; a moment for the two of you | open |
-| I10 | P2 | The test suite has grown large: tidy it and find a way of testing that takes less time and fewer tokens (today: the whole of it, several minutes, on every merge and in every building session) | open |
+| I10 | P2 | The test suite has grown large: tidy it and find a way of testing that takes less time and fewer tokens (today: the whole of it, several minutes, on every merge and in every building session) | taken |
+| I11 | P2 | The echo stone: a scene acted out in front of it gets annoying. Somebody not in a scene should be intrigued and try it for a short while; somebody in a scene gets a fright, runs off from it and then carries on | open |
+| I12 | P2 | Creatures should be able to swap what lies on the shelf (check first whether they can) | open |
 
 ## To try
 | What | Since |
@@ -40,5 +41,5 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | Jealousy from farther (the owner is keeping an eye on it) | 12-27 |
 | Eggs incubating and growing (with the next egg) | 12-27 |
 
-Confirmed on 12-27 and removed: the second round of sound, asking for things from the shop, the flashback look (see I4, I5),
+Confirmed on 12-27 and removed: B1 to B3, the second round of sound, asking for things from the shop, the flashback look (see I4, I5),
 name and voice settings.
