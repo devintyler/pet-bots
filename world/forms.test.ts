@@ -398,6 +398,9 @@ test('your hand never delays what has been announced: with it or without it, the
   for (const pair of [false, true]) for (const how of [pet, brush]) {
     const begins = [false, true].map((strokes) => {
       const life = make(undefined, 3), w = life.world, tailor = new Quick();
+      // The two start side by side in the open. Coming from far off, a first try to meet can fail, and where they are sent
+      // next is up to the dice, which your hand has stirred meanwhile.
+      ['beware', 'selvedge'].forEach((id, i) => Object.assign(life.creature(id)!, { at: { patch: 'glade', x: -0.6 + i * 1.2, z: 0.4 }, act: null, plan: null }));
       tryForm(life, 'beware', pair ? 'selvedge' : undefined, true);
       until(life, () => w.forms!.turning?.tries || w.forms!.matching?.spots, tailor);
       const from = w.now, hand = () => { if (strokes) for (const id of ['beware', 'selvedge']) if (life.creature(id)) how(life, id); };
