@@ -676,3 +676,13 @@ No paid call was made, and the running game was not touched. No format change. N
 - Also changed: the button to the other part (and carrying somebody through) now counts as moving the view. Before, a phone
   held upright could bounce straight back from a part where nobody was.
 - Not tried on the phone. Not judged: the wait on the way through.
+
+### Copies to Backblaze, built (2026-12-27, branch of the session, not merged)
+No paid call was made, Backblaze was not contacted, and nothing left the machine. **Off until the owner does the steps** in
+`deploy/README.md`, "Copies off this machine". The builder's choices; the owner may overrule them:
+- **restic** 0.20.0, put into `~/.local/bin` by the owner (`deploy/install-restic.sh`); it encrypts before anything leaves. The
+  password is a file on this machine and in the owner's password manager: without it the copies are lost.
+- **Each night at 04:40:** the newest nightly world, what was spent, the kept moments, the studio and the inbox. Never keys, the
+  owner's link, the password's hash, logs or `.env`.
+- **Kept:** 7 nights, 5 weeks, 12 months.
+- Nothing tells the owner when it stops working: they look with `backup.ts list`.
