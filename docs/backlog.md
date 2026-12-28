@@ -11,15 +11,14 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P2 | Load only the part of the world that is looked at, and keep the view after a reload (in the game, to try on the phone) |
-| 2 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
-| 3 | P2 | **Hearts and feelings, reworked** (below), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
-| 4 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
-| 5 | P3 | A home that changes: big things from the shop, corners of their own, customs |
-| 6 | P3 | Coming and going: letters, days out, guests |
+| 1 | P2 | Backblaze for the copies of the world (their disk is nearly full) |
+| 2 | P2 | **Hearts and feelings, reworked** (below), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
+| 3 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
+| 4 | P3 | A home that changes: big things from the shop, corners of their own, customs |
+| 5 | P3 | Coming and going: letters, days out, guests |
 
 ## Asked for, to be designed with the owner first
-**Hearts and feelings, reworked (P2, with item 3)**
+**Hearts and feelings, reworked (P2, with item 2)**
 - Clear rules, written down, of what raises the hearts: gifts, food from the shop, petting, and a few more such events.
 - A plain animation when a heart fills and a creature reaches its next stage; perhaps 10 hearts.
 - Something changes about every 3 hearts, for example: it talks to you more, makes you more presents, notices when you

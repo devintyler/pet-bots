@@ -16,8 +16,6 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B8 | P2 | A creature shows sadness, even crying, while it also plays or looks cheerful. The owner does not know why: the model's writing, or a feeling we lack falling back to the nearest one. Looked at on 12-27: in the recent scenes the model chose no odd feelings, and it cannot invent one. Likely causes, not reproduced: code makes whoever ends a scene without a thing that somebody else took sit sad, also when the story was a friendly trade (`keepsTheEnd` in `world/scenes.ts`); the same kind of take may bring on "fell out" (`world/upset.ts`). Confirmed by the owner on 12-27: after a trade, one sat sad while holding the new thing. Belongs with the hearts and feelings rework | to try: after a trade or a present nobody sits there sad or comes to you as fallen out, and a dance or a laugh is not done with a sad face. What things mean between creatures is left to the hearts rework |
 | B9 | P2 | Creatures still stand right in front of one another (seen in the cave, two sharing a moment with a jar while a third is almost wholly hidden behind them) | to try: watch three of them: whoever ends up hidden takes a step aside a moment later, unless it is in a scene just then (then after it) |
 | B10 | P2 | Watching a moment again, the same line shows twice, one above the other: show it once | to try: watch a kept scene from the Album: its line stands once, under the picture |
-| B11 | P1 | No sound on the phone (iPhone) | to try: reload on the phone and tap once; if still silent, open Settings and see whether it says the sound is held back. Not reproduced here (no iPhone): two known iOS causes fixed |
-| B4 | P2 | The game often reloads on the phone after another app has been in front | to try: open the game, go to another app for a while, come back; and reload: the view is where it was |
 
 ## Improvements
 | Id | P | What | State |
@@ -28,6 +26,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I13 | P2 | The card of a creature or a thing stays open when the settings are opened or the view goes to the glade or the cave. It should close: in most cases any tap elsewhere closes it (not panning, and not on that creature or thing itself) | to try: with a card open, tap Settings, Basket, Sit back or the way to the cave: it closes |
 | I14 | P2 | The shelf is theirs to arrange (6 places only): they may swap or take down what the owner put there too, and what the owner takes down they may decide about as well; nothing of the owner's is held back from them there | open |
 | I15 | P2 | The tests that judge by chance (the pace comparison above all: a few lucky worlds, minutes each run) cost builders most of an hour when they fail: make them steady and short | open |
+| I16 | P2 | Two sound mixes to start from, one for the iPhone and one for the desktop, chosen by the kind of device and not by browser (no Android for now). The phone's silent switch stays the way to mute it | open |
 
 ## To try
 | What | Since |
@@ -35,3 +34,4 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
+Confirmed later: the phone no longer reloads (B4), and sound on the phone works (B11, it needed the silent switch off).
