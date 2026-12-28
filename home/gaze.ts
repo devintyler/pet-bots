@@ -1,7 +1,7 @@
 // Have you come close to somebody and stayed? Then the world is told, and it may notice (world/looked.ts).
 export const CLOSE_BY = 5.5; // from this near (following comes to 9 unless the setting says otherwise) one is looking at somebody
 export const RESTS = 2500; // ms that the view has to stay on the same one
-const AGAIN = 3 * 60_000; // and so long until the world is told about that one again; it has its own rest on top
+const AGAIN = 12_000; // and so long until it is told again: it may have been busy, and it has a rest of its own after noticing
 
 export class Gaze {
   #on: string | null = null;
