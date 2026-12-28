@@ -56,6 +56,7 @@ start and the same touches always give the same week.
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
 | `enjoy.ts` | Being stroked or brushed: it holds still until your hand is gone, and then goes on where it was |
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
+| `looked.ts` | Somebody you have come close to notices, and looks back |
 | `echo.ts` | The stone in the cave that says it again: what a scene and a passer-by make of it |
 | `upset.ts` | Somebody is jealous, has just fallen out or was left alone: by turns it tries for your eye and sulks |
 | `names.ts` | The names you give; how each creature says a new one; now and then one asks you for a name |

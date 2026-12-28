@@ -12,6 +12,12 @@ What the owner opens on PC and phone. Built by the **home page and sound** sessi
 **Uses:** a `Stage` from `draw/` (`shared/drawing.ts`), and the news from the server or from a recording
 (`shared/messages.ts`).
 
+**What the view does by itself**
+- Come close to somebody and stay (`gaze.ts`): the world is told (`look-at`), and it may look back and say something.
+- Brought near by hand with nobody looked at, everything one can stand on is sharp, also at the back (`sharpNear` in `eye.ts`).
+- A swipe's wind blows at the height of the line that was swiped (`shared/wind.ts`).
+- A card closes on any tap elsewhere: taps into the home through `chosen` in `page.ts`, buttons and panels by one listener there.
+
 **Must not touch**
 - `draw/`, `world/`, `mind/`, `studio/`.
 - It never decides what happens. It may react to a touch at once, but what it means comes from the server.

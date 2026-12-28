@@ -49,8 +49,8 @@ stage.update(serverNow);
 - An egg shows by its movement how it is (`eggState`, `things/egg.ts`): waiting for room it is small and asleep, with somebody inside it grows and thumps, ready it pulses and throws light.
 - `upset` of a creature (jealous, fallen out, left alone) is shown by `acts/upset.ts`: a face, moves that lie over quiet acts (it tries for your eye, or sulks while the act is `sulk`), and a sign over the head for jealousy (cracked green heart) and a quarrel (knot); none when it was left alone. To watch: `/draw/look/upset.html`.
 - Walking: the step follows the ground speed, a planted foot does not slide, and fast ones take longer steps (`motion/walk.ts`).
-- A gust (`stage.gust`, `motion/wind.ts`, `acts/blown.ts`): creatures brace, the small and light lift off and land, things hop and skid. The scenery bends with the same wave (`ink/material.ts`).
-- `dirt` of a creature is mud in its shader (`uDirt`); it comes and goes softly by itself. In a place that gives `foam` there are bubbles.
+- A gust (`stage.gust`, `motion/wind.ts`, `acts/blown.ts`; only what is at its height, `shared/wind.ts`): creatures brace, the small and light lift off and land, things hop and skid. The scenery bends with the same wave (`ink/material.ts`).
+- `dirt` of a creature is mud in its shader (`uDirt`); it comes and goes softly by itself, but the moment it counts as clean every speck is off at once, under the light that runs over it. In a place that gives `foam` there are bubbles.
 - A thing `in` the SHOP is drawn on the counter of the place; `spark` shows one, and `gone` lets it fly up.
 - In a patch with `water` a creature sinks in a little; splash, rings and drops come by themselves.
 - A thing that the owner lets go of (`release`) falls and bounces by itself, and the news about it do not disturb that.

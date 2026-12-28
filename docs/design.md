@@ -139,7 +139,7 @@ Play and changing emotions lead; basic care is optional and shapes mood and appe
 | **Cleaning** | It gets dirty if you do not groom it. That changes how it looks, not how it is | ✅ Brush, bathtub, pond |
 | **Feeding** | Optional comfort and a way to give gifts, not a clock | ✅ Each has a taste; nobody gets hungry |
 
-**What you can do now** (✅): poke, stroke, pick up and carry (also into the depth, onto a branch, into the pond or through the portal), drop
+**What you can do now** (✅): come close and be noticed, poke, stroke, pick up and carry (also into the depth, onto a branch, into the pond or through the portal), drop
 one onto another to bring them together, give and throw things, follow somebody, tell them what to call you.
 
 ## Bonds

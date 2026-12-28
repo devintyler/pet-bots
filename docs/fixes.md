@@ -10,21 +10,21 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 ## Bugs
 | Id | P | What the owner saw | State |
 | --- | --- | --- | --- |
-| B5 | P2 | The game says somebody is all clean while small spots of dirt are still on it: clear them all when it counts as clean | taken |
-| B6 | P2 | Zoomed in on things at the back (in the glade, from about the second step), they stay blurred | taken |
-| B7 | P2 | The wind from a swipe only blows along the lowest walkway, also when the swipe is much higher | taken |
-| B8 | P2 | A creature shows sadness, even crying, while it also plays or looks cheerful. The owner does not know why: the model's writing, or a feeling we lack falling back to the nearest one. Looked at on 12-27: in the recent scenes the model chose no odd feelings, and it cannot invent one. Likely causes, not reproduced: code makes whoever ends a scene without a thing that somebody else took sit sad, also when the story was a friendly trade (`keepsTheEnd` in `world/scenes.ts`); the same kind of take may bring on "fell out" (`world/upset.ts`). Confirmed by the owner on 12-27: after a trade, one sat sad while holding the new thing. Belongs with the hearts and feelings rework | taken |
-| B9 | P2 | Creatures still stand right in front of one another (seen in the cave, two sharing a moment with a jar while a third is almost wholly hidden behind them) | taken |
-| B10 | P2 | Watching a moment again, the same line shows twice, one above the other: show it once | taken |
+| B5 | P2 | The game says somebody is all clean while small spots of dirt are still on it: clear them all when it counts as clean | to try: brush somebody muddy until the bar says it is clean: the last spots go in that same moment |
+| B6 | P2 | Zoomed in on things at the back (in the glade, from about the second step), they stay blurred | to try: in the glade, pinch or scroll in on the bank behind: it is sharp. Only the scenery behind stays soft |
+| B7 | P2 | The wind from a swipe only blows along the lowest walkway, also when the swipe is much higher | to try: hold, then swipe high up (by the tree’s branches): leaves and streaks fly along that line, and only what is that high feels it |
+| B8 | P2 | A creature shows sadness, even crying, while it also plays or looks cheerful. The owner does not know why: the model's writing, or a feeling we lack falling back to the nearest one. Looked at on 12-27: in the recent scenes the model chose no odd feelings, and it cannot invent one. Likely causes, not reproduced: code makes whoever ends a scene without a thing that somebody else took sit sad, also when the story was a friendly trade (`keepsTheEnd` in `world/scenes.ts`); the same kind of take may bring on "fell out" (`world/upset.ts`). Confirmed by the owner on 12-27: after a trade, one sat sad while holding the new thing. Belongs with the hearts and feelings rework | to try: after a trade or a present nobody sits there sad or comes to you as fallen out, and a dance or a laugh is not done with a sad face. What things mean between creatures is left to the hearts rework |
+| B9 | P2 | Creatures still stand right in front of one another (seen in the cave, two sharing a moment with a jar while a third is almost wholly hidden behind them) | to try: watch three of them: whoever ends up hidden takes a step aside a moment later, unless it is in a scene just then (then after it) |
+| B10 | P2 | Watching a moment again, the same line shows twice, one above the other: show it once | to try: watch a kept scene from the Album: its line stands once, under the picture |
 | B4 | P2 | The game often reloads on the phone after another app has been in front | with "load only what is looked at" (backlog) |
 
 ## Improvements
 | Id | P | What | State |
 | --- | --- | --- | --- |
-| I9 | P2 | Zoomed in close on a creature, it notices being looked at: looks back, maybe says something; a moment for the two of you | taken |
-| I11 | P2 | The echo stone: a scene acted out in front of it gets annoying. Somebody not in a scene should be intrigued and try it for a short while; somebody in a scene gets a fright, runs off from it and then carries on | taken |
-| I12 | P2 | Creatures should be able to swap what lies on the shelf (check first whether they can) | taken |
-| I13 | P2 | The card of a creature or a thing stays open when the settings are opened or the view goes to the glade or the cave. It should close: in most cases any tap elsewhere closes it (not panning, and not on that creature or thing itself) | taken |
+| I9 | P2 | Zoomed in close on a creature, it notices being looked at: looks back, maybe says something; a moment for the two of you | to try: pinch or scroll close to one and leave the view there for three seconds: it looks out at you, often says something, and waves. Not while it is in a scene, and once in 5 minutes each |
+| I11 | P2 | The echo stone: a scene acted out in front of it gets annoying. Somebody not in a scene should be intrigued and try it for a short while; somebody in a scene gets a fright, runs off from it and then carries on | to try: in the cave, when a scene is played before the echo stone: who speaks jumps, runs off and goes on; somebody not in it may come to call to the stone |
+| I12 | P2 | Creatures should be able to swap what lies on the shelf (check first whether they can) | to try: they could not before. Now one may put its own thing in the place of another’s on the shelf and keep that one. What you put up, and what stood there already, stays; so it shows only after they have put things up anew |
+| I13 | P2 | The card of a creature or a thing stays open when the settings are opened or the view goes to the glade or the cave. It should close: in most cases any tap elsewhere closes it (not panning, and not on that creature or thing itself) | to try: with a card open, tap Settings, Basket, Sit back or the way to the cave: it closes |
 
 ## To try
 | What | Since |
