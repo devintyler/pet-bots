@@ -814,3 +814,4 @@ Design only: nothing is built, no paid call was made.
   pattern, its lamp's colour and its rug's colour.**
 - **Presents given away:** at most once a week a creature, only to a friend, never what it asked for: yes.
 - **It can use what is in its room wherever it is,** and is seen carrying presents home: yes.
+- A room's look changes **at most once a week** (owner, 2026-12-28).
