@@ -728,3 +728,6 @@ This goes over the proposal `reviews/2026-12-28-hearts.md` wherever the two diff
   (the design session suggests between stages, about five hearts, so that no stage is crowded).
 - Still open: the thing at 9; where the hiding spot is; the name it makes up for the owner (not chosen, not refused);
   the first transformation's place.
+- **Heart 9, six new ideas** (part 9 of the proposal, for the owner to choose; nothing decided): each belongs to that
+  one creature and the owner. Recommended: it draws its sign on the owner's side of the glass, new each day, and a tap
+  on it calls that creature.
