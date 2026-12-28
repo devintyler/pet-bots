@@ -26,6 +26,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I12 | P2 | Creatures should be able to swap what lies on the shelf (check first whether they can) | to try: they could not before. Now one may put its own thing in the place of another’s on the shelf and keep that one. What you put up, and what stood there already, stays; so it shows only after they have put things up anew |
 | I13 | P2 | The card of a creature or a thing stays open when the settings are opened or the view goes to the glade or the cave. It should close: in most cases any tap elsewhere closes it (not panning, and not on that creature or thing itself) | to try: with a card open, tap Settings, Basket, Sit back or the way to the cave: it closes |
 | I14 | P2 | The shelf is theirs to arrange (6 places only): they may swap or take down what the owner put there too, and what the owner takes down they may decide about as well; nothing of the owner's is held back from them there | open |
+| I15 | P2 | The tests that judge by chance (the pace comparison above all: a few lucky worlds, minutes each run) cost builders most of an hour when they fail: make them steady and short | open |
 
 ## To try
 | What | Since |
