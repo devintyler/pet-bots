@@ -676,3 +676,9 @@ No paid call was made, and the running game was not touched. No format change. N
 - Also changed: the button to the other part (and carrying somebody through) now counts as moving the view. Before, a phone
   held upright could bounce straight back from a part where nobody was.
 - Not tried on the phone. Not judged: the wait on the way through.
+
+### Hearts and feelings: a proposal, not decided (2026-12-28)
+- Written overnight for the owner to talk over: `reviews/2026-12-28-hearts.md`. Nothing is built, no paid call was made.
+- In short: ten hearts with you by a written list of points (about seven weeks), hearts never fall, something new at 3, 6, 9
+  and 10, a moment when a heart fills; five hearts for a pair; gift, trade and taking told apart at the end (B8); a new card.
+- Six questions wait for the owner at its end.
