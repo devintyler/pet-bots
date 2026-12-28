@@ -594,7 +594,7 @@ test('nobody stays behind the others: two who each cover a part of a third leave
   assert.ok(behind(w, a) < BEHIND, `still ${behind(w, a)}`);
 });
 
-test('looked at closely, it looks back out of the picture at you, but not again at once', () => {
+test('looked at closely, it looks back out of the picture at you, and again the next time you do', () => {
   const life = make(), [a] = apartFromAll(life);
   life.news = [];
   assert.ok(lookedAt(life, a.id).ok);
@@ -604,5 +604,5 @@ test('looked at closely, it looks back out of the picture at you, but not again 
   run(life, MINUTE);
   Object.assign(a, { plan: null, act: null });
   assert.ok(lookedAt(life, a.id).ok);
-  assert.equal(a.plan, null, 'it has only just done that');
+  assert.ok(a.plan, 'every time');
 });
