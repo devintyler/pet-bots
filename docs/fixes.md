@@ -33,6 +33,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I10 | P2 | The test suite has grown large: tidy it and find a way of testing that takes less time and fewer tokens (today: the whole of it, several minutes, on every merge and in every building session) | to try: `npm run check` while working, `npm test` once at the end: a few lines of output, about 3 minutes for everything |
 | I11 | P2 | The echo stone: a scene acted out in front of it gets annoying. Somebody not in a scene should be intrigued and try it for a short while; somebody in a scene gets a fright, runs off from it and then carries on | open |
 | I12 | P2 | Creatures should be able to swap what lies on the shelf (check first whether they can) | open |
+| I13 | P2 | The card of a creature or a thing stays open when the settings are opened or the view goes to the glade or the cave. It should close: in most cases any tap elsewhere closes it (not panning, and not on that creature or thing itself) | open |
 
 ## To try
 | What | Since |
