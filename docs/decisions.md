@@ -704,3 +704,7 @@ No paid call was made, and the running game was not touched. No format change. W
   **Hearts should change behaviour far more:** before three, a creature is shy of the owner, even hides, and has to be
   won over. They like where livelier stages go but not yet the one for 9; whether to stop at 9, go to 12, or make the
   tenth need something special is open.
+
+- **The proposal is revised** (second version, same file) with these answers: shy under three hearts and a table of how
+  each stage behaves; several ideas for each stage; three options for the top (recommended: nine earned hearts and a
+  golden tenth that needs a heart's wish from the shop); pairs up and down. Six questions are open at its end.

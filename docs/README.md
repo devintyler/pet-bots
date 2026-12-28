@@ -16,7 +16,7 @@ Then the README of the folder you work in (`world/`, `home/`, `draw/`, `mind/`, 
 | [handoff.md](handoff.md) | For a new design session: how to work, merge and run the game, what is in flight |
 | [plan-2026-12-26.md](plan-2026-12-26.md) | The plan for building what the owner chose from the ideas: six rounds, a design for each item, prompts and trials to approve, questions |
 | [reviews/2026-12-26-ideas.md](reviews/2026-12-26-ideas.md) | Ideas for the whole experience, to choose from: being told the story, being answered, a home that changes, guests, the pocket. With mock-up pictures |
-| [reviews/2026-12-28-hearts.md](reviews/2026-12-28-hearts.md) | A proposal for hearts and feelings, reworked: the rules, the stages, what a gift, a trade and a taking mean, the card. Waits for the owner's answers |
+| [reviews/2026-12-28-hearts.md](reviews/2026-12-28-hearts.md) | A proposal for hearts and feelings, reworked: the rules, the stages, what a gift, a trade and a taking mean, the card; shy at first, ideas for each stage, where the top is. Second version; six questions open |
 | [reviews/2026-12-27-phone-memory.md](reviews/2026-12-27-phone-memory.md) | What the page holds on a phone, why another app loses it, and what was done |
 | [reviews/2026-12-25-fable.md](reviews/2026-12-25-fable.md) | The review of the whole game: speed, prompts and memory, what keeps it fun, variety, and an order |
 | [reviews/2026-12-24-checkup.md](reviews/2026-12-24-checkup.md) | The checkup of the whole game: risks, speed, code that is hard to read |
