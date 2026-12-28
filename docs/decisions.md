@@ -815,3 +815,8 @@ Design only: nothing is built, no paid call was made.
 - **Presents given away:** at most once a week a creature, only to a friend, never what it asked for: yes.
 - **It can use what is in its room wherever it is,** and is seen carrying presents home: yes.
 - A room's look changes **at most once a week** (owner, 2026-12-28).
+
+### Building begins (owner, 2026-12-28)
+The owner said to start. Two builders: the hearts groundwork (steps 1 and 2 of `reviews/2026-12-28-hearts.md`, with
+"Set hearts" in a test home), and the tree mock-up to try on the phone (step 1 of `reviews/2026-12-28-tree-home.md`).
+Both stay on their branches until the owner has tried them.
