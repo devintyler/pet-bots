@@ -25,6 +25,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I11 | P2 | The echo stone: a scene acted out in front of it gets annoying. Somebody not in a scene should be intrigued and try it for a short while; somebody in a scene gets a fright, runs off from it and then carries on | to try: in the cave, when a scene is played before the echo stone: who speaks jumps, runs off and goes on; somebody not in it may come to call to the stone |
 | I12 | P2 | Creatures should be able to swap what lies on the shelf (check first whether they can) | to try: they could not before. Now one may put its own thing in the place of another’s on the shelf and keep that one. What you put up, and what stood there already, stays; so it shows only after they have put things up anew |
 | I13 | P2 | The card of a creature or a thing stays open when the settings are opened or the view goes to the glade or the cave. It should close: in most cases any tap elsewhere closes it (not panning, and not on that creature or thing itself) | to try: with a card open, tap Settings, Basket, Sit back or the way to the cave: it closes |
+| I14 | P2 | The shelf is theirs to arrange (6 places only): they may swap or take down what the owner put there too, and what the owner takes down they may decide about as well; nothing of the owner's is held back from them there | open |
 
 ## To try
 | What | Since |
