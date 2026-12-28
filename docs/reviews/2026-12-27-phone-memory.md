@@ -15,11 +15,11 @@ not measured: no browser there says. MB is a million bytes.
 | Passes of the lens, and the canvas | 24 | |
 | **Graphics in all** | **624** | |
 | The page's own copy of the shapes | 250 | the same shapes once more, never read again |
-| A third copy nobody knew of | about 120 | what was collected to make each mesh stayed alive as long as the area did (measured in Node) |
+| A third copy nobody knew of | about 210 | what was collected to make each mesh stayed alive as long as the area did (measured in Node) |
 | Sounds | under 5 | noise and reverb buffers; nothing before the first touch |
 | Portraits, the album, light maps | about 1 | portraits are small pictures in text; the album's moments live on the server; lamp light is in the shapes |
 
-So about **1 GB**, of which creatures are next to nothing. The place is nearly all of it.
+So about **1.1 GB**, of which creatures are next to nothing. The place is nearly all of it.
 
 ## Why the page is lost
 iOS ends a web page's process, or takes its graphics, when memory is wanted elsewhere, and takes a large one that is out of
@@ -31,15 +31,15 @@ could not be measured.
 | Remedy | Saves | Costs |
 | --- | --- | --- |
 | Build only the area looked at | half of the areas' share now; the same for each further area | the way through waits for building (0.6 to 1.1 s here, probably 2 to 3 s on the phone) |
-| Cards let go of their smoothing once drawn | about 270 MB (both areas) | nothing seen: the cards come out the same to the pixel |
-| Drop the page's copies of the shapes | about 370 MB | if the graphics is taken away, the area is built anew |
+| Cards let go of their smoothing once drawn | about 240 MB (both areas) | nothing seen: the cards come out the same to the pixel |
+| Drop the page's copies of the shapes | about 460 MB | if the graphics is taken away, the area is built anew |
 | Ground not held in the cave | 45 MB | painted again on the way out |
 | Out of sight: give pictures and canvas back | 62 MB in the cave, 112 MB in the glade | about 0.1 s more on coming back (88 ms here) |
 
 ## After
 | | Graphics, seen | Graphics, out of sight | Page's own shapes |
 | --- | --- | --- | --- |
-| Before (either area) | 624 | 624 | 250, and about 120 hidden |
+| Before (either area) | 624 | 624 | 250, and about 210 hidden |
 | Glade | 270 | about 160 | almost none |
 | Cave | 153 | 91 | almost none |
 
