@@ -173,6 +173,10 @@ export class Lens {
     this.main.samples = fine ? 4 : 0;
     this.main.dispose(); // it is made anew at the next picture
   }
+  /** Gives the pictures' memory back. They are made anew at the next picture. */
+  release(): void {
+    for (const t of [this.main, this.#half, this.#soft, ...this.#down, ...this.#up]) t.dispose();
+  }
   size(width: number, height: number): void {
     if (this.main.width === width && this.main.height === height) return;
     const fit = (t: THREE.WebGLRenderTarget, part: number) => t.setSize(Math.max(2, Math.ceil(width / part)), Math.max(2, Math.ceil(height / part)));

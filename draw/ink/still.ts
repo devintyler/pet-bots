@@ -6,6 +6,7 @@ import type { Colour } from './colour.ts';
 import type { Drawing } from './drawing.ts';
 import { inkMaterial } from './material.ts';
 import { Numbers } from './numbers.ts';
+import { THRIFT } from './thrift.ts';
 import type { InkOptions } from './material.ts';
 
 export type Put = {
@@ -82,7 +83,10 @@ export class Still {
     this.#count += count;
     return this;
   }
-  /** The one mesh. `far` leaves out shadows and lamps, for whatever is well behind the creatures. */
+  /**
+   * The one mesh. `far` leaves out shadows and lamps, for whatever is well behind the creatures. With THRIFT it leaves the
+   * Still empty: what was collected is large, and a scene that holds on to the Still would hold all of it a second time.
+   */
   mesh(options: Pick<InkOptions, 'far' | 'uniforms'> = {}): Mesh<BufferGeometry, ShaderMaterial> {
     // nearest first, so that the graphics card can skip what is hidden
     const pieces = this.#pieces.sort((a, b) => b.z - a.z);
@@ -106,6 +110,9 @@ export class Still {
     g.setIndex(new BufferAttribute(index, 1));
     const mesh = new Mesh(g, inkMaterial({ ...options, sway: true }));
     mesh.userData.large = this.#room;
+    if (!THRIFT.on) return mesh;
+    [this.#position, this.#slope, this.#rest, this.#color, this.#surface, this.#sway, this.#large] = [new Numbers(), new Numbers(), new Numbers(), new Numbers(), new Numbers(), new Numbers(), new Numbers()];
+    [this.#pieces, this.#count, this.#room] = [[], 0, null];
     return mesh;
   }
 }

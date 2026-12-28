@@ -155,6 +155,13 @@ export class Eye {
     this.#keepInside();
     this.is = { ...this.wants };
   }
+  /** Where you left it, at once: after a page was loaded anew. It counts as your own move. */
+  restore(x: number, y: number, far: number): void {
+    this.moved++;
+    this.wants = { x, y, far };
+    this.#keepInside();
+    this.is = { ...this.wants };
+  }
   update(seconds: number, watched: Watched | null): void {
     if (this.following && watched && this.#elsewhere(watched.x)) this.goes = { x: watched.x };
     else if (this.following && watched) {

@@ -17,5 +17,6 @@ export { THROUGH, WINDOWS, throughTwin } from './through.ts';
 export { SURFACE_LOOK } from './surfaces.ts';
 export type { SurfaceName } from './surfaces.ts';
 export { DrawnOnce } from './draw-once.ts';
+export { THRIFT } from './thrift.ts';
 export { Finish, TONE_CODE } from './finish.ts';
 export { made, takeMade } from './made.ts';

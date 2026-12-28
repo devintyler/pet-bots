@@ -7,6 +7,8 @@
 //                                 &season=summer shows another season than the real one (only here, nothing is saved)
 //   &near=6 &view=sitting-back    how near the view comes, and who moves it (only here, nothing is saved; feel.near, feel.view)
 //   &through=off                  scenery stays solid in front of everybody (through.ts; the setting is feel.seeThrough)
+//   &keep=all                     a phone holds every area at once, as it did before (`lean` below). &lean: a PC does as a phone
+//   &memory                       what the page holds, and whether it lives through a trip to another app (memory-panel.ts)
 //   &speed                        how fast this device draws it, with a test that sends its numbers (speed.ts)
 import * as THREE from 'three';
 import { must } from '../shared/check.ts';
@@ -44,7 +46,9 @@ import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, building, cover, ready, remember } from './loading.ts';
 import { Lens, blurFor } from './lens.ts';
-import { made, takeMade } from '../draw/ink/index.ts';
+import { watchMemory } from './memory.ts';
+import type { MemoryPanel } from './memory-panel.ts';
+import { THRIFT, made, takeMade } from '../draw/ink/index.ts';
 import { furnitureAt } from './furniture.ts';
 import { Grown } from './grown.ts';
 import { Notices } from './notices.ts';
@@ -64,6 +68,8 @@ import { Words, pointOf, snowmanPoint } from './words.ts';
 import { Album } from './album.ts';
 import type { Named } from './words.ts';
 import { mixer } from './mixer.ts';
+import { readView } from './view.ts';
+import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import { bigEvent } from './tunes.ts';
 import type { From } from './sounds.ts';
@@ -72,8 +78,18 @@ const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 const canvas = at<HTMLCanvasElement>('picture');
 const wishes = new URLSearchParams(location.search);
 const phone = matchMedia('(pointer: coarse)').matches;
+/**
+ * A phone throws away a page that holds much, above all behind another app. So it holds only the area that is looked at, gives
+ * its pictures back while out of sight, and lets go of its own copy of shapes that the graphics has (scenery.ts, thrift.ts).
+ */
+const lean = wishes.get('keep') !== 'all' && (phone || wishes.has('lean'));
+THRIFT.on = lean;
+let panel: MemoryPanel | null = null; // only with &memory: it is loaded at the end of this file
+// Areas are built again and again then: whatever is not in the file from the server is remembered once it is worked out.
+if (lean) made.keep = made.known;
 
 // ---- the picture ----
+if (wishes.has('memory')) watchMemory(); // before the renderer: it counts what is asked of the graphics
 const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step to the screen's colours itself
 // Apple's graphics take a `flat` value from the first corner of a triangle, WebGL from the last. Unless a page asks for the
@@ -91,7 +107,7 @@ const eye = new Eye();
 const clock = new Clock();
 const living = createStage({ renderer: gl });
 const stage: Stage = living;
-const scenery = new Scenery(gl, phone ? { shadowPixels: 2816 } : {});
+const scenery = new Scenery(gl, { lean, ...(phone && { shadowPixels: 2816 }) });
 const touches: Touches = new Touches({
   season: () => whichSeason(),
   sounds: {
@@ -134,9 +150,12 @@ const room = new Room(stage, clock, {
     if (first) {
       // Where most of them are; if there is nothing to choose, the first area.
       const areas = areasOf(news.place), many = (a: (typeof areas)[number]) => news.creatures.filter((c) => areaAt(news.place, c.at.x)?.id === a.id).length;
-      const start = areas.find((a) => a.id === wishes.get('area')) ?? areas.reduce((best, a) => (many(a) > many(best) ? a : best));
+      const kept = keptView(), there = areas.find((a) => a.id === (wishes.get('area') ?? kept?.area));
+      const start = there ?? areas.reduce((best, a) => (many(a) > many(best) ? a : best));
+      fit(); // how far out and to the sides one may look depends on the shape of the screen
       eye.place(news.place, start.id);
-      eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
+      if (kept && start.id === kept.area) returnToView(kept);
+      else eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
     } else eye.place(news.place, eye.area);
     if (first) void buildAll(season);
     else showArea();
@@ -268,13 +287,13 @@ function season(): void {
   const wish = SEASONS.find((s) => s === wishes.get('season')) ?? feel.season;
   if (!scenery.season(seasonNow(wish, clock.now())) || !eye.area || travels || preparing) return;
   // It is built anew, which takes a moment: under the veil.
-  at('veil').classList.add('on');
-  setTimeout(async () => {
+  underVeil(async () => {
+    made.known.clear(); // those of the season before
     await fetchShapes(whichSeason());
+    if (lean) await rebuild();
     showArea();
-    made.known.clear();
-    requestAnimationFrame(() => requestAnimationFrame(() => at('veil').classList.remove('on')));
-  }, 260);
+    if (!lean) made.known.clear();
+  });
 }
 // The first picture of a new stage portrait is slow on a phone: one at a time, and not under a moving finger.
 const portrait = stage.portrait.bind(stage);
@@ -297,36 +316,16 @@ async function buildAll(season: Season): Promise<void> {
   preparing = true;
   const breathe = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
   try {
-    const areas = areasOf(room.place!), expected = Number(localStorage.getItem('loading-steps')) || 34;
+    const expected = Number(localStorage.getItem('loading-steps')) || (lean ? 18 : 34);
     let steps = 0;
     await fetchShapes(season);
     await breathe();
-    // Waiting for the screen after every step would add up to a second where the steps are short: so only when some time has passed.
-    let since = performance.now();
-    while (scenery.prepare(eye.area)) {
-      building(Math.min(0.85, (0.85 * ++steps) / expected));
-      if (performance.now() - since < 100) continue;
-      await breathe();
-      since = performance.now();
-    }
+    await build(() => building(Math.min(0.85, (0.85 * ++steps) / expected)));
     localStorage.setItem('loading-steps', String(steps));
     fit();
     aimCamera();
     touches.warm(true); // or the first shaken branch would hitch while its shader is made
-    // The other side first, so that the one that is shown is the last to set its light.
-    for (const zone of [...areas.filter((a) => a.id !== eye.area), ...areas.filter((a) => a.id === eye.area)]) {
-      scenery.show(zone.id);
-      const hidden: THREE.Object3D[] = [];
-      scene.traverse((o) => o.frustumCulled && (hidden.push(o), (o.frustumCulled = false))); // also what is outside the picture
-      scenery.update(clock.hour(), lens.look, eye.is);
-      lens.draw(scene, camera);
-      // Once more with everything see-through, so that the graphics has that shader ready before it is first needed.
-      for (const mesh of scenery.inked()) wear(mesh, true);
-      lens.draw(scene, camera);
-      for (const mesh of scenery.inked()) wear(mesh, false);
-      for (const o of hidden) o.frustumCulled = true;
-      await breathe();
-    }
+    await warm();
     touches.warm(false);
     building(0.9);
     for (const id of room.creatures.keys()) {
@@ -334,10 +333,76 @@ async function buildAll(season: Season): Promise<void> {
       await breathe();
     }
   } finally {
-    made.known.clear(); // a few megabytes that are not needed any more
+    // A few megabytes. A lean page builds areas again and again, and keeps them.
+    if (!lean) made.known.clear();
     preparing = false;
     showArea();
+    panel?.built(eye.area, performance.now());
   }
+}
+const breathe = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
+/** Builds what is not there yet, of what this page holds, in steps, so that the screen over it can move in between. */
+async function build(stepped: () => void = () => {}): Promise<void> {
+  // Waiting for the screen after every step would add up to a second where the steps are short: so only when some time has passed.
+  let since = performance.now();
+  while (scenery.prepare(eye.area)) {
+    stepped();
+    if (performance.now() - since < 100) continue;
+    await breathe();
+    since = performance.now();
+  }
+}
+/** Draws every area that is built once, which sends it to the graphics. The one that is shown last, to set its light. */
+async function warm(): Promise<void> {
+  const areas = areasOf(room.place!).filter((a) => scenery.has(a.id) || (!lean && a.id === eye.area));
+  for (const zone of [...areas.filter((a) => a.id !== eye.area), ...areas.filter((a) => a.id === eye.area)]) {
+    scenery.show(zone.id);
+    const hidden: THREE.Object3D[] = [];
+    scene.traverse((o) => o.frustumCulled && (hidden.push(o), (o.frustumCulled = false))); // also what is outside the picture
+    scenery.update(clock.hour(), lens.look, eye.is);
+    lens.draw(scene, camera);
+    // Once more with everything see-through, so that the graphics has that shader ready before it is first needed.
+    for (const mesh of scenery.inked()) wear(mesh, true);
+    lens.draw(scene, camera);
+    for (const mesh of scenery.inked()) wear(mesh, false);
+    for (const o of hidden) o.frustumCulled = true;
+    await breathe();
+  }
+}
+/** The area that is shown, built anew while the veil or the loading screen is over the picture. */
+async function rebuild(): Promise<void> {
+  if (!room.place || scenery.has(eye.area)) return;
+  const began = performance.now();
+  preparing = true;
+  try {
+    await build();
+    aimCamera();
+    touches.warm(true);
+    await warm();
+    touches.warm(false);
+  } finally {
+    preparing = false;
+    panel?.built(eye.area, performance.now() - began);
+  }
+}
+/**
+ * Changes the picture while the light of the portal is over it: it comes back only when the first new one has been drawn
+ * (and then `done`). Building may take some seconds on a phone.
+ */
+let veiled = 0;
+function underVeil(change: () => void | Promise<void>, done: () => void = () => {}): void {
+  veiled++;
+  at('veil').classList.add('on');
+  setTimeout(async () => {
+    try {
+      await change();
+    } finally {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!--veiled) at('veil').classList.remove('on');
+        done();
+      }));
+    }
+  }, 260);
 }
 setInterval(season, 60_000); // a new season may begin while the page is open
 /** Is it in the part of the place that is shown? The others are not heard either. */
@@ -451,6 +516,52 @@ function isBack(): void {
   covered = 0;
 }
 
+// ---- out of sight, a lean page holds less ----
+document.addEventListener('visibilitychange', () => {
+  if (!lean) return;
+  if (!document.hidden) return void (resized = true); // the canvas and the pictures are made again with the next frame
+  scenery.release();
+  lens.release();
+  gl.setSize(1, 1, false);
+});
+// The graphics may take its memory back, behind another app above all. A lean page has no copy of the shapes then.
+canvas.addEventListener('webglcontextrestored', () => {
+  lens.release();
+  resized = true;
+  if (!lean) return scenery.release();
+  scenery.lost();
+  underVeil(async () => {
+    await rebuild();
+    showArea();
+  });
+});
+
+// ---- where you were ----
+const VIEW = `view${wishes.get('recording') ? `:${wishes.get('recording')}` : ''}`;
+function keptView(): KeptView | null {
+  try {
+    return readView(localStorage.getItem(VIEW), Date.now());
+  } catch {
+    return null; // this browser keeps nothing
+  }
+}
+function returnToView({ x, y, far, following, satBack: sat }: KeptView): void {
+  if (sat !== undefined) (satBack = sat), who();
+  if (following && room.creatures.has(following)) eye.follow(following);
+  eye.restore(x, y, far);
+}
+function keepView(): void {
+  if (!room.place || !eye.area || preparing || travels || album.watching) return;
+  const { x, y, far } = eye.wants;
+  const view: KeptView = { area: eye.area, x, y, far, following: eye.following ?? undefined, satBack: satBack ?? undefined, at: Date.now() };
+  try {
+    localStorage.setItem(VIEW, JSON.stringify(view));
+  } catch {} // full, or not allowed
+}
+setInterval(() => !document.hidden && keepView(), 1000);
+document.addEventListener('visibilitychange', () => document.hidden && keepView());
+addEventListener('pagehide', keepView);
+
 // ---- is somebody really there? ----
 // An open page may be on a second screen with nobody in front of it. What happens only once waits for somebody who has touched
 // something lately.
@@ -491,17 +602,12 @@ let travels = false;
 function travel(area: string, to: { x: number; y?: number; far?: number }, then = () => {}): void {
   if (travels) return;
   travels = true;
-  at('veil').classList.add('on');
-  setTimeout(() => {
+  underVeil(async () => {
     eye.enter(area, to.x, to.y, to.far);
+    if (lean) await rebuild();
     showArea();
     then();
-    // Only when the first picture of the other side has been drawn: building it may take a moment.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      at('veil').classList.remove('on');
-      travels = false;
-    }));
-  }, 260);
+  }, () => (travels = false));
 }
 function goThrough(): void {
   const other = otherArea(), door = ring();
@@ -509,6 +615,7 @@ function goThrough(): void {
   card.show(null);
   belongings.show(null);
   eye.follow(null);
+  director.handed(clock.now()); // you have moved the view: it does not take you straight back, which would build both anew
   // To somebody, if there is anybody over there; otherwise to the ring.
   const who = [...room.creatures.keys()].map((id) => stage.where(id)?.middle).find((m) => m && m.x >= other.left && m.x <= other.right);
   travel(other.id, { x: who?.x ?? door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 3 });
@@ -526,6 +633,7 @@ function carryThrough(seconds: number): void {
   held = 0;
   armed = false;
   sounds.noise({ what: 'portal', id: 'ring', strength: 1 }, { side: 0, near: 1 });
+  director.handed(clock.now());
   travel(other.id, { x: door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 2, far: Math.min(eye.wants.far, 9) }, () => {
     aimCamera();
     hand.through(door.there.z + 0.5);
@@ -611,9 +719,17 @@ const album = new Album({
     const where = cast.map((id) => room.creatures.get(id)?.at).filter((x) => x !== undefined);
     if (!where.length || !room.place) return;
     const x = where.reduce((sum, s) => sum + s.x, 0) / where.length;
-    eye.enter(areaAt(room.place, where[0].x)?.id ?? eye.area, x, 0.95, eye.farFor(3.6));
-    showArea();
-    replayed = { cast, moved: eye.moved };
+    const area = areaAt(room.place, where[0].x)?.id ?? eye.area;
+    const go = () => {
+      eye.enter(area, x, 0.95, eye.farFor(3.6));
+      replayed = { cast, moved: eye.moved };
+    };
+    if (!lean || scenery.has(area)) return go(), showArea();
+    underVeil(async () => {
+      go();
+      await rebuild();
+      showArea();
+    });
   },
   end() {
     replayed = null;
@@ -1118,6 +1234,7 @@ function frame(time: number): void {
   if (room.place && gap > (wasHidden ? AWAY.hidden : AWAY.asleep) && album.watching) album.stop();
   else if (room.place && !recording && gap > (wasHidden ? AWAY.hidden : AWAY.asleep)) comeBack(gap);
   wasHidden = document.hidden; // a last frame may still come after the page was hidden
+  if (lean && document.hidden) return; // it would make again what was just given back
   if (album.still && !resized) return; // a moment that is over stands still; turning the phone draws it anew
   if (waiting && Date.now() - waiting > PATIENCE.answer) coverUp();
   if (waiting && Date.now() - waiting > PATIENCE.atAll) isBack();
@@ -1193,6 +1310,8 @@ function frame(time: number): void {
   grown.update();
   notices.update();
 }
+// What the page holds, only with &memory in the address.
+if (wishes.has('memory')) panel = (await import('./memory-panel.ts')).memoryPanel({ canvas, scenery, lean });
 // How fast is this device? Only with &speed in the address. Before the first picture, so that the start is measured too.
 if (wishes.has('speed')) (await import('./speed.ts')).speed({ gl, lens, pace, scenery, creatures: stage.group, room, stage, refit: () => (resized = true) });
 requestAnimationFrame(frame);
