@@ -472,11 +472,16 @@ test('a spark hangs over the ground where it was left, can be tapped, and rings 
 test('dirt comes and goes softly, and a brush brings off mud from the dirty and stars from the clean', () => {
   const { stage, run, actor } = inGlade(undefined, 0.8), { id, record, at } = { id: 'beware', record: beware, at: { patch: 'glade', x: 0.2, z: 0.35 } };
   near(actor().mover.dirt, 0.8, 0.01);
-  stage.creature(must(CreatureNow, { id, record, at }, 'clean'));
+  stage.creature(must(CreatureNow, { id, record, at, dirt: 0.3 }, 'washed a bit'));
   run(50);
   assert.ok(actor().mover.dirt > 0.5, 'not all at once');
   run(6000);
-  assert.ok(actor().mover.dirt < 0.02 && actor().view.look.uDirt.value < 0.02);
+  near(actor().mover.dirt, 0.3, 0.02);
+  // counted as clean: the card says so at once, so not one speck may be left
+  stage.creature(must(CreatureNow, { id, record, at }, 'clean'));
+  run(50);
+  assert.equal(actor().mover.dirt, 0);
+  assert.equal(actor().view.look.uDirt.value, 0);
 });
 test('it eats bite by bite until the thing is gone, and in the tub there are bubbles', () => {
   const { stage, run, now, sounds } = inGlade(), record = must(ItemRecord, json('items/moon-biscuit'), 'biscuit');

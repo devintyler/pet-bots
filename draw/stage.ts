@@ -606,6 +606,7 @@ export class LivingStage implements Stage {
   /** The last speck is off: a light runs over it, stars and bubbles fly from it on all sides, and it rings. */
   #shines({ id, mover: m }: Actor): void {
     m.gleam = 0;
+    m.dirt = 0; // it is said to be clean from this moment: the light covers the change, and not one speck is left to fade
     m.jolt(-0.8);
     this.#sound({ what: 'clean', id, strength: 0.9 });
     if (this.#muted) return;
@@ -614,9 +615,11 @@ export class LivingStage implements Stage {
       this.#signs.add(i % 2 ? 'bubble' : 'star', at, { vx: Math.cos(a) * 0.75, vy: 0.25 + Math.sin(a) * 0.6, size: i % 2 ? 0.04 + (i % 3) * 0.015 : 0.075 + (i % 4) * 0.015, life: 1.1 + (i % 5) * 0.16, delay: (i % 4) * 0.09 });
     }
   }
-  /** Dirt comes and goes softly. Whoever is full of it leaves a little dust behind; in the bath there are bubbles. */
+  /** Dirt comes and goes softly (but see `#shines`). Whoever is full of it leaves a little dust behind; in the bath there are bubbles. */
   #dirt({ mover: m, now }: Actor, dt: number): void {
-    m.dirt += ((now.dirt ?? 0) - m.dirt) * Math.min(1, dt * 1.6);
+    const to = now.dirt ?? 0;
+    m.dirt += (to - m.dirt) * Math.min(1, dt * 1.6);
+    if (!to && m.dirt < 0.05) m.dirt = 0; // the last specks of a small amount do not linger either
     // The light of the moment it became clean runs over it once (#shines); after that it looks like anybody.
     if (m.gleam >= 0) m.gleam = m.gleam > 1 ? -1 : m.gleam + dt * 0.9;
     const moves = Math.hypot(m.root.x - m.before.x, m.root.z - m.before.z) > 0.001;
