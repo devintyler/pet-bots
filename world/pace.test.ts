@@ -1,6 +1,7 @@
 // Staying in the moment (pace.ts, after.ts): the aims, held as ranges, and what must not change because of it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { long } from '../tools/long.ts';
 import { afterOn } from './after.ts';
 import { closeness, hearts } from './bonds.ts';
 import { rollScene } from './dice/roll.ts';
@@ -21,7 +22,7 @@ const within = (what: string, value: number, least: number, most: number) => ass
 // `node world/tools/pace.ts` prints what these are about. The ranges are wider than the aims of the plan where the dice
 // move them about.
 for (const creatures of [3, 10])
-  test(`with ${creatures} at home they stay with what they do`, () => {
+  test(`with ${creatures} at home they stay with what they do`, long(import.meta.filename, 'world/pace.ts', 'world/after.ts', 'world/habits.ts', 'world/ideas.ts'), () => {
     const runs = SEEDS.map((seed) => measure({ creatures, seed })), of = (key: keyof Pace) => mean(runs, (r) => r[key]);
     within('half of all ideas, in seconds', of('ideaHalf'), 60, 200);
     within('ideas that last a minute', of('aMinute'), 0.45, 1);
@@ -162,7 +163,7 @@ function days(calm: number, seed: number, long: number) {
 }
 // Four days, four homes each way: the dice move single ones about. (Over one and three weeks it was looked at too, and was level.
 // Four days also tells more about skill than a week, after which everybody has all there is.)
-test('over some days hearts, skill, sparks, dirt and making come out about as before', () => {
+test('over some days hearts, skill, sparks, dirt and making come out about as before', long(import.meta.filename, 'world/pace.ts', 'world/after.ts', 'world/bonds.ts'), () => {
   const [before, now] = [0, 0.6].map((calm) => {
     const homes = [1, 2, 3, 4].map((seed) => days(calm, seed, 4));
     return Object.fromEntries(Object.keys(homes[0]).map((key) => [key, mean(homes, (h) => h[key as keyof typeof h])])) as (typeof homes)[number];

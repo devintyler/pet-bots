@@ -16,6 +16,7 @@ import { PretendTailor } from '../studio/pretend-forms.ts';
 import { BlankStudio } from '../studio/tests/kit.ts';
 import { change } from '../studio/forms.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
+import { long } from '../tools/long.ts';
 import { fillIn, loadCreature, makeLife, moveInto } from './begin.ts';
 import { grow } from './bonds.ts';
 import { openEgg, tendNest } from './eggs.ts';
@@ -220,7 +221,7 @@ test('keep it, or go back: both forms stay in the wardrobe either way', () => {
   assert.equal(wear(back, 'steepwell', 'form-nobody').ok, false);
   assert.equal(wear(back, 'selvedge', ORIGINAL).ok, false, 'selvedge has nothing else');
 });
-test('no answer for some days means yes, and it chooses for itself in the morning', () => {
+test('no answer for some days means yes, and it chooses for itself in the morning', long(import.meta.filename, 'world/wardrobe.ts', 'world/forms.ts'), () => {
   const life = make(['steepwell'], 5, 'corner'), c = rehatched(life), form = c.wardrobe!.wears, worn = new Set<string>();
   go(life, 4 * DAY, undefined, 10 * MINUTE);
   assert.equal(c.wardrobe!.asks, undefined);
@@ -446,7 +447,7 @@ test('the news pass the formats, also with a restart or a rebuilt place at any p
     assert.ok(must(Wardrobe, JSON.parse(JSON.stringify(welcome(life, 'page-2', 'act').wardrobes![0])), 'wardrobe').forms.length === 2);
   }
 });
-test('growing up shows on the original, and on another form only in its numbers', () => {
+test('growing up shows on the original, and on another form only in its numbers', long(import.meta.filename, 'world/wardrobe.ts', 'world/growth.ts'), () => {
   const life = make(['steepwell', 'selvedge'], 5, 'corner'), c = rehatched(life), born = structuredClone(originalOf(c));
   answerForm(life, 'steepwell', true);
   const form = c.wardrobe!.forms[0];

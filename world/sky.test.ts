@@ -8,6 +8,7 @@ import { readScene } from '../shared/scene.ts';
 import { perform } from './acts.ts';
 import { situationNow } from './scenes.ts';
 import { changeSetting } from '../shared/settings.ts';
+import { long } from '../tools/long.ts';
 import { fillIn, makeLife } from './begin.ts';
 import type { Life } from './life.ts';
 import { ownerWatches } from './owner.ts';
@@ -33,7 +34,7 @@ const ideas = (life: Life, ms: number) => {
   return { seen, said };
 };
 
-test('the weather turns by itself while somebody looks: snow in winter, rain otherwise, and it clears again', () => {
+test('the weather turns by itself while somebody looks: snow in winter, rain otherwise, and it clears again', long(import.meta.filename, 'world/sky.ts'), () => {
   for (const [now, expected] of [[WINTER, ['clear', 'snow', 'storm']], [SUMMER, ['clear', 'rain', 'storm']]] as const) {
     const life = make(now, 7, ['steepwell']), seen = new Set<string>();
     ownerWatches(life, true);

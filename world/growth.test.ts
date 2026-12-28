@@ -9,6 +9,7 @@ import { changes } from '../shared/grown.ts';
 import { Together } from '../shared/together.ts';
 import { OWNER } from '../shared/together.ts';
 import { soak } from '../draw/soak/soak.ts';
+import { long } from '../tools/long.ts';
 import { followDefaults, loadCreature, makeLife } from './begin.ts';
 import { grow, seen, togetherNow } from './bonds.ts';
 import { grownRecord, habitOf, oneNight, showGrowth } from './growth.ts';
@@ -81,7 +82,7 @@ test('on, it changes a little every night, and what it was is kept', () => {
   turn(life, true);
   assert.deepEqual(c.record, grown);
 });
-test('the owner is shown that somebody has grown, once there is something to see, until it has been looked at', () => {
+test('the owner is shown that somebody has grown, once there is something to see, until it has been looked at', long(import.meta.filename, 'world/growth.ts', 'shared/grown.ts'), () => {
   const life = make(), [c, o] = life.world.creatures, signs = () => togetherNow(life).found.filter((f) => f.kind === 'grew' && f.who[0] === c.id);
   c.bonds[o.id] = 0.9;
   days(life, 2);

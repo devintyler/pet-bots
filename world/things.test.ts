@@ -6,6 +6,7 @@ import { SHELF, SHELF_SLOTS } from '../shared/furniture.ts';
 import { OWNER } from '../shared/together.ts';
 import { News } from '../shared/messages.ts';
 import { must } from '../shared/check.ts';
+import { long } from '../tools/long.ts';
 import { makeLife } from './begin.ts';
 import { hasMade, BETWEEN_DRAWINGS, ROOM, keepThing, shelveThing } from './baskets.ts';
 import { newsFor } from './called.ts';
@@ -41,7 +42,7 @@ test('the shelf takes six things, and each comes down again when you want it', (
   for (const n of life.news) must(News, JSON.parse(JSON.stringify(n)), 'news');
 });
 
-test('left alone for a while, they show some of what they make on the shelf, and nobody takes it down', () => {
+test('left alone for a while, they show some of what they make on the shelf, and nobody takes it down', long(import.meta.filename, 'world/baskets.ts'), () => {
   const life = make();
   ownerWatches(life, true);
   let most = 0, first = 0;

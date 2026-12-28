@@ -7,6 +7,7 @@ import { WorldEvent } from '../shared/event.ts';
 import { LeftHome, Recording } from '../shared/messages.ts';
 import type { News } from '../shared/messages.ts';
 import { startingSettings } from '../shared/settings.ts';
+import { long } from '../tools/long.ts';
 import { happeningDue, isTrace, storiesToTell, storyLine } from './away.ts';
 import { fillIn, followDefaults, loadCreature, makeLife } from './begin.ts';
 import { openEgg, tendNest } from './eggs.ts';
@@ -152,7 +153,7 @@ test('a goodbye: everybody comes, a party, it leaves by the gate, and is kept', 
       assert.ok(w.things.every((t) => t.at || w.creatures.some((c) => c.id === (t.heldBy ?? t.in))));
     }
 });
-test('they miss it for a day or more, say so, and it passes', () => {
+test('they miss it for a day or more, say so, and it passes', long(import.meta.filename, 'world/farewell.ts'), () => {
   const life = make(), w = life.world;
   ownerWatches(life, true);
   sayGoodbye(life, 'beware');
@@ -168,7 +169,7 @@ test('they miss it for a day or more, say so, and it passes', () => {
   assert.ok(w.creatures.every((c) => !c.misses.length && missing(c, w.now) === 0));
   assert.equal(w.left.length, 1);
 });
-test('whatever you do meanwhile, it finds its end: carrying, poking, closing the page, a restart, the night', () => {
+test('whatever you do meanwhile, it finds its end: carrying, poking, closing the page, a restart, the night', long(import.meta.filename, 'world/farewell.ts'), () => {
   for (let seed = 1; seed < 9; seed++) {
     let life = make(three, GLADE, seed);
     ownerWatches(life, true);

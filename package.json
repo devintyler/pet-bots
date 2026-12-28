@@ -6,7 +6,9 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "npm run types && npm run try",
+    "test": "node tools/test.ts",
+    "test:merge": "node tools/test.ts --if-untested",
+    "check": "node tools/test.ts --changed",
     "types": "tsc",
     "try": "node --test \"{shared,draw,home,world,mind,studio,tools}/**/*.test.ts\""
   },

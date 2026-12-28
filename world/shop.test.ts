@@ -10,6 +10,7 @@ import { isWater } from '../shared/place.ts';
 import { SHOP, SLOTS } from '../shared/shop.ts';
 import { OWNER } from '../shared/together.ts';
 import { changeSetting } from '../shared/settings.ts';
+import { long } from '../tools/long.ts';
 import { fillIn, loadCreature, makeLife, moveInto, loadPlace } from './begin.ts';
 import type { Choice } from './begin.ts';
 import { answerWish, basketOf, keepThing, startWish } from './baskets.ts';
@@ -225,7 +226,7 @@ test('switched off, everything is free and the count is kept; switched on again 
 
 // ---- care ------------------------------------------------------------------------------------------------------------
 
-test('dirt comes slowly, is only to be seen, and nobody stays as dirty as can be', () => {
+test('dirt comes slowly, is only to be seen, and nobody stays as dirty as can be', long(import.meta.filename, 'world/care.ts'), () => {
   const life = make({ creatures: three }), { world: w } = life, seen: number[] = [];
   for (let day = 0; day < 5; day++) {
     ownerWatches(life, true);
@@ -406,7 +407,7 @@ test('what it had looked at in the shop is worth more to it than anything else',
   });
   assert.ok(wanted > plain);
 });
-test('in a week they go to the shop, take a bath, and eat something, all by themselves; and every news about it can be sent', () => {
+test('in a week they go to the shop, take a bath, and eat something, all by themselves; and every news about it can be sent', long(import.meta.filename, 'world/shop.ts', 'world/care.ts'), () => {
   const life = make({ creatures: three }), { world: w } = life, did = { shop: 0, bath: 0, ate: 0 };
   w.things.push({ id: 'left-over', record: FOOD[0].record, at: { patch: 'glade', x: 0, z: 0.6 } }); // something lies about that may be eaten
   startWish(life, w.creatures[0]);

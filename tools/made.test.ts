@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { made, takeMade } from '../draw/ink/made.ts';
 import { oval, sketch } from '../draw/ink/index.ts';
 import { makeSurfaces } from '../home/tools/make-surfaces.ts';
+import { long } from '../tools/long.ts';
 import { stampNow } from './made.ts';
 import { sendFile } from './serve.ts';
 
@@ -49,7 +50,7 @@ test('the whole place made ahead is found again, every shape of it', () => {
   assert.equal(made.missed, 0);
   forget();
 });
-test('the server makes them once, keeps them, and sends them compressed', async () => {
+test('the server makes them once, keeps them, and sends them compressed', long(import.meta.filename, 'tools/made.ts', 'tools/serve.ts', 'home/tools/make-surfaces.ts', 'draw/ink/made.ts'), async () => {
   const server = http.createServer((ask, answer) => sendFile(ask.url!, answer)).listen(0, '127.0.0.1');
   try {
     await new Promise((r) => server.once('listening', r));
