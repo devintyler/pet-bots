@@ -4,6 +4,7 @@ import { check } from '../../shared/check.ts';
 import type { Format } from '../../shared/check.ts';
 import { Settings, changeSetting, startingSettings } from '../../shared/settings.ts';
 import { live } from '../link.ts';
+import { heartsBox } from './set-hearts.ts';
 import { tryBox } from './try-forms.ts';
 import { signingBox } from './signing.ts';
 import type { Link } from '../link.ts';
@@ -62,6 +63,8 @@ for (const [key, format] of Object.entries(groups) as [keyof Settings, Format<an
 }
 const forms = tryBox((say) => link.tell(say));
 document.getElementById('groups')!.append(forms.box);
+const hearts = heartsBox((say) => link.tell(say));
+document.getElementById('groups')!.append(hearts.box);
 const signing = signingBox();
 document.getElementById('groups')!.append(signing.box);
 
@@ -123,6 +126,8 @@ link = live({
     const loaded = await load();
     show();
     if (state === 'owner') void forms.refresh();
+    if (state === 'owner') void hearts.refresh();
+    else hearts.box.hidden = true;
     if (state === 'owner') void signing.refresh();
     else signing.box.hidden = true;
     say(!loaded ? 'The settings cannot be read at the moment.' : state === 'looker' ? 'You can look at the settings, but only the owner can change them.' : '');

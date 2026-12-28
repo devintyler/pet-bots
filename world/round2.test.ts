@@ -1,4 +1,6 @@
 // Your finger and your word: scenery that answers a touch, jealousy, names, and a line said to them.
+import { OWNER } from '../shared/together.ts';
+import { setBond } from './bonds.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
@@ -143,7 +145,7 @@ function threeClose(seed = 1) {
   const life = make(seed), all = life.world.creatures;
   all.forEach((c, i) => {
     stand(life, c, -1 + i * 1.6);
-    c.bonds.owner = 0.4;
+    setBond(life.world, c, OWNER, 0.4);
   });
   return { life, all };
 }
@@ -152,12 +154,12 @@ test('a long stroke makes the others jealous, once in ten minutes, and it change
   const { life, all } = threeClose(), [a, b, c] = all;
   stroke(life, a, 2.5);
   assert.ok(![b, c].some((o) => o.upset), 'a few seconds first');
-  const bonds = [b, c].map((o) => ({ ...o.bonds }));
+  const pairs = structuredClone(life.world.pairs), points = [b, c].map((o) => o.fond.points);
   stroke(life, a, 6);
   assert.ok([b, c].every((o) => o.upset?.of === a.id && o.plan?.idea === 'upset'), 'both');
   run(life, 40 * SECOND);
-  for (const [i, o] of [b, c].entries())
-    for (const [who, much] of Object.entries(bonds[i])) if (who !== 'owner') assert.equal(o.bonds[who], much, `${o.id} and ${who}`);
+  assert.deepEqual(life.world.pairs, pairs, 'no bond between them changed');
+  assert.deepEqual([b, c].map((o) => o.fond.points), points, 'nor any with you');
   run(life, 4 * MINUTE);
   assert.ok(![b, c].some((o) => o.upset), 'it wears off');
   assert.ok(![b, c].some((o) => o.plan?.idea === 'upset'));
@@ -177,7 +179,7 @@ test('a stroke for the jealous one within a minute ends it with joy', () => {
 
 test('who has no heart for you yet is not jealous', () => {
   const { life, all } = threeClose(), [a, b] = all;
-  b.bonds.owner = 0.1;
+  setBond(life.world, b, OWNER, 0.1);
   stroke(life, a, 12);
   assert.equal(b.upset, undefined);
 });

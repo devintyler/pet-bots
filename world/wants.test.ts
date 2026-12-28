@@ -92,14 +92,14 @@ test('it says so now and then, with the thing in the bubble, and not over and ov
 });
 test('it wants it for the rest of the day, and then lets it go without losing anything', () => {
   const life = home(), w = life.world, [c] = w.creatures;
-  const id = wanting(life, c), bond = bondOf(c, OWNER);
+  const id = wanting(life, c), bond = bondOf(life.world, c, OWNER);
   run(life, 9 * HOUR);
   assert.equal(wanted(w, c)?.id, id, 'still in the evening');
   run(life, DAY);
   // That wish is gone. A new one may have begun on the new day: that is up to chance.
   assert.notEqual(c.want?.thing, id);
   assert.notEqual(togetherNow(life).each.find((e) => e.who === c.id)!.wants, id);
-  assert.ok(bondOf(c, OWNER) >= bond && !c.sore && !c.upset);
+  assert.ok(bondOf(life.world, c, OWNER) >= bond && !c.sore && !c.upset);
 });
 test('what somebody wants stays in the shop, also when new things come or an egg wants its place', () => {
   const life = home(), w = life.world, [c] = w.creatures;
@@ -122,9 +122,9 @@ test('given the thing it wanted it is very happy, and likes you clearly more for
     const life = home(), w = life.world, [c] = w.creatures;
     const id = offer(life, 'odd');
     if (wants) beginWant(life, c, id);
-    const before = bondOf(c, OWNER);
+    const before = bondOf(life.world, c, OWNER);
     giveAndFinish(life, c, id);
-    const got = bondOf(c, OWNER) - before;
+    const got = bondOf(life.world, c, OWNER) - before;
     life.news = [];
     run(life, 40 * SECOND);
     if (wants) {

@@ -13,7 +13,7 @@ import { canBuild, isWinter } from '../sky.ts';
 import { isFull, isIts, tubAt, tubOf } from '../care.ts';
 import { MOST_ASKS, beginWant, mayWant, wantShown } from '../wants.ts';
 import { calmness } from '../pace.ts';
-import { bondOf, isClose, isLonely, isNew } from '../bonds.ts';
+import { ONE_HEART, bondOf, isClose, isLonely, isNew } from '../bonds.ts';
 import type { Step, World } from '../state.ts';
 import { View } from './view.ts';
 import type { Idea } from './view.ts';
@@ -382,7 +382,7 @@ export const ALONE: Record<string, Idea> = {
   },
   /** It asks for something that nobody here can make. Your answer is on its card. */
   wish: {
-    only: (v) => v.watched && !v.me.wish && !hasMadeEnough(v.w, v.me) && !isLonely(v.me) && bondOf(v.me, OWNER) > 0.15,
+    only: (v) => v.watched && !v.me.wish && !hasMadeEnough(v.w, v.me) && !isLonely(v.me) && bondOf(v.w, v.me, OWNER) >= ONE_HEART,
     rest: 14 * 60,
     wants: (v) => 0.5 + 0.5 * v.mind.curious,
     steps: (v) => {
@@ -413,7 +413,7 @@ export const ALONE: Record<string, Idea> = {
     steps: (v) => {
       const own = v.basket.filter((t) => t.record.food), t = own.length ? v.one(...own) : v.thing((x) => isIts(v.me, x)), o = v.friend;
       if (!t) return null;
-      return [{ do: 'take', to: t.id }, ...(o && !isNew(v.me, o) ? v.maybe(0.5, { do: 'go', to: o.id }) : []), { do: 'sit', stay: 1 }, ...dine(v, t)];
+      return [{ do: 'take', to: t.id }, ...(o && !isNew(v.w, v.me, o) ? v.maybe(0.5, { do: 'go', to: o.id }) : []), { do: 'sit', stay: 1 }, ...dine(v, t)];
     },
   },
   /** When it is really dirty it gets into the tub by itself, and never gets at its back. */
@@ -467,12 +467,12 @@ export const ALONE: Record<string, Idea> = {
     only: (v) => !v.life.night && !hasMadeEnough(v.w, v.me) && v.w.now - (v.me.made?.at ?? -Infinity) > APART && lyingAbout(v.w).length < LYING_ABOUT, rest: 5 * 60,
     wants: (v) => 0.15 + 0.15 * v.mind.curious + 0.15 * v.me.longing + (v.watched ? 0 : 0.1),
     steps: (v) => {
-      const best = v.others.filter((o) => !isNew(v.me, o)).sort((a, b) => bondOf(v.me, b.id) - bondOf(v.me, a.id))[0], stone = v.giftStone;
+      const best = v.others.filter((o) => !isNew(v.w, v.me, o)).sort((a, b) => bondOf(v.w, v.me, b.id) - bondOf(v.w, v.me, a.id))[0], stone = v.giftStone;
       const who = weighted(
         v.luck,
         [
-          [OWNER, stone ? 0.5 + 1.2 * bondOf(v.me, OWNER) + v.me.longing : 0],
-          [best?.id ?? '', best ? 0.9 * bondOf(v.me, best.id) + (isClose(v.me, best) ? 0.4 : 0) : 0],
+          [OWNER, stone ? 0.5 + 1.2 * bondOf(v.w, v.me, OWNER) + v.me.longing : 0],
+          [best?.id ?? '', best ? 0.9 * bondOf(v.w, v.me, best.id) + (isClose(v.w, v.me, best) ? 0.4 : 0) : 0],
           ['', 0.6],
         ] as const,
       )!;
@@ -700,7 +700,7 @@ export const ALONE: Record<string, Idea> = {
     only: (v) => !!v.w.forms?.wrapped && together(v.w.place, v.w.forms.wrapped.at, v.at),
     calm: true,
     rest: 25,
-    wants: (v) => 0.5 + 1.6 * bondOf(v.me, v.w.forms!.wrapped!.creature.id),
+    wants: (v) => 0.5 + 1.6 * bondOf(v.w, v.me, v.w.forms!.wrapped!.creature.id),
     steps: (v) => {
       const { egg } = v.w.forms!.wrapped!;
       return [
@@ -741,7 +741,7 @@ export const ALONE: Record<string, Idea> = {
   'through the ring': {
     only: (v) => mayLeave(v) && !v.justCame, rest: 38,
     wants: (v) => {
-      const friend = v.w.creatures.filter((o) => o !== v.me && !v.others.includes(o)).map((o) => bondOf(v.me, o.id));
+      const friend = v.w.creatures.filter((o) => o !== v.me && !v.others.includes(o)).map((o) => bondOf(v.w, v.me, o.id));
       const curious = (0.3 + 0.5 * v.mind.curious) * (v.watched ? 0.35 : 1); // where you are is a good place to be
       return curious + (v.missed ? 1.5 + 2 * v.mood.affection : 0) + 0.7 * Math.max(0, ...friend);
     },

@@ -138,13 +138,13 @@ function livedSoFar(life: Life, c: Creature): Lived {
   const much = { strokes: n('pet') / 8 + n('lift') / 4, games: n('play'), presents: n('gift') + 2 * (n('wish') + n('want')), teasing: n('pester') / 2 };
   const all = Object.values(much).reduce((sum, m) => sum + m, 0) || 1;
   // Its mark comes from one friend; as long as that one is close, nobody else counts.
-  const close = life.world.creatures.filter((o) => o !== c && bondOf(c, o.id) >= CLOSE).sort((a, b) => bondOf(c, b.id) - bondOf(c, a.id));
+  const close = life.world.creatures.filter((o) => o !== c && bondOf(life.world, c, o.id) >= CLOSE).sort((a, b) => bondOf(life.world, c, b.id) - bondOf(life.world, c, a.id));
   const o = close.find((x) => x.id === c.growth?.friend?.who) ?? close[0];
   return {
-    you: bondOf(c, OWNER),
+    you: bondOf(life.world, c, OWNER),
     shares: { strokes: much.strokes / all, games: much.games / all, presents: much.presents / all, teasing: much.teasing / all },
     // What the friend was born as: otherwise two friends would hand the same thing back and forth, a little more each night.
-    ...(o && { friend: { who: o.id, record: originalOf(o), bond: bondOf(c, o.id), habit: pastime(o, c) } }),
+    ...(o && { friend: { who: o.id, record: originalOf(o), bond: bondOf(life.world, c, o.id), habit: pastime(o, c) } }),
   };
 }
 /** What the friend loves to do, and this one does not much care for yet. */

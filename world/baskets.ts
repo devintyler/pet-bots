@@ -183,7 +183,7 @@ export function openPresent(life: Life, id: string): Answer {
   delete t.wrapped;
   life.tellThing(t);
   if (!c) return yes;
-  grow(life, c, OWNER, 'play');
+  grow(life, c, OWNER, 'opened');
   if (asleep(c) || c.carried || life.world.playing?.cast.includes(c.id)) return yes;
   if (!t.at || !inSight(life.world.place, whereNow(c, life.world.now).at, t.at)) return yes; // it does not see you open it
   life.feels(c, 'proud', 'owner');

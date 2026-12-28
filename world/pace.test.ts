@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { long } from '../tools/long.ts';
 import { afterOn } from './after.ts';
-import { closeness, hearts } from './bonds.ts';
+import { heartsBetween, yourHearts } from './bonds.ts';
 import { rollScene } from './dice/roll.ts';
 import { advance } from './run.ts';
 import { ownerWatches, pet } from './owner.ts';
@@ -180,7 +180,7 @@ function days(calm: number, seed: number, long: number) {
   }
   const ids = w.creatures.map((c) => c.id);
   return {
-    heartsYou: mean(w.creatures, (c) => hearts(c.bonds.owner ?? 0)), heartsThem: mean(ids.map((a, i) => hearts(closeness(life, a, ids[(i + 1) % ids.length]))), (x) => x),
+    heartsYou: mean(w.creatures, (c) => yourHearts(c)), heartsThem: mean(ids.map((a, i) => heartsBetween(w, a, ids[(i + 1) % ids.length])), (x) => x),
     skill: mean(w.creatures, (c) => c.skill), sparks: w.shop.count, made, dirt: dirt / looks,
   };
 }
@@ -194,7 +194,8 @@ test('over some days hearts, skill, sparks, dirt and making come out about as be
     return Object.fromEntries(Object.keys(homes[0]).map((key) => [key, mean(homes, (h) => h[key as keyof typeof h])])) as (typeof homes)[number];
   });
   within('hearts with you, against before', now.heartsYou - before.heartsYou, -0.25, 0.25);
-  within('hearts among them, against before', now.heartsThem - before.heartsThem, -0.25, 0.25);
+  // Between them hearts are points won by what they do (a few a day), no longer a ceiling that everybody reaches: a half heart apart is a handful of points.
+  within('hearts among them, against before', now.heartsThem - before.heartsThem, -0.5, 0.5);
   within('skill, against before', now.skill - before.skill, -0.15, 0.15);
   within('sparks, as a share of before', now.sparks / before.sparks, 0.6, 1.6);
   within('things made, against before', now.made - before.made, -3, 3);

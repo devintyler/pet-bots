@@ -6,7 +6,7 @@ import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
 import type { OwnSheet } from './own-sheet.ts';
 import type { Room } from './room.ts';
-import { OWNER } from '../shared/together.ts';
+import { OWNER, YOUR_HEARTS } from '../shared/together.ts';
 import { SHOP } from '../shared/shop.ts';
 import { hearts } from './together.ts';
 import type { Pictures } from './together.ts';
@@ -109,7 +109,7 @@ export class Card {
     const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name])]);
     if (now === this.#shown) return;
     this.#shown = now;
-    at('card-bond').replaceChildren(...(pair ? [hearts(pair.hearts), Object.assign(document.createElement('span'), { textContent: pair.text })] : []));
+    at('card-bond').replaceChildren(...(pair ? [hearts(pair.hearts, YOUR_HEARTS), Object.assign(document.createElement('span'), { textContent: pair.text })] : []));
     at('card-dirt').textContent = mud;
     at('card-want').hidden = !want;
     this.#wanted = want?.id ?? '';
