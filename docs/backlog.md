@@ -25,6 +25,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
   come back, speaks of you to the others.
 - The same, smaller, between creatures.
 - The creature's panel is reworked along with it.
+**Homes in the big tree (big feature, asked 2026-12-28):** a portal in the tree to a ring of small rooms, one for each creature from heart 3, to sleep, keep things and play in; colours, more later. Needs design. The new ladder of hearts is at the end of `decisions.md`.
 Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it from its side panel, and seeing its thoughts while focused on it.
 
 **The settings, redesigned (P2; to be discussed when we get to it)**

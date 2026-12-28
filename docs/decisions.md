@@ -745,3 +745,22 @@ This goes over the proposal `reviews/2026-12-28-hearts.md` wherever the two diff
 - The owner accepts the trade-offs: this is a small memory of talks, where `design.md` had ruled out long chat memory;
   and what they type goes to the model company, as the lines they say already do.
 - Like all of it, gone once the owner says goodbye to that creature.
+
+### A new ladder of hearts, and homes in the big tree (owner, 2026-12-28)
+This goes over the two entries above and over the proposal wherever they differ.
+- **1:** shy, but begins playing with the others. **2:** still shy, but starts to like attention.
+- **3:** no longer shy. It gets **its first room in the treehouse**, picks a colour, and keeps there what the owner gives
+  it: only it can take it out (much of what its pockets are today; it may be able to reach it from anywhere). In the room
+  it sleeps, sits and thinks, and plays, and the owner can play with it there. It cannot invite others.
+- **4 and 5:** it does more with the owner and makes them things, as today.
+- **6:** **the first transformation**, with a small celebration among the creatures and an animation; then the wardrobe as
+  today. Before this one has a wardrobe only if it has bonded with another creature and could already transform. It
+  changes between its looks when it likes, once a day; the owner can change it freely.
+- **7 and 8:** not much changes. **9:** the owner can talk with it and sees its thoughts.
+- **10, golden:** the dear item from the shop, perhaps gold but its own, made with more care than other things. It keeps
+  it in its home for good and never takes it out. A big ceremony, an entirely new look, and perhaps new movement such as
+  glowing footsteps or trails (to be worked on).
+- **The tree home:** a way in through the big tree (which stops being a resting spot). Inside, rooms in an almost closed
+  circle that grows as creatures gain a place. To play with one, another calls and it comes out; **no visiting at home,
+  for now.** The owner can also drag a creature into its home. Later: colouring rooms further, storing things, more.
+- **A big new feature, for the list.** No creature is near it yet, so other things may be built first.
