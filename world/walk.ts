@@ -128,6 +128,13 @@ export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = [
   to = tidy(to);
   if (!canStand(place, from)) from = freeSpot(place, from, []); // stopped right at an edge: a hair's breadth back
   if (!canStand(place, to)) return null;
+  // Standing exactly on an edge counts as crossing it for every straight line, so nobody would ever find a way from there:
+  // go from, and to, a hair's breadth inside, and keep the real spot as the end of the way.
+  const start = onEdge(place, from) ? nudgeIn(place, from) : from, end = onEdge(place, to) ? nudgeIn(place, to) : to;
+  if (start !== from || end !== to) {
+    const way = findPath(place, start, end, others);
+    return way && [from, ...way.slice(start !== from ? 1 : 0, end !== to ? -1 : undefined), to].filter((s, i, all) => !i || apart(s, all[i - 1]) > 0);
+  }
   if (!together(place, from, to)) {
     // To the portal, through it, and on from there: two ways of the ordinary kind.
     const door = portalFrom(place, from.x);
@@ -214,6 +221,31 @@ export function freeSpot(place: Place, near: Spot, others: Round[], luck?: Luck)
     }
   return least ?? place.points[0].at;
 }
+/** How far a spot is from the nearest edge of its patch. */
+function edgeDistance(place: Place, at: Spot): number {
+  const { corners } = place.patches.find((p) => p.id === at.patch)!;
+  return Math.min(...corners.map((a, i) => {
+    const b = corners[(i + 1) % corners.length], dx = b.x - a.x, dz = b.z - a.z;
+    const k = Math.min(1, Math.max(0, ((at.x - a.x) * dx + (at.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(at.x - (a.x + dx * k), at.z - (a.z + dz * k));
+  }));
+}
+const SNUG = 0.03; // a spot closer to an edge than this counts as on it
+const onEdge = (place: Place, at: Spot) => edgeDistance(place, at) < SNUG;
+/** A hair's breadth in from an edge: the standable point nearby that is farthest from every edge. Stays put if there is none. */
+function nudgeIn(place: Place, at: Spot): Spot {
+  // The nearest ring that has somewhere clear of the edge; far enough out to get round a block that sits against the edge.
+  for (const step of [SNUG * 2, SNUG * 4, SNUG * 10, SNUG * 16]) {
+    let best: Spot | null = null, most = SNUG;
+    for (let i = 0; i < 24; i++) {
+      const s = tidy({ patch: at.patch, x: at.x + Math.cos((i / 24) * 2 * Math.PI) * step, z: at.z + Math.sin((i / 24) * 2 * Math.PI) * step });
+      const d = canStand(place, s) ? edgeDistance(place, s) : -1;
+      if (d > most) [best, most] = [s, d];
+    }
+    if (best) return best;
+  }
+  return at;
+}
 /** Somebody may be dropped far outside: the nearest point on the edge of the patch, and a little way in. */
 function ontoGround(place: Place, near: Spot): Spot {
   const { corners } = place.patches.find((p) => p.id === near.patch)!;
@@ -224,5 +256,5 @@ function ontoGround(place: Place, near: Spot): Spot {
     const spot = { patch: near.patch, x: a.x + dx * k, z: a.z + dz * k };
     if (apart(spot, near) < far) [best, far] = [spot, apart(spot, near)];
   });
-  return best;
+  return nudgeIn(place, tidy(best)); // on the edge itself nobody could walk anywhere
 }
