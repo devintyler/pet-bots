@@ -700,3 +700,6 @@ No paid call was made, and the running game was not touched. No format change. W
 - Between creatures five hearts, and **these go up and down** with what they do to each other (stealing lowers them).
 - **The hearts already earned are not doubled:** the creatures have not been around that long.
 - **The stages read as dull** (from a summary): they want something livelier. Not yet agreed.
+- **The proposal is revised** (second version, same file) with these answers: shy under three hearts and a table of how
+  each stage behaves; several ideas for each stage; three options for the top (recommended: nine earned hearts and a
+  golden tenth that needs a heart's wish from the shop); pairs up and down. Six questions are open at its end.
