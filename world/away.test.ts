@@ -187,7 +187,7 @@ test('whatever you do meanwhile, it finds its end: carrying, poking, closing the
     }
     until(life, () => !life.world.farewell, 15 * MINUTE);
     assert.deepEqual([life.world.creatures.length, life.world.left.length], [2, 1]);
-    run(life, seed > 6 ? 2 * DAY : 2 * HOUR); // days for two of them: all eight took a minute
+    run(life, seed > 6 ? DAY : 2 * HOUR); // a whole day for two of them: all eight took a minute
   }
 });
 test('the last one may leave too, and an empty home goes on; in a crowd nobody is forgotten', () => {

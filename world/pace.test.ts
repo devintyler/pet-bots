@@ -160,16 +160,17 @@ function days(calm: number, seed: number, long: number) {
     skill: mean(w.creatures, (c) => c.skill), sparks, made, dirt: dirt / looks,
   };
 }
-// A week, four homes each way: the dice move single ones about. (Over three weeks it was looked at by hand, and was level too.)
-test('over a week hearts, skill, sparks, dirt and making come out about as before', () => {
+// Four days, four homes each way: the dice move single ones about. (Over one and three weeks it was looked at too, and was level.
+// Four days also tells more about skill than a week, after which everybody has all there is.)
+test('over some days hearts, skill, sparks, dirt and making come out about as before', () => {
   const [before, now] = [0, 0.6].map((calm) => {
-    const homes = [1, 2, 3, 4].map((seed) => days(calm, seed, 7));
+    const homes = [1, 2, 3, 4].map((seed) => days(calm, seed, 4));
     return Object.fromEntries(Object.keys(homes[0]).map((key) => [key, mean(homes, (h) => h[key as keyof typeof h])])) as (typeof homes)[number];
   });
   within('hearts with you, against before', now.heartsYou - before.heartsYou, -0.5, 0.5);
   within('hearts among them, against before', now.heartsThem - before.heartsThem, -0.5, 0.6);
   within('skill, against before', now.skill - before.skill, -0.15, 0.15);
   within('sparks, as a share of before', now.sparks / before.sparks, 0.6, 1.6);
-  within('things made, against before', now.made - before.made, -4, 4);
+  within('things made, against before', now.made - before.made, -3, 3);
   within('dirt, against before', now.dirt - before.dirt, -0.2, 0.2);
 });

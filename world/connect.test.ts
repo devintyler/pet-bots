@@ -32,7 +32,8 @@ import { Store } from './store.ts';
 const GLADE = path.resolve(import.meta.dirname, '../home/places/glade.json');
 const MORNING = Date.UTC(2027, 0, 1, 9);
 const NO_KEYS = '/nowhere/.env';
-const soon = () => new Promise((ok) => setTimeout(ok, 5));
+// Lets the pretend model's answer arrive. It waits for nothing but its turn, so no time has to pass.
+const soon = () => new Promise((ok) => setImmediate(ok));
 
 type Setup = { folder?: string; clock?: { now: number }; paid?: Payable[]; asker?: Asker };
 async function open(t: TestContext, { folder, clock = { now: MORNING }, paid = ['scenes'], asker }: Setup = {}) {

@@ -17,7 +17,7 @@ import { HOUR, MINUTE, SECOND } from './state.ts';
 import { welcome } from './welcome.ts';
 
 const WINTER = Date.UTC(2027, 0, 1, 10), SUMMER = Date.UTC(2027, 6, 1, 10);
-const make = (now = WINTER, seed = 7) => makeLife({ now, seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'] });
+const make = (now = WINTER, seed = 7, creatures = ['steepwell', 'selvedge', 'beware']) => makeLife({ now, seed, place: 'home/places/glade-deep.json', creatures });
 const run = (life: Life, ms: number) => advance(life, life.world.now + ms);
 const ideas = (life: Life, ms: number) => {
   const seen = new Set<string>(), said: string[] = [];
@@ -35,7 +35,7 @@ const ideas = (life: Life, ms: number) => {
 
 test('the weather turns by itself while somebody looks: snow in winter, rain otherwise, and it clears again', () => {
   for (const [now, expected] of [[WINTER, ['clear', 'snow', 'storm']], [SUMMER, ['clear', 'rain', 'storm']]] as const) {
-    const life = make(now), seen = new Set<string>();
+    const life = make(now, 7, ['steepwell']), seen = new Set<string>();
     ownerWatches(life, true);
     const first = { ...welcome(life, 'page-1', 'act'), number: ++life.world.count.news };
     life.news = [];

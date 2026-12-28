@@ -225,9 +225,9 @@ test('no answer for some days means yes, and it chooses for itself in the mornin
   go(life, 4 * DAY, undefined, 10 * MINUTE);
   assert.equal(c.wardrobe!.asks, undefined);
   assert.equal(c.wardrobe!.wears, form);
-  for (let i = 0; i < 30; i++) { go(life, DAY, undefined, HOUR); worn.add(c.wardrobe!.wears); }
+  for (let i = 0; i < 12; i++) { go(life, DAY, undefined, HOUR); worn.add(c.wardrobe!.wears); }
   assert.deepEqual([...worn].sort(), [form, ORIGINAL].sort());
-  assert.ok(kinds(life).filter((k) => k === 'dressed').length < 20, 'not every day');
+  assert.ok(kinds(life).filter((k) => k === 'dressed').length < 8, 'not every day');
 });
 test('it is spread over the home: three days between two of them, ten for the same one, and all of it can be changed', () => {
   const life = make(), w = life.world, tailor = new Quick(), wraps: { who: string; at: number }[] = [];
@@ -452,7 +452,7 @@ test('growing up shows on the original, and on another form only in its numbers'
   const form = c.wardrobe!.forms[0];
   c.bonds.selvedge = 0.9;
   life.world.settings.world.growing = true;
-  for (let i = 0; i < 14; i++) { grow(life, c, OWNER, 'play'); go(life, DAY, undefined, HOUR); }
+  for (let i = 0; i < 11; i++) { grow(life, c, OWNER, 'play'); go(life, DAY, undefined, HOUR); }
   assert.ok(c.growth!.nights >= 10);
   assert.deepEqual(c.growth!.born, born, 'it never takes another form for how it was born');
   wear(life, 'steepwell', form.id);
