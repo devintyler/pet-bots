@@ -132,7 +132,7 @@ export class TreeSound {
     echo.buffer = this.#hollowEcho();
     this.bytes += echo.buffer.length * 2 * 4;
     this.#room = audio.createGain();
-    this.#room.gain.value = 0.32;
+    this.#room.gain.value = 0.22;
     this.#fire.connect(this.#room).connect(echo).connect(dry).connect(this.#around);
     dry.gain.value = 1;
     this.#bed = { low, level: loud, swell, breath, hiss };
@@ -184,9 +184,10 @@ export class TreeSound {
     if (!audio || !this.#bed) return;
     const now = audio.currentTime, inside = this.#place === 'inside';
     this.#ambience!.set(inside ? SILENT : mixFor({ hour: this.#hour === 'day' ? 12 : this.#hour === 'dusk' ? 19.5 : 23, season: 'summer', weather: 'clear', cave: false, x: 0 }));
-    this.#fire!.gain.setTargetAtTime(inside ? 0.25 + 0.75 * this.#loud : 0, now, 0.25);
+    this.#fire!.gain.setTargetAtTime(inside ? 0.18 + 0.3 * this.#loud : 0, now, 0.25);
     // what each one is: a roar low and wide, a chimney's hollow draw, a bowl of embers hardly breathing, the hum of a wood
-    const [hz, level, breath, hiss] = [[900, 0.055, 0.05, 0.006], [260, 0.075, 0.07, 0.003], [1500, 0.012, 0.015, 0.004], [190, 0.08, 0.04, 0.002]][this.#kind];
+    // (the owner found the fire far too loud: now a quiet, low rumble, with a crackle only now and then)
+    const [hz, level, breath, hiss] = [[260, 0.024, 0.007, 0], [240, 0.026, 0.009, 0], [700, 0.006, 0.003, 0.001], [190, 0.02, 0.006, 0]][this.#kind];
     this.#bed.low.frequency.setTargetAtTime(hz, now, 0.1);
     this.#bed.level.gain.setTargetAtTime(level, now, 0.1);
     this.#bed.breath.gain.setTargetAtTime(breath, now, 0.1);
@@ -199,16 +200,13 @@ export class TreeSound {
     const n = this.#next;
     if (now > n.pop) {
       this.#pop(now + 0.02);
-      n.pop = now + [between(0.08, 0.5), between(0.25, 1.1), between(0.5, 1.4), between(0.3, 1.0)][this.#kind];
+      n.pop = now + [between(1.5, 5), between(2, 6), between(2, 6), between(1.5, 5)][this.#kind]; // a crackle now and then, not a stream
     }
     if (now > n.deep) {
       this.#deep(now + 0.02);
       n.deep = now + [between(4, 11), between(5, 10), between(6, 14), between(3.5, 9)][this.#kind];
     }
-    if (this.#inside.building > 0 && now > n.tap) {
-      for (const [wait, hz] of [[0, 520], [0.19, 470], [0.52, 520]]) this.#tone(now + 0.03 + wait, hz, hz * 0.8, 0.07, 0.05, 0.002);
-      n.tap = now + between(5, 11);
-    }
+    // (rooms being built make no sound: the owner asked for none)
     if (this.#inside.asleep > 0 && now > n.snore) {
       this.#rustle(now + 0.05, 0.9, 260, 'lowpass', 0.045 * this.#loud, 0.3);
       this.#rustle(now + 1.7, 0.7, 240, 'lowpass', 0.03 * this.#loud, 0.3);
@@ -221,12 +219,12 @@ export class TreeSound {
   }
   /** A small crackle, as this fire makes it. */
   #pop(at: number): void {
-    const k = this.#kind, loud = between(0.04, 0.14) * (0.5 + this.#loud * 0.5);
+    const k = this.#kind, loud = between(0.015, 0.05) * (0.5 + this.#loud * 0.5);
     if (k === 0) {
       // wood crackles in little bursts: a few clicks of a few thousandths of a second, close together, each from its own side
       const clicks = 2 + Math.floor(Math.random() * 5), side = between(-0.6, 0.6);
       for (let i = 0, t = at; i < clicks; i++, t += between(0.008, 0.045)) this.#click(t, between(0.002, 0.006), between(2200, 6000), loud * between(0.6, 1.6), side + between(-0.15, 0.15));
-      if (Math.random() < 0.12) this.#snap(at + 0.05, loud * 2.2, side); // now and then one sharp snap
+      if (Math.random() < 0.06) this.#snap(at + 0.05, loud * 1.6, side); // seldom, one sharp snap
     } else if (k === 1) {
       this.#rustle(at, between(0.03, 0.07), between(700, 1500), 'bandpass', loud * 0.8, 0);
     } else if (k === 2) {
@@ -259,8 +257,8 @@ export class TreeSound {
   #deep(at: number): void {
     const k = this.#kind;
     if (k === 0) {
-      this.#tone(at, 150, 70, 0.16, 0.11, 0.004, 'sine');
-      this.#rustle(at, 0.25, 1200, 'bandpass', 0.07, 0);
+      this.#tone(at, 120, 60, 0.2, 0.05, 0.01, 'sine'); // a log settles, low and soft
+      this.#rustle(at, 0.25, 700, 'bandpass', 0.02, 0);
     } else if (k === 1) {
       this.#rustle(at, 1.6, 400, 'bandpass', 0.09, 0.5);
     } else if (k === 2) {

@@ -29,7 +29,11 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const DPR = Math.min(Number(ask.get('dpr')) || devicePixelRatio || 1, 2);
 /** A room's full size on the screen, in pixels to its radius: 60 is a floor 120 points across, as in the design. */
 const FULL = touch ? 60 : 78;
-const HOLD = 2; // seconds that the door is held
+/**
+ * How long the door takes, in seconds: held, swinging open, and the walk in through it (going out is the same walk
+ * backwards). Together about a third of what they were at first: the owner found it too slow.
+ */
+const DOOR = { hold: 0.6, swing: 0.3, walk: 0.45 };
 
 // ----------------------------------------------------------------------------------------------- the rooms
 /** What each room is in the end. Two are still being built; one is golden; some sleep, some are out. */
@@ -110,7 +114,8 @@ note('bark', 'bark picture (512 x 768)', canvasBytes(bark));
 function openDoor(): void {
   door.phase = 'opening';
   door.t = 0;
-  sound.creak(1.1);
+  deep?.whole(); // inside, the whole tree is seen first
+  sound.creak(DOOR.swing + 0.25);
 }
 function goBackOut(): void {
   if (door.phase !== 'idle') return;
@@ -118,7 +123,7 @@ function goBackOut(): void {
   door.t = 0;
   focus = -1;
   focusAmount = 0;
-  sound.thud();
+  sound.creak(DOOR.swing + 0.25);
 }
 
 // ----------------------------------------------------------------------------------------------- the view
@@ -181,37 +186,38 @@ function update(dt: number): void {
   flare = Math.max(0, flare - dt * 0.45);
   // the door
   if (door.holdStart !== null && door.phase === 'idle') {
-    door.held = Math.min(1, (t - door.holdStart) / HOLD);
+    door.held = Math.min(1, (t - door.holdStart) / DOOR.hold);
     if (door.held >= 1) {
       door.holdStart = null;
       openDoor();
     }
   } else if (door.phase === 'idle') door.held = Math.max(0, door.held - dt * 2);
   door.knock = Math.max(0, door.knock - dt * 2.5);
-  if (door.phase === 'idle') door.veil = Math.max(0, door.veil - dt * 1.8); // the warm light of the door fades from the eyes
+  if (door.phase === 'idle') door.veil = Math.max(0, door.veil - dt * 3); // the warm light of the door fades from the eyes
   door.t += dt;
+  const walked = Math.min(1, door.t / DOOR.walk), dazzle = Math.max(0, (walked - 0.45) / 0.55); // the light of the doorway fills the eyes at the end of the walk
   if (door.phase === 'opening') {
-    door.open = Math.min(1, door.t / 1.1);
-    if (door.t > 1.1) {
+    door.open = Math.min(1, door.t / DOOR.swing);
+    if (door.t > DOOR.swing) {
       door.phase = 'entering';
       door.t = 0;
       tellSound(); // the glade goes quiet as you step in
     }
   } else if (door.phase === 'entering') {
-    door.veil = Math.max(0, (door.t - 0.35) / 0.6);
-    if (door.t > 1.0) {
+    door.veil = dazzle;
+    if (door.t > DOOR.walk) {
       mode = 'ring';
       door.phase = 'idle';
       door.held = 0;
       door.open = 0;
-      flare = 1.4; // it burns up when somebody comes in
-      sound.thud(); // the door closes behind you
+      flare = 0.6; // it burns up a little when somebody comes in
       dockFor();
       tellSound();
     }
   } else if (door.phase === 'leaving') {
-    door.veil = Math.min(1, door.t / 0.45);
-    if (door.t > 0.5) {
+    // the way in, backwards: inside, the view goes to the door and into its light; outside it comes back out of the door
+    door.veil = dazzle;
+    if (door.t > DOOR.walk) {
       mode = 'outside';
       door.phase = 'closing';
       door.t = 0;
@@ -220,10 +226,11 @@ function update(dt: number): void {
       tellSound();
     }
   } else if (door.phase === 'closing') {
-    door.veil = Math.max(0, 1 - door.t / 0.6);
-    door.open = Math.max(0, 1 - Math.max(0, door.t - 0.3) / 1.0);
-    if (door.t > 1.3) {
+    door.veil = Math.max(0, 1 - door.t / (DOOR.walk * 0.55));
+    door.open = door.t < DOOR.walk ? 1 : Math.max(0, 1 - (door.t - DOOR.walk) / DOOR.swing);
+    if (door.t > DOOR.walk + DOOR.swing) {
       door.phase = 'idle';
+      door.open = 0;
       sound.thud();
     }
   }
@@ -280,12 +287,12 @@ const penEnv = (env: Env) => ({ hour, time, fireLevel: env.fireLevel, fire: look
 /** What the 3D look needs to know this frame. */
 function frameFor(env: Env): Frame {
   const top = ($('hint').textContent ? $('hint').offsetHeight + 12 : 10);
-  return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: look, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
+  return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: 0, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
 }
 /** The 3D look: the scene is drawn on its own canvas under this one; here only the names go on top. */
 function drawDeep(env: Env): void {
   const f = frameFor(env);
-  deep!.draw(f);
+  deep!.draw(f, door.phase === 'leaving' ? Math.min(1, door.t / DOOR.walk) : 0);
   g.clearRect(0, 0, W, H);
   const focused = rooms.find((r) => r.k === focus);
   // the names, the front rooms first; one that would lie over another moves down (or up, above a wall) until it is free
@@ -299,7 +306,7 @@ function drawDeep(env: Env): void {
     for (let tries = 0; tries < 6 && placed.some((p) => Math.abs(p.x - Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, at.x))) < (p.w + w) / 2 + 3 && Math.abs(p.y - y) < h + 2); tries++) y += at.above ? -(h + 3) / 2 : (h + 3) / 2;
     const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, at.x)); // never cut off at the edge of the screen
     placed.push({ x, y, w, h });
-    namePill(g, x, y, r.name, { lamp: r.lamp, state, gold: r.gold, size });
+    namePill(g, x, y, r.name, { lamp: r.wall, state, gold: r.gold, size }); // the room's own colour: there is no lamp in Deep
   }
 }
 
@@ -316,13 +323,13 @@ function frame(): void {
   const c = camera(), env = envNow();
   const entering = door.phase === 'entering', leaving = door.phase === 'leaving', closing = door.phase === 'closing';
   // outside is the glade, drawn by the game's own engine whatever the look inside
-  const outsideNow = mode === 'outside' || entering || leaving;
+  const outsideNow = mode === 'outside' || entering;
   if (outsideNow && deep) {
-    const into = entering ? Math.min(1, door.t / 1.0) : closing ? Math.max(0, 1 - door.t / 1.0) : leaving ? 1 : 0;
+    const into = entering ? Math.min(1, door.t / DOOR.walk) : closing ? Math.max(0, 1 - door.t / DOOR.walk) : 0;
     deep!.drawOutside({ width: W, height: H, usable, hour, rooms, open: door.open, knock: door.knock, into, time });
     g.clearRect(0, 0, W, H);
     if (door.holdStart !== null || (door.held > 0 && door.phase === 'idle')) drawRing(door.pointer.x, door.pointer.y, door.held);
-  } else if (mode === 'outside' || entering || leaving) {
+  } else if (mode === 'outside' || entering) {
     // while going in, the view moves in at the door; the glade is in front of it
     const d = doorAt(W, usable), zoom = entering ? 1 + 5 * ease(Math.min(1, door.t)) : closing ? 1 + 3 * (1 - ease(Math.min(1, door.t / 1.3))) : 1;
     g.save();
@@ -403,16 +410,64 @@ canvas.addEventListener('pointerdown', (e) => {
     door.pointer = { x: e.clientX, y: e.clientY };
   }
 });
+// Inside Deep the view moves as the glade's does (home/hand.ts): one finger or the mouse drags it, two fingers pinch it
+// nearer and farther, the wheel too; let go in motion, it glides on a little.
+const fingers = new Map<number, { x: number; y: number; trail: { x: number; y: number; at: number }[] }>();
+let dragging = false;
+const handMoves = () => lookId === 'deep' && !!deep && mode === 'ring' && door.phase === 'idle';
+const SWIPE = 1.4; // as home/hand.ts: a swipe travels on this much faster than the finger was
+canvas.addEventListener('pointerdown', (e) => {
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, trail: [{ x: e.clientX, y: e.clientY, at: performance.now() }] });
+  deep?.stop();
+  if (fingers.size > 1) tap = null; // two fingers are never a tap
+});
 canvas.addEventListener('pointermove', (e) => {
   if (door.holdStart !== null) door.pointer = { x: e.clientX, y: e.clientY };
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const [dx, dy] = [e.clientX - f.x, e.clientY - f.y];
+  if (handMoves() && fingers.size === 2) {
+    const [a, b] = [...fingers.values()], apart = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    [f.x, f.y] = [e.clientX, e.clientY];
+    const now = Math.hypot(a.x - b.x, a.y - b.y), to = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    deep!.pan((to.x - mid.x) / H, (to.y - mid.y) / H, touch);
+    if (apart > 10 && now > 10) deep!.zoom(apart / now, { x: to.x / W - 0.5, y: 0.5 - to.y / H });
+    dragging = true;
+    return;
+  }
+  [f.x, f.y] = [e.clientX, e.clientY];
+  f.trail.push({ x: e.clientX, y: e.clientY, at: performance.now() });
+  if (f.trail.length > 6) f.trail.shift();
+  if (!handMoves() || fingers.size !== 1) return;
+  if (!dragging && tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) dragging = true;
+  if (dragging) deep!.pan(dx / H, dy / H, touch);
 });
+canvas.addEventListener('wheel', (e) => {
+  if (!handMoves()) return;
+  e.preventDefault();
+  const by = Math.max(-150, Math.min(150, e.deltaY * (e.deltaMode === 1 ? 30 : 1))); // some mice count in lines, others in pixels
+  deep!.zoom(Math.exp(by * (e.ctrlKey ? 0.008 : 0.0016)), { x: e.clientX / W - 0.5, y: 0.5 - e.clientY / H }); // ctrl: a pinch on a touchpad
+}, { passive: false });
+/** Let go in motion: the view glides on, as fast as the finger was in its last moment. */
+function letGo(id: number): void {
+  const f = fingers.get(id);
+  fingers.delete(id);
+  if (!f || !dragging || !handMoves() || fingers.size) return;
+  const first = f.trail[0], last = f.trail[f.trail.length - 1], seconds = (last.at - first.at) / 1000;
+  if (seconds > 0.01 && performance.now() - last.at < 90) deep!.fling((((last.x - first.x) / seconds) * SWIPE) / H, (((last.y - first.y) / seconds) * SWIPE) / H);
+}
 const release = (e: PointerEvent, cancelled: boolean) => {
+  letGo(e.pointerId);
+  if (!fingers.size && dragging) {
+    dragging = false;
+    tap = null; // a drag is not a tap
+  }
   if (door.holdStart !== null) {
     // let go before the time is up: a short touch only knocks
     door.holdStart = null;
     door.knock = 1;
     sound.knock();
-    if (!cancelled) toast('Hold the door a little longer: about two seconds.');
+    if (!cancelled) toast('Hold the door a moment longer.');
   }
   const start = tap;
   tap = null;
@@ -478,7 +533,7 @@ function dockFor(): void {
     if (room && (room.lit < 1 || room.state === 'building')) first.append(button('Third heart: light it', () => lightUp(room!), { strong: true }));
     else first.append(button('Change its look', () => changeLook(room!), { strong: true }));
   }
-  if (mode !== 'outside') first.append(button('Fires', openFires));
+  if (mode !== 'outside' && lookId !== 'deep') first.append(button('Fires', openFires)); // Deep has the one fire the owner chose: the ring of stones
   second.append(button(hour[0].toUpperCase() + hour.slice(1), () => ((hour = HOURS[(HOURS.indexOf(hour) + 1) % 3]), dockFor(), tellSound())));
   second.append(Object.assign(button('', () => (sound.mute(!sound.muted), dockFor()), { pressed: !sound.muted }), { id: 'sound-button' }));
   soundLabel();
@@ -524,7 +579,7 @@ function toast(text: string): void {
 function hintFor(): void {
   const hint = $('hint');
   if (toastTimer && hint.textContent) return;
-  const text = mode === 'outside' ? 'Hold the door for about two seconds.' : mode === 'ring' ? 'Tap a room to go close. Tap the door to go out.' : 'Tap outside the room to go back.';
+  const text = mode === 'outside' ? 'Hold the door a moment.' : mode === 'ring' ? 'Tap a room to go close. Tap the door to go out.' : 'Tap outside the room to go back.';
   const sounding = '';
   if (hint.textContent !== text + sounding && !(door.phase !== 'idle' && !text)) hint.textContent = door.phase === 'idle' ? text + sounding : '';
 }
@@ -646,7 +701,8 @@ async function start(): Promise<void> {
   requestAnimationFrame(frame);
   // a few handles for the scripts that look at the page (home/tree/stills.ts); nothing in the page uses them
   (window as unknown as { tree: object }).tree = {
-    setLook, get look() { return lookId; }, back,
+    setLook, get look() { return lookId; }, back, out: goBackOut, get deep() { return deep; },
+    open: (k: number) => ((focus = k), (mode = 'room'), dockFor(), tellSound()),
     doorRect: () => (deep?.doorRect(W, H) ?? doorAt(W, usable)),
     /** The middle of a room's floor on the screen, found by trying points (for the scripts that tap it). */
     roomPoint: (k: number) => { for (let y = 60; y < usable; y += 6) for (let x = 6; x < W; x += 6) if (roomAt(x, y)?.k === k) return { x: x + 6, y: y + 12 }; return null; },

@@ -27,6 +27,12 @@ float ink(float v, float wide){ float w=fwidth(v)*wide; return 1.-smoothstep(w*.
 `;
 const HEAD = `precision highp float; varying vec3 at; varying float far; varying vec2 vUv; varying vec3 vN; ${LIGHT_CODE} ${NOISE} ${LIT}`;
 
+/**
+ * How much of the hollow is seen round a room that is looked at close: 1 all of it, 0 nothing (it has gone black). One
+ * number shared by the trunk, the floor and the cut edge.
+ */
+export const FADE = { value: 1 };
+
 const material = (fragment: string, uniforms: Record<string, THREE.IUniform> = {}, more: THREE.ShaderMaterialParameters = {}) =>
   new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: `${HEAD}\n${fragment}`, uniforms: { ...LIGHT, ...uniforms }, extensions: { derivatives: true } as never, ...more });
 
@@ -36,7 +42,7 @@ const material = (fragment: string, uniforms: Record<string, THREE.IUniform> = {
  */
 export function trunkWall(round: number, high: number): THREE.ShaderMaterial {
   return material(/* glsl */ `
-uniform float uHigh, uRound, uGloom;
+uniform float uHigh, uRound, uGloom, uFade;
 void main(){
   vec2 p=vec2(vUv.x*uRound, vUv.y*uHigh);
   vec3 n=-normalize(vN); // we see its inside
@@ -58,8 +64,8 @@ void main(){
   vec3 col=lin(c)*lit*mix(1.,.18,up);
   // where it meets the floor, a soft dark corner
   col*=.55+.45*smoothstep(0.,.5,p.y);
-  gl_FragColor=vec4(misty(col,far),1.);
-}`, { uHigh: { value: high }, uRound: { value: round }, uGloom: { value: 5 } }, { side: THREE.BackSide });
+  gl_FragColor=vec4(misty(col,far)*uFade,1.);
+}`, { uHigh: { value: high }, uRound: { value: round }, uGloom: { value: 5 }, uFade: FADE }, { side: THREE.BackSide });
 }
 
 /**
@@ -68,9 +74,10 @@ void main(){
  */
 export function ringFloor(edge: number): THREE.ShaderMaterial {
   return material(/* glsl */ `
-uniform float uEdge;
+uniform float uEdge, uFade, uZ;
 void main(){
-  vec2 p=at.xz; float r=length(p), a=atan(p.y,p.x);
+  vec2 p=at.xz-vec2(0.,uZ); // from the middle of the trunk
+  float r=length(p), a=atan(p.y,p.x);
   float wob=fbm(vec2(a*3.,r*.6))*.5+fbm(p*.8)*.25;
   float rings=r*5.2+wob*2.4;
   float line=smoothstep(.08,.0,abs(fract(rings)-.5)-.38);
@@ -85,34 +92,35 @@ void main(){
   // the floor sinks into the dark at the trunk's foot
   vec3 col=lin(c)*litBy(vec3(0.,1.,0.),at,.3);
   col*=.45+.55*smoothstep(uEdge,uEdge-.9,r);
-  gl_FragColor=vec4(misty(col,far),1.);
-}`, { uEdge: { value: edge } });
+  gl_FragColor=vec4(misty(col,far)*uFade,1.);
+}`, { uEdge: { value: edge }, uFade: FADE, uZ: { value: 0 } });
 }
 
 /** The edge where the trunk was cut away towards you: pale fresh wood with its rings, and dark bark outside. */
 export function cutEdge(inner: number, outer: number): THREE.ShaderMaterial {
   return material(/* glsl */ `
-uniform float uIn, uOut;
+uniform float uIn, uOut, uFade, uZ;
 void main(){
-  float r=length(at.xz), t=(r-uIn)/(uOut-uIn);
+  vec2 q=at.xz-vec2(0.,uZ);
+  float r=length(q), t=(r-uIn)/(uOut-uIn);
   vec3 n=normalize(vN);
   vec3 c;
   if(n.y>.5){
-    float rings=r*9.+fbm(at.xz*1.5)*1.2;
+    float rings=r*9.+fbm(q*1.5)*1.2;
     c=mix(vec3(.86,.66,.42),vec3(.72,.52,.30),smoothstep(.3,.9,fract(rings)));
     c=mix(c,vec3(.48,.30,.16),smoothstep(.06,.0,abs(fract(rings)-.5)-.4)*.6);
     c=mix(c,vec3(.25,.14,.08),smoothstep(.72,.8,t)); // the bark, cut
     c=mix(c,vec3(.16,.09,.05),ink(t-.05,1.6)+ink(t-.98,2.));
   } else {
     // the outside of the bark, seen below the cut
-    vec2 p=vec2(atan(at.z,at.x)*uOut, at.y);
+    vec2 p=vec2(atan(q.y,q.x)*uOut, at.y);
     float ridge=fbm(p*vec2(7.,.9));
     c=mix(vec3(.16,.09,.05),vec3(.34,.21,.12),smoothstep(.3,.7,ridge));
     c*=.25+.85*smoothstep(-.7,0.,at.y); // it goes down into the dark
   }
   vec3 col=lin(c)*litBy(n,at,.5);
-  gl_FragColor=vec4(misty(col,far),1.);
-}`, { uIn: { value: inner }, uOut: { value: outer } });
+  gl_FragColor=vec4(misty(col,far)*uFade,1.);
+}`, { uIn: { value: inner }, uOut: { value: outer }, uFade: FADE, uZ: { value: 0 } });
 }
 
 export type RoomPaint = {
@@ -287,10 +295,10 @@ void main(){
   shape*=smoothstep(0.,.12,p.y);
   float core=pow(max(shape,0.),2.2);
   vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.62,.18),smoothstep(.15,.6,shape));
-  c=mix(c,vec3(1.,.92,.65),smoothstep(.55,.95,shape));
+  c=mix(c,vec3(1.,.78,.4),smoothstep(.6,.95,shape)); // a warm yellow heart, not white
   if(uKind>2.5) c=mix(c,vec3(.35,.55,1.),(1.-smoothstep(.0,.25,p.y))*.6*shape);
   float a=smoothstep(.02,.25,shape);
-  gl_FragColor=vec4(c*(1.15+1.7*core)*uLevel, a);
+  gl_FragColor=vec4(c*(.9+.8*core)*uLevel, a);
 }`,
     uniforms: { uTime: LIGHT.uTime, uLevel: { value: 1 }, uSeed: { value: 0 }, uKind: { value: 0 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,

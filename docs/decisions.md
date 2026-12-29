@@ -834,3 +834,12 @@ now four looks of the inside: **Deep**, built like the glade (the game's 3D scen
 slant, fire, door and building rooms; twelve rooms on an upright phone fill the width and sit low, and names never cover each other.
 The glade's side with the door is the game's engine for all of them. Sounds of the fire and the door are fuller. Contact sheets in
 `img/tree-home/looks/`. Nothing in the game changed; no paid call. Branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged.
+
+### The tree page: Deep, second round (2026-12-28, night)
+After the owner's notes on Deep (the other looks unchanged): a small flickering fire in a ring of stones, its sound a quiet rumble with a
+crackle now and then; the door about a third as long, and going out is the way in backwards; inside, drag, pinch and the wheel move the
+view as in the glade; rooms being built are silent and their tools lie still; rooms 1.6 times larger beside the creatures, standing spread
+out against the trunk's wall, which grows with them (one room: a small trunk with the room at the back; twelve: a wide trunk, rooms with
+gaps between them); a tap anywhere on a room brings it to fill the screen while everything else goes black; no mushrooms or hanging
+lanterns, no lamps in the rooms (wall colour, pattern and rug stay); one fire, so no "Fires" sheet in Deep. Stills and frames of motion in
+`img/tree-home/looks/deep-*`. Not merged.

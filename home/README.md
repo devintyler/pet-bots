@@ -228,9 +228,12 @@ of fire (`tree-fire`) stays in this browser. Nothing in the game or its saved fo
 
 **Four looks of the inside, one ring.** All keep what is decided (a tight ring that grows with each room, a slant a little higher than the
 glade, the fire in the middle, the door in the gap, rooms being built with a hammer and saw, each room's wall colour, pattern, lamp and rug).
-- **Deep** (`hollow/`): built the way the glade is built: one three.js scene with the game's own light (`draw/ink/light.ts`, the fire and
-  every room's lamp as baked light), its lens (`home/lens.ts`: depth, glow, the hour's colours), drawings in its ink, and the creatures alive on
-  its stage. The walls stand round each room as real geometry, so the camera can move.
+- **Deep** (`hollow/`): built the way the glade is built: one three.js scene with the game's own light (`draw/ink/light.ts`), its lens
+  (`home/lens.ts`: depth, glow, the hour's colours), drawings in its ink, and the creatures alive on its stage. The walls stand round each room as
+  real geometry. Second round, after the owner's notes: the rooms are larger and stand spread out against the trunk's wall (`spreadFor`), the
+  trunk growing with them; a small fire in a ring of stones that flickers; no lamps in the rooms (each has an unseen soft light); the view is
+  dragged, pinched and wheeled as in the glade; a tap anywhere on a room brings it to fill the screen while everything else goes black (its
+  neighbours fade, they do not walk off); one fire only, so no "Fires" sheet.
 - **Storybook** (`book.ts`) and **Lanterns** (`paper.ts`): drawn with a canvas pen, on the ground plan of `flat.ts`; ink and watercolour on paper,
   and layers of cut paper with the lamps shining through cut-out patterns.
 - **First try** (`paint.ts`): the first mock-up, unchanged, to compare.
@@ -245,6 +248,6 @@ glade, the fire in the middle, the door in the gap, rooms being built with a ham
 | `flat.ts`, `book.ts`, `paper.ts` | The two pen looks: the shared ground plan, view, order, taps and kept pictures (`Kept`); and the two painters |
 | `paint.ts`, `outside.ts`, `fires.ts` | The first try; the four fires as drawings for the "Fires" sheet |
 | `people.ts` | Twelve made-up creatures, the game's own stage drawn once as small pictures, for the pen looks |
-| `sound.ts` | The door (a wooden knock, a hinge that sticks and slips, the latch), four fires of three layers each with crackles in little bursts, a short echo of a wooden hollow, tapping and snoring; outside it is the game's own `ambience.ts`. Phone rules as `home/page.ts` |
+| `sound.ts` | The door (a wooden knock, a hinge that sticks and slips, the latch), four fires as a quiet low rumble with a crackle now and then, a short echo of a wooden hollow, snoring (rooms being built are silent); outside it is the game's own `ambience.ts`. Phone rules as `home/page.ts` |
 | `memory.ts` | Adds up what the page holds: the "Memory" button |
-| `tree.ts` | The page: state, the door held two seconds, touches, buttons, the fire sheet, the look switch |
+| `tree.ts` | The page: state, the door (held 0.6 s, a quick swing and walk in; going out is the same backwards), touches and the hand's gestures for Deep, buttons, the fire sheet, the look switch |
