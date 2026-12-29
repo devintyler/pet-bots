@@ -47,6 +47,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I24 | P2 | Nobody hangs about in the tree: there one is in its own room, visiting a friend who is in theirs, or sitting by the fire. Anybody else (dragged or wandered to the middle) after about ten seconds picks one of those or leaves | taken |
 | I25 | P2 | The owner can name the fire, and it is a place creatures visit | taken |
 | I26 | P2 | Judging the hearts by setting them in the panel is hard: make scenes to watch instead, showing each stage and behaviour | taken |
+| I27 | P2 | Keep the nook at the foot of the old tree as a place to rest, with the door as its back wall: creatures can sit in front of the door, and the owner can still hold the door to go in (goes over B19's doorway-only) | taken |
 
 ## To try
 | What | Since |
