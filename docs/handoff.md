@@ -77,18 +77,13 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 
 **As of 2026-12-28, about 09:45:**
 - The running game holds everything built up to the overnight round (I14 to I16, "to try"). Nothing is building.
-- **Now: the hearts and feelings rework, in design with the owner.** Read the end of `decisions.md` (their answers,
-  which go over the proposal) and `reviews/2026-12-28-hearts.md`. The owner said "we'll continue this" on the golden
-  look. Since then: a new ladder and **homes in the big tree** (last entry of `decisions.md`; it goes over the rest; no
-  hiding spot). Still to design: the tree, and the name for the owner, when the first transformation comes,
-  the golden look (code or Opus, footsteps). Build nothing until they say so. Then: fold the answers into the proposal
-  (the Fable session `session_01SC1RTEx4C1RuGzYnRdCJ3u` can do it) and build in the proposal's small steps.
-- **Why it is wanted:** hearts do too little today; they should change behaviour (shy at first, won over), each stage
-  should leave something one can see, and the top should be a long saving-up with a celebration: a journey.
-- **After it: a reset of the world** (how: `archive/backlog-2026-12-24.md`; it needs paid eggs: ask first).
-- **Also waiting for the owner:** the Backblaze account and key, then merge
-  `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1` (steps in its `deploy/README.md`); the lines from "Copy these
-  settings" for `home/mixer.ts`; the push to GitHub. Open small items: `fixes.md` (B12, and whatever has come since).
+- **Now (2026-12-29): hearts and the tree home are being built and tried.** Read `notes/hearts-and-tree.md` first.
+  Branch `hearts-tree` (worktree `.claude/worktrees/hearts-tree`) is not on `main`; the owner tries it on the unit
+  `pets-hearts-test` (port 8840, a copy of the world in `~/pets-test/combined`, "Scenes" button). Each round: log in
+  `fixes.md`, one fresh or small builder from `hearts-tree`, merge there, `test:merge`, restart the unit. A round of
+  eight rows (B22, I28-I34) is with a builder. Nothing goes to `main` until the owner says. After it all: the reset.
+- **Waiting for the owner:** the Backblaze account and key (then merge `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1`),
+  the push to GitHub, B15 and B16 to verify, their sound mix lines. Units `pets-tree*` (port 8816) can be stopped.
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
   `npm run check`, `npm test`, `npm run test:merge`; **the owner pushes**
   (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also refuse messages to sessions, so give a
