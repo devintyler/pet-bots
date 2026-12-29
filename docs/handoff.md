@@ -79,9 +79,10 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 - The running game holds everything built up to the overnight round (I14 to I16, "to try"). Nothing is building.
 - **Now (2026-12-29): hearts, in steps.** Read `notes/hearts-and-tree.md` first. The tree home's first round and
   hearts up to 3 are **in the real game** (backup before it: `data/copies/replaced-before-hearts-tree.sqlite`). Hearts
-  4 to 8 and the creature card are with a builder (branch `hearts-4`, format 28): merge into `hearts-tree` (worktree
-  `.claude/worktrees/hearts-tree`), try on `pets-hearts-test` (port 8840), real game only when the owner says. Then one
-  pass over everything "to try". After all hearts: the reset.
+  4 to 8 and the creature card are **in the test copy** (`hearts-tree`, format 28, not on `main`): the unit
+  `pets-hearts-test` (port 8840) now runs with `--practice-forms` too. The owner is to try them and confirm the
+  builder's choices (end of the working note on that branch). Real game only when the owner says. Then one pass over
+  everything "to try". After all hearts: the reset.
 - **Waiting for the owner:** the Backblaze account and key (then merge `worktree-bridge-cse_01SC1RTCM2ifPpjgfCMX23j1`),
   the push to GitHub, B15 and B16 to verify, their sound mix lines. Units `pets-tree*` (port 8816) can be stopped.
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
