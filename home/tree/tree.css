@@ -1,6 +1,8 @@
 /* The tree home page: one canvas over the whole screen, a dock of buttons at the bottom, two sheets that cover it. */
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #1a0f08; color: #fff1d6; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#deep { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; pointer-events: none; }
+#deep[hidden] { display: none; }
 #view { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
 #hint { position: fixed; left: 0; right: 0; top: max(8px, env(safe-area-inset-top)); margin: 0 auto; width: fit-content; max-width: 94vw; padding: 6px 14px; text-align: center; font-size: 15px; line-height: 1.35; background: rgba(26, 15, 8, 0.72); border-radius: 18px; pointer-events: none; }
 #hint:empty { display: none; }

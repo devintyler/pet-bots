@@ -15,6 +15,10 @@ import { madeUp, pictures } from './people.ts';
 import { LAMPS, RUGS, WALLS } from './look.ts';
 import { MOST_ROOMS, TILT, onFloor, ringRadius, scaleFor, slotAngle, wallHeight } from './ring.ts';
 import { TreeSound } from './sound.ts';
+import { Inside3D } from './hollow/inside.ts';
+import type { Frame } from './hollow/inside.ts';
+import { LOOKS, lookNamed, namePill, pillWidth } from './looks.ts';
+import type { LookId } from './looks.ts';
 
 const ask = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -44,6 +48,11 @@ let mode: 'outside' | 'ring' | 'room' = 'outside';
 let hour: Hour = (ask.get('hour') as Hour) || 'day';
 let look: FireKind = (Number(ask.get('fire') ?? JSON.parse(localStorage.getItem('tree-fire') ?? '{}').look ?? 0) % 4) as FireKind;
 let hearing: FireKind | null = null;
+/** Which of the looks is shown (looks.ts): the address wins, then what this browser chose last. */
+let lookId: LookId = lookNamed(ask.get('look') ?? localStorage.getItem('tree-look') ?? 'deep');
+const deepCanvas = $<HTMLCanvasElement>('deep');
+let deep: Inside3D | null = null;
+let records: Awaited<ReturnType<typeof madeUp>> = [];
 let flare = 0, time = 0;
 let pictureSet: Awaited<ReturnType<typeof pictures>> = [];
 let names: string[] = [];
@@ -263,6 +272,32 @@ function drawInside(c: Cam, env: Env): void {
   for (const r of ordered) if (!focused || r === focused || focusAmount < 0.3) drawName(g, c, r);
 }
 
+/** What the 3D look needs to know this frame. */
+function frameFor(env: Env): Frame {
+  const top = ($('hint').textContent ? $('hint').offsetHeight + 12 : 10);
+  return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: look, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
+}
+/** The 3D look: the scene is drawn on its own canvas under this one; here only the names go on top. */
+function drawDeep(env: Env): void {
+  const f = frameFor(env);
+  deep!.draw(f);
+  g.clearRect(0, 0, W, H);
+  const focused = rooms.find((r) => r.k === focus);
+  // the names, the front rooms first; one that would lie over another moves down (or up, above a wall) until it is free
+  const placed: { x: number; y: number; w: number; h: number }[] = [];
+  const size = touch ? 12 : 13.5;
+  const order = [...rooms].filter((r) => r.grow >= 0.6 && !(focused && r !== focused && focusAmount > 0.3)).sort((a, b) => Math.sin(b.angle) - Math.sin(a.angle));
+  for (const r of order) {
+    const at = deep!.nameAt(r, W, H, r === focused ? focusAmount : 0), state = r.lit < 1 && r.state !== 'building' ? 'building' : r.state;
+    const w = pillWidth(g, r.name, state, size), h = size * 1.75;
+    let y = at.y + (at.above ? -h / 2 - 2 : h / 2 + 2);
+    for (let tries = 0; tries < 6 && placed.some((p) => Math.abs(p.x - Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, at.x))) < (p.w + w) / 2 + 3 && Math.abs(p.y - y) < h + 2); tries++) y += at.above ? -(h + 3) / 2 : (h + 3) / 2;
+    const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, at.x)); // never cut off at the edge of the screen
+    placed.push({ x, y, w, h });
+    namePill(g, x, y, r.name, { lamp: r.lamp, state, gold: r.gold, size });
+  }
+}
+
 function frame(): void {
   requestAnimationFrame(frame);
   if (document.hidden) return;
@@ -285,7 +320,10 @@ function frame(): void {
     drawOutside(g, W, usable + 0, hour, living(), door.open, door.held, time, bark, BARK, door.knock);
     g.restore();
     if (door.holdStart !== null || (door.held > 0 && door.phase === 'idle')) drawRing(door.pointer.x, door.pointer.y, door.held);
-  } else drawInside(c, env);
+  } else if (lookId === 'deep' && deep) drawDeep(env);
+  else drawInside(c, env);
+  const deepShown = lookId === 'deep' && !!deep && mode !== 'outside' && !entering && !leaving;
+  if (deepCanvas.hidden === deepShown) deepCanvas.hidden = !deepShown;
   if (door.veil > 0.001) {
     g.fillStyle = `rgba(255,214,150,${door.veil})`;
     g.fillRect(0, 0, W, H);
@@ -315,6 +353,10 @@ function drawRing(x: number, y: number, amount: number): void {
 // ----------------------------------------------------------------------------------------------- touches
 /** Which room is at this point of the screen, the one in front first. */
 function roomAt(x: number, y: number): Live | null {
+  if (lookId === 'deep' && deep) {
+    const k = deep.roomAt(x, y, frameFor(envNow()));
+    return rooms.find((r) => r.k === k) ?? null;
+  }
   const c = camera(), found = [...rooms].filter((r) => r.leaving === null && r.grow > 0.5).sort((a, b) => roomWorld(b).y - roomWorld(a).y);
   for (const r of found) {
     const w = roomWorld(r), cx = sx(c, w.x), cy = sy(c, w.y), u = c.S * r.grow;
@@ -329,6 +371,7 @@ function onDoorOutside(x: number, y: number): boolean {
   return Math.abs(x - d.x) < d.w * 0.65 && y > d.y - d.h - 10 && y < d.y + 30;
 }
 function onDoorInside(x: number, y: number): boolean {
+  if (lookId === 'deep' && deep) return deep.onDoor(x, y, frameFor(envNow()));
   const c = camera(), trunk = Math.max(5.4, ringR + 1.8), px = sx(c, 0), py = sy(c, trunk + 0.3);
   return Math.abs(x - px) < c.S * 1.1 && y > py - c.S * 1.5 && y < py + c.S * 0.5;
 }
@@ -422,9 +465,22 @@ function dockFor(): void {
   second.append(button(hour[0].toUpperCase() + hour.slice(1), () => ((hour = HOURS[(HOURS.indexOf(hour) + 1) % 3]), dockFor(), tellSound())));
   second.append(Object.assign(button('', () => (sound.mute(!sound.muted), dockFor()), { pressed: !sound.muted }), { id: 'sound-button' }));
   soundLabel();
+  second.append(button(`Look: ${LOOKS.find((l) => l.id === lookId)!.name}`, () => setLook(LOOKS[(LOOKS.findIndex((l) => l.id === lookId) + 1) % LOOKS.length].id), { label: 'Show the next look' }));
   second.append(button('Memory', openMemory));
   if (mode === 'ring') second.append(button('Out', goBackOut));
   usable = H - dock.offsetHeight;
+}
+async function setLook(id: LookId): Promise<void> {
+  lookId = id;
+  localStorage.setItem('tree-look', id);
+  if (id === 'deep' && !deep) await makeDeep();
+  toast(LOOKS.find((l) => l.id === id)!.about);
+  dockFor();
+}
+/** The 3D look is made only when it is first shown: it holds a graphics card and the lens's pictures. */
+async function makeDeep(): Promise<void> {
+  deep = new Inside3D(deepCanvas, { phone: touch });
+  deep.creatures(records);
 }
 function changeLook(room: Live): void {
   if (room.change || room.state === 'building') return;
@@ -536,18 +592,20 @@ function drawGallery(): void {
 function openMemory(): void {
   note('audio', 'sound: noise buffers (there is none before the first touch)', sound.bytes);
   $('memory').hidden = false;
+  if (lookId === 'deep' && deep) for (const [i, p] of deep.bytes().entries()) note(`deep${i}`, p.what, p.bytes);
   $('memory-text').textContent = report(living().length);
 }
 $('memory-close').addEventListener('click', () => ($('memory').hidden = true));
 
 // ----------------------------------------------------------------------------------------------- start
 async function start(): Promise<void> {
-  const records = await madeUp();
+  records = await madeUp();
   names = records.map((r) => r.name);
   const say = $('loading-text');
   pictureSet = await pictures(records, 440, (done) => (say.textContent = `Waking the creatures… ${done} of ${records.length}`));
   note('creatures', `${pictureSet.length * 2} pictures of creatures (about ${pictureSet[0].stand.bitmap.width}² each)`, pictureSet.reduce((sum, p) => sum + canvasBytes(p.stand.bitmap) + canvasBytes(p.sleep.bitmap), 0));
   buildFires();
+  if (lookId === 'deep') await makeDeep();
   mode = ask.get('start') === 'ring' || ask.has('room') ? 'ring' : 'outside';
   hour = (ask.get('hour') as Hour) || 'day';
   resize();
@@ -570,7 +628,7 @@ async function start(): Promise<void> {
   if (ask.has('memory')) openMemory();
   requestAnimationFrame(frame);
   // a few handles for the scripts that look at the page (home/tree/stills.ts); nothing in the page uses them
-  (window as unknown as { tree: object }).tree = { sound, frameMs: () => frameMs, setCount, get mode() { return mode; }, report: () => report(living().length), doorAt, rooms: () => rooms };
+  (window as unknown as { tree: object }).tree = { setLook, get look() { return lookId; }, sound, frameMs: () => frameMs, setCount, get mode() { return mode; }, report: () => report(living().length), doorAt, rooms: () => rooms };
 }
 start().catch((error) => {
   $('loading-text').textContent = `Something went wrong: ${error?.message ?? error}`;
