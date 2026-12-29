@@ -67,7 +67,7 @@ export function sees(life: Life, c: Creature): void {
     if (long < (isBusy(life, o) ? NOTICES.busy : NOTICES.idle)) continue;
     const there = whereNow(o, now).at;
     if (!together(w.place, there, at) || apart(there, at) > JEALOUS_REACH) continue;
-    if (bondOf(o, OWNER) < ONE_HEART || now - (o.lastJealous ?? -Infinity) < REST) continue;
+    if (bondOf(life.world, o, OWNER) < ONE_HEART || now - (o.lastJealous ?? -Infinity) < REST) continue;
     leavesScene(life, o);
     // It stops where it is, also in the middle of a walk, and looks.
     begin(life, o, { do: 'attend', to: c.id, takes: 1.2, feel: 'surprised', faces: at.x < there.x ? 'left' : 'right' });
@@ -156,7 +156,7 @@ function inTheWay(life: Life, c: Creature, o: Creature, n: number): Spot {
 export function fellOut(life: Life, who: string, until: number): void {
   const w = life.world, { now, owner } = w, c = life.creature(who);
   if (!c?.sore || c.sore.until <= now || c.upset) return;
-  if (!owner.watching || life.night || c.stance === 'nap' || asleep(c) || bondOf(c, OWNER) < ONE_HEART) return;
+  if (!owner.watching || life.night || c.stance === 'nap' || asleep(c) || bondOf(life.world, c, OWNER) < ONE_HEART) return;
   if (now - (c.lastHurt ?? -Infinity) < REST_OTHERWISE || w.creatures.some((o) => o.upset && o.upset.why !== 'jealous')) return;
   if (owner.area !== undefined && areaAt(w.place, whereNow(c, now).at.x)?.id !== owner.area) return;
   // Your hand is on it, a story has it, or a big moment is on: a little later.
@@ -235,7 +235,7 @@ export function ownerGone(life: Life): void {
 /** You are back after a whole day: the one who is fondest of you has felt it. It shows when its turn to greet you comes. */
 export function missedMuch(life: Life): void {
   const w = life.world;
-  const fondest = w.creatures.filter((c) => !c.carried && c.missed && bondOf(c, OWNER) >= ONE_HEART).sort((a, b) => bondOf(b, OWNER) - bondOf(a, OWNER))[0];
+  const fondest = w.creatures.filter((c) => !c.carried && c.missed && bondOf(life.world, c, OWNER) >= ONE_HEART).sort((a, b) => bondOf(life.world, b, OWNER) - bondOf(life.world, a, OWNER))[0];
   if (!fondest) return;
   fondest.missed!.alone = true;
   if (!life.night) fondest.freeAt = Math.min(fondest.freeAt, w.now + SECOND);

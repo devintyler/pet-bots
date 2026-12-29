@@ -28,6 +28,8 @@ import { must } from '../../shared/check.ts';
 import { Wardrobe } from '../../shared/forms.ts';
 import { Recording } from '../../shared/messages.ts';
 import { loadCreature, makeLife } from '../begin.ts';
+import { setBond } from '../bonds.ts';
+import { OWNER } from '../../shared/together.ts';
 import { rollScene } from '../dice/roll.ts';
 import { openEgg, tendNest } from '../eggs.ts';
 import { sayGoodbye } from '../farewell.ts';
@@ -71,7 +73,7 @@ if (ask.egg) {
   life.news = [];
 }
 if (ask.grown) {
-  for (const a of w.creatures) for (const b of w.creatures) if (a !== b) a.bonds[b.id] = 0.9;
+  for (const a of w.creatures) for (const b of w.creatures) if (a !== b) setBond(w, a, b.id, 0.9);
   for (let day = 0; day < 16; day++) {
     for (const c of w.creatures) for (let i = 0; i < 6; i++) pet(life, c.id);
     advance(life, w.now + 5 * MINUTE);
@@ -90,9 +92,9 @@ if (ask.moment) {
   w.creatures.forEach((c, i) => Object.assign(c, { at: { patch: 'glade', x: -1.4 + i * 1.5, z: 0.7 }, act: null, plan: null, stance: 'stand', freeAt: w.now + 2000 + i * 700 }));
 }
 // Upset and wanting you (upset.ts): everybody has a heart for you.
-if (['jealous', 'fell-out', 'left-alone'].includes(ask.moment ?? '')) for (const c of w.creatures) c.bonds.owner = 0.45;
+if (['jealous', 'fell-out', 'left-alone'].includes(ask.moment ?? '')) for (const c of w.creatures) setBond(w, c, OWNER, 0.45);
 if (ask.moment === 'left-alone') {
-  w.creatures.at(-1)!.bonds.owner = 0.7; // the fondest one is who feels it
+  setBond(w, w.creatures.at(-1)!, OWNER, 0.7); // the fondest one is who feels it
   ownerWatches(life, false);
   advance(life, w.now + DAY);
   // Everybody where it can be seen, and you look at the glade.
@@ -137,7 +139,7 @@ if (ask.forms || ask.match) {
     goOn(() => life.creature('thunderpuff') && !w.opening);
     advance(life, w.now + 20 * SECOND);
   } else advance(life, w.now + 8 * SECOND);
-  for (const [a, b] of [['steepwell', 'selvedge'], ['selvedge', 'steepwell']]) life.creature(a)!.bonds[b] = 0.85;
+  setBond(w, life.creature('steepwell')!, 'selvedge', 0.85);
   tryForm(life, 'steepwell', 'selvedge', true);
   goOn(() => w.forms?.pair && !w.forms.matching);
 }

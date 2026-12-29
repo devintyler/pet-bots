@@ -41,7 +41,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 22: the owner may rename a creature and tune its voice a little
 // 23: `jealous` of a creature became `upset`, which also says why
 // 24: somebody may want a thing out of the shop (`wants` of `together`)
-export const FORMAT = 24;
+// 25: hearts with the owner are nine earned and a golden tenth, a pair has one number of five (`together`); `set-hearts`
+export const FORMAT = 25;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -323,6 +324,7 @@ export const Word = kinds({
   'say-goodbye': { ...from, who: id() },
   'answer-form': { ...from, who: id(), keep: yesNo() }, // out of its second egg: keep the new form, or go back to the one before
   wear: { ...from, who: id(), form: maybe(id()) }, // from its wardrobe, for a while. Without `form` it chooses for itself again
+  'set-hearts': { ...from, who: id(), hearts: whole(0, 10) }, // ONLY IN A TEST HOME (`--test-hearts`): hearts with the owner, 0 to 10; the running game refuses it
   'try-form': { ...from, who: id(), with: maybe(id()) }, // COSTS MONEY: begin a second egg now, or a matching look for two. Only with `--paid forms`
   touch: { ...from, point: id() }, // your finger on scenery that answers: the point of the place that has `touch`
   // a swipe over open ground, from x to x, at the height of the line that was swiped (wind.ts)

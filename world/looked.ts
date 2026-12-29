@@ -1,6 +1,8 @@
 // You have come close to one of them and stayed: after a moment it notices, looks back out of the picture at you, and
 // maybe says something. A small moment for the two of you. No hearts for it: what raises those is for their rework.
 import type { Answer } from '../shared/messages.ts';
+import { OWNER } from '../shared/together.ts';
+import { grow } from './bonds.ts';
 import { LOOKED } from './habits.ts';
 import { View } from './ideas.ts';
 import { asleep, hatching } from './life.ts';
@@ -24,6 +26,7 @@ export function lookedAt(life: Life, who: string): Answer {
     chance(w.luck, 0.6) ? { do: 'wave', ...v.feel(c.mood.affection > 0.5 ? 'love' : 'happy') } : { do: 'look', ...v.feel(shy ? 'shy' : 'happy') },
     { do: 'look', stay: 3 },
   ];
+  grow(life, c, OWNER, 'looked');
   c.plan = { idea: LOOKED, steps };
   c.owed = null;
   c.freeAt = w.now + SECOND / 2;

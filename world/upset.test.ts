@@ -1,4 +1,6 @@
 // Upset and wanting you (upset.ts): jealous, fallen out with a friend, or left alone for a day.
+import { OWNER } from '../shared/together.ts';
+import { bondOf, setBond } from './bonds.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act, News } from '../shared/messages.ts';
@@ -28,7 +30,7 @@ function three(seed = 1) {
   const life = make(seed), all = life.world.creatures;
   all.forEach((c, i) => {
     Object.assign(c, { at: { patch: 'glade', x: -1 + i * 1.6, z: 0.6 }, act: null, plan: null, owed: null, stance: 'stand', freeAt: life.world.now + 60 * SECOND });
-    c.bonds.owner = 0.4;
+    setBond(life.world, c, OWNER, 0.4);
   });
   return { life, all };
 }
@@ -223,7 +225,7 @@ test('not after every quarrel: once an hour for each, one at a time, and only wi
   assert.ok(b.upset);
 
   const cool = three();
-  cool.all[1].bonds.owner = 0.1;
+  setBond(life.world, cool.all[1], OWNER, 0.1);
   fallOut(cool.life, cool.all[0], cool.all[1]);
   assert.equal(cool.all[1].upset, undefined);
 
@@ -235,7 +237,7 @@ test('not after every quarrel: once an hour for each, one at a time, and only wi
 
 test('after a whole day away one of them, the one who is fondest of you, has felt left alone; the others are glad at once', () => {
   const { life, all } = three(), [a, b, c] = all;
-  b.bonds.owner = 0.7;
+  setBond(life.world, b, OWNER, 0.7);
   ownerWatches(life, false);
   run(life, DAY);
   ownerWatches(life, true);
@@ -261,10 +263,10 @@ test('after some hours away nobody is upset', () => {
 
 test('it costs nothing for good: no bond with each other falls', () => {
   const { life, a, b, c } = jealousOne();
-  const all = [a, b, c], bonds = all.map((o) => all.map((x) => o.bonds[x.id] ?? 0));
+  const all = [a, b, c], bonds = all.map((o) => all.map((x) => bondOf(life.world, o, x.id)));
   run(life, 3.5 * MINUTE);
   // It may rise: in three and a half minutes they meet, sit and talk like any other day, and which of that happens is up to the dice.
-  all.forEach((o, i) => all.forEach((x, j) => assert.ok((o.bonds[x.id] ?? 0) >= bonds[i][j], `${o.id} and ${x.id}`)));
+  all.forEach((o, i) => all.forEach((x, j) => assert.ok(bondOf(life.world, o, x.id) >= bonds[i][j], `${o.id} and ${x.id}`)));
 });
 
 // ---- what is a loss, and what is not --------------------------------------------------------------------------------

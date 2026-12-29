@@ -1,81 +1,190 @@
-// How close everybody is to everybody, and to you. One number from 0 to 1 for each side, kept in `creature.bonds`; you are
-// in there too, as OWNER. The page sees hearts and a few words (`togetherNow`).
+// How close everybody is to everybody, and to you, in points. The one table of what counts is here (POINTS_FROM_YOU, BETWEEN_THEM);
+// `world/README.md` shows it in words.
 //
-//   it grows     by what is done: stroking, playing, gifts, hugs, and simply being together (DEEDS)
-//   less each    time the same thing is done again soon after: ten strokes in a row are nice, and not ten times as nice
-//   slowly       a day has room for only so much (A_DAY), so five hearts take three to four weeks of care, however busy a day is
-//   it falls     a little, by rough things. Never because you were away: that makes it lonely, and lonely passes
-//   and each     pair gets on differently well: that is rolled once (`gettingOn`) and kept
+//   with you    nine hearts are earned (the cost of each is in YOUR_COSTS) and a tenth, golden, is not: it is given, with a ceremony
+//               that is not built yet, so for now only `setHearts` (a test home) can give it. A deed counts so many times a day, and a
+//               day holds 12 points, and turns at four in the morning. They NEVER fall. They only come while you are there.
+//   between     two creatures have one number of five hearts (PAIR_COSTS). It goes up by 6 points a day at most, and down by rough
+//               things, but never by more than one heart in a day.
+//   the rest    of the game reads closeness as a share of the top (`bondOf`: 0 to 1), as it always did.
 //
 // What is done is also counted for good, in `creature.past`. Growing up reads it (growth.ts).
 import { soon } from './pace.ts';
-import { DREAM, MOST_HEARTS, OWNER, MOST_NEW } from '../shared/together.ts';
-import type { Together } from '../shared/together.ts';
+import { DREAM, EARNED_HEARTS, OWNER, MOST_NEW, PAIR_HEARTS, YOUR_HEARTS } from '../shared/together.ts';
+import type { HeartsNow, Together } from '../shared/together.ts';
+import type { Answer } from '../shared/messages.ts';
 import type { Verb } from '../shared/verbs.ts';
 import { full, isYours } from './baskets.ts';
 import { wantShown } from './wants.ts';
 import { asleep } from './life.ts';
 import type { Life } from './life.ts';
 import { between } from './luck.ts';
-import { DAY, HOUR, MINUTE } from './state.ts';
+import { DAY, HOUR, MINUTE, dayOf, newFond } from './state.ts';
 import type { Creature, World } from './state.ts';
 
-/** How much somebody likes a complete stranger. */
-export const STRANGERS = 0.1;
-/** From here on they are close, and up to here they are still new to each other: it changes how they greet, play and comfort. */
+/** From here on they are close, and up to here they are still new to each other: it changes how they greet, play and comfort. Shares of the top (3 and 0.8 of 5 hearts). */
 export const CLOSE = 0.6, NEW = 0.16;
 /** Above this it shows that it feels left alone. */
 export const LONELY = 0.4;
+/** One heart with you, as a share of the top. */
+export const ONE_HEART = 1 / EARNED_HEARTS;
 
-export type Deed = 'touch' | 'pet' | 'gift' | 'play' | 'lift' | 'wish' | 'want' | 'pester' | 'give' | 'hug' | 'comfort' | 'dance' | 'chase' | 'show' | 'wave' | 'say' | 'sorry' | 'meet' | 'sit' | 'rob' | 'shove' | 'scare';
-/** How much closer it brings the one to whom it is done. The first ones are yours, the others are among creatures. */
-const DEEDS: Record<Deed, number> = {
-  touch: 0.003, pet: 0.006, gift: 0.014, play: 0.008, lift: 0.003, wish: 0.018, want: 0.03, pester: -0.002,
-  give: 0.008, hug: 0.005, comfort: 0.007, dance: 0.004, chase: 0.004, show: 0.002, wave: 0.001, say: 0.001, sorry: 0.006, meet: 0.002, sit: 0.003,
-  rob: -0.002, shove: -0.002, scare: -0.0005,
+export type Deed =
+  // yours:
+  | 'visit' | 'watch' | 'touch' | 'pet' | 'lift' | 'brush' | 'bathe' | 'play' | 'gift' | 'feast' | 'snack' | 'wish' | 'want' | 'turned' | 'opened' | 'named' | 'spoke' | 'looked' | 'witness' | 'pester'
+  // among them:
+  | 'give' | 'hug' | 'comfort' | 'dance' | 'chase' | 'show' | 'wave' | 'say' | 'sorry' | 'meet' | 'sit' | 'rob' | 'shove' | 'scare';
+
+// ---- the table ---------------------------------------------------------------------------------------------------------
+
+/** What it costs to earn each heart with you, in points: about seven weeks at 8 points a day. */
+export const YOUR_COSTS = [6, 10, 16, 24, 32, 40, 50, 60, 70] as const;
+/** The same between two creatures. */
+export const PAIR_COSTS = [8, 16, 28, 44, 60] as const;
+/** A day holds this much for each creature, however busy it is. */
+export const A_DAY = 12;
+/** What a pair can win in a day, before the roll of how well they get on (`gettingOn`). */
+const PAIR_A_DAY = 6;
+/** And how often the same deed counts between the same two in a day (my own addition: the table has only the 6 points). */
+const PAIR_TIMES = 2;
+/**
+ * What you do. `points` for each time it counts, `times` a day, and `same`: deeds that share one count (a stroke or a carry are
+ * three a day together). After that the creature still enjoys it; it just is not worth more. No `points` at all: it only
+ * cheers it up. Pestering gives nothing and a heart never falls.
+ */
+const POINTS_FROM_YOU: Partial<Record<Deed, { points: number; times: number; same?: string }>> = {
+  visit: { points: 2, times: 1 }, // the first time of the day that it is awake and you are there
+  watch: { points: 1, times: 2 }, // for each half hour, while it is awake
+  pet: { points: 1, times: 3, same: 'stroke' },
+  lift: { points: 1, times: 3, same: 'stroke' },
+  brush: { points: 2, times: 1, same: 'wash' },
+  bathe: { points: 2, times: 1, same: 'wash' },
+  play: { points: 2, times: 3 },
+  gift: { points: 3, times: 1 }, // and the same thing counts only once in its life
+  feast: { points: 4, times: 1, same: 'food' }, // food to its taste
+  snack: { points: 2, times: 1, same: 'food' },
+  wish: { points: 6, times: 1, same: 'asked' }, // what it asked for in the shop, or its wish granted
+  want: { points: 6, times: 1, same: 'asked' },
+  turned: { points: 2, times: 1 }, // you came when it was lonely, upset or had missed you
+  opened: { points: 2, times: 1, same: 'moved' }, // a present it made for you, or the name of a thing it made
+  named: { points: 2, times: 1, same: 'moved' },
+  spoke: { points: 1, times: 1 }, // you said something to it
+  looked: { points: 1, times: 1 }, // you looked at it close until it looked back
+  witness: { points: 5, times: Infinity }, // you were there at its hatching or its transformation
 };
-/** The most that a bond can grow in a day. The nearer it is to that, the less the next thing counts. */
-const A_DAY = 0.034;
-/** Where a saved world begins again when bonds became slow, and where one heart is. */
-export const ONE_HEART = 0.2;
-export const DEED_OF: Partial<Record<Verb, Deed>> = { give: 'give', hug: 'hug', comfort: 'comfort', dance: 'dance', chase: 'chase', show: 'show', wave: 'wave', say: 'say', bow: 'sorry', scare: 'scare' };
+/** Between two of them. A taking and a shove lower it. (Trades, a thing given back and a quarrel that is not mended come with `what things mean`.) */
+const BETWEEN_THEM: Partial<Record<Deed, number>> = { play: 2, chase: 2, dance: 2, give: 3, hug: 2, comfort: 2, sorry: 4, sit: 1, meet: 1, rob: -3, shove: -2 };
+/** How often one of them counts between the same two in a day, if not twice: being near each other happens all day, so once. */
+const PAIR_ONCE: Deed[] = ['sit', 'meet'];
 /** What helps against feeling alone, and how much of it: a few strokes, or one present. */
-const CHEERS: Partial<Record<Deed, number>> = { touch: 0.07, pet: 0.14, gift: 0.5, play: 0.25, lift: 0.08, wish: 0.8, want: 0.8 };
-const FORGETS = { yours: 3 * HOUR, theirs: 8 * HOUR }; // after so long, doing the same again counts half as new
+const CHEERS: Partial<Record<Deed, number>> = { touch: 0.07, pet: 0.14, brush: 0.14, bathe: 0.14, gift: 0.5, opened: 0.25, feast: 0.5, snack: 0.5, play: 0.25, lift: 0.08, wish: 0.8, want: 0.8 };
+export const DEED_OF: Partial<Record<Verb, Deed>> = { give: 'give', hug: 'hug', comfort: 'comfort', dance: 'dance', chase: 'chase', show: 'show', wave: 'wave', say: 'say', bow: 'sorry', scare: 'scare' };
 
-export const bondOf = (c: Creature, other: string): number => c.bonds[other] ?? STRANGERS;
-export const isClose = (c: Creature, o: Creature) => bondOf(c, o.id) >= CLOSE;
-export const isNew = (c: Creature, o: Creature) => bondOf(c, o.id) < NEW;
+// ---- hearts from points ------------------------------------------------------------------------------------------------
+
+const sum = (costs: readonly number[]) => costs.reduce((a, b) => a + b, 0);
+const MOST_POINTS = sum(YOUR_COSTS), MOST_PAIR_POINTS = sum(PAIR_COSTS);
+/** Whole hearts, and the filled part of the next one. */
+export function heartsFrom(points: number, costs: readonly number[]): number {
+  let left = points;
+  for (const [i, cost] of costs.entries()) {
+    if (left < cost) return i + Math.max(0, left) / cost;
+    left -= cost;
+  }
+  return costs.length;
+}
+/** The other way round: how many points make so many hearts (a part of a heart counts as that part of its cost). */
+export function pointsFrom(hearts: number, costs: readonly number[]): number {
+  const whole = Math.min(costs.length, Math.floor(hearts));
+  return sum(costs.slice(0, whole)) + (whole < costs.length ? (hearts - whole) * costs[whole] : 0);
+}
+/** Its hearts with you: up to 9 earned, and 10 if it has the golden one. */
+export const yourHearts = (c: Creature): number => (c.fond.golden ? YOUR_HEARTS : heartsFrom(c.fond.points, YOUR_COSTS));
+const pairKey = (a: string, b: string) => [a, b].sort().join(' ');
+const pairPoints = (w: World, a: string, b: string): number => w.pairs[pairKey(a, b)]?.points ?? 0;
+/** How many hearts two have, or one has with you (when `b` is OWNER). */
+export function heartsBetween(w: World, a: string, b: string): number {
+  if (a === OWNER || b === OWNER) {
+    const c = w.creatures.find((x) => x.id === (a === OWNER ? b : a));
+    return c ? yourHearts(c) : 0;
+  }
+  return heartsFrom(pairPoints(w, a, b), PAIR_COSTS);
+}
+
+/** How close it is to somebody, as a share of the top (0 to 1): nine hearts with you, five between two. What reads closeness reads this. */
+export const bondOf = (w: World, c: Creature, other: string): number =>
+  other === OWNER ? Math.min(EARNED_HEARTS, heartsFrom(c.fond.points, YOUR_COSTS)) / EARNED_HEARTS : heartsFrom(pairPoints(w, c.id, other), PAIR_COSTS) / PAIR_HEARTS;
+export const isClose = (w: World, c: Creature, o: Creature) => bondOf(w, c, o.id) >= CLOSE;
+export const isNew = (w: World, c: Creature, o: Creature) => bondOf(w, c, o.id) < NEW;
 export const isLonely = (c: Creature) => c.longing > LONELY;
 
-/** Something was done to `c` by `by` (or by you). Both of them grow closer when it is something nice, the one who did it half as much. */
-export function grow(life: Life, c: Creature, by: string, deed: Deed): void {
-  const { now } = life.world, yours = by === OWNER, key = `${by} ${deed}`;
+// ---- earning ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Something was done to `c` by `by` (or by you). With you it earns points as the table says, only while you are there; among them
+ * it moves the one number of the pair. `what` is the thing that was given, if one was: it counts once in its life.
+ */
+export function grow(life: Life, c: Creature, by: string, deed: Deed, what?: string): void {
+  const key = `${by} ${deed}`;
   c.past[key] = (c.past[key] ?? 0) + 1;
-  const lately = c.lately[key], often = lately ? lately.times * 0.5 ** ((now - lately.at) / (yours ? FORGETS.yours : FORGETS.theirs)) : 0;
-  c.lately[key] = { times: often + 1, at: now };
-  const much = DEEDS[deed] / (1 + (deed === 'pet' ? often / 5 : often)); // stroking goes on for a while: that is what it is
-  change(life, c, by, much);
-  const o = life.creature(by);
-  if (o && much > 0) change(life, o, c.id, much / 2);
-  if (yours) cheer(life, c, CHEERS[deed] ?? 0);
+  if (by === OWNER) {
+    earn(life, c, deed, what);
+    cheer(life, c, CHEERS[deed] ?? 0);
+  } else {
+    const o = life.creature(by);
+    if (o) change(life, c, o, BETWEEN_THEM[deed] ?? 0, deed);
+  }
   newHeart(life, c, by);
 }
-function change(life: Life, c: Creature, to: string, much: number): void {
-  const is = bondOf(c, to), { now } = life.world;
-  if (much <= 0) return void (c.bonds[to] = Math.max(0, is + much));
-  const most = A_DAY * (to === OWNER ? 1 : gettingOn(life, c, to)), today = c.grown[to], had = today ? Math.max(0, today.much - (most * (now - today.at)) / DAY) : 0;
-  const more = Math.min(much * Math.max(0, 1 - had / most), most - had, 1 - is);
-  c.grown[to] = { much: had + Math.max(0, more), at: now };
-  c.bonds[to] = is + Math.max(0, more);
+/** The points of a day that has not turned yet. */
+function today(life: Life, c: Creature): Creature['fond'] {
+  const f = c.fond, day = dayOf(life.world.now, life.world.offset);
+  if (f.day !== day) Object.assign(f, { day, today: 0, done: {}, watched: Math.min(f.watched, 0.5) });
+  return f;
 }
-/** Some simply get on a little better than others. */
-const gettingOn = (life: Life, c: Creature, to: string) => 0.85 + 0.35 * ((c.bent[`with ${to}`] ??= between(life.world.luck, 0.5, 1.5)) - 0.5);
+function earn(life: Life, c: Creature, deed: Deed, what?: string): void {
+  const rule = POINTS_FROM_YOU[deed];
+  if (!rule || !life.world.owner.watching) return; // it only fills while you are there to see it
+  const f = today(life, c), group = rule.same ?? deed, once = deed === 'gift' || deed === 'want' || deed === 'wish';
+  if ((f.done[group] ?? 0) >= rule.times || f.today >= A_DAY || (once && what !== undefined && f.given.includes(what))) return;
+  f.done[group] = (f.done[group] ?? 0) + 1;
+  if (once && what !== undefined) f.given = [...f.given, what].slice(-200);
+  const more = Math.min(rule.points, A_DAY - f.today, MOST_POINTS - f.points);
+  f.today += more;
+  f.points += more; // and never less
+}
+/** Some pairs simply get on a little better than others: rolled once, and kept by the one with the first name. */
+function gettingOn(life: Life, a: Creature, b: Creature): number {
+  const [x, y] = a.id < b.id ? [a, b] : [b, a];
+  return 0.85 + 0.35 * ((x.bent[`with ${y.id}`] ??= between(life.world.luck, 0.5, 1.5)) - 0.5);
+}
+/** Up by a few points a day, or down by a rough thing, but never by more than one heart in a day. */
+function change(life: Life, c: Creature, o: Creature, points: number, deed: Deed): void {
+  if (!points) return;
+  const w = life.world, key = pairKey(c.id, o.id), day = dayOf(w.now, w.offset), p = (w.pairs[key] ??= { points: 0, day, gained: 0, floor: 0, done: {} });
+  if (p.day !== day) Object.assign(p, { day, gained: 0, done: {}, floor: pointsFrom(Math.max(0, Math.floor(heartsFrom(p.points, PAIR_COSTS)) - 1), PAIR_COSTS) });
+  // The same thing again and again is not worth more. Falling counts once a day for now: until a gift, a trade and a taking are told
+  // apart at the end of the exchange (B8), a friendly swap is a "taking" too, and they happen several times a day.
+  if ((p.done[deed] ?? 0) >= (points < 0 || PAIR_ONCE.includes(deed) ? 1 : PAIR_TIMES)) return;
+  p.done[deed] = (p.done[deed] ?? 0) + 1;
+  if (points < 0) return void (p.points = Math.max(p.floor, p.points + points));
+  const most = Math.round(PAIR_A_DAY * gettingOn(life, c, o)), more = Math.max(0, Math.min(points, most - p.gained, MOST_PAIR_POINTS - p.points));
+  p.gained += more;
+  p.points += more;
+}
 
-/** You were there, and it was awake. Watching counts, but it is slow. */
+/** You were there, and it was awake: the first time today is a visit, and each half hour of watching is a point (two a day). */
 export function beingWatched(life: Life, c: Creature, hours: number): void {
-  change(life, c, OWNER, 0.004 * hours);
   c.past.watched = (c.past.watched ?? 0) + hours;
+  earn(life, c, 'visit');
+  const f = today(life, c);
+  f.watched += hours;
+  while (f.watched >= 0.5) {
+    f.watched -= 0.5;
+    earn(life, c, 'watch');
+  }
+  if ((f.done.watch ?? 0) >= POINTS_FROM_YOU.watch!.times) f.watched = 0; // what is left over is not saved up for tomorrow
+  newHeart(life, c, OWNER);
 }
 
 // ---- feeling alone ---------------------------------------------------------------------------------------------------
@@ -94,6 +203,7 @@ function cheer(life: Life, c: Creature, much: number): void {
   c.longing = Math.max(0, c.longing - much);
   if (!was || isLonely(c)) return;
   c.longing = Math.min(c.longing, 0.15); // it is all right again, and stays so for a while
+  earn(life, c, 'turned');
   c.mood.joy = Math.min(1, c.mood.joy + 0.25);
   if (!asleep(c)) {
     c.owed = { to: 'cheered', until: life.world.now + 20_000 };
@@ -103,18 +213,20 @@ function cheer(life: Life, c: Creature, much: number): void {
 
 // ---- hearts ----------------------------------------------------------------------------------------------------------
 
-const pairOf = (a: string, b: string) => [a, b].sort().join(' ');
-/** Between two of them it is the middle of both sides. */
+/** Between two it is the one number of the pair; with you it is its share of the top. */
 export function closeness(life: Life, a: string, b: string): number {
-  const c = life.creature(a), o = life.creature(b);
-  if (c && o) return (bondOf(c, b) + bondOf(o, a)) / 2;
-  return bondOf((c ?? o)!, c ? b : a);
+  const c = life.creature(a === OWNER ? b : a);
+  return a === OWNER || b === OWNER ? (c ? bondOf(life.world, c, OWNER) : 0) : heartsBetween(life.world, a, b) / PAIR_HEARTS;
 }
-export const hearts = (close: number) => Math.min(MOST_HEARTS, Math.round(close * MOST_HEARTS * 2.1) / 2); // 2.1: the fifth heart can be reached
+/**
+ * A share of the top read as hearts out of five, as it was before hearts were points. Only what has not yet been told in the new
+ * way (settings of "hearts before a second egg", a saved world from before) still counts like this.
+ */
+export const hearts = (close: number) => Math.min(5, Math.round(close * 5 * 2.1) / 2); // 2.1: the fifth heart can be reached
 
 /** A whole heart more than they ever had: that is an event, and worth showing. */
 function newHeart(life: Life, c: Creature, other: string): void {
-  const w = life.world, pair = pairOf(c.id, other), has = Math.floor(hearts(closeness(life, c.id, other)));
+  const w = life.world, pair = pairKey(c.id, other), has = Math.floor(heartsBetween(w, c.id, other));
   if (has <= (w.reached[pair] ?? 0)) return;
   w.reached[pair] = has;
   const o = life.creature(other);
@@ -124,14 +236,61 @@ function newHeart(life: Life, c: Creature, other: string): void {
 }
 /** Once, for a world in which bonds went up within days: everybody begins again at about one heart. The old numbers are kept. */
 export function beginAgain(w: World): void {
-  w.bondsBefore = Object.fromEntries(w.creatures.map((c) => [c.id, c.bonds]));
-  for (const c of w.creatures) Object.assign(c, { lately: {}, grown: {}, bonds: Object.fromEntries([...w.creatures.filter((o) => o !== c).map((o) => o.id), OWNER].map((id) => [id, ONE_HEART])) });
+  w.bondsBefore = Object.fromEntries(w.creatures.map((c) => [c.id, c.bonds ?? {}]));
+  for (const c of w.creatures) c.bonds = Object.fromEntries([...w.creatures.filter((o) => o !== c).map((o) => o.id), OWNER].map((id) => [id, OLD_ONE_HEART]));
   Object.assign(w, { slowBonds: true, reached: {}, before: {}, found: w.found.filter((f) => f.kind !== 'closer') });
+}
+const OLD_ONE_HEART = 0.2;
+/**
+ * A world from before hearts were points: everybody keeps the hearts that they showed (out of five, in halves; a half is a
+ * part-filled heart now), and the two numbers of a pair become one. It is not doubled.
+ */
+export function carryHearts(w: World): void {
+  const old = (c: Creature, to: string) => c.bonds?.[to] ?? 0.1; // 0.1: how much a stranger was liked
+  for (const c of w.creatures) {
+    if (c.fond) continue;
+    c.fond = newFond();
+    c.fond.points = pointsFrom(hearts(old(c, OWNER)), YOUR_COSTS);
+  }
+  w.pairs ??= {};
+  for (const [i, a] of w.creatures.entries())
+    for (const b of w.creatures.slice(i + 1)) {
+      if (!a.bonds && !b.bonds) continue; // not from before: it has its number already
+      const shown = hearts((old(a, b.id) + old(b, a.id)) / 2);
+      if (shown > 0) w.pairs[pairKey(a.id, b.id)] = { points: pointsFrom(shown, PAIR_COSTS), day: -1, gained: 0, floor: 0, done: {} };
+    }
+  for (const c of w.creatures) {
+    delete c.bonds;
+    delete (c as { grown?: unknown }).grown;
+    delete (c as { lately?: unknown }).lately;
+  }
 }
 /** Whoever is in the world already, or comes in, does not begin with a celebration. */
 export function countHearts(life: Life): void {
   const w = life.world, ids = [...w.creatures.map((c) => c.id), OWNER];
-  ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => (w.reached[pairOf(a, b)] ??= Math.floor(hearts(closeness(life, a, b))))));
+  ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => (w.reached[pairKey(a, b)] ??= Math.floor(heartsBetween(w, a, b)))));
+}
+
+/** The admin panel's answer to "Set hearts": `on` only in a test home. */
+export const heartsNow = (life: Life, on: boolean): HeartsNow => ({ on, who: life.world.creatures.slice(0, 12).map((c) => ({ id: c.id, name: c.record.name.slice(0, 60), hearts: Math.round(yourHearts(c) * 100) / 100 })) });
+export function setHeartsOf(life: Life, who: string, hearts: number): Answer {
+  const c = life.creature(who);
+  if (!c) return { ok: false, why: 'nobody here is called that', lines: [] };
+  setHearts(life, c, hearts);
+  return { ok: true, lines: [] };
+}
+/** For tests and tools: put its closeness to somebody at this share of the top (nine hearts with you, five between two). */
+export function setBond(w: World, c: Creature, to: string, share: number): void {
+  if (to === OWNER) c.fond.points = pointsFrom(share * EARNED_HEARTS, YOUR_COSTS);
+  else w.pairs[pairKey(c.id, to)] = { points: pointsFrom(share * PAIR_HEARTS, PAIR_COSTS), day: -1, gained: 0, floor: 0, done: {} };
+}
+/** For a test home only: it has so many hearts with you (0 to 10, and a part of a heart). 10 is the golden one, which nothing else gives yet. */
+export function setHearts(life: Life, c: Creature, hearts: number): void {
+  const n = Math.max(0, Math.min(YOUR_HEARTS, hearts));
+  Object.assign(c.fond, { points: pointsFrom(Math.min(EARNED_HEARTS, n), YOUR_COSTS), golden: n >= YOUR_HEARTS });
+  const w = life.world, key = pairKey(c.id, OWNER);
+  w.reached[key] = Math.floor(n); // it is not news that somebody changed it by hand
+  w.before[key] = Math.min(w.before[key] ?? w.reached[key], w.reached[key]);
 }
 
 // ---- what is new since you were here ----------------------------------------------------------------------------------
@@ -177,19 +336,20 @@ const YOU = ['does not know you yet', 'is getting used to you', 'likes you', 'tr
 const THEY = ['have hardly met', 'are getting to know each other', 'like each other', 'are friends', 'are good friends', 'belong together'];
 
 function betweenThem(life: Life, c: Creature, o: Creature): string {
-  const [mine, theirs] = [bondOf(c, o.id), bondOf(o, c.id)], name = (x: Creature) => x.record.name;
-  const cross = c.sore?.who === o.id ? c : o.sore?.who === c.id ? o : null;
+  const name = (x: Creature) => x.record.name, cross = c.sore?.who === o.id ? c : o.sore?.who === c.id ? o : null;
   if (cross) return `${name(cross)} is cross at the moment`;
-  if (Math.abs(mine - theirs) > 0.3) return `${name(mine > theirs ? c : o)} is the fonder one`;
-  return THEY[Math.floor(hearts((mine + theirs) / 2))];
+  return THEY[Math.floor(heartsBetween(life.world, c.id, o.id))];
 }
+/** What the card says of its hearts with you: five words for nine hearts, the last for the top. */
+const sayYou = (hearts: number) => YOU[Math.min(YOU.length - 1, Math.floor((hearts * (YOU.length - 1)) / EARNED_HEARTS))];
+const round = (x: number) => Math.round(x * 100) / 100;
 export function togetherNow(life: Life): Together {
   const w = life.world, here = w.creatures.filter((c) => (c.hatches ?? 0) <= w.now).slice(0, 12);
   listPresents(w);
   return {
     pairs: here.flatMap((c, i) => [
-      { a: c.id, b: OWNER, hearts: hearts(bondOf(c, OWNER)), text: isLonely(c) ? 'would like to be stroked' : YOU[Math.floor(hearts(bondOf(c, OWNER)))], cross: false },
-      ...here.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: hearts(closeness(life, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
+      { a: c.id, b: OWNER, hearts: round(yourHearts(c)), text: isLonely(c) ? 'would like to be stroked' : sayYou(yourHearts(c)), cross: false },
+      ...here.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: round(heartsBetween(w, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
     ]),
     each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), ...(wantShown(w, c) && { wants: wantShown(w, c) }), full: full(w, c.id) })),
     found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).map(({ number, kind, thing, who, grown }) => ({ number, kind, who, ...(thing && { thing }), ...(grown && { grown }) })),

@@ -63,6 +63,7 @@ export function bathes(life: Life, c: Creature, where: 'tub' | 'pond', yours: bo
     return false;
   }
   c.washing = Math.max(c.washing, c.dirt);
+  grow(life, c, OWNER, 'bathe');
   return wash(life, c, where === 'tub' ? TUB : POND);
 }
 
@@ -71,7 +72,7 @@ export function brush(life: Life, who: string): Answer {
   const c = life.creature(who), w = life.world;
   if (!c || c.carried || hatching(c, w.now)) return c ? { ok: true, lines: [] } : { ok: false, why: 'nobody here is called that', lines: [] };
   if (w.now - c.brushedAt < BRUSH_AGAIN) return { ok: true, lines: [] };
-  if (w.now - c.brushedAt > 20 * SECOND) grow(life, c, OWNER, 'pet'); // once for every time that you take the brush
+  if (w.now - c.brushedAt > 20 * SECOND) grow(life, c, OWNER, 'brush'); // once for every time that you take the brush
   c.brushedAt = w.now;
   c.washing = Math.max(c.washing, c.dirt);
   c.mood.affection = Math.min(1, c.mood.affection + 0.02);

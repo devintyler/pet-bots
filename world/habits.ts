@@ -193,9 +193,8 @@ function metSomebody(life: Life, c: Creature): boolean {
   if (!o) return false;
   c.metAt[o.id] = o.metAt[c.id] = now;
   life.note({ kind: 'met', from: 'habit', who: c.id, whom: o.id, at });
-  grow(life, c, o.id, 'meet');
-  grow(life, o, c.id, 'meet');
-  if (isClose(c, o) && !c.sore) c.plan = { idea: 'glad to see it', steps: [{ do: 'wave', to: o.id, feel: 'happy' }] };
+  grow(life, c, o.id, 'meet'); // one number for the two of them
+  if (isClose(life.world, c, o) && !c.sore) c.plan = { idea: 'glad to see it', steps: [{ do: 'wave', to: o.id, feel: 'happy' }] };
   return perform(life, c, { do: 'look', to: o.id }, 'habit') === 'done';
 }
 
@@ -288,7 +287,7 @@ export function timePasses(life: Life, c: Creature): void {
   c.misses = c.misses.filter((x) => x.until > now);
   m.joy = toward(m.joy, 0.35 + 0.45 * cheer - Math.max(lonely, 0.35 * missing(c, now), isLonely(c) ? 0.3 * c.longing : 0), 0.7);
   m.curiosity = toward(m.curiosity, 0.4 + 0.5 * curious, 1);
-  const you = bondOf(c, OWNER);
+  const you = bondOf(life.world, c, OWNER);
   m.affection = toward(m.affection, owner.watching ? 0.5 + 0.45 * you : 0.15 + 0.45 * you, owner.watching ? 0.8 : 20);
   if (owner.watching && !asleep(c)) beingWatched(life, c, Math.min(hours, 1));
   longs(c, hours, owner.watching);

@@ -31,8 +31,8 @@ export function lifeOf(life: Life, c: Creature): string[] {
   if (most) lines.push(`Of all things it was most often ${most[2]} by the one who looks after the home${second ? `, and after that ${second[2]}` : ''}.`);
   else lines.push('It has mostly been left to itself, and watched.');
 
-  const [friend] = w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(c, b.id) - bondOf(c, a.id));
-  if (friend && bondOf(c, friend.id) > 0.3) {
+  const [friend] = w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(life.world, c, b.id) - bondOf(life.world, c, a.id));
+  if (friend && bondOf(life.world, c, friend.id) > 0.3) {
     const deeds = often(Object.keys(WITH_FRIENDS), (d) => times(friend.id, d)).slice(0, 2).map((d) => WITH_FRIENDS[d]);
     lines.push(`Its best friend is ${friend.record.name} (${friend.record.note})${deeds.length ? ` They ${deeds.join(' and ')}.` : ''}`);
   }

@@ -42,7 +42,7 @@ start and the same touches always give the same week.
 | `ideas.ts`, `ideas/` | **What they may take into their heads.** The place to read first, and to add to: `ideas/view.ts` (the moment as one creature sees it), then `alone.ts`, `stories.ts`, `together.ts`, `replies.ts`; `steps.ts` holds what several of them share |
 | `visitors.ts` | Butterflies, fireflies, a frog, a falling leaf, soap bubbles: who comes by, where it flies, when it lands on somebody |
 | `sky.ts` | Rain, snow and gusts of wind now and then, and the snowman that they build in winter. What they make of it unasked is in `ideas.ts` |
-| `bonds.ts` | How close everybody is, you included; feeling left alone; hearts, and what is new for you |
+| `bonds.ts` | How close everybody is, you included, as points and hearts (the one table); feeling left alone; what is new for you |
 | `forms.ts` | **Transformations:** when it is time for a second egg or a matching pair, and how each goes on. Nothing begins without `--paid forms` |
 | `aims.ts` | What somebody has in mind when it sets off on a long way: the small thought on the page |
 | `wardrobe.ts` | Every form a creature has earned, and what it wears: its own choice, or yours for a day |
@@ -243,10 +243,36 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   story. It is played like any scene. Things that lie somewhere else afterwards are its *trace*: habits do not pick them up
   until you have been back for a quarter of an hour. Whoever began the latest story leads you there. "What happened?" tells
   the stories first, for a day.
-- **Bonds** are numbers from 0 to 1 in `creature.bonds`, one for each side; you are in there as `OWNER`. Everything that changes one goes
-  through `grow` in `bonds.ts`. The same thing again soon after counts for less. Being away never lowers one: it raises `longing`,
-  which a few strokes, a present or a game take away again.
-  A day has room for only so much (`A_DAY`), so five hearts take three to four weeks of care, however much is done at once.
+- **Hearts are points** (`bonds.ts`: the one table is `POINTS_FROM_YOU`, `BETWEEN_THEM`, `YOUR_COSTS`, `PAIR_COSTS`). Everything goes through
+  `grow`. With you, in `creature.fond`: nine earned hearts, costing **6, 10, 16, 24, 32, 40, 50, 60, 70** points (308 in all), and a
+  golden tenth that points never give (for now only "Set hearts" in a test home does). They **never fall**, and they **fill only while
+  you are there** (nothing counts while you are away). A day holds **12** points and turns at four in the morning (`dayOf`).
+
+  | What you do | Points | Counts a day |
+  | --- | --- | --- |
+  | Come by (first time it is awake and you are there) | 2 | 1 |
+  | Watch, for each half hour while it is awake | 1 | 2 |
+  | Stroke it (`pet`), or carry it | 1 | 3 together |
+  | Brush it, or a bath | 2 | 1 together |
+  | Play: throw it something, a game, lend it a thing | 2 | 3 |
+  | Give it a thing (the same thing counts once in its life) | 3 | 1 |
+  | Give it food: to its taste 4, otherwise 2 | 4 / 2 | 1 together |
+  | What it asked for in the shop, or its wish granted | 6 | 1 together |
+  | Turn to it when it was lonely (upset and missed-you are not hooked up yet) | 2 | 1 |
+  | Open a present it made, or name a thing it made | 2 | 1 together |
+  | Say something to it; look at it close until it looks back | 1 | 1 each |
+  | Be there for a hatching or a transformation | 5 | as they come |
+
+  A tap (`touch`) and pestering give nothing. A normal day is about 8 points: the ninth heart on day 39 (`hearts.test.ts`).
+  Between two creatures: **one number** in `world.pairs` (key: the two ids, sorted), five hearts costing 8, 16, 28, 44, 60. It gains at
+  most 6 a day (rolled once for how well the two get on: 5 to 7), each deed counting twice a day (sitting and meeting once), and
+  falls by a taking (-3) or a shove (-2), once a day each, never by more than one whole heart in a day. Raises: play, chase, dance +2,
+  a present +3, a hug or comfort +2, making up (`sorry`) +4, side by side +1. Everything else reads closeness as a **share of the
+  top** (`bondOf`: hearts / 9 with you, hearts / 5 between two). An old saved world is read once (`carryHearts`): everybody keeps the
+  hearts shown before (a half is a part-filled heart), the two numbers of a pair become the middle of both.
+  Being away never lowers anything: it raises `longing`, which a few strokes, a present or a game take away again.
+- **"Set hearts"** (any creature, 0 to 10) is in the admin panel of a test home only: `node world/main.ts 8899 --test-hearts --data /tmp/hearts-test`
+  (own port, own data folder that is not called `data`, nothing `--paid`; main.ts refuses otherwise). The running game never has it.
 - **Brought together by hand:** `held-over` makes the one below stop and look up; `drop` with `onto` starts what stands under
   'brought together' in the replies of `ideas.ts`, by how close they are.
 - **Growing up** (`growth.ts`) is on unless the owner switches `world.growing` off. Once a night, each creature that something was done with

@@ -14,7 +14,7 @@ import { long } from '../tools/long.ts';
 import { fillIn, loadCreature, makeLife, moveInto, loadPlace } from './begin.ts';
 import type { Choice } from './begin.ts';
 import { answerWish, basketOf, keepThing, startWish } from './baskets.ts';
-import { bondOf } from './bonds.ts';
+import { bondOf, setBond } from './bonds.ts';
 import { FROM, bathes, brush, dirtSeen, soil, tasteOf } from './care.ts';
 import { nestOf, tendNest } from './eggs.ts';
 import { FOOD, ODD, pictureOfEgg } from './goods.ts';
@@ -183,8 +183,8 @@ function left(hours: number, set: (w: World) => void, watching = true): number {
   return many;
 }
 test('happy, clean creatures that love you leave more sparks, unhappy or dirty ones fewer', () => {
-  const well = left(5, (w) => w.creatures.forEach((c) => Object.assign(c, { dirt: 0, longing: 0, bonds: { ...c.bonds, [OWNER]: 0.9 } })));
-  const badly = left(5, (w) => w.creatures.forEach((c) => Object.assign(c, { dirt: 1, bonds: { ...c.bonds, [OWNER]: 0.1 } })));
+  const well = left(5, (w) => w.creatures.forEach((c) => (Object.assign(c, { dirt: 0, longing: 0 }), setBond(w, c, OWNER, 0.9))));
+  const badly = left(5, (w) => w.creatures.forEach((c) => (Object.assign(c, { dirt: 1 }), setBond(w, c, OWNER, 0.1))));
   assert.ok(well >= 8 && well <= 45, `${well}`);
   assert.ok(badly < well / 2, `${badly} against ${well}`);
 });
@@ -247,14 +247,15 @@ test('dirt comes slowly, is only to be seen, and nobody stays as dirty as can be
   sparks(b, false);
   for (const c of b.world.creatures) c.dirt = 0.3; // not so much that it would think of a bath
   for (const x of [a, b]) run(x, 20 * MINUTE);
-  assert.deepEqual(a.world.creatures.map((c) => [c.mood, c.bonds, c.longing]), b.world.creatures.map((c) => [c.mood, c.bonds, c.longing]));
+  assert.deepEqual(a.world.creatures.map((c) => [c.mood, c.fond, c.longing]), b.world.creatures.map((c) => [c.mood, c.fond, c.longing]));
 });
 test('brushing makes clean, little by little, and it is glad; also somebody clean likes it, and a sleeper sleeps on', () => {
   const life = make(), { world: w } = life, [c] = w.creatures;
+  ownerWatches(life, true); // hearts only come while you are there
   run(life, 5 * SECOND);
   Object.assign(c, { plan: null, act: null, freeAt: w.now + 60 * SECOND }); // standing about, not on its way somewhere
   c.dirt = 0.8;
-  const bond = bondOf(c, OWNER), lay = w.shop.lying.length;
+  const bond = bondOf(life.world, c, OWNER), lay = w.shop.lying.length;
   let strokes = 0;
   life.news = []; // the hop may begin already while the loop lets the last moment pass
   for (; c.dirt > 0; strokes++) {
@@ -264,7 +265,7 @@ test('brushing makes clean, little by little, and it is glad; also somebody clea
   }
   assert.ok(strokes >= 4 && strokes <= 9, `${strokes} strokes`);
   assert.equal(life.events.filter((e) => e.kind === 'washed').length, 1);
-  assert.ok(bondOf(c, OWNER) > bond);
+  assert.ok(bondOf(life.world, c, OWNER) > bond);
   // So much work is worth a spark: it is still on its way, or lies there already (whether it falls at once is up to the dice).
   assert.ok(c.glow + (w.shop.lying.length - lay) >= 1, `${c.glow}, ${w.shop.lying.length - lay} lying`);
   run(life, 12 * SECOND);
@@ -400,6 +401,7 @@ test('nobody eats what is meant for somebody else, what is on the counter, or wh
 test('what it had looked at in the shop is worth more to it than anything else', () => {
   const [plain, wanted] = [false, true].map((fancies) => {
     const life = make(), { world: w } = life, [c] = w.creatures;
+    ownerWatches(life, true);
     w.shop.has = 100;
     run(life, 5 * SECOND);
     const o = shopNow(w)!.offers[2];
@@ -407,7 +409,7 @@ test('what it had looked at in the shop is worth more to it than anything else',
     if (fancies) c.fancies = o.thing;
     buy(life, o.thing);
     giveThing(life, o.thing, c.id);
-    return bondOf(c, OWNER);
+    return bondOf(life.world, c, OWNER);
   });
   assert.ok(wanted > plain);
 });

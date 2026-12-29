@@ -9,7 +9,7 @@ import { ItemRecord } from '../shared/item.ts';
 import { Place, canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { Settings, changeSetting, startingSettings } from '../shared/settings.ts';
-import { beginAgain, countHearts } from './bonds.ts';
+import { beginAgain, carryHearts, countHearts } from './bonds.ts';
 import { moveEgg } from './forms.ts';
 import { Life } from './life.ts';
 import { DAY, HOUR, behindCover, nearThings, newShop, newSky, newWorld } from './state.ts';
@@ -84,11 +84,13 @@ export function fillIn(world: World): World {
     c.misses ??= [];
     if (c.dirt === undefined) Object.assign(c, { dirt: 0.2, washing: 0, brushedAt: 0, meals: [], glow: 0 });
     if (c.longing !== undefined) continue;
-    Object.assign(c, { longing: 0, lately: {}, past: {}, wish: null });
+    Object.assign(c, { longing: 0, past: {}, wish: null });
     // Whatever is put down at the stone for presents becomes one, so nobody collects things there any more.
     if (world.place.points.some((p) => p.id === c.project?.point && p.kind === 'gifts')) c.project = null;
   }
+  world.pairs ??= {};
   if (!world.slowBonds) beginAgain(world);
+  carryHearts(world);
   countHearts(new Life(world));
   return world;
 }

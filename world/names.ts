@@ -7,6 +7,7 @@ import { SHOP } from '../shared/shop.ts';
 import { SNOWMAN } from '../shared/sky.ts';
 import { VISITOR_KINDS, visitorKind } from '../shared/visitor.ts';
 import { afterOn } from './after.ts';
+import { grow } from './bonds.ts';
 import { asleep } from './life.ts';
 import type { Life } from './life.ts';
 import { one } from './luck.ts';
@@ -53,6 +54,8 @@ export function giveName(life: Life, what: string, name: string, by?: string): A
     for (const c of w.creatures) saysName(life, c, key); // so that how each one will say it is kept too
   }
   life.tell({ kind: 'named', what: key, name, ...(name && by && { by }) });
+  const maker = name && !by ? life.creature(life.thing(key)?.by) : undefined;
+  if (maker) grow(life, maker, OWNER, 'named'); // you named something that it made
   if (w.wanted?.what === key) {
     delete w.wanted;
     life.tell({ kind: 'name-wanted', what: key });

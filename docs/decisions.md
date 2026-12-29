@@ -879,3 +879,8 @@ drag and the thump **in the glade** are left alone until the owner has tested th
 ### The tree home look is chosen (owner, 2026-12-29)
 Deep, with the fire called "picture"; the sounds are better. Settled once the last polish (speckles, a round foot to the
 flames) is in.
+### Hearts groundwork built: format, points, "Set hearts" (builder, 2026-12-28; on a branch, not merged)
+Steps 1 and 2 of `reviews/2026-12-28-hearts.md`. No paid call. Formats: FORMAT 25 (`together` hearts to 10, a pair to 5, `set-hearts`) and
+`HeartsNow`, each in a commit of its own. The table is in `world/bonds.ts` and `world/README.md`. Taken from the proposal where the
+document was open: pair costs 8, 16, 28, 44, 60 are per heart (not cumulative); the golden tenth stays out of points; a tap on a
+creature gives no point; a pair's deeds count twice a day each (sitting once), and a taking or shove falls once a day for now (until B8).

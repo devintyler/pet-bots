@@ -22,7 +22,7 @@ import { keepStory, lying } from './away.ts';
 import { calmed } from './upset.ts';
 import { hasMadeEnough, wishComesTrue } from './baskets.ts';
 import { wanted } from './wants.ts';
-import { CLOSE, NEW, closeness, isLonely } from './bonds.ts';
+import { CLOSE, NEW, bondOf, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
 import { linesFor } from './tell.ts';
 import { DAY, MINUTE, SECOND } from './state.ts';
@@ -148,7 +148,7 @@ export function situationNow(life: Life, area = areaForScene(life), doing = APPR
     hour: Math.min(24, life.hour()),
     cast: here.map((c) => {
       const p = c.project && !c.project.finished ? c.project : null;
-      const liked = Object.entries(c.bonds).filter(([o, much]) => much > 0.6 && here.some((x) => x.id === o)).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const liked = here.filter((x) => x !== c).map((x) => [x.id, bondOf(w, c, x.id)] as const).filter(([, much]) => much > 0.6).sort((a, b) => b[1] - a[1])[0]?.[0];
       return {
         who: c.id, name: c.record.name, note: c.record.note, mind: { ...c.record.mind }, at: at(c), feel: c.feel.until > w.now ? c.feel.is : 'calm', asleep: asleep(c),
         ...(named.has(p?.thing ?? c.dear.thing ?? '') ? { wants: p?.thing ?? c.dear.thing } : {}), ...(liked ? { likes: liked } : {}),

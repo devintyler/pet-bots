@@ -24,7 +24,7 @@ import { happeningDue, storiesToTell, storyLine } from './away.ts';
 import { brush } from './care.ts';
 import { buy, hasShop, sparksSwitched, takeSpark, tendShop, forNest } from './shop.ts';
 import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
-import { seen, togetherNow } from './bonds.ts';
+import { heartsNow, seen, setHeartsOf, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { LONGEST, Password } from './password.ts';
 import { Album } from './album.ts';
@@ -82,6 +82,7 @@ export type ServerOptions = {
   tailor?: Tailor; // draws new forms. IT SPENDS MONEY too, and without it nobody transforms
   spending?: () => Omit<Health, 'now' | 'lastBackup' | 'eggsInReserve'>;
   patience?: number; // how long a page may be gone before it counts as gone, in ms
+  testHearts?: boolean; // "Set hearts" in the admin panel. ONLY for a test home: main.ts allows it only with `--test-hearts`, its own data folder and nothing paid
   docs?: string; // where the two lists of the To do page are; docs/ of this checkout
 };
 
@@ -489,6 +490,7 @@ export class WorldServer {
       case '/settings': return this.door.isOwner(ask) ? json(answer, 200, this.life.world.settings) : json(answer, 403, no('only the owner sees the settings'));
       case '/left': return this.door.isOwner(ask) ? json(answer, 200, whoLeft(this.life, (id) => this.store.firstSeen(id))) : json(answer, 403, no('only the owner sees this'));
       case '/forms': return this.door.isOwner(ask) ? json(answer, 200, formsNow(this.life, !!this.tailor, this.tailor?.mistakes.at(-1)?.what)) : json(answer, 403, no('only the owner sees this'));
+      case '/hearts': return this.door.isOwner(ask) ? json(answer, 200, heartsNow(this.life, !!this.options.testHearts)) : json(answer, 403, no('only the owner sees this'));
       case '/health': return this.door.isOwner(ask) ? json(answer, 200, this.health()) : json(answer, 403, no('only the owner sees this'));
       default: return sendFile(ask.url ?? '/', answer);
     }
@@ -629,6 +631,7 @@ export class WorldServer {
       case 'say-goodbye': return sayGoodbye(life, word.who);
       case 'answer-form': return answerForm(life, word.who, word.keep);
       case 'wear': return wear(life, word.who, word.form);
+      case 'set-hearts': return this.options.testHearts ? setHeartsOf(life, word.who, word.hearts) : no('hearts can only be set in a test home');
       case 'try-form': return tryForm(life, word.who, word.with, !!this.tailor);
       case 'touch': return touch(life, word.point);
       case 'gust': return gust(life, word.from, word.to, word.up === undefined ? undefined : { up: word.up, slope: word.slope ?? 0 });

@@ -80,7 +80,7 @@ export class View {
   /** Somebody awake to do something with; rather one it likes. */
   get friend(): Creature | undefined {
     const able = this.others.filter((o) => !asleep(o) && !o.missed);
-    return able.find((o) => o.id === this.drawnTo) ?? weighted(this.luck, able.map((o) => [o, 0.2 + bondOf(this.me, o.id)]));
+    return able.find((o) => o.id === this.drawnTo) ?? weighted(this.luck, able.map((o) => [o, 0.2 + bondOf(this.life.world, this.me, o.id)]));
   }
   /** What it has put away. */
   get basket(): Thing[] { return basketOf(this.w, this.me.id); }
