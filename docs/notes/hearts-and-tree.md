@@ -29,6 +29,8 @@ much later play. They judge look, motion and sound themselves.
 - A lamp in the middle: a fire instead. Seen from straight above: at a slant instead.
 
 ## Where it stands
+- **The owner's second feedback (B22, I28 to I34) is built** (2026-12-29): branch `hearts-tree-2` (last section), from
+  `hearts-tree` with `main` merged in, not merged.
 - **The owner's feedback on the test copy is built** (2026-12-29): branch `hearts-fixes` (below), from `hearts-tree`, not merged.
 - **Combined and waiting for the owner to try** (2026-12-29): branch `hearts-tree` (worktree
   `.claude/worktrees/hearts-tree`), format 27, 694 tests: hearts steps 1, 2, 4, 5 and the tree home's first round with
@@ -103,3 +105,29 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
   put one down in the nook let go quickly (the owner may want only the upper door to count).
 - No paid call, no model prompt changed, no saved format changed (the scenes use an owner-only route, not a word). One place
   text was added (the nook), which scene prompts may read like the other spots.
+
+## Second feedback: B22, I28 to I34 (builder, 2026-12-29; branch `hearts-tree-2`, not merged)
+- **Carrying in (B22, I30, I31):** reproduced with real pointer events: held at the glade door, the page sent `go-home`, the
+  hand let go, the view jumped into its opened room and the world walked it in from the door. Now `TreeVisit.#carry` swings
+  the door and `goIn(null, true)` takes the view to the whole tree and calls `through(doorInside.z)`, so the hand goes on
+  holding it (as at the portal). The inside door ignores it until the finger has left the door once (`#armed`). Only one
+  whose room is built is taken in; any other still gets `go-home` (set down outside). `WELCOME` is 0.6 s.
+- **Going out (I29):** a `.door-glow` overlay on the inside door grows with the 0.7 s hold (`#doorGlow`), like the room's glow.
+- **Little flames (I28):** the `flame` sign (`draw/paint/signs.ts`) is a still copy of the "picture" fire's shape and colours
+  (`fshape`). The old one was drawn upside down.
+- **Indoors only (I32):** the outdoor things came from two places: a creature put down inside went on with the plan it had
+  outside (`drop` keeps the plan), and `pace.ts` stretches any calm stay with a pastime that can be `build` or `practise`
+  (and `play` with nothing in hand turns into `practise`, acts.ts). Now `landsInTree` always gives it a tree plan;
+  `inItsRoom` (tree.ts) picks one of: a thing of its own out of its basket, played with and put back; sitting and thinking of
+  its best friend; a line to itself (`room` in words.ts) or to you if you look (`roomYou`); a nap; sitting. Visits get
+  `aVisit` (a line to the friend, `visit`, a laugh, a thought). In the tree `pastime` gives a sit, and `occupy` leaves a long
+  sit alone there (otherwise the sit was cut up for ever: that broke the cave and tree tests until fixed).
+- **I34:** put down anywhere inside with a built room, it looks about and then `somewhereInside` (home, fire, a friend in);
+  its stay starts then. **I33:** `SHY_WAY` 1.1, `SHY_UP` 0.55 (upwards counts half), `SHY_TIME` 1.5 s (hand.ts).
+- **Scenes:** "Carried home, onto its cushion", "Carried in, put down anywhere", "Carried out through the door" (staged
+  `carry-in`, `carry-out`); the grab scene pulls farther; glade scenes wait until the creature is on the screen (on a phone
+  the view was still on its way and the fingertip pressed far off the screen).
+- **Looked at** in headless Firefox (Playwright of the npx cache, its firefox-1586 by path) at 1280x800 and 390x844, frames
+  in `/tmp/ht2-frames/` (not kept). Not checked: a real phone and touch, sound, a nap and a thing played with in the browser
+  (world tests cover them), real speed.
+- No paid call, no model prompt changed, no saved format changed; `shared/staged.ts` gained two names (not saved).

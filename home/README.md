@@ -226,8 +226,10 @@ are the real ones and everything done to them works there too.
 - **The door** (`door.ts`): planks on the glade's old tree that swing on their hinge, with a round window up the trunk for
   each built room (lit in the room's colour while its creature is in, dark while it is out). A short tap knocks, as on the
   hollow before; holding it 0.45 s opens it and the view goes in. "Its room" on a creature's card goes in and opens that
-  room; a creature held over the door for 0.7 s goes in (`go-home`), and the view follows if its room is built. It stays
-  shut until the first room is built.
+  room. A creature held over the door for 0.7 s takes you in with it, still in your hand, to the whole tree, if its room is
+  built (otherwise `go-home` sets it down outside, looking at the door): let go anywhere and it is in the tree there; held
+  over its own room for 0.6 s the room glows, and letting go puts it on its cushion. Inside, held over the door, a glow on
+  the door grows until it goes out with you (`.door-glow`). It stays shut until the first room is built.
 - **Inside** (`visit.ts`, `game.ts`): `Inside3D` of the look page in its game mode (no renderer, lens or stage of its own;
   everything in `root`, larger by 1 / FOLK and placed in the world with the door always at the same spot; the shaders draw
   their patterns in the tree's own measure through `TREE_AT`). The hand moves the tree's own view (`eye.inner`), nothing
