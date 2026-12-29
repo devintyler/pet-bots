@@ -34,6 +34,7 @@ much later play. They judge look, motion and sound themselves.
 - Tree looks: branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged. Four looks behind a "Look" button:
   Deep (3D, recommended: matches the game, cheapest to bring in, about 2-3 sessions), Storybook, Lanterns, the first
   try. Served on port 8816 by user units `pets-tree` and `pets-tree-away` from that worktree (stop both once judged).
-  Owner picked Deep and the stone fire. Round four (their seven points: last entry of decisions.md) is with a fresh
-  Opus session, started from that branch; how Deep is built is in `tree-look.md` on the branch. Then move units
-  `pets-tree*` to its worktree. PC first, then phone. Still unraised: black at the sides on a PC, rooms as pods.
+  Owner picked Deep and the stone fire. Round four (commit 36c7fe8, branch `worktree-bridge-cse_01SC1RTFGaQcsLntc7nHFn65`,
+  session `session_01SC1RTFGaQcsLntc7nHFn65`) is served on port 8816 and waits for them: PC first, then phone. How Deep
+  is built: `tree-look.md` on that branch. The thump was the creatures' `tap` movement sound; the glade still has it.
+  Still unraised: black at the sides on a PC, rooms as pods.
