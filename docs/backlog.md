@@ -29,6 +29,11 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 Later there (asked 2026-12-29): toasting a marshmallow when a creature sits by the fire: sometimes it comes out well and is eaten, sometimes it catches, is blown out and is gone.
 Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it from its side panel, and seeing its thoughts while focused on it.
 
+**New things in the world, and less repeating (P2, a larger one, asked 2026-12-29; goes with the bigger world, item 3)**
+- The same small happenings (snow falling on their heads, butterflies landing) come round so often that watching gets
+  boring: space them out more.
+- Bring in new happenings. They need not be complicated: they can come with new items, or with big new features.
+
 **The settings, redesigned (P2; to be discussed when we get to it)**
 - The settings page is overwhelming: proper sections, the important things on top.
 - The small settings panel on the home is rewritten along with it.

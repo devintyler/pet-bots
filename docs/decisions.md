@@ -894,3 +894,8 @@ the friend is in it** (before: no visiting at home for now). Later: toasting a m
 The owner's own Tailscale devices (same Tailscale user as this machine; not shared-in, not tagged) are given the owner cookie
 when they open the page over a Tailscale address; the password may be 4 characters; a visitor's note says "Only looking · tap to
 sign in". Details and limits in `world/README.md`. A switch in the admin panel turns the recognition off. No paid call was made.
+
+### What comes next (owner, 2026-12-29)
+Hearts before anything new: heart 4 and 5 (questions, forgotten), 7 (remembered), 6 (the first transformation) and the
+reworked card. When the tree is done, one pass over everything still marked "to try": much of it may already be fixed.
+New things in the world, and less repetition, go with the bigger-world work (`backlog.md`).
