@@ -272,7 +272,7 @@ export class Inside3D {
     const stones = Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2).sort((a, b) => Math.sin(a) - Math.sin(b));
     stones.forEach((a, i) => add(piece.stone(i + 3, 0.16 + (i % 3) * 0.02), Math.cos(a) * 0.48 * wide, Math.sin(a) * 0.36 * Math.sqrt(wide), 0, 1));
     // logs behind the flames and logs in front of their foot; a wider fire has more of them
-    add(piece.logs(false), 0, -0.1, 0, 0.75 * Math.sqrt(wide));
+    add(piece.logs(false), 0, -0.2, 0, 0.75 * Math.sqrt(wide)); // well behind the side flames: at the same depth the two fought (black speckles)
     add(piece.logs(true), 0, 0.2, -0.03, 0.72 * Math.sqrt(wide));
     if (wide > 1.3) add(piece.logs(true), 0.22 * (wide - 1), 0.12, 0, 0.7);
     // one big flame in the middle and a smaller one at each side, a little behind it and lower, so they never take the front
@@ -283,7 +283,7 @@ export class Inside3D {
       { x: -0.2 * wide, z: -0.1, y: 0, w: 0.46 * across, h: 0.66, seed: 2 },
       { x: 0.22 * wide, z: -0.09, y: 0, w: 0.44 * across, h: 0.6, seed: 3 },
       // the big one a little forward, sitting up on the logs so that its round foot shows
-      { x: 0, z: 0.1, y: 0.13, w: 0.8 * across, h: 1.3, seed: 1 },
+      { x: 0, z: 0.1, y: 0.17, w: 0.8 * across, h: 1.3, seed: 1 },
     ].map((f) => {
       const h = f.h * tall * 1.05, w = Math.min(f.w, h * 1.1);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), flames());

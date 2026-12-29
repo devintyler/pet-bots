@@ -326,7 +326,7 @@ float smin(float a, float b, float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); retur
 float tongue(vec2 p, float x, float tipX, float tipY, float w){
   float base=uFoot, s=clamp((p.y-base)/max(.05,tipY-base),0.,1.);
   float cx=mix(x,tipX,s*s), hw=w*pow(1.-s,.7)*(1.+.25*sin(s*3.14));
-  float d=max(abs(p.x-cx)-hw, base*.5-p.y);
+  float d=max(abs(p.x-cx)-hw, base-p.y); // no lower than the foot's middle: below it the foot alone, round (round 5)
   return p.y>tipY ? length(p-vec2(tipX,tipY)) : d;
 }
 // how tall a tongue is just now: taller and shorter in turn, each in its own time

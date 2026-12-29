@@ -58,6 +58,9 @@ pets-tree-away) now serve this worktree, so work in progress shows: leave the un
   (`FLAMES` in surfaces.ts: picture, round, tall, licking): round foot sitting up on the logs, side flames tucked behind,
   smaller inner flames with a thinner orange-red outline, licks running up the edges. The name layer is drawn only when
   it changes (`namesShown`).
+  After the design session's check: black speckles on the left side flame were the back logs at its very depth (moved
+  back to z −0.2); the big flame's foot read flat because the tongues reached below the foot's middle (now they start
+  there, so the bottom is the round foot alone), and it sits a little higher on the logs.
 
 ## Sounds inside the tree, and what makes each
 **Round 4: the thump was found.** `sounds-log.ts` logged every oscillator and buffer the page started for 3 minutes, with
