@@ -6,7 +6,7 @@ The owner wants homes inside the old tree (decisions.md, "homes in the big tree"
 round 1 three new looks were made beside it. The owner chose **Deep**, built like the glade, and rounds 2 and 3 worked
 on Deep only. Round 4 is on branch `worktree-bridge-cse_01SC1RTFGaQcsLntc7nHFn65` (round 3's branch
 `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ` with main merged in), not merged. Port 8816 (units pets-tree,
-pets-tree-away) serves round 3's worktree until the design session moves the units: leave them alone.
+pets-tree-away) now serve this worktree, so work in progress shows: leave the units alone.
 
 ## Learned
 - Why the first try looked cheap: flat fills without the game's ink, surface texture, rim light, lens blur and glow; walls
@@ -50,6 +50,14 @@ pets-tree-away) serves round 3's worktree until the design session moves the uni
   Logs behind and in front, no glowing oval. A plump cushion under each creature (round, square or cloud: the "… pillow"
   button in an opened room, `?pillow=`), whose top is the stage's ground there, so the creature stands or sleeps on it.
   The fire's sound after the owner's recording, the thump found and gone inside (below).
+- Round 5 (owner, after trying round 4): leaving went twice (fade at the door, then the same creature back at full
+  strength, walking slowly left and fading again): `stage.gone` walks off a creature that is still shown, and the tree
+  faded it only in its shader; now hidden first. The fire 8 dB quieter on a phone (touch or iPhone), 3 dB on a PC. The
+  round cushion deeper, with eight creases running to a sunk button. A soft whoosh as a room opens and closes
+  (`turn`: bandpass air rising or falling, passing from ear to ear). Four fires to choose with the "Fire: …" button
+  (`FLAMES` in surfaces.ts: picture, round, tall, licking): round foot sitting up on the logs, side flames tucked behind,
+  smaller inner flames with a thinner orange-red outline, licks running up the edges. The name layer is drawn only when
+  it changes (`namesShown`).
 
 ## Sounds inside the tree, and what makes each
 **Round 4: the thump was found.** `sounds-log.ts` logged every oscillator and buffer the page started for 3 minutes, with
@@ -128,6 +136,14 @@ and steers headless Firefox (home/tools/browser.ts). Close everything you start.
 - Turning the flames up to the eye (tilting them by the slant): their tops went back behind the logs, which then covered
   them. They stand upright and are stretched instead.
 - A long pillow lying behind the creature (rounds 3): it looked like a tube.
+
+## Where the phone's time goes (round 5, `perf.ts`, headless Firefox at phone size, software drawing)
+Between frames 26 ms, the page's own work 11.8 ms. Of the 3D view's ~7 ms a frame: drawing ~3.8 (scene and lens), the
+stage's creatures ~1.7, the tree's own bookkeeping ~1.5. Switching parts off: room walls and floors −16 ms between
+frames, ink drawings −12, trunk wall −2, flames none. The room surfaces' cost is mostly the game's shared light code
+(`lampLight`, a loop over lamps for every pixel), not the tree's. Taken: the name layer (clearing and writing twelve names
+each frame, ~2 ms) drawn only when it changes: own work 11.8 → 9.6 ms. Not taken, as they change the look a little: fewer
+pixels on a phone (it draws at two to a point; 1.5 would be 44 % fewer), or simpler room surfaces.
 
 ## Where it stands
 Done to the owner's fourth round on PC; the phone is checked only in headless Firefox. **Weak or unchecked:**

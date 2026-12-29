@@ -8,8 +8,8 @@ const server = http.createServer((a, b) => sendFile(a.url ?? '/', b));
 await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${(server.address() as any).port}/home/tree/`;
 const b = await openBrowser({ width: 1280, height: 720, prefs: { 'layout.css.devPixelsPerPx': '"2.0"' as any } });
-for (const style of ['calm', 'lively', 'embers', 'licking']) for (const n of [1, 6, 12]) {
-  if (n !== 6 && style !== 'calm') continue;
+for (const style of ['picture', 'round', 'tall', 'licking']) for (const n of [1, 6, 12]) {
+  if (n !== 6 && style !== 'picture') continue;
   await b.open(`${base}?look=deep&start=ring&rooms=${n}&still&flames=${style}`);
   for (let i = 0; i < 120 && !(await b.run('return typeof tree !== "undefined"')); i++) await pause(300);
   await pause(2500);

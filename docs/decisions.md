@@ -902,3 +902,9 @@ sides, real logs, no pink blob (it was the logs' glowing ember), its height chan
 creature, in three kinds to choose from in an opened room (round, square, cloud); the fire's sound made after the
 owner's recording with much less rumble; the thump was the creatures' `tap` movement sound, now a soft step inside the
 tree (the glade unchanged). Not merged.
+
+### The tree page: Deep, fifth round (2026-12-29)
+After the owner tried the fourth: leaving goes once (the stage was making a creature that had faded walk off again); the
+fire quieter on a phone; the round cushion deeper, with creases to its button; a soft whoosh when a room opens and closes;
+four fires to choose on the page (picture, round, tall, licking), each round at the foot, the side flames behind the big
+one, lighter inner outlines, licks running up the edges; the phone spared redrawing the names every frame. Not merged.

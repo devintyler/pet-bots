@@ -225,10 +225,17 @@ export function pillow(colour: Colour, kind: PillowKind = 'round'): Drawing {
       button,
     ], 0.85);
   }
-  const outline = closedCurve([[-0.47, y], [-0.51, 0.17], [-0.45, 0.05], [-0.25, -0.01], [0, -0.02], [0.25, -0.01], [0.45, 0.05], [0.51, 0.17], [0.47, y], [0.3, y + 0.12], [0, y + 0.14], [-0.3, y + 0.12]], 0.03);
+  // deeper from front to back than it was (round 5): its top an oval half as deep as it is wide
+  const deep = 0.2;
+  const outline = closedCurve([[-0.48, y + 0.02], [-0.51, 0.15], [-0.45, 0.04], [-0.25, -0.01], [0, -0.02], [0.25, -0.01], [0.45, 0.04], [0.51, 0.15], [0.48, y + 0.02], [0.34, y + deep * 0.8], [0, y + deep + 0.02], [-0.34, y + deep * 0.8]], 0.03);
+  // creases from the edge of the top running in to the button, which sinks into a dent: a cushion, not a face
+  const creases = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + 0.2, [c, d] = [Math.cos(a), Math.sin(a)];
+    return stroke(0.55, [c * 0.07, y + d * 0.035], [c * 0.24, y + d * 0.1 + 0.005], [c * 0.38, y + d * deep * 0.82]);
+  });
   return warm([
     { big: true, outline: kind === 'cloud' ? roughen(outline, 'billows', 0.03, 4) : outline, length: 0.3, color: side, tip: colour, surface: 'fuzz', lines: [stroke(0.6, [-0.45, 0.12], [0, 0.07], [0.45, 0.12])] },
-    { outline: oval(0, y, 0.44, 0.13, 0.02), length: 0.2, color: colour, tip: top, surface: 'fuzz', lines: kind === 'round' ? [-0.3, -0.12, 0.12, 0.3].map((x) => stroke(0.5, [x * 0.25, y + x * 0.02], [x, y + Math.abs(x) * 0.05 - 0.03])) : [] },
-    ...(kind === 'round' ? [button] : []),
+    { outline: oval(0, y, 0.45, deep, 0.02), length: 0.2, color: colour, tip: top, surface: 'fuzz', lines: kind === 'round' ? creases : [] },
+    ...(kind === 'round' ? [{ outline: oval(0, y, 0.09, 0.045, 0.01), color: shade(colour, -0.07), tip: colour, surface: 'fuzz' as const }, button] : []),
   ], 0.85);
 }

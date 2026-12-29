@@ -42,6 +42,7 @@ export class TreeSound {
   #hour: Hour = 'day';
   #loud = 1; // how near the fire is to the view
   #muted = false;
+  #quieter = 1; // the fire, lower on a phone (set when the sound is made)
   #shown = true;
   #inside = { building: 0, asleep: 0 };
   #next = { pop: 0, snore: 0 };
@@ -115,6 +116,8 @@ export class TreeSound {
   #make(): void {
     const audio = (this.#audio = new AudioContext());
     const kind = kindOf(navigator.userAgent, navigator.maxTouchPoints), kept = readLevels(localStorage.getItem('mixer'));
+    // the fire was still too loud on the owner's phone (round 5): about 8 dB lower there, 3 dB on a computer
+    this.#quieter = kind === 'iPhone' || matchMedia('(pointer: coarse)').matches ? 0.4 : 0.7;
     const level = (c: 'overall' | 'around' | 'music' | 'voices' | 'things') => (kept[c] ?? DEFAULTS[kind][c] / 100) ** 2; // as home/sounds.ts: steps of loudness, squared
     const overall = audio.createGain();
     overall.gain.value = level('overall');
@@ -245,8 +248,8 @@ export class TreeSound {
     if (!audio || !this.#bed) return;
     const now = audio.currentTime, inside = this.#place === 'inside';
     this.#ambience!.set(inside ? SILENT : mixFor({ hour: this.#hour === 'day' ? 12 : this.#hour === 'dusk' ? 19.5 : 23, season: 'summer', weather: 'clear', cave: false, x: 0 }));
-    this.#fire!.gain.setTargetAtTime(inside ? 0.18 + 0.3 * this.#loud : 0, now, 0.25);
-    this.#crackle!.gain.setTargetAtTime(inside ? 0.6 + 0.4 * this.#loud : 0, now, 0.25);
+    this.#fire!.gain.setTargetAtTime(inside ? (0.18 + 0.3 * this.#loud) * this.#quieter : 0, now, 0.25);
+    this.#crackle!.gain.setTargetAtTime(inside ? (0.6 + 0.4 * this.#loud) * this.#quieter : 0, now, 0.25);
     this.#heard!.gain.setTargetAtTime(inside ? 0.45 : 0, now, 0.3);
     this.#music!.hour(this.#hour === 'day' ? 13 : this.#hour === 'dusk' ? 19.5 : 23);
     // what each one is: a roar low and wide, a chimney's hollow draw, a bowl of embers hardly breathing, the hum of a wood
@@ -397,6 +400,30 @@ export class TreeSound {
     if (what === 'step') soft(420, 0.05, 0.22); // a soft pad, as the game's
     else if (what === 'turn') soft(1700, 0.12, 0.08);
     else if (what === 'land' || what === 'hop') soft(300, 0.1, 0.4);
+  }
+
+  // ---- a room opening and closing (round 5)
+  /**
+   * A soft whoosh as a room comes close or goes back: air through a filter that rises as it opens (falls as it closes) and
+   * passes from one ear to the other, as if the room turned round to face you. Half a second, as long as the view takes.
+   */
+  turn(opening: boolean): void {
+    const audio = this.#audio;
+    if (!audio || !this.awake) return;
+    const at = audio.currentTime + 0.01, long = 0.55, air = audio.createBufferSource(), band = audio.createBiquadFilter(), shape = audio.createGain(), side = audio.createStereoPanner();
+    air.buffer = this.#white();
+    [band.type, band.Q.value] = ['bandpass', 1.2];
+    const [from, to] = opening ? [380, 1500] : [1500, 380];
+    band.frequency.setValueAtTime(from, at);
+    band.frequency.exponentialRampToValueAtTime(to, at + long);
+    shape.gain.setValueAtTime(0, at);
+    shape.gain.linearRampToValueAtTime(0.08, at + long * 0.4); // swells, and dies away: a little above the fire's crackles
+    shape.gain.linearRampToValueAtTime(0, at + long);
+    side.pan.setValueAtTime(opening ? -0.5 : 0.5, at);
+    side.pan.linearRampToValueAtTime(opening ? 0.5 : -0.5, at + long);
+    air.connect(band).connect(shape).connect(side).connect(this.#around!);
+    air.start(at, Math.random() * 0.4);
+    air.stop(at + long + 0.02);
   }
 
   // ---- the door, heard from where you stand: knocking, the creak of opening, the thud of shutting

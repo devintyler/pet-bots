@@ -28,7 +28,7 @@ import type { Hour, Room } from '../paint.ts';
 import { farSide, rimHeight, slotAngle } from '../ring.ts';
 import * as piece from './pieces.ts';
 import { Outside } from './outside.ts';
-import { FADE, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop } from './surfaces.ts';
+import { FADE, FLAMES, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop } from './surfaces.ts';
 import type { RoomPaint } from './surfaces.ts';
 
 /** A room's radius in the game's units. */
@@ -58,8 +58,8 @@ export const spreadFor = (rooms: number): number => Math.max(1.9 + 0.2 * rooms, 
 export const trunkFor = (rooms: number): number => spreadFor(rooms) + 1.12;
 
 export type RoomIn = Room & { k: number; leaving: number | null };
-/** How the flames move, to choose from on the page: all stay where they are and only change a little in height and width. */
-export const FIRE_STYLES = ['calm', 'lively', 'embers', 'licking'] as const;
+/** The kinds of flame to choose from on the page (round 5): each really different, see FLAMES in surfaces.ts. */
+export const FIRE_STYLES = ['picture', 'round', 'tall', 'licking'] as const;
 export type FireStyle = (typeof FIRE_STYLES)[number];
 export type Frame = {
   rooms: RoomIn[]; ringR: number; count: number; hour: Hour; time: number; fireLevel: number; fire: FireKind; fireStyle?: FireStyle; pillow?: piece.PillowKind;
@@ -273,21 +273,23 @@ export class Inside3D {
     stones.forEach((a, i) => add(piece.stone(i + 3, 0.16 + (i % 3) * 0.02), Math.cos(a) * 0.48 * wide, Math.sin(a) * 0.36 * Math.sqrt(wide), 0, 1));
     // logs behind the flames and logs in front of their foot; a wider fire has more of them
     add(piece.logs(false), 0, -0.1, 0, 0.75 * Math.sqrt(wide));
-    add(piece.logs(true), 0, 0.2, 0, 0.8 * Math.sqrt(wide));
+    add(piece.logs(true), 0, 0.2, -0.03, 0.72 * Math.sqrt(wide));
     if (wide > 1.3) add(piece.logs(true), 0.22 * (wide - 1), 0.12, 0, 0.7);
     // one big flame in the middle and a smaller one at each side, a little behind it and lower, so they never take the front
     // (round 4). The middle one fills most of the ring; they grow wider with the tree.
     const across = 0.48 * wide * 2; // the ring of stones, inside
     this.#flames = [
-      { x: -0.27 * wide, z: -0.06, w: 0.5 * across, h: 0.78, seed: 2 },
-      { x: 0.29 * wide, z: -0.05, w: 0.48 * across, h: 0.72, seed: 3 },
-      { x: 0, z: 0.04, w: 0.8 * across, h: 1.3, seed: 1 },
+      // tucked behind the big one: nearer the middle, further back and lower than in round 4 (round 5)
+      { x: -0.2 * wide, z: -0.1, y: 0, w: 0.46 * across, h: 0.66, seed: 2 },
+      { x: 0.22 * wide, z: -0.09, y: 0, w: 0.44 * across, h: 0.6, seed: 3 },
+      // the big one a little forward, sitting up on the logs so that its round foot shows
+      { x: 0, z: 0.1, y: 0.13, w: 0.8 * across, h: 1.3, seed: 1 },
     ].map((f) => {
       const h = f.h * tall * 1.05, w = Math.min(f.w, h * 1.1);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), flames());
       m.material.uniforms.uSeed.value = f.seed;
       m.material.uniforms.uAspect.value = w / h;
-      m.position.set(f.x, 0.0, f.z);
+      m.position.set(f.x, f.y, f.z);
       m.renderOrder = f.z; // drawn back to front: the middle one last
       m.userData.x = m.position.x;
       this.#fire.add(m);
@@ -495,6 +497,10 @@ export class Inside3D {
       const at = this.#stage.where(id)?.middle, there = !at || Math.hypot(at.x - door.x, at.z - door.z) < 0.6 / FOLK || now - g.since > 9;
       if (there) g.fade = Math.max(0, g.fade - 0.04);
       if (g.fade <= 0) {
+        // hidden first: the stage lets a creature that is still shown walk off by itself, at full strength, which was the
+        // second going the owner saw (round 5); one that is hidden it simply takes away
+        const body = this.#bodies.get(id);
+        if (body) body.visible = false;
         this.#stage.gone(id);
         this.#bodies.delete(id);
         r.going = null;
@@ -506,7 +512,7 @@ export class Inside3D {
       const at = this.#stage.where(id)?.middle;
       if (now - g.since > 0.5 && r.shown !== key) {
         r.shown = key;
-        this.#tell(id, record, home, 'stand'); // and now home
+        this.#tell(id, record, home, 'stand', `pillow${slot}`); // and now home, onto its cushion
       }
       if (now - g.since > 1 && at && Math.hypot(at.x - home.x, at.z - home.z) < 0.35 / FOLK) {
         r.going = null;
@@ -536,6 +542,18 @@ export class Inside3D {
       return;
     }
     this.#tell(id, record, home, room.state === 'asleep' ? 'sleep' : 'stand', `pillow${slot}`);
+  }
+  /** For the scripts that watch comings and goings: every creature's body on the stage, where it is and how faded. */
+  probe(): { x: number; z: number; visible: boolean; fade: number; known: string }[] {
+    return this.#stage.group.children.filter((c): c is THREE.Group => c instanceof THREE.Group).map((g) => {
+      let fade = -1;
+      g.traverse((o) => {
+        const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.uFade;
+        if (u && fade < 0) fade = u.value;
+      });
+      const known = [...this.#bodies].find(([, b]) => b === g)?.[0] ?? '';
+      return { x: g.position.x, z: g.position.z, visible: g.visible, fade, known };
+    });
   }
   /** Fades a creature as the game fades one (its pixels thin out), on top of what the stage itself does with it. */
   #fadeBody(id: string, fade: number): void {
@@ -803,17 +821,19 @@ export class Inside3D {
     // the fire: small, each tongue rising and sinking on its own; its light flickers with them
     const level = Math.min(1.3, frame.fireLevel), t = frame.time;
     if (frame.count !== this.#fireRooms) this.#buildFire(frame.count);
-    const style = frame.fireStyle ?? 'calm';
+    const style = frame.fireStyle ?? 'picture';
     const breath = (wobble(t, 1) + wobble(t * 1.3, 2) + wobble(t * 0.8, 3)) / 3;
     this.#flames.forEach((f, i) => {
       // each tongue keeps its place and grows and shrinks in the shader; here only how fast and how much, by the style
-      const [speed, vary, low] = { calm: [0.7, 0.55, 1], lively: [1.6, 0.8, 1], embers: [0.45, 0.4, 0.55], licking: [1.1, 0.7, 1] }[style];
+      const look = FLAMES[style], u = f.material.uniforms;
       // upright, so that the logs behind stay behind; stretched for the camera looking down, so they are seen at full height
-      f.scale.set(1, (low * (0.85 + 0.15 * level) * (0.94 + 0.12 * wobble(t * 0.5, i + 4))) / Math.cos(this.#lastSlant), 1);
+      f.scale.set(1, ((0.85 + 0.15 * level) * (0.94 + 0.12 * wobble(t * 0.5, i + 4))) / Math.cos(this.#lastSlant), 1);
+      [u.uTongues.value, u.uSpan.value, u.uWidth.value, u.uDrop.value, u.uCurl.value, u.uLick.value] = [look.tongues, look.span, look.width, look.drop, look.curl, look.lick];
+      [u.uMid.value, u.uHeart.value, u.uHeartInk.value, u.uFoot.value] = [look.mid, look.heart, look.heartInk, look.foot];
       f.position.x = f.userData.x;
       f.material.uniforms.uLevel.value = 0.95 * rest;
-      f.material.uniforms.uSpeed.value = speed;
-      f.material.uniforms.uVary.value = vary;
+      f.material.uniforms.uSpeed.value = look.speed;
+      f.material.uniforms.uVary.value = look.vary;
       f.material.uniforms.uInk.value = Math.max(2, 3.2 * this.#pixels);
     });
     this.#stage.light(14, [{ at: new THREE.Vector3(0, 0.45 * R, Z0 + 0.25), color: '#ff9a52', strength: (0.55 + 0.45 * breath) * 0.95 * level }]);
@@ -821,7 +841,7 @@ export class Inside3D {
     LIGHT.uGlow.value = INSIDE[frame.hour].lamps;
     LIGHT.uMist.value.set(80, 200);
     this.#bake(frame);
-    this.#fireGlow.material.uniforms.uStrength.value = (style === 'embers' ? 0.22 : 0.14) * (0.6 + 0.6 * breath) * level * rest;
+    this.#fireGlow.material.uniforms.uStrength.value = 0.14 * (0.6 + 0.6 * breath) * level * rest;
     (this.#sparks.material as THREE.ShaderMaterial).uniforms.uLevel.value = 0.45 * rest;
     (this.#sparks.material as THREE.ShaderMaterial).uniforms.uPixels.value = this.#pixels * (height / 800) * 4;
     this.#shaft.material.uniforms.uStrength.value = { day: 0.2, dusk: 0.11, night: 0.05 }[frame.hour] * rest;

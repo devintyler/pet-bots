@@ -65,7 +65,7 @@ let deep: Inside3D | null = null;
 /** How the flames of Deep move: four to choose from, kept in this browser. */
 /** Which cushion the rooms have, to choose on the page in an opened room (round 4): `?pillow=` or the last one chosen. */
 let pillowKind: PillowKind = (PILLOW_KINDS as readonly string[]).includes(ask.get('pillow') ?? localStorage.getItem('tree-pillow') ?? '') ? ((ask.get('pillow') ?? localStorage.getItem('tree-pillow')) as PillowKind) : 'round';
-let fireStyle: FireStyle = (FIRE_STYLES as readonly string[]).includes(ask.get('flames') ?? localStorage.getItem('tree-flames') ?? '') ? ((ask.get('flames') ?? localStorage.getItem('tree-flames')) as FireStyle) : 'calm';
+let fireStyle: FireStyle = (FIRE_STYLES as readonly string[]).includes(ask.get('flames') ?? localStorage.getItem('tree-flames') ?? '') ? ((ask.get('flames') ?? localStorage.getItem('tree-flames')) as FireStyle) : 'picture';
 const pens = { book: new Book(), paper: new Paper() }; // the two looks drawn with a pen: they hold only small pictures
 let records: Awaited<ReturnType<typeof madeUp>> = [];
 let flare = 0, time = 0;
@@ -300,10 +300,16 @@ function frameFor(env: Env): Frame {
   return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: 0, fireStyle, pillow: pillowKind, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
 }
 /** The 3D look: the scene is drawn on its own canvas under this one; here only the names go on top. */
+/**
+ * What the name layer shows just now, as a line: it is drawn again only when this changes (round 5: on a phone, clearing the
+ * whole layer and writing twelve names every frame took a good part of the page's own time). Emptied whenever anything
+ * else draws on that layer.
+ */
+let namesShown = '';
 function drawDeep(env: Env): void {
   const f = frameFor(env);
   deep!.draw(f, door.phase === 'leaving' ? Math.min(1, door.t / DOOR.walk) : 0);
-  g.clearRect(0, 0, W, H);
+  const pills: [number, number, string, Parameters<typeof namePill>[4]][] = [];
   const focused = rooms.find((r) => r.k === focus);
   // the names, the front rooms first; one that would lie over another moves down (or up, above a wall) until it is free
   const placed: { x: number; y: number; w: number; h: number }[] = [];
@@ -316,8 +322,13 @@ function drawDeep(env: Env): void {
     for (let tries = 0; tries < 6 && placed.some((p) => Math.abs(p.x - Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, at.x))) < (p.w + w) / 2 + 3 && Math.abs(p.y - y) < h + 2); tries++) y += at.above ? -(h + 3) / 2 : (h + 3) / 2;
     const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, at.x)); // never cut off at the edge of the screen
     placed.push({ x, y, w, h });
-    namePill(g, x, y, r.name, { lamp: r.wall, state, gold: r.gold, size }); // the room's own colour: there is no lamp in Deep
+    pills.push([x, y, r.name, { lamp: r.wall, state, gold: r.gold, size }]); // the room's own colour: there is no lamp in Deep
   }
+  const key = `${W} ${H} ${DPR} ` + pills.map(([x, y, name, o]) => `${Math.round(x * 2)} ${Math.round(y * 2)} ${name} ${o.state} ${o.gold} ${o.lamp}`).join('|');
+  if (key === namesShown) return;
+  namesShown = key;
+  g.clearRect(0, 0, W, H);
+  for (const [x, y, name, o] of pills) namePill(g, x, y, name, o);
 }
 
 function frame(): void {
@@ -330,6 +341,7 @@ function frame(): void {
   update(dt);
   if (!$('fires').hidden) return drawGallery();
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (mode === 'outside' || door.phase === 'entering' || lookId !== 'deep' || !deep) namesShown = ''; // the layer is drawn by others
   const c = camera(), env = envNow();
   const entering = door.phase === 'entering', leaving = door.phase === 'leaving', closing = door.phase === 'closing';
   // outside is the glade, drawn by the game's own engine whatever the look inside
@@ -358,6 +370,7 @@ function frame(): void {
     if (!deepShown) deep?.rest();
   }
   if (door.veil > 0.001) {
+    namesShown = '';
     g.fillStyle = `rgba(255,214,150,${door.veil})`;
     g.fillRect(0, 0, W, H);
   }
@@ -489,6 +502,7 @@ const release = (e: PointerEvent, cancelled: boolean) => {
       if (r.lit < 1 || r.state === 'building') toast(`${r.name}'s room is not ready yet.`);
       focus = r.k;
       mode = 'room';
+      sound.turn(true);
       dockFor();
       tellSound();
     }
@@ -512,6 +526,7 @@ addEventListener('keydown', (e) => {
 function back(): void {
   if (mode !== 'room') return;
   mode = 'ring';
+  sound.turn(false);
   dockFor();
   tellSound();
 }
@@ -532,7 +547,8 @@ function soundLabel(): void {
   if (!b) return;
   const text = sound.muted ? 'Sound off' : sound.awake ? 'Sound on' : 'Tap for sound';
   if (b.textContent !== text) b.textContent = text;
-  b.title = 'An iPhone’s silent switch mutes the sound of a page.';
+  const why = 'An iPhone’s silent switch mutes the sound of a page.';
+  if (b.title !== why) b.title = why;
 }
 const HOURS: Hour[] = ['day', 'dusk', 'night'];
 function dockFor(): void {
@@ -551,7 +567,7 @@ function dockFor(): void {
     if (lookId === 'deep') first.append(button({ round: 'Round pillow', square: 'Square pillow', cloud: 'Cloud pillow' }[pillowKind], () => ((pillowKind = PILLOW_KINDS[(PILLOW_KINDS.indexOf(pillowKind) + 1) % PILLOW_KINDS.length]), localStorage.setItem('tree-pillow', pillowKind), dockFor()), { label: 'The cushion: the next kind' }));
   }
   if (mode !== 'outside' && lookId !== 'deep') first.append(button('Fires', openFires)); // Deep has the one fire the owner chose: the ring of stones
-  if (mode === 'ring' && lookId === 'deep') first.append(button({ calm: 'Calm fire', lively: 'Lively fire', embers: 'Embers', licking: 'Licking fire' }[fireStyle], () => ((fireStyle = FIRE_STYLES[(FIRE_STYLES.indexOf(fireStyle) + 1) % FIRE_STYLES.length]), localStorage.setItem('tree-flames', fireStyle), dockFor()), { label: 'How the flames move: the next way' }));
+  if (mode === 'ring' && lookId === 'deep') first.append(button({ picture: 'Fire: picture', round: 'Fire: round', tall: 'Fire: tall', licking: 'Fire: licking' }[fireStyle], () => ((fireStyle = FIRE_STYLES[(FIRE_STYLES.indexOf(fireStyle) + 1) % FIRE_STYLES.length]), localStorage.setItem('tree-flames', fireStyle), dockFor()), { label: 'The fire: the next kind' }));
   second.append(button(hour[0].toUpperCase() + hour.slice(1), () => ((hour = HOURS[(HOURS.indexOf(hour) + 1) % 3]), dockFor(), tellSound())));
   second.append(Object.assign(button('', () => (sound.mute(!sound.muted), dockFor()), { pressed: !sound.muted }), { id: 'sound-button' }));
   soundLabel();
@@ -739,7 +755,7 @@ async function start(): Promise<void> {
   // a few handles for the scripts that look at the page (home/tree/stills.ts); nothing in the page uses them
   (window as unknown as { tree: object }).tree = {
     setLook, get look() { return lookId; }, back, out: goBackOut, get deep() { return deep; },
-    open: (k: number) => ((focus = k), (mode = 'room'), dockFor(), tellSound()),
+    open: (k: number) => ((focus = k), (mode = 'room'), sound.turn(true), dockFor(), tellSound()),
     doorRect: () => (deep?.doorRect(W, H) ?? doorAt(W, usable)),
     /** The middle of a room's floor on the screen, found by trying points (for the scripts that tap it). */
     roomAtPoint: (x: number, y: number) => roomAt(x, y)?.k ?? -1,
