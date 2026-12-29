@@ -960,27 +960,19 @@ export class Inside3D {
     return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
   }
   /**
-   * Where to write a room's name: on a room at the back, over its wall, where nothing covers it (as a name plate); on the
-   * others, just in front of its floor. Close to a room, under its floor.
+   * Where to write a room's name: under the room, just below the front edge of its floor as it is seen, so it covers
+   * neither the cushion nor whoever sits on it (I35: the owner wanted it at the bottom of the room, whole tree and close
+   * alike). The edge is found on the screen, not assumed: seen from the side, the lowest point of a floor is not straight
+   * in front of its middle.
    */
-  nameAt(room: RoomIn, width: number, height: number, zoom = 0): { x: number; y: number; above: boolean } {
-    const C = this.middle(room), r = this.#rooms.get(room.k);
-    const tallest = r ? Math.max(...r.heights) : 0;
-    if (zoom >= 0.5) {
-      // close: over the room, where the buttons cannot cover it
-      const far = farSide(room.angle, 1);
-      return { ...this.screen(C.clone().add(new THREE.Vector3(Math.cos(far) * 0.9 * ROOM, tallest * ROOM + 0.06, Math.sin(far) * 0.9 * ROOM)), width, height), above: true };
+  nameAt(room: RoomIn, width: number, height: number, _zoom = 0): { x: number; y: number; above: boolean } {
+    const C = this.middle(room), edge = ROOM * Math.max(0.3, room.grow) * 1.04; // the floor's rim, with its dark edge
+    let low = { x: 0, y: -Infinity };
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, p = this.screen(C.clone().add(new THREE.Vector3(Math.cos(a) * edge, 0, Math.sin(a) * edge)), width, height);
+      if (p.y > low.y) low = p;
     }
-    if (tallest > 1.35 && Math.sin(room.angle) < -0.35) {
-      const p = this.screen(C.clone().add(new THREE.Vector3(Math.cos(room.angle) * 0.85 * ROOM, tallest * ROOM * room.grow + 0.05, Math.sin(room.angle) * 0.85 * ROOM)), width, height);
-      return { ...p, above: true };
-    }
-    if (Math.sin(room.angle) < 0.55) {
-      // at the sides: beside the floor, towards the fire, where no other room stands
-      const p = this.screen(C.clone().add(new THREE.Vector3(-Math.cos(room.angle) * 1.1 * ROOM, 0, -Math.sin(room.angle) * 0.6 * ROOM)), width, height);
-      return { ...p, above: false };
-    }
-    return { ...this.screen(C.clone().add(new THREE.Vector3(0, 0, 1.0 * ROOM)), width, height), above: false };
+    return { x: low.x, y: low.y + 3, above: false };
   }
   /**
    * Which room is under this point: only what is really drawn there counts, the nearest of it. The ray from the eye is

@@ -60,6 +60,14 @@ export function onCushions(stage: Stage, rooms: () => readonly RoomNow[]): Stage
     act(act: Parameters<Stage['act']>[0]) {
       stage.act({ ...act, path: act.path.map(lift) });
     },
+    // Let go of by your hand over its lit room, it comes down where the page says, at once (I30): on the cushion, so the
+    // cushion's height too. Without this it landed on the floor at the cushion's place, which looks like just in front of it.
+    release(id: string, speed: Parameters<Stage['release']>[1], at: Spot) {
+      stage.release(id, speed, lift(at));
+    },
+    carry(id: string, point: Parameters<Stage['carry']>[1], over: Spot | null = null) {
+      stage.carry(id, point, over && lift(over));
+    },
     cushionsMoved() {
       if (place) stage.place(withCushions(place));
     },
@@ -99,9 +107,9 @@ type Page = {
   nameFire(): void;
 };
 
-/** How long a creature is held over its own room before the room lights up for it (I31: well under a second), and over the
- * door, in or out, before it goes through. */
-const WELCOME = 0.6;
+/** How long a creature is held over its own room before the room lights up for it (I31: 0.6 s still felt slow, with the
+ * glow's fade on top; now 0.3 s and a 0.15 s fade in page.css), and over the door, in or out, before it goes through. */
+const WELCOME = 0.3;
 const OUT = 0.7;
 
 export class TreeVisit {

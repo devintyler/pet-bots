@@ -449,7 +449,7 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #scene-finger.down { scale: .85; }
 
 /* a room in the old tree lit for its creature, held over it in your hand (tree/visit.ts) */
-.room-glow { position: fixed; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .45s ease-out; background: radial-gradient(circle, rgb(255 228 150 / .7) 0%, rgb(255 205 120 / .38) 38%, rgb(255 190 110 / 0) 70%); mix-blend-mode: screen; }
+.room-glow { position: fixed; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .15s ease-out; background: radial-gradient(circle, rgb(255 228 150 / .7) 0%, rgb(255 205 120 / .38) 38%, rgb(255 190 110 / 0) 70%); mix-blend-mode: screen; }
 .room-glow.on { opacity: 1; animation: room-glow 1.6s ease-in-out infinite alternate; }
 @keyframes room-glow { from { scale: .94; } to { scale: 1.04; } }
 .door-glow { position: fixed; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .15s linear; background: radial-gradient(circle, rgb(255 244 200 / 1) 0%, rgb(255 222 140 / .7) 25%, rgb(255 196 110 / .3) 48%, rgb(255 190 110 / 0) 70%); mix-blend-mode: screen; }

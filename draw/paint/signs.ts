@@ -34,7 +34,7 @@ void main(){
   else if(IS(STAR)){ vec2 e=abs(p); d=(e.x*e.y*7.+max(e.x,e.y)-.85)*.4; }
   else if(IS(TEAR)||IS(DROP)){
     d=p.y>-.3? (abs(p.x)-.52*smoothstep(1.,-.35,p.y))*.75 : length(p+vec2(0.,.3))-.52;
-    if(p.y>.95) d=.3;
+    if(p.y>.95) d=length(p-vec2(0.,.95))*.75; // the tip: a point, inked round (B23: cut off flat, it was open at the top)
   }
   else if(IS(Z)) d=min(seg(p,vec2(-.5,.6),vec2(.5,.6)),min(seg(p,vec2(.5,.6),vec2(-.5,-.6)),seg(p,vec2(-.5,-.6),vec2(.5,-.6))))-.17;
   else if(IS(NOTE)) d=min(length((p+vec2(.25,.55))*vec2(.85,1.1))-.27,min(seg(p,vec2(.02,-.5),vec2(.02,.7))-.08,seg(p,vec2(.02,.7),vec2(.5,.4))-.12));
@@ -42,10 +42,16 @@ void main(){
   else if(IS(ASK)){
     vec2 e=p-vec2(0.,.35);
     float r=abs(length(e)-.36)-.14;
-    if(e.x<.0&&e.y<.0) r=.5;
+    if(e.x<.0&&e.y<.0) r=length(e+vec2(.36,0.))-.14; // the curl ends round, inked like the rest (B23: it was cut off flat)
     d=min(r,min(seg(p,vec2(.0,.0),vec2(0.,-.2))-.14,length(p+vec2(0.,.68))-.19));
   }
-  else if(IS(LEAF)){ float n=p.y*.5+.5; d=(abs(p.x)-.55*sqrt(max(0.,n*(1.-n)*4.))*(1.15-.5*n))*.8; if(abs(p.y)>1.) d=.3; }
+  else if(IS(LEAF)){
+    // an egg: an ellipse a little wider below (the same outline as before, |x| = a * sqrt(1 - y * y)), measured as an
+    // ellipse is, so that its ink goes evenly round both ends (B23: measured sideways and cut off at y = 1, its ends were flat)
+    vec2 r=vec2(.55*(1.15-.5*clamp(p.y*.5+.5,0.,1.)),1.);
+    float k0=length(p/r), k1=length(p/(r*r));
+    d=k0*(k0-1.)/k1*.8;
+  }
   else if(IS(BUBBLE)) d=length(p)-.72;
   else if(IS(ENVY)){ d=length(p)-.98; } // a white round badge; what is on it is painted below
   else if(IS(SCRIBBLE)){

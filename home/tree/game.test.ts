@@ -29,6 +29,16 @@ test('whoever stands on a cushion in the tree is told to the stage as standing o
   assert.equal(told.place!.patches.filter((p) => p.id.startsWith('cushion')).length, 3);
 });
 
+test('let go of over its lit room, it comes down on the cushion, not on the floor under it (I30)', () => {
+  const down: { patch: string }[] = [];
+  const stage = { place: () => {}, release: (_id: string, _speed: unknown, at: { patch: string }) => down.push(at), carry: (_id: string, _p: unknown, over: { patch: string } | null) => over && down.push(over) } as unknown as Stage;
+  const s = onCushions(stage, () => [room('a'), room('b')]);
+  s.release('b', null as never, { patch: TREE.area, ...cushionAt(1, 2) });
+  s.release('b', null as never, { patch: TREE.area, x: TREE.x, z: TREE.door - 0.8 });
+  s.carry('b', null, { patch: TREE.area, ...cushionAt(0, 2) });
+  assert.deepEqual(down.map((p) => p.patch), ['cushion-1', TREE.area, 'cushion-0']);
+});
+
 test('inside the tree the hand moves the tree\'s view, and nothing moves it by itself', () => {
   const eye = new Eye(), moves: string[] = [];
   eye.inner = { pan: (dx, dy, once) => moves.push(`pan ${dx} ${dy} ${once}`), zoomBy: (by) => moves.push(`zoom ${by}`), fling: (x, y, once) => moves.push(`fling ${x} ${y} ${once}`), stop: () => moves.push('stop') };

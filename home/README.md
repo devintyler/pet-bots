@@ -228,7 +228,7 @@ are the real ones and everything done to them works there too.
   hollow before; holding it 0.45 s opens it and the view goes in. "Its room" on a creature's card goes in and opens that
   room. A creature held over the door for 0.7 s takes you in with it, still in your hand, to the whole tree, if its room is
   built (otherwise `go-home` sets it down outside, looking at the door): let go anywhere and it is in the tree there; held
-  over its own room for 0.6 s the room glows, and letting go puts it on its cushion. Inside, held over the door, a glow on
+  over its own room for 0.3 s the room glows (a 0.15 s fade), and letting go puts it on its cushion. Inside, held over the door, a glow on
   the door grows until it goes out with you (`.door-glow`). It stays shut until the first room is built.
 - **Inside** (`visit.ts`, `game.ts`): `Inside3D` of the look page in its game mode (no renderer, lens or stage of its own;
   everything in `root`, larger by 1 / FOLK and placed in the world with the door always at the same spot; the shaders draw

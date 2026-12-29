@@ -131,3 +131,20 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
   in `/tmp/ht2-frames/` (not kept). Not checked: a real phone and touch, sound, a nap and a thing played with in the browser
   (world tests cover them), real speed.
 - No paid call, no model prompt changed, no saved format changed; `shared/staged.ts` gained two names (not saved).
+
+## Third round: I30, I31 again, I35, B23 (builder, 2026-12-29; branch `hearts-tree-3`, from `hearts-tree`, not merged)
+- **I30, reproduced** with the scene and with a real mouse (Firefox, own test home): the page sent the cushion's exact spot,
+  but the drawing came down at floor height (middle y 0.47 instead of about 1.0). `onCushions` (`home/tree/visit.ts`) moved
+  the world's news and walks onto the cushion's patch, not the page's own `release` (nor the landing mark of `carry`). Now
+  both go through it too; a test in `home/tree/game.test.ts` fails without it. Seen at all four places round the trunk
+  (back left and right, front left and right), each on top of its cushion. Not the drift and not the drawing's rest.
+- **I31:** `WELCOME` 0.3 s (was 0.6), the `.room-glow` fade 0.15 s (was 0.45). Measured with a real mouse: lit at 0.31 s.
+- **I35:** `nameAt` (`home/tree/hollow/inside.ts`) puts every name just under the front edge of its room's floor as it is
+  seen on the screen (the lowest point of the floor's rim), whole tree and opened room alike. The look page uses the same.
+  Looked at 1280x800 and 390x844 with four rooms: nothing covered, nothing cut off.
+- **B23:** the "?" curl was ended by a hard cut (`r=.5` for a quarter of the ring), flat and without ink. The tear and drop tips
+  (`p.y>.95`) and the leaf's ends (`abs(p.y)>1`) were cut the same way. Now each ends round and inked; the leaf is measured
+  as an egg-shaped ellipse with the same outline. Looked at enlarged with the real shader in a bare WebGL page.
+- **Not checked:** a real phone and touch; real speed; more than four rooms (names of rooms side by side could meet: the game,
+  unlike the look page, does not move one name away from another); signs at their real size over a creature (only enlarged).
+  The tear and drop still have a small step in their ink where the sides meet the round bottom; it was there before.
