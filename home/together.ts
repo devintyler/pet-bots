@@ -72,7 +72,7 @@ export class Pictures {
 /** The buttons in the corner, and the panel that each of them opens. One at a time. */
 const PANELS = [['friends', 'hearts'], ['basket-open', 'basket'], ['shop-open', 'shop']] as const;
 type Panel = (typeof PANELS)[number][1];
-type Parts = { shop: { refresh(): void; choose(id: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void };
+type Parts = { shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void };
 
 export class Belongings {
   #p: Parts;
@@ -174,6 +174,15 @@ export class Belongings {
     this.show(null);
     this.#p.closeCard();
     if (at('basket').hidden) this.#toggle('basket');
+  }
+  /** What a creature wishes for was tapped: the shop's window on that thing, for it. False if there is no shop for you. */
+  openShopFor(thing: string, who: string): boolean {
+    if (at('shop-open').hidden) return false;
+    this.show(null);
+    this.#p.closeCard();
+    if (at('shop').hidden) this.#toggle('shop');
+    this.#p.shop.chooseFor(thing, who);
+    return true;
   }
   /** The stall was tapped, or something on its counter. */
   openShop(thing?: string): void {
