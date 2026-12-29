@@ -315,7 +315,7 @@ export const Word = kinds({
   'shelve-thing': { ...from, thing: id() }, // onto the shelf, to be shown off. The same words take it down again
   'toss-thing': { ...from, thing: id() }, // out of the basket and away for good
   'answer-wish': { ...from, who: id(), yes: yesNo() }, // yes: it gets what it wished for
-  buy: { ...from, thing: id() }, // from the counter into your basket; an egg goes into the nest
+  buy: { ...from, thing: id(), for: maybe(id()) }, // from the counter into your basket; an egg goes into the nest. `for`: and then straight to this creature (never an egg)
   'take-spark': { ...from, spark: id() },
   brush: { ...from, who: id() }, // a few strokes with the brush. Said again as long as it goes on, like `pet`
   'let-be': { ...from, who: id() }, // the hand or the brush is gone: until then it holds still
