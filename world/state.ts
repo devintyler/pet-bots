@@ -209,7 +209,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'heart'; who: string; hearts: number } // a heart with you has just filled: the moment of it (moment.ts)
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
-export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
+export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; sixth?: true; hatched?: string; because?: number }; // sixth: its first form, at heart 6 // at: where it lies. second: somebody who has lived here already comes out
 export type Hush = { acts: number[]; scenes: number[]; names: string[] };
 export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] }; told?: SceneNow; begins?: number; mine?: boolean; fright?: { who: string[]; jumped?: true }; fled?: true }; // fright, fled: the echo stone (echo.ts). away: nobody watches, so it becomes a story. begins: until then its cast is still taking in your line
 

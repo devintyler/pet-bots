@@ -11,6 +11,7 @@ import { front } from './ideas/steps.ts';
 import { whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
+import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
 import { drop, moveThing, ownerWatches, pickUp } from './owner.ts';
 import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
@@ -23,7 +24,8 @@ import { BUILT_AT, HOME, byTheFire, roomOf, tendTree, visiting } from './tree.ts
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
 
-export function stage(life: Life, ask: StageAsk): StageAnswer {
+/** `draws`: this home has a tailor (in a test home only the pretend one, `--practice-forms`). */
+export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
   const w = life.world, c = ask.who ? life.creature(ask.who) : w.creatures[0];
   if (!c) return no('nobody here is called that');
   const other = w.creatures.find((o) => o !== c);
@@ -180,6 +182,21 @@ export function stage(life: Life, ask: StageAsk): StageAnswer {
       w.owner.since = w.now - 5 * HOUR;
       ownerWatches(life, true);
       return { ok: true, who: c.id };
+    }
+    // Heart 6: its first transformation. Its look has to be drawn first (by the pretend model, some minutes); then the sixth heart
+    // fills while you look, it dances, goes to the nest and wraps itself up while the others gather; tap the egg when it glows.
+    case 'sixth': {
+      if (w.forms?.turning || w.forms?.wrapped || w.opening) return no('another transformation is under way: let it finish first');
+      if (sixthIsReady(w, c.id)) {
+        setHearts(life, c, 5.9);
+        inFront(life, c);
+        setHearts(life, c, 6);
+        return moment(life, c, 6);
+      }
+      if (!draws) return no('this test home draws no looks: start it with --practice-forms as well (the pretend model, free)');
+      if (sixthIsDrawn(w, c.id)) return no(`its new look is being drawn by the pretend model: play this again in a few minutes`);
+      setHearts(life, c, 5.6);
+      return orderSixth(life) ? no('its new look is now being drawn by the pretend model (free): play this again in a few minutes') : no('it cannot be drawn just now');
     }
     // It sits on its cushion in the tree, for your hand to carry it out through the door.
     case 'carry-out': {

@@ -19,7 +19,7 @@ const make = () => {
 
 test('every scene stages, one after the other, and nobody is left carried', () => {
   const life = make(), w = life.world;
-  for (const name of STAGED) {
+  for (const name of STAGED.filter((n) => n !== 'sixth')) { // the sixth needs a look drawn first: below
     let a = stage(life, { name, hearts: 6 });
     // Your throw waits until it has brought the thing and asked (the page asks again, as here).
     for (let i = 0; !a.ok && name === 'throw' && i < 30; i++) (advance(life, w.now + SECOND), (a = stage(life, { name, hearts: 6 })));
@@ -55,4 +55,18 @@ test('a scene in the glade fetches its creature out of the tree', () => {
   assert.ok(stage(life, { name: 'fire' }).ok);
   assert.ok(stage(life, { name: 'heart', hearts: 10 }).ok);
   assert.ok(!inTree(c.at.x));
+});
+
+test('heart 6 in a test home: the look is ordered from the pretend model first, then the scene plays the moment and the wrapping up', () => {
+  const life = make(), w = life.world, c = w.creatures[0];
+  assert.match((stage(life, { name: 'sixth' }) as { why: string }).why, /--practice-forms/);
+  assert.match((stage(life, { name: 'sixth' }, true) as { why: string }).why, /being drawn/);
+  assert.ok(w.forms?.order?.sixth);
+  // What the tailor would bring back: a look, looked at.
+  w.forms!.order = null;
+  w.forms!.sixth![c.id] = 'ready';
+  w.forms!.waiting = { [c.id]: { id: 'look-6', record: c.record, looked: { by: 'opus', at: 1 } } };
+  assert.ok(stage(life, { name: 'sixth' }, true).ok);
+  assert.equal(c.plan?.idea, 'its heart filled');
+  assert.equal(w.forms!.turning?.who, c.id);
 });

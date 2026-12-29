@@ -107,7 +107,7 @@ export function openEgg(life: Life, id: string): Answer {
     if ('why' in able) return { ok: false, why: able.why, lines: [] };
   }
   if (w.playing) endScene(life, false);
-  w.opening = { egg: id, stage: 'coming', at, ...(second?.id === id && { second: true }), until: w.now + long(w, w.creatures.every((c) => together(w.place, whereNow(c, w.now).at, at)) ? WAITS : 2 * WAITS) }; // through the portal it is twice as far
+  w.opening = { egg: id, stage: 'coming', at, ...(second?.id === id && { second: true, ...(w.forms?.wrapped?.sixth && { sixth: true as const }) }), until: w.now + long(w, w.creatures.every((c) => together(w.place, whereNow(c, w.now).at, at)) ? WAITS : 2 * WAITS) }; // through the portal it is twice as far
   w.later = w.later.filter((l) => l.kind !== 'egg');
   clearsTheWay(life);
   tellEgg(life);
@@ -264,6 +264,11 @@ function welcomeParty(life: Life, c: Creature): void {
 /** They know who it is, and look twice all the same. Whoever is fond of it comes close first of all with its nose. */
 function welcomeBack(life: Life, f: Creature, c: Creature, i: number, wait: number): void {
   const fond = bondOf(life.world, f, c.id) > 0.35, near: Step = { do: fond ? 'hug' : 'inspect', to: c.id, feel: fond ? 'love' : 'curious', main: true };
+  // Its first new look, at heart 6: they cheer and dance round it.
+  if (life.world.opening?.sixth) {
+    f.plan = { idea: 'it is back', because: life.world.opening.because, steps: [{ do: 'look', to: c.id, feel: 'surprised', stay: 0.6 }, says(life, i % 2 ? 'party' : 'changed', c.id), ...(i ? [{ do: 'look', to: c.id, stay: Math.min(wait, 3) } as Step] : []), { do: 'dance', to: c.id, feel: 'joy', main: true }, { do: 'hop', feel: 'joy' }, { do: 'laugh', feel: 'happy' }] };
+    return void Object.assign(f, { owed: null, freeAt: life.world.now + 50 + 300 * i });
+  }
   f.plan = { idea: 'it is back', because: life.world.opening!.because, steps: [{ do: 'look', to: c.id, feel: 'surprised', stay: 1 }, says(life, 'changed', c.id), ...(i ? [{ do: 'look', to: c.id, stay: wait } as Step] : []), near, { do: 'laugh', feel: 'happy' }] };
   Object.assign(f, { owed: null, freeAt: life.world.now + 50 + 500 * i });
 }

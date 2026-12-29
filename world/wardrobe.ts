@@ -1,6 +1,7 @@
-// The wardrobe: every form that a creature has earned hangs there for good, and its original too. It chooses in the morning what to
-// wear; the owner may choose for it, for some days. A creature without a wardrobe has only its original, and nothing in here
-// touches it, or its dice.
+// The wardrobe: every form that a creature has earned hangs there for good, and its original too. It changes when it likes, AT MOST
+// ONCE A DAY: on about half the days it picks a moment by day (`changeAt`) and puts on something else, if what it wears is not new.
+// The owner may change it freely, at any time; their choice holds a day, and then it chooses for itself again. A creature without
+// a wardrobe has only its original, and nothing in here touches it, or its dice.
 import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import { ORIGINAL } from '../shared/forms.ts';
 import type { Wardrobe as Shown } from '../shared/forms.ts';
@@ -10,7 +11,7 @@ import { grownRecord } from './growth.ts';
 import { asleep, hatching } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, weighted } from './luck.ts';
-import { DAY } from './state.ts';
+import { DAY, HOUR, dayOf } from './state.ts';
 import type { Creature, Plan, Step } from './state.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
@@ -18,10 +19,10 @@ import type { Topic } from './words.ts';
 /** How long the owner's choice holds. After that it chooses for itself again. They may change it at any time. */
 export const OWNERS_CHOICE = DAY;
 /** A new form is worn for so long before it thinks of anything else. */
-const PROUD = 5 * DAY;
+const PROUD = 2 * DAY;
 /** No answer to "keep it?" for so long means yes: it is in the wardrobe either way. */
 const NO_ANSWER = 3 * DAY;
-const CHANGES_ITS_MIND = 0.35; // so often, of all mornings
+const CHANGES_ITS_MIND = 0.5; // on so many days it changes its mind once, at a moment of its choosing
 
 export type Form = {
   id: string;
@@ -42,6 +43,8 @@ export type Wardrobe = {
   before: string; // what it wore before that: where "go back" and the end of a pair lead
   until?: number; // chosen by the owner, until then
   asks?: string; // this form has just come out: keep it?
+  day?: number; // the day for which `changeAt` was chosen
+  changeAt?: number; // that day it changes its mind at this moment; left out: not today, or done
 };
 
 const yes: Answer = { ok: true, lines: [] };
@@ -99,17 +102,38 @@ export function dressesInTheMorning(life: Life, c: Creature, pair: string | unde
   if (w.asks || (w.until && now < w.until)) return [];
   const ownersChoice = !!w.until;
   delete w.until;
+  // In the morning only a matching look, or the end of your choice: changing its mind comes at a moment by day (`changesItsMind`).
   if (pair) putOn(life, c, pair);
-  else if (ownersChoice || ((!worn || now - worn.since > PROUD) && chance(luck, CHANGES_ITS_MIND))) putOn(life, c, choose(life, c));
+  else if (ownersChoice) putOn(life, c, choose(life, c));
+  void luck;
   if (ownersChoice || w.wears !== was) tellWardrobe(life, c);
   return w.wears === was ? [] : looksAtItself(life, 'dressed');
 }
 /** By day, as soon as the owner's choice is over: habits.ts asks when it has nothing else to do. */
 export function dressesAgain(life: Life, c: Creature): Plan | null {
   const w = c.wardrobe;
-  if (!w?.until || life.world.now < w.until || life.night) return null;
+  if (!w || life.night || hatching(c, life.world.now)) return null;
+  if (!w.until) return changesItsMind(life, c);
+  if (life.world.now < w.until) return null;
   const steps = dressesInTheMorning(life, c, matchingLook(life, c));
   return steps.length ? { idea: 'something else on', steps } : null;
+}
+/** At most once a day, when it likes: something else on. Not while it is new in what it wears, or matches a friend, or is asked about. */
+function changesItsMind(life: Life, c: Creature): Plan | null {
+  const w = c.wardrobe!, { now, luck, offset } = life.world, day = dayOf(now, offset);
+  if (w.day !== day) {
+    w.day = day;
+    if (chance(luck, CHANGES_ITS_MIND)) w.changeAt = now + between(luck, 0.3, 9) * HOUR;
+    else delete w.changeAt;
+  }
+  if (w.changeAt === undefined || now < w.changeAt || w.asks) return null;
+  delete w.changeAt; // today's is used up, whatever comes of it
+  const worn = formOf(c), was = w.wears;
+  if ((worn && now - worn.since < PROUD) || matchingLook(life, c)) return null;
+  putOn(life, c, choose(life, c));
+  if (w.wears === was) return null;
+  tellWardrobe(life, c);
+  return { idea: 'something else on', steps: looksAtItself(life, 'dressed') };
 }
 /** Rather something new, and rather something else than now. Never what the owner did not want, or a look whose friend is gone. */
 function choose(life: Life, c: Creature): string {

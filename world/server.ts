@@ -552,7 +552,7 @@ export class WorldServer {
     if (data === undefined) return;
     if (!isStaged(data?.name) || (data.who !== undefined && typeof data.who !== 'string') || (data.hearts !== undefined && typeof data.hearts !== 'number')) return json(answer, 400, no('there is no such scene'));
     this.tick();
-    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts });
+    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts }, !!this.tailor);
     this.tellTogether(this.clock());
     this.send();
     this.save();

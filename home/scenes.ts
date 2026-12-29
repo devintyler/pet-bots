@@ -99,6 +99,7 @@ const SCENES: Scene[] = [
   { title: 'Seven hearts: an old answer right at last', play: async (s) => s.glade((await s.ask({ name: 'right-at-last' })).who) },
   { title: 'Seven hearts: brings you the thing you like', play: async (s) => s.glade((await s.ask({ name: 'remembers' })).who) },
   { title: 'Seven hearts: tells a friend what you like', play: async (s) => s.glade((await s.ask({ name: 'tells' })).who) },
+  { title: 'Six hearts: the first transformation (tap the egg when it glows)', play: async (s) => s.glade((await s.ask({ name: 'sixth' })).who) },
   { title: 'Eight hearts: first at the front when you come', play: async (s) => s.glade((await s.ask({ name: 'first' })).who) },
   {
     title: 'Carried out through the door',
