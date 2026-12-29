@@ -38,3 +38,19 @@ much later play. They judge look, motion and sound themselves.
   (not merged; `tree-look.md` there says how it is built). The owner said to build (2026-12-29): the tree into the game
   (Opus, format 27) and hearts steps 4-5 (Sonnet, format 26), both on the hearts groundwork, neither merged until
   tried. B17 goes with the tree. The glade's drag jump and thump wait for them to test (B15, B16).
+
+## Hearts steps 4 and 5 (builder, 2026-12-29; branch `worktree-bridge-cse_01SC1RTEsijpdUv1joE3WLa4`, not merged)
+- **Built:** the moment a heart fills (`world/moment.ts`, `home/heart-moment.ts`, `home/heart-notes.ts`; format 26: news `heart`, word
+  `try-heart`) and shyness at 0 to 2 hearts (`world/shy.ts`). The README of `world/` and `home/` say how. "Try a heart" and quick
+  buttons 0/1/2/3 are in the admin panel of a test home (below "Set hearts").
+- **Decided by the builder:** shyness numbers (1, 0.65, 0.35 for 0, 1, 2 hearts); a grab at under 3 hearts is refused with "it wriggles free"
+  (the deed still counts); a stroke at 0 and 1 hearts counts and the creature scurries off; at 2 it holds still, then scurries off pleased;
+  jealousy only from 3 hearts; from 3 it comes to the front and waves on your arrival (also after a short absence). At 0 hearts the
+  others' ideas come a quarter as often and it "watches from behind". The moment waits (the heart is not counted as reached) if you were
+  not looking. A creature that is carried, asleep, stroked, upset or in a scene shows only the page's heart, not the creature's own part.
+- **Hooks for the room at heart 3:** server `AFTER_THE_MOMENT[3]` (`world/moment.ts`), page `AFTER_BURST[3]` (`home/heart-moment.ts`).
+- **Not done:** food from the hand at 2, drifting nearer while you stroke another, hiding a minute after a grab; the brush does not make it
+  shy; the moment at 9 is look-and-wave only (no thought yet: that is step 9).
+- **Looked at in a browser, 360 and 390 wide:** the nine hearts and the golden outline on the card and in the Hearts panel fit, nothing
+  overflows. Motion and sound are the owner's to judge.
+- **Tests:** older tests that pick up or stroke a fresh creature now give it hearts first (`makeLife({ hearts: 3 })`).
