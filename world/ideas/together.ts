@@ -14,7 +14,7 @@ export const TOGETHER: Record<string, Idea> = {
     steps: (v) => {
       const o = v.friend!;
       // Strangers keep their distance and look twice. Close friends come running.
-      if (isNew(v.me, o)) return [
+      if (isNew(v.w, v.me, o)) return [
         { do: 'look', to: o.id, how: 'secretly', ...v.feel(v.mind.bold > 0.5 ? 'curious' : 'shy') },
         v.go(o.id, v.mind.bold > 0.5 ? undefined : 'sneaky'),
         v.one<Step>({ do: 'inspect', to: o.id }, { do: 'wait', stay: 1 }),
@@ -22,7 +22,7 @@ export const TOGETHER: Record<string, Idea> = {
         { do: 'look', to: o.id, stay: 2 },
         ...v.maybe(0.5, { do: 'nod', to: o.id }),
       ];
-      if (isClose(v.me, o) && !v.me.sore) return [
+      if (isClose(v.w, v.me, o) && !v.me.sore) return [
         { do: 'look', to: o.id, ...v.feel('joy') },
         { do: 'wave', to: o.id },
         { do: 'go', to: o.id, how: v.one('hurried', 'bouncy') },
@@ -90,11 +90,11 @@ export const TOGETHER: Record<string, Idea> = {
   'come along': {
     only: (v) => mayLeave(v) && !v.justCame,
     rest: 35,
-    wants: (v) => (v.friend && !isNew(v.me, v.friend) && !new View(v.life, v.friend).justCame ? 0.3 + bondOf(v.me, v.friend.id) : 0),
+    wants: (v) => (v.friend && !isNew(v.w, v.me, v.friend) && !new View(v.life, v.friend).justCame ? 0.3 + bondOf(v.w, v.me, v.friend.id) : 0),
     steps: (v) => goTogether(v, v.friend!),
   },
   'sit together': {
-    calm: true, rest: 9, wants: (v) => (v.friend ? 0.2 + 1.2 * bondOf(v.me, v.friend.id) : 0),
+    calm: true, rest: 9, wants: (v) => (v.friend ? 0.2 + 1.2 * bondOf(v.w, v.me, v.friend.id) : 0),
     steps: (v) => {
       const o = v.friend!;
       return [
@@ -108,10 +108,10 @@ export const TOGETHER: Record<string, Idea> = {
     },
   },
   gift: {
-    rest: 15, wants: (v) => (v.friend && v.loose.length ? 0.2 + bondOf(v.me, v.friend.id) * (0.4 + v.mind.cheer) : 0),
+    rest: 15, wants: (v) => (v.friend && v.loose.length ? 0.2 + bondOf(v.w, v.me, v.friend.id) * (0.4 + v.mind.cheer) : 0),
     steps: (v) => {
       // For a close friend it has something better than what lies about.
-      const o = v.friend!, own = v.basket.filter((x) => x.from !== OWNER), t = own.length && isClose(v.me, o) ? v.one(...own) : v.thing();
+      const o = v.friend!, own = v.basket.filter((x) => x.from !== OWNER), t = own.length && isClose(v.w, v.me, o) ? v.one(...own) : v.thing();
       return t && t !== v.hand ? [
         v.think(o.id, 'love'),
         { do: 'take', to: t.id },
@@ -128,12 +128,12 @@ export const TOGETHER: Record<string, Idea> = {
     },
   },
   tag: {
-    rest: 12, wants: (v) => (v.friend ? 1.2 * v.mood.joy * v.mood.energy * (0.4 + v.mind.bold) * (0.6 + 0.8 * bondOf(v.me, v.friend.id)) : 0),
+    rest: 12, wants: (v) => (v.friend ? 1.2 * v.mood.joy * v.mood.energy * (0.4 + v.mind.bold) * (0.6 + 0.8 * bondOf(v.w, v.me, v.friend.id)) : 0),
     steps: (v) => {
       const o = v.friend!;
-      const again: Step[] = isClose(v.me, o) ? [{ do: 'chase', to: o.id }, { do: 'laugh' }, { do: 'hug', to: o.id }] : []; // friends do not stop after one round
+      const again: Step[] = isClose(v.w, v.me, o) ? [{ do: 'chase', to: o.id }, { do: 'laugh' }, { do: 'hug', to: o.id }] : []; // friends do not stop after one round
       return [
-        ...(isNew(v.me, o) ? [{ do: 'show', to: o.id }, { do: 'say', to: o.id, words: v.one('play?', 'can you run') }] as Step[] : [v.one<Step>({ do: 'bump', to: o.id, how: 'playful' }, { do: 'say', to: o.id, words: v.one('catch me!', 'run!', 'you are it') })]),
+        ...(isNew(v.w, v.me, o) ? [{ do: 'show', to: o.id }, { do: 'say', to: o.id, words: v.one('play?', 'can you run') }] as Step[] : [v.one<Step>({ do: 'bump', to: o.id, how: 'playful' }, { do: 'say', to: o.id, words: v.one('catch me!', 'run!', 'you are it') })]),
         { do: 'chase', to: o.id, main: true, ...v.feel('happy') },
         { do: 'laugh' },
         ...v.maybe(0.7, ...again),
@@ -164,18 +164,18 @@ export const TOGETHER: Record<string, Idea> = {
     },
   },
   comfort: {
-    calm: true, rest: 4, wants: (v) => (unhappy(v) ? 2.5 * (0.3 + v.mind.cheer) * (0.5 + 1.2 * bondOf(v.me, unhappy(v)!.id)) : 0),
+    calm: true, rest: 4, wants: (v) => (unhappy(v) ? 2.5 * (0.3 + v.mind.cheer) * (0.5 + 1.2 * bondOf(v.w, v.me, unhappy(v)!.id)) : 0),
     steps: (v) => {
       const o = unhappy(v)!, own = v.basket.filter((x) => x.from !== OWNER)[0];
       // Somebody it hardly knows: it sits down not too near, and that has to do.
-      if (isNew(v.me, o)) return [
+      if (isNew(v.w, v.me, o)) return [
         { do: 'look', to: o.id, how: 'secretly', ...v.feel('shy') },
         v.go(o.id, 'sneaky'),
         ...v.say('shyComfort', undefined, 1.6, { to: o.id, main: true }),
         { do: 'sit', stay: 8 },
         { do: 'look', to: o.id, stay: 3 },
       ];
-      if (!isClose(v.me, o)) return [{ do: 'look', to: o.id }, { do: v.one('comfort', 'comfort', 'hug'), to: o.id, main: true }, { do: 'sit', stay: 6 }];
+      if (!isClose(v.w, v.me, o)) return [{ do: 'look', to: o.id }, { do: v.one('comfort', 'comfort', 'hug'), to: o.id, main: true }, { do: 'sit', stay: 6 }];
       const present: Step[] = own && !v.life.held(o) ? [{ do: 'take', to: own.id }, { do: 'give', to: o.id }] : [];
       return [
         { do: 'look', to: o.id, ...v.feel('surprised') },

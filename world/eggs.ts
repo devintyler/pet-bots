@@ -26,6 +26,8 @@ import { comesOut, secondEgg, whirling } from './forms.ts';
 import { asNow, asleep, half, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, chance, one, roll } from './luck.ts';
+import { OWNER } from '../shared/together.ts';
+import { bondOf, grow, setBond } from './bonds.ts';
 import { endScene } from './scenes.ts';
 import { HOUR, SECOND, addCreature, nearThings } from './state.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
@@ -228,6 +230,7 @@ function hatch(life: Life): void {
   c.freeAt = c.hatches = w.now + long(w, HATCHES + 2); // it comes out first, and then has a look around
   const because = life.note(o.second ? { kind: 'turned', from: 'owner', who: c.id } : { kind: 'hatched', from: 'owner', who: c.id, thing: o.egg });
   Object.assign(o, { stage: 'hatching', hatched: c.id, because, until: c.hatches });
+  grow(life, c, OWNER, 'witness'); // you were there, for a hatching or a transformation
   life.tell({ kind: 'hatch', egg: o.egg, creature: asNow(c, w.now) });
   life.onHatched?.(c);
   for (const x of others) {
@@ -249,7 +252,7 @@ function welcomeParty(life: Life, c: Creature): void {
     const near: Step = { do: cheer > 0.6 ? 'hug' : bold < 0.45 ? 'bow' : 'dance', to: c.id, feel: 'love', main: true };
     f.plan = { idea: 'a new friend', because, steps: [{ do: 'wave', to: c.id, feel: 'joy', main: true }, says(life, 'welcome', c.id), ...(i ? [{ do: 'look', to: c.id, stay: long(w, turn * i) / SECOND - 2 } as Step] : []), near, { do: 'laugh', feel: 'happy' }] };
     Object.assign(f, { owed: null, freeAt: w.now + 50 + 500 * i });
-    f.bonds[c.id] = c.bonds[f.id] = 0.14; // a good beginning, and strangers all the same
+    setBond(w, f, c.id, 0.14); // a good beginning, and strangers all the same
   });
   if (o.second) {
     c.plan = { idea: 'new here', because, steps: [{ do: 'look', stay: 1.5, feel: 'surprised' }, says(life, 'newMe'), { do: 'dance', feel: 'joy', main: true }] };
@@ -260,7 +263,7 @@ function welcomeParty(life: Life, c: Creature): void {
 }
 /** They know who it is, and look twice all the same. Whoever is fond of it comes close first of all with its nose. */
 function welcomeBack(life: Life, f: Creature, c: Creature, i: number, wait: number): void {
-  const fond = (f.bonds[c.id] ?? 0) > 0.35, near: Step = { do: fond ? 'hug' : 'inspect', to: c.id, feel: fond ? 'love' : 'curious', main: true };
+  const fond = bondOf(life.world, f, c.id) > 0.35, near: Step = { do: fond ? 'hug' : 'inspect', to: c.id, feel: fond ? 'love' : 'curious', main: true };
   f.plan = { idea: 'it is back', because: life.world.opening!.because, steps: [{ do: 'look', to: c.id, feel: 'surprised', stay: 1 }, says(life, 'changed', c.id), ...(i ? [{ do: 'look', to: c.id, stay: wait } as Step] : []), near, { do: 'laugh', feel: 'happy' }] };
   Object.assign(f, { owed: null, freeAt: life.world.now + 50 + 500 * i });
 }

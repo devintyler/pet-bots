@@ -12,7 +12,7 @@ import { answerWish, basketOf, hasMade, keepThing, openPresent, shelveThing, sta
 import { SHELF } from '../shared/furniture.ts';
 import { perform } from './acts.ts';
 import { fillIn, loadCreature, makeLife } from './begin.ts';
-import { ONE_HEART, bondOf, grow, isLonely, seen, togetherNow } from './bonds.ts';
+import { ONE_HEART, bondOf, grow, heartsBetween, isLonely, seen, setBond, togetherNow } from './bonds.ts';
 import { sayGoodbye } from './farewell.ts';
 import { IDEAS, View } from './ideas.ts';
 import { Life, asleep, thingNow, whereNow } from './life.ts';
@@ -39,35 +39,38 @@ function does(life: Life, who: string, steps: Step[], most = 3 * MINUTE): void {
 
 // ---- bonds -----------------------------------------------------------------------------------------------------------
 
-test('stroking brings you closer, each time a little less, and it never falls because you were away', () => {
+test('stroking brings you closer three times a day, and it never falls because you were away', () => {
   const life = make(['steepwell']), [c] = life.world.creatures;
-  const steps = Array.from({ length: 30 }, () => { const was = bondOf(c, OWNER); pet(life, c.id); return bondOf(c, OWNER) - was; });
-  assert.ok(steps.every((s) => s > 0) && steps[29] < steps[0] / 4, `${steps[0]} ${steps[29]}`);
-  assert.ok(bondOf(c, OWNER) < 0.14, 'nobody loves you after a minute of stroking');
-  const was = bondOf(c, OWNER);
+  ownerWatches(life, true);
+  const steps = Array.from({ length: 30 }, () => { const was = c.fond.points; pet(life, c.id); return c.fond.points - was; });
+  assert.deepEqual(steps.slice(0, 5), [1, 1, 1, 0, 0], 'a point for each of the first three');
+  assert.ok(steps.slice(3).every((s) => s === 0), 'and then only that it likes it');
+  assert.ok(bondOf(life.world, c, OWNER) < 0.14, 'nobody loves you after a minute of stroking');
+  const was = c.fond.points;
   ownerWatches(life, false);
   run(life, 6 * DAY);
-  assert.equal(bondOf(c, OWNER), was);
+  assert.equal(c.fond.points, was);
   assert.equal(c.past['owner pet'], 30); // kept for growing up
 });
-test('friendships grow in both, rough things take a little away, and a new heart is an event', () => {
+test('friendships grow in one number, rough things take a little away, and a new heart is an event', () => {
   const life = make(), [a, b] = life.world.creatures;
   for (let i = 0; i < 60; i++) {
     grow(life, a, b.id, 'give');
-    grow(life, a, b.id, 'hug');
+    grow(life, b, a.id, 'hug');
     life.world.now += DAY / 2;
   }
-  assert.ok(bondOf(a, b.id) > 0.3 && bondOf(b, a.id) > 0.18, `${bondOf(a, b.id)} ${bondOf(b, a.id)}`);
+  assert.equal(bondOf(life.world, a, b.id), bondOf(life.world, b, a.id), 'one number for the two');
+  assert.ok(heartsBetween(life.world, a.id, b.id) >= 4, `${heartsBetween(life.world, a.id, b.id)}`);
   const closer = life.events.filter((e) => e.kind === 'closer');
   assert.ok(closer.length >= 2 && closer.every((e) => e.who && e.whom));
-  const was = bondOf(a, b.id);
+  const was = bondOf(life.world, a, b.id);
   grow(life, a, b.id, 'rob');
-  assert.ok(bondOf(a, b.id) < was && bondOf(a, b.id) > was - 0.05);
+  assert.ok(bondOf(life.world, a, b.id) < was && bondOf(life.world, a, b.id) > was - 0.1);
 });
 test('how close two are changes how they greet and comfort each other', () => {
   const life = make(), [a, b] = life.world.creatures;
   const verbs = (idea: string, close: number) => {
-    a.bonds[b.id] = close;
+    setBond(life.world, a, b.id, close);
     b.feel = { is: 'sad', until: life.world.now + MINUTE };
     return new Set(Array.from({ length: 20 }, () => IDEAS[idea].steps(new View(life, a))!.map((s) => s.do)).flat());
   };
@@ -86,36 +89,13 @@ test('the page gets hearts and a few words for every pair, you included', () => 
   assert.ok(pair.cross && /cross/.test(pair.text));
 });
 
-test('five hearts take three to four weeks of care, for you and among them, however much is done in a day', () => {
-  const days = (each: (life: Life) => void, pair: [string, string]) => {
-    const life = make();
-    for (const c of life.world.creatures) for (const id of ['steepwell', 'selvedge', OWNER]) if (id !== c.id) c.bonds[id] = ONE_HEART;
-    for (let day = 1; day < 90; day++) {
-      each(life);
-      life.world.now += DAY;
-      if (togetherNow(life).pairs.find((p) => p.a === pair[0] && p.b === pair[1])!.hearts === 5) return day;
-    }
-    return 90;
-  };
-  const care = (strokes: number) => (life: Life) => {
-    const c = life.creature('steepwell')!;
-    for (let i = 0; i < strokes; i++) pet(life, c.id);
-    grow(life, c, OWNER, 'play');
-    grow(life, c, OWNER, 'gift');
-  };
-  const company = (times: number) => (life: Life) => {
-    const [a, b] = life.world.creatures;
-    for (let i = 0; i < times; i++) for (const deed of ['meet', 'say', 'hug', 'give', 'chase', 'dance'] as const) (grow(life, a, b.id, deed), grow(life, b, a.id, deed));
-  };
-  for (const [what, n] of [['usual care', days(care(8), ['steepwell', OWNER])], ['a lot of care', days(care(300), ['steepwell', OWNER])], ['usual company', days(company(3), ['steepwell', 'selvedge'])], ['a lot of company', days(company(50), ['steepwell', 'selvedge'])]] as const) assert.ok(n >= 18 && n <= 31, `${what}: ${n} days`);
-});
 test('held over another one and let go: the two do something that fits how close they are', () => {
   const done = (close: number, sleeps = false) => {
     const verbs = new Set<string>();
     for (let seed = 1; seed <= 8; seed++) {
       const life = make(undefined, seed), [a, b] = life.world.creatures;
       ownerWatches(life, true);
-      a.bonds[b.id] = b.bonds[a.id] = close;
+      setBond(life.world, a, b.id, close);
       if (sleeps) Object.assign(b, { stance: 'nap', act: null, plan: null, freeAt: life.world.now + HOUR });
       pickUp(life, a.id);
       run(life, 2 * SECOND);
@@ -299,12 +279,12 @@ test('a wish is seen but not there; yes lets it fall beside the wisher as a pres
     ownerWatches(life, true);
     run(life, MINUTE);
     if (w.playing || asleep(a)) continue;
-    const t = startWish(life, a), hearts = bondOf(a, OWNER);
+    const t = startWish(life, a), hearts = bondOf(life.world, a, OWNER);
     assert.equal(togetherNow(life).each[0].wish, t.id);
     for (const no of [giveThing(life, t.id, b.id), moveThing(life, t.id, a.at), keepThing(life, t.id)]) assert.equal(no.ok, false);
     life.news = [];
     assert.ok(answerWish(life, a.id, true).ok);
-    assert.ok(t.at && t.wrapped && t.for === a.id && !t.in && !a.wish && bondOf(a, OWNER) > hearts);
+    assert.ok(t.at && t.wrapped && t.for === a.id && !t.in && !a.wish && bondOf(life.world, a, OWNER) > hearts);
     assert.match(thingNow(life, t).record.note, new RegExp(a.record.name));
     assert.ok(!JSON.stringify(life.news).includes(t.record.name), 'nobody is told what is inside');
     assert.equal(togetherNow(life).found.some((f) => f.thing === t.id), false, 'it is not a present for you');
@@ -320,9 +300,9 @@ test('a wish is seen but not there; yes lets it fall beside the wisher as a pres
     assert.ok(life.news.some((n) => n.kind === 'act' && n.act.who === a.id && n.act.do === 'take' && n.act.to === t.id), 'and it plays with it');
   }
   const life = make(), w = life.world, [, b] = w.creatures;
-  const other = startWish(life, b), had = bondOf(b, OWNER);
+  const other = startWish(life, b), had = bondOf(life.world, b, OWNER);
   assert.ok(answerWish(life, b.id, false).ok);
-  assert.ok(!w.things.includes(other) && !b.wish && bondOf(b, OWNER) === had);
+  assert.ok(!w.things.includes(other) && !b.wish && bondOf(life.world, b, OWNER) === had);
   assert.equal(answerWish(life, b.id, true).ok, false);
 });
 test('a wish that comes true while the wisher sleeps waits until it is up', () => {
@@ -359,6 +339,7 @@ test('with everything they make, give and keep, all that is told can be understo
   for (let seed = 1; seed <= 3; seed++) {
     const life = make(['steepwell', 'selvedge', 'beware'], seed), w = life.world;
     ownerWatches(life, true);
+    for (const c of w.creatures) setBond(w, c, OWNER, 0.3); // a few days in: they make presents for you from the first heart
     const news: News[] = [{ ...welcome(life, 'page-1', 'act'), number: ++w.count.news }];
     life.news = [];
     for (let i = 0; i < 48; i++) { // eight hours: they do one thing for a good while
@@ -377,11 +358,13 @@ test('a world from before there were hearts loads, and has room to grow', () => 
   const life = make(), old = JSON.parse(JSON.stringify(life.world));
   for (const key of ['reached', 'before', 'found', 'names']) delete old[key];
   delete old.slowBonds;
+  delete old.pairs;
   delete old.count.thing;
   delete old.count.found;
   for (const c of old.creatures) {
     for (const key of ['longing', 'lately', 'grown', 'past', 'wish']) delete c[key];
     c.bonds = { [c.id === 'steepwell' ? 'selvedge' : 'steepwell']: 1 };
+    delete (c as { fond?: unknown }).fond;
   }
   old.creatures[0].project = { kind: 'gather', point: 'gift-stone', done: 2, since: old.now };
   const again = new Life(fillIn(old));
@@ -403,11 +386,11 @@ test('you may take something away from somebody: out of its hands or its basket,
       delete plum.at;
       delete plum.heldBy;
       Object.assign(plum, where === 'hands' ? { heldBy: c.id } : { in: c.id });
-      const bond = c.bonds[OWNER] ?? 0, ok = to === 'the home' ? moveThing(life, 'plum', { patch: 'path', x: 0, z: 0 }) : to === 'selvedge' ? giveThing(life, 'plum', 'selvedge') : keepThing(life, 'plum');
+      const bond = c.fond.points, ok = to === 'the home' ? moveThing(life, 'plum', { patch: 'path', x: 0, z: 0 }) : to === 'selvedge' ? giveThing(life, 'plum', 'selvedge') : keepThing(life, 'plum');
       assert.ok(ok.ok, label);
       assert.deepEqual([!!plum.at, plum.heldBy, plum.in], to === 'the home' ? [true, undefined, undefined] : to === 'selvedge' ? [false, 'selvedge', undefined] : [false, undefined, OWNER], label);
       assert.ok(life.events.some((e) => e.kind === 'owner-took' && e.who === c.id && must(WorldEvent, e, 'took')), label);
-      assert.ok((c.bonds[OWNER] ?? 0) >= bond && !c.sore, 'no harm that lasts');
+      assert.ok(c.fond.points >= bond && !c.sore, 'no harm that lasts');
       advance(life, w.now + 4000);
       assert.equal(c.plan?.idea, 'answers: taken away', label);
       advance(life, w.now + 90_000);

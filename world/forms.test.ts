@@ -18,7 +18,7 @@ import { change } from '../studio/forms.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
 import { long } from '../tools/long.ts';
 import { fillIn, loadCreature, makeLife, moveInto } from './begin.ts';
-import { grow } from './bonds.ts';
+import { bondOf, grow, setBond } from './bonds.ts';
 import { openEgg, tendNest } from './eggs.ts';
 import { AHEAD, TRIED_READY, WHIRL, formsNow, tendForms, tryForm, whirling } from './forms.ts';
 import type { Drawer } from './forms.ts';
@@ -93,7 +93,7 @@ const kinds = (life: Life) => life.events.map((e) => e.kind);
 
 test('without a tailor nothing ever begins, however long and well they have lived', () => {
   const life = make(), plain = make();
-  for (const l of [life, plain]) for (const c of l.world.creatures) Object.assign(c, { came: 0, bonds: Object.fromEntries([...l.world.creatures.map((o) => o.id), OWNER].map((id) => [id, 0.95])) });
+  for (const l of [life, plain]) for (const c of l.world.creatures) { c.came = 0; for (const id of [...l.world.creatures.map((o) => o.id), OWNER]) if (id !== c.id) setBond(l.world, c, id, 0.95); }
   go(life, 2 * HOUR, undefined, MINUTE);
   advance(plain, plain.world.now + 2 * HOUR);
   assert.equal(life.world.forms, undefined);
@@ -109,10 +109,10 @@ test('it takes at least a week and three hearts, and the owner decides how often
   assert.equal(tailor.orders.length, 0, 'too young');
   asks(60);
   assert.equal(tailor.orders.length, 0, 'not close to you');
-  w.creatures[1].bonds[OWNER] = 0.42; // two and a half hearts
+  setBond(life.world, w.creatures[1], OWNER, 0.42); // two and a half hearts
   asks(20);
   assert.equal(tailor.orders.length, 0);
-  w.creatures[1].bonds[OWNER] = 0.54; // three
+  setBond(life.world, w.creatures[1], OWNER, 0.54); // three
   const before = w.now;
   asks(60);
   assert.ok(w.now - before < 3 * DAY, 'and then not long');
@@ -120,14 +120,16 @@ test('it takes at least a week and three hearts, and the owner decides how often
   assert.equal(w.forms!.order!.kind, 'second-egg');
   // Of two best friends, and only if nobody else is on their mind.
   Object.assign(w.forms!, { order: null, turned: { selvedge: w.now }, lastTurn: w.now, lastWrap: w.now });
-  w.creatures[0].bonds.beware = w.creatures[2].bonds.steepwell = 0.8;
+  setBond(life.world, w.creatures[0], 'beware', 0.8);
+  setBond(life.world, w.creatures[2], 'steepwell', 0.8);
   asks(9);
   assert.deepEqual([w.forms!.order!.kind, ...w.forms!.order!.who], ['pair', 'beware', 'steepwell']);
 });
 test('a second egg: it feels it coming, wraps itself up, rests, and comes out as somebody they know', () => {
   for (const seed of [1, 2, 3, 4]) {
     const life = make(undefined, seed), w = life.world, tailor = new Quick(), was = structuredClone(life.creature('steepwell')!);
-    was.bonds.selvedge = life.creature('steepwell')!.bonds.selvedge = 0.7;
+    setBond(life.world, life.creature('steepwell')!, 'selvedge', 0.7);
+    const friends = bondOf(life.world, life.creature('steepwell')!, 'selvedge');
     assert.ok(tryForm(life, 'steepwell', undefined, true).ok);
     assert.equal(tryForm(life, 'selvedge', undefined, true).ok, false, 'one at a time');
     tailor.ready = false;
@@ -145,7 +147,7 @@ test('a second egg: it feels it coming, wraps itself up, rests, and comes out as
     assert.ok(openEgg(life, egg).ok);
     until(life, () => life.news.some((n) => n.kind === 'hatch'), tailor);
     const c = life.creature('steepwell')!;
-    assert.ok(c.bonds.selvedge >= was.bonds.selvedge, 'it has forgotten nobody');
+    assert.ok(bondOf(life.world, c, 'selvedge') >= friends, 'it has forgotten nobody');
     assert.ok(hatching(c, w.now) && !life.news.some((n) => n.kind === 'wardrobe'), 'nothing is asked before it stands there');
     until(life, () => !w.opening, tailor);
     const asked = life.news.find((n) => n.kind === 'wardrobe');
@@ -234,7 +236,7 @@ test('no answer for some days means yes, and it chooses for itself in the mornin
 test('it is spread over the home: three days between two of them, ten for the same one, and all of it can be changed', () => {
   const life = make(), w = life.world, tailor = new Quick(), wraps: { who: string; at: number }[] = [];
   tailor.ready = false;
-  for (const c of w.creatures) Object.assign(c, { came: w.now - 30 * DAY }), (c.bonds[OWNER] = 0.6);
+  for (const c of w.creatures) Object.assign(c, { came: w.now - 30 * DAY }), (setBond(life.world, c, OWNER, 0.6));
   const live = (days: number) => {
     for (let i = 0; i < days * 4; i++) {
       w.now += DAY / 4;
@@ -361,7 +363,7 @@ test('what the owner chose holds for a day, and can be changed at any time', () 
 test('two match, on whatever they wear, until something comes between them', () => {
   for (const end of ['time', 'friend', 'fight', 'goodbye'] as const) {
     const life = make(), w = life.world, tailor = new Quick(), [a, b] = [life.creature('steepwell')!, life.creature('selvedge')!];
-    a.bonds.selvedge = b.bonds.steepwell = 0.8;
+    setBond(life.world, a, 'selvedge', 0.8);
     const first = rehatched(life, tailor), form = first.wardrobe!.wears;
     answerForm(life, 'steepwell', true);
     assert.ok(tryForm(life, 'steepwell', 'selvedge', true).ok);
@@ -372,7 +374,7 @@ test('two match, on whatever they wear, until something comes between them', () 
     assert.equal(b.record.colors.hands, a.record.colors.hands);
     assert.equal(b.record.colors.main, originalOf(b).colors.main);
     if (end === 'time') w.forms!.pair!.until = w.now;
-    if (end === 'friend') a.bonds.beware = 0.95;
+    if (end === 'friend') setBond(life.world, a, 'beware', 0.95);
     if (end === 'goodbye') { w.creatures = w.creatures.filter((c) => c !== b); }
     if (end === 'fight') for (let i = 1; i < 40 && w.forms!.pair; i++) { a.sore = { who: 'selvedge', until: w.now + i * HOUR }; go(life, MINUTE); }
     until(life, () => !w.forms!.pair);
@@ -462,7 +464,7 @@ test('growing up shows on the original, and on another form only in its numbers'
   const life = make(['steepwell', 'selvedge'], 5, 'corner'), c = rehatched(life), born = structuredClone(originalOf(c));
   answerForm(life, 'steepwell', true);
   const form = c.wardrobe!.forms[0];
-  c.bonds.selvedge = 0.9;
+  setBond(life.world, c, 'selvedge', 0.9);
   life.world.settings.world.growing = true;
   for (let i = 0; i < 11; i++) { grow(life, c, OWNER, 'play'); go(life, DAY, undefined, HOUR); }
   assert.ok(c.growth!.nights >= 10);
@@ -481,7 +483,7 @@ test('a life becomes a few true lines, and nothing about the owner', () => {
   c.came = life.world.now - 30 * DAY;
   for (let i = 0; i < 9; i++) grow(life, c, OWNER, 'play');
   for (let i = 0; i < 5; i++) grow(life, c, o.id, 'hug');
-  c.bonds[o.id] = 0.8;
+  setBond(life.world, c, o.id, 0.8);
   const lines = lifeOf(life, c).join('\n');
   assert.match(lines, /30 days/);
   assert.match(lines, /most often played with/);

@@ -260,7 +260,7 @@ function partnerAnswers(life: Life, c: Creature, o: Creature, step: Step, act: A
   const end = act.ends + 300;
   if (robs) answer(act.arrives, works ? 'startled' : 'tug', end, works ? (bold > 0.5 ? 'cross' : 'sad') : 'cross');
   if (verb === 'give') answer(act.arrives, 'receive', end, 'happy');
-  if (verb === 'hug') answer(act.arrives, 'hugged', end, bondOf(o, c.id) + 0.4 * cheer > 0.55 ? 'love' : 'shy');
+  if (verb === 'hug') answer(act.arrives, 'hugged', end, bondOf(life.world, o, c.id) + 0.4 * cheer > 0.55 ? 'love' : 'shy');
   if (verb === 'comfort') answer(act.arrives, 'patted', end, 'calm');
   if (verb === 'bump') answer(middle(0.3), 'pushed', end, step.how === 'rough' ? 'cross' : 'surprised', step.how === 'rough' ? 0.45 : 0.22);
   if (verb === 'scare') answer(middle(0.3), 'startled', end, bold < 0.55 ? 'scared' : 'surprised', 0.18);

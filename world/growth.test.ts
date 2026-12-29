@@ -11,7 +11,7 @@ import { OWNER } from '../shared/together.ts';
 import { soak } from '../draw/soak/soak.ts';
 import { long } from '../tools/long.ts';
 import { followDefaults, loadCreature, makeLife } from './begin.ts';
-import { grow, seen, togetherNow } from './bonds.ts';
+import { grow, seen, setBond, togetherNow } from './bonds.ts';
 import { grownRecord, habitOf, oneNight, showGrowth } from './growth.ts';
 import type { Growth, Lived } from './growth.ts';
 import type { Life } from './life.ts';
@@ -53,7 +53,7 @@ test('on is how it starts, also for a saved home that never touched it; an owner
 test('switched off, nothing at all changes', () => {
   const life = make(), was = JSON.stringify(life.world.creatures.map((c) => c.record));
   turn(life, false);
-  life.world.creatures[0].bonds.selvedge = 0.9;
+  setBond(life.world, life.world.creatures[0], 'selvedge', 0.9);
   days(life, 2);
   assert.equal(JSON.stringify(life.world.creatures.map((c) => c.record)), was);
   assert.ok(life.world.creatures.every((c) => !('growth' in c)));
@@ -62,7 +62,7 @@ test('switched off, nothing at all changes', () => {
 test('on, it changes a little every night, and what it was is kept', () => {
   const life = make(), [c, o] = life.world.creatures, was = structuredClone(c.record), kept: string[] = [];
   life.onGrown = (x) => kept.push(x.id);
-  c.bonds[o.id] = 0.9;
+  setBond(life.world, c, o.id, 0.9);
   turn(life, true);
   days(life, 13);
   assert.equal(c.growth!.nights, 13);
@@ -84,7 +84,7 @@ test('on, it changes a little every night, and what it was is kept', () => {
 });
 test('the owner is shown that somebody has grown, once there is something to see, until it has been looked at', long(import.meta.filename, 'world/growth.ts', 'shared/grown.ts'), () => {
   const life = make(), [c, o] = life.world.creatures, signs = () => togetherNow(life).found.filter((f) => f.kind === 'grew' && f.who[0] === c.id);
-  c.bonds[o.id] = 0.9;
+  setBond(life.world, c, o.id, 0.9);
   days(life, 2);
   assert.equal(signs().length, 0, 'two nights change too little');
   days(life, 14);

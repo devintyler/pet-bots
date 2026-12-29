@@ -153,7 +153,7 @@ test('after three days the page opens at once, waits for the world, and the life
   await reader.cancel();
   advance(other, clock.now);
   advance(other, clock.now + 250);
-  assert.deepEqual(server.life.world.creatures.map((c) => [c.id, c.at, c.mood, c.bonds]), other.world.creatures.map((c) => [c.id, c.at, c.mood, c.bonds]));
+  assert.deepEqual(server.life.world.creatures.map((c) => [c.id, c.at, c.mood, c.fond]), other.world.creatures.map((c) => [c.id, c.at, c.mood, c.fond]));
   assert.equal(server.life.world.count.event, other.world.count.event);
   assert.equal(store.db.prepare('SELECT COUNT(*) AS n FROM events').get()!.n, other.world.count.event);
 });

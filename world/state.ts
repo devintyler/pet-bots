@@ -64,6 +64,20 @@ export type Plan = {
 /** What it is busy with for a day or so. Each kind is a running story in ideas.ts. */
 export type Project = { kind: 'gather' | 'friend' | 'practise' | 'seat' | 'stash'; thing?: string; point: string; done: number; since: number; finished?: number };
 
+/** What a creature has earned with you, in points (bonds.ts). Whole points; the hearts are worked out from them. They never go down. */
+export type Fond = {
+  points: number; // 0 to the cost of nine hearts
+  golden: boolean; // the tenth heart: not earned by points, only given (and for now set in a test home)
+  day: number; // the day `today` and `done` are about (it turns at four in the morning)
+  today: number; // points earned that day: at most 12
+  done: Record<string, number>; // how often each kind of deed counted that day
+  given: string[]; // things whose giving has counted already: a thing counts once in its life
+  watched: number; // hours of watching that have not made a point yet
+};
+export const newFond = (): Fond => ({ points: 0, golden: false, day: -1, today: 0, done: {}, given: [], watched: 0 });
+/** How close two creatures are, one number for both. Up to 6 points a day, and down by rough things, one heart a day at most. `done`: how often each deed counted today. */
+export type Pair = { points: number; day: number; gained: number; floor: number; done: Record<string, number> };
+
 export type Creature = {
   id: string;
   record: CreatureRecord;
@@ -90,10 +104,9 @@ export type Creature = {
   skill: number; // at tossing things; grows with practice
   noticed: string | null; // a thing that was moved or is new
   lastTime: Record<string, number>; // when it last had each idea
-  bonds: Record<string, number>; // how much it likes the others, and you (OWNER), 0 to 1: see bonds.ts
+  fond: Fond; // what it has earned with you, in points: see bonds.ts
+  bonds?: Record<string, number>; // from before hearts were points (0 to 1 for each side): read once by `carryHearts`, then gone
   longing: number; // 0 to 1: how much it misses being stroked and played with. It passes as soon as you do
-  lately: Record<string, { times: number; at: number }>; // what was done to it, by whom, and how fresh that is
-  grown: Record<string, { much: number; at: number }>; // how much each bond has grown lately: a day has room for only so much
   past: Record<string, number>; // the same, counted for good. Growing up reads it
   came?: number; // when it came to live here
   wardrobe?: Wardrobe; // its forms, if it has more than the one it hatched with: see wardrobe.ts
@@ -267,6 +280,7 @@ export type World = {
   before: Record<string, number>; // the same, when you left
   found: { number: number; kind: 'present' | 'made' | 'closer' | 'grew'; thing?: string; who: string[]; when: number; grown?: Grown }[]; // new for you
   slowBonds: boolean; // bonds grow over weeks here. A world without this begins again, once
+  pairs: Record<string, Pair>; // how close each two creatures are: one number for both, by their two ids sorted (bonds.ts)
   bondsBefore?: Record<string, Record<string, number>>; // how they were until then
   sinceDrawing?: number; // things made since the last drawing
   madeLately: string[]; // names of what was made or wished for, the newest last: rather something else next time
@@ -285,7 +299,7 @@ export function newWorld(start: Start): World {
   const w: World = {
     version: 1, now, offset, luck: { at: seed >>> 0 }, place, settings,
     creatures: [], things: [], eggs: [], visitors: [], later: [], playing: null,
-    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, madeLately: [], shop: newShop(seed), sky: newSky(seed, now), called: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
+    owner: { watching: false, since: now }, seen: false, stories: [], nextHappening: 0, farewell: null, left: [], reached: {}, before: {}, found: [], slowBonds: true, pairs: {}, madeLately: [], shop: newShop(seed), sky: newSky(seed, now), called: [], names: {}, recent: [], count: { news: 0, event: 0, act: 0, scene: 0, visitor: 0, thing: 0, found: 0 },
   };
   for (const t of start.things) addThing(w, t.id, t.record);
   for (const c of start.creatures) addCreature(w, c);
@@ -307,7 +321,7 @@ export function addCreature(w: World, file: CreatureFile): Creature {
     mood: { joy: 0.4 + 0.3 * cheer, energy: 0.85, curiosity: 0.8, affection: 0.4 }, moodAt: w.now,
     feel: { is: 'calm', until: 0 }, owed: null, stirred: 0,
     bent: {}, dear: { thing: w.things.length ? one(luck, w.things).id : undefined, point: one(luck, w.place.points.filter((p) => p.kind !== 'hide' && p.kind !== 'bath')).id },
-    project: null, skill: 0.25, noticed: null, lastTime: {}, bonds: {}, longing: 0, lately: {}, grown: {}, past: {}, wish: null, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, dirt: 0, washing: 0, brushedAt: 0, meals: [], glow: 0, strolls: 0, misses: [],
+    project: null, skill: 0.25, noticed: null, lastTime: {}, fond: newFond(), longing: 0, past: {}, wish: null, sore: null, metAt: {}, opinions: [], pokes: [], missed: null, dirt: 0, washing: 0, brushedAt: 0, meals: [], glow: 0, strolls: 0, misses: [],
   };
   w.creatures.push(c);
   return c;

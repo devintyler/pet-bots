@@ -158,6 +158,13 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 
 /* ---- hearts ---- */
 .hearts { display: inline-flex; gap: 1px; }
+/* With you: nine and the golden outline, in two rows of five. The tenth is a dashed gold outline until it is given. */
+.hearts.you { display: inline-grid; grid-template-columns: repeat(5, auto); gap: 1px 0; }
+.hearts.you svg { width: 15px; height: 15px; }
+.hearts .golden .empty { fill: none; }
+.hearts .golden .line { stroke: #d9a521; stroke-width: 2; stroke-dasharray: 3 2.4; }
+.hearts .golden .filled { fill: #f3bf4b; }
+.hearts .golden .filled + .line { stroke-dasharray: none; }
 .hearts svg, .heart svg { width: 17px; height: 17px; display: block; }
 .empty { fill: #d3dfd3; }
 .filled { fill: #e0506c; }

@@ -10,7 +10,7 @@ import { front } from './ideas/steps.ts';
 import { beginsAfter } from './after.ts';
 import { soon, stirs } from './pace.ts';
 import { wanted } from './wants.ts';
-import { bathes, besideTub, hasBath, tubAt, tubOf } from './care.ts';
+import { bathes, besideTub, hasBath, tasteOf, tubAt, tubOf } from './care.ts';
 import { enjoys, letBe } from './enjoy.ts';
 import { LEFT_ALONE, calmed, madeUp, missedMuch, ownerGone, turnedTo } from './upset.ts';
 import { foundThem } from './away.ts';
@@ -246,7 +246,7 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
   if (borrows) grow(life, c, OWNER, 'play'); // something to play with, from you
   else {
     // Its own present back is no present, and the same thing twice is only half of one.
-    if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, hoped ? 'want' : c.fancies === id ? 'wish' : 'gift'); // `fancies`: what it had looked at in the shop
+    if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, hoped ? 'want' : c.fancies === id ? 'wish' : t.record.food ? (t.record.food === tasteOf(w, c).loves ? 'feast' : 'snack') : 'gift', id); // `fancies`: what it had looked at in the shop
     if (c.fancies === id) delete c.fancies;
     Object.assign(t, { from: OWNER, for: to });
   }

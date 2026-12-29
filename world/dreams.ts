@@ -59,10 +59,10 @@ function dreamFor(life: Life, c: Creature): Omit<DreamNow, 'who' | 'until'> | nu
   if (own.length) return { pictures: own.slice(0, 3), feel: said.feel, ...(MARKS[said.feel] && { mark: MARKS[said.feel] }), ...(said.words && { words: said.words.slice(0, 40) }) };
   // What it had most to do with today; and if today was nothing, what it likes best.
   const today = Object.entries(c.today ?? {}).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  const friend = w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(c, b.id) - bondOf(c, a.id))[0]?.id;
+  const friend = w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(life.world, c, b.id) - bondOf(life.world, c, a.id))[0]?.id;
   const pictures = fine([...today, c.dear.thing, friend, c.dear.point]).slice(0, 2);
   if (!pictures.length) return null;
-  const feel: Feel = bondOf(c, pictures[0]) > 0.5 ? 'love' : c.mood.joy > 0.6 ? 'happy' : 'calm';
+  const feel: Feel = bondOf(life.world, c, pictures[0]) > 0.5 ? 'love' : c.mood.joy > 0.6 ? 'happy' : 'calm';
   return { pictures, feel, ...(MARKS[feel] && { mark: MARKS[feel] }), ...(chance(dreams.luck, 0.15) && { words: mutter(dreams.luck, 'song', undefined, 0.5).slice(0, 40) }) };
 }
 

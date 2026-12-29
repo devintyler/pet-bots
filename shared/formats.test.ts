@@ -17,7 +17,7 @@ import { Settings, changeSetting, startingSettings } from './settings.ts';
 import { SLOTS, ShopNow, onCounter } from './shop.ts';
 import { BASKET_SHOWN, SHELF_SLOTS, inBasket, onShelf } from './furniture.ts';
 import { TodoNow } from './todo.ts';
-import { Together } from './together.ts';
+import { HeartsNow, Together } from './together.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, PASTIMES, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
 
@@ -43,6 +43,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   recordings: Recording,
   left: LeftHome,
   together: Together,
+  hearts: HeartsNow,
   shop: ShopNow,
   wardrobes: Wardrobe,
   moments: MomentsNow,
@@ -327,7 +328,21 @@ test('the small answers', () => {
 test('hearts, wishes and what is new are told as a whole', () => {
   const together = read('together/evening');
   assert.deepEqual(problems(News, { kind: 'together', number: 3, when: 1, together }), []);
-  refuses(Together, { ...together, pairs: [{ a: 'beware', b: 'owner', hearts: 9, text: 'x' }] }, /hearts/);
+  refuses(Together, { ...together, pairs: [{ a: 'beware', b: 'selvedge', hearts: 6, text: 'x' }] }, /at most 5/);
+});
+test('hearts with the owner: nine are earned, the golden tenth is whole, and a pair has five', () => {
+  const ladder = read('together/ladder');
+  assert.deepEqual(problems(Together, ladder), []);
+  const one = (b: string, hearts: number) => ({ ...ladder, pairs: [{ a: 'beware', b, hearts, text: 'x' }] });
+  for (const hearts of [0, 0.5, 8.99, 9, 10]) assert.deepEqual(problems(Together, one('owner', hearts)), [], `${hearts} with the owner`);
+  for (const hearts of [9.5, 10.5, -1]) refuses(Together, one('owner', hearts), /hearts/);
+  for (const hearts of [0, 4.5, 5]) assert.deepEqual(problems(Together, one('selvedge', hearts)), [], `${hearts} between two`);
+  refuses(Together, one('selvedge', 5.5), /at most 5/);
+});
+test('the panel that sets hearts in a test home', () => {
+  const now = read('hearts/now');
+  assert.deepEqual(problems(HeartsNow, now), []);
+  refuses(HeartsNow, { ...now, who: [{ id: 'beware', name: 'Beware', hearts: 11 }] }, /hearts/);
 });
 test('a thing is in exactly one place: on the ground, in somebody\'s hands, or in a basket', () => {
   const thing = { id: 'made-1', record: read('items/paper-boat') };

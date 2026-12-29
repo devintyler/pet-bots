@@ -179,7 +179,7 @@ export function buy(life: Life, id: string, to?: string): Answer {
 /** Time passes for somebody: how near it is to leaving a spark. Nothing gathers up while everything is free. */
 export function warmsUp(w: World, c: Creature, hours: number): void {
   if (isFree(w) || !hasShop(w) || asleep(c)) return;
-  const fond = 0.45 + 0.55 * bondOf(c, OWNER), clean = 1 - 0.65 * c.dirt, alone = isLonely(c) ? 0.4 : 1;
+  const fond = 0.45 + 0.55 * bondOf(w, c, OWNER), clean = 1 - 0.65 * c.dirt, alone = isLonely(c) ? 0.4 : 1;
   c.glow = Math.min(1.5, c.glow + hours * (w.owner.watching ? AN_HOUR.seen : AN_HOUR.unseen) * c.mood.joy * fond * clean * alone);
 }
 /** It has just finished something, and is content: then a spark may stay behind where it stands. */

@@ -3,7 +3,7 @@
 import type { Stage } from '../shared/drawing.ts';
 import type { Taste } from '../shared/item.ts';
 import type { ThingNow } from '../shared/messages.ts';
-import { DREAM, MOST_HEARTS, OWNER } from '../shared/together.ts';
+import { DREAM, EARNED_HEARTS, OWNER, PAIR_HEARTS, YOUR_HEARTS } from '../shared/together.ts';
 import { SHOP } from '../shared/shop.ts';
 import { SHELF } from '../shared/furniture.ts';
 import type { Together } from '../shared/together.ts';
@@ -25,15 +25,18 @@ const EYES = '<circle cx="24" cy="29" r="3.2"/><circle cx="40" cy="29" r="3.2"/>
 
 /** What the card says of food. Who likes what has to be found out. */
 const TASTE_WORDS: Record<Taste, string> = { sweet: 'To eat. It smells sweet.', fresh: 'To eat. It smells fresh.', warm: 'To eat, while it is warm. It stays warm.', strange: 'To eat, for whoever dares. It smells strange.' };
-/** Five hearts, of which so many are filled; half ones too. */
-export function hearts(has: number): HTMLElement {
-  const row = make('span', 'hearts');
+/**
+ * Hearts, of which so many are filled, and a part of the next. Between two creatures five in a row. With you (`top` YOUR_HEARTS):
+ * nine that are earned and, last, the golden outline of the tenth, in two rows of five, so that it stays small enough for a narrow phone.
+ */
+export function hearts(has: number, top = PAIR_HEARTS): HTMLElement {
+  const you = top === YOUR_HEARTS, row = make('span', you ? 'hearts you' : 'hearts');
   row.setAttribute('role', 'img');
-  row.setAttribute('aria-label', `${has} of ${MOST_HEARTS} hearts`);
+  row.setAttribute('aria-label', you ? `${Math.min(has, EARNED_HEARTS)} of ${EARNED_HEARTS} hearts${has >= YOUR_HEARTS ? ', and the golden one' : ''}` : `${has} of ${top} hearts`);
   // Our own drawing and numbers, so this may be HTML.
-  row.innerHTML = Array.from({ length: MOST_HEARTS }, (_, i) => {
-    const part = Math.max(0, Math.min(1, has - i));
-    return `<svg viewBox="0 0 24 24"><path d="${HEART}" class="empty"/>${part ? `<path d="${HEART}" class="filled"${part < 1 ? ' style="clip-path: inset(0 50% 0 0)"' : ''}/>` : ''}<path d="${HEART}" class="line"/></svg>`;
+  row.innerHTML = Array.from({ length: top }, (_, i) => {
+    const part = Math.max(0, Math.min(1, has - i)), golden = you && i === EARNED_HEARTS;
+    return `<svg viewBox="0 0 24 24"${golden ? ' class="golden"' : ''}><path d="${HEART}" class="empty"/>${part ? `<path d="${HEART}" class="filled"${part < 1 ? ` style="clip-path: inset(0 ${Math.round((1 - part) * 100)}% 0 0)"` : ''}/>` : ''}<path d="${HEART}" class="line"/></svg>`;
   }).join('');
   return row;
 }
@@ -200,7 +203,7 @@ export class Belongings {
       const li = make('li', p.cross ? 'cross' : ''), says = make('span', 'says'), who = make('span', 'two'), mine = p.b === OWNER;
       const lonely = mine && each.some((e) => e.who === p.a && e.lonely);
       who.append(pictures.of(p.a, this.#name(p.a)), pictures.of(p.b, this.#name(p.b)));
-      says.append(make('b', '', mine ? this.#name(p.a) : `${this.#name(p.a)} & ${this.#name(p.b)}`), hearts(p.hearts), make('span', lonely ? 'text lonely' : 'text', p.text));
+      says.append(make('b', '', mine ? this.#name(p.a) : `${this.#name(p.a)} & ${this.#name(p.b)}`), hearts(p.hearts, mine ? YOUR_HEARTS : PAIR_HEARTS), make('span', lonely ? 'text lonely' : 'text', p.text));
       li.append(who, says);
       return li;
     };

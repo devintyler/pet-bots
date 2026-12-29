@@ -4,7 +4,9 @@
 // So many a day (`world.saying`).
 import type { Answer, SayingNow } from '../shared/messages.ts';
 import { areaAt, canStand } from '../shared/place.ts';
+import { OWNER } from '../shared/together.ts';
 import { begin } from './acts.ts';
+import { grow } from './bonds.ts';
 import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between, weighted } from './luck.ts';
@@ -112,6 +114,7 @@ export function say(life: Life, words: string, to?: string, seen?: string[]): An
   if (to === undefined) allAnswer(life, hearers);
   else if (free(life, c!)) answersYou(life, c!);
   for (const h of hearers) if (!free(life, h)) (turnedTo(life, h), glancesUp(life, h));
+  for (const h of hearers) grow(life, h, OWNER, 'spoke');
   hearSaid(life);
   return yes;
 }

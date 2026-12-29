@@ -14,6 +14,7 @@ import { View } from './ideas.ts';
 import { front, outOfWater } from './ideas/steps.ts';
 import { SECOND, somewhere } from './state.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
+import { bondOf } from './bonds.ts';
 import { apart } from './walk.ts';
 
 export type AfterKind = 'hatching' | 'present' | 'form' | 'return';
@@ -118,7 +119,7 @@ function welcomer(life: Life, v: View, a: After): Step[] {
   const w = v.w, c = v.me, little = life.creature(a.about);
   if (!little) return [];
   const asleepNow = asleep(little) || a.done.includes('asleep');
-  const others = w.creatures.filter((o) => o.id !== a.about && !asleep(o) && !o.carried).sort((x, y) => (y.bonds[a.about] ?? 0) - (x.bonds[a.about] ?? 0) || apart(whereNow(x, w.now).at, a.at) - apart(whereNow(y, w.now).at, a.at));
+  const others = w.creatures.filter((o) => o.id !== a.about && !asleep(o) && !o.carried).sort((x, y) => bondOf(w, y, a.about) - bondOf(w, x, a.about) || apart(whereNow(x, w.now).at, a.at) - apart(whereNow(y, w.now).at, a.at));
   a.friend ??= others[0]?.id;
   if (!asleepNow && once(a, `${c.id} shown`)) {
     const t = v.hand ?? v.loose.filter((x) => apart(x.at!, a.at) < NEAR + 1).sort((x, y) => apart(x.at!, v.at) - apart(y.at!, v.at))[0];

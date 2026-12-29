@@ -8,13 +8,28 @@ import { CreatureRecord } from './creature.ts';
 export const OWNER = 'owner';
 /** A thing that is only wished for. It is `in` this until the owner says yes. */
 export const DREAM = 'dream';
-export const MOST_HEARTS = 5;
+/** With you: nine hearts that are earned, and a golden tenth that is not (it comes from the shop, with a ceremony). */
+export const EARNED_HEARTS = 9, YOUR_HEARTS = 10;
+/** Between two creatures: one number for the pair, five hearts, going up and down. */
+export const PAIR_HEARTS = 5;
+/** The old name of `PAIR_HEARTS`, until the code that still says it has been changed. */
+export const MOST_HEARTS = PAIR_HEARTS;
 
 /** How many new things are remembered and told at most. The page shows as many as fit, and the rest behind a button. */
 export const MOST_NEW = 24;
 export const Together = object({
-  /** Everybody with everybody, and with the owner (then `b` is OWNER). `hearts` in halves. */
-  pairs: list(object({ a: id(), b: id(), hearts: number(0, MOST_HEARTS), text: text(80), cross: yesNo(false) }), { most: 100 }),
+  /**
+   * Everybody with everybody, and with the owner (then `b` is OWNER). `hearts`: whole hearts and the part of the next that is
+   * filled (2.4 is two hearts and a bit less than half of the third). With the owner it goes to 9; 10 is the golden tenth,
+   * and nothing between 9 and 10 exists. Between two creatures it goes to 5.
+   */
+  pairs: list(
+    also(object({ a: id(), b: id(), hearts: number(0, YOUR_HEARTS), text: text(80), cross: yesNo(false) }), (p, problem) => {
+      if (p.b !== OWNER && p.hearts > PAIR_HEARTS) problem(`a pair has at most ${PAIR_HEARTS} hearts`);
+      if (p.hearts > EARNED_HEARTS && p.hearts < YOUR_HEARTS) problem(`hearts with the owner are earned up to ${EARNED_HEARTS}; ${YOUR_HEARTS} is the golden one, whole`);
+    }),
+    { most: 100 },
+  ),
   each: list(
     object({
       who: id(),
@@ -41,3 +56,10 @@ export const Together = object({
   ),
 });
 export type Together = Typed<typeof Together>;
+
+/** What the admin panel of a test home shows for "Set hearts" (`on`: only a test home started with `--test-hearts` has it). */
+export const HeartsNow = object({
+  on: yesNo(),
+  who: list(object({ id: id(), name: text(60), hearts: number(0, YOUR_HEARTS) }), { most: 12 }),
+});
+export type HeartsNow = Typed<typeof HeartsNow>;

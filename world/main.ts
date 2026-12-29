@@ -14,6 +14,7 @@
 //                         Several can be given. The limits and the pause switch are in the settings.
 //     --practice-forms    forms by a pretend model, for free, to try them out. Only with a --data FOLDER of its own
 //     --keys FILE         where the two keys are (.env of this checkout); read only with --paid
+//     --test-hearts       the admin panel may set hearts with you (0 to 10). Only with a --data FOLDER of its own, and nothing paid
 //     --dice              scenes rolled with dice instead of a model
 //     --data FOLDER       where the world is saved (data/). Finished eggs are taken from FOLDER/studio
 //     --clock-is-right    start although the world was last saved over 60 days ago
@@ -36,7 +37,7 @@ import { Refused, Store } from './store.ts';
 const HOME = path.resolve(import.meta.dirname, '../data');
 const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
   allowPositionals: true,
-  options: { name: { type: 'string', multiple: true, default: [] }, also: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, 'clock-is-right': { type: 'boolean', default: false }, 'practice-forms': { type: 'boolean', default: false },
+  options: { name: { type: 'string', multiple: true, default: [] }, also: { type: 'string', multiple: true, default: [] }, with: { type: 'string', multiple: true, default: [] }, place: { type: 'string' }, dice: { type: 'boolean', default: false }, 'clock-is-right': { type: 'boolean', default: false }, 'practice-forms': { type: 'boolean', default: false }, 'test-hearts': { type: 'boolean', default: false },
     paid: { type: 'string', multiple: true, default: [] }, keys: { type: 'string', default: path.resolve(import.meta.dirname, '../.env') }, data: { type: 'string', default: HOME } },
 });
 const wrong = ask.paid!.find((p) => !PAYABLE.includes(p as Payable));
@@ -47,6 +48,12 @@ if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || !ask.also!.every(mayLi
 // What a pretend model draws is not fit for the real home, and would hang in the wardrobes there for good.
 if (ask['practice-forms'] && (ask.paid!.length || path.resolve(ask.data!) === HOME)) {
   console.error('--practice-forms needs a --data FOLDER of its own, and nothing that is paid for.');
+  process.exit(2);
+}
+// Hearts set by hand are for a home to try things in: never the running game, which has the default data, and never one with paid calls.
+// (A folder called `data` is where the running game lives, in this checkout or in the main one.)
+if (ask['test-hearts'] && (ask.paid!.length || path.resolve(ask.data!) === HOME || path.basename(path.resolve(ask.data!)) === 'data' || Number(port) === 8802)) {
+  console.error('--test-hearts needs a --data FOLDER of its own (not one called data), another port than the running game, and nothing that is paid for.');
   process.exit(2);
 }
 /** The order matters: nothing is changed before it is sure that the world is ours, that the clock is right, and that there is a copy. */
@@ -72,7 +79,7 @@ async function run(): Promise<void> {
   const paid = ask.paid as Payable[];
   const { mind, away, wishes, ...eggs } = await connect({ paid, keys: ask.keys!, store, world, practice: ask['practice-forms'] });
   const dice = (life: Life) => (situation: Situation) => void startScene(life, rollScene(situation, life.world.count.scene + 1));
-  const server = new WorldServer({ port: Number(port), address, also: ask.also, names: ask.name, store, world, ...eggs, ...(ask.dice ? { onScene: dice } : { mind, away, wishes }) });
+  const server = new WorldServer({ port: Number(port), address, also: ask.also, names: ask.name, store, world, ...eggs, ...(ask['test-hearts'] && { testHearts: true }), ...(ask.dice ? { onScene: dice } : { mind, away, wishes }) });
   for (const signal of ['SIGINT', 'SIGTERM'] as const)
     process.once(signal, () => {
       console.log('Stopping. If a model is answering right now, this can take up to a minute.');

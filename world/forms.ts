@@ -98,10 +98,10 @@ function maybeOrder(life: Life): void {
   if (f.turning || f.wrapped || f.matching) return; // one story at a time
   const free = w.creatures.filter((c) => !c.wardrobe?.until && !c.wardrobe?.asks && !hatching(c, w.now));
   const { afterDays, hearts: least, apartDays, againDays, pairHearts, pairApartDays } = w.settings.forms, ago = (at: number | undefined) => (w.now - (at ?? -Infinity)) / DAY;
-  const eggs = free.filter((c) => ago(c.came ?? w.now) >= afterDays && hearts(bondOf(c, OWNER)) >= least && ago(f.turned[c.id]) >= againDays);
+  const eggs = free.filter((c) => ago(c.came ?? w.now) >= afterDays && hearts(bondOf(life.world, c, OWNER)) >= least && ago(f.turned[c.id]) >= againDays);
   if (eggs.length && ago(f.lastWrap ?? f.lastTurn) >= apartDays && chance(w.luck, PERHAPS)) {
     // Whoever is closest to the owner, and has waited longest.
-    const [c] = eggs.sort((a, b) => (f.turned[a.id] ?? 0) - (f.turned[b.id] ?? 0) || bondOf(b, OWNER) - bondOf(a, OWNER));
+    const [c] = eggs.sort((a, b) => (f.turned[a.id] ?? 0) - (f.turned[b.id] ?? 0) || bondOf(life.world, b, OWNER) - bondOf(life.world, a, OWNER));
     return order(life, [c]);
   }
   if (f.pair) return;
@@ -109,7 +109,7 @@ function maybeOrder(life: Life): void {
   const two = free.flatMap((a) => { const b = best(a); return b && a.id < b.id && best(b) === a && free.includes(b) && hearts(closeness(life, a.id, b.id)) >= pairHearts ? [[a, b] as const] : []; })[0];
   if (two && ago(f.lastPair) >= pairApartDays && chance(w.luck, PERHAPS)) order(life, two);
 }
-const bestFriend = (w: World, c: Creature) => w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(c, b.id) - bondOf(c, a.id))[0] as Creature | undefined;
+const bestFriend = (w: World, c: Creature) => w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(w, c, b.id) - bondOf(w, c, a.id))[0] as Creature | undefined;
 
 function order(life: Life, who: readonly Creature[], tried = false): void {
   const w = life.world, f = formsOf(w), kind = who.length > 1 ? ('pair' as const) : ('second-egg' as const);
@@ -451,7 +451,7 @@ function pairGoesOn(life: Life): void {
     p.sore = cross; // the same quarrel counts once
     if (chance(w.luck, QUARREL)) return endPair(life, 'fight');
   }
-  const elsewhere = (c: Creature, o: Creature) => { const best = bestFriend(w, c); return !!best && best !== o && bondOf(c, best.id) > bondOf(c, o.id) + 0.03; };
+  const elsewhere = (c: Creature, o: Creature) => { const best = bestFriend(w, c); return !!best && best !== o && bondOf(w, c, best.id) > bondOf(w, c, o.id) + 0.03; };
   if (elsewhere(a, b) || elsewhere(b, a)) return endPair(life, 'friend');
   if (w.now >= p.until && !life.night) endPair(life, 'time');
 }

@@ -9,8 +9,11 @@ import type { TestContext } from 'node:test';
 import { must } from '../shared/check.ts';
 import { Answer, Health, LeftHome, News } from '../shared/messages.ts';
 import { Settings } from '../shared/settings.ts';
+import { HeartsNow } from '../shared/together.ts';
+import { yourHearts } from './bonds.ts';
 import { makeLife } from './begin.ts';
 import { WorldServer } from './server.ts';
+import type { ServerOptions } from './server.ts';
 import { HOUR, MINUTE } from './state.ts';
 import { Store } from './store.ts';
 
@@ -20,10 +23,10 @@ const temp = (t: TestContext) => {
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   return folder;
 };
-async function open(t: TestContext, folder = temp(t), clock = { now: MORNING }) {
+async function open(t: TestContext, folder = temp(t), clock = { now: MORNING }, more: Partial<ServerOptions> = {}) {
   const store = new Store(folder);
   const world = store.load() ?? makeLife({ now: clock.now, seed: 3 }).world;
-  const server = new WorldServer({ port: 0, address: '127.0.0.1', store, world, clock: () => clock.now, offset: () => 0, patience: 5000 });
+  const server = new WorldServer({ port: 0, address: '127.0.0.1', store, world, clock: () => clock.now, offset: () => 0, patience: 5000, ...more });
   const port = await server.start();
   let stopped = false;
   const stop = async () => { if (!stopped) { stopped = true; await server.stop(); } };
@@ -276,4 +279,22 @@ test('your finger and your word over the wire: a looker gets the falling snow, a
   assert.ok(!/gustav|"named"|"saying"/i.test(JSON.stringify(guest.all)));
   page.close();
   guest.close();
+});
+
+test('"Set hearts" works only in a test home: the running game refuses it, and says nothing is on', async (t) => {
+  const panel = async (at: string, cookie: string) => must(HeartsNow, await (await fetch(`${at}/hearts`, { headers: { cookie } })).json(), 'the panel');
+  const set = async (home: Awaited<ReturnType<typeof open>>, hearts: number) => {
+    const page = await listen(home.at, { cookie: home.cookie }), hello = await page.next('welcome');
+    return home.tell({ kind: 'set-hearts', page: hello.page, who: home.server.life.world.creatures[0].id, hearts });
+  };
+  const real = await open(t);
+  assert.equal((await set(real, 7)).answer.ok, false);
+  assert.equal(yourHearts(real.server.life.world.creatures[0]), 0, 'nothing changed');
+  assert.equal((await panel(real.at, real.cookie)).on, false);
+  const test = await open(t, undefined, undefined, { testHearts: true });
+  assert.equal((await set(test, 7)).answer.ok, true);
+  assert.equal(yourHearts(test.server.life.world.creatures[0]), 7);
+  const now = await panel(test.at, test.cookie);
+  assert.equal(now.on, true);
+  assert.equal(now.who[0].hearts, 7);
 });
