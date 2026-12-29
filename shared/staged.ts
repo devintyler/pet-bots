@@ -1,0 +1,15 @@
+// Scenes to watch in a TEST HOME ONLY (`--test-hearts`): each one stages a short moment on the real page, so that shyness, the
+// heart moments and life in the old tree can be judged without setting hearts by hand and waiting. The page asks for a part
+// of a scene (POST /scene, owner only, refused by the running game), the world sets it up (world/staged.ts), and the page
+// moves the view there and, where a scene needs it, plays your hand with a fingertip you can see (home/scenes.ts).
+// A plain list, not a saved format: nothing of it is kept.
+
+/** The parts the world can set up. A scene on the page is one or more of them, with time between. */
+export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-before', 'room-3', 'room-light', 'heart', 'scorch', 'visit', 'fire'] as const;
+export type Staged = (typeof STAGED)[number];
+export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
+
+/** What the page asks: a part, for whom (the first creature if not said), and for `heart` which one. */
+export type StageAsk = { name: Staged; who?: string; hearts?: number };
+/** What the world answers: who plays it, and the other one if there is one. */
+export type StageAnswer = { ok: true; who: string; other?: string } | { ok: false; why: string };
