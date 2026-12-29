@@ -879,3 +879,7 @@ drag and the thump **in the glade** are left alone until the owner has tested th
 ### The tree home look is chosen (owner, 2026-12-29)
 Deep, with the fire called "picture"; the sounds are better. Settled once the last polish (speckles, a round foot to the
 flames) is in.
+
+### Signing in (owner, 2026-12-29)
+The long link is a nuisance. The owner's own Tailscale devices are signed in by themselves; elsewhere a password, for
+which four characters are enough. The link keeps working.
