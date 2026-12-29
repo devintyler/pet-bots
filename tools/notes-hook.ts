@@ -87,6 +87,8 @@ function tail(path: string, bytes: number): string {
 
 function run(mode: string | undefined): void {
   const input = JSON.parse(readFileSync(0, 'utf8'));
+  // Hooks also fire inside subagents, under the session's own id. The note and its reminder are the main session's.
+  if (input.agent_id) return;
   const path: string = input.transcript_path;
   if (mode === 'remind') {
     const tokens = contextTokens(tail(path, 512 * 1024));

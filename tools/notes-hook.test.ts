@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { findNote, contextTokens, afterCompact, beforeCompact, reminder, NOTE_LIMIT, REMIND_AT } from './notes-hook.ts';
 
 const tool = (name: string, file_path: string, extra = {}) =>
@@ -45,4 +49,19 @@ test('one reminder per climb', () => {
   assert.ok(first.text && first.reminded);
   assert.equal(reminder(REMIND_AT + 5000, true).text, null);
   assert.equal(reminder(50_000, true).reminded, false);
+});
+
+test("a subagent's tool call does not take the main session's reminder", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'notes-test-'));
+  const transcript = join(dir, 't.jsonl');
+  writeFileSync(transcript, usage(REMIND_AT));
+  const remind = (extra = {}) => execFileSync(process.execPath, [join(import.meta.dirname, 'notes-hook.ts'), 'remind'], {
+    input: JSON.stringify({ transcript_path: transcript, session_id: 's', hook_event_name: 'PostToolUse', ...extra }),
+    env: { ...process.env, TMPDIR: dir },
+    encoding: 'utf8',
+  });
+  assert.equal(remind({ agent_id: 'a1' }), '');
+  assert.match(remind(), /additionalContext/);
+  assert.equal(remind(), '');
+  rmSync(dir, { recursive: true });
 });
