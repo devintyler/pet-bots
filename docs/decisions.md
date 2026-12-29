@@ -826,3 +826,17 @@ Neither is merged. **Hearts groundwork** (branch `worktree-bridge-cse_01SC1RTCHT
 is `node world/main.ts PORT --test-hearts --data <a folder not called data>`; the nine hearts are unseen on a phone
 width. **Tree page** (branch `worktree-bridge-cse_01SC1RTDKgteYHLNpSTUpJwg`, `home/tree/`): served on port 8816 by the
 user units `pets-tree` and `pets-tree-away`; stop both once the owner has judged it.
+
+### The tree home, the owner on the four looks (2026-12-28, evening)
+This goes over the earlier tree entries where they differ.
+- **Deep** (built in 3D like the glade) is the best and is what is worked on.
+- **Fire:** in the ring of stones; small and flickering, not a tall column, and much less light on the rooms. Its sound:
+  a quiet low rumble and only now and then a crackle.
+- **The door** opens in a half to a quarter of the time. Leaving is the entering in reverse.
+- **Inside zooms and pans** like the glade.
+- **Rooms:** 1.5 to 2 times larger, **spread out against the wall of the tree** with space between if need be (no longer
+  shoulder to shoulder); the tree may be bigger. The whole room can be tapped. Opened, it takes the whole screen, and
+  those in front fade away.
+- **No lamp in a room, and no lamp colour.** No mushrooms or lanterns up in the trunk: the tree fills the screen.
+- **Rooms being built** have no sound and no movement: the tools just lie there.
+- The owner judges it on the PC first, then on the phone.
