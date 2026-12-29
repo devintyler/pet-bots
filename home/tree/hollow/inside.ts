@@ -35,8 +35,10 @@ import type { RoomPaint } from './surfaces.ts';
 export const ROOM = 0.95;
 /** The creatures stand smaller than in the glade, so that a room has space round whoever lives in it. */
 const FOLK = 0.58;
-/** How high a sleeper lies, on its pillow. */
-const PILLOW = 0.11;
+/** How high the top of a room's cushion is: whoever lives there sits and sleeps on it. */
+const PILLOW = 0.3;
+/** Where the cushion lies in its room, from the room's middle towards the front, in room radii; its creature stands on it. */
+const CUSHION = { x: 0.04, z: 0.1 };
 /** Everything lies this far back, so that the light worked out for still lamps (a fixed box in light.ts) covers it. */
 const Z0 = -1;
 /** How far the camera looks down: the glade looks almost level; this is "a little higher", more on an upright phone. */
@@ -60,7 +62,7 @@ export type RoomIn = Room & { k: number; leaving: number | null };
 export const FIRE_STYLES = ['calm', 'lively', 'embers', 'licking'] as const;
 export type FireStyle = (typeof FIRE_STYLES)[number];
 export type Frame = {
-  rooms: RoomIn[]; ringR: number; count: number; hour: Hour; time: number; fireLevel: number; fire: FireKind; fireStyle?: FireStyle;
+  rooms: RoomIn[]; ringR: number; count: number; hour: Hour; time: number; fireLevel: number; fire: FireKind; fireStyle?: FireStyle; pillow?: piece.PillowKind;
   focus: number; zoom: number; width: number; height: number; usable: number; top: number;
 };
 
@@ -138,7 +140,7 @@ export class Inside3D {
   #bakedAt = 0;
   #pixels = 1;
   #aim = { target: new THREE.Vector3(0, 0.4, 0), far: 20, ready: false };
-  #own: { is: Own; wants: Own; coast: { x: number; y: number } | null; focus: number } = { is: { x: 0, y: 0, far: 1 }, wants: { x: 0, y: 0, far: 1 }, coast: null, focus: -1 };
+  #own: { is: Own; wants: Own; coast: { x: number; y: number; atOnce: boolean } | null; focus: number } = { is: { x: 0, y: 0, far: 1 }, wants: { x: 0, y: 0, far: 1 }, coast: null, focus: -1 };
   #last = 0;
   #ready = false; // after the first moments: from then on, somebody who comes is seen to come
   #born = performance.now();
@@ -196,7 +198,7 @@ export class Inside3D {
     const ring = (r: number, x = 0, z = 0, n = 24) => Array.from({ length: n }, (_, i) => ({ x: x + Math.cos((i / n) * Math.PI * 2) * r, z: z + Math.sin((i / n) * Math.PI * 2) * r }));
     const pillows = Array.from({ length: rooms }, (_, k) => {
       const m = this.middle({ angle: slotAngle(k, rooms) }, spreadFor(rooms));
-      return { id: `pillow${k}`, height: PILLOW / FOLK, corners: ring((0.32 * ROOM) / FOLK, m.x / FOLK, (m.z - Z0 - 0.02 * ROOM) / FOLK, 10) };
+      return { id: `pillow${k}`, height: PILLOW / FOLK, corners: ring((0.36 * ROOM) / FOLK, (m.x + CUSHION.x * ROOM) / FOLK, (m.z - Z0 + (CUSHION.z + 0.04) * ROOM) / FOLK, 10) };
     });
     const place = { id: 'tree', name: 'The old tree', patches: [{ id: 'floor', height: 0.035 / FOLK, corners: ring(14) }, ...pillows], joins: [], blocks: [], points: [{ id: 'middle', kind: 'open', at: { patch: 'floor', x: 0, z: 0 }, text: 'by the fire' }] } as unknown as Place;
     this.#stage.place(place);
@@ -249,12 +251,16 @@ export class Inside3D {
    * tree, mostly in width: a wider ring of more stones, and more tongues side by side.
    */
   #fireRooms = -1;
+  #pillowKind: piece.PillowKind = 'round';
+  #lastSlant = 0.5; // how far the camera looks down, for the flames' height
   #buildFire(rooms = 1): void {
     for (const c of this.#fireCards) this.#drop(c);
     this.#fireCards = [];
     for (const f of this.#flames) (f.removeFromParent(), f.geometry.dispose(), f.material.dispose());
     this.#fireRooms = rooms;
-    const wide = Math.min(2, 1 + 0.09 * Math.max(0, rooms - 1)), tall = 1 + 0.025 * Math.max(0, rooms - 1);
+    const wide = Math.min(2, 1 + 0.09 * Math.max(0, rooms - 1));
+    // taller with more rooms: in a small trunk the view is near and the room stands just behind the fire, which must not hide it
+    const tall = 0.62 + 0.4 * Math.min(1, Math.max(0, rooms - 1) / 6);
     const add = (d: Drawing, x: number, z: number, y = 0, size = 1) => {
       const c = this.#card(d, this.#fire);
       c.mesh.position.set(x, y, z);
@@ -265,20 +271,29 @@ export class Inside3D {
     const count = Math.round(11 * Math.sqrt(wide));
     const stones = Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2).sort((a, b) => Math.sin(a) - Math.sin(b));
     stones.forEach((a, i) => add(piece.stone(i + 3, 0.16 + (i % 3) * 0.02), Math.cos(a) * 0.48 * wide, Math.sin(a) * 0.36 * Math.sqrt(wide), 0, 1));
-    add(piece.logs(), -0.12 * (wide - 1), 0.02, 0, 0.85);
-    if (wide > 1.3) add(piece.logs(), 0.18 * (wide - 1), 0.04, 0, 0.75);
-    const tongues = 3 + Math.round((wide - 1) * 2.5);
-    this.#flames = Array.from({ length: tongues }, (_, i) => {
-      const k = tongues === 1 ? 0 : i / (tongues - 1) - 0.5, middle = 1 - Math.abs(k) * 1.2;
-      const h = (0.42 + 0.22 * middle) * tall, w = 0.56 + 0.14 * middle; // wide tongues that overlap: one fire, not candles
+    // logs behind the flames and logs in front of their foot; a wider fire has more of them
+    add(piece.logs(false), 0, -0.1, 0, 0.75 * Math.sqrt(wide));
+    add(piece.logs(true), 0, 0.2, 0, 0.8 * Math.sqrt(wide));
+    if (wide > 1.3) add(piece.logs(true), 0.22 * (wide - 1), 0.12, 0, 0.7);
+    // one big flame in the middle and a smaller one at each side, a little behind it and lower, so they never take the front
+    // (round 4). The middle one fills most of the ring; they grow wider with the tree.
+    const across = 0.48 * wide * 2; // the ring of stones, inside
+    this.#flames = [
+      { x: -0.27 * wide, z: -0.06, w: 0.5 * across, h: 0.78, seed: 2 },
+      { x: 0.29 * wide, z: -0.05, w: 0.48 * across, h: 0.72, seed: 3 },
+      { x: 0, z: 0.04, w: 0.8 * across, h: 1.3, seed: 1 },
+    ].map((f) => {
+      const h = f.h * tall * 1.05, w = Math.min(f.w, h * 1.1);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), flames());
-      m.material.uniforms.uSeed.value = i + 1;
-      m.position.set(k * 0.26 * wide, 0.06, 0.06 + (i % 2) * 0.012);
+      m.material.uniforms.uSeed.value = f.seed;
+      m.material.uniforms.uAspect.value = w / h;
+      m.position.set(f.x, 0.0, f.z);
+      m.renderOrder = f.z; // drawn back to front: the middle one last
       m.userData.x = m.position.x;
       this.#fire.add(m);
       return m;
     });
-    this.#fireGlow.position.set(0, 0.3, 0.3);
+    this.#fireGlow.position.set(0, 0.3, -0.15); // behind the flames, so it does not wash their ink
     this.#fireGlow.scale.set(1.9 * wide, 1.4, 1);
     this.#sparks.position.set(0, 0.25, 0);
     this.#fire.add(this.#fireGlow, this.#sparks);
@@ -424,7 +439,7 @@ export class Inside3D {
       if (key === null) return undefined;
       return (r.cards[name] = this.#card(make(), r.group));
     };
-    const pillow = want('pillow', building || !room.pillow ? null : hexOf(room.pillow.map((v) => Math.round(v / 12) * 12) as Rgb), () => piece.pillow(colourOf(hexOf(room.pillow!))));
+    const kind = this.#pillowKind, pillow = want('pillow', building || !room.pillow ? null : `${kind} ${hexOf(room.pillow.map((v) => Math.round(v / 12) * 12) as Rgb)}`, () => piece.pillow(colourOf(hexOf(room.pillow!)), kind));
     // a shelf on the wall where it is high enough behind; a chest in the left corner for what the shelf cannot hold
     const shelfAt = { x: 0.5, z: -0.74 };
     const high = this.#heightToward(r, room, shelfAt.x, shelfAt.z, zoom) > 1.05;
@@ -434,7 +449,8 @@ export class Inside3D {
     const hammer = want('hammer', building ? 'hammer' : null, () => piece.hammer());
     const stand = want('stand', room.gold && !building ? 'stand' : null, () => piece.stand());
     const s = ROOM;
-    pillow?.mesh.position.set(0.02 * s, 0.035, -0.08 * s) && pillow.mesh.scale.set(s * 1.2, s * 0.85, s * 1.2); // large, and lying low
+    // the cushion stands just behind its creature's feet, its top where they rest: about the creature's size
+    pillow?.mesh.position.set(CUSHION.x * s, 0.0, CUSHION.z * s) && pillow.mesh.scale.set(s * 0.95, PILLOW / piece.PILLOW_TOP, s * 0.95);
     shelf?.mesh.position.set(shelfAt.x * s * 0.9, 0.88 * s, shelfAt.z * s * 0.9) && shelf.mesh.scale.setScalar(s * 0.85);
     chest?.mesh.position.set(-0.5 * s, 0.035, -0.5 * s) && chest.mesh.scale.setScalar(s * 0.85);
     tools?.mesh.position.set(-0.15 * s, 0.035, 0.05 * s) && tools.mesh.scale.setScalar(s * 1.05);
@@ -470,7 +486,7 @@ export class Inside3D {
   #people(r: Room3, room: RoomIn, final: THREE.Vector3, slot: number): void {
     const record = this.#records[room.k], id = `c${room.k}`;
     const here = room.leaving === null && room.grow > 0.6 && !!record && (room.state === 'awake' || room.state === 'asleep');
-    const home = { x: (final.x + 0.04 * ROOM) / FOLK, z: (final.z - Z0 + (room.state === 'asleep' ? -0.02 : 0.32) * ROOM) / FOLK };
+    const home = { x: (final.x + CUSHION.x * ROOM) / FOLK, z: (final.z - Z0 + (CUSHION.z + 0.04) * ROOM) / FOLK }; // on its cushion, awake or asleep
     const key = here ? `${room.state} ${home.x.toFixed(2)} ${home.z.toFixed(2)}` : '';
     const now = performance.now() / 1000, door = this.#doorSpot();
     const g = r.going;
@@ -519,8 +535,7 @@ export class Inside3D {
       r.shown = '';
       return;
     }
-    if (room.state === 'asleep') this.#tell(id, record, home, 'sleep', `pillow${slot}`);
-    else this.#tell(id, record, home, 'stand');
+    this.#tell(id, record, home, room.state === 'asleep' ? 'sleep' : 'stand', `pillow${slot}`);
   }
   /** Fades a creature as the game fades one (its pixels thin out), on top of what the stage itself does with it. */
   #fadeBody(id: string, fade: number): void {
@@ -599,7 +614,11 @@ export class Inside3D {
   }
   /** One room close: all of it in the picture, floor, walls and what is on them, as large as it can be. */
   #fitRoom(frame: Frame, room: RoomIn, slant: number): { target: THREE.Vector3; far: number } {
-    const C = this.middle(room), r = this.#rooms.get(room.k), points: THREE.Vector3[] = [];
+    return this.#fitTo(this.#outline(room), frame, slant, 0.92);
+  }
+  /** A room's outline: the edge of its floor, the top of its wall all round, and its name over the far side. */
+  #outline(room: RoomIn): THREE.Vector3[] {
+    const C = this.middle(room), points: THREE.Vector3[] = [];
     for (let i = 0; i <= SEGMENTS; i += 2) {
       const a = farSide(room.angle, 1) - Math.PI + (i / SEGMENTS) * Math.PI * 2, h = rimHeight(a, room.angle, this.#spread, 1);
       const p = new THREE.Vector3(C.x + Math.cos(a) * ROOM * 1.08, 0, C.z + Math.sin(a) * ROOM * 1.08);
@@ -607,8 +626,27 @@ export class Inside3D {
     }
     const far = farSide(room.angle, 1); // and room for its name over it
     points.push(new THREE.Vector3(C.x + Math.cos(far) * 0.9 * ROOM, (rimHeight(far, room.angle, this.#spread, 1) + 0.45) * ROOM, C.z + Math.sin(far) * 0.9 * ROOM));
-    void r;
-    return this.#fitTo(points, frame, slant, 0.92);
+    return points;
+  }
+  /**
+   * Is this point on the opened room, anywhere it is drawn: inside the outline it is fitted to on the screen, a little
+   * larger. Used only while a room is open, where every tap on it keeps it open and only a tap on the black leaves; asking
+   * the room's shapes (`roomAt`) left the air above its low walls, near the top, as "outside".
+   */
+  onOpenRoom(x: number, y: number, frame: Frame): boolean {
+    const room = frame.rooms.find((r) => r.k === frame.focus);
+    if (!room) return false;
+    const hull = convexHull(this.#outline(room).map((p) => this.screen(p, frame.width, frame.height)));
+    const mid = hull.reduce((m, p) => ({ x: m.x + p.x / hull.length, y: m.y + p.y / hull.length }), { x: 0, y: 0 });
+    const MARGIN = 16; // points: a finger that lands just on the edge is still on the room
+    const grown = hull.map((p) => {
+      const d = Math.hypot(p.x - mid.x, p.y - mid.y) || 1;
+      return { x: p.x + ((p.x - mid.x) / d) * MARGIN, y: p.y + ((p.y - mid.y) / d) * MARGIN };
+    });
+    return grown.every((a, i) => {
+      const b = grown[(i + 1) % grown.length];
+      return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) >= 0;
+    });
   }
 
   /**
@@ -641,8 +679,13 @@ export class Inside3D {
     this.#own.coast = null;
     this.#aim.ready = false;
   }
-  fling(x: number, y: number): void {
-    this.#own.coast = { x, y };
+  /**
+   * Let go in motion: the view glides on. It moves as the drag did: a finger's drag put the view under the finger at once,
+   * and so does its glide; the mouse's drag eased behind, and its glide eases too. Snapping it to where it wants to be at
+   * the first step of the glide was the jump the owner saw on letting go of a mouse drag (round 4).
+   */
+  fling(x: number, y: number, atOnce = false): void {
+    this.#own.coast = { x, y, atOnce };
   }
   stop(): void {
     this.#own.coast = null;
@@ -671,7 +714,7 @@ export class Inside3D {
   #moveOwn(seconds: number): void {
     const o = this.#own, t = Math.min(seconds, 0.1);
     if (o.coast) {
-      this.pan(o.coast.x * t, o.coast.y * t, true);
+      this.pan(o.coast.x * t, o.coast.y * t, o.coast.atOnce);
       o.coast.x *= Math.exp(-SLOWS * t);
       o.coast.y *= Math.exp(-SLOWS * t);
       if (Math.hypot(o.coast.x, o.coast.y) < 0.02) o.coast = null;
@@ -736,6 +779,7 @@ export class Inside3D {
 
     // close to one room, everything else goes black
     const focused = frame.rooms.find((r) => r.k === frame.focus);
+    this.#pillowKind = frame.pillow ?? 'round';
     const zoomed = focused ? ease(frame.zoom) : 0, rest = 1 - zoomed;
     FADE.value = rest;
     const n = frame.count, live = new Set<number>();
@@ -762,12 +806,15 @@ export class Inside3D {
     const style = frame.fireStyle ?? 'calm';
     const breath = (wobble(t, 1) + wobble(t * 1.3, 2) + wobble(t * 0.8, 3)) / 3;
     this.#flames.forEach((f, i) => {
-      // each tongue keeps its place; it only grows and shrinks a little, in its own time
-      const [hz, low, much, wideHz, wideMuch, lick] = { calm: [0.9, 0.78, 0.28, 0.7, 0.1, 0.15], lively: [3.4, 0.62, 0.5, 2.6, 0.18, 0.3], embers: [0.6, 0.38, 0.2, 0.5, 0.06, 0.1], licking: [1.5, 0.7, 0.35, 1.2, 0.12, 1] }[style];
-      f.scale.set(0.9 + wideMuch * (wobble(t * wideHz, i + 9) - 0.5) * 2, (low + much * wobble(t * hz * (1 + i * 0.13), i + 4)) * (0.8 + 0.2 * level), 1);
+      // each tongue keeps its place and grows and shrinks in the shader; here only how fast and how much, by the style
+      const [speed, vary, low] = { calm: [0.7, 0.55, 1], lively: [1.6, 0.8, 1], embers: [0.45, 0.4, 0.55], licking: [1.1, 0.7, 1] }[style];
+      // upright, so that the logs behind stay behind; stretched for the camera looking down, so they are seen at full height
+      f.scale.set(1, (low * (0.85 + 0.15 * level) * (0.94 + 0.12 * wobble(t * 0.5, i + 4))) / Math.cos(this.#lastSlant), 1);
       f.position.x = f.userData.x;
-      f.material.uniforms.uLevel.value = 0.55 * rest;
-      f.material.uniforms.uLick.value = lick;
+      f.material.uniforms.uLevel.value = 0.95 * rest;
+      f.material.uniforms.uSpeed.value = speed;
+      f.material.uniforms.uVary.value = vary;
+      f.material.uniforms.uInk.value = Math.max(2, 3.2 * this.#pixels);
     });
     this.#stage.light(14, [{ at: new THREE.Vector3(0, 0.45 * R, Z0 + 0.25), color: '#ff9a52', strength: (0.55 + 0.45 * breath) * 0.95 * level }]);
     useLook(INSIDE[frame.hour]);
@@ -783,6 +830,7 @@ export class Inside3D {
 
     // the camera: the whole tree, moved and brought nearer by hand; or one room close; or on the way to the door
     const slant = this.#slantFor(frame);
+    this.#lastSlant = slant;
     this.#moveOwn(seconds);
     const tree = this.#fitTree(frame, slant);
     this.#treeFar = tree.far;
@@ -916,4 +964,19 @@ export class Inside3D {
     this.gl.dispose();
     this.gl.forceContextLoss();
   }
+}
+
+/** The smallest convex shape round some points on the screen, turning one way (Andrew's monotone chain). */
+function convexHull(points: { x: number; y: number }[]): { x: number; y: number }[] {
+  const p = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: (typeof p)[0], a: (typeof p)[0], b: (typeof p)[0]) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list: typeof p) => {
+    const out: typeof p = [];
+    for (const q of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+      out.push(q);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(p), ...half([...p].reverse())];
 }

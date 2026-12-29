@@ -19,6 +19,8 @@ import type { Heard } from '../../shared/drawing.ts';
 import type { FireKind } from './fires.ts';
 
 const between = (from: number, to: number) => from + Math.random() * (to - from);
+/** Movements whose sound is a low thump (home/move-sounds.ts): not played inside the tree. */
+const THUMPS = new Set(['tap', 'stomp', 'thud', 'flop', 'bump']);
 export type Place = 'outside' | 'inside';
 
 export class TreeSound {
@@ -76,6 +78,25 @@ export class TreeSound {
     return data.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
   }
   #probe: AnalyserNode | null = null;
+  /** Records the fire and the door (not music or creatures) for some seconds, for comparing with a recording; nobody else asks. */
+  record(seconds: number): Promise<Float32Array> {
+    const audio = this.#audio!, taker = audio.createScriptProcessor(4096, 1, 1), parts: Float32Array[] = [], want = seconds * audio.sampleRate;
+    let got = 0;
+    return new Promise((done) => {
+      taker.onaudioprocess = (e) => {
+        if (got >= want) return;
+        parts.push(e.inputBuffer.getChannelData(0).slice());
+        got += 4096;
+        if (got < want) return;
+        (this.#around!.disconnect(taker), taker.disconnect());
+        const all = new Float32Array(got);
+        parts.reduce((at, p) => (all.set(p, at), at + p.length), 0);
+        done(all);
+      };
+      this.#around!.connect(taker);
+      taker.connect(audio.destination); // it runs only when it leads somewhere; its own output is silence
+    });
+  }
   get muted(): boolean {
     return this.#muted;
   }
@@ -124,20 +145,21 @@ export class TreeSound {
     swell.gain.value = 0.85;
     source.start(0, Math.random());
     lfo.start();
-    // a second layer: the breath of the flames, a band in the middle that swells unevenly (two slow waves that never meet)
+    // a second layer: the breath of the flames, a wide band of air in the middle. It flutters at random, as the owner's
+    // recording of a fire does: its loudness is moved by a noise slowed down to a few changes a second (round 4).
     const breathSource = audio.createBufferSource(), band = audio.createBiquadFilter(), breath = audio.createGain(), wave = audio.createGain();
-    breathSource.buffer = this.#noise;
+    breathSource.buffer = this.#white();
     breathSource.loop = true;
-    [band.type, band.frequency.value, band.Q.value] = ['bandpass', 420, 0.7];
+    [band.type, band.frequency.value, band.Q.value] = ['bandpass', 850, 0.4];
     breath.gain.value = 0;
-    wave.gain.value = 0.7;
-    for (const [hz, much] of [[0.23, 0.22], [0.61, 0.12]] as const) {
-      const o = audio.createOscillator(), d = audio.createGain();
-      o.frequency.value = hz;
-      d.gain.value = much;
-      o.connect(d).connect(wave.gain);
-      o.start();
-    }
+    wave.gain.value = 0.75;
+    const flutter = audio.createBufferSource(), slow = audio.createBiquadFilter(), much = audio.createGain();
+    flutter.buffer = this.#noise;
+    flutter.loop = true;
+    [slow.type, slow.frequency.value] = ['lowpass', 7];
+    much.gain.value = 0.9;
+    flutter.connect(slow).connect(much).connect(wave.gain);
+    flutter.start(0, Math.random());
     breathSource.connect(band).connect(breath).connect(wave).connect(this.#fire);
     breathSource.start(0, Math.random() * 1.5);
     // and a third: the faint hiss of sap and gas, high and very soft
@@ -228,8 +250,10 @@ export class TreeSound {
     this.#heard!.gain.setTargetAtTime(inside ? 0.45 : 0, now, 0.3);
     this.#music!.hour(this.#hour === 'day' ? 13 : this.#hour === 'dusk' ? 19.5 : 23);
     // what each one is: a roar low and wide, a chimney's hollow draw, a bowl of embers hardly breathing, the hum of a wood
-    // (the owner found the fire far too loud: now a quiet, low rumble, with a crackle only now and then)
-    const [hz, level, breath, hiss] = [[220, 0.009, 0.0025, 0], [220, 0.01, 0.003, 0], [600, 0.004, 0.002, 0.0005], [190, 0.009, 0.0025, 0]][this.#kind];
+    // (the owner found the fire far too loud: now a quiet, low rumble, with a crackle only now and then). The first is made
+    // after the owner's recording (round 4): its air and crackles kept, its deep roar left nearly out, so that it covers
+    // nothing else.
+    const [hz, level, breath, hiss] = [[200, 0.009, 0.011, 0.0009], [220, 0.01, 0.003, 0], [600, 0.004, 0.002, 0.0005], [190, 0.009, 0.0025, 0]][this.#kind];
     this.#bed.low.frequency.setTargetAtTime(hz, now, 0.1);
     this.#bed.level.gain.setTargetAtTime(level, now, 0.1);
     this.#bed.breath.gain.setTargetAtTime(breath, now, 0.1);
@@ -240,9 +264,17 @@ export class TreeSound {
     const audio = this.#audio!, now = audio.currentTime;
     if (audio.state !== 'running' || this.#place !== 'inside') return;
     const n = this.#next;
-    if (now > n.pop) {
+    if (this.#kind === 0) {
+      // the fire of the recording crackles all the time: about eight small clicks a second, now and then a few close
+      // together, and their loudness spread widely, most of them tiny. Planned a little ahead of the next step.
+      n.pop = Math.max(n.pop, now + 0.02);
+      while (n.pop < now + 0.12) {
+        this.#crackle0(n.pop);
+        n.pop += Math.random() < 0.25 ? between(0.008, 0.04) : -Math.log(1 - Math.random()) / 13;
+      }
+    } else if (now > n.pop) {
       this.#pop(now + 0.02);
-      n.pop = now + [between(1.5, 5), between(2, 6), between(2, 6), between(1.5, 5)][this.#kind]; // a crackle now and then, not a stream
+      n.pop = now + [0, between(2, 6), between(2, 6), between(1.5, 5)][this.#kind]; // a crackle now and then, not a stream
     }
     // (no log that settles with a low thump: the owner heard it as a thump now and then)
     if (this.#inside.asleep > 0 && now > n.snore) {
@@ -251,6 +283,15 @@ export class TreeSound {
       n.snore = now + between(5, 9);
     }
     // (no low creak of the wood either: it was a second, softer thump)
+  }
+  /**
+   * One crackle of the first fire: a click of one to six thousandths of a second, bright and wide, from anywhere between the
+   * ears. Its loudness is spread over about 30 dB, as in the recording: four in ten barely there, one in twenty sharp.
+   */
+  #crackle0(at: number): void {
+    const loud = 0.45 * 10 ** -(Math.random() ** 0.8 * 1.6);
+    this.#click(at, between(0.001, 0.006), between(1500, 7000), loud, between(-0.7, 0.7), 0.6);
+    if (loud > 0.3 && Math.random() < 0.15) this.#snap(at + 0.01, loud * 0.8, between(-0.5, 0.5));
   }
   /** A small crackle, as this fire makes it. */
   #pop(at: number): void {
@@ -272,10 +313,10 @@ export class TreeSound {
     }
   }
   /** One click of a crackle: a few thousandths of a second of noise, placed left or right. */
-  #click(at: number, long: number, hz: number, loud: number, pan: number): void {
+  #click(at: number, long: number, hz: number, loud: number, pan: number, q = 1.4): void {
     const audio = this.#audio!, noise = audio.createBufferSource(), filter = audio.createBiquadFilter(), shape = audio.createGain(), side = audio.createStereoPanner();
     noise.buffer = this.#white();
-    [filter.type, filter.frequency.value, filter.Q.value] = ['bandpass', hz, 1.4];
+    [filter.type, filter.frequency.value, filter.Q.value] = ['bandpass', hz, q];
     shape.gain.setValueAtTime(loud, at);
     shape.gain.exponentialRampToValueAtTime(loud * 0.01, at + long);
     side.pan.value = Math.max(-1, Math.min(1, pan));
@@ -347,8 +388,12 @@ export class TreeSound {
     if (now - (this.#lately.get(key) ?? -9) < 0.07) return;
     this.#lately.set(key, now);
     const out = this.#placed(this.#things!, from, 0.35 * (0.3 + 0.7 * strength));
-    if (isMovement(what)) return playMove(audio, out, what, id);
     const soft = (hz: number, long: number, loud: number) => puff(audio, out, now, { long, hz: hz * between(0.92, 1.08), loud });
+    // The thump the owner kept hearing inside (round 4, found by logging every sound with its level): an idle creature's
+    // `tap`, a foot on the floor, a sine falling from 170 to 75 Hz and the loudest low sound in the tree by far. Its kin
+    // fall as low. In the tree they are the soft pad of a step instead; the glade keeps them (home/move-sounds.ts).
+    if (THUMPS.has(what)) return soft(420, 0.05, 0.22);
+    if (isMovement(what)) return playMove(audio, out, what, id);
     if (what === 'step') soft(420, 0.05, 0.22); // a soft pad, as the game's
     else if (what === 'turn') soft(1700, 0.12, 0.08);
     else if (what === 'land' || what === 'hop') soft(300, 0.1, 0.4);

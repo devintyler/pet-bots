@@ -282,29 +282,64 @@ export function withTop(m: THREE.ShaderMaterial): THREE.ShaderMaterial {
  * Flames: soft tongues worked out from noise, brighter in the middle, on a card that turns to the camera. Very bright, so
  * that the lens makes them glow. `uKind` lets the glowing knot burn low and blue at its foot.
  */
+/**
+ * A flame as a cartoon draws it (round 4, after a picture the owner chose): a round foot and five tongues above it, inked
+ * with a dark outline; red at its edge through orange to a yellow heart, which has an outline of its own. Each tongue keeps
+ * its place and grows and shrinks a lot, in its own time, as real flames do; their tips lean a little.
+ *
+ * The shape is a distance worked out for each point (negative inside): the foot is a circle, each tongue a band that narrows
+ * to its tip, and they melt into each other (`smin`). The layers are the same shape made smaller towards the foot, with
+ * tongues of their own timing. The outline's width is measured on the screen (`fwidth`), so it stays an ink line however
+ * near the view is. `uAspect` is the plane's width over its height; `uSpeed` and `uVary` come from the chosen style.
+ */
 export function flames(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: /* glsl */ `precision highp float; varying vec2 vUv; ${NOISE}
-uniform float uTime, uLevel, uSeed, uKind, uLick;
+uniform float uTime, uLevel, uSeed, uSpeed, uVary, uAspect, uInk;
+float smin(float a, float b, float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
+// one tongue: from its foot (x, .28) up to its tip, narrowing; above the tip, the distance to the tip
+float tongue(vec2 p, float x, float tipX, float tipY, float w){
+  float s=clamp((p.y-.28)/max(.05,tipY-.28),0.,1.);
+  float cx=mix(x,tipX,s*s), hw=w*pow(1.-s,.7)*(1.+.25*sin(s*3.14)); // broad, then quickly to a point
+  float d=max(abs(p.x-cx)-hw, .28-p.y-.2);
+  return p.y>tipY ? length(p-vec2(tipX,tipY)) : d;
+}
+// how tall each tongue is just now: much taller and shorter in turn, each in its own time (0.55 to 1.15 of its own height)
+float height(float i, float layer){
+  float t=uTime*uSpeed*(.8+.17*i)+uSeed*13.+layer*5.3+i*2.1;
+  return 1.-uVary*.5+uVary*(vn(vec2(t,i*7.+layer))*.75+vn(vec2(t*2.3,i*3.+layer))*.35);
+}
+// the whole flame at one size: the foot, and five tongues (the middle one tallest, the outer ones low, leaning outwards)
+float shape(vec2 p, float layer){
+  float d=length(p-vec2(0.,.27))-.27;
+  for(int k=0;k<5;k++){
+    float i=float(k), side=i/2.-1.;                       // -1 to 1, left to right
+    float x=side*.17+(i==2.?-.02:0.), tall=(.98-.36*abs(side)-.08*float(k==3))*height(i,layer);
+    float lean=side*.1+(i==2.?-.04:.03)*sin(uSeed+i);
+    d=smin(d, tongue(p, x, x+lean, tall, .15-.03*abs(side)), .08);
+  }
+  return d;
+}
 void main(){
-  // a tongue of flame: a teardrop, round at its foot and pointed at its top. Its foot stays where it is; the upper part
-  // stirs a little from side to side (more for the licking style, uLick), and its edge flickers.
-  vec2 p=vUv; p.x=(p.x-.5)*2.;
-  float y=p.y, t=uTime*(.7+uLick)+uSeed*7.;
-  float wide=1.05*pow(clamp(y*1.25,0.,1.),.5)*pow(clamp(1.-y,0.,1.),.85)+.001;
-  float px=p.x+(vn(vec2(y*2.5-t*.9,uSeed*3.))-.5)*(.22+.4*uLick)*y*y;
-  float edge=vn(vec2(px*5.+uSeed,y*6.-t*2.2))*.25;
-  float inside=abs(px)/wide+edge*y;
-  float shape=1.-smoothstep(.55,1.,inside);
-  float heart=(1.-smoothstep(.0,.75,inside))*(1.-smoothstep(.2,.8,y));
-  // red at the edge, dark orange inside, a warm orange heart low down: no yellow white
-  vec3 c=mix(vec3(.5,.05,.02),vec3(.8,.18,.04),smoothstep(.95,.45,inside));
-  c=mix(c,vec3(.95,.36,.07),heart);
-  float a=shape*smoothstep(0.,.06,y);
-  gl_FragColor=vec4(c*(.85+.5*heart)*uLevel, a);
+  vec2 p=vec2((vUv.x-.5)*uAspect, vUv.y)*1.2;             // room above 1 for a tongue at its tallest
+  float px=fwidth(p.y);                                   // one pixel, in the flame's own units
+  // the outer flame, the orange one inside it, and the yellow heart: the same shape made smaller towards the foot
+  float outer=shape(p,0.);
+  vec2 q=vec2(p.x/.74,(p.y-.02)/.74); float mid=shape(q,1.)*.74;
+  vec2 r=vec2(p.x/.48,(p.y-.03)/.48); float heart=shape(r,2.)*.48;
+  float ink=uInk*px;                                      // the outline: a few pixels wide
+  if(outer>px) discard;
+  vec3 red=vec3(.72,.08,.02), orange=vec3(.95,.3,.03), light=vec3(1.,.5,.07), yellow=vec3(1.,.78,.16), pale=vec3(1.,.92,.5);
+  vec3 c=mix(red,orange,smoothstep(.0,.12,-outer)+.25*smoothstep(.1,-.2,p.x)); // lighter on the left, as lit from there      // red at the edge, orange further in
+  c=mix(c,light,smoothstep(px,-px,mid));                  // the middle layer
+  c=mix(c,mix(yellow,pale,smoothstep(.0,.12,-heart)),smoothstep(px,-px,heart)); // the heart, paler at its middle
+  float line=max(smoothstep(-ink-px,-ink,outer), (1.-smoothstep(ink*.55,ink*.55+px,abs(heart)))*.9);
+  c=mix(c,vec3(.24,.05,.02),line);                        // the ink: a dark red brown, as in the picture
+  float a=1.-smoothstep(-px,px,outer);
+  gl_FragColor=vec4(c*uLevel, a);
 }`,
-    uniforms: { uTime: LIGHT.uTime, uLevel: { value: 1 }, uSeed: { value: 0 }, uKind: { value: 0 }, uLick: { value: 0.3 } },
+    uniforms: { uTime: LIGHT.uTime, uLevel: { value: 1 }, uSeed: { value: 0 }, uSpeed: { value: 1 }, uVary: { value: 0.6 }, uAspect: { value: 1 }, uInk: { value: 3 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
 }

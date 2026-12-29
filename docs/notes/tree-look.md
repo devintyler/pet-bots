@@ -4,8 +4,9 @@
 The owner wants homes inside the old tree (decisions.md, "homes in the big tree" and after). Step 1 is a page of its own,
 `home/tree/`, to judge the look before anything goes into the game. The first mock-up was flat 2D and looked cheap. In
 round 1 three new looks were made beside it. The owner chose **Deep**, built like the glade, and rounds 2 and 3 worked
-on Deep only. Branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged. Port 8816 (units pets-tree,
-pets-tree-away) serves straight from this worktree: leave the units alone.
+on Deep only. Round 4 is on branch `worktree-bridge-cse_01SC1RTFGaQcsLntc7nHFn65` (round 3's branch
+`worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ` with main merged in), not merged. Port 8816 (units pets-tree,
+pets-tree-away) serves round 3's worktree until the design session moves the units: leave them alone.
 
 ## Learned
 - Why the first try looked cheap: flat fills without the game's ink, surface texture, rim light, lens blur and glow; walls
@@ -40,9 +41,32 @@ pets-tree-away) serves straight from this worktree: leave the units alone.
   shrink, redder, in four styles (calm, lively, embers, licking); taps count only what is drawn (raycast against the
   real meshes and the creatures' bodies); panning without a second smoothing, with the limits of eye.ts; a smooth window,
   round rugs; a pillow in a colour the creature picks (`PILLOWS` in look.ts), with a chest in the left corner.
+- Round 4 (owner): the door's hold 0.45 s. A glide after a drag moves as the drag did (`fling(x, y, atOnce)`), so a mouse
+  release no longer jumps. In an opened room every tap inside the room's outline on the screen (`onOpenRoom`, a convex
+  shape round its floor, wall tops and name, 16 points larger) keeps it open. The fire is a cartoon flame drawn in a shader
+  (`flames` in surfaces.ts): five tongues on a round foot, dark ink outline, red to orange to a yellow heart with its own
+  outline; one big flame in front and two smaller behind at the sides; each tongue's height changes a lot in its own time;
+  upright planes stretched by 1/cos(slant); taller with more rooms (a small trunk's room stands just behind the fire).
+  Logs behind and in front, no glowing oval. A plump cushion under each creature (round, square or cloud: the "… pillow"
+  button in an opened room, `?pillow=`), whose top is the stage's ground there, so the creature stands or sleeps on it.
+  The fire's sound after the owner's recording, the thump found and gone inside (below).
 
 ## Sounds inside the tree, and what makes each
-The owner still hears **a random thump** and does not want it. Everything that can sound inside:
+**Round 4: the thump was found.** `sounds-log.ts` logged every oscillator and buffer the page started for 3 minutes, with
+the line that started it, and the output's level below 200 Hz every 25 ms. The loudest low moments (−31 to −35 dB below
+200 Hz, −14 to −16 dB overall, against the music's −40 and −27) all followed `home/move-sounds.ts:87`: the `tap` movement,
+"a foot on the floor", a sine from 170 to 75 Hz at 0.45, which idle creatures play by themselves. Inside the tree `tap`,
+`stomp`, `thud`, `flop` and `bump` now play as the soft pad of a step (`THUMPS` in sound.ts); the glade keeps them.
+The fire's sound (kind 0, the one Deep uses) was remade after 10 s of the owner's recording (from 60 s in, measured with
+ffmpeg, never copied): about 10 to 14 crackles a second, each under 5 to 15 ms, their loudness spread over 30 dB; a flat
+airy noise above 400 Hz that flutters; and a deep roar 15 dB over the air, which was left nearly out (the owner wanted it
+quieter). Now: a crackle stream (`#crackle0`), wide air at 850 Hz with a random flutter, a little hiss, and the rumble at
+about the level of the air. `fire-record.ts` records the page's fire for comparing; band levels (RMS, dB) recording /
+mine: <150 Hz −33.7 / −58.7, 150–400 −39.0 / −61.9, 400–1500 −48.7 / −60.5, 1.5–5k −50.3 / −56.6, >5k −49.8 / −55.4;
+crackles a second at 10/15/20/25 dB over the floor 14.4/10.2/6.2/4.0 against 9.9/7.9/6.3/4.7. The recording and the
+picture stay out of the repository (copies in /tmp/tree-look/reference/ on this machine only).
+
+Everything that can sound inside, as round 3 left it:
 1. Fire rumble (sound.ts `#bed`): looped brown noise, lowpass about 220 Hz, very low level, always on. Not a thump.
 2. Crackles (`#pop` → `#click`): bursts of 2 to 6 clicks of 3 to 8 ms at 2.5 to 6.5 kHz, every 1.5 to 5 s. Seldom
    (6 %) a `#snap`: a click plus a 1250→900 Hz triangle tone of 50 ms.
@@ -57,8 +81,8 @@ The owner still hears **a random thump** and does not want it. Everything that c
 7. Voices: `say` with the game's babble when somebody comes home.
 8. The hollow's echo (`#hollowEcho`, 0.55 s) on the fire, crackles, voices and moves, inside only.
 Removed already: the log that settled (a 120→60 Hz sine every 4 to 11 s, round 2's thump), the low wood creak, hammer taps.
-**To find the thump:** turn off item 6 first (filter the low `Movement` kinds in `noise`, or take them out); the game
-plays the same thumps in the glade, so ask the owner whether they want them softer only in the tree, or everywhere.
+The glade plays the same thumps (and its mouse release has the same jump as the tree had: home/eye.ts `fling` snaps
+`is` to `wants`); whether to change them there too is the owner's to say.
 
 ## How things were checked (scripts in `docs/notes/tree-look-tools/`)
 Run them from the checkout with `node docs/notes/tree-look-tools/X.ts OUT`. Each serves the page itself on a free port
@@ -70,6 +94,11 @@ and steers headless Firefox (home/tools/browser.ts). Close everything you start.
 - `hand.ts OUT pc|phone`: zoom with the wheel or a pinch, a drag, then leaving.
 - `hits.ts OUT pc|phone`: asks `roomAtPoint` over a grid at 4, 6, 9 and 12 rooms; `sheet.py` puts frames side by side
   (Python with PIL; no numpy on this machine). The coloured overlay of tap areas was drawn inline from the saved JSON.
+- `pan.ts OUT pc|phone`: the camera's position every frame through a drag and its release.
+- `opened.ts OUT pc|phone`: a grid of "would a tap keep the room open", and real taps; `fire.ts` + `fire-sheet.py`: the fire
+  close in motion, beside a picture; `pillows.ts`: an opened room with each cushion, awake and asleep.
+- `sounds-log.ts OUT seconds`: every sound started, with its line of code, and the loud low moments.
+  `fire-record.ts OUT`: ten seconds of the fire as a wav, for the ffmpeg measurements above.
 - `listen.ts`: reads the sound off an analyser on the fire's output for 10 s: median RMS (the rumble) against the
   largest sample (the crackles). `flow.ts`: holds the door, checks that sound runs, opens a room.
 - Game stills to compare with: a test server on its own port and `--data`, no `--paid`, stopped after.
@@ -96,18 +125,25 @@ and steers headless Firefox (home/tools/browser.ts). Close everything you start.
 - Lamps and lamp colours in rooms: the owner said they look like outdoor lamps.
 - A bed in a corner: a pillow on the rug, slept on.
 - Flames that move sideways; the four fire kinds of the first mock-up for Deep.
+- Turning the flames up to the eye (tilting them by the slant): their tops went back behind the logs, which then covered
+  them. They stand upright and are stretched instead.
+- A long pillow lying behind the creature (rounds 3): it looked like a tube.
 
 ## Where it stands
-Done to the owner's third round on PC; the phone is checked only in headless Firefox. **Weak or unchecked:**
+Done to the owner's fourth round on PC; the phone is checked only in headless Firefox. **Weak or unchecked:**
+- Round 4: the new fire sound and the missing thump measured, never heard. The crackle stream makes about 13 small
+  sounds a second (4 nodes each): not tried on a phone. Only the fire kind 0 was remade; kinds 1 to 3 (the other looks'
+  "Fires" sheet) are as they were.
+- The fire's styles (calm, lively, embers, licking) now only change speed and how much the heights vary; seen in frames
+  150 ms apart, not as a film.
 - Nothing tried on a real phone (memory, speed, touch, whether crackles are heard on its speaker).
 - Sounds measured, never heard.
 - Motion seen in frames 0.15 to 0.5 s apart.
 - Rooms moving when the count changes, and "Change its look" changing the pillow, not watched.
 - Building rooms answer taps in the gaps of their frame.
-- The pillow can look like a flat disc behind a standing creature.
 - Fire colour still leans orange after the lens.
 - Name tags of neighbours can come near each other.
 - The Storybook and Lanterns looks were not touched after round 1.
 
-Next: find and remove the thump (item 6 above), then try it on the phone. Bringing Deep into the game would make it an
+Next: the owner hears it on a PC and a phone; then a choice of cushion. Bringing Deep into the game would make it an
 area like the cave in home/scenery/scenery.ts, with the game's stage, so acts and touches work inside.

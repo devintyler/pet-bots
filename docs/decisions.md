@@ -893,3 +893,12 @@ For a fresh session, after the last one has written up its work (`notes/tree-loo
 - **A thump still sounds now and then** inside: find it and remove it.
 - The reference picture and recording are the owner's files, not to be committed: copies in
   `/tmp/tree-look/reference/`.
+
+### The tree page: Deep, fourth round (2026-12-29)
+After the owner's notes on the third round: the door's hold shorter (0.45 s); letting go of a drag glides on without the
+jump (the glide moved the view at once while a mouse drag eases); in an opened room only a tap outside the room leaves; the
+fire is a cartoon flame with a dark outline, yellow to orange to red, a big one in front and two smaller behind at the
+sides, real logs, no pink blob (it was the logs' glowing ember), its height changing a lot; a plump cushion under each
+creature, in three kinds to choose from in an opened room (round, square, cloud); the fire's sound made after the
+owner's recording with much less rumble; the thump was the creatures' `tap` movement sound, now a soft step inside the
+tree (the glade unchanged). Not merged.

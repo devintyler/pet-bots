@@ -93,13 +93,23 @@ export function stone(seed: number, s = 0.2): Drawing {
   return warm([{ big: true, outline: roughen(closedCurve([[-s, 0.01], [-s * 1.05, s * 0.4], [-s * 0.5, s * 0.82], [s * 0.2, s * 0.9], [s * 0.9, s * 0.55], [s * 1.02, 0.01]], 0.03), 'facets', 0.012, seed), length: s, color: shade(c, -0.08), tip: shade(c, 0.08), surface: 'stone', lines: [stroke(0.6, [-s * 0.4, s * 0.25], [-s * 0.1, s * 0.55])] }], 0.9);
 }
 
-/** Logs crossed in the fire, glowing at their ends. */
-export function logs(): Drawing {
-  const wood = colourOf('#5b3a26'), ember = colourOf('#ff8a3a');
+/**
+ * The logs of the fire, as two drawings: those behind the flames, leaning in, and those in front, lying across, with their
+ * cut ends pale and ringed and their ends in the fire charred. No glowing oval any more: through the lens it showed as a
+ * pink blob at the foot of the flames (round 4).
+ */
+export function logs(front: boolean): Drawing {
+  const wood = colourOf('#5b3a26'), burnt = colourOf('#2a1a14'), cut = colourOf('#8a6440'); // a cut end tan-brown: lit by the fire, a paler one turned peach
+  const log = (x: number, y: number, lean: number, long: number, thick: number, colour: Colour) =>
+    ({ outline: strip([thick, thick * 1.05, thick * 0.95], long, { base: 'round' }), x, y, lean, length: long, color: colour, tip: burnt, surface: 'wood' as const, lines: [stroke(0.5, [-thick * 0.3, long * 0.15], [-thick * 0.2, long * 0.6]), stroke(0.5, [thick * 0.35, long * 0.3], [thick * 0.3, long * 0.75])] });
+  const end = (x: number, y: number, r: number) => [
+    { outline: oval(x, y, r * 0.8, r, 0.02), length: r, color: cut, tip: shade(cut, 0.1), surface: 'wood' as const, lines: [{ points: closedCurve([[x - r * 0.4, y], [x, y + r * 0.5], [x + r * 0.4, y], [x, y - r * 0.5]], 0.02), width: 0.5 }] },
+  ];
+  if (!front) return warm([log(-0.36, 0.06, 58, 0.62, 0.065, shade(wood, -0.06)), log(0.36, 0.06, -58, 0.62, 0.065, shade(wood, -0.03)), log(-0.05, 0.12, 30, 0.42, 0.055, shade(wood, 0.02))], 0.9);
   return warm([
-    { outline: strip([0.06, 0.065, 0.06], 0.7, { base: 'round' }), x: -0.32, y: 0.04, lean: 72, length: 0.7, color: wood, tip: shade(wood, 0.1), surface: 'wood', lines: [stroke(0.6, [-0.02, 0.1], [0.01, 0.55])] },
-    { outline: strip([0.06, 0.065, 0.06], 0.7, { base: 'round' }), x: 0.32, y: 0.04, lean: -72, length: 0.7, color: shade(wood, 0.05), tip: shade(wood, 0.12), surface: 'wood' },
-    { outline: oval(0, 0.07, 0.2, 0.05, 0.02), color: ember, tip: colourOf('#ffd27a'), surface: 'glow' },
+    log(-0.42, 0.1, 78, 0.66, 0.08, wood),
+    log(0.42, 0.1, -78, 0.66, 0.08, shade(wood, 0.05)),
+    log(-0.34, 0.05, 90, 0.66, 0.085, shade(wood, 0.1)), ...end(-0.34, 0.05, 0.085),
   ], 0.9);
 }
 
@@ -190,12 +200,35 @@ export function chain(long: number): Drawing {
   return warm(Array.from({ length: links }, (_, i): Shape => ({ outline: oval(0, -i * 0.07 - 0.035, i % 2 ? 0.012 : 0.022, 0.04, 0.01), color: shade(IRON, (i % 2) * 0.06), surface: 'metal' })), 0.6);
 }
 
-/** A large fluffy pillow that lies on the rug: soft and round, with a button sunk in its middle. Whoever lives here sleeps on it. */
-export function pillow(colour: Colour): Drawing {
-  const top = shade(colour, 0.08), side = shade(colour, -0.12);
+/** The kinds of cushion to choose from on the page (round 4: the owner found the long pillow a tube). */
+export const PILLOW_KINDS = ['round', 'square', 'cloud'] as const;
+export type PillowKind = (typeof PILLOW_KINDS)[number];
+/** Where a cushion's top is, in its drawing: the creature's feet go there (inside.ts lays the stage's ground to match). */
+export const PILLOW_TOP = 0.3;
+
+/**
+ * A plump cushion on the rug, seen a little from above, that its creature sits on: about its size, with a simple body.
+ * The drawing stands just behind the creature's feet, and its top (at PILLOW_TOP) is where they rest. `round` is a pouf
+ * with a button sunk in its middle, `square` a cushion with four corners and a seam, `cloud` a soft round one with a
+ * billowing edge.
+ */
+export function pillow(colour: Colour, kind: PillowKind = 'round'): Drawing {
+  const top = shade(colour, 0.1), side = shade(colour, -0.14), dent = shade(colour, -0.22), y = PILLOW_TOP;
+  const button = { outline: oval(0, y, 0.035, 0.02, 0.01), color: dent, surface: 'knit' as const };
+  if (kind === 'square') {
+    // a fat cushion, its corners plump, not pointed: its sides bulge out between them
+    const body = closedCurve([[-0.5, 0.04], [-0.25, -0.01], [0, -0.01], [0.25, -0.01], [0.5, 0.04], [0.53, y - 0.06], [0.5, y + 0.12], [0.25, y + 0.15], [0, y + 0.15], [-0.25, y + 0.15], [-0.5, y + 0.12], [-0.53, y - 0.06]], 0.035);
+    const face = closedCurve([[-0.46, y - 0.08], [0, y - 0.11], [0.46, y - 0.08], [0.48, y + 0.1], [0, y + 0.13], [-0.48, y + 0.1]], 0.04);
+    return warm([
+      { big: true, outline: body, length: 0.3, color: side, tip: colour, surface: 'fuzz', lines: [stroke(0.6, [-0.47, 0.13], [0, 0.09], [0.47, 0.13])] },
+      { outline: face, length: 0.2, color: colour, tip: top, surface: 'fuzz', lines: [stroke(0.5, [-0.2, y + 0.02], [-0.05, y]), stroke(0.5, [0.05, y], [0.2, y + 0.02])] },
+      button,
+    ], 0.85);
+  }
+  const outline = closedCurve([[-0.47, y], [-0.51, 0.17], [-0.45, 0.05], [-0.25, -0.01], [0, -0.02], [0.25, -0.01], [0.45, 0.05], [0.51, 0.17], [0.47, y], [0.3, y + 0.12], [0, y + 0.14], [-0.3, y + 0.12]], 0.03);
   return warm([
-    { big: true, outline: roughen(closedCurve([[-0.5, 0.04], [-0.47, 0.14], [-0.3, 0.2], [0, 0.22], [0.3, 0.2], [0.47, 0.14], [0.5, 0.04], [0.3, -0.02], [0, -0.03], [-0.3, -0.02]], 0.025), 'billows', 0.022, 3), length: 0.25, color: side, tip: colour, surface: 'fuzz', lines: [stroke(0.6, [-0.42, 0.08], [-0.2, 0.06]), stroke(0.6, [0.2, 0.06], [0.42, 0.08])] },
-    { outline: closedCurve([[-0.42, 0.13], [-0.25, 0.22], [0, 0.25], [0.25, 0.22], [0.42, 0.13], [0.2, 0.1], [-0.2, 0.1]], 0.025), length: 0.2, color: colour, tip: top, surface: 'fuzz' },
-    { outline: oval(0, 0.16, 0.035, 0.018, 0.01), color: shade(colour, -0.25), surface: 'knit' },
-  ], 0.8);
+    { big: true, outline: kind === 'cloud' ? roughen(outline, 'billows', 0.03, 4) : outline, length: 0.3, color: side, tip: colour, surface: 'fuzz', lines: [stroke(0.6, [-0.45, 0.12], [0, 0.07], [0.45, 0.12])] },
+    { outline: oval(0, y, 0.44, 0.13, 0.02), length: 0.2, color: colour, tip: top, surface: 'fuzz', lines: kind === 'round' ? [-0.3, -0.12, 0.12, 0.3].map((x) => stroke(0.5, [x * 0.25, y + x * 0.02], [x, y + Math.abs(x) * 0.05 - 0.03])) : [] },
+    ...(kind === 'round' ? [button] : []),
+  ], 0.85);
 }

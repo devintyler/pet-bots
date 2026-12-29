@@ -17,6 +17,8 @@ import { MOST_ROOMS, TILT, onFloor, ringRadius, scaleFor, slotAngle, wallHeight 
 import { TreeSound } from './sound.ts';
 import { Inside3D } from './hollow/inside.ts';
 import { FIRE_STYLES } from './hollow/inside.ts';
+import { PILLOW_KINDS } from './hollow/pieces.ts';
+import type { PillowKind } from './hollow/pieces.ts';
 import type { FireStyle, Frame } from './hollow/inside.ts';
 import { LOOKS, lookNamed, namePill, pillWidth } from './looks.ts';
 import { Book } from './book.ts';
@@ -32,9 +34,10 @@ const DPR = Math.min(Number(ask.get('dpr')) || devicePixelRatio || 1, 2);
 const FULL = touch ? 60 : 78;
 /**
  * How long the door takes, in seconds: held, swinging open, and the walk in through it (going out is the same walk
- * backwards). Together about a third of what they were at first: the owner found it too slow.
+ * backwards). Together about a third of what they were at first: the owner found it too slow, and then the holding
+ * shorter still (0.6 s, then 0.45).
  */
-const DOOR = { hold: 0.6, swing: 0.3, walk: 0.45 };
+const DOOR = { hold: 0.45, swing: 0.3, walk: 0.45 };
 
 // ----------------------------------------------------------------------------------------------- the rooms
 /** What each room is in the end. Two are still being built; one is golden; some sleep, some are out. */
@@ -60,6 +63,8 @@ let lookId: LookId = lookNamed(ask.get('look') ?? localStorage.getItem('tree-loo
 const deepCanvas = $<HTMLCanvasElement>('deep');
 let deep: Inside3D | null = null;
 /** How the flames of Deep move: four to choose from, kept in this browser. */
+/** Which cushion the rooms have, to choose on the page in an opened room (round 4): `?pillow=` or the last one chosen. */
+let pillowKind: PillowKind = (PILLOW_KINDS as readonly string[]).includes(ask.get('pillow') ?? localStorage.getItem('tree-pillow') ?? '') ? ((ask.get('pillow') ?? localStorage.getItem('tree-pillow')) as PillowKind) : 'round';
 let fireStyle: FireStyle = (FIRE_STYLES as readonly string[]).includes(ask.get('flames') ?? localStorage.getItem('tree-flames') ?? '') ? ((ask.get('flames') ?? localStorage.getItem('tree-flames')) as FireStyle) : 'calm';
 const pens = { book: new Book(), paper: new Paper() }; // the two looks drawn with a pen: they hold only small pictures
 let records: Awaited<ReturnType<typeof madeUp>> = [];
@@ -292,7 +297,7 @@ const penEnv = (env: Env) => ({ hour, time, fireLevel: env.fireLevel, fire: look
 /** What the 3D look needs to know this frame. */
 function frameFor(env: Env): Frame {
   const top = ($('hint').textContent ? $('hint').offsetHeight + 12 : 10);
-  return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: 0, fireStyle, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
+  return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: 0, fireStyle, pillow: pillowKind, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
 }
 /** The 3D look: the scene is drawn on its own canvas under this one; here only the names go on top. */
 function drawDeep(env: Env): void {
@@ -459,7 +464,7 @@ function letGo(id: number): void {
   fingers.delete(id);
   if (!f || !dragging || !handMoves() || fingers.size) return;
   const first = f.trail[0], last = f.trail[f.trail.length - 1], seconds = (last.at - first.at) / 1000;
-  if (seconds > 0.01 && performance.now() - last.at < 90) deep!.fling((((last.x - first.x) / seconds) * SWIPE) / H, (((last.y - first.y) / seconds) * SWIPE) / H);
+  if (seconds > 0.01 && performance.now() - last.at < 90) deep!.fling((((last.x - first.x) / seconds) * SWIPE) / H, (((last.y - first.y) / seconds) * SWIPE) / H, touch);
 }
 const release = (e: PointerEvent, cancelled: boolean) => {
   letGo(e.pointerId);
@@ -488,6 +493,11 @@ const release = (e: PointerEvent, cancelled: boolean) => {
       tellSound();
     }
   } else if (mode === 'room') {
+    // a tap anywhere on the opened room keeps it open; only one outside it leaves
+    if (lookId === 'deep' && deep) {
+      if (!deep.onOpenRoom(e.clientX, e.clientY, frameFor(envNow()))) back();
+      return;
+    }
     const r = roomAt(e.clientX, e.clientY);
     if (r?.k !== focus) back();
   }
@@ -537,6 +547,8 @@ function dockFor(): void {
     first.append(button('← The ring', back));
     if (room && (room.lit < 1 || room.state === 'building')) first.append(button('Third heart: light it', () => lightUp(room!), { strong: true }));
     else first.append(button('Change its look', () => changeLook(room!), { strong: true }));
+    // the kinds of cushion, to choose from (round 4): every room gets the one shown
+    if (lookId === 'deep') first.append(button({ round: 'Round pillow', square: 'Square pillow', cloud: 'Cloud pillow' }[pillowKind], () => ((pillowKind = PILLOW_KINDS[(PILLOW_KINDS.indexOf(pillowKind) + 1) % PILLOW_KINDS.length]), localStorage.setItem('tree-pillow', pillowKind), dockFor()), { label: 'The cushion: the next kind' }));
   }
   if (mode !== 'outside' && lookId !== 'deep') first.append(button('Fires', openFires)); // Deep has the one fire the owner chose: the ring of stones
   if (mode === 'ring' && lookId === 'deep') first.append(button({ calm: 'Calm fire', lively: 'Lively fire', embers: 'Embers', licking: 'Licking fire' }[fireStyle], () => ((fireStyle = FIRE_STYLES[(FIRE_STYLES.indexOf(fireStyle) + 1) % FIRE_STYLES.length]), localStorage.setItem('tree-flames', fireStyle), dockFor()), { label: 'How the flames move: the next way' }));
@@ -731,6 +743,8 @@ async function start(): Promise<void> {
     doorRect: () => (deep?.doorRect(W, H) ?? doorAt(W, usable)),
     /** The middle of a room's floor on the screen, found by trying points (for the scripts that tap it). */
     roomAtPoint: (x: number, y: number) => roomAt(x, y)?.k ?? -1,
+    /** In an opened room: would a tap here keep it open? */
+    keepsOpen: (x: number, y: number) => !!deep?.onOpenRoom(x, y, frameFor(envNow())),
     roomPoint: (k: number) => { for (let y = 60; y < usable; y += 6) for (let x = 6; x < W; x += 6) if (roomAt(x, y)?.k === k) return { x: x + 6, y: y + 12 }; return null; },
     sound, frameMs: () => frameMs, setCount, get mode() { return mode; }, report: () => report(living().length), doorAt, rooms: () => rooms };
 }
