@@ -987,3 +987,7 @@ past each other; the nook has a resting point again and the door is its back wal
 Hearts before anything new: heart 4 and 5 (questions, forgotten), 7 (remembered), 6 (the first transformation) and the
 reworked card. When the tree is done, one pass over everything still marked "to try": much of it may already be fixed.
 New things in the world, and less repetition, go with the bigger-world work (`backlog.md`).
+
+### Hearts up to 3 and the tree home are in the game (owner, 2026-12-29)
+Moved in before hearts 4 to 8: the owner does not mind the creatures being shy and roomless until they reach 3, as
+getting past 3 takes days.

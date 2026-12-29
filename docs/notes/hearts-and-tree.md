@@ -29,13 +29,10 @@ much later play. They judge look, motion and sound themselves.
 - A lamp in the middle: a fire instead. Seen from straight above: at a slant instead.
 
 ## Where it stands
-- **The owner's second feedback (B22, I28 to I34) is built** (2026-12-29): branch `hearts-tree-2` (last section), from
-  `hearts-tree` with `main` merged in, not merged.
-- **The owner's feedback on the test copy is built** (2026-12-29): branch `hearts-fixes` (below), from `hearts-tree`, not merged.
-- **Combined and waiting for the owner to try** (2026-12-29): branch `hearts-tree` (worktree
-  `.claude/worktrees/hearts-tree`), format 27, 729 tests (both feedback rounds; B22, I28-I34 to try): hearts steps 1, 2, 4, 5 and the tree home's first round with
-  the chosen look (Deep, "picture" fire). Not on `main`. Test home: unit `pets-hearts-test`, port 8840 (home and
-  Tailscale), on a copy of the world in `~/pets-test/combined`, "Set hearts" in All settings.
+- **In the real game since 2026-12-29** (owner's yes): tree home round one, both feedback rounds, hearts steps 1, 2, 4,
+  5. The four creatures had 1 or 2 hearts, so all are shy and no room is built yet.
+- **Being built:** hearts 4 to 8 and the card, branch `hearts-4` (format 28). Goes to `hearts-tree` and the test home
+  (unit `pets-hearts-test`, port 8840, world in `~/pets-test/combined`) first.
 - Later rounds of the tree: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes.
   Later steps of hearts: questions (5, 7), first transformation at 6, talking and thoughts (9), the golden tenth,
   the card, pairs. Then the world is reset.
