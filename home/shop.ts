@@ -26,12 +26,13 @@ type Parts = {
   room: Room; tell: Link['tell']; pictures: Pictures;
   now: () => number;
   bell: () => void;
-  bought: (offer: Offer) => void;
+  bought: (offer: Offer, to: string | null, note: string | undefined) => void; // `to`: whom it was given to, if it was bought for somebody
   look: () => void; // at the stall
 };
 export class ShopPanel {
   #p: Parts;
   #chosen: string | null = null;
+  #for: string | null = null; // the creature whose wish it is: what is bought goes straight to it
   #drawn = '';
   #had: number | null = null;
   #busy = false;
@@ -42,14 +43,29 @@ export class ShopPanel {
     at('shop-sparks').addEventListener('click', () => this.#switch());
   }
   opened(): void {
-    this.#chosen = null;
+    this.#chosen = this.#for = null;
     this.#drawn = '';
     at('shop-why').textContent = '';
     this.#p.look();
   }
   choose(id: string): void {
+    if (id !== this.#chosen) this.#for = null; // another thing: it is not for that one any more
     this.#chosen = id;
     at('shop-why').textContent = '';
+    this.refresh();
+  }
+  /** What somebody wishes for was tapped: the thing, for that one. If the shop has not got it today, the window says so. */
+  chooseFor(id: string, who: string): void {
+    const { shop, creatures } = this.#p.room, name = creatures.get(who)?.record.name ?? 'It';
+    this.#drawn = '';
+    if (!shop?.offers.some((o) => o.thing === id)) {
+      this.#chosen = this.#for = null;
+      at('shop-why').textContent = `${name} wished for something that is not in the shop at the moment. ${whenNew(shop?.next, this.#p.now())}`.trim();
+      return this.refresh();
+    }
+    this.#for = who;
+    this.choose(id);
+    this.#for = who;
     this.refresh();
   }
   /** Something has changed. It is called often, so only what looks different is drawn again. */
@@ -58,8 +74,13 @@ export class ShopPanel {
     if (!shop) return;
     this.#button(shop);
     if (at('shop').hidden) return;
-    if (!shop.offers.some((o) => o.thing === this.#chosen)) this.#chosen = null;
-    const now = JSON.stringify([shop, this.#chosen, shop.offers.map((o) => things.has(o.thing))]);
+    if (!shop.offers.some((o) => o.thing === this.#chosen)) {
+      if (this.#for && this.#chosen) at('shop-why').textContent = 'That is not in the shop any more.';
+      this.#chosen = this.#for = null;
+    }
+    const who = this.#for && this.#p.room.creatures.get(this.#for);
+    if (this.#for && !who) this.#for = null; // it has left
+    const now = JSON.stringify([shop, this.#chosen, this.#for, who && [who.record.name, who.carried, who.stance], shop.offers.map((o) => things.has(o.thing))]);
     if (now === this.#drawn) return;
     this.#drawn = now;
     this.#draw(shop);
@@ -98,8 +119,12 @@ export class ShopPanel {
       at('shop-name').textContent = record.name;
       at('shop-note').textContent = `${record.note}${one.kind === 'food' ? ' To eat.' : ''}`;
       const buy = at<HTMLButtonElement>('shop-buy'), short = shop.free ? 0 : one.price - shop.sparks;
-      buy.disabled = short > 0;
-      buy.replaceChildren(...(short > 0 ? [`${plural(short)} more, and it is yours`] : shop.free ? ['Take it'] : ['Take it for ', sparks(one.price)]));
+      const who = this.#for ? this.#p.room.creatures.get(this.#for) : undefined, name = who?.record.name ?? '';
+      const held = !!who?.carried; // it cannot take it from the hand that holds it
+      at('shop-for').textContent = !who ? '' : held ? `For ${name}. It is being held: put it down first, then it can be given.` : who.stance === 'nap' || who.stance === 'sleep' ? `For ${name}, who is asleep: it will find it when it wakes up.` : `For ${name}: it is given at once.`;
+      buy.disabled = short > 0 || held;
+      const more = `${plural(short)} more, and it is ${who ? `${name}'s` : 'yours'}`;
+      buy.replaceChildren(...(short > 0 ? [more] : who ? [shop.free ? `Give it to ${name}` : `Give it to ${name} for `, ...(shop.free ? [] : [sparks(one.price)])] : shop.free ? ['Take it'] : ['Take it for ', sparks(one.price)]));
     }
     at('shop-next').textContent = shop.offers.length ? whenNew(shop.next, this.#p.now()) : `Everything is sold. ${whenNew(shop.next, this.#p.now())}`;
     at('shop-sparks').setAttribute('aria-checked', String(!shop.free));
@@ -109,10 +134,13 @@ export class ShopPanel {
     const offer = this.#p.room.shop?.offers.find((o) => o.thing === this.#chosen);
     if (!offer || this.#busy) return;
     this.#busy = true;
-    const { ok, why } = await this.#p.tell({ kind: 'buy', thing: offer.thing }).finally(() => (this.#busy = false));
+    const to = this.#for;
+    const { ok, why } = await this.#p.tell({ kind: 'buy', thing: offer.thing, ...(to && { for: to }) }).finally(() => (this.#busy = false));
     if (!ok) return void (at('shop-why').textContent = why ?? 'That did not work.');
     this.#p.bell();
-    this.#p.bought(offer);
+    this.#for = null;
+    at('shop-why').textContent = why ?? ''; // said even though it worked: somebody asleep, or a gift that stayed in your basket
+    this.#p.bought(offer, to, why);
   }
   async #switch(): Promise<void> {
     const { shop } = this.#p.room;

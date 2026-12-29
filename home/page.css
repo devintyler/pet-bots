@@ -182,7 +182,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #card-wish { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
 #card-wish p, #card-want p { margin: 0; }
 #card-want { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
-#card-want button { min-height: 0; padding: 3px; }
+#card-want button, #card-wish-picture { min-height: 0; padding: 3px; }
 #card-wish-buttons { grid-column: 1 / -1; }
 
 /* ---- forms: the wardrobe on the card, somebody in its second egg, and the question when it comes out (forms.ts) ---- */
@@ -276,6 +276,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #shop-buy { background: var(--yolk); gap: 6px; }
 #shop-buy:disabled { background: var(--paper); color: var(--soft); cursor: default; }
 #shop-why { color: var(--berry); }
+#shop-for { font-weight: 700; }
 #shop-next { margin-top: 12px !important; color: var(--soft); }
 #shop-about { margin: 8px 0 0 !important; color: var(--soft); font-size: 13px !important; }
 

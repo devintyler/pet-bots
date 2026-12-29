@@ -850,3 +850,46 @@ light and quiet; the game's music plays inside too, and creatures are heard (voi
 sounds stop at the door; creatures come and go through the door; the fire widens with the tree, its tongues stay in place, redder, in four
 styles to choose from; taps count only what is drawn; panning as in the glade; a smooth window, round rugs; a pillow of the creature's
 colour to sleep on, and a chest in the left corner. Not merged.
+
+### The tree home, the owner on the four looks (2026-12-28, evening)
+This goes over the earlier tree entries where they differ.
+- **Deep** (built in 3D like the glade) is the best and is what is worked on.
+- **Fire:** in the ring of stones; small and flickering, not a tall column, and much less light on the rooms. Its sound:
+  a quiet low rumble and only now and then a crackle.
+- **The door** opens in a half to a quarter of the time. Leaving is the entering in reverse.
+- **Inside zooms and pans** like the glade.
+- **Rooms:** 1.5 to 2 times larger, **spread out against the wall of the tree** with space between if need be (no longer
+  shoulder to shoulder); the tree may be bigger. The whole room can be tapped. Opened, it takes the whole screen, and
+  those in front fade away.
+- **No lamp in a room, and no lamp colour.** No mushrooms or lanterns up in the trunk: the tree fills the screen.
+- **Rooms being built** have no sound and no movement: the tools just lie there.
+- The owner judges it on the PC first, then on the phone.
+- **The tree grows with the rooms** (owner, confirmed).
+
+### The tree home, after the second round on a PC (owner, 2026-12-28, evening)
+Much better; the room size is good. This goes over the earlier entries where they differ.
+- **The tree is a new part of the world:** the music goes on inside and what creatures there do is heard. Only the
+  outdoor ambience stops.
+- **Creatures come and go freely,** walking through the door at the bottom and fading as at the portal.
+- **Fire:** grows a little (mostly wider) with the tree; flames stay in place and change height and width a little; more
+  red and dark orange; a few styles to choose from. Rumble much quieter, crackles heard. The door's thump lighter.
+- **A tap opens only what is visibly there.** Panning behaves as in the game.
+- **In a room:** a large fluffy pillow on the rug instead of a bed in the corner, in a colour the creature picks; another
+  object takes the corner (a small chest is suggested).
+
+### The tree home, after the third round (owner, 2026-12-28, late evening)
+For a fresh session, after the last one has written up its work (`notes/tree-look.md`, on its branch).
+- **Door:** the holding a little shorter still.
+- **Panning is still choppy:** on letting go after a drag it jumps to its place instead of gliding there.
+- **Fire:** it must look like a fire, after the owner's picture (a full, many-tongued cartoon flame with a dark outline,
+  yellow heart through orange to red): that in the middle, two smaller flames on either side and behind, more real logs
+  underneath. The side ones do not compete for the front. No pink blobs at the bottom. It fills more of the room between
+  the stones, and its height varies more, like real flames.
+- **In an opened room** a tap anywhere on the room keeps it open (its top closed it); only a tap outside leaves.
+- **Pillow:** not a long tube: a plump round or square cushion **under the creature**, so it sits on top, about its size
+  or a little larger, a simple body. A few to choose from if needed.
+- **Fire sound:** after the recording the owner sent (to imitate in code, a few seconds of it), with less deep rumble
+  so that it covers nothing else.
+- **A thump still sounds now and then** inside: find it and remove it.
+- The reference picture and recording are the owner's files, not to be committed: copies in
+  `/tmp/tree-look/reference/`.
