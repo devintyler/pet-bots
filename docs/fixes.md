@@ -51,8 +51,8 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I27 | P2 | Keep the nook at the foot of the old tree as a place to rest, with the door as its back wall: creatures can sit in front of the door, and the owner can still hold the door to go in (goes over B19's doorway-only) | taken |
 | I28 | P2 | The little fire signs over a scorched creature do not look like fire: a small copy of the big flame, round below and narrow on top | taken |
 | I29 | P2 | Dragging a creature out of the tree shows nothing: a glow by the door grows stronger while it is held there | taken |
-| I30 | P2 | Dragging a creature in: through the door one sees all the rooms. Let go anywhere and it is in the tree; or hold it over its own room until that glows, let go, and it is in the middle of the room on its cushion | taken |
-| I31 | P2 | The room lights up sooner when a creature is held over it: in under a second | taken |
+| I30 | P2 | Dragging a creature in: through the door one sees all the rooms. Let go anywhere and it is in the tree; or hold it over its own room until that glows, let go, and it is in the middle of the room on its cushion. Seen again after the second round: it lands just in front of the cushion, not on it | taken |
+| I31 | P2 | The room lights up sooner when a creature is held over it: in under a second. Seen again at 0.6 s: still too slow | taken |
 | I32 | P2 | In their own room they mostly play with their things, sit and think, talk to themselves or to the owner; nothing that belongs outside (building with stones on the ground and the like) | taken |
 | I33 | P2 | A shy creature can be dragged a little longer and higher before it struggles | taken |
 | I34 | P2 | Dragged into the tree and dropped in the middle, its first wish is to do something inside (its room, a friend's), not to go straight back out | taken |
@@ -60,6 +60,8 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 ## To try
 | What | Since |
 | --- | --- |
+| B23 | P2 | The question mark sign over a creature is slightly cut off at the top end of its curl: it should be rounded there | taken |
+| I35 | P2 | (Tree) The name of a room moves to the bottom of the room | taken |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
