@@ -23,6 +23,8 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B16 | P3 | A random thump in the glade, probably the creatures' foot-tap movement sound (`tap` in `home/move-sounds.ts`), which was the thump in the tree page | to verify: the owner tests it first; not to be fixed yet |
 | B17 | P2 | (Tree page) A creature on its way out walks most of the way and then just vanishes, as if it had been walking too long and was taken out, instead of reaching the door and fading there | open: fix when the tree goes into the game |
 | B18 | P2 | After the owner moves an item, creatures react to the move long afterwards: it seems every one of them takes it up as it finishes what it was doing, also many minutes later or when the owner comes back to the tab. Now and then noticing is wanted; a late reaction from everybody is not | open |
+| B19 | P1 | (Tree in the game, test copy) Creatures still go and stay in the old tree's hollow in the glade, which is now only the doorway to the homes: nobody stops there any more. If a resting place outside is needed, one in the bushes on the left | taken |
+| B20 | P2 | (Tree in the game) A creature's name from a room stays stuck on the screen until a reload; perhaps after a kept moment was replayed | taken |
 
 ## Improvements
 | Id | P | What | State |
@@ -36,6 +38,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I16 | P2 | Two sound mixes to start from, one for the iPhone and one for the desktop, chosen by the kind of device and not by browser (no Android for now). The phone's silent switch stays the way to mute it | to try: both mixes start as before. On the phone and on the PC, mix by ear and press Copy these settings: the line begins with iPhone or desktop. Send both to become the two new defaults |
 | I17 | P2 | Watching a kept moment from the Album, there is a button back to the Album, not only the way home | to try: watch a kept moment from the Album: the bar has an Album button beside Back home that returns to the list. On a narrow phone the bar wraps to two rows (not seen in a browser by the builder) |
 | I18 | P2 | A tap on a creature's wish goes to the shop window, where the owner can get the thing for that creature in particular; it is given to it right away, and the view goes there to see it | to try: when a creature's card says it would love something from the shop, tap that picture: the shop opens on it, saying “For Name”, and the button says Give it to Name. On getting it, the card goes, the view follows it (also to the other area) and it is given at once; price, sparks and the daily stock are as before. Too few sparks: the button says how many more. Held: the button is off and says put it down first. Asleep: it goes into its basket and the window says so. Gone from the shop: the window says so. A dream wish (Yes / Not this time) is not for sale: tapping its picture says so. Not seen: asleep case in the browser, and the not-in-shop wording |
+| I19 | P2 | Signing in as the owner is not clear: on a test copy the owner seemed to be only a visitor. It should be easy to sign in, and plain when one is not | open |
 
 ## To try
 | What | Since |
