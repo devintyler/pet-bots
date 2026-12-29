@@ -29,12 +29,11 @@ much later play. They judge look, motion and sound themselves.
 - A lamp in the middle: a fire instead. Seen from straight above: at a slant instead.
 
 ## Where it stands
-- Hearts groundwork (steps 1-2): branch `worktree-bridge-cse_01SC1RTCHTAqD1FpzmrzL8Wm`, format 25, not merged. Test
-  home with `--test-hearts --data <folder not called data>`. Next steps of the ladder wait for the owner.
-- Tree looks: branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged. Four looks behind a "Look" button:
-  Deep (3D, recommended: matches the game, cheapest to bring in, about 2-3 sessions), Storybook, Lanterns, the first
-  try. Served on port 8816 by user units `pets-tree` and `pets-tree-away` from that worktree (stop both once judged).
-  **The look is final:** Deep with the "picture" fire, commit 3441735 on `worktree-bridge-cse_01SC1RTFGaQcsLntc7nHFn65`
-  (not merged; `tree-look.md` there says how it is built). The owner said to build (2026-12-29): the tree into the game
-  (Opus, format 27) and hearts steps 4-5 (Sonnet, format 26), both on the hearts groundwork, neither merged until
-  tried. B17 goes with the tree. The glade's drag jump and thump wait for them to test (B15, B16).
+- **Combined and waiting for the owner to try** (2026-12-29): branch `hearts-tree` (worktree
+  `.claude/worktrees/hearts-tree`), format 27, 694 tests: hearts steps 1, 2, 4, 5 and the tree home's first round with
+  the chosen look (Deep, "picture" fire). Not on `main`. Test home: unit `pets-hearts-test`, port 8840 (home and
+  Tailscale), on a copy of the world in `~/pets-test/combined`, "Set hearts" in All settings.
+- Later rounds of the tree: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes.
+  Later steps of hearts: questions (5, 7), first transformation at 6, talking and thoughts (9), the golden tenth,
+  the card, pairs. Then the world is reset.
+- The look pages: units `pets-tree`, `pets-tree-away` (port 8816) may be stopped once the tree in the game is judged.
