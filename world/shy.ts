@@ -9,8 +9,8 @@
 import { yourHearts } from './bonds.ts';
 import type { Creature } from './state.ts';
 
-/** From this many hearts it is not shy any more. */
-export const NO_LONGER_SHY = 3;
+import { NO_LONGER_SHY } from '../shared/together.ts';
+export { NO_LONGER_SHY };
 /** How shy for 0, 1 and 2 whole hearts; a whole heart is what counts, not the part of the next one. */
 const SHYNESS = [1, 0.65, 0.35] as const;
 
