@@ -833,6 +833,30 @@ is `node world/main.ts PORT --test-hearts --data <a folder not called data>`; th
 width. **Tree page** (branch `worktree-bridge-cse_01SC1RTDKgteYHLNpSTUpJwg`, `home/tree/`): served on port 8816 by the
 user units `pets-tree` and `pets-tree-away`; stop both once the owner has judged it.
 
+### The tree page: four looks to choose from (2026-12-28, evening)
+The owner found the first mock-up a good idea but not polished. On the same page (`home/tree/`, the "Look" button, or `?look=`) there are
+now four looks of the inside: **Deep**, built like the glade (the game's 3D scene, light, lens, ink and living creatures); **Storybook**
+(ink and watercolour on paper); **Lanterns** (cut paper lit from inside); and the **First try** to compare. All keep the decided ring,
+slant, fire, door and building rooms; twelve rooms on an upright phone fill the width and sit low, and names never cover each other.
+The glade's side with the door is the game's engine for all of them. Sounds of the fire and the door are fuller. Contact sheets in
+`img/tree-home/looks/`. Nothing in the game changed; no paid call. Branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged.
+
+### The tree page: Deep, second round (2026-12-28, night)
+After the owner's notes on Deep (the other looks unchanged): a small flickering fire in a ring of stones, its sound a quiet rumble with a
+crackle now and then; the door about a third as long, and going out is the way in backwards; inside, drag, pinch and the wheel move the
+view as in the glade; rooms being built are silent and their tools lie still; rooms 1.6 times larger beside the creatures, standing spread
+out against the trunk's wall, which grows with them (one room: a small trunk with the room at the back; twelve: a wide trunk, rooms with
+gaps between them); a tap anywhere on a room brings it to fill the screen while everything else goes black; no mushrooms or hanging
+lanterns, no lamps in the rooms (wall colour, pattern and rug stay); one fire, so no "Fires" sheet in Deep. Stills and frames of motion in
+`img/tree-home/looks/deep-*`. Not merged.
+
+### The tree page: Deep, third round (2026-12-29)
+After the owner's notes: the fire's rumble barely there and its crackle clear (the thump was a log settling, now gone); the door's sounds
+light and quiet; the game's music plays inside too, and creatures are heard (voices with a small wooden room's echo), only the outdoor
+sounds stop at the door; creatures come and go through the door; the fire widens with the tree, its tongues stay in place, redder, in four
+styles to choose from; taps count only what is drawn; panning as in the glade; a smooth window, round rugs; a pillow of the creature's
+colour to sleep on, and a chest in the left corner. Not merged.
+
 ### The tree home, the owner on the four looks (2026-12-28, evening)
 This goes over the earlier tree entries where they differ.
 - **Deep** (built in 3D like the glade) is the best and is what is worked on.
@@ -876,11 +900,26 @@ For a fresh session, after the last one has written up its work (`notes/tree-loo
 - The reference picture and recording are the owner's files, not to be committed: copies in
   `/tmp/tree-look/reference/`.
 
+### The tree page: Deep, fourth round (2026-12-29)
+After the owner's notes on the third round: the door's hold shorter (0.45 s); letting go of a drag glides on without the
+jump (the glide moved the view at once while a mouse drag eases); in an opened room only a tap outside the room leaves; the
+fire is a cartoon flame with a dark outline, yellow to orange to red, a big one in front and two smaller behind at the
+sides, real logs, no pink blob (it was the logs' glowing ember), its height changing a lot; a plump cushion under each
+creature, in three kinds to choose from in an opened room (round, square, cloud); the fire's sound made after the
+owner's recording with much less rumble; the thump was the creatures' `tap` movement sound, now a soft step inside the
+tree (the glade unchanged). Not merged.
+
 ### The tree home, after the fourth round (owner, 2026-12-29)
 Fire sound much better (still loud on the phone), fire look closer, the phone a little slow but tolerable. Wanted: the
 fire round at the bottom, side flames further behind, smaller inner flames with a softer outline, tongues and not a
 wave, a few options; a deeper round cushion with creases; a soft whoosh on opening and closing a room. The jump after a
 drag and the thump **in the glade** are left alone until the owner has tested them (B15, B16).
+
+### The tree page: Deep, fifth round (2026-12-29)
+After the owner tried the fourth: leaving goes once (the stage was making a creature that had faded walk off again); the
+fire quieter on a phone; the round cushion deeper, with creases to its button; a soft whoosh when a room opens and closes;
+four fires to choose on the page (picture, round, tall, licking), each round at the foot, the side flames behind the big
+one, lighter inner outlines, licks running up the edges; the phone spared redrawing the names every frame. Not merged.
 
 ### The tree home look is chosen (owner, 2026-12-29)
 Deep, with the fire called "picture"; the sounds are better. Settled once the last polish (speckles, a round foot to the

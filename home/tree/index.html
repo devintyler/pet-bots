@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#24150c" />
+    <title>The tree home: a look</title>
+    <link rel="icon" href="../icon.svg" />
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="./tree.css" />
+    <script type="importmap">
+      { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
+    </script>
+    <script type="module" src="./tree.ts"></script>
+  </head>
+  <body>
+    <canvas id="deep" aria-hidden="true" hidden></canvas>
+    <canvas id="view" aria-label="The inside of the old tree"></canvas>
+    <p id="hint" role="status"></p>
+    <div id="dock"></div>
+    <div id="loading"><p id="loading-text">Waking the creatures…</p></div>
+    <section id="fires" class="panel" hidden>
+      <header>
+        <h2>Four fires</h2>
+        <button id="fires-close" class="strong">Close</button>
+      </header>
+      <p class="about">Each fire is shown small, as in the ring of twelve, and large, as beside one room. Tap Hear for its crackle (the sound starts after your first touch). Choose the look and the sound separately if you like parts of two.</p>
+      <div id="fire-cards"></div>
+      <div class="choice">
+        <label for="fire-note">What you would change, if anything</label>
+        <textarea id="fire-note" rows="2" placeholder="for instance: the flames of 1 in the stones of 3"></textarea>
+        <p id="fire-line"></p>
+        <button id="fire-copy">Copy my choice</button>
+      </div>
+    </section>
+    <section id="memory" class="panel" hidden>
+      <header>
+        <h2>What it holds</h2>
+        <button id="memory-close" class="strong">Close</button>
+      </header>
+      <pre id="memory-text"></pre>
+    </section>
+  </body>
+</html>
