@@ -227,3 +227,13 @@ test('what it knows about you, and its open question, go only to your own pages'
   const yours = newsFor(news, 'Sam', ['Sam'], [], true) as typeof news;
   assert.equal(yours.together.each[0].knows.length, 1);
 });
+
+test('a page that only looks sees it talk, but not the pictures of its question or its guess', async () => {
+  const { newsFor } = await import('./called.ts');
+  const act = { act: 9, who: 'beware', do: 'look' as const, words: 'you like which?', path: [], starts: 1, arrives: 1, ends: 2, works: true, asks: { options: [{ id: 'a' }, { id: 'b' }], guess: 1 } };
+  const looker = newsFor({ kind: 'act', number: 1, when: 1, act }, '', [], [], false) as unknown as { act: typeof act };
+  assert.equal('asks' in looker.act, false);
+  assert.equal(looker.act.words, 'you like which?');
+  const yours = newsFor({ kind: 'act', number: 1, when: 1, act }, '', [], [], true) as unknown as { act: typeof act };
+  assert.equal(yours.act.asks?.guess, 1);
+});

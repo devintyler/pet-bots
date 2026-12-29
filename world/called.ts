@@ -62,7 +62,9 @@ export function newsFor(news: News, name: string, names: readonly string[], give
   if (!owner && YOURS.includes(news.kind)) return null;
   const theirs = (text: string) => !owner && !!given.length && holdsName(text, given);
   // Words from a world that was saved before there was a sign may still hold a name: so they are looked through once more.
-  const say = (act: Act): Act => {
+  const say = (full: Act): Act => {
+    // Its question to you, and its guess at what you said, are for your page only: a page that only looks sees it talk.
+    const { asks: _, ...plain } = full, act = owner ? full : plain;
     if (!act.words) return act;
     const { words, ...rest } = act;
     if (!owner && quiet?.acts.includes(act.act)) return rest;
