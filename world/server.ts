@@ -27,6 +27,9 @@ import { buy, hasShop, sparksSwitched, takeSpark, tendShop, forNest } from './sh
 import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
 import { tryHeart } from './moment.ts';
 import { heartsNow, seen, setHeartsOf, togetherNow } from './bonds.ts';
+import { stage } from './staged.ts';
+import { isStaged } from '../shared/staged.ts';
+import type { StageAsk } from '../shared/staged.ts';
 import { Door } from './door.ts';
 import { LONGEST, Password } from './password.ts';
 import { Album } from './album.ts';
@@ -486,6 +489,7 @@ export class WorldServer {
     if (ask.method === 'POST' && SIGNING.includes(url.pathname)) return this.signing(ask, answer, url.pathname);
     if (url.pathname === '/moments' || url.pathname === '/moment') return this.moments(ask, answer, url);
     if (url.pathname === '/todo') return this.todo(ask, answer);
+    if (ask.method === 'POST' && url.pathname === '/scene') return this.scene(ask, answer);
     if (ask.method !== 'GET' && ask.method !== 'HEAD') return void answer.writeHead(405).end();
     switch (url.pathname) {
       case '/': return void answer.writeHead(302, { location: '/home/' }).end();
@@ -519,6 +523,20 @@ export class WorldServer {
     if (word.value.kind !== 'watching' && !(page.may === 'act' && this.door.isOwner(ask))) return json(answer, 403, no('only the owner may do things here'));
     this.tick();
     const reply = this.hear(word.value, page);
+    this.tellTogether(this.clock());
+    this.send();
+    this.save();
+    return json(answer, 200, reply);
+  }
+  /** A scene to watch, in a TEST HOME ONLY (shared/staged.ts, world/staged.ts): the owner's alone; the running game refuses it. */
+  private async scene(ask: IncomingMessage, answer: ServerResponse): Promise<void> {
+    if (!this.door.isOwner(ask)) return json(answer, 403, no('only the owner may do this'));
+    if (!this.options.testHearts) return json(answer, 403, no('scenes can only be played in a test home'));
+    const data = (await this.fromPage(ask, answer, 1000)) as Partial<StageAsk> | undefined;
+    if (data === undefined) return;
+    if (!isStaged(data?.name) || (data.who !== undefined && typeof data.who !== 'string') || (data.hearts !== undefined && typeof data.hearts !== 'number')) return json(answer, 400, no('there is no such scene'));
+    this.tick();
+    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts });
     this.tellTogether(this.clock());
     this.send();
     this.save();

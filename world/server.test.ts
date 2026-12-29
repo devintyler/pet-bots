@@ -298,3 +298,19 @@ test('"Set hearts" works only in a test home: the running game refuses it, and s
   assert.equal(now.on, true);
   assert.equal(now.who[0].hearts, 7);
 });
+
+test('a scene to watch plays only in a test home, for the owner: the running game refuses it', async (t) => {
+  const play = async (home: Awaited<ReturnType<typeof open>>, cookie = home.cookie) => {
+    const page = await listen(home.at, { cookie: home.cookie });
+    await page.next('welcome');
+    const r = await fetch(`${home.at}/scene`, { method: 'POST', headers: { 'content-type': 'application/json', origin: home.at, cookie }, body: JSON.stringify({ name: 'shy-1' }) });
+    page.close();
+    return { status: r.status, answer: (await r.json()) as { ok: boolean } };
+  };
+  const real = await open(t);
+  assert.equal((await play(real)).status, 403);
+  const test = await open(t, undefined, undefined, { testHearts: true });
+  assert.equal((await play(test, '')).status, 403, 'not for one who only looks');
+  assert.equal((await play(test)).answer.ok, true);
+  assert.equal(yourHearts(test.server.life.world.creatures[0]), 1);
+});
