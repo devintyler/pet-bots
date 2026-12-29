@@ -133,3 +133,12 @@ test('the wardrobe: it changes when it likes, at most once a day; you change it 
   dressesAgain(life, c);
   assert.equal(c.wardrobe!.until, undefined, 'then it chooses for itself again');
 });
+
+test('a heart 6 look that came to nothing is ordered again only days later, three times at most', () => {
+  const life = make(), w = life.world, c = life.creature('selvedge')!;
+  const ids = new Set<string>(), failing: Drawer = { tend: (order) => (ids.add(order.id), { state: 'given-up', why: 'no good' }) };
+  setHearts(life, c, SIXTH_SOON);
+  for (let i = 0; i < 20 * 24; i++) (w.now += HOUR), tendForms(life, failing);
+  assert.equal(w.forms!.sixthTries!.selvedge.n, 3);
+  assert.equal(ids.size, 3, 'three orders in twenty days');
+});

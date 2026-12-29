@@ -56,6 +56,7 @@ export type Forms = {
   pair: { who: [string, string]; looks: [string, string]; until: number; sore: number } | null; // sore: until when the last quarrel lasts
   sixth?: Record<string, 'ordered' | 'ready' | 'done'>; // heart 6: its first form is being drawn, waits (in `waiting`), or it has come out in it
   waiting?: Record<string, CreatureFile>;
+  sixthTries?: Record<string, { n: number; at: number }>; // heart 6 looks that came to nothing: how many, and when the last
 };
 const formsOf = (w: World): Forms => (w.forms ??= { asksAt: 0, turned: {}, lastTurn: 0, lastPair: 0, order: null, turning: null, wrapped: null, matching: null, pair: null });
 
@@ -69,6 +70,8 @@ export const TRIED_READY = 10 * MINUTE;
 export const SIXTH_SOON = 5.5, SIXTH_READY = 20 * SECOND;
 /** After the moment of heart 6 (its look, its dance) it sets off for the nest. */
 const AFTER_THE_DANCE = 8 * SECOND;
+/** A heart 6 look that came to nothing is ordered again so many days later, and so many times at most. */
+const SIXTH_AGAIN = 3 * DAY, SIXTH_TRIES = 3;
 const TRIES = 5; // then it happens where they are
 /** So long before it begins there is a sign on the page: time to go there, for whoever wants to. */
 export const AHEAD = 15 * SECOND;
@@ -102,7 +105,12 @@ export function tendForms(life: Life, tailor: Drawer | undefined): void {
   const made = tailor.tend(plain);
   if (made.state === 'making') return;
   f.order = null;
-  if (made.state === 'given-up' && order.sixth) delete f.sixth?.[order.who[0]]; // it is ordered again, another time
+  if (made.state === 'given-up' && order.sixth) {
+    // Ordered again only some days later, and three times at most: a fault that stays must not cost money again and again.
+    const who = order.who[0], tries = (f.sixthTries ??= {});
+    tries[who] = { n: (tries[who]?.n ?? 0) + 1, at: w.now };
+    delete f.sixth?.[who];
+  }
   if (made.state === 'given-up') return void (f.last = `Nothing came of the last one, for ${all.map((c) => name(c!)).join(' and ')}: ${made.why}.`.slice(0, 200));
   made.forms.forEach((file, i) => keepsItsOwn(all[i]!, file.record)); // renamed or tuned while it was being drawn
   if (order.sixth) {
@@ -140,7 +148,8 @@ const bestFriend = (w: World, c: Creature) => w.creatures.filter((o) => o !== c)
 export function orderSixth(life: Life): boolean {
   const w = life.world, f = formsOf(w);
   if (f.order || f.turning || f.wrapped || f.matching) return false;
-  const due = w.creatures.find((c) => yourHearts(c) >= SIXTH_SOON && !f.sixth?.[c.id] && !hatching(c, w.now) && !c.wardrobe?.asks);
+  const tried = (c: Creature) => { const t = f.sixthTries?.[c.id]; return !!t && (t.n >= SIXTH_TRIES || w.now - t.at < SIXTH_AGAIN); };
+  const due = w.creatures.find((c) => yourHearts(c) >= SIXTH_SOON && !f.sixth?.[c.id] && !tried(c) && !hatching(c, w.now) && !c.wardrobe?.asks);
   if (!due) return false;
   (f.sixth ??= {})[due.id] = 'ordered';
   order(life, [due], false, true);
