@@ -8,8 +8,9 @@ much later play. They judge look, motion and sound themselves.
 ## Learned
 - What holds is written in full at the end of `docs/decisions.md` and in `docs/reviews/2026-12-28-hearts.md` and
   `-tree-home.md`.
-- The first tree page (flat drawing) looked strange and cheap to the owner; the concept was good. Our guess: the glade
-  is three.js with surfaces and light, the page was flat shapes.
+- The first tree page (flat shapes, Sonnet) looked strange and cheap to the owner; the concept was good. Built the way
+  the glade is built (three.js, lamps, ink, lens, living creatures) it reads as the same world. For look work, give the
+  task to Opus and say the bar is the game itself.
 - The hearts groundwork has not been seen on a phone width.
 
 ## Decisions
@@ -28,5 +29,7 @@ much later play. They judge look, motion and sound themselves.
 ## Where it stands
 - Hearts groundwork (steps 1-2): branch `worktree-bridge-cse_01SC1RTCHTAqD1FpzmrzL8Wm`, format 25, not merged. Test
   home with `--test-hearts --data <folder not called data>`. Next steps of the ladder wait for the owner.
-- Tree looks: an Opus session (`session_01SC1RTEzBwA1XCRC5LQMHUZ`) is making three or four to choose from, one in 3D.
-  Then: check its stills, serve it on port 8816 (units `pets-tree`, `pets-tree-away`), owner picks.
+- Tree looks: branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged. Four looks behind a "Look" button:
+  Deep (3D, recommended: matches the game, cheapest to bring in, about 2-3 sessions), Storybook, Lanterns, the first
+  try. Served on port 8816 by user units `pets-tree` and `pets-tree-away` from that worktree (stop both once judged).
+  The owner's pick of look and fire is what is waited for. Unseen: motion, a real phone, the sounds.

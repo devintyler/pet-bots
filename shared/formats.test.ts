@@ -280,6 +280,8 @@ test('a setting is changed or refused, and the old settings stay as they were', 
 test('words from a page are strict', () => {
   assert.deepEqual(problems(Word, { kind: 'rename-creature', page: 'page-1', who: 'beware', name: 'Pim' }), []);
   assert.deepEqual(problems(Word, { kind: 'tune-voice', page: 'page-1', who: 'beware', pitch: -1.5, speed: 1.05 }), []);
+  assert.deepEqual(problems(Word, { kind: 'buy', page: 'page-1', thing: 'plum' }), []);
+  assert.deepEqual(problems(Word, { kind: 'buy', page: 'page-1', thing: 'plum', for: 'beware' }), []); // and given to it at once
   refuses(Word, { kind: 'tune-voice', page: 'page-1', who: 'beware', pitch: 9, speed: 1 }, /pitch/);
   assert.deepEqual(problems(Word, { kind: 'drop', page: 'page-1', who: 'beware', at: { patch: 'path', x: 1, z: 0 } }), []);
   assert.deepEqual(problems(Word, { kind: 'change-setting', page: 'page-1', path: 'feel.speed', to: 0.8 }), []);

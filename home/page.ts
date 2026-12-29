@@ -35,6 +35,7 @@ import { Card, brushWords } from './card.ts';
 import { OwnSheet, SAMPLE } from './own-sheet.ts';
 import { peek } from './scenery/snail.ts';
 import { ShopPanel } from './shop.ts';
+import { SHOP } from '../shared/shop.ts';
 import { Clock } from './clock.ts';
 import { Eye, sharpNear, sharpOn } from './eye.ts';
 import { CLOSE_BY, Gaze, inTheMiddle } from './gaze.ts';
@@ -824,8 +825,14 @@ const stall = () => { const c = room.place?.counter; return c && !isLeap(c, eye.
 const shop = new ShopPanel({
   room, tell, pictures, now: () => clock.now(), bell: () => sounds.bell(),
   look: () => { const c = stall(); if (c) (eye.follow(null), eye.show(c.x, 1.16, 8)); },
-  bought: ({ thing, kind }) => {
+  bought: ({ thing, kind }, to, note) => {
     peek(); // who was that?
+    if (to) {
+      // Given at once: the view goes to it, also in the other part of the place, to see it. Whoever has to read a note keeps the window.
+      eye.follow(to);
+      if (innerWidth < 720 && !note) belongings.closePanels();
+      return;
+    }
     if (kind === 'egg') {
       belongings.closePanels();
       const nest = room.place?.points.find((p) => p.kind === 'nest')?.at;
@@ -878,12 +885,13 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   sounds.say(SAMPLE, voice, 'happy', { side: 0, near: 1 }, who);
   if (!soundOn) setTimeout(() => !soundOn && sounds.sleep(), 5000);
 } });
-const card: Card = new Card({ own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+const card: Card = new Card({ own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;
   grown.show(null); // a tap on anything else
   words.close();
+  if (!id || room.things.get(id)?.in !== SHOP) belongings.closePanels(); // a tap into the home is a tap elsewhere for the windows at the side too; the counter's own things open the shop
   if (id && room.creatures.has(id)) {
     director.touched(id);
     dreams.pop(id);
@@ -1057,6 +1065,8 @@ at('mixer').addEventListener('pointerdown', () => soundOn && sounds.wake()); // 
 document.addEventListener('click', (e) => {
   const on = e.target as Element;
   if (on !== canvas && !on.closest('#card, #thing, #egg, #who, #name-tag, #spot, #say')) (card.show(null), belongings.show(null));
+  // The windows at the side (friends, basket, shop) go the same way. Their own buttons are left alone: they open and close them.
+  if (on !== canvas && !on.closest('#hearts, #basket, #shop, #friends, #basket-open, #shop-open, #card, #thing')) belongings.closePanels();
 }, true);
 at('look').addEventListener('click', () => {
   const sheet = at('sheet');

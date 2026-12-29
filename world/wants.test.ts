@@ -10,7 +10,7 @@ import { loadCreature, makeLife } from './begin.ts';
 import { bondOf, togetherNow } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
 import type { Life } from './life.ts';
-import { giveThing, ownerWatches } from './owner.ts';
+import { giveThing, ownerWatches, pickUp } from './owner.ts';
 import { advance } from './run.ts';
 import { buy, deliver, shopNow, tendShop } from './shop.ts';
 import { nestOf } from './eggs.ts';
@@ -180,4 +180,36 @@ test('what you have bought for it and not yet given is still wanted', () => {
   run(life, HOUR);
   assert.equal(wanted(w, c)?.id, id);
   assert.equal(life.thing(id)!.in, OWNER);
+});
+
+test('bought for somebody it goes to it at once, at the same price, and counts as what it wished for', () => {
+  const life = home(), w = life.world, [c, other] = w.creatures;
+  const id = wanting(life, c), price = w.shop.goods.find((g) => g.thing === id)!.price, before = bondOf(c, OWNER);
+  assert.ok(buy(life, id, c.id).ok);
+  assert.equal(w.shop.has, 500 - price, 'the same price');
+  assert.ok(life.thing(id)!.in !== OWNER && (life.thing(id)!.heldBy === c.id || life.thing(id)!.in === c.id), 'never left in your basket');
+  assert.equal(c.want, undefined);
+  assert.equal(c.got, id, 'it is happy about it as soon as it can be');
+  assert.ok(bondOf(c, OWNER) > before);
+  assert.notEqual(other.got, id);
+});
+test('bought for somebody it is not paid for unless it can be given now, and the answer says why', () => {
+  const life = home(), w = life.world, [c, other] = w.creatures;
+  const id = offer(life, 'odd');
+  w.shop.has = 1;
+  assert.match(buy(life, id, c.id).why!, /costs/);
+  w.shop.has = 500;
+  assert.ok(pickUp(life, c.id).ok);
+  const carried = buy(life, id, c.id);
+  assert.ok(!carried.ok && /put it down/.test(carried.why!));
+  assert.equal(w.shop.has, 500, 'nothing was paid');
+  assert.equal(life.thing(id)!.in, 'shop');
+  assert.match(buy(life, id, 'nobody').why!, /not here/);
+  const egg = w.shop.goods.find((g) => g.kind === 'egg');
+  if (egg) assert.match(buy(life, egg.thing, other.id).why!, /egg/);
+  other.stance = 'sleep';
+  const asleep = buy(life, id, other.id);
+  assert.ok(asleep.ok && /asleep/.test(asleep.why!), 'a sleeper is told so');
+  assert.equal(life.thing(id)!.in, other.id, 'in its basket, for when it wakes');
+  assert.match(buy(life, id, other.id).why!, /not here any more/, 'and gone from the counter');
 });

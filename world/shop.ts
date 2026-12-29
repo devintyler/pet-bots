@@ -28,6 +28,7 @@ import type { Life } from './life.ts';
 import { between, chance, one, roll } from './luck.ts';
 import { DAY, MINUTE, behindCover } from './state.ts';
 import type { Creature, Shop, World } from './state.ts';
+import { giveThing } from './owner.ts';
 import { dry, freeSpot } from './walk.ts';
 
 const FOOD_SLOTS = [0, 1], ODD_SLOTS = [2, 3], EGG_SLOT = 3;
@@ -133,10 +134,20 @@ export function tendShop(life: Life, shelf: () => readonly CreatureFile[]): void
   tellShop(life);
 }
 
-/** You take something from the counter. It goes into your basket, and an egg into the nest. */
-export function buy(life: Life, id: string): Answer {
-  const w = life.world, { shop } = w, good = shop.goods.find((g) => g.thing === id), t = life.thing(id);
+/**
+ * You take something from the counter. It goes into your basket, and an egg into the nest. With `to`, it is bought for that
+ * creature and given to it at once, by the same rules as any giving (owner.ts); nothing is paid unless it can be given now.
+ * Somebody asleep may be given it: it finds it when it wakes, and the answer says so.
+ */
+export function buy(life: Life, id: string, to?: string): Answer {
+  const w = life.world, { shop } = w, good = shop.goods.find((g) => g.thing === id), t = life.thing(id), c = to ? life.creature(to) : undefined;
   if (!good || !t || !hasShop(w)) return no('that is not here any more');
+  if (to) {
+    if (!c) return no('that one is not here any more');
+    if (good.kind === 'egg') return no('an egg goes into the nest, and cannot be given');
+    if (c.carried) return no(`${c.record.name} has to stand on its feet for that: put it down first`);
+    if (hatching(c, w.now)) return no(`${c.record.name} is just changing: try again in a little while`);
+  }
   const price = isFree(w) ? 0 : good.price;
   if (price > shop.has) return no(`that costs ${price} sparks, and you have ${shop.has}`);
   if (good.kind === 'egg') {
@@ -148,7 +159,7 @@ export function buy(life: Life, id: string): Answer {
     life.note({ kind: 'owner-bought', from: 'owner', thing: w.nest.egg!.id });
     takeEggBack(life);
   } else {
-    if (full(w, OWNER)) return no('your basket is full');
+    if (!c && full(w, OWNER)) return no('your basket is full');
     shop.goods = shop.goods.filter((g) => g !== good);
     t.in = OWNER;
     delete t.slot;
@@ -157,7 +168,10 @@ export function buy(life: Life, id: string): Answer {
   }
   shop.has -= price;
   tellShop(life);
-  return yes;
+  if (!c) return yes;
+  const given = giveThing(life, id, c.id);
+  if (!given.ok) return { ...yes, why: `It is in your basket: ${given.why}` }; // paid for, so it is not lost
+  return asleep(c) ? { ...yes, why: `${c.record.name} is asleep: it will find it when it wakes up.` } : yes;
 }
 
 // ---- sparks ----------------------------------------------------------------------------------------------------------

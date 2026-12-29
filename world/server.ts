@@ -619,7 +619,7 @@ export class WorldServer {
       case 'shelve-thing': return shelveThing(life, word.thing);
       case 'toss-thing': return tossThing(life, word.thing);
       case 'answer-wish': return answerWish(life, word.who, word.yes);
-      case 'buy': return buy(life, word.thing);
+      case 'buy': return buy(life, word.thing, word.for);
       case 'take-spark': return takeSpark(life, word.spark);
       case 'brush': return brush(life, word.who);
       case 'let-be': return letGoOf(life, word.who);

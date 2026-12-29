@@ -24,8 +24,8 @@ export const whatGoodbyeMeans = (name: string): string[] => [
 /** Said as it is, and never as something that has to be done. */
 export const dirtWords = (dirt: number): string => (dirt >= 0.7 ? 'Covered in mud, and rather proud of it.' : dirt >= 0.4 ? 'A little muddy.' : dirt >= 0.15 ? 'A little dusty.' : dirt > 0 ? 'Nearly clean.' : 'Clean and shining.');
 /** What the card says about a thing out of the shop. `where`: whose it is now. */
-export const wantWords = (name: string, where: string | undefined): string =>
-  `It would love to have this: ${name}. ${where === SHOP ? 'The shop keeps it for today.' : where === OWNER ? 'It is in your basket: give it.' : 'Give it, if you like.'}`;
+export const wantWords = (name: string, where: string | undefined, who = 'it'): string =>
+  `It would love to have this: ${name}. ${where === SHOP ? `The shop keeps it for today: tap it to get it for ${who}.` : where === OWNER ? 'It is in your basket: give it.' : 'Give it, if you like.'}`;
 /** What the bar says while you have the brush. `was`: how dirty it was when you began with it. */
 export function brushWords(name: string | undefined, dirt: number, was: number): string {
   if (!name) return 'Rub somebody with the brush.';
@@ -44,6 +44,7 @@ export class Card {
 
   #pictures: Pictures;
   #showThing: (id: string) => void;
+  #buyFor: (thing: string, who: string) => boolean; // the shop's window on that thing, for that creature; false if you have no shop
   #forms: { forCard(id: string | null): void };
   #own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>;
   #drag: (button: HTMLElement, id: string) => void;
@@ -51,13 +52,14 @@ export class Card {
   #wanted = ''; // the thing out of the shop that whoever the card is about would love to have
   #shown = ''; // what the lower part of the card was drawn from
 
-  constructor({ room, eye, stage, tell, pictures, showThing, opens, forms, own, drag, brush }: { own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush }: { buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
     this.#own = own;
     this.#pictures = pictures;
     this.#showThing = showThing;
+    this.#buyFor = buyFor;
     this.#room = room;
     this.#eye = eye;
     this.#stage = stage;
@@ -70,8 +72,17 @@ export class Card {
     at('goodbye-ask').addEventListener('click', () => this.#goodbye(true));
     at('goodbye-no').addEventListener('click', () => this.#goodbye(false));
     at('goodbye-yes').addEventListener('click', () => this.#sayGoodbye());
-    at('card-want-picture').addEventListener('click', () => this.#wanted && this.#showThing(this.#wanted)); // to look at it, or buy it
-    at('wish-yes').addEventListener('click', () => this.#wish(true));
+    // From the shop: to its window, for this one. Otherwise (in your basket, or lying about) to look at it, which is all there is to do.
+    at('card-want-picture').addEventListener('click', () => {
+      const id = this.#id, thing = this.#wanted && this.#room.things.get(this.#wanted);
+      if (!id || !thing) return;
+      if (thing.in !== SHOP || !this.#buyFor(thing.id, id)) this.#showThing(thing.id);
+    });
+    // A wish is not for sale: the picture says what it is and what to do.
+    at('card-wish-picture').addEventListener('click', () => {
+      const name = this.#room.creatures.get(this.#id ?? '')?.record.name ?? 'It';
+      at('card-wish-text').textContent = this.#room.may === 'act' ? `${name}'s wish is not in the shop. Answer it below: yes, and it comes true for nothing.` : `${name}'s wish is not in the shop. Only its owner can make it come true.`;
+    });    at('wish-yes').addEventListener('click', () => this.#wish(true));
     at('wish-no').addEventListener('click', () => this.#wish(false));
   }
   /** Whose card is open. */
@@ -116,7 +127,7 @@ export class Card {
     if (want) {
       at('card-want-picture').replaceChildren(this.#pictures.of(want.id, '?'));
       at('card-want-picture').setAttribute('aria-label', `Look at the ${want.record.name}`);
-      at('card-want-text').textContent = wantWords(want.record.name, want.in);
+      at('card-want-text').textContent = wantWords(want.record.name, want.in, who.record.name);
     }
     at('card-wish').hidden = !wish;
     if (wish) {
