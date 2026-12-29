@@ -118,17 +118,13 @@ export function groundAt(place: Place, x: number): Place['patches'][number] {
   return (area && place.patches.find((p) => p.corners[0].x >= area.left && p.corners[0].x <= area.right)) || place.patches[0];
 }
 /**
- * Is this patch only a way through? A portal starts on it and it is not the main ground of its area: the hollow at the foot
- * of the old tree, in front of the door to the homes. One walks over it; nobody stops, plays, sleeps or is put down there.
+ * Is a door in this patch? A portal starts on it and it is not the main ground of its area: the nook at the foot of the old
+ * tree, whose back wall is the door to the homes. It is a place to rest (not to stroll to); whoever goes through the door, or
+ * out of the nook, squeezes past those resting there (world/acts.ts `wayTo`).
  */
 export function isDoorway(place: Place, patch: string): boolean {
   const p = place.patches.find((q) => q.id === patch);
   return !!p && !!place.areas && place.joins.some((j) => j.by === 'portal' && j.from.patch === patch) && groundAt(place, p.corners[0].x).id !== patch;
-}
-/** A spot out of the doorway: where it was meant to be, or else on the ground in front of the door. */
-export function outOfDoorway(place: Place, spot: Spot): Spot {
-  if (!isDoorway(place, spot.patch)) return spot;
-  return place.joins.find((j) => j.to.patch === spot.patch && j.from.patch !== spot.patch)?.from ?? { ...spot, patch: groundAt(place, spot.x).id };
 }
 /** Does one swim there? */
 export const isWater = (place: Place, patch: string): boolean => !!place.patches.find((p) => p.id === patch)?.water;
