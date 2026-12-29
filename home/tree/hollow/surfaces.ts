@@ -80,9 +80,6 @@ void main(){
   c*=.9+.18*vn(p*vec2(18.,3.));
   // the heart of the tree is darker, and the old wood near the bark lighter
   c=mix(vec3(.38,.22,.11),c,smoothstep(.2,1.4,r));
-  // cracks from the middle out
-  float check=abs(sin(a*3.+fbm(p*1.3)*1.4));
-  c=mix(c,vec3(.12,.06,.03),smoothstep(.025,.0,check-.0)*smoothstep(.8,1.6,r)*(1.-smoothstep(uEdge*.7,uEdge*.85,r))*.8);
   // soot and ash round the fire
   c=mix(c,vec3(.10,.07,.06),(1.-smoothstep(.3,1.25,r))*.55);
   // the floor sinks into the dark at the trunk's foot

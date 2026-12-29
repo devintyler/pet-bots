@@ -10,10 +10,6 @@ export const LOOKS = [
 export type LookId = (typeof LOOKS)[number]['id'];
 export const lookNamed = (id: string): LookId => (LOOKS.find((l) => l.id === id)?.id ?? 'deep');
 
-/**
- * A room's name as a small tag: light letters on a dark, round label, big enough to read on a phone (at least 12 points),
- * with a dot in the colour of its lamp. "soon" for a room being built, a star for a golden one, dimmer for one who is out.
- */
 const labelOf = (text: string, state: string) => (state === 'building' ? `${text} · soon` : state === 'asleep' ? `${text} · zz` : state === 'out' ? `${text} · out` : text);
 /** How wide a name tag is. */
 export function pillWidth(g: CanvasRenderingContext2D, text: string, state: string, size = 12.5): number {
@@ -23,6 +19,11 @@ export function pillWidth(g: CanvasRenderingContext2D, text: string, state: stri
   g.restore();
   return w;
 }
+/**
+ * A room's name as a small tag: light letters on a dark, round label, big enough to read on a phone (at least 12 points),
+ * with a dot in the colour of its lamp; "soon" for a room being built, "zz" asleep, "out" (and dimmer) for one who is out,
+ * a gold edge for a golden one.
+ */
 export function namePill(g: CanvasRenderingContext2D, x: number, y: number, text: string, { lamp, state, gold, size = 12.5 }: { lamp: Rgb; state: string; gold: boolean; size?: number }): { w: number; h: number } {
   const label = labelOf(text, state);
   g.save();

@@ -4,7 +4,7 @@
 // so that the lamps are what one sees.
 import { css, mix, shade } from './look.ts';
 import type { Rgb } from './look.ts';
-import { RIM_STEPS, closeView, drawCreature, drawNames, eachMark, fireAt, middleOf, onTheDoor, px, py, rimPart, ringView, roomUnder, shapes, trunkOf, wallPath } from './flat.ts';
+import { Kept, RIM_STEPS, closeView, roomBox, roomKey, drawCreature, drawNames, eachMark, fireAt, middleOf, onTheDoor, px, py, rimPart, ringView, roomUnder, shapes, trunkOf, wallPath } from './flat.ts';
 import type { Env, RoomIn, Shape, View } from './flat.ts';
 
 const TAU = Math.PI * 2;
@@ -18,7 +18,7 @@ function rolls(seed: number): () => number {
 
 /** The colours of the paper by the hour: the inside of the tree is a deep plum and umber; at night nearly ink. */
 const SHEETS = {
-  day: { wall: ['#5a3b2e', '#6b4636', '#7a523d', '#8a5f45'], floor: ['#a8784c', '#9a6d45', '#8c623f', '#7f5839'], air: '#2a1b18' },
+  day: { wall: ['#6a3e2a', '#7c4a30', '#8e5836', '#a0673e'], floor: ['#c98c4e', '#bb7f46', '#ad733f', '#9f6838'], air: '#2e1a12' },
   dusk: { wall: ['#4a2f31', '#5a3838', '#6a433e', '#7a4e44'], floor: ['#b98257', '#a8744d', '#986845', '#8a5d3e'], air: '#22151a' },
   night: { wall: ['#2c2233', '#352838', '#3f2f3e', '#4a3644'], floor: ['#8a6a58', '#7c5e4f', '#6f5347', '#62493f'], air: '#150f1a' },
 };
@@ -29,6 +29,7 @@ export class Paper {
   #back: HTMLCanvasElement = document.createElement('canvas');
   #backKey = '';
   #last: { view: View; list: Shape[]; ringR: number } | null = null;
+  #kept = new Kept();
 
   constructor() {
     const c = (this.#fibre = document.createElement('canvas'));
@@ -52,7 +53,7 @@ export class Paper {
     }
   }
   bytes(): number {
-    return (this.#fibre.width * this.#fibre.height + this.#back.width * this.#back.height) * 4;
+    return (this.#fibre.width * this.#fibre.height + this.#back.width * this.#back.height) * 4 + this.#kept.bytes();
   }
 
   // ------------------------------------------------------------------------------------------------ the scissors
@@ -191,17 +192,38 @@ export class Paper {
   }
 
   // ------------------------------------------------------------------------------------------------ a room
+  /** A room: its still parts from their kept pictures (flat.ts), and light, the hammer and the creature drawn over them. */
   #room(g: CanvasRenderingContext2D, v: View, s: Shape, env: Env): void {
-    const { room } = s, building = room.state === 'building' || room.lit < 1;
     if (s.dim > 0.97) return;
-    const back = rimPart(s, true), front = rimPart(s, false), seed = room.k * 37 + 5;
-    const lampOn = building ? 0 : room.state === 'awake' ? 1 : room.state === 'asleep' ? 0.45 : 0.25;
-    const glowC = mix(room.lamp, [255, 245, 220], 0.25);
-    const top = (p: { x: number; y: number; h: number }) => ({ x: p.x, y: p.y - p.h * v.S * v.up });
+    const { room } = s, building = room.state === 'building' || room.lit < 1, box = roomBox(v, s), key = roomKey(s, env.hour);
+    const lampOn = building ? 0 : room.state === 'awake' ? 1 : room.state === 'asleep' ? 0.45 : 0.25, day = env.hour === 'day';
     g.save();
     if (s.dim > 0) g.globalAlpha = 1 - s.dim;
     // the room's own light, behind everything of it
-    this.#glow(g, s.cx + s.rx * 0.1, s.cy - s.rx * 0.5, s.rx * 2.2, room.lamp, lampOn * (env.hour === 'day' ? 0.55 : 0.9), 0.9);
+    this.#glow(g, s.cx + s.rx * 0.1, s.cy - s.rx * 0.4, s.rx * 1.45, room.lamp, lampOn * (day ? 0.35 : 0.7), 0.8);
+    this.#kept.draw(g, `back${room.k}`, key, box, (c) => this.#roomBack(c, v, s, env));
+    if (!building) {
+      this.#glow(g, s.cx + s.rx * 0.62, s.cy - s.ry * 0.4 - s.rx * 0.72, s.rx * 0.7, room.lamp, lampOn * (day ? 0.7 : 1.1));
+      if (room.gold) this.#glow(g, s.cx - s.rx * 0.7, s.cy - s.rx * 0.2, s.rx * 0.6, [255, 210, 110], 1);
+    } else {
+      const phase = (env.time * 0.6 + room.k) % 1, swing = phase < 0.18 ? Math.sin((phase / 0.18) * Math.PI) : 0;
+      g.save();
+      g.translate(s.cx + s.rx * 0.3, s.cy + s.ry * 0.25);
+      g.rotate(-0.4 - swing * 0.9);
+      this.#sheet(g, () => { g.beginPath(); g.rect(-s.rx * 0.025, -s.rx * 0.38, s.rx * 0.05, s.rx * 0.38); }, hex('#a8743f'), 0.6, 0.1);
+      this.#sheet(g, () => { g.beginPath(); g.rect(-s.rx * 0.1, -s.rx * 0.45, s.rx * 0.2, s.rx * 0.09); }, hex('#8f969e'), 0.6, 0.1);
+      g.restore();
+    }
+    drawCreature(g, s, 'rgba(10,4,6,.4)');
+    if (rimPart(s, false).some((p) => p.h > 0.05) || room.gold) this.#kept.draw(g, `front${room.k}`, key, box, (c) => this.#roomFront(c, v, s, env));
+    g.restore();
+  }
+  #roomBack(g: CanvasRenderingContext2D, v: View, s: Shape, env: Env): void {
+    const { room } = s, building = room.state === 'building' || room.lit < 1;
+    const back = rimPart(s, true), seed = room.k * 37 + 5;
+    const lampOn = building ? 0 : room.state === 'awake' ? 1 : room.state === 'asleep' ? 0.45 : 0.25;
+    const glowC = mix(room.lamp, [255, 245, 220], 0.25);
+    const top = (p: { x: number; y: number; h: number }) => ({ x: p.x, y: p.y - p.h * v.S * v.up });
     // the far wall: a sheet of its colour with the pattern cut out; the lamp shines through the holes and the window
     if (back.some((p) => p.h > 0.05)) {
       const wallPts = [...back, ...[...back].reverse().map(top)];
@@ -285,27 +307,21 @@ export class Paper {
       g.moveTo(lx, ly);
       g.lineTo(lx, ly - high);
       g.stroke();
-      this.#glow(g, lx, ly - high, s.rx * 0.9, room.lamp, lampOn * 1.2);
       this.#sheet(g, () => this.#cutPath(g, this.#ellipse(lx, ly - high, r, r * 1.25, 0, TAU, 14), seed + 15, 0.6), mix(glowC, room.wall, 1 - lampOn), 0.6, 0.1);
       if (room.gold) {
         const gx = s.cx - s.rx * 0.7, gy = s.cy;
-        this.#glow(g, gx, gy - s.rx * 0.2, s.rx * 0.6, [255, 210, 110], 1);
         const star = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? 0.45 : 1; return { x: gx + Math.cos(a) * s.rx * 0.14 * k, y: gy - s.rx * 0.2 + Math.sin(a) * s.rx * 0.14 * k }; });
         this.#sheet(g, () => this.#cutPath(g, star, 3, 0.5), hex('#f2c14e'), 0.7, 0.1);
       }
     } else {
-      // planks, a saw and a hammer that knocks
+      // planks; the hammer that knocks is drawn over them every frame
       for (let i = 0; i < 3; i++) this.#sheet(g, () => { g.beginPath(); g.rect(s.cx - s.rx * 0.45 + i * 3, s.cy + s.ry * 0.2 - i * s.rx * 0.05, s.rx * 0.55, s.rx * 0.05); }, hex('#c9a57a'), 0.6, 0.1);
-      const phase = (env.time * 0.6 + room.k) % 1, swing = phase < 0.18 ? Math.sin((phase / 0.18) * Math.PI) : 0;
-      g.save();
-      g.translate(s.cx + s.rx * 0.3, s.cy + s.ry * 0.25);
-      g.rotate(-0.4 - swing * 0.9);
-      this.#sheet(g, () => { g.beginPath(); g.rect(-s.rx * 0.025, -s.rx * 0.38, s.rx * 0.05, s.rx * 0.38); }, hex('#a8743f'), 0.6, 0.1);
-      this.#sheet(g, () => { g.beginPath(); g.rect(-s.rx * 0.1, -s.rx * 0.45, s.rx * 0.2, s.rx * 0.09); }, hex('#8f969e'), 0.6, 0.1);
-      g.restore();
     }
-    drawCreature(g, s, 'rgba(10,4,6,.4)');
-    // the front of the wall, low: plain dark paper
+  }
+  /** The front of the wall, low: plain dark paper; and a golden rim. */
+  #roomFront(g: CanvasRenderingContext2D, v: View, s: Shape, env: Env): void {
+    const { room } = s, building = room.state === 'building' || room.lit < 1, front = rimPart(s, false), seed = room.k * 37 + 5;
+    const top = (p: { x: number; y: number; h: number }) => ({ x: p.x, y: p.y - p.h * v.S * v.up });
     if (front.some((p) => p.h > 0.05)) {
       const pts = [...front, ...[...front].reverse().map(top)];
       this.#sheet(g, () => this.#cutPath(g, pts, seed + 20, 1), building ? hex('#8a7560') : shade(room.wall, env.hour === 'night' ? -0.5 : -0.38), 1.2);
@@ -317,7 +333,6 @@ export class Paper {
       g.ellipse(s.cx, s.cy, s.rx * 1.02, s.ry * 1.02, 0, 0, Math.PI);
       g.stroke();
     }
-    g.restore();
   }
 
   // ------------------------------------------------------------------------------------------------ fire and door
@@ -380,11 +395,12 @@ export class Paper {
     g.save();
     const dark = g.createRadialGradient(px(v, 0), fy, Math.min(W, H) * 0.3, px(v, 0), fy, Math.max(W, H) * 0.8);
     dark.addColorStop(0, 'rgba(0,0,0,0)');
-    dark.addColorStop(1, 'rgba(6,2,8,.6)');
+    dark.addColorStop(1, env.hour === 'day' ? 'rgba(6,2,8,.35)' : 'rgba(6,2,8,.6)');
     g.fillStyle = dark;
     g.fillRect(0, 0, W, H);
     g.restore();
     drawNames(g, v, list, W, phone ? 12 : 13.5, env);
+    this.#kept.keep(new Set(list.flatMap((x) => [`back${x.room.k}`, `front${x.room.k}`])));
     this.#last = { view: v, list, ringR };
   }
   roomAt(x: number, y: number): number | null {

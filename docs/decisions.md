@@ -826,3 +826,11 @@ Neither is merged. **Hearts groundwork** (branch `worktree-bridge-cse_01SC1RTCHT
 is `node world/main.ts PORT --test-hearts --data <a folder not called data>`; the nine hearts are unseen on a phone
 width. **Tree page** (branch `worktree-bridge-cse_01SC1RTDKgteYHLNpSTUpJwg`, `home/tree/`): served on port 8816 by the
 user units `pets-tree` and `pets-tree-away`; stop both once the owner has judged it.
+
+### The tree page: four looks to choose from (2026-12-28, evening)
+The owner found the first mock-up a good idea but not polished. On the same page (`home/tree/`, the "Look" button, or `?look=`) there are
+now four looks of the inside: **Deep**, built like the glade (the game's 3D scene, light, lens, ink and living creatures); **Storybook**
+(ink and watercolour on paper); **Lanterns** (cut paper lit from inside); and the **First try** to compare. All keep the decided ring,
+slant, fire, door and building rooms; twelve rooms on an upright phone fill the width and sit low, and names never cover each other.
+The glade's side with the door is the game's engine for all of them. Sounds of the fire and the door are fuller. Contact sheets in
+`img/tree-home/looks/`. Nothing in the game changed; no paid call. Branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged.

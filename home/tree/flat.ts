@@ -144,5 +144,47 @@ export function eachMark(pattern: string, s: Shape, v: View, part: Shape['rim'],
   }
 }
 
+/**
+ * A room's still parts kept as a small picture, drawn again only when the room changes (its place, size, look or state):
+ * a pen is slow, and most of a room stands still. What moves (the creature breathing, a hammer, light that adds itself) is
+ * drawn every frame on top.
+ */
+export class Kept {
+  #all = new Map<string, { key: string; canvas: HTMLCanvasElement; box: { left: number; top: number; w: number; h: number } }>();
+  draw(g: CanvasRenderingContext2D, id: string, key: string, box: { left: number; top: number; w: number; h: number }, paint: (c: CanvasRenderingContext2D) => void): void {
+    let e = this.#all.get(id);
+    if (!e || e.key !== key) {
+      const dpr = Math.min(devicePixelRatio || 1, 2), canvas = e?.canvas ?? document.createElement('canvas');
+      canvas.width = Math.max(1, Math.ceil(box.w * dpr));
+      canvas.height = Math.max(1, Math.ceil(box.h * dpr));
+      const c = canvas.getContext('2d')!;
+      c.setTransform(dpr, 0, 0, dpr, -box.left * dpr, -box.top * dpr);
+      paint(c);
+      this.#all.set(id, (e = { key, canvas, box }));
+    }
+    g.drawImage(e.canvas, e.box.left, e.box.top, e.box.w, e.box.h);
+  }
+  /** Forgets the rooms that are gone. */
+  keep(ids: Set<string>): void {
+    for (const id of this.#all.keys()) if (!ids.has(id)) this.#all.delete(id);
+  }
+  bytes(): number {
+    let sum = 0;
+    for (const e of this.#all.values()) sum += e.canvas.width * e.canvas.height * 4;
+    return sum;
+  }
+}
+/** The part of the screen a room's still parts can cover: its floor, its wall as high as walls go, its lamp. */
+export function roomBox(v: View, s: Shape): { left: number; top: number; w: number; h: number } {
+  const high = Math.max(...s.rim.map((p) => p.h)) * v.S * v.up + s.rx * 0.4;
+  const left = Math.floor(s.cx - s.rx * 1.25), top = Math.floor(s.cy - Math.max(high, s.rx * 1.2)), right = Math.ceil(s.cx + s.rx * 1.25), bottom = Math.ceil(s.cy + s.ry + s.rx * 0.15);
+  return { left, top, w: right - left, h: bottom - top };
+}
+/** Everything a room's still picture depends on. */
+export function roomKey(s: Shape, hour: string): string {
+  const r = s.room;
+  return [s.cx.toFixed(1), s.cy.toFixed(1), s.rx.toFixed(2), s.close.toFixed(3), r.wall.map(Math.round).join('.'), r.rug.map(Math.round).join('.'), r.lamp.map(Math.round).join('.'), r.pattern, r.was ?? '', r.mixing.toFixed(2), r.state, r.lit.toFixed(2), r.gold, hour].join('|');
+}
+
 export { soft, ease };
 export type { Hour };

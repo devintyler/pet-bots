@@ -60,8 +60,8 @@ const INSIDE: Record<Hour, HourLook> = {
     skyTop: [0, 0, 0], skyLow: [0, 0, 0], skyGlow: [0, 0, 0], stars: 0, lamps: 1.25, warmth: 0.16, exposure: 1.08,
   },
   night: {
-    sun: [0.35, 0.9, 0.25], sunColor: [0.16, 0.2, 0.34], sky: [0.12, 0.1, 0.13], ground: [0.08, 0.06, 0.06], fill: 0.07, rim: 1.1, mist: [0.04, 0.03, 0.03],
-    skyTop: [0, 0, 0], skyLow: [0, 0, 0], skyGlow: [0, 0, 0], stars: 0, lamps: 1.5, warmth: 0.12, exposure: 1.14,
+    sun: [0.35, 0.9, 0.25], sunColor: [0.1, 0.13, 0.24], sky: [0.06, 0.05, 0.08], ground: [0.05, 0.04, 0.04], fill: 0.04, rim: 1.1, mist: [0.04, 0.03, 0.03],
+    skyTop: [0, 0, 0], skyLow: [0, 0, 0], skyGlow: [0, 0, 0], stars: 0, lamps: 1.5, warmth: 0.12, exposure: 1.02,
   },
 };
 /** What a room's window shows: the glade's sky at that hour, small and far. */
@@ -251,7 +251,10 @@ export class Inside3D {
     // shelf fungus going up the wall on the left, like steps for small feet, towards the knothole
     for (let i = 0; i < 5; i++) onWall(big.bracket(0.55 + (i % 2) * 0.12), back - 1.0 + i * 0.2, 2.0 + i * 0.62, 0.9);
     // lanterns that hang on long chains from the dark above, at the back
-    for (const [a, y, paper] of [[back - 0.42, 3.4, '#ffc766'], [back + 0.5, 3.9, '#ffb36a'], [back + 0.05, 4.6, '#ffd98a']] as const) {
+    // (a small trunk has room for fewer of them, and they hang higher, above the rooms)
+    const lanterns = ([[back - 0.42, 3.4, '#ffc766'], [back + 0.5, 3.9, '#ffb36a'], [back + 0.05, 4.6, '#ffd98a']] as const).filter((_, i) => T > 3.6 || i !== 2);
+    for (const [a, high, paper] of lanterns) {
+      const y = high + Math.max(0, 4 - T) * 0.9;
       const c = this.#card(big.lantern(paper), this.#dressing);
       c.mesh.position.set(Math.cos(a) * (T - 0.7), y - 0.82 * 1.6, Math.sin(a) * (T - 0.7));
       c.mesh.scale.setScalar(1.6);
@@ -260,7 +263,7 @@ export class Inside3D {
       this.#hanging.push({ x: Math.cos(a) * (T - 0.7), y: y - 0.62, z: Math.sin(a) * (T - 0.7), paper });
     }
     onWall(piece.knothole(), back + 0.02, 5.1, 1.1);
-    for (const [a, y, colour, size] of [[back - 0.55, 2.2, '#8fd0ea', 0.95], [back + 0.62, 2.7, '#f2b173', 1.05], [back + 0.95, 1.6, '#c79af0', 0.85], [back - 0.95, 3.3, '#f2b173', 0.8], [back + 0.3, 3.9, '#8fd0ea', 0.7]] as const)
+    for (const [a, y, colour, size] of ([[back - 0.55, 2.2, '#8fd0ea', 0.95], [back + 0.62, 2.7, '#f2b173', 1.05], [back + 0.95, 1.6, '#c79af0', 0.85], [back - 0.95, 3.3, '#f2b173', 0.8], [back + 0.3, 3.9, '#8fd0ea', 0.7]] as const).slice(0, T > 3.6 ? 5 : 3))
       onWall(rock.wallCaps(colour, Math.round(a * 10)), a, y, size);
     for (const [a, y, long] of [[back - 0.3, 7.2, 2.4], [back + 0.45, 7.5, 3.1], [back - 0.8, 7.4, 2.0], [back + 1.15, 7.1, 2.6]] as const) {
       const c = this.#card(big.vine(long, Math.round(y * 7)), this.#dressing);
@@ -316,8 +319,8 @@ export class Inside3D {
   // ------------------------------------------------------------------------------------------------------------ each frame
 
   /** Where the middle of a room is on the floor, in the game's units. */
-  static middle(room: { angle: number; radius: number }, fireZ = 0): THREE.Vector3 {
-    return new THREE.Vector3(Math.cos(room.angle) * room.radius * ROOM, 0, Math.sin(room.angle) * room.radius * ROOM + 0 * fireZ);
+  static middle(room: { angle: number; radius: number }): THREE.Vector3 {
+    return new THREE.Vector3(Math.cos(room.angle) * room.radius * ROOM, 0, Math.sin(room.angle) * room.radius * ROOM);
   }
 
   /**
@@ -377,13 +380,11 @@ export class Inside3D {
     p.uPattern.value = PATTERNS.indexOf(room.pattern);
     p.uWas.value = room.was ? PATTERNS.indexOf(room.was) : p.uPattern.value;
     p.uMix.value = room.mixing;
-    const building = room.state === 'building' || room.lit < 1;
     p.uBuilt.value = room.state === 'building' ? 0 : 1;
     p.uLit.value = room.state === 'building' ? 0.15 : 0.3 + 0.7 * room.lit * (room.state === 'out' ? 0.75 : 1);
     p.uGold.value = room.gold ? 1 : 0;
     p.uWinSky.value.copy(WINDOW_SKY[hour]);
     p.uFade.value = fade;
-    void building;
     const f = r.floor.material.uniforms, C = Inside3D.middle(room);
     f.uMiddle.value.set(C.x, C.z);
     f.uSize.value = ROOM * Math.max(0.01, room.grow);
@@ -422,7 +423,7 @@ export class Inside3D {
     stand?.mesh.position.set(-0.68 * s, 0.035, 0.1 * s) && stand.mesh.scale.setScalar(s * 1.1);
     if (hammer) {
       // it taps: up slowly, down quickly, now and then
-      const t = (performance.now() / 1000 + r.k * 0.7) % 2.6, swing = t < 0.9 ? Math.sin(Math.min(1, t / 0.3) * Math.PI) ** 2 * 0 + (t < 0.6 ? t / 0.6 : Math.max(0, 1 - (t - 0.6) / 0.12)) : 0;
+      const t = (performance.now() / 1000 + r.k * 0.7) % 2.6, swing = t < 0.6 ? t / 0.6 : Math.max(0, 1 - (t - 0.6) / 0.12);
       hammer.mesh.position.set(0.38 * s, 0.05, 0.12 * s);
       hammer.mesh.scale.setScalar(s * 1.2);
       hammer.mesh.rotation.z = 1.25 - swing * 0.9;
@@ -523,12 +524,7 @@ export class Inside3D {
     }
     // a room has one full size: the view comes no nearer than that (60 points to a room's radius on a phone, 78 on a PC)
     const full = this.phone ? 60 : 78, least = (R * height) / (2 * full * tanY);
-    if (far < least) {
-      const along = least - far;
-      far = least;
-      target.addScaledVector(look, 0); // (stays where it is: the ring is a little smaller than the space for it)
-      void along;
-    }
+    far = Math.max(far, least); // the ring is then a little smaller than the space for it, and stays in its middle
     return { target, far };
   }
 

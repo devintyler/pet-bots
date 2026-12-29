@@ -4,7 +4,7 @@
 // are kept in a picture while the view stands still.
 import { css, mix, shade } from './look.ts';
 import type { Rgb } from './look.ts';
-import { RIM_STEPS, closeView, drawCreature, drawNames, eachMark, fireAt, middleOf, onTheDoor, px, py, rimPart, ringView, roomUnder, shapes, trunkOf, wallPath } from './flat.ts';
+import { Kept, RIM_STEPS, closeView, roomBox, roomKey, drawCreature, drawNames, eachMark, fireAt, middleOf, onTheDoor, px, py, rimPart, ringView, roomUnder, shapes, trunkOf, wallPath } from './flat.ts';
 import type { Env, RoomIn, Shape, View } from './flat.ts';
 
 const INK = '#3a2213';
@@ -24,6 +24,7 @@ export class Book {
   #back: HTMLCanvasElement = document.createElement('canvas'); // the trunk and the floor, kept while the view stands still
   #backKey = '';
   #last: { view: View; list: Shape[]; ringR: number } | null = null;
+  #kept = new Kept();
 
   constructor() {
     // paper: speckles and fibres, drawn once
@@ -49,7 +50,7 @@ export class Book {
   }
   /** Bytes of the pictures it keeps. */
   bytes(): number {
-    return (this.#grainCanvas.width * this.#grainCanvas.height + this.#back.width * this.#back.height) * 4;
+    return (this.#grainCanvas.width * this.#grainCanvas.height + this.#back.width * this.#back.height) * 4 + this.#kept.bytes();
   }
 
   // ------------------------------------------------------------------------------------------------ the pen
@@ -158,8 +159,13 @@ export class Book {
     // a round knothole window high up with daylight, and a shaft of light from it
     const kx = cx + rx * 0.18, ky = Math.max(30, cy - ry - 3.6 * v.S * v.up);
     const sky = { day: hex('#d8eef2'), dusk: hex('#f6b98a'), night: hex('#33406e') }[env.hour];
+    this.#wash(g, () => this.#ellipse(g, kx, ky, v.S * 0.62, v.S * 0.74), hex('#5a3420'), 4, 0.4); // the lip of bark round it
     this.#wash(g, () => this.#ellipse(g, kx, ky, v.S * 0.45, v.S * 0.55), sky, 4, 0.2);
+    // a twig with two leaves seen through it, outside
+    this.#ink(g, [{ x: kx - v.S * 0.42, y: ky + v.S * 0.1 }, { x: kx - v.S * 0.1, y: ky - v.S * 0.05 }, { x: kx + v.S * 0.2, y: ky - v.S * 0.25 }], 1.3, 93, false, '#4a3a2a');
+    for (const [dx, dy, a] of [[-0.15, -0.02, -0.6], [0.1, -0.2, 0.5]]) this.#wash(g, () => { g.beginPath(); g.ellipse(kx + dx * v.S, ky + dy * v.S - v.S * 0.08, v.S * 0.06, v.S * 0.12, a, 0, TAU); }, hex('#8fb070'), 1, 0.2);
     this.#ink(g, this.#ellipsePoints(kx, ky, v.S * 0.45, v.S * 0.55, 0, TAU, 28), 1.8, 91, true);
+    this.#ink(g, this.#ellipsePoints(kx, ky, v.S * 0.62, v.S * 0.74, 0, TAU, 28), 1.4, 94, true);
     g.globalCompositeOperation = 'soft-light';
     const beam = g.createLinearGradient(kx, ky, kx - v.S * 1.5, cy);
     beam.addColorStop(0, env.hour === 'night' ? 'rgba(150,170,255,.5)' : 'rgba(255,245,210,.75)');
@@ -177,15 +183,40 @@ export class Book {
     for (let i = 0; i < 5; i++) {
       const a = Math.PI * (1.12 + i * 0.05), x = cx + Math.cos(a) * rx * 0.97, y = cy + Math.sin(a) * ry - (1.3 + i * 0.55) * v.S * v.up, w = v.S * (0.5 + (i % 2) * 0.12);
       const shelf = () => { g.beginPath(); g.moveTo(x - w / 2, y); g.quadraticCurveTo(x, y - w * 0.22, x + w / 2, y); g.quadraticCurveTo(x, y + w * 0.35, x - w / 2, y); g.closePath(); };
-      this.#wash(g, shelf, hex('#ead7b0'), 2, 0.2);
-      shelf();
-      g.strokeStyle = INK;
-      g.lineWidth = 1.2;
-      g.stroke();
+      g.fillStyle = 'rgba(40,20,10,.35)'; // its shadow on the wall
+      g.beginPath();
+      g.ellipse(x, y + w * 0.3, w * 0.42, w * 0.12, 0, 0, TAU);
+      g.fill();
+      this.#wash(g, shelf, hex('#d9a35a'), 2, 0.3);
+      this.#wash(g, () => { g.beginPath(); g.moveTo(x - w / 2, y); g.quadraticCurveTo(x, y - w * 0.22, x + w / 2, y); g.quadraticCurveTo(x, y - w * 0.02, x - w / 2, y); g.closePath(); }, hex('#f1d9a8'), 1, 0.2);
+      for (const k of [-0.3, -0.1, 0.1, 0.3]) this.#ink(g, [{ x: x + k * w, y: y + w * 0.02 }, { x: x + k * w * 0.8, y: y + w * 0.2 }], 0.6, i * 5 + k * 10, false, 'rgba(90,50,20,.7)');
+      this.#ink(g, [{ x: x - w / 2, y }, { x: x - w * 0.25, y: y + w * 0.25 }, { x: x + w * 0.25, y: y + w * 0.25 }, { x: x + w / 2, y }], 1.2, i * 3 + 200);
     }
     g.restore();
-    this.#ink(g, [{ x: cx - rx, y: cy }, { x: cx - rx * 1.02, y: 0 }], 2, 5);
-    this.#ink(g, [{ x: cx + rx, y: cy }, { x: cx + rx * 1.02, y: 0 }], 2, 6);
+    // the trunk's wall where it is cut, on both sides: pale fresh wood with its rings running up, and bark outside it
+    const thick = Math.max(16, v.S * 0.55);
+    for (const side of [-1, 1]) {
+      const inner = cx + side * rx, outer = inner + side * thick;
+      const cut = () => { g.beginPath(); g.moveTo(inner, cy); g.lineTo(inner + side * rx * 0.02, -10); g.lineTo(outer + side * rx * 0.02, -10); g.lineTo(outer, cy + ry * 0.05); g.closePath(); };
+      this.#wash(g, cut, hex('#e2bd86'), 3, 0.5);
+      for (let k = 1; k < 4; k++) this.#ink(g, [{ x: inner + side * thick * (k / 4), y: cy }, { x: inner + side * (thick * (k / 4) + rx * 0.02), y: 0 }], 0.8, side * 10 + k, false, 'rgba(110,70,35,.6)');
+      const bark = () => { g.beginPath(); g.moveTo(outer, cy + ry * 0.05); g.lineTo(outer + side * rx * 0.02, -10); g.lineTo(outer + side * (rx * 0.02 + thick * 0.45), -10); g.lineTo(outer + side * thick * 0.4, cy + ry * 0.1); g.closePath(); };
+      this.#wash(g, bark, hex('#5a3820'), 3, 0.5);
+      this.#ink(g, [{ x: inner, y: cy }, { x: inner + side * rx * 0.02, y: 0 }], 2, 5 + side);
+      this.#ink(g, [{ x: outer, y: cy + ry * 0.05 }, { x: outer + side * rx * 0.02, y: 0 }], 1.6, 7 + side);
+      this.#ink(g, [{ x: outer + side * thick * 0.4, y: cy + ry * 0.1 }, { x: outer + side * (rx * 0.02 + thick * 0.45), y: 0 }], 2, 9 + side);
+    }
+    // outside the tree, on the page: a few ferns and grass, drawn lightly, the glade beyond the bark
+    for (const side of [-1, 1]) {
+      const from = cx + side * (rx + thick * 1.5), roll = rolls(side + 40);
+      if ((side < 0 && from < 10) || (side > 0 && from > W - 10)) continue;
+      for (let i = 0; i < 9; i++) {
+        const x = from + side * (roll() * Math.max(0, side < 0 ? from : W - from)), y = cy + ry * (0.2 + roll() * 0.6), h = v.S * (0.5 + roll() * 0.7);
+        const lean = (roll() - 0.5) * 0.6;
+        this.#wash(g, () => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + h * (0.25 + lean), y - h * 0.6, x + h * lean, y - h); g.quadraticCurveTo(x + h * (lean - 0.1), y - h * 0.5, x, y); g.closePath(); }, hex(roll() < 0.5 ? '#9cb87a' : '#7fa36a'), 1.5, 0.3);
+        this.#ink(g, [{ x, y }, { x: x + h * (0.18 + lean), y: y - h * 0.55 }, { x: x + h * lean, y: y - h }], 0.9, i + side * 20, false, 'rgba(40,50,25,.8)');
+      }
+    }
     // the floor: the tree cut across, rings drawn in ink, a wash darker at the edge
     const floor = () => this.#ellipse(g, cx, cy, rx, ry);
     this.#wash(g, floor, hex('#e6c08c'), rx * 0.06, 0.4);
@@ -217,14 +248,24 @@ export class Book {
   }
 
   // ------------------------------------------------------------------------------------------------ a room
+  /** A room: its still parts from their kept pictures, and what moves drawn over them. */
   #room(g: CanvasRenderingContext2D, v: View, s: Shape, env: Env): void {
-    const { room } = s, building = room.state === 'building' || room.lit < 1;
-    const wallC = mix(room.wall, PAPER, 0.08), seed = room.k * 101;
-    const back = rimPart(s, true), front = rimPart(s, false);
-    const top = (p: { x: number; y: number; h: number }) => ({ x: p.x, y: p.y - p.h * v.S * v.up });
     if (s.dim > 0.97) return;
+    const { room } = s, building = room.state === 'building' || room.lit < 1, box = roomBox(v, s), key = roomKey(s, env.hour);
     g.save();
     if (s.dim > 0) g.globalAlpha = 1 - s.dim;
+    this.#kept.draw(g, `back${room.k}`, key, box, (c) => this.#roomBack(c, v, s, env));
+    if (building) this.#hammer(g, s, env.time, room.k * 101);
+    else this.#lampLight(g, s, env);
+    drawCreature(g, s, 'rgba(60,30,12,.28)');
+    if (rimPart(s, false).some((p) => p.h > 0.05)) this.#kept.draw(g, `front${room.k}`, key, box, (c) => this.#roomFront(c, v, s));
+    g.restore();
+  }
+  #roomBack(g: CanvasRenderingContext2D, v: View, s: Shape, env: Env): void {
+    const { room } = s, building = room.state === 'building' || room.lit < 1;
+    const wallC = mix(room.wall, PAPER, 0.08), seed = room.k * 101;
+    const back = rimPart(s, true);
+    const top = (p: { x: number; y: number; h: number }) => ({ x: p.x, y: p.y - p.h * v.S * v.up });
     // the far wall, seen from inside: a wash of its colour, its pattern, a wainscot, the window, the top inked
     if (back.some((p) => p.h > 0.05)) {
       if (building) {
@@ -293,15 +334,14 @@ export class Book {
       if (room.gold) this.#star(g, s.cx - s.rx * 0.68, s.cy - s.ry * 0.1, s.rx * 0.13);
     } else this.#tools(g, s, env.time, seed);
     this.#ink(g, this.#ellipsePoints(s.cx, s.cy, s.rx, s.ry, 0, TAU, 40), room.gold ? 2.4 : 1.7, seed + 31, true, room.gold ? '#b8860b' : INK);
-    // whoever lives here
-    drawCreature(g, s, 'rgba(60,30,12,.28)');
-    // the front of the wall, low, seen from outside: plain wood
-    if (front.some((p) => p.h > 0.05)) {
-      this.#wash(g, () => wallPath(g, v, front), building ? hex('#cdb08a') : hex('#9a6738'), s.rx * 0.05, 0.4);
-      this.#ink(g, front.filter((p) => p.h > 0.05).map(top), 1.6, seed + 40);
-      this.#ink(g, front.filter((p) => p.h > 0.05), 1.2, seed + 41);
-    }
-    g.restore();
+  }
+  /** The front of the wall, low, seen from outside: plain wood. */
+  #roomFront(g: CanvasRenderingContext2D, v: View, s: Shape): void {
+    const { room } = s, building = room.state === 'building' || room.lit < 1, seed = room.k * 101, front = rimPart(s, false);
+    const top = (p: { x: number; y: number; h: number }) => ({ x: p.x, y: p.y - p.h * v.S * v.up });
+    this.#wash(g, () => wallPath(g, v, front), building ? hex('#cdb08a') : hex('#9a6738'), s.rx * 0.05, 0.4);
+    this.#ink(g, front.filter((p) => p.h > 0.05).map(top), 1.6, seed + 40);
+    this.#ink(g, front.filter((p) => p.h > 0.05), 1.2, seed + 41);
   }
   #mark(g: CanvasRenderingContext2D, x: number, y: number, k: number, kind: string, along: number, colour: Rgb): void {
     g.fillStyle = css(colour, 0.55);
@@ -335,6 +375,14 @@ export class Book {
     const x = s.cx + s.rx * 0.62, y = s.cy - s.ry * 0.42, high = s.rx * 0.7, on = s.room.state === 'awake' ? 1 : s.room.state === 'asleep' ? 0.4 : 0.25;
     this.#ink(g, [{ x, y }, { x, y: y - high }], Math.max(1.5, s.rx * 0.04), s.room.k + 60, false, '#6a4026');
     const lx = x, ly = y - high - s.rx * 0.1, r = s.rx * 0.11;
+    void env;
+    this.#wash(g, () => { g.beginPath(); g.roundRect(lx - r * 0.8, ly - r, r * 1.6, r * 2, r * 0.5); }, mix(s.room.lamp, [255, 255, 240], 0.3 * on), 1.5, 0.1);
+    this.#ink(g, [{ x: lx - r * 0.8, y: ly - r }, { x: lx + r * 0.8, y: ly - r }, { x: lx + r * 0.8, y: ly + r }, { x: lx - r * 0.8, y: ly + r }], 1, s.room.k + 61, true);
+    void v;
+  }
+  /** The light of the lamp, added onto what is under it (drawn every frame: a kept picture cannot add light). */
+  #lampLight(g: CanvasRenderingContext2D, s: Shape, env: Env): void {
+    const on = s.room.state === 'awake' ? 1 : s.room.state === 'asleep' ? 0.4 : 0.25, lx = s.cx + s.rx * 0.62, ly = s.cy - s.ry * 0.42 - s.rx * 0.8;
     g.save();
     g.globalCompositeOperation = 'lighter';
     const glow = g.createRadialGradient(lx, ly, 0, lx, ly, s.rx * 1.1);
@@ -343,9 +391,6 @@ export class Book {
     g.fillStyle = glow;
     g.fillRect(lx - s.rx * 1.2, ly - s.rx * 1.2, s.rx * 2.4, s.rx * 2.4);
     g.restore();
-    this.#wash(g, () => { g.beginPath(); g.roundRect(lx - r * 0.8, ly - r, r * 1.6, r * 2, r * 0.5); }, mix(s.room.lamp, [255, 255, 240], 0.3 * on), 1.5, 0.1);
-    this.#ink(g, [{ x: lx - r * 0.8, y: ly - r }, { x: lx + r * 0.8, y: ly - r }, { x: lx + r * 0.8, y: ly + r }, { x: lx - r * 0.8, y: ly + r }], 1, s.room.k + 61, true);
-    void v;
   }
   #tools(g: CanvasRenderingContext2D, s: Shape, time: number, seed: number): void {
     // planks, a saw, and a hammer that knocks now and then
@@ -354,6 +399,10 @@ export class Book {
       this.#wash(g, () => { g.beginPath(); g.rect(s.cx - s.rx * 0.45 + i * 3, y, s.rx * 0.55, s.rx * 0.05); }, hex('#d9b27a'), 1, 0.3);
       this.#ink(g, [{ x: s.cx - s.rx * 0.45 + i * 3, y }, { x: s.cx + s.rx * 0.1 + i * 3, y }], 0.9, seed + i);
     }
+    void time;
+  }
+  /** The hammer that knocks now and then, over the planks. */
+  #hammer(g: CanvasRenderingContext2D, s: Shape, time: number, seed: number): void {
     const phase = (time * 0.6 + seed) % 1, swing = phase < 0.18 ? Math.sin((phase / 0.18) * Math.PI) : 0;
     g.save();
     g.translate(s.cx + s.rx * 0.3, s.cy + s.ry * 0.25);
@@ -461,7 +510,7 @@ export class Book {
     }
     if (!fireDone) fireNow();
     this.#door(g, v, ringR, env);
-    // the glaze over all: warm near the fire, the corners darker, and the paper's grain
+    // the glaze over all: warm near the fire, the corners darker
     g.save();
     g.globalCompositeOperation = 'multiply';
     const shade = g.createRadialGradient(px(v, 0), fy, v.S, px(v, 0), fy, Math.max(W, H) * 0.85);
@@ -469,13 +518,9 @@ export class Book {
     shade.addColorStop(1, env.hour === 'night' ? 'rgba(70,55,80,1)' : env.hour === 'dusk' ? 'rgba(150,110,100,1)' : 'rgba(190,160,130,1)');
     g.fillStyle = shade;
     g.fillRect(0, 0, W, H);
-    if (this.#grain) {
-      g.globalAlpha = 0.35;
-      g.fillStyle = this.#grain;
-      g.fillRect(0, 0, W, H);
-    }
-    g.restore();
+    g.restore(); // (the paper's grain is in the kept pictures already: laying it over the whole screen every frame cost a third of the time)
     drawNames(g, v, list, W, phone ? 12 : 13.5, env);
+    this.#kept.keep(new Set(list.flatMap((x) => [`back${x.room.k}`, `front${x.room.k}`])));
     this.#last = { view: v, list, ringR };
   }
   roomAt(x: number, y: number): number | null {
