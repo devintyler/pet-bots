@@ -36,6 +36,11 @@ export class TreeHome {
   #grow = new Map<string, number>(); // a new room swells out of the wood
   #angle = new Map<string, number>(); // and the others shuffle round
   focus: number | null = null; // the room that is opened, by its place in the ring
+  #welcome: number | null = null; // the room lit for its creature, held over it in your hand
+  /** Lights a room up as if its creature were in: it is held over it, and letting go will put it there. */
+  welcome(k: number | null): void {
+    this.#welcome = k;
+  }
   #zoom = 0; // 0 the whole tree, 1 that room close
   #closing: number | null = null; // the room that is closing, while it closes
   #hour: Hour = 'day';
@@ -113,7 +118,7 @@ export class TreeHome {
       const look = { wall: 0, pattern: r.pattern, lamp: 0, rug: 0, pillow: 0 };
       return {
         k, leaving: null, name: dweller?.name ?? '', seed: k + 1, gold: false, pics: null as never,
-        state: !r.built ? 'building' : r.home ? (dweller?.asleep ? 'asleep' : 'awake') : 'out',
+        state: !r.built ? 'building' : r.home || this.#welcome === k ? (dweller?.asleep ? 'asleep' : 'awake') : 'out',
         angle, radius: 0, grow, wall, lamp: [255, 200, 120], rug: hex(r.rug), pillow: hex(r.cushion),
         pattern: PATTERNS.includes(r.pattern) ? r.pattern : 'plain', was: null, mixing: 1, look, lit,
       };

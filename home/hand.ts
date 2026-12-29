@@ -70,6 +70,8 @@ export type HandParts = {
   firstTouch: () => void; // sound may start now
   /** A swipe of wind from one x of the home to another, at the height of the swiped line. */
   gust?: (from: number, to: number, line: Line) => void;
+  /** Where a creature let go of now comes down instead of under the finger (its own room in the tree, lit for it). */
+  dropAt?: (id: string) => Spot | null;
   /** Does it not know you yet (fewer than three hearts)? Then it lets itself be carried only a short way. */
   shy?: (id: string) => boolean;
 };
@@ -115,6 +117,10 @@ export class Hand {
     c.addEventListener('pointercancel', (e) => this.#up(e, true));
     c.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press on a phone means petting here
     c.addEventListener('wheel', (e) => this.#wheel(e), { passive: false });
+  }
+  /** What lies under this point of the screen: a creature, a thing, an egg, or nothing. */
+  under(x: number, y: number): string | null {
+    return this.#p.stage.under(this.#ray(x, y));
   }
   /** A finger is on the picture: then nothing moves it away from under it. */
   get busy(): boolean {
@@ -340,7 +346,8 @@ export class Hand {
     const onto = cancelled ? null : this.over;
     this.#meets = null;
     if (h.kind === 'creature') {
-      const { at, on } = this.#landing(h, f, cancelled || onto ? { x: 0, y: 0 } : speed);
+      const there = cancelled || onto ? null : this.#p.dropAt?.(h.id);
+      const { at, on } = there ? { at: there, on: new Vector3() } : this.#landing(h, f, cancelled || onto ? { x: 0, y: 0 } : speed);
       stage.release(h.id, on, at);
       if (!(await tell({ kind: 'drop', who: h.id, at, ...(onto && { onto }) })).ok) room.putBack(h.id);
       return;
@@ -449,13 +456,15 @@ export class Hand {
     const part = (now - s.struggles) / STRUGGLE, side = Math.sign(dx) || 1;
     h.at.x += Math.sin(part * Math.PI * 9) * 0.05 * (1 - part * 0.4); // it tugs against the hand, from side to side
     if (part < 1) return false;
-    // Free! It springs a little away from where the finger pulled it, and comes down there.
+    // Free! It drops straight down a little to the side, away from the pull: at the depth it was held at, never as far back as
+    // the ground under the finger (the finger is up the screen by now, and that ground would be far behind).
     this.#holding = null;
     this.#mode = 'none';
     this.#meets = null;
     this.#p.stage.onSound?.({ what: 'pop', id: h.id, strength: 1 });
-    const { at, on } = this.#landing(h, f, { x: -side * 900, y: 0 });
-    this.#p.stage.release(h.id, on, at);
+    void f;
+    const at = this.#straightDown({ ...h, at: h.at.clone().setX(h.at.x - side * 0.3) }) ?? this.#straightDown(h)!;
+    this.#p.stage.release(h.id, new Vector3(), at);
     void this.#p.tell({ kind: 'drop', who: h.id, at }).then((a) => a.ok || this.#p.room.putBack(h.id));
     return true;
   }

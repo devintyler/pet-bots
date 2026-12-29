@@ -5,6 +5,7 @@ import type { Place } from '../shared/place.ts';
 import { VISITOR_KINDS } from '../shared/visitor.ts';
 import { SHOP } from '../shared/shop.ts';
 import { SNOWMAN } from '../shared/sky.ts';
+import { TREE, TREE_FIRE, fireAt } from '../shared/tree.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Link, Say } from './link.ts';
 import type { Room } from './room.ts';
@@ -17,8 +18,12 @@ const TAG = 3500; // and how long the tag stays at a spot that was tapped
 /** The snowman, as a spot like any other: it can be tapped and named. It is not a point of the place, so nobody walks to it. */
 export const snowmanPoint = (place: Place): Place['points'][number] | undefined =>
   place.snowman && { id: SNOWMAN, kind: 'view', at: { patch: place.patches[0].id, ...place.snowman }, text: 'the snowman that they built' };
+/** The fire in the old tree, as a spot too: it moves as the ring of rooms grows, so the page says how many there are. */
+let fireRooms = 0;
+export const treeRooms = (n: number): void => void (fireRooms = n);
+const firePoint = (): Place['points'][number] | undefined => (fireRooms ? { id: TREE_FIRE, kind: 'view', at: { patch: TREE.area, ...fireAt(fireRooms) }, text: 'the fire in the old tree' } : undefined);
 export const pointOf = (place: Place | null | undefined, id: string): Place['points'][number] | undefined =>
-  place?.points.find((p) => p.id === id) ?? (place && id === SNOWMAN ? snowmanPoint(place) : undefined);
+  place?.points.find((p) => p.id === id) ?? (place && id === SNOWMAN ? snowmanPoint(place) : id === TREE_FIRE ? firePoint() : undefined);
 
 /** What can be named that is not a thing: a point of the place, or a kind of visitor. */
 export type Named = { point: string } | { visitor: string };
@@ -253,7 +258,7 @@ export class Words {
       picture = one ? pictures.of(one.id, what) : null;
     }
     at('spot-picture').replaceChildren(...(picture ? [picture] : []));
-    at('spot-name').textContent = known || ('point' in named ? (what === SNOWMAN ? 'The snowman' : 'This spot') : kindWords(what).replace(/^./, (c) => c.toUpperCase()));
+    at('spot-name').textContent = known || ('point' in named ? (what === SNOWMAN ? 'The snowman' : what === TREE_FIRE ? 'The fire' : 'This spot') : kindWords(what).replace(/^./, (c) => c.toUpperCase()));
     at('spot-text').textContent = text.replace(/^./, (c) => c.toUpperCase());
     const asks = room.nameWanted?.what === what ? room.creatures.get(room.nameWanted.who)?.record.name : undefined;
     this.#spot.clear(known);
