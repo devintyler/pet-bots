@@ -27,6 +27,8 @@ import { drop } from './owner.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
 import { MINUTE, SECOND } from './state.ts';
 import { freeSpot } from './walk.ts';
+import { mutter } from './words.ts';
+import { basketOf } from './baskets.ts';
 
 /** A room as the world keeps it. Whether its creature is in it is worked out from where it stands. */
 export type Room = Omit<RoomNow, 'home'>;
@@ -232,8 +234,26 @@ function somewhereInside(w: World, c: Creature, home: Spot, idea: string): Plan 
 }
 const goesHome = (w: World, c: Creature, home: Spot, idea: string): Plan => {
   const at = whereNow(c, w.now).at, on = Math.hypot(at.x - home.x, at.z - home.z) < 0.3;
-  return { idea, steps: [...(on ? [] : homeward(w, at, home).map((s): Step => ({ ...s, feel: 'happy' }))), { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} sits`)) }] };
+  return { idea, steps: [...(on ? [] : homeward(w, at, home).map((s): Step => ({ ...s, feel: 'happy' }))), ...inItsRoom(w, c)] };
 };
+/**
+ * On its cushion, what one does in its own room (I32): plays with its things, sits and thinks, talks to itself or to you
+ * (if you are looking), or has a nap; and sits a while. Nothing of outside: no stones, no gathering, no building.
+ */
+function inItsRoom(w: World, c: Creature): Step[] {
+  const roll = dice(`${c.id} ${w.now} room`), luck = { at: Math.floor(roll() * 2 ** 32) }, pick = roll();
+  const says = (topic: 'room' | 'roomYou', you = false): Step => ({ do: 'say', words: mutter(luck, topic, undefined, 0.4, you && !!w.settings.world.callsYou), feel: 'happy' });
+  const friend = w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(w, c, b.id) - bondOf(w, c, a.id))[0];
+  const sit: Step = { do: 'sit', stay: sitting(roll) * 0.7 };
+  const own = basketOf(w, c.id).filter((t) => !t.wrapped && !t.record.food), t = own[Math.floor(roll() * own.length)];
+  if (pick < 0.3 && t) // with its things: one out of its basket, played with, and back in
+    return [{ do: 'take', to: t.id }, { do: 'busy', how: 'play', to: t.id, takes: 8 + roll() * 8, feel: 'happy' }, ...(roll() < 0.5 ? [{ do: 'toss' } as Step] : []), ...(roll() < 0.4 ? [says('room')] : []), { do: 'put', keep: true }, sit];
+  if (pick < 0.5 && friend) return [{ do: 'sit', stay: 2 }, { do: 'think', about: friend.id, mark: bondOf(w, c, friend.id) > 0.4 ? 'love' : undefined, stay: 2, feel: 'calm' }, sit];
+  if (pick < 0.65) return [{ do: 'sit', stay: 2 }, says('room'), sit]; // to itself
+  if (pick < 0.8 && w.seen) return [{ do: 'look', stay: 1 }, says('roomYou', true), { do: 'wave', feel: 'happy' }, sit]; // to you
+  if (pick < 0.9) return [{ do: 'sit', stay: 3, feel: 'sleepy' }, { do: 'nap', stay: 30 + roll() * 40 }];
+  return [{ do: 'sit', stay: sitting(roll) }];
+}
 /** A seat by the fire, warm and at a comfortable distance: the free one nearest to where it is. */
 export function byTheFire(w: World, c: Creature): Plan {
   const n = w.tree!.rooms.length, at = whereNow(c, w.now).at, roll = dice(`${c.id} ${w.now} fire`);
@@ -260,8 +280,19 @@ export function visiting(w: World, c: Creature, who: string): Plan | null {
   return {
     idea: VISIT,
     about: who,
-    steps: [...(on ? [] : [...roundTheFire(w, at, seat), { do: 'go', at: seat, feel: 'happy' } as Step, { do: 'wave', to: who, feel: 'happy' } as Step]), { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} visit`)) * 0.7, feel: 'happy' }],
+    steps: [...(on ? [] : [...roundTheFire(w, at, seat), { do: 'go', at: seat, feel: 'happy' } as Step, { do: 'wave', to: who, feel: 'happy' } as Step]), ...aVisit(w, c, o)],
   };
+}
+
+/** Sitting with a friend in its room: they talk, laugh, think; indoor things only (I32). */
+function aVisit(w: World, c: Creature, o: Creature): Step[] {
+  const roll = dice(`${c.id} ${w.now} visit`), luck = { at: Math.floor(roll() * 2 ** 32) }, sit = sitting(roll) * 0.7;
+  const talk: Step = { do: 'say', to: o.id, words: mutter(luck, 'visit', o.record.name, 0.4), feel: 'happy' };
+  const pick = roll();
+  if (pick < 0.4) return [{ do: 'sit', stay: 2 }, talk, { do: 'sit', stay: sit, feel: 'happy' }];
+  if (pick < 0.6) return [{ do: 'sit', stay: 2 }, talk, { do: 'laugh', feel: 'joy' }, { do: 'sit', stay: sit, feel: 'happy' }];
+  if (pick < 0.75) return [{ do: 'sit', stay: 3 }, { do: 'think', about: o.id, mark: 'love', stay: 2, feel: 'calm' }, { do: 'sit', stay: sit, feel: 'happy' }];
+  return [{ do: 'sit', stay: sit, feel: 'happy' }];
 }
 
 /**
@@ -312,13 +343,21 @@ function scorched(life: Life, c: Creature): void {
   c.plan = { idea: SCORCHED, steps: [{ do: 'go', at: spot({ x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r }), how: 'hurried' }, { do: 'look', to: TREE_FIRE, stay: 1.2, feel: 'surprised' }] };
   c.freeAt = w.now + 450;
 }
-/** You have put it down inside: on its own cushion it stays and sits; in the flames, out it jumps. Elsewhere, see `keepsMoving`. */
+/**
+ * You have put it down inside. Whatever it had in mind outside stays outside (I32: no building with stones in its room).
+ * On its own cushion it stays and sits; in the flames, out it jumps; by the fire it sits there; anywhere else it looks about
+ * and then does something inside (I34: its room, a friend's, the fire), not straight out again. Without a room, out it goes.
+ */
 export function landsInTree(life: Life, c: Creature): void {
-  const w = life.world, where = whereInTree(w, c);
+  const w = life.world, where = whereInTree(w, c), home = cushionOf(w, c.id);
   if (where === 'flames') return scorched(life, c);
-  if (where !== 'home') return;
-  c.lastTime[HOME] = w.now;
-  Object.assign(c, { owed: null, plan: { idea: AT_HOME, steps: [{ do: 'look', stay: 1, feel: 'happy' }, { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} sits`)) }] } });
+  c.owed = null;
+  if (!roomOf(w, c.id)?.built || !home) return void (c.plan = treeIdea(life, c));
+  c.lastTime[HOME] = w.now; // its stay in the tree begins now
+  if (where === 'home') return void (c.plan = { idea: AT_HOME, steps: [{ do: 'look', stay: 1, feel: 'happy' }, ...inItsRoom(w, c)] });
+  if (where === 'fire') return void (c.plan = byTheFire(w, c));
+  const then = somewhereInside(w, c, home, HOME);
+  c.plan = { ...then, steps: [{ do: 'look', stay: 1.2, feel: 'curious' }, ...then.steps] };
 }
 
 /**

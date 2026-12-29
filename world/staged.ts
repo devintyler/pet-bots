@@ -96,6 +96,22 @@ export function stage(life: Life, ask: StageAsk): StageAnswer {
       Object.assign(c, { plan: byTheFire(w, c), owed: null, freeAt: w.now + 300 });
       return { ok: true, who: c.id };
     }
+    // It has a room, and waits by the door in the glade for your hand to carry it in (the page plays the hand).
+    case 'carry-in': {
+      inTree(life, c);
+      const door = w.place.points.find((p) => p.id === 'hollow')?.at;
+      if (!door) return no('this place has no door into the tree');
+      c.at = { ...door, x: door.x + 1.3, z: door.z + 0.6 };
+      life.tellCreature(c);
+      return plays(life, c, 'waits for your hand', [{ do: 'look', stay: 25, feel: 'curious' }]);
+    }
+    // It sits on its cushion in the tree, for your hand to carry it out through the door.
+    case 'carry-out': {
+      inTree(life, c);
+      const n = w.tree!.rooms.length, at = cushionAt(w.tree!.rooms.indexOf(roomOf(w, c.id)!), n);
+      putDown(life, c, at.x, at.z);
+      return { ok: true, who: c.id };
+    }
   }
 }
 

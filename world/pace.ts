@@ -3,6 +3,7 @@
 // Some things get only a glance while it is busy, and one lively thing at a time has the home to itself.
 //
 // All of it goes by one setting, `pace.calm`. At 0 there is none of this: everything is as it was before.
+import { inTree } from '../shared/tree.ts';
 import type { How, Pastime } from '../shared/verbs.ts';
 import { areaAt } from '../shared/place.ts';
 import { apart } from './walk.ts';
@@ -214,7 +215,9 @@ const NEAR = { thing: 1.5, somebody: 4 };
 /** The first step of the plan has a long stay: it is cut short, and something to do takes its place. */
 export function occupy(life: Life, c: Creature): void {
   const plan = c.plan!, step = plan.steps[0], stay = step.stay ?? 0;
-  if (!calmness(life.world) || stay <= BRIEF || SEEN.includes(step.do) || plan.idea === 'bed' || plan.idea === 'upset' || plan.idea === 'wants a name' || plan.idea.startsWith('night')) return;
+  // In the old tree sitting a long while is itself what one does there (I32: sits and thinks), so it is left as it is.
+  const sitsInside = step.do === 'sit' && inTree(whereNow(c, life.world.now).at.x);
+  if (!calmness(life.world) || stay <= BRIEF || sitsInside || SEEN.includes(step.do) || plan.idea === 'bed' || plan.idea === 'upset' || plan.idea === 'wants a name' || plan.idea.startsWith('night')) return;
   // A wait or a look is itself only waiting, so it is left out altogether. Anything else is done first.
   const only = (step.do === 'wait' || step.do === 'look') && !step.main && !step.how && !step.feel;
   const busy = pastime(life, c, [step.to, step.about, plan.about], stay);
@@ -239,6 +242,8 @@ export function pastime(life: Life, c: Creature, ids: (string | undefined)[], se
   // Nothing at hand. Rather somebody who is at something, or else something on the spot that needs no thing.
   const lively = livelyNear(life, c).find((o) => somebody(o.id));
   if (lively && chance(luck, 0.6)) return does('watch', lively.id);
+  // In the old tree nothing of outside (I32): no building, no tricks; with nothing in its hands it sits a while.
+  if (inTree(v.at.x)) return { do: 'sit', stay: Math.round(seconds) };
   const { bounce } = c.record.moves;
   return does(weighted<Pastime>(luck, [['build', 5], ['practise', c.mood.energy * (0.5 + 2 * bounce)]])!);
 }

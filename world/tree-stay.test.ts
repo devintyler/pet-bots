@@ -46,6 +46,38 @@ test('put down on its own cushion it stays and sits; put down elsewhere inside i
   assert.ok(bWhere !== null && bWhere !== 'flames', `the other one is at home, by the fire, visiting or out (${bWhere})`);
 });
 
+test('carried in and put down in the middle, its first wish is something inside, not straight out (I34)', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const life = make(seed), w = life.world, c = life.creature('selvedge')!, m = middleOfNowhere(life);
+    c.lastTime = {}; // it has not been home for a long time: before, it went straight out again
+    putIn(life, c.id, m.x, m.z);
+    advance(life, w.now + 25 * SECOND);
+    assert.ok(inTree(whereNow(c, w.now).at.x), `seed ${seed}: still inside`);
+    assert.ok(['home', 'fire', 'visit'].includes(whereInTree(w, c) ?? ''), `seed ${seed}: somewhere it belongs (${whereInTree(w, c)})`);
+  }
+});
+
+test('in its own room it plays, thinks, talks and naps, and nothing of outside goes on there (I32)', () => {
+  const OUTDOORS = new Set(['make', 'kick', 'hide', 'chase', 'flee', 'scare', 'guard', 'busy build', 'busy practise', 'busy tend']); // building, gathering, games
+  const seen = new Set<string>();
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const life = make(seed), w = life.world, c = life.creature('steepwell')!, k = w.tree!.rooms.indexOf(roomOf(w, c.id)!);
+    advance(life, w.now + seed * 7 * SECOND); // the tree's dice go by the clock: each run at another moment
+    const toy = w.things.find((t) => !t.record.food && !t.wrapped && t.at);
+    if (toy) Object.assign(toy, { in: c.id, at: undefined }); // one thing of its own in its basket, to play with
+    c.plan = { idea: 'builds a tower', steps: [{ do: 'busy', how: 'build', takes: 30 }, { do: 'busy', how: 'build', takes: 30 }] }; // what it was at outside
+    putIn(life, c.id, cushionAt(k, n(life)).x, cushionAt(k, n(life)).z);
+    for (let t = 0; t < 110; t++) { // its first two minutes at home (it stays two to six)
+      advance(life, w.now + SECOND);
+      const act = c.act;
+      if (!act || !inTree(whereNow(c, w.now).at.x)) continue;
+      seen.add(act.do === 'busy' ? `busy ${act.how}` : act.do);
+      assert.ok(!OUTDOORS.has(act.do) && !OUTDOORS.has(`${act.do} ${act.how}`), `seed ${seed}: ${act.do} ${act.how ?? ''} in its room`);
+    }
+  }
+  assert.ok(seen.size >= 4 && seen.has('busy play'), `more than sitting, and playing with its thing: ${[...seen].join(', ')}`);
+});
+
 test('a visit is to a friend who is in, and ends when the friend goes out', () => {
   const life = make(), w = life.world, [a, b] = w.creatures, k = w.tree!.rooms.indexOf(roomOf(w, a.id)!);
   putIn(life, a.id, cushionAt(k, n(life)).x, cushionAt(k, n(life)).z);
@@ -92,7 +124,7 @@ test('a world saved with somebody standing about in the tree: after loading, it 
   c.plan = { idea: 'stands there', steps: [{ do: 'wait', stay: 600 }] };
   const loaded = new Life(JSON.parse(JSON.stringify(life.world)));
   const d = loaded.creature('selvedge')!;
-  advance(loaded, loaded.world.now + 25 * SECOND);
+  for (let s = 0; s < 25; s++) advance(loaded, loaded.world.now + SECOND); // a second at a time, as the server runs it
   const where = inTree(whereNow(d, loaded.world.now).at.x) ? whereInTree(loaded.world, d) : 'out';
   assert.ok(where !== null || (d.act?.do === 'go' && d.act.ends > loaded.world.now), `it is somewhere it may be (${where})`);
 });
