@@ -34,7 +34,6 @@ much later play. They judge look, motion and sound themselves.
 - Tree looks: branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged. Four looks behind a "Look" button:
   Deep (3D, recommended: matches the game, cheapest to bring in, about 2-3 sessions), Storybook, Lanterns, the first
   try. Served on port 8816 by user units `pets-tree` and `pets-tree-away` from that worktree (stop both once judged).
-  Owner picked Deep and the stone fire. Round five (commit c8545c5 on `worktree-bridge-cse_01SC1RTFGaQcsLntc7nHFn65`,
-  session `session_01SC1RTFGaQcsLntc7nHFn65`) is served on port 8816: four fires to choose, a tufted cushion, a whoosh.
-  The same session is fixing speckles on a side flame and the flat foot of the flames. Then the owner judges. The glade's
-  drag jump and thump wait for them to test (B15, B16). How Deep is built: `tree-look.md` on that branch.
+  **The look is final:** Deep with the "picture" fire, commit 3441735 on `worktree-bridge-cse_01SC1RTFGaQcsLntc7nHFn65`
+  (not merged; `tree-look.md` there says how it is built). Next, on the owner's word: the tree into the game, and the
+  next hearts steps. B17 goes with the tree. The glade's drag jump and thump wait for them to test (B15, B16).
