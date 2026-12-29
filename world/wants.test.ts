@@ -184,13 +184,13 @@ test('what you have bought for it and not yet given is still wanted', () => {
 
 test('bought for somebody it goes to it at once, at the same price, and counts as what it wished for', () => {
   const life = home(), w = life.world, [c, other] = w.creatures;
-  const id = wanting(life, c), price = w.shop.goods.find((g) => g.thing === id)!.price, before = bondOf(c, OWNER);
+  const id = wanting(life, c), price = w.shop.goods.find((g) => g.thing === id)!.price, before = bondOf(w, c, OWNER);
   assert.ok(buy(life, id, c.id).ok);
   assert.equal(w.shop.has, 500 - price, 'the same price');
   assert.ok(life.thing(id)!.in !== OWNER && (life.thing(id)!.heldBy === c.id || life.thing(id)!.in === c.id), 'never left in your basket');
   assert.equal(c.want, undefined);
   assert.equal(c.got, id, 'it is happy about it as soon as it can be');
-  assert.ok(bondOf(c, OWNER) > before);
+  assert.ok(bondOf(w, c, OWNER) > before);
   assert.notEqual(other.got, id);
 });
 test('bought for somebody it is not paid for unless it can be given now, and the answer says why', () => {

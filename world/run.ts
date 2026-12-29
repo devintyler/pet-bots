@@ -24,6 +24,7 @@ import type { Life } from './life.ts';
 import { farewellGoesOn } from './farewell.ts';
 import { makeRoom } from './room.ts';
 import { drop } from './owner.ts';
+import { heartFilled } from './moment.ts';
 import { arrived, askForScene, playBeat } from './scenes.ts';
 import type { Creature, Later } from './state.ts';
 import { maybeSomebodyComes, startle, visitorThinks } from './visitors.ts';
@@ -169,6 +170,7 @@ function happen(life: Life, l: Later): void {
       return c?.enjoys ? sees(life, c) : undefined;
     }
     case 'room': return makeRoom(life);
+    case 'heart': return heartFilled(life, l.who, l.hearts);
     case 'hurt': return fellOut(life, l.who, l.until);
     case 'hear-said': return hearSaid(life);
     case 'name-itself': return nameItself(life);

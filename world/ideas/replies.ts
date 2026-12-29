@@ -5,6 +5,7 @@ import { somewhere } from '../state.ts';
 import { isWinter } from '../sky.ts';
 import { isFull, isIts } from '../care.ts';
 import { bondOf, isClose, isNew } from '../bonds.ts';
+import { shyOf } from '../shy.ts';
 import type { Creature, Step, Thing } from '../state.ts';
 import type { Topic } from '../words.ts';
 import { View } from './view.ts';
@@ -244,10 +245,13 @@ export const JEALOUS: Record<Jealousy, (v: View, o: Creature, t: Thing | undefin
 
 /** The owner is back. (Whoever has felt left alone for a whole day does something else first: upset.ts.) */
 export function welcomeBack(v: View, hours: number): Step[] {
+  const shy = shyOf(v.me) > 0;
   const hello: Step[] = [
-    { do: 'look', ...v.feel(hours > 20 ? 'joy' : 'happy') }, v.go(front(v, true), v.me.record.moves.weight > 0.8 ? undefined : 'hurried'), { do: 'wave', main: true },
+    { do: 'look', ...v.feel(hours > 20 ? 'joy' : 'happy') }, v.go(front(v, true), v.me.record.moves.weight > 0.8 ? undefined : 'hurried'),
+    // Shy of you (fewer than three hearts): it comes only part of the way, and peeks instead of waving.
+    shy ? { do: 'look', how: 'secretly', main: true, ...v.feel('shy') } : { do: 'wave', main: true },
     ...v.say('glad', undefined, 2),
-    ...(hours > 12 ? [{ do: 'dance', ...v.feel('joy') } as Step] : []),
+    ...(hours > 12 && !shy ? [{ do: 'dance', ...v.feel('joy') } as Step] : []),
     { do: 'sit', stay: 3 },
     { do: 'look', stay: 6, ...v.feel('love') },
   ];

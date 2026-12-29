@@ -21,6 +21,9 @@ import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, occ
 import { PREFIX as AFTER, afterOn, afterPlan } from './after.ts';
 import { comingOn, planIsThrough, waitsForIt } from './forms.ts';
 import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
+import { MOMENT } from './moment.ts';
+import { onlyWatches } from './shy.ts';
+import { TOGETHER } from './ideas/together.ts';
 import { IDEAS, REPLIES, View, itsPresent, itsWanted, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
@@ -57,7 +60,7 @@ export function takeTurn(life: Life, c: Creature): void {
   // What was just done to it comes before what it had in mind.
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
   // Whoever is upset waits for you, and nothing else gets an answer from it.
-  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === SAID || c.plan?.idea === LOOKED || c.plan?.idea === GOT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
+  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === SAID || c.plan?.idea === LOOKED || c.plan?.idea === MOMENT || c.plan?.idea === GOT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : (itsPresent(life, c) ?? itsWanted(life, c))) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
@@ -152,7 +155,9 @@ function newIdea(life: Life, c: Creature): Plan {
     if (since < idea.rest || idea.only?.(v) === false) return [name, 0] as const;
     c.bent[name] ??= between(luck, 0.3, 1.8); // each creature has its own taste, and keeps it
     const fresh = Math.min(1, since / (idea.rest * 4)); // long not done is better than done just now
-    return [name, centre.weigh(name) * oftener(life.world, name) * idea.wants(v) * (c.bent[name] + habitOf(life, c, name)) * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
+    // At no hearts yet it watches the others and does not start anything with them (shy.ts); at one it joins in.
+    const bashful = name in TOGETHER && onlyWatches(c) ? 0.25 : 1;
+    return [name, bashful * centre.weigh(name) * oftener(life.world, name) * idea.wants(v) * (c.bent[name] + habitOf(life, c, name)) * (0.35 + 0.65 * fresh) * (idea.calm ? 0.6 + 0.9 * c.stirred : 1.1 - 0.8 * c.stirred)] as const;
   });
   for (let tries = 0; tries < 4; tries++) {
     const name = weighted(luck, ideas);

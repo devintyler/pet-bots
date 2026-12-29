@@ -15,6 +15,7 @@ import { MOST_ASKS, beginWant, mayWant, wantShown } from '../wants.ts';
 import { calmness } from '../pace.ts';
 import { ONE_HEART, bondOf, isClose, isLonely, isNew } from '../bonds.ts';
 import type { Step, World } from '../state.ts';
+import { heartsOf, onlyWatches, shyOf } from '../shy.ts';
 import { View } from './view.ts';
 import type { Idea } from './view.ts';
 import { dine, front, goTogether, hideout, intoView, juggle, mayLeave, mine, outOfHiding, outOfTub, outOfWater, pond } from './steps.ts';
@@ -343,9 +344,18 @@ export const ALONE: Record<string, Idea> = {
     },
   },
   // ---- you, on the other side of the glass ----
+  // Hearts 0: it has hardly met you. It watches from behind something, and the others too, and does not yet start anything with them (habits.ts).
+  'watches from behind': {
+    only: (v) => onlyWatches(v.me) && !!v.point('hide'), calm: true, rest: 6, wants: (v) => (v.watched ? 1.8 : 0.4),
+    steps: (v) => [{ do: 'hide', to: v.point('hide'), how: 'sneaky' }, { do: 'look', how: 'secretly', stay: v.between(4, 9), ...v.feel('shy') }, ...v.maybe(0.4, { do: 'look', to: v.others[0]?.id, how: 'secretly', stay: v.between(2, 4) })],
+  },
   'look at you': {
     calm: true, rest: 5, wants: (v) => (v.watched ? 0.4 + v.mood.affection * 0.9 : 0),
-    steps: (v) => [
+    // Shy of you: it comes only part of the way and peeks, instead of waving. It still comes: it is never too shy to be seen.
+    steps: (v) => shyOf(v.me) > 0 ? [
+      v.go(front(v)), { do: 'look', how: 'secretly', stay: v.between(1.5, 3), main: true, ...v.feel('shy') },
+      ...v.maybe(0.5, { do: 'sit', stay: v.between(3, 6) }), { do: 'look', how: 'secretly', stay: v.between(2, 5), ...v.feel(heartsOf(v.me) >= 2 ? 'love' : 'shy') },
+    ] : [
       v.go(front(v)), { do: 'look', stay: v.between(1, 3) }, ...v.maybe(0.6, { do: 'wave', main: true, ...v.feel('happy') }), ...v.say('watcher', undefined, 0.9),
       ...v.maybe(0.5, { do: 'sit', stay: v.between(3, 6) }, { do: 'look', stay: v.between(3, 8), main: true }),
     ],

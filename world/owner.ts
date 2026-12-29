@@ -5,7 +5,7 @@ import type { Spot } from '../shared/place.ts';
 import type { Creature } from './state.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
-import { bathTime, playsWith, BORROWS, View } from './ideas.ts';
+import { bathTime, playsWith, BORROWS, View, welcomeBack } from './ideas.ts';
 import { front } from './ideas/steps.ts';
 import { beginsAfter } from './after.ts';
 import { soon, stirs } from './pace.ts';
@@ -18,6 +18,7 @@ import { SHOP } from '../shared/shop.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
 import { basketOf, full, takeFrom } from './baskets.ts';
 import { grow, ownerLeaves, ownerReturns } from './bonds.ts';
+import { NO_LONGER_SHY, heartsOf, shyOf, tooShyToBeCarried, tooShyToBeStroked } from './shy.ts';
 import { begin, makeWay, others, wake } from './acts.ts';
 import { ARRIVAL, endScene } from './scenes.ts';
 import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
@@ -55,6 +56,11 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
   if (away > 20 && !life.night && w.creatures.length) beginsAfter(life, 'return', w.creatures[0].id, frontOf(life, w.creatures[0]));
   for (const c of w.creatures) {
     if (away > 3) c.missed = { hours: away, because: owner.came };
+    else if (away > 0.1 && heartsOf(c) >= NO_LONGER_SHY && !asleep(c) && c.stance !== 'sleep' && !c.carried && !hatching(c, w.now) && !w.playing?.cast.includes(c.id) && !c.upset) {
+      // From three hearts it comes to the front and waves when you arrive (before that it only peeks: shy.ts). A short while away is a short welcome.
+      c.plan = { idea: 'you are back', steps: welcomeBack(new View(life, c), away).slice(0, 4) };
+      soon(life, c);
+    }
     // From the long sleep everybody wakes when you come, unless it is night anyway. One after the other looks better.
     if (c.stance === 'sleep' && !life.night) c.freeAt = Math.min(c.freeAt, w.now + 1500 + 2500 * w.creatures.indexOf(c));
     // After a long sleep into the night there is no alarm for the morning: now there is.
@@ -84,6 +90,13 @@ export function pickUp(life: Life, who: string): Answer {
   if (!c) return no('nobody here is called that');
   if (c.carried) return yes;
   if (hatching(c, w.now)) return no('it is just changing');
+  // Shy of you (fewer than three hearts): it wriggles free. The deed still counts, and a clumsy grab costs nothing.
+  if (tooShyToBeCarried(c) && !asleep(c) && !c.upset) {
+    timePasses(life, c);
+    grow(life, c, OWNER, 'lift');
+    scurries(life, c);
+    return no('it wriggles free');
+  }
   if (asleep(c)) life.note({ kind: 'woke', from: 'owner', who });
   const because = life.note({ kind: 'owner-picked-up', from: 'owner', who });
   if (w.playing?.cast.includes(who)) endScene(life, false, because);
@@ -158,16 +171,39 @@ export function pet(life: Life, who: string): Answer {
   c.mood.joy = Math.min(1, c.mood.joy + 0.05);
   grow(life, c, OWNER, 'pet');
   if (asleep(c)) return yes; // it sleeps on, and dreams well
+  // Shy of you, at 0 and 1 hearts: it startles and scurries off, pleased all the same (the stroke counted). From 2 it holds still.
+  if (tooShyToBeStroked(c) && !c.upset) {
+    if (!c.enjoys && c.plan?.idea !== SHYING) scurries(life, c);
+    return yes;
+  }
   life.feels(c, 'love', 'owner', because);
   enjoys(life, c);
   madeUp(life, c);
   return yes;
 }
 
+/** The plan of somebody who has scurried off, so that nothing else breaks into it. */
+const SHYING = 'shy of you';
+/**
+ * Shy of you: a few steps off, and a look back from there. Never far (`front` keeps it on its patch) and never for long: it is the
+ * deed that counted, not the creature that is punished. `pleased`: it was a good stroke, and it shows.
+ */
+function scurries(life: Life, c: Creature, pleased = false): void {
+  if (asleep(c) || c.carried || life.world.playing?.cast.includes(c.id) || life.world.farewell || life.world.opening) return;
+  const v = new View(life, c);
+  if (!pleased) begin(life, c, { do: 'startled', takes: 0.9, feel: 'surprised' });
+  c.plan = { idea: SHYING, steps: [v.go(front(v, false, 1), 'hurried'), { do: 'look', how: 'secretly', stay: v.between(3, 6), ...v.feel(pleased ? 'love' : 'shy') }] };
+  c.owed = null;
+  c.freeAt = life.world.now + (pleased ? 400 : SECOND);
+}
+
 /** Your hand, or the brush, is gone. */
 export function letGoOf(life: Life, who: string): Answer {
   const c = life.creature(who);
-  if (c?.enjoys) letBe(life, c);
+  if (c?.enjoys) {
+    letBe(life, c);
+    if (shyOf(c) > 0) scurries(life, c, true); // at 2 hearts it holds still for a stroke and leans in, then scurries off pleased
+  }
   return c ? yes : no('nobody here is called that');
 }
 

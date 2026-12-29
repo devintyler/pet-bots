@@ -228,9 +228,12 @@ export const hearts = (close: number) => Math.min(5, Math.round(close * 5 * 2.1)
 function newHeart(life: Life, c: Creature, other: string): void {
   const w = life.world, pair = pairKey(c.id, other), has = Math.floor(heartsBetween(w, c.id, other));
   if (has <= (w.reached[pair] ?? 0)) return;
+  // With you a heart fills only while you are there to see it: otherwise it waits (it is not counted as reached) for your next touch.
+  if (other === OWNER && !w.owner.watching) return;
   w.reached[pair] = has;
   const o = life.creature(other);
   life.note({ kind: 'closer', from: 'world', who: c.id, whom: o?.id });
+  if (other === OWNER) life.later({ when: w.now, kind: 'heart', who: c.id, hearts: has }); // its moment (moment.ts)
   // At the first heart there is nothing to celebrate yet: they have only just met.
   if (has > 1 && w.owner.watching) addFound(w, { kind: 'closer', who: o ? [c.id, o.id] : [c.id] });
 }
@@ -291,6 +294,11 @@ export function setHearts(life: Life, c: Creature, hearts: number): void {
   const w = life.world, key = pairKey(c.id, OWNER);
   w.reached[key] = Math.floor(n); // it is not news that somebody changed it by hand
   w.before[key] = Math.min(w.before[key] ?? w.reached[key], w.reached[key]);
+  // So that it shows at once: what it had in mind was for the heart it had before (shyness, ideas).
+  if (!c.carried && !asleep(c)) {
+    c.plan = null;
+    soon(life, c);
+  }
 }
 
 // ---- what is new since you were here ----------------------------------------------------------------------------------
