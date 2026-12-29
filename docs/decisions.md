@@ -301,7 +301,7 @@ No paid call was made. What the builder chose; the owner may overrule it:
 - **A spare egg** for the shop is kept with `--paid eggs`, also while the home is full.
 ### Password and music (2026-12-25, not merged)
 No paid call was made, and the running game was not touched. What the builder chose; the owner may overrule it:
-- **Password:** at least 6 characters; only a slow salted hash of it in `data/owner-password`. After 3 wrong tries from one address, or 10 from anywhere, one
+- **Password:** at least 6 characters (4 since I19); only a slow salted hash of it in `data/owner-password`. After 3 wrong tries from one address, or 10 from anywhere, one
   waits 5 seconds, then twice as long each time, up to an hour for that address and 10 minutes for all together. The wait holds for the right password too, so somebody
   at home who keeps guessing can keep this way shut; the link and browsers already signed in are not affected.
 - **Signed-in browsers stay signed in** when it is changed or removed. "Sign out every other browser" makes a new owner key, so the old link stops working too; the next start prints the new one.
@@ -889,3 +889,8 @@ Rows B21 and I20 to I26 of `fixes.md`. One change to an earlier decision: **a cr
 the friend is in it** (before: no visiting at home for now). Later: toasting a marshmallow by the fire (backlog).
 - **The nook stays a resting place** (same day, over the fix that made it a doorway only): the door is its back wall,
   creatures may sit in front of it, and one can still go in.
+
+### Signing in made easier (I19, built, to try)
+The owner's own Tailscale devices (same Tailscale user as this machine; not shared-in, not tagged) are given the owner cookie
+when they open the page over a Tailscale address; the password may be 4 characters; a visitor's note says "Only looking · tap to
+sign in". Details and limits in `world/README.md`. A switch in the admin panel turns the recognition off. No paid call was made.

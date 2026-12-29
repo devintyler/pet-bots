@@ -74,7 +74,7 @@ start and the same touches always give the same week.
 | `models.ts` | Pretend or real models, one budget for all of them, the shelf with finished eggs |
 | `dice/roll.ts` | Writes scenes with dice |
 | `tell.ts` | Events as sentences, for "What happened?" |
-| `store.ts`, `door.ts`, `password.ts`, `server.ts`, `main.ts` | Saving; who may come in; signing in; the server; starting it |
+| `store.ts`, `door.ts`, `password.ts`, `tailscale.ts`, `server.ts`, `main.ts` | Saving; who may come in; signing in; the owner's own Tailscale devices; the server; starting it |
 | `restore.ts` | Putting a copy back |
 
 **Where to begin reading.** Many of these files use each other in a circle, so there is no natural first one. This order works:
@@ -229,6 +229,15 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   (`/sign-in`, from our own page only). `data/owner-password` holds a salted `scrypt` hash, readable by its user only; deleting the file removes the
   password. Wrong tries are counted per address and all together and make one wait; a restart forgets the counts. Over plain http the password crosses the
   home network readably, as the cookie does; over Tailscale it is encrypted.
+  The password may have 4 characters; what protects it is the wait: 10 wrong tries from anywhere are free, then 5 s, 10 s, 20 s ... up to 10 minutes
+  between tries, for everybody together (about 160 guesses a day from the home network, as many from one address as from many).
+- **Own Tailscale devices** (`tailscale.ts`) are signed in without typing. Only on a plain `GET /home/` (or `/home/index.html`) that arrived on a Tailscale
+  address of this machine from a Tailscale peer, with a Host of ours (`door.knows`, also against DNS rebinding), not marked cross-site by the browser, and not
+  from an owner already: the daemon is asked (`tailscale status --json` and `whois --json`, 2 s timeout, answers kept 30 s, at most two questions at once) and
+  only a peer of the same Tailscale user as this machine, not tagged and not shared in, is given the ordinary owner cookie (`SameSite=Strict`; a word such as
+  `/tell` still needs it). Loopback (so `tailscale serve` and Funnel), the home network, headers such as `X-Forwarded-For`, every error: not recognised.
+  Switch: `/own-devices` from the admin panel, kept as the file `data/no-own-devices`. "Sign out every other browser" signs recognised devices out only until their
+  next visit of the page; to keep one out, switch recognition off or remove it from Tailscale. A device behind a subnet router of the owner's own may be taken for the router.
 - **The saved world notes which code saved it,** and code older than that refuses it: then put back a `before-` copy.
 - **The link** with the key makes a browser the owner's. Without it one may look, which counts as no attention.
 - **When nobody has the page open,** pauses are twelve times longer. That keeps the log short. A day away with three creatures in

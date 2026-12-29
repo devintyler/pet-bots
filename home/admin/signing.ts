@@ -23,7 +23,7 @@ export function signingBox(): { box: HTMLElement; refresh: () => Promise<void> }
     row.append(element('span', '', label), input);
     return { row, input };
   };
-  const first = field('New password (at least 6 characters)'), again = field('Once more');
+  const first = field('New password (at least 4 characters)'), again = field('Once more');
   const form = element('form');
   const save = Object.assign(element('button'), { type: 'submit' });
   const remove = Object.assign(element('button'), { type: 'button' });
@@ -31,6 +31,13 @@ export function signingBox(): { box: HTMLElement; refresh: () => Promise<void> }
   buttons.append(save, remove);
   form.append(first.row, again.row, buttons);
   const others = Object.assign(element('button'), { type: 'button' });
+  const own = Object.assign(element('input'), { type: 'checkbox' }), ownLabel = element('label', 'word');
+  ownLabel.append(own, element('span', '', ' My own Tailscale devices sign in by themselves'));
+  own.addEventListener('change', async () => {
+    const problem = await send('/own-devices', { on: own.checked });
+    await refresh();
+    says.textContent = problem ?? (own.checked ? 'On: your own Tailscale devices are signed in when they open the page.' : 'Off: every browser signs in with the link or the password.');
+  });
 
   /** A button that asks once more before it does anything. */
   const twice = (button: HTMLButtonElement, label: string, work: () => Promise<void>) => {
@@ -62,23 +69,28 @@ export function signingBox(): { box: HTMLElement; refresh: () => Promise<void> }
   });
   twice(others, 'Sign out every other browser', async () => {
     const problem = await send('/sign-out-others', {});
-    says.textContent = problem ?? 'Done. Only this browser is signed in now, and the old owner’s link no longer works. A password that is set still works: change it if somebody else knows it.';
+    says.textContent = problem ?? 'Done. Every other browser is signed out and the old owner’s link no longer works. Your own Tailscale devices (if that is on above) are signed in again the next time they open the page. A password that is set still works: change it if somebody else knows it.';
   });
 
   box.append(
     element('h2', '', 'Signing in'),
     now,
     form,
+    ownLabel,
+    element('p', '', 'A device of your own Tailscale user (not a shared one, not a tagged one) is signed in when it opens the page over Tailscale. Switch this off if you would rather it typed the password. A lost phone should be removed from Tailscale itself.'),
     element('p', '', 'A browser that has signed in stays signed in, also when the password is changed or removed. If a device is lost, or somebody has learned the password, change the password and then sign the others out.'),
     others,
     says,
   );
 
   async function refresh(): Promise<void> {
-    let set: unknown;
+    let set: unknown, on: unknown;
     try {
-      set = (await (await fetch('/sign-in')).json()).set;
+      const found = await (await fetch('/sign-in')).json();
+      set = found.set;
+      on = found.own;
     } catch {}
+    own.checked = on === true;
     box.hidden = typeof set !== 'boolean';
     now.textContent = set ? 'A password is set. A browser that only looks can sign in with it.' : 'No password is set. With one, a tap on “Only looking” makes a browser yours, without the long link.';
     save.textContent = set ? 'Change the password' : 'Set the password';
