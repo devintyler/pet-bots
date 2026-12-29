@@ -841,3 +841,14 @@ This goes over the earlier tree entries where they differ.
 - **Rooms being built** have no sound and no movement: the tools just lie there.
 - The owner judges it on the PC first, then on the phone.
 - **The tree grows with the rooms** (owner, confirmed).
+
+### The tree home, after the second round on a PC (owner, 2026-12-28, evening)
+Much better; the room size is good. This goes over the earlier entries where they differ.
+- **The tree is a new part of the world:** the music goes on inside and what creatures there do is heard. Only the
+  outdoor ambience stops.
+- **Creatures come and go freely,** walking through the door at the bottom and fading as at the portal.
+- **Fire:** grows a little (mostly wider) with the tree; flames stay in place and change height and width a little; more
+  red and dark orange; a few styles to choose from. Rumble much quieter, crackles heard. The door's thump lighter.
+- **A tap opens only what is visibly there.** Panning behaves as in the game.
+- **In a room:** a large fluffy pillow on the rug instead of a bed in the corner, in a colour the creature picks; another
+  object takes the corner (a small chest is suggested).
