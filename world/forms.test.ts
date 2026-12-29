@@ -101,9 +101,15 @@ test('without a tailor nothing ever begins, however long and well they have live
   assert.equal(tryForm(life, 'steepwell', undefined, false).ok, false);
   assert.deepEqual(formsNow(life, false).on, false);
 });
+/** Chance second eggs come only after the first one, which heart 6 brings: here everybody has had it. */
+function firstCameAtSix(life: Life): void {
+  const w = life.world;
+  w.forms = { asksAt: 0, turned: {}, lastTurn: 0, lastPair: 0, order: null, turning: null, wrapped: null, matching: null, pair: null, sixth: Object.fromEntries(w.creatures.map((c) => [c.id, 'done' as const])) };
+}
 test('it takes at least a week and three hearts, and the owner decides how often', () => {
   const life = make(), w = life.world, tailor = new Quick();
   tailor.ready = false;
+  firstCameAtSix(life);
   const asks = (days: number) => { for (let i = 0; i < days * 4 && !w.forms?.order; i++) { w.now += DAY / 4; tendForms(life, tailor); } };
   asks(6.5);
   assert.equal(tailor.orders.length, 0, 'too young');
@@ -236,6 +242,7 @@ test('no answer for some days means yes, and it chooses for itself in the mornin
 test('it is spread over the home: three days between two of them, ten for the same one, and all of it can be changed', () => {
   const life = make(), w = life.world, tailor = new Quick(), wraps: { who: string; at: number }[] = [];
   tailor.ready = false;
+  firstCameAtSix(life);
   for (const c of w.creatures) Object.assign(c, { came: w.now - 30 * DAY }), (setBond(life.world, c, OWNER, 0.6));
   const live = (days: number) => {
     for (let i = 0; i < days * 4; i++) {

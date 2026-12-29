@@ -9,6 +9,7 @@
 //   the rest    of the game reads closeness as a share of the top (`bondOf`: 0 to 1), as it always did.
 //
 // What is done is also counted for good, in `creature.past`. Growing up reads it (growth.ts).
+import { knowsNow, openNow } from './questions.ts';
 import { soon } from './pace.ts';
 import { DREAM, EARNED_HEARTS, OWNER, MOST_NEW, PAIR_HEARTS, YOUR_HEARTS } from '../shared/together.ts';
 import type { HeartsNow, Together } from '../shared/together.ts';
@@ -31,7 +32,7 @@ export const ONE_HEART = 1 / EARNED_HEARTS;
 
 export type Deed =
   // yours:
-  | 'visit' | 'watch' | 'touch' | 'pet' | 'lift' | 'brush' | 'bathe' | 'play' | 'gift' | 'feast' | 'snack' | 'wish' | 'want' | 'turned' | 'opened' | 'named' | 'spoke' | 'looked' | 'witness' | 'pester'
+  | 'visit' | 'watch' | 'touch' | 'pet' | 'lift' | 'brush' | 'bathe' | 'play' | 'gift' | 'feast' | 'snack' | 'wish' | 'want' | 'turned' | 'opened' | 'named' | 'answered' | 'spoke' | 'looked' | 'witness' | 'pester'
   // among them:
   | 'give' | 'hug' | 'comfort' | 'dance' | 'chase' | 'show' | 'wave' | 'say' | 'sorry' | 'meet' | 'sit' | 'rob' | 'shove' | 'scare';
 
@@ -68,6 +69,7 @@ const POINTS_FROM_YOU: Partial<Record<Deed, { points: number; times: number; sam
   turned: { points: 2, times: 1 }, // you came when it was lonely, upset or had missed you
   opened: { points: 2, times: 1, same: 'moved' }, // a present it made for you, or the name of a thing it made
   named: { points: 2, times: 1, same: 'moved' },
+  answered: { points: 2, times: 1, same: 'moved' }, // its question (questions.ts)
   spoke: { points: 1, times: 1 }, // you said something to it
   looked: { points: 1, times: 1 }, // you looked at it close until it looked back
   witness: { points: 5, times: Infinity }, // you were there at its hatching or its transformation
@@ -359,7 +361,7 @@ export function togetherNow(life: Life): Together {
       { a: c.id, b: OWNER, hearts: round(yourHearts(c)), text: isLonely(c) ? 'would like to be stroked' : sayYou(yourHearts(c)), cross: false },
       ...here.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: round(heartsBetween(w, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
     ]),
-    each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), ...(wantShown(w, c) && { wants: wantShown(w, c) }), full: full(w, c.id) })),
+    each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), ...(wantShown(w, c) && { wants: wantShown(w, c) }), full: full(w, c.id), knows: knowsNow(life, c), ...(openNow(life, c) && { asks: openNow(life, c) }) })),
     found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).map(({ number, kind, thing, who, grown }) => ({ number, kind, who, ...(thing && { thing }), ...(grown && { grown }) })),
   };
 }

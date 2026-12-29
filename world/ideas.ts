@@ -16,6 +16,7 @@ import { ALONE } from './ideas/alone.ts';
 import { STORIES } from './ideas/stories.ts';
 import { TOGETHER } from './ideas/together.ts';
 import type { Idea } from './ideas/view.ts';
+import { ABOUT_YOU, WITH_YOU } from './ideas/you.ts';
 
 export { View } from './ideas/view.ts';
 export type { Idea } from './ideas/view.ts';
@@ -23,4 +24,4 @@ export { JEALOUS, REPLIES, beSeen, TOUCHED, somethingMoved, welcomeBack } from '
 export { BORROWS, bathTime, howItShines, itsPresent, itsWanted, outOfHiding, outOfWater, playsWith } from './ideas/steps.ts';
 
 /** Every idea by its name. The order matters: the dice go through them in it. */
-export const IDEAS: Record<string, Idea> = { ...ALONE, ...STORIES, ...TOGETHER };
+export const IDEAS: Record<string, Idea> = { ...ALONE, ...STORIES, ...TOGETHER, ...ABOUT_YOU, ...WITH_YOU };

@@ -1,0 +1,115 @@
+// What it starts with you, from heart 4, and how it waits for you, from heart 8. (Questions, at 5 and 7, are in questions.ts.)
+//
+//   4  it starts things with you instead of only answering: it brings a thing to the front, drops it there and asks you to
+//      throw it. Throw it (drag it away) and it runs after it, brings it back and asks again, a few times. Its moment ends
+//      with the first such game. It also shows you what it holds more often.
+//   8  not much changes: it is the first at the front when you come, and around the hour you usually come it is already
+//      sitting there, waiting.
+import type { Spot } from '../shared/place.ts';
+import { grow, yourHearts } from './bonds.ts';
+import { asleep, hatching, whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import { between } from './luck.ts';
+import { SECOND } from './state.ts';
+import { OWNER } from '../shared/together.ts';
+import type { Creature, Step, Thing } from './state.ts';
+import { View } from './ideas/view.ts';
+import { front } from './ideas/steps.ts';
+import { apart } from './walk.ts';
+
+/** From this heart it starts games with you; from this one it is first at the front. */
+export const STARTS_FROM = 4, FIRST_FROM = 8;
+/** How long it waits for your throw, and how often it brings it back at most. */
+const WAITS = 40 * SECOND, ROUNDS = 4;
+/** It brings a thing from so near at most (metres), or one out of its basket. */
+const NEAR = 4;
+/** The plan of the game, so that nothing else breaks into it while it fetches (habits.ts). */
+export const FETCH = 'fetches what you threw';
+
+export const whole = (c: Creature) => Math.floor(yourHearts(c));
+/** What it can bring you to throw: a thing nobody holds, not food, not wrapped, on this side; or one out of its own basket. */
+export function toThrow(v: View): Thing | undefined {
+  // Something near: a long walk first would hide what it is about.
+  const fit = (t: Thing) => !t.record.food && !t.wrapped && t.record.size < 0.3, near = (t: Thing) => fit(t) && apart(t.at!, v.at) < NEAR;
+  return (v.hand && fit(v.hand) ? v.hand : undefined) ?? v.thing(near) ?? v.basket.find(fit) ?? v.thing(fit);
+}
+/** It brings it to the front, sets it down, looks at you and asks you to throw it. */
+export function offers(v: View, t: Thing, first = true): Step[] {
+  v.me.invites = { thing: t.id, until: v.w.now + WAITS + 15 * SECOND, rounds: v.me.invites?.thing === t.id && !first ? v.me.invites.rounds : 0 };
+  return [
+    ...(v.hand?.id === t.id ? [] : [{ do: 'take', to: t.id } as Step]),
+    v.go(front(v, true), 'bouncy'),
+    { do: 'put', ...v.feel('happy') },
+    { do: 'look', stay: 0.5 },
+    { do: 'say', words: v.mutter(first ? 'throwIt' : 'again', undefined, 0.4), about: t.id, main: true, ...v.feel('joy') },
+    { do: 'hop', ...v.feel('joy') },
+    { do: 'look', stay: WAITS / SECOND, ...v.feel('curious') },
+  ];
+}
+
+/** Its moment at 4 ends with the first game. Empty if there is nothing to throw. */
+export function firstGame(life: Life, c: Creature): Step[] {
+  const v = new View(life, c), t = toThrow(v);
+  return t ? offers(v, t) : [];
+}
+
+/** You moved a thing (owner.ts). If somebody had asked you to throw it, it runs after it, brings it back and asks again. */
+export function thrown(life: Life, id: string): void {
+  const w = life.world;
+  for (const c of w.creatures) {
+    const asked = c.invites;
+    if (asked?.thing !== id) continue;
+    if (w.now > asked.until || asleep(c) || c.carried || hatching(c, w.now) || c.upset || w.playing?.cast.includes(c.id)) {
+      delete c.invites;
+      continue;
+    }
+    asked.rounds++;
+    grow(life, c, OWNER, 'play'); // a game with you
+    const t = life.thing(id), v = new View(life, c);
+    if (!t?.at || !v.here(id)) continue;
+    const far = apart(whereNow(c, w.now).at, t.at);
+    const back: Step[] = asked.rounds < ROUNDS ? offers(v, t, false).slice(1) : [v.go(front(v, true)), { do: 'put' }, { do: 'say', words: v.mutter('managed', undefined, 0.4), ...v.feel('proud') }, { do: 'dance', ...v.feel('joy') }];
+    if (asked.rounds >= ROUNDS) delete c.invites;
+    c.plan = { idea: FETCH, steps: [{ do: 'look', to: id, stay: 0.2, ...v.feel('surprised') }, { do: 'take', to: id, how: far > 1 ? 'hurried' : 'bouncy', main: true, ...v.feel('joy') }, ...back] };
+    Object.assign(c, { owed: null, noticed: null, freeAt: Math.min(c.freeAt, w.now + 250) });
+  }
+}
+
+// ---- heart 8 ---------------------------------------------------------------------------------------------------------------
+
+/** You have come (after a while away): the hour is remembered, the last fourteen times. */
+export function cameAt(life: Life): void {
+  const o = life.world.owner;
+  o.hours = [...(o.hours ?? []), life.hour()].slice(-14);
+}
+/** The hour you usually come, if there is one: three of the last fourteen within the same hour. */
+export function yourHour(life: Life): number | undefined {
+  const hours = life.world.owner.hours ?? [];
+  const near = (a: number, b: number) => Math.min(Math.abs(a - b), 24 - Math.abs(a - b)) <= 0.5;
+  const best = hours.map((h) => ({ h, n: hours.filter((x) => near(x, h)).length })).sort((a, b) => b.n - a.n)[0];
+  return best && best.n >= 3 ? best.h : undefined;
+}
+/** From half an hour before your hour until a quarter of an hour after it. */
+export function nearYourHour(life: Life): boolean {
+  const h = yourHour(life), now = life.hour();
+  return h !== undefined && ((h - now + 24) % 24 <= 0.5 || (now - h + 24) % 24 <= 0.25);
+}
+/** You have just come: whoever has eight hearts is at the front first, the others a moment later. */
+export function firstAtTheFront(life: Life): void {
+  // Back after a while (a plan to greet you now), or after hours (`missed`: it greets you on its next turn, habits.ts).
+  const w = life.world, greets = (c: Creature) => !asleep(c) && c.stance !== 'sleep' && (c.plan?.idea === 'you are back' || !!c.missed);
+  const first = w.creatures.filter((c) => whole(c) >= FIRST_FROM && greets(c));
+  if (!first.length) return;
+  for (const c of w.creatures) {
+    if (first.includes(c)) {
+      c.freeAt = Math.min(c.freeAt, w.now + 150);
+      // Right in the middle of the front, where you look first.
+      const go = c.plan?.idea === 'you are back' ? c.plan.steps.find((s) => s.do === 'go') : undefined;
+      if (go) Object.assign(go, { at: middleFront(life, c), how: 'hurried' });
+    } else if (greets(c)) c.freeAt = Math.max(c.freeAt, w.now + between(w.luck, 1.2, 2) * SECOND);
+  }
+}
+function middleFront(life: Life, c: Creature): Spot {
+  const v = new View(life, c), at = front(v, true, 0);
+  return { ...at, z: at.z + 0.1 };
+}

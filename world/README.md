@@ -307,6 +307,20 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   stroke and leans in, scurries off pleased when your hand goes, stays close for the moment of its heart; picked up it still wriggles free (answer `no`).
   **From 3:** it can be carried, can be jealous, comes to the front and waves when you arrive (also after a short absence), and greets you when it has missed you.
   Not yet: food taken from your hand at 2, drifting nearer while you stroke somebody else, hiding for a minute after a grab; the brush does not make it shy.
+- **Hearts 4 to 8** (`you.ts`, `questions.ts`; the idea tables in `ideas/you.ts`, which only `ideas.ts` may import). **4:** it brings a thing
+  to the front, drops it, "throw it!"; throw it (drag it away) and it fetches it back, up to four times ('throw it for me', `thrown`); it shows
+  you what it holds more often. **5:** it makes you things more often, and asks you questions (29 written by hand: things, food, places and
+  deeds as signs, who is silly, who you like most), at most 3 in 7 days and 20 hours apart, never while your hand is on another or another
+  asks; the act carries `asks` and the page shows the pictures; your tap is the word `answer` (2 points, shares a day's count with opening a
+  present). It keeps an answer a day and mixes it up half the time ('tries to remember': it is seen trying, says its guess, and asks "right?";
+  being put right delights it). **7:** the last 8 answers for good, right ('remembers you', 'tells about you'); what it makes for you leans
+  to a thing you like (a drawing of it); `together.each.knows` lists them for the card. **8:** first at the front when you come back, and
+  around your usual hour (3 of your last 14 visits within the hour, `owner.hours`) it waits there ('waits for you'). Moment hooks 4, 5, 7.
+- **Heart 6, the first transformation** (`forms.ts`): ordered when the sixth heart is half full (`SIXTH_SOON`), drawn and looked at, then it
+  waits (`sixth`, `waiting`) until the heart fills; the moment goes on into the wrapping up, the others gather round the egg, it can be tapped
+  after 20 s, they dance round it. Only with a tailor (`--paid forms`, or `--practice-forms` in a test home); a look that came to nothing is
+  ordered again 3 days later, 3 times at most. Chance second eggs only after this one. **The wardrobe** (`wardrobe.ts`): it changes when it
+  likes, at most once a day (on half the days, at a moment by day), a new look worn 2 days first; your choice holds a day.
 - **Brought together by hand:** `held-over` makes the one below stop and look up; `drop` with `onto` starts what stands under
   'brought together' in the replies of `ideas.ts`, by how close they are.
 - **Growing up** (`growth.ts`) is on unless the owner switches `world.growing` off. Once a night, each creature that something was done with

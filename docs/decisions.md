@@ -991,3 +991,13 @@ New things in the world, and less repetition, go with the bigger-world work (`ba
 ### Hearts up to 3 and the tree home are in the game (owner, 2026-12-29)
 Moved in before hearts 4 to 8: the owner does not mind the creatures being shy and roomless until they reach 3, as
 getting past 3 takes days.
+
+### The middle of the hearts ladder built: 4 to 8 and the card (builder, 2026-12-29; branch `hearts-4`, not merged)
+From `hearts-tree`. Format 28 (a question with pictures to tap, `answer`, what it knows about you), in a commit of its own. No paid call.
+- **4:** it brings a thing to the front and asks you to throw it, and fetches it back. **5:** it makes you things, and asks a few questions
+  a week by pictures to tap; it forgets in a day, mixes up half, is seen trying and is delighted to be put right. **7:** it remembers the last
+  eight answers, uses them, tells the others, and what it makes for you leans to what you like; its moment is an old mistake put right.
+  **8:** first at the front, and waiting there around your usual hour. **6:** the first transformation tied to the heart, with the others
+  gathered round the egg and dancing when it comes out (only with `--paid forms`; tried with the pretend model). **The wardrobe:** it changes
+  when it likes, at most once a day; your choice holds a day. **The card** (section 5) and a hearts panel of one row each.
+- The builder's choices to confirm are in `notes/hearts-and-tree.md` ("The middle of the ladder").

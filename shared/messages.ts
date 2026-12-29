@@ -26,7 +26,8 @@ import { SkyNow } from './sky.ts';
 import { SLOTS, ShopNow, SparkNow } from './shop.ts';
 import { Together, YOUR_HEARTS } from './together.ts';
 import { TREE, TREE_FIRE, TreeNow } from './tree.ts';
-import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
+import { AIMS, ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
+import { Asks } from './questions.ts';
 import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
@@ -45,7 +46,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 25: hearts with the owner are nine earned and a golden tenth, a pair has one number of five (`together`); `set-hearts`
 // 26: the moment a heart fills (`heart` news), and `try-heart` for a test home
 // 27: the homes in the old tree (`tree`, tree.ts), and `go-home`
-export const FORMAT = 27;
+// 28: a creature may ask you a question with pictures to tap (`asks` of an act, the word `answer`), and what it knows about you (`together`)
+export const FORMAT = 28;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -111,8 +113,8 @@ export const EggNow = object({
 });
 export type EggNow = Typed<typeof EggNow>;
 
-/** Pictures for where somebody is going, or for what it will do there. */
-export const AIMS = ['bed', 'water', 'view', 'portal', 'nest', 'gifts', 'play', 'hide', 'shelf', 'shop', 'gate', 'stroll', 'make', 'dance', 'sit', 'love', 'give', 'bath', 'eat'] as const;
+/** Pictures for where somebody is going, or for what it will do there (in verbs.ts, so that questions.ts can use them too). */
+export { AIMS };
 const Aim = object({ to: maybe(id()), sign: maybe(oneOf(AIMS)) });
 export type Aim = Typed<typeof Aim>;
 
@@ -148,6 +150,7 @@ export const Act = also(
     ends: moment(),
     works: yesNo(true), // false: it tries and fails, such as a tug of war that is lost
     because: maybe(whole(1, Number.MAX_SAFE_INTEGER)),
+    asks: maybe(Asks), // a question to you, with two or three pictures to tap (questions.ts). The answer is the word `answer`
   }),
   (a, problem) => {
     if (a.starts > a.arrives || a.arrives > a.ends) problem('starts, arrives and ends are not in that order');
@@ -327,6 +330,7 @@ export const Word = kinds({
   'shelve-thing': { ...from, thing: id() }, // onto the shelf, to be shown off. The same words take it down again
   'toss-thing': { ...from, thing: id() }, // out of the basket and away for good
   'answer-wish': { ...from, who: id(), yes: yesNo() }, // yes: it gets what it wished for
+  answer: { ...from, who: id(), asked: whole(1, Number.MAX_SAFE_INTEGER), pick: whole(0, 2) }, // its question (the act that asked it, `asks`): the picture you tapped
   buy: { ...from, thing: id(), for: maybe(id()) }, // from the counter into your basket; an egg goes into the nest. `for`: and then straight to this creature (never an egg)
   'take-spark': { ...from, spark: id() },
   brush: { ...from, who: id() }, // a few strokes with the brush. Said again as long as it goes on, like `pet`

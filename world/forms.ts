@@ -8,6 +8,12 @@
 //   matching   pair: the finished looks wait until both are up and the owner is there; then the two meet, whirl round, and change
 //   pair       they match, until they quarrel, one of them has a new best friend, or some days are over
 //
+// HEART 6 brings the first transformation, always (docs/reviews/2026-12-28-hearts.md): its look is ordered when the sixth heart
+// is half full (SIXTH_SOON), so that it is drawn and looked at in time, and waits (`sixth`, `waiting`). When the heart fills the
+// moment goes on into the wrapping up (`startSixth`, from moment.ts); the egg can be tapped after a short wait, while the others
+// gather, and they cheer and dance round it when it comes out. If the look is not there yet, the heart has its small moment and
+// the wrapping up follows as soon as the look is ready. Chance second eggs come only after this one.
+//
 // Only the server hands in a tailor, and only if it was started with `--paid forms`. Without one nothing new begins in here; what
 // has begun goes on to its end in any case. No dice are rolled for a home in which nothing of this has ever happened.
 import { beginsAfter } from './after.ts';
@@ -20,7 +26,7 @@ import type { Spot } from '../shared/place.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
 
 import { begin } from './acts.ts';
-import { bondOf, closeness, hearts } from './bonds.ts';
+import { bondOf, closeness, hearts, yourHearts } from './bonds.ts';
 import { tellEgg } from './eggs.ts';
 import { asleep, half, hatching, hourAt, isNight, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -42,12 +48,15 @@ export type Forms = {
   lastTurn: number;
   lastWrap?: number; // when the last one, whoever it was, wrapped itself up
   lastPair: number; // when the last two stopped matching
-  order: (FormOrder & { at: number; tried?: true }) | null;
+  order: (FormOrder & { at: number; tried?: true; sixth?: true }) | null;
   last?: string; // what became of the last order, if nothing came of it
-  turning: { who: string; file: CreatureFile; wrapsAt: number; tries: number; tried?: true; begins?: number } | null; // begins: it sits in its place, and there is a sign
-  wrapped: { creature: Creature; file: CreatureFile; egg: string; at: Spot; since: number; ready: number } | null;
+  turning: { who: string; file: CreatureFile; wrapsAt: number; tries: number; tried?: true; begins?: number; sixth?: true } | null; // begins: it sits in its place, and there is a sign
+  wrapped: { creature: Creature; file: CreatureFile; egg: string; at: Spot; since: number; ready: number; sixth?: true } | null;
   matching: { who: [string, string]; files: CreatureFile[]; tries: number; spots?: [Spot, Spot]; since?: number; begins?: number; whirl?: NonNullable<Ceremony['whirl']>; swapped?: true } | null; // since: they set off to meet. begins: they stand face to face, and there is a sign
   pair: { who: [string, string]; looks: [string, string]; until: number; sore: number } | null; // sore: until when the last quarrel lasts
+  sixth?: Record<string, 'ordered' | 'ready' | 'done'>; // heart 6: its first form is being drawn, waits (in `waiting`), or it has come out in it
+  waiting?: Record<string, CreatureFile>;
+  sixthTries?: Record<string, { n: number; at: number }>; // heart 6 looks that came to nothing: how many, and when the last
 };
 const formsOf = (w: World): Forms => (w.forms ??= { asksAt: 0, turned: {}, lastTurn: 0, lastPair: 0, order: null, turning: null, wrapped: null, matching: null, pair: null });
 
@@ -57,6 +66,12 @@ const LOOKS = 6 * HOUR, PERHAPS = 0.5;
 const WRAPS = 'wraps itself up', ALIKE = 'two alike';
 /** So long after it was begun by hand, an egg can be tapped. Otherwise after a day or so. */
 export const TRIED_READY = 10 * MINUTE;
+/** Heart 6: its first look is ordered when the sixth heart is this full, and its egg can be tapped so soon after it wraps up. */
+export const SIXTH_SOON = 5.5, SIXTH_READY = 20 * SECOND;
+/** After the moment of heart 6 (its look, its dance) it sets off for the nest. */
+const AFTER_THE_DANCE = 8 * SECOND;
+/** A heart 6 look that came to nothing is ordered again so many days later, and so many times at most. */
+const SIXTH_AGAIN = 3 * DAY, SIXTH_TRIES = 3;
 const TRIES = 5; // then it happens where they are
 /** So long before it begins there is a sign on the page: time to go there, for whoever wants to. */
 export const AHEAD = 15 * SECOND;
@@ -77,8 +92,10 @@ export type Drawer = { tend(order: FormOrder): Made };
 /** Call it with every tick, after `advance`. The only door through which new forms come in. */
 export function tendForms(life: Life, tailor: Drawer | undefined): void {
   const w = life.world, f = w.forms;
+  sixthGoesOn(life); // a look that was drawn earlier goes on to its end, also without a tailor now
   if (!tailor) return;
   if (!f?.order) {
+    if (orderSixth(life)) return;
     if (w.owner.watching && w.now >= (f?.asksAt ?? 0)) maybeOrder(life);
     return;
   }
@@ -88,8 +105,20 @@ export function tendForms(life: Life, tailor: Drawer | undefined): void {
   const made = tailor.tend(plain);
   if (made.state === 'making') return;
   f.order = null;
+  if (made.state === 'given-up' && order.sixth) {
+    // Ordered again only some days later, and three times at most: a fault that stays must not cost money again and again.
+    const who = order.who[0], tries = (f.sixthTries ??= {});
+    tries[who] = { n: (tries[who]?.n ?? 0) + 1, at: w.now };
+    delete f.sixth?.[who];
+  }
   if (made.state === 'given-up') return void (f.last = `Nothing came of the last one, for ${all.map((c) => name(c!)).join(' and ')}: ${made.why}.`.slice(0, 200));
   made.forms.forEach((file, i) => keepsItsOwn(all[i]!, file.record)); // renamed or tuned while it was being drawn
+  if (order.sixth) {
+    // Heart 6: it waits until the heart fills (or goes on now, if it has filled meanwhile).
+    (f.sixth ??= {})[order.who[0]] = 'ready';
+    (f.waiting ??= {})[order.who[0]] = made.forms[0];
+    return sixthGoesOn(life);
+  }
   if (order.kind === 'pair') f.matching = { who: order.who as [string, string], files: made.forms, tries: 0 };
   else f.turning = { who: order.who[0], file: made.forms[0], wrapsAt: w.now + (tried ? 20 * SECOND : between(w.luck, 1.5, 3.5) * HOUR), tries: 0, ...(tried && { tried }) };
 }
@@ -99,7 +128,8 @@ function maybeOrder(life: Life): void {
   if (f.turning || f.wrapped || f.matching) return; // one story at a time
   const free = w.creatures.filter((c) => !c.wardrobe?.until && !c.wardrobe?.asks && !hatching(c, w.now));
   const { afterDays, hearts: least, apartDays, againDays, pairHearts, pairApartDays } = w.settings.forms, ago = (at: number | undefined) => (w.now - (at ?? -Infinity)) / DAY;
-  const eggs = free.filter((c) => ago(c.came ?? w.now) >= afterDays && hearts(bondOf(life.world, c, OWNER)) >= least && ago(f.turned[c.id]) >= againDays);
+  // Only after the first one, which heart 6 brings.
+  const eggs = free.filter((c) => f.sixth?.[c.id] === 'done' && ago(c.came ?? w.now) >= afterDays && hearts(bondOf(life.world, c, OWNER)) >= least && ago(f.turned[c.id]) >= againDays);
   if (eggs.length && ago(f.lastWrap ?? f.lastTurn) >= apartDays && chance(w.luck, PERHAPS)) {
     // Whoever is closest to the owner, and has waited longest.
     const [c] = eggs.sort((a, b) => (f.turned[a.id] ?? 0) - (f.turned[b.id] ?? 0) || bondOf(life.world, b, OWNER) - bondOf(life.world, a, OWNER));
@@ -112,11 +142,47 @@ function maybeOrder(life: Life): void {
 }
 const bestFriend = (w: World, c: Creature) => w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(w, c, b.id) - bondOf(w, c, a.id))[0] as Creature | undefined;
 
-function order(life: Life, who: readonly Creature[], tried = false): void {
+// ---- heart 6 ---------------------------------------------------------------------------------------------------------------
+
+/** Somebody's sixth heart is half full and its first look has not been ordered: it is ordered now. True if it was. */
+export function orderSixth(life: Life): boolean {
+  const w = life.world, f = formsOf(w);
+  if (f.order || f.turning || f.wrapped || f.matching) return false;
+  const tried = (c: Creature) => { const t = f.sixthTries?.[c.id]; return !!t && (t.n >= SIXTH_TRIES || w.now - t.at < SIXTH_AGAIN); };
+  const due = w.creatures.find((c) => yourHearts(c) >= SIXTH_SOON && !f.sixth?.[c.id] && !tried(c) && !hatching(c, w.now) && !c.wardrobe?.asks);
+  if (!due) return false;
+  (f.sixth ??= {})[due.id] = 'ordered';
+  order(life, [due], false, true);
+  return true;
+}
+/** Its look is ready and its sixth heart full: it wraps itself up, as soon as nothing else is going on. */
+function sixthGoesOn(life: Life): void {
+  const w = life.world, f = w.forms;
+  if (!f?.waiting || f.turning || f.wrapped || f.matching) return;
+  const c = w.creatures.find((x) => f.waiting![x.id] && f.sixth?.[x.id] === 'ready' && Math.floor(yourHearts(x)) >= 6);
+  if (c) startSixth(life, c, w.now + 2 * SECOND);
+}
+/** The moment of heart 6 (moment.ts): if its look is ready, the moment goes on into the wrapping up. False if it is not ready. */
+export function sixthHeart(life: Life, c: Creature): boolean {
+  const f = life.world.forms;
+  if (!f?.waiting?.[c.id] || f.turning || f.wrapped || f.matching) return false;
+  startSixth(life, c, life.world.now + AFTER_THE_DANCE);
+  return true;
+}
+function startSixth(life: Life, c: Creature, at: number): void {
+  const f = formsOf(life.world), file = f.waiting![c.id];
+  delete f.waiting![c.id];
+  f.turning = { who: c.id, file, wrapsAt: at, tries: 0, sixth: true };
+  life.later({ when: at, kind: 'forms' });
+}
+export const sixthIsReady = (w: World, who: string): boolean => !!w.forms?.waiting?.[who];
+export const sixthIsDrawn = (w: World, who: string): boolean => w.forms?.sixth?.[who] === 'ordered';
+
+function order(life: Life, who: readonly Creature[], tried = false, sixth = false): void {
   const w = life.world, f = formsOf(w), kind = who.length > 1 ? ('pair' as const) : ('second-egg' as const);
   // A second egg begins with the original, so that somebody is still itself after many of them. A pair, with what each wears now.
   const records = who.map((c) => (kind === 'pair' ? toDrawOn(life, c, formOf(c)?.kind === 'pair' ? c.wardrobe!.before : (c.wardrobe?.wears ?? ORIGINAL)) : toDrawOn(life, c, ORIGINAL)));
-  f.order = { id: `form-${Math.round(w.now).toString(36)}`, kind, who: who.map((c) => c.id), records, lives: who.map((c) => lifeOf(life, c)), at: w.now, ...(tried && { tried: true }) };
+  f.order = { id: `form-${Math.round(w.now).toString(36)}`, kind, who: who.map((c) => c.id), records, lives: who.map((c) => lifeOf(life, c)), at: w.now, ...(tried && { tried: true }), ...(sixth && { sixth: true }) };
   delete f.last;
 }
 /** As it looks, but with the numbers it hatched with: growing up is added again when it is worn. */
@@ -259,11 +325,11 @@ function wrapUp(life: Life, c: Creature): void {
   w.creatures = w.creatures.filter((o) => o !== c);
   w.later = w.later.filter((l) => !(l.by?.who === c.id || ('who' in l && l.who === c.id) || ('to' in l && l.to === c.id) || ('from' in l && l.from === c.id)));
   Object.assign(c, { at, act: null, plan: null, owed: null });
-  let ready = w.now + (t.tried ? TRIED_READY : hours * HOUR);
+  let ready = w.now + (t.sixth ? SIXTH_READY : t.tried ? TRIED_READY : hours * HOUR);
   const hour = hourAt(ready, w.offset);
-  if (!t.tried && isNight(hour, w.settings.world)) ready += ((w.settings.world.nightTo - hour + 24) % 24) * HOUR + HOUR; // an hour into the morning
+  if (!t.tried && !t.sixth && isNight(hour, w.settings.world)) ready += ((w.settings.world.nightTo - hour + 24) % 24) * HOUR + HOUR; // an hour into the morning
   const because = life.note({ kind: 'wrapped', from: 'world', who: c.id });
-  f.wrapped = { creature: c, file: t.file, egg: `second-egg-${because}`, at, since: w.now, ready };
+  f.wrapped = { creature: c, file: t.file, egg: `second-egg-${because}`, at, since: w.now, ready, ...(t.sixth && { sixth: true }) };
   f.turning = null;
   f.lastWrap = w.now;
   announce(life, { what: 'wrapping', who: [c.id], at, begins: t.begins, until: w.now + 4 * SECOND });
@@ -273,9 +339,16 @@ function wrapUp(life: Life, c: Creature): void {
   w.creatures.forEach((o, i) => {
     if (o.owed?.by === c.id) o.owed = null;
     if (o.carried || asleep(o) || !together(w.place, whereNow(o, w.now).at, at)) return;
-    o.plan = { idea: 'where is it', because, steps: [{ do: 'look', to: egg.id, feel: 'surprised', stay: 2.5, main: true }, ...(i ? [] : [says(life, 'egg')])] };
+    // Heart 6: a small celebration. They gather round the egg and wait for it, until you tap it.
+    if (t.sixth) o.plan = { idea: 'where is it', because, steps: [{ do: 'look', to: egg.id, feel: 'surprised', stay: 0.8 }, { do: 'go', at: round(w, at, i), how: 'bouncy' }, { do: 'look', to: egg.id, stay: 1.5, feel: 'curious', main: true }, ...(i % 2 ? [] : [says(life, 'waitFor')]), { do: 'look', to: egg.id, stay: SIXTH_READY / SECOND, feel: 'happy' }] };
+    else o.plan = { idea: 'where is it', because, steps: [{ do: 'look', to: egg.id, feel: 'surprised', stay: 2.5, main: true }, ...(i ? [] : [says(life, 'egg')])] };
     o.freeAt = Math.min(Math.max(o.freeAt, w.now + 700 * (i + 1)), w.now + 5 * SECOND);
   });
+}
+/** A place in the half ring in front of the egg, for the `i`th one that gathers round it. */
+function round(w: World, egg: Spot, i: number): Spot {
+  const a = Math.PI * (0.2 + 0.6 * ((i * 0.37) % 1)), r = 1.1;
+  return freeSpot(w.place, { ...egg, x: egg.x + Math.cos(a) * r * (i % 2 ? 1 : -1), z: egg.z + Math.sin(a) * r * 0.6 }, nearThings(w));
 }
 /** What the page may know of it: everybody has seen who went in, and nobody knows what comes out. */
 export function secondEgg(w: World): EggNow | null {
@@ -286,8 +359,9 @@ export function secondEgg(w: World): EggNow | null {
 }
 /** It comes out (eggs.ts): the same creature with everything it knows, in its new form. The page asks about it when it stands there. */
 export function comesOut(life: Life): Creature {
-  const w = life.world, f = w.forms!, { creature: c, file } = f.wrapped!;
+  const w = life.world, f = w.forms!, { creature: c, file, sixth } = f.wrapped!;
   f.wrapped = null;
+  if (sixth) (f.sixth ??= {})[c.id] = 'done';
   f.turned[c.id] = f.lastTurn = w.now;
   w.creatures.push(c);
   hang(life, c, file, 'second-egg');

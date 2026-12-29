@@ -101,14 +101,14 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `own-sheet.ts` | A creature's own page, in its card (owner only): rename it, and set its voice a little higher, lower, quicker or slower, with a button to hear it |
 | `words.ts` | Naming and saying: the lines on the cards, your own words at the edge, the tag that offers or asks for a name |
 | `grown.ts`, `grown-words.ts` | The card for somebody who has grown: how it was and how it is, and a few words |
-| `together.ts` | The panel with the hearts, your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |
+| `together.ts` | The hearts panel (one row for each creature, its ladder of hearts; a tap opens its card), your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
 | `furniture.ts` | Where the basket and the shelf of the home are on the screen: to let go there, and to tap the basket |
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
 | `notices.ts`, `notices-words.ts` | The sign at the top: what is about to happen, counting down, and the way there. The picture never goes there by itself |
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `heart-moment.ts`, `heart-notes.ts` | **The moment a heart fills:** a heart rises over the creature and bursts into small ones (bigger for 3, 6, 9, 10, golden for 10); the notes, a step higher for each heart, made by code. `AFTER_BURST` is where heart 3's room hooks in |
-| `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
+| `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text. A question (`asks` of an act) is a bubble with two or three pictures to tap, the owner's page only. The card: face, name, one feeling with its reason (`feelingWords`), its ladder of hearts, Follow / Brush / Its room / More; More holds its note, wants and wishes, its open question, what it knows about you, the others, basket, wardrobe and the rest |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
 | `tools/takes/` | The four takes of the music for two who match that the owner chose from ("the night sky", now in `music.ts`), and what makes a listening page |
 | `music.ts` | The music for a goodbye and for two who whirl, as notes and how they are played |

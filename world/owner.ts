@@ -1,4 +1,5 @@
 // What the owner does, and what it means. The page has already shown the touch; here it becomes part of the world.
+import { cameAt, firstAtTheFront, thrown } from './you.ts';
 import type { Answer } from '../shared/messages.ts';
 import { areasOf, isWater } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
@@ -73,6 +74,8 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
       if (c.stance === 'nap') c.freeAt = Math.min(c.freeAt, w.now + 5 * SECOND); // it has heard you in its sleep
     }
   }
+  if (away > 3) cameAt(life);
+  firstAtTheFront(life);
   if (away * HOUR >= LEFT_ALONE) missedMuch(life);
 }
 
@@ -264,13 +267,14 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   // one finishes what it was doing, minutes later (B18): whoever does not turn to it now has not noticed.
   let turned = 0;
   for (const { c, far } of seeing) {
-    if (turned === 2 || w.playing?.cast.includes(c.id) || c.upset || c.enjoys || hasBath(c)) continue;
+    if (turned === 2 || w.playing?.cast.includes(c.id) || c.upset || c.enjoys || hasBath(c) || c.invites?.thing === id) continue;
     if (!chance(w.luck, turned ? 0.3 : far < 2.5 ? 0.9 : 0.6)) continue;
     Object.assign(c, { noticed: id, plan: null, owed: null });
     stirs(c, w.now);
     c.freeAt = Math.min(c.freeAt, w.now + (turned ? 1500 : 500));
     turned++;
   }
+  thrown(life, id); // somebody had asked you to throw it: it runs after it (you.ts)
   return yes;
 }
 

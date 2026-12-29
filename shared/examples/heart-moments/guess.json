@@ -1,0 +1,8 @@
+{
+  "kind": "act", "number": 58, "when": 1700090000000,
+  "act": {
+    "act": 530, "who": "beware", "do": "look", "words": "you like STONE. yes?", "feel": "proud", "path": [],
+    "starts": 1700090000000, "arrives": 1700090000000, "ends": 1700090020000,
+    "asks": { "options": [{ "id": "bouncing-plum" }, { "id": "very-good-rock" }], "guess": 1 }
+  }
+}

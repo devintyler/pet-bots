@@ -501,6 +501,8 @@ let link: Link | null = null;
 // Signed in: the home is asked for again, and this time it greets the owner.
 signInNote(at<HTMLDetailsElement>('looker'), () => link?.afresh());
 const tell: Link['tell'] = async (say) => (!album.watching && link?.tell(say)) || { ok: false, lines: [] }; // what was is not to be touched
+// A question with pictures over somebody's head (questions.ts): your tap is its answer.
+bubbles.answers = { may: () => room.may === 'act' && !album.watching, tell: (who, asked, pick) => void tell({ kind: 'answer', who, asked, pick }) };
 const recording = wishes.get('recording');
 if (recording && /^[a-z0-9-]+$/.test(recording)) {
   let file = await fetch(`./recordings/${recording}.json`); // ours, or one of the examples
@@ -901,7 +903,7 @@ function takeBrush(on: boolean, who?: string): void {
 at('brush-done').addEventListener('click', () => takeBrush(false));
 addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
 const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
-const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back) });
+const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
 // "Hear it" is a tap, so it may wake the sound; whoever has it switched off hears just this once.

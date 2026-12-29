@@ -5,7 +5,11 @@
 // A plain list, not a saved format: nothing of it is kept.
 
 /** The parts the world can set up. A scene on the page is one or more of them, with time between. */
-export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-before', 'room-3', 'room-light', 'heart', 'scorch', 'visit', 'fire', 'carry-in', 'carry-out'] as const;
+export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-before', 'room-3', 'room-light', 'heart', 'scorch', 'visit', 'fire', 'carry-in', 'carry-out',
+  // the middle of the ladder: a game at 4, questions at 5, remembering at 7, first at the front at 8
+  'throw-ask', 'throw', 'ask', 'forgets', 'right-at-last', 'remembers', 'tells', 'first',
+  // heart 6: its first transformation (needs a home started with --practice-forms: the look is drawn by the pretend model first)
+  'sixth'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 
