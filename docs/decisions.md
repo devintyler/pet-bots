@@ -982,3 +982,8 @@ thing is noticed by the nearest (often) and a second one (sometimes), at once; i
 (about a quarter) or a friend who is in (now and then); anyone else picks one within 10 s; inside the tree creatures squeeze
 past each other; the nook has a resting point again and the door is its back wall; the scenes use an owner-only route.
 
+
+### What comes next (owner, 2026-12-29)
+Hearts before anything new: heart 4 and 5 (questions, forgotten), 7 (remembered), 6 (the first transformation) and the
+reworked card. When the tree is done, one pass over everything still marked "to try": much of it may already be fixed.
+New things in the world, and less repetition, go with the bigger-world work (`backlog.md`).
