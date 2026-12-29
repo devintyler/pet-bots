@@ -25,7 +25,7 @@ import { SHELF_SLOTS } from './furniture.ts';
 import { SkyNow } from './sky.ts';
 import { SLOTS, ShopNow, SparkNow } from './shop.ts';
 import { Together, YOUR_HEARTS } from './together.ts';
-import { TreeNow } from './tree.ts';
+import { TREE, TREE_FIRE, TreeNow } from './tree.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 
@@ -383,7 +383,7 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
   const first = news[0];
   if (first.kind !== 'welcome') return problem('the first news must be a welcome');
   const here = new Set([...first.creatures, ...first.things, ...first.eggs, ...first.visitors, ...(first.sparks ?? [])].map((x) => x.id));
-  const know = (i: number, name: string | undefined) => name === undefined || here.has(name) || first.place.points.some((p) => p.id === name) || (name === SNOWMAN && !!first.place.snowman) || problem(`news.${i} speaks of ${name}, who is not here`);
+  const know = (i: number, name: string | undefined) => name === undefined || here.has(name) || first.place.points.some((p) => p.id === name) || (name === SNOWMAN && !!first.place.snowman) || (name === TREE_FIRE && !!first.place.areas?.some((a) => a.id === TREE.area)) || problem(`news.${i} speaks of ${name}, who is not here`);
   news.forEach((n, i) => {
     if (i && (n.number <= news[i - 1].number || n.when < news[i - 1].when)) problem(`news.${i} is out of order`);
     if (n.kind === 'creature') here.add(n.creature.id);
