@@ -965,3 +965,12 @@ which four characters are enough. The link keeps working.
 ### The tree and shyness in the test copy (owner, 2026-12-29)
 Rows B21 and I20 to I26 of `fixes.md`. One change to an earlier decision: **a creature may visit a friend's room while
 the friend is in it** (before: no visiting at home for now). Later: toasting a marshmallow by the fire (backlog).
+
+### The owner's feedback on the tree and shyness built (builder, 2026-12-29; branch `hearts-fixes`, not merged)
+B18, B21, I20 to I27 of `fixes.md`; details in `notes/hearts-and-tree.md`. No paid call, no model prompt changed, no saved
+format changed. Decided by the builder: shy means fewer than three hearts (`NO_LONGER_SHY` in `shared/together.ts`); I21 is
+hearts 0 and 1; a shy one comes 0.5 lengths or 0.6 s, struggles 0.65 s and pops free; a new one enjoys a stroke 2 s; a moved
+thing is noticed by the nearest (often) and a second one (sometimes), at once; in the tree, going in is home (most), the fire
+(about a quarter) or a friend who is in (now and then); anyone else picks one within 10 s; inside the tree creatures squeeze
+past each other; the nook has a resting point again and the door is its back wall; the scenes use an owner-only route.
+
