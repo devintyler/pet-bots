@@ -107,6 +107,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
 | `notices.ts`, `notices-words.ts` | The sign at the top: what is about to happen, counting down, and the way there. The picture never goes there by itself |
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
+| `heart-moment.ts`, `heart-notes.ts` | **The moment a heart fills:** a heart rises over the creature and bursts into small ones (bigger for 3, 6, 9, 10, golden for 10); the notes, a step higher for each heart, made by code. `AFTER_BURST` is where heart 3's room hooks in |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
 | `tools/takes/` | The four takes of the music for two who match that the owner chose from ("the night sky", now in `music.ts`), and what makes a listening page |

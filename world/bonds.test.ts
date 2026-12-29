@@ -12,7 +12,7 @@ import { answerWish, basketOf, hasMade, keepThing, openPresent, shelveThing, sta
 import { SHELF } from '../shared/furniture.ts';
 import { perform } from './acts.ts';
 import { fillIn, loadCreature, makeLife } from './begin.ts';
-import { ONE_HEART, bondOf, grow, heartsBetween, isLonely, seen, setBond, togetherNow } from './bonds.ts';
+import { ONE_HEART, bondOf, grow, heartsBetween, isLonely, seen, setBond, setHearts, togetherNow } from './bonds.ts';
 import { sayGoodbye } from './farewell.ts';
 import { IDEAS, View } from './ideas.ts';
 import { Life, asleep, thingNow, whereNow } from './life.ts';
@@ -95,6 +95,7 @@ test('held over another one and let go: the two do something that fits how close
     for (let seed = 1; seed <= 8; seed++) {
       const life = make(undefined, seed), [a, b] = life.world.creatures;
       ownerWatches(life, true);
+      setHearts(life, a, 3); // shy ones cannot be picked up
       setBond(life.world, a, b.id, close);
       if (sleeps) Object.assign(b, { stance: 'nap', act: null, plan: null, freeAt: life.world.now + HOUR });
       pickUp(life, a.id);
@@ -127,6 +128,7 @@ test('held over another one and let go: the two do something that fits how close
   done(0.9, true);
   // Simply put down somewhere, it is as before.
   const life = make(), [a] = life.world.creatures;
+  setHearts(life, a, 3);
   pickUp(life, a.id);
   drop(life, a.id, whereNow(a, life.world.now).at, 'nobody');
   assert.equal(a.owed?.to, 'landed');

@@ -25,7 +25,7 @@ const far = (life: Life, id: string) => apart(whereNow(life.creature(id)!, life.
 
 /** A home with somebody in it, some minutes into the day, and thunderpuff's egg in the nest. */
 function withEgg({ hour = 10, ...choice }: Partial<Choice> & { hour?: number } = {}): Life {
-  const life = makeLife({ now: Date.UTC(2027, 0, 1, hour), seed: 5, place: GLADE, creatures: ['steepwell', 'selvedge', 'beware'], ...choice });
+  const life = makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, hour), seed: 5, place: GLADE, creatures: ['steepwell', 'selvedge', 'beware'], ...choice });
   life.world.settings.world.creatures = 8;
   life.world.nest = { egg: { id: 'egg-1', creature: loadCreature('thunderpuff') }, given: ['thunderpuff'], foundAt: life.world.now, hatchedAt: null, stretch: 1 };
   ownerWatches(life, true);

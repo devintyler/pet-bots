@@ -24,7 +24,7 @@ import { apart, findPath, freeSpot, pathLength } from './walk.ts';
 import { welcome } from './welcome.ts';
 
 const MORNING = Date.UTC(2027, 0, 1, 9);
-const make = (choice: Partial<Choice> = {}) => makeLife({ now: MORNING, seed: 7, ...choice });
+const make = (choice: Partial<Choice> = {}) => makeLife({ hearts: 3, now: MORNING, seed: 7, ...choice });
 const both = ['steepwell', 'selvedge'];
 const withDice = (life: Life, seed = 1) => (life.onScene = (s) => void startScene(life, rollScene(s, life.world.count.scene + seed)));
 const run = (life: Life, ms: number) => advance(life, life.world.now + ms);

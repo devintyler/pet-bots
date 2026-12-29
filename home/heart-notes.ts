@@ -9,11 +9,13 @@ export type HeartNote = { at: number; hz: number; long: number; loud: number };
 export const BURST = 1.5;
 const SCALE = [0, 2, 4, 7, 9];
 const hz = (key: number) => 440 * 2 ** ((key - 69) / 12); // 69 is the A above the middle C
+/** Nothing shrill: a note that would be too high is an octave lower. */
+const low = (key: number): number => (key > 98 ? low(key - 12) : key);
 /** The key (60 is the middle C) of heart `n` (1 to 10): a step higher for each. */
 export const keyOf = (n: number): number => 72 + SCALE[(n - 1) % 5] + 12 * Math.floor((n - 1) / 5);
 
 export function heartNotes(hearts: number): HeartNote[] {
-  const key = keyOf(hearts), note = (at: number, k: number, long: number, loud: number): HeartNote => ({ at, hz: hz(k), long, loud });
+  const key = keyOf(hearts), note = (at: number, k: number, long: number, loud: number): HeartNote => ({ at, hz: hz(low(k)), long, loud });
   const small = [note(0, key, 0.7, 0.2), note(0.13, key + 7, 0.6, 0.14), note(BURST, key + 12, 0.5, 0.1), note(BURST + 0.08, key + 16, 0.45, 0.08), note(BURST + 0.17, key + 19, 0.5, 0.07)];
   if (!BIG_HEARTS.includes(hearts)) return small;
   // A run up to the burst, then the chord and a shower: the golden one has more of both, and one more high shimmer.

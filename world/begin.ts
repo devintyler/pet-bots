@@ -9,7 +9,7 @@ import { ItemRecord } from '../shared/item.ts';
 import { Place, canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { Settings, changeSetting, startingSettings } from '../shared/settings.ts';
-import { beginAgain, carryHearts, countHearts } from './bonds.ts';
+import { beginAgain, carryHearts, countHearts, setHearts } from './bonds.ts';
 import { moveEgg } from './forms.ts';
 import { Life } from './life.ts';
 import { DAY, HOUR, behindCover, nearThings, newShop, newSky, newWorld } from './state.ts';
@@ -29,9 +29,12 @@ const ITEMS: Record<string, string> = { plum: 'bouncing-plum', rock: 'very-good-
 /** What lies about on the first day: something that rolls, something that floats, something that glows, and a rock. */
 export const THINGS = ['plum', 'rock', 'boat', 'jar'];
 
-export type Choice = { now: number; offset?: number; seed?: number; place?: string; creatures?: string[]; things?: string[] };
-export function makeLife({ now, offset = 0, seed = 1, place = 'corner', creatures = ['steepwell'], things = THINGS }: Choice): Life {
-  return new Life(newWorld({ now, offset, seed, place: loadPlace(place), settings: startingSettings(), creatures: creatures.map(loadCreature), things: things.map(loadThing) }));
+/** `hearts`: for tests, everybody has so many hearts with you from the start (a new creature has none, and is shy: shy.ts). */
+export type Choice = { now: number; offset?: number; seed?: number; place?: string; creatures?: string[]; things?: string[]; hearts?: number };
+export function makeLife({ now, offset = 0, seed = 1, place = 'corner', creatures = ['steepwell'], things = THINGS, hearts }: Choice): Life {
+  const life = new Life(newWorld({ now, offset, seed, place: loadPlace(place), settings: startingSettings(), creatures: creatures.map(loadCreature), things: things.map(loadThing) }));
+  if (hearts !== undefined) for (const c of life.world.creatures) setHearts(life, c, hearts);
+  return life;
 }
 
 // ---- a saved world and newer code ------------------------------------------------------------------------------------
