@@ -1,6 +1,6 @@
 # Working notes, so compaction can be lowered (design, 2026-12-28)
 
-Status: waiting for the owner's approval. Nothing is built.
+Status: approved and built; waiting for the trial.
 
 ## Why
 Sessions run to 1M before auto-compaction, which costs many tokens and leaves agents muddled. The owner has avoided
@@ -30,7 +30,7 @@ why; what was learned; decisions, each with its reason; rejected, each with its 
   becomes one line under "Rejected", with why.
 - Finished steps are removed from "next".
 - At each write, read the whole note through and fix what no longer holds, not only the new part.
-- At most 10,000 characters (what a hook can hand back whole). Over that, cut before adding.
+- At most 9,500 characters (a hook hands back 10,000, header included). Over that, cut before adding.
 - When the work is finished, lasting decisions move to `decisions.md` and the note to `docs/archive/`.
 
 ## Parts to build
@@ -40,12 +40,13 @@ why; what was learned; decisions, each with its reason; rejected, each with its 
 - A reminder at about 320k to bring the note up to date.
 - The window set to 400k for this project only.
 
-## To check while building
-- The docs do not say that `SessionStart` output returns after a compaction: show it in a real session.
-- Which setting wins over the per-model 1M in the owner's user settings (`CLAUDE_CODE_AUTO_COMPACT_WINDOW` in project
-  settings ranks highest in the docs): show the window in a session.
-- Hooks are not told the current context size. The reminder has to estimate it from the transcript file, which is not a
-  documented use and may break; without it the writing moments above still apply.
+## Checked while building
+- After a real `/compact`, the `SessionStart` hook's text came back with the note whole, and the `PreCompact`
+  instructions reached the summary.
+- `CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000` in `.claude/settings.local.json` gives a 400k window over the user settings'
+  1M (1M without it). Compaction starts a little earlier, leaving a 33k buffer.
+- The reminder speaks once above 320k, tried on a made-up transcript. It estimates size from the transcript file, which
+  is not a documented use and may break; without it the writing moments above still apply.
 
 ## Trial
 One long design chat. Before its first compaction the owner reads the note. After it, the owner asks about an early
