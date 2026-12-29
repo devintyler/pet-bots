@@ -49,8 +49,9 @@ const DRIFT = 0.12; // let go of in motion, it goes on as far as the finger woul
 const FARTHEST = 0.55; // lengths: a soft throw, however hard the finger flicked
 const SLOW = 60; // pixels a second: slower than this, it was let go of at rest
 const ELSEWHERE = 1.2; // lengths: a drift that would land this far from where rest would (another floor, far back) is too much
-const SHY_WAY = 0.5; // lengths: how far one that does not know you yet lets itself be carried
-const SHY_TIME = 600; // ms: and how long, before it struggles anyway
+const SHY_WAY = 1.1; // lengths: how far one that does not know you yet lets itself be carried (I33: longer than at first)
+const SHY_UP = 0.55; // upwards a length counts this much, so it lets itself be lifted about twice as high as it is carried sideways
+const SHY_TIME = 1500; // ms: and how long, before it struggles anyway
 const STRUGGLE = 650; // ms of struggling (draw/acts: `struggle`), and then it pops free
 
 export type HandParts = {
@@ -446,7 +447,7 @@ export class Hand {
    * your hand, and pops free: it lands a little to the side, and the server has it say why and run off. True once it is free.
    */
   #shy(h: Holding, s: Shy, f: Finger, now: number): boolean {
-    const dx = h.at.x - s.from.x, dy = h.at.y - s.from.y, far = Math.hypot(dx, dy);
+    const dx = h.at.x - s.from.x, dy = h.at.y - s.from.y, far = Math.hypot(dx, dy > 0 ? dy * SHY_UP : dy);
     if (far > SHY_WAY) h.at.set(s.from.x + (dx * SHY_WAY) / far, Math.max(0.12, s.from.y + (dy * SHY_WAY) / far), h.at.z);
     if (!s.struggles && (now - s.since > SHY_TIME || far > SHY_WAY * 0.9)) {
       s.struggles = now;

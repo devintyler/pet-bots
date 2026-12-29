@@ -12,6 +12,20 @@ float heart(vec2 p){
   vec2 a=p-vec2(0.,1.), b=p-.5*max(p.x+p.y,0.);
   return sqrt(min(dot(a,a),dot(b,b)))*sign(p.x-p.y);
 }
+// The little flame (I28): a still, small copy of the tree's fire ("picture", home/tree/hollow/surfaces.ts flames()), in the
+// fire's own units (foot at the bottom, tips up to about 1): a round foot and three tongues melted into it.
+float fsmin(float a, float b, float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
+float ftongue(vec2 p, float x, float tipX, float tipY, float w, float foot){
+  float s=clamp((p.y-foot)/max(.05,tipY-foot),0.,1.), cx=mix(x,tipX,s*s), hw=w*pow(1.-s,.7)*(1.+.25*sin(s*3.14));
+  return p.y>tipY ? length(p-vec2(tipX,tipY)) : max(abs(p.x-cx)-hw, foot-p.y);
+}
+float fshape(vec2 p, float foot, float span, float wide){
+  float d=length(p-vec2(0.,foot))-foot;
+  d=fsmin(d, ftongue(p, -span, -span-.2, .58, .12*wide, foot), .08);
+  d=fsmin(d, ftongue(p, .0, .03, .98, .14*wide, foot), .08);
+  d=fsmin(d, ftongue(p, span, span+.2, .62, .12*wide, foot), .08);
+  return d;
+}
 #define IS(name) (k==name)
 void main(){
   int k=int(vLook.x+.5); vec2 p=q; float d;
@@ -48,16 +62,19 @@ void main(){
     d=max(max(dot(p,vec2(.0,1.))-.6,dot(p,vec2(.0,-1.))-.55),max(dot(p,vec2(.94,.34))-.78,dot(p,vec2(-.98,.2))-.72));
     d=max(d,max(max(dot(p,vec2(.6,.8))-.68,dot(p,vec2(-.57,.82))-.7),max(dot(p,vec2(.66,-.75))-.72,dot(p,vec2(-.7,-.71))-.7)));
   }
-  else if(IS(FLAME)){ // a little flame: a drop upside down, its tip leaning, with a wave in its side
-    vec2 e=vec2(p.x+.12*p.y*p.y*sign(p.y)-.05*sin(p.y*5.),-p.y);
-    d=e.y>-.3? (abs(e.x)-.55*smoothstep(1.1,-.35,e.y))*.75 : length(e+vec2(0.,.3))-.55;
-    if(e.y>1.05) d=.3;
-  }
+  else if(IS(FLAME)) d=fshape(vec2(p.x,p.y+.92)*.6,.37,.17,1.)/.6; // round below, narrow tongues on top
   else d=length(p)-.5;
   float w=fwidth(p.x)*1.1, all=1.-smoothstep(-w,w,d-.13), within=1.-smoothstep(-w,w,d);
   vec3 c=mix(vColor*.22+vec3(.0,.01,.05),vColor*(1.05+.2*smoothstep(-.4,.8,p.y)),within);
   if(IS(PUFF)||IS(STEAM)||IS(CRUMB)) c=mix(vColor*.72,vColor,within); // soft: no ink
-  if(IS(FLAME)) c=mix(c,vec3(1.1,.92,.35),within*(1.-smoothstep(.12,.42,length((p+vec2(.0,.28))*vec2(1.3,.9))))); // a yellow heart to it
+  if(IS(FLAME)){ // as the big fire: red at the edge through orange to a yellow heart, inked in a dark red brown
+    vec2 f=vec2(p.x,p.y+.92)*.6;
+    float mid=fshape(f/.64,.37,.17,.9)*.64, core=fshape(vec2(f.x,f.y-.02)/.42,.37,.12,.8)*.42;
+    vec3 fc=mix(vec3(.72,.08,.02),vec3(.95,.3,.03),smoothstep(.0,.25,-d)+.2*smoothstep(.1,-.2,p.x));
+    fc=mix(fc,vec3(1.,.5,.07),1.-smoothstep(-.01,.01,mid));
+    fc=mix(fc,mix(vec3(1.,.78,.16),vec3(1.,.92,.5),smoothstep(.0,.06,-core)),1.-smoothstep(-.01,.01,core));
+    c=mix(vec3(.24,.05,.02),fc*1.1,within);
+  }
   if(IS(TEAR)||IS(DROP)) c=mix(c,vec3(1.),1.-smoothstep(.1,.16,length(p-vec2(-.15,-.3))));
   if(IS(ENVY)){ // a cracked green heart on it, so that it is read at a glance
     c=mix(vColor*.22+vec3(.0,.01,.05),vec3(1.08,1.04,.96),within);

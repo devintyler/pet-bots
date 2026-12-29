@@ -65,6 +65,32 @@ const SCENES: Scene[] = [
   { title: 'Too near the fire', play: async (s) => (await s.tree(null, 0.5), void (await s.ask({ name: 'scorch' }))) },
   { title: 'A visit to a friend at home', play: async (s) => (await s.tree(null, 0.75), void (await s.ask({ name: 'visit' }))) },
   { title: 'Sitting by the fire', play: async (s) => (await s.tree(null, 0.6), void (await s.ask({ name: 'fire' }))) },
+  // Your hand carries one in through the door: held there, you go in with it and see all the rooms, still holding it.
+  {
+    title: 'Carried home, onto its cushion',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'carry-in' });
+      await s.glade(who);
+      await s.carryIn(who, 'room');
+    },
+  },
+  {
+    title: 'Carried in, put down anywhere',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'carry-in' });
+      await s.glade(who);
+      await s.carryIn(who, 'middle');
+    },
+  },
+  {
+    title: 'Carried out through the door',
+    play: async (s) => {
+      await s.tree(null);
+      const { who } = await s.ask({ name: 'carry-out' });
+      await wait(1200); // it comes down on its cushion
+      await s.carryOut(who);
+    },
+  },
 ];
 
 class Player {
@@ -91,7 +117,10 @@ class Player {
     }
     if (v?.inside) throw new Error('the view would not leave the tree');
     this.#p.follow(who);
-    await wait(900); // the view has gone there
+    await wait(900); // the view has gone there; on a slow phone, or from the other area, it may take longer
+    const r = this.#p.canvas.getBoundingClientRect(), seen = () => { try { const at = this.#on(who); return at.x > r.left + 20 && at.x < r.right - 20 && at.y > r.top && at.y < r.bottom; } catch { return false; } };
+    for (let tries = 0; !seen() && tries < 30; tries++) await wait(100);
+    await wait(300);
   }
   /** Into the tree (and straight on to a room, if one is given), or already there. `closer`: and the view comes that much closer to the fire. */
   async tree(room: number | null = null, closer = 1): Promise<void> {
@@ -126,12 +155,55 @@ class Player {
   async grab(who: string): Promise<void> {
     const at = this.#on(who);
     this.#press('pointerdown', at.x, at.y);
-    for (let i = 1; i <= 36; i++) {
+    for (let i = 1; i <= 50; i++) {
       await wait(50);
-      this.#press('pointermove', at.x - i * 2.2, at.y - i * 3.2);
+      this.#press('pointermove', at.x - i * 2.4, at.y - i * 4.4);
     }
     await wait(300);
-    this.#press('pointerup', at.x - 36 * 2.2, at.y - 36 * 3.2);
+    this.#press('pointerup', at.x - 50 * 2.4, at.y - 50 * 4.4);
+  }
+
+  /**
+   * The finger picks it up in the glade, carries it to the tree's door and holds it there until the view has gone in with it;
+   * then over its room until the room glows, and lets go (`room`), or lets go at once beside the fire (`middle`).
+   */
+  async carryIn(who: string, end: 'room' | 'middle'): Promise<void> {
+    const v = this.#p.visit()!, at = this.#on(who);
+    this.#press('pointerdown', at.x, at.y);
+    let f = { ...at };
+    for (let i = 0; i < 160 && !v.inside; i++) {
+      await wait(40);
+      const d = v.onScreen('door');
+      f = { x: f.x + (d.x - f.x) * 0.12, y: f.y + (d.y - f.y) * 0.12 };
+      this.#press('pointermove', f.x, f.y);
+    }
+    if (!v.inside) throw new Error('the door did not take it in');
+    await wait(900); // all the rooms are seen, and it is still in the hand
+    const k = this.roomOf(who), fire = v.fireOnScreen();
+    const to = end === 'room' && k !== null ? v.onScreen(k) : { x: fire.x + (f.x > fire.x ? 1 : -1) * 90, y: fire.y + 30 };
+    f = await this.#slide(f, to, 900);
+    await wait(end === 'room' ? 1100 : 300); // over its room it glows, and stays lit
+    this.#press('pointerup', f.x, f.y);
+  }
+  /** The finger picks it up inside, carries it down to the door and holds it there until it is out with you; then lets go. */
+  async carryOut(who: string): Promise<void> {
+    const v = this.#p.visit()!, at = this.#on(who);
+    this.#press('pointerdown', at.x, at.y);
+    let f = await this.#slide(at, v.onScreen('door'), 1000);
+    for (let i = 0; i < 80 && v.inside; i++) (await wait(40), this.#press('pointermove', f.x + Math.sin(i) * 2, f.y));
+    if (v.inside) throw new Error('the door did not take it out');
+    await wait(700);
+    f = await this.#slide(f, { x: f.x + 120, y: f.y + 40 }, 700);
+    this.#press('pointerup', f.x, f.y);
+  }
+  /** The finger moves there steadily in `ms`. */
+  async #slide(from: { x: number; y: number }, to: { x: number; y: number }, ms: number): Promise<{ x: number; y: number }> {
+    const steps = Math.ceil(ms / 40);
+    for (let i = 1; i <= steps; i++) {
+      await wait(40);
+      this.#press('pointermove', from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps);
+    }
+    return to;
   }
 
   /** Where it is on the screen, from the page's top left: a little above the middle of its body, where one would touch it. */
