@@ -38,7 +38,7 @@ test('without a password nobody gets in by one; the owner sets it, and only a sl
   assert.equal(await set(), false);
   assert.equal((await signIn(WORD)).status, 409);
   assert.equal((await post('/password', { password: WORD })).status, 403, 'a looker may not set it');
-  assert.equal((await post('/password', { password: 'five5' }, { cookie: owner })).ok, false);
+  assert.equal((await post('/password', { password: 'abc' }, { cookie: owner })).ok, false);
   assert.equal(await set(), false);
   assert.ok((await post('/password', { password: WORD }, { cookie: owner })).ok);
   assert.equal(await set(), true);
@@ -131,4 +131,15 @@ test('signing out the others: a new key, and only who asked keeps the home', asy
   assert.equal(fs.readFileSync(path.join(folder, 'owner-key'), 'utf8'), server.door.key);
   assert.equal(fs.statSync(path.join(folder, 'owner-key')).mode & 0o777, 0o600);
   assert.equal((await signIn(WORD)).status, 200, 'the password stays');
+});
+
+test('four characters are enough, three are not', async (t) => {
+  const { owner, post, signIn } = await open(t);
+  assert.equal((await post('/password', { password: 'abc' }, { cookie: owner })).ok, false);
+  assert.ok((await post('/password', { password: '7391' }, { cookie: owner })).ok);
+  assert.equal((await signIn('7390')).status, 403);
+  assert.equal((await signIn('7391')).status, 200);
+  // What guessing can get from outside (the test above shows the limits at work): 10 free tries from anywhere, then 5 s, 10 s,
+  // 20 s ... up to 10 minutes between tries for all addresses together, so about 17 tries in the first 11 minutes and about
+  // 144 more in each day after that.
 });
