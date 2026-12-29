@@ -34,7 +34,7 @@ test('it thinks of what it is going to do, or to whom, or where', () => {
   const thing = make().world.things[0].id;
   assert.deepEqual(sets([{ do: 'go', to: 'middle' }, { do: 'dance' }])?.aim, { sign: 'dance' });
   assert.deepEqual(sets([{ do: 'go', to: 'nest' }, { do: 'look' }])?.aim, { sign: 'nest' });
-  assert.deepEqual(sets([{ do: 'go', to: 'hollow' }, { do: 'sit' }])?.aim, { sign: 'bed' });
+  assert.deepEqual(sets([{ do: 'go', to: 'moss-bed' }, { do: 'sit' }])?.aim, { sign: 'bed' });
   assert.deepEqual(sets([{ do: 'go', to: 'middle' }, { do: 'look' }, { do: 'go', to: 'gate' }, { do: 'nap' }])?.aim, { sign: 'stroll' }, 'one way at a time');
   assert.equal(sets([{ do: 'hug', to: 'beware' }])?.aim?.to, 'beware');
   assert.equal(sets([{ do: 'hug', to: 'beware' }])?.aim?.sign, 'love');

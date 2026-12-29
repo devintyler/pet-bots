@@ -7,6 +7,7 @@ import { hide, hush, mayRepeat } from './called.ts';
 import type { Beat, Situation } from '../shared/scene.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import { areaAt } from '../shared/place.ts';
+import { TREE } from '../shared/tree.ts';
 import { seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
@@ -37,10 +38,10 @@ export function areaForScene(life: Life): string | undefined {
   if (w.playing?.area) return w.playing.area;
   const spoken = w.said?.asked ? (w.said.to ?? w.said.heard?.[0]) : undefined;
   if (spoken && life.creature(spoken)) return of(spoken); // the answer to your line is where whoever heard it is
-  if (owner.watching && owner.area) return owner.area;
+  if (owner.watching && owner.area && owner.area !== TREE.area) return owner.area; // nothing is played inside the tree
   const up = w.creatures.filter((c) => !c.carried && !asleep(c)).map((c) => of(c.id));
   const many = (id: string) => up.filter((x) => x === id).length;
-  return place.areas.map((a) => a.id).reduce((best, id) => (many(id) > many(best) ? id : best));
+  return place.areas.map((a) => a.id).filter((id) => id !== TREE.area).reduce((best, id) => (many(id) > many(best) ? id : best));
 }
 
 /** What the sky is doing, for whoever writes the scene, and how far the snowman is. */

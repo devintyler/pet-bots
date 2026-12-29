@@ -80,7 +80,7 @@ test('the three corners of every triangle agree about what kind of surface it is
   const read = (name: string) => JSON.parse(fs.readFileSync(new URL(`../../${name}`, import.meta.url), 'utf8'));
   const place = must(Place, read('home/places/glade-deep.json'), 'the deep glade');
   paintFor('winter');
-  const scenery = areasOf(place).flatMap((area, i) => {
+  const scenery = areasOf(place).filter((area) => area.id !== 'tree').flatMap((area, i) => { // the inside of the tree is not built from the place
     const steps = (i ? buildCave : buildGlade)(onlyArea(place, area)) as Generator<void, Built> | Built;
     if (!('next' in steps)) return steps.still;
     let step = steps.next();

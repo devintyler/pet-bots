@@ -8,6 +8,7 @@ import { made, pack } from '../../draw/ink/made.ts';
 import { must } from '../../shared/check.ts';
 import { Place, areasOf, onlyArea } from '../../shared/place.ts';
 import { SEASONS } from '../../shared/season.ts';
+import { TREE } from '../../shared/tree.ts';
 import { buildCave } from '../scenery/cave.ts';
 import { buildGlade } from '../scenery/glade.ts';
 import { paintFor } from '../scenery/season.ts';
@@ -18,6 +19,7 @@ export function makeSurfaces(season: (typeof SEASONS)[number]): Uint8Array {
   made.keep = new Map();
   try {
     for (const area of areasOf(place)) {
+      if (area.id === TREE.area) continue; // the inside of the old tree is a few shapes, made on the page (home/tree/)
       paintFor(area.roof ? 'summer' : season); // under the ground it is always the same (scenery.ts)
       const steps = (area.roof ? buildCave : buildGlade)(onlyArea(place, area));
       while (!steps.next().done);

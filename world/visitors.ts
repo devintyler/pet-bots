@@ -1,6 +1,7 @@
 // Small visitors: butterflies by day, fireflies at night, a frog at the water. They come only while somebody looks, stay a
 // few minutes and go. Where they fly is decided here, so that every page shows the same butterfly, and so that a creature
 // can go after it. What a creature then does with one stands in ideas.ts.
+import { TREE, inTree } from '../shared/tree.ts';
 import { actOver } from './pace.ts';
 import { afterOn } from './after.ts';
 import { skyTurns } from './sky.ts';
@@ -63,8 +64,9 @@ function comes(life: Life, kind: VisitorKind, x: number): boolean {
 /** Where the next one comes to: near somebody, and if you look, to the part of the place that you look at. */
 function goesTo(life: Life): Spot {
   const w = life.world, { luck, place, owner } = w, all = w.creatures.map((c) => whereNow(c, w.now).at);
-  const seen = owner.watching && owner.area ? place.areas?.find((a) => a.id === owner.area) : undefined;
-  const near = seen ? all.filter((at) => at.x >= seen.left && at.x <= seen.right) : all;
+  // Never into the old tree: nothing flies in there (world/tree.ts).
+  const seen = owner.watching && owner.area && owner.area !== TREE.area ? place.areas?.find((a) => a.id === owner.area) : undefined;
+  const near = (seen ? all.filter((at) => at.x >= seen.left && at.x <= seen.right) : all).filter((at) => !inTree(at.x));
   return near.length ? one(luck, near) : seen ? place.points.find((p) => p.at.x >= seen.left && p.at.x <= seen.right)!.at : place.points[0].at;
 }
 /** A creature that does one of these keeps still enough for a butterfly. */

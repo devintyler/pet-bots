@@ -1,5 +1,6 @@
 // The server: lets the world run, sends the news to every open page, and takes words from them. What happens is decided
 // in run.ts and the files it uses; here are only the clock, the network and the saving.
+import { goHome, treeNow } from './tree.ts';
 import http from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { check } from '../shared/check.ts';
@@ -238,6 +239,7 @@ export class WorldServer {
   private toldTogether = -Infinity;
   private together = '';
   private saying = '';
+  private tree = '';
   /** Hearts, wishes and what is new, whenever any of it has changed. */
   private tellTogether(now: number): void {
     this.toldTogether = now;
@@ -245,6 +247,9 @@ export class WorldServer {
     const saying = sayingNow(this.life), left = JSON.stringify(saying);
     if (this.saying && left !== this.saying) this.life.tell({ kind: 'saying', ...saying });
     this.saying = left;
+    const tree = treeNow(this.life), rooms = JSON.stringify(tree ?? null);
+    if (tree && rooms !== this.tree) this.life.tell({ kind: 'tree', tree });
+    this.tree = rooms;
     const together = togetherNow(this.life), text = JSON.stringify(together);
     if (text === this.together) return;
     this.together = text;
@@ -610,6 +615,7 @@ export class WorldServer {
       case 'pick-up': return pickUp(life, word.who);
       case 'held-over': return heldOver(life, word.who, word.over);
       case 'drop': return drop(life, word.who, word.at, word.onto);
+      case 'go-home': return goHome(life, word.who);
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);
       case 'look-at': return lookedAt(life, word.who);

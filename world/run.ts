@@ -19,6 +19,7 @@ import { eggGoesOn } from './eggs.ts';
 import { deliver, hasShop } from './shop.ts';
 import { formsGoOn, formsGoOnBy } from './forms.ts';
 import { takeTurn } from './habits.ts';
+import { tendTree } from './tree.ts';
 import { growAtNight, nextGrowing } from './growth.ts';
 import type { Life } from './life.ts';
 import { farewellGoesOn } from './farewell.ts';
@@ -30,6 +31,7 @@ import { maybeSomebodyComes, startle, visitorThinks } from './visitors.ts';
 
 export function advance(life: Life, until: number): void {
   const w = life.world;
+  tendTree(life);
   if (!w.later.some((l) => l.kind === 'ask-scene')) life.later({ when: w.now + w.settings.pace.sceneMinutes * 30_000, kind: 'ask-scene' });
   if (!w.later.some((l) => l.kind === 'visitors')) life.later({ when: w.now + 10_000, kind: 'visitors' });
   if (w.settings.world.growing && !w.later.some((l) => l.kind === 'grow')) life.later({ when: nextGrowing(life), kind: 'grow' });

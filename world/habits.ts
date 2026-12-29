@@ -26,6 +26,7 @@ import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
 import { apart, around } from './walk.ts';
+import { treeIdea } from './tree.ts';
 
 const OUT = 'climbs out';
 const ANSWERS = 'answers: ';
@@ -98,7 +99,7 @@ export function takeTurn(life: Life, c: Creature): void {
       c.freeAt = now + seconds(breath * (w.seen ? 1 : 12));
       return;
     }
-    c.plan = newIdea(life, c);
+    c.plan = treeIdea(life, c) ?? newIdea(life, c);
   }
   nextStep(life, c);
 }

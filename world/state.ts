@@ -22,6 +22,7 @@ import { between, one, weighted } from './luck.ts';
 import type { Luck } from './luck.ts';
 import { around, freeSpot } from './walk.ts';
 import type { Nest } from '../studio/nest.ts';
+import type { Tree } from './tree.ts';
 
 export const SECOND = 1000,
   MINUTE = 60 * SECOND,
@@ -247,6 +248,7 @@ export type World = {
   things: Thing[];
   eggs: EggNow[]; // what the page may know
   nest?: Nest; // and who is in the egg: NEVER in any news. Missing in a world from before there were eggs
+  tree?: Tree; // the rooms in the old tree (tree.ts). Missing until the place has a tree home
   opening?: Opening;
   after?: After; // a big moment that the home still stays with: after.ts
   dreams?: Dreams; // what sleepers dream: dreams.ts

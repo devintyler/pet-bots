@@ -5,6 +5,7 @@
 // the shortest chain wins. Most walks are one straight line and never get that far. For the others, what never changes about
 // a place is worked out only once (`groundOf`).
 import { areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from '../shared/place.ts';
+import { TREE } from '../shared/tree.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { roll } from './luck.ts';
 import type { Luck } from './luck.ts';
@@ -31,15 +32,21 @@ export const together = (place: Place, a: { x: number }, b: { x: number }): bool
 export const SIGHT = 6;
 /** Can somebody at `a` see what happens at `b`? The same part of the place, and near enough. Whatever you do is answered only by those who can. */
 export const inSight = (place: Place, a: Spot, b: Spot): boolean => together(place, a, b) && apart(a, b) <= SIGHT;
-/** The way out of the area around this x: the portal's side here, and its other side. */
-export function portalFrom(place: Place, x: number): { here: Spot; there: Spot } | null {
-  const here = place.areas && areaAt(place, x)?.id;
+/**
+ * The way out of the area around this x: the portal's side here, and its other side. An area can have more than one (the
+ * glade has the ring to the cave and the door of the old tree): `toward` picks the one that leads to the area at that x.
+ * Without it, never the door of the tree: nobody's idea leads in there by chance (world/tree.ts).
+ */
+export function portalFrom(place: Place, x: number, toward?: number): { here: Spot; there: Spot } | null {
+  const here = place.areas && areaAt(place, x)?.id, wanted = toward === undefined ? undefined : areaAt(place, toward)?.id;
+  const ways: { here: Spot; there: Spot }[] = [];
   for (const j of here ? place.joins : [])
     if (j.by === 'portal') {
-      if (areaAt(place, j.from.x)?.id === here) return { here: j.from, there: j.to };
-      if (areaAt(place, j.to.x)?.id === here) return { here: j.to, there: j.from };
+      if (areaAt(place, j.from.x)?.id === here) ways.push({ here: j.from, there: j.to });
+      else if (areaAt(place, j.to.x)?.id === here) ways.push({ here: j.to, there: j.from });
     }
-  return null;
+  const to = (w: { there: Spot }) => areaAt(place, w.there.x)?.id;
+  return ways.find((w) => wanted !== undefined && to(w) === wanted) ?? ways.find((w) => to(w) !== TREE.area) ?? ways[0] ?? null;
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000 + 0; // + 0 turns -0 into 0, which is what a saved file makes of it
@@ -137,8 +144,9 @@ export function findPath(place: Place, from: Spot, to: Spot, others: Round[] = [
   }
   if (!together(place, from, to)) {
     // To the portal, through it, and on from there: two ways of the ordinary kind.
-    const door = portalFrom(place, from.x);
-    if (!door || !together(place, door.there, to)) return null;
+    // Into the tree from the cave goes through the glade: the portal there leads on (at most two in a row).
+    const door = portalFrom(place, from.x, to.x);
+    if (!door || (!together(place, door.there, to) && !portalFrom(place, door.there.x, to.x))) return null;
     if (!others.every((o) => o.patch !== door.there.patch || apart(door.there, o, o.flat) >= o.r * 0.9)) return null; // somebody stands right behind it
     const first = findPath(place, from, door.here, others), then = first && findPath(place, door.there, to, others);
     return then && [...first, ...then];

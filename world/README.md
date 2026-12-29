@@ -176,6 +176,19 @@ creature feels like it depends on its mood, its `mind`, its own taste (rolled on
 it. After something lively, calm ideas win. One idea at a time is a **running story** that lasts a day or so: collecting
 things in one spot, taking a rock for walks, learning to juggle, looking for the best seat, or hiding something.
 
+## The homes in the old tree (`tree.ts`)
+- The inside of the old tree is an area of the place (`tree`, far to the right like the cave), joined to the hollow at its
+  foot by a portal. `shared/tree.ts` says where the rooms, cushions, fire and door stand; the door stays put and the trunk
+  grows backwards from it.
+- Every creature has a room from the day it comes, being built; at three hearts with you it is built, lit, and the
+  creature picks its wall, pattern, rug and cushion (dice of the tree's own, so the world's dice are left as they were). A
+  goodbye takes the room away. "Set hearts" below three in a test home takes it back to being built.
+- Once, the hollow is emptied: things there are set down at the foot of the tree, and whoever is in it walks out.
+- Who has a built room goes home now and then by day (`treeIdea`), round the fire to its cushion, sits a few minutes and
+  comes out. Nobody else gets a way in (`wayTo` refuses it), nothing flies in, and no scene is played inside.
+- `go-home`: the owner held it over the door. In it goes, or it is set down outside and looks at the door.
+- Later: sleeping there, the shelf and taking back, giving away, the golden stand.
+
 ## Trying it
 
 ```

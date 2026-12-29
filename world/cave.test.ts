@@ -180,7 +180,7 @@ test('a world from before the cave loads, and everybody stays where they were', 
   advance(life, w.now + 20 * MINUTE);
   const saved = fillIn(JSON.parse(JSON.stringify(w))), before = saved.creatures.map((c) => whereNow(c, saved.now).at), things = saved.things.map((t) => t.at ?? t.heldBy ?? t.in);
   moveInto(saved, whole);
-  assert.deepEqual([saved.creatures.map((c) => c.at), saved.things.map((t) => t.at ?? t.heldBy ?? t.in), saved.place.areas?.length], [before, things, 2]);
+  assert.deepEqual([saved.creatures.map((c) => c.at), saved.things.map((t) => t.at ?? t.heldBy ?? t.in), saved.place.areas?.length], [before, things, 3]);
 });
 
 test('a scene before the echo stone: whoever says something gets a fright, runs off and carries on; another comes to try it', () => {

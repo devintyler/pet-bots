@@ -1,5 +1,7 @@
 // Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
+import { inTree } from '../shared/tree.ts';
+import { mayGoIn } from './tree.ts';
 import { HURTS_FOR, calmed } from './upset.ts';
 import { calmness } from './pace.ts';
 import { HANDLES, SEATED, walkSeconds } from '../shared/verbs.ts';
@@ -60,6 +62,7 @@ const lyingAbout = (life: Life, but?: string): Round[] =>
 
 /** Things are walked around if possible, creatures always. */
 export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: string, stops?: Creature): Spot[] | null {
+  if (inTree(to.x) && !inTree(from.x) && !mayGoIn(life.world, c)) return null; // only into a room that is built (tree.ts)
   const people = others(life, c, undefined, stops);
   const way = findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);
   if (way) return way;
