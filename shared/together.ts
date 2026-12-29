@@ -3,6 +3,7 @@
 import { also, id, list, maybe, number, object, oneOf, text, whole, yesNo } from './check.ts';
 import type { Typed } from './check.ts';
 import { CreatureRecord } from './creature.ts';
+import { Known, Open } from './questions.ts';
 
 /** The owner, wherever a creature could stand too: one half of a pair, the holder of a basket, the giver of a thing. */
 export const OWNER = 'owner';
@@ -41,6 +42,8 @@ export const Together = object({
       wish: maybe(id()), // a thing `in` DREAM
       wants: maybe(id()), // a thing that it has seen in the shop and would love to be given
       full: yesNo(false), // its basket
+      knows: list(Known, { most: 8 }), // what it knows about you, from heart 7 (questions.ts); empty before
+      asks: maybe(Open), // a question it asked you lately, still waiting for your answer
     }),
     { most: 12 },
   ),

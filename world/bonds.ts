@@ -359,7 +359,7 @@ export function togetherNow(life: Life): Together {
       { a: c.id, b: OWNER, hearts: round(yourHearts(c)), text: isLonely(c) ? 'would like to be stroked' : sayYou(yourHearts(c)), cross: false },
       ...here.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: round(heartsBetween(w, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
     ]),
-    each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), ...(wantShown(w, c) && { wants: wantShown(w, c) }), full: full(w, c.id) })),
+    each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), ...(wantShown(w, c) && { wants: wantShown(w, c) }), full: full(w, c.id), knows: [] })),
     found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).map(({ number, kind, thing, who, grown }) => ({ number, kind, who, ...(thing && { thing }), ...(grown && { grown }) })),
   };
 }

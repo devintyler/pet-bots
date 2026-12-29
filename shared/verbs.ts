@@ -88,6 +88,8 @@ export const FEELS = ['calm', 'happy', 'joy', 'love', 'curious', 'surprised', 'p
 export type Feel = (typeof FEELS)[number];
 
 /** Added to the picture in a bubble. Without one the bubble shows just the picture: "that one", "I want that". */
+/** Pictures for where somebody is going, or for what it will do there; a question may show them too (questions.ts). */
+export const AIMS = ['bed', 'water', 'view', 'portal', 'nest', 'gifts', 'play', 'hide', 'shelf', 'shop', 'gate', 'stroll', 'make', 'dance', 'sit', 'love', 'give', 'bath', 'eat'] as const;
 export const MARKS = { love: 'a heart', ask: 'a question mark', wow: 'an exclamation mark', no: 'a red cross through it', sad: 'a tear' } as const;
 export const MARK_NAMES = Object.keys(MARKS) as (keyof typeof MARKS)[];
 

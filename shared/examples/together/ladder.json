@@ -7,6 +7,9 @@
     { "a": "beware", "b": "pip", "hearts": 1.5, "text": "are getting to know each other", "cross": true },
     { "a": "pip", "b": "selvedge", "hearts": 5, "text": "belong together" }
   ],
-  "each": [],
+  "each": [
+    { "who": "beware", "full": false, "asks": { "asked": 412, "words": "you like which?", "options": [{ "id": "bouncing-plum" }, { "id": "very-good-rock" }, { "id": "pond", "sign": "water" }] } },
+    { "who": "selvedge", "full": false, "knows": [{ "text": "likes the plum", "about": "bouncing-plum" }, { "text": "goes to the pond", "about": "pond", "sign": "water" }, { "text": "likes dancing", "sign": "dance" }] }
+  ],
   "found": []
 }
