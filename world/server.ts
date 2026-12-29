@@ -1,5 +1,6 @@
 // The server: lets the world run, sends the news to every open page, and takes words from them. What happens is decided
 // in run.ts and the files it uses; here are only the clock, the network and the saving.
+import { answer } from './questions.ts';
 import { goHome, treeNow } from './tree.ts';
 import http from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -667,7 +668,7 @@ export class WorldServer {
       case 'shelve-thing': return shelveThing(life, word.thing);
       case 'toss-thing': return tossThing(life, word.thing);
       case 'answer-wish': return answerWish(life, word.who, word.yes);
-      case 'answer': return no('nobody asks questions yet'); // hearts 5 and 7 bring them
+      case 'answer': return answer(life, word.who, word.asked, word.pick);
       case 'buy': return buy(life, word.thing, word.for);
       case 'take-spark': return takeSpark(life, word.spark);
       case 'brush': return brush(life, word.who);

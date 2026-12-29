@@ -3,6 +3,7 @@
 //
 // Nothing that you gave, nothing that was here from the beginning, and nothing that has stood on the shelf is ever thrown
 // away by a creature.
+import { knowsYouLike } from './questions.ts';
 import { noteForName } from './names.ts';
 import type { Answer } from '../shared/messages.ts';
 import { SHOP } from '../shared/shop.ts';
@@ -89,7 +90,8 @@ function counted(w: World, c: Creature): void {
 export function hasMade(life: Life, c: Creature, about?: string, meant?: string, words?: string): void {
   if (life.held(c) || c.carried || asleep(c) || hasMadeEnough(life.world, c)) return;
   const w = life.world, { luck, now, playing, madeLately: lately } = w, me = modelOf(c.record);
-  if (!drawingIsDue(w)) about = undefined; // a small thing instead, whoever proposed it
+  // A small thing instead, whoever proposed it; but a drawing of what it knows you like may always be for you (questions.ts).
+  if (!drawingIsDue(w) && !(meant === OWNER && about && knowsYouLike(life, c, about))) about = undefined;
   const o = life.creature(about), thing = life.thing(about);
   // What a scene has called it. Everybody sees a thing, so it never holds what you are called, whoever wrote it.
   const tidied = words ? tidyName(words) : '', name = holdsName(tidied, w.called) ? '' : tidied;

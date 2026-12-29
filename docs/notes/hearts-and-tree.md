@@ -131,3 +131,14 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
   in `/tmp/ht2-frames/` (not kept). Not checked: a real phone and touch, sound, a nap and a thing played with in the browser
   (world tests cover them), real speed.
 - No paid call, no model prompt changed, no saved format changed; `shared/staged.ts` gained two names (not saved).
+
+## The middle of the ladder: hearts 4 to 8 (builder, 2026-12-29; branch `hearts-4` from `hearts-tree`, not merged; IN PROGRESS)
+Order asked: (1) hearts 4, 5 (2) 7, 8 (3) 6, the first transformation and the wardrobe's rule (4) the card and the hearts panel.
+- **Format 28** (own commit): `asks` on an act (2-3 pictures: a thing, somebody, or a place/deed as an AIMS sign; `guess`),
+  the word `answer {who, asked, pick}`, `together.each.knows` and `.asks` (an open question, for the card). `shared/questions.ts`.
+- **World, done with tests (`world/questions.test.ts`):** `world/questions.ts` (29 hand-written questions, memory: at 5 a day and
+  half wrong, at 7 the last 8 for good; answer; card lists), `world/you.ts` (heart 4: it drops a thing at the front, "throw it!",
+  fetches it back up to 4 times; heart 8: first at the front, waits around your usual hour), `world/ideas/you.ts` (ONLY the idea
+  tables: ideas.ts spreads them at load, so importing them from elsewhere breaks IDEAS by a circular import). Moment hooks 4, 5, 7
+  in `moment.ts`. Deed `answered` (2 points, shares 'moved'). From 5 `make` favours you; from 7 a drawing of what you like.
+- **Next:** the page's question bubble (bubbles.ts: `asks` with buttons, pointer-events on), Scenes entries, then step 3 and 4.
