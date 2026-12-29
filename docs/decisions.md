@@ -883,3 +883,7 @@ flames) is in.
 ### Signing in (owner, 2026-12-29)
 The long link is a nuisance. The owner's own Tailscale devices are signed in by themselves; elsewhere a password, for
 which four characters are enough. The link keeps working.
+
+### The tree and shyness in the test copy (owner, 2026-12-29)
+Rows B21 and I20 to I26 of `fixes.md`. One change to an earlier decision: **a creature may visit a friend's room while
+the friend is in it** (before: no visiting at home for now). Later: toasting a marshmallow by the fire (backlog).
