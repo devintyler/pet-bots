@@ -132,13 +132,25 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
   (world tests cover them), real speed.
 - No paid call, no model prompt changed, no saved format changed; `shared/staged.ts` gained two names (not saved).
 
-## The middle of the ladder: hearts 4 to 8 (builder, 2026-12-29; branch `hearts-4` from `hearts-tree`, not merged; IN PROGRESS)
-Order asked: (1) hearts 4, 5 (2) 7, 8 (3) 6, the first transformation and the wardrobe's rule (4) the card and the hearts panel.
-- **Format 28** (own commit): `asks` on an act (2-3 pictures: a thing, somebody, or a place/deed as an AIMS sign; `guess`),
-  the word `answer {who, asked, pick}`, `together.each.knows` and `.asks` (an open question, for the card). `shared/questions.ts`.
-- **World, done with tests (`world/questions.test.ts`):** `world/questions.ts` (29 hand-written questions, memory: at 5 a day and
-  half wrong, at 7 the last 8 for good; answer; card lists), `world/you.ts` (heart 4: it drops a thing at the front, "throw it!",
-  fetches it back up to 4 times; heart 8: first at the front, waits around your usual hour), `world/ideas/you.ts` (ONLY the idea
-  tables: ideas.ts spreads them at load, so importing them from elsewhere breaks IDEAS by a circular import). Moment hooks 4, 5, 7
-  in `moment.ts`. Deed `answered` (2 points, shares 'moved'). From 5 `make` favours you; from 7 a drawing of what you like.
-- **Next:** the page's question bubble (bubbles.ts: `asks` with buttons, pointer-events on), Scenes entries, then step 3 and 4.
+## The middle of the ladder: hearts 4 to 8, the card (builder, 2026-12-29; branch `hearts-4` from `hearts-tree`, not merged)
+- **Built, in order:** format 28 (own commit: `asks` on an act, the word `answer`, `together.each.knows`/`.asks`; `shared/questions.ts`);
+  hearts 4, 5, 7, 8 (`world/you.ts`, `world/questions.ts`, tables in `world/ideas/you.ts`) with the question bubble (`home/bubbles.ts`);
+  heart 6 and the wardrobe's rule (`world/forms.ts`, `world/wardrobe.ts`); the card and the hearts panel (`home/card.ts`, `home/together.ts`).
+  How each works: `world/README.md` ("Hearts 4 to 8", "Heart 6") and `home/README.md`.
+- **Decided by the builder (for the owner to confirm):** 3 questions in 7 days, 20 h apart; at 5 an answer kept a day and wrong half the time;
+  at 7 the last 8 kept; answering is worth 2 points and shares the daily count with opening a present / naming a thing; the throwing game is
+  drag-to-throw, up to 4 fetches; heart 8's "usual hour" is 3 of the last 14 visits within an hour, and it waits from half an hour before to a
+  quarter after; heart 6's look is ordered at 5.5 hearts, its egg can be tapped 20 s after it wraps; a given-up look is retried after 3 days,
+  3 times at most; the wardrobe changes on about half the days at a moment by day, a new look is worn 2 days first (was 5); the hearts panel no
+  longer lists pairs (they are in each card under "With the others"); visitors' pages get no question pictures and no "knows".
+- **Circular imports:** the idea tables must live only in `world/ideas/you.ts`; imported from anywhere else, IDEAS loads half-way and breaks.
+- **Scenes** (test home): the throwing game; a question; trying to remember and getting it wrong; an old answer right at last; bringing what you
+  like; telling a friend; first at the front; the first transformation (needs `--practice-forms` too: the first press orders the look from the
+  pretend model, the next press some minutes later plays it). Heart moments 4, 5, 6, 7 also carry their new parts.
+- **Looked at** in headless Firefox at 390x844 and 1280x800 (frames in `/tmp/h4/shots/`, not kept): the question bubble and its tap, trying to
+  remember, the game, first at the front, the egg of heart 6 opening with the others round it, the card short and unfolded, the hearts panel.
+- **Not checked:** a real phone and touch, sound, real speed, the moment of 7 played in full in the browser (tests cover it), "tells a friend"
+  and "brings what you like" in the browser, the wardrobe's daily change in the browser, the card's open-question buttons by eye.
+- **Paid run not made.** A real heart 6 look needs `--paid forms`: the same calls as a second egg today (`studio/PROMPTS-FORMS.md`): Opus
+  (`claude-opus-5-6`, effort high), 2 to 4 calls, about $0.12 to $0.30 a look (my guess $0.22), never over the per-creature setting ($1).
+- **Not done:** heart 9, the golden tenth, pairs; "follows your finger" at 4; the question's words are blurred a little but stay readable.
