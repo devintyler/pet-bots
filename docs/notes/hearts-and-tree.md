@@ -33,7 +33,7 @@ much later play. They judge look, motion and sound themselves.
   `hearts-tree` with `main` merged in, not merged.
 - **The owner's feedback on the test copy is built** (2026-12-29): branch `hearts-fixes` (below), from `hearts-tree`, not merged.
 - **Combined and waiting for the owner to try** (2026-12-29): branch `hearts-tree` (worktree
-  `.claude/worktrees/hearts-tree`), format 27, 694 tests: hearts steps 1, 2, 4, 5 and the tree home's first round with
+  `.claude/worktrees/hearts-tree`), format 27, 729 tests (both feedback rounds; B22, I28-I34 to try): hearts steps 1, 2, 4, 5 and the tree home's first round with
   the chosen look (Deep, "picture" fire). Not on `main`. Test home: unit `pets-hearts-test`, port 8840 (home and
   Tailscale), on a copy of the world in `~/pets-test/combined`, "Set hearts" in All settings.
 - Later rounds of the tree: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes.
