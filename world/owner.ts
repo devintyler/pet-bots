@@ -25,6 +25,7 @@ import { HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import { timePasses } from './habits.ts';
 import { apart, dry, freeSpot, inSight } from './walk.ts';
 import { shooOff, visitorsSoon } from './visitors.ts';
+import { chance } from './luck.ts';
 
 const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
@@ -244,12 +245,22 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
   t.at = freeSpot(w.place, dry(w.place, at), nearThings(w, id));
   life.note({ kind: 'owner-moved', from: 'owner', thing: id, at: t.at });
   life.tellThing(t);
-  for (const c of w.creatures) {
-    if (asleep(c) || c.id === had) continue; // whoever had it knows very well, and does not fetch it back at once
-    if (!inSight(w.place, whereNow(c, w.now).at, t.at)) continue;
-    c.noticed = id;
+  // Who sees it, nearest first. Whoever had it knows very well, and does not fetch it back at once.
+  const seeing = w.creatures
+    .filter((c) => !asleep(c) && c.id !== had && !c.carried && inSight(w.place, whereNow(c, w.now).at, t.at!))
+    .map((c) => ({ c, far: apart(whereNow(c, w.now).at, t.at!) }))
+    .sort((a, b) => a.far - b.far);
+  for (const { c, far } of seeing) if (far < 2.5) grow(life, c, OWNER, 'play'); // thrown to it, more or less
+  // Now and then somebody notices, and then at once: the nearest, often, and a second one sometimes. Not everybody, and not as each
+  // one finishes what it was doing, minutes later (B18): whoever does not turn to it now has not noticed.
+  let turned = 0;
+  for (const { c, far } of seeing) {
+    if (turned === 2 || w.playing?.cast.includes(c.id) || c.upset || c.enjoys || hasBath(c)) continue;
+    if (!chance(w.luck, turned ? 0.3 : far < 2.5 ? 0.9 : 0.6)) continue;
+    Object.assign(c, { noticed: id, plan: null, owed: null });
     stirs(c, w.now);
-    if (apart(whereNow(c, w.now).at, t.at) < 2.5) grow(life, c, OWNER, 'play'); // thrown to it, more or less
+    c.freeAt = Math.min(c.freeAt, w.now + (turned ? 1500 : 500));
+    turned++;
   }
   return yes;
 }
