@@ -453,3 +453,19 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 .room-glow.on { opacity: 1; animation: room-glow 1.6s ease-in-out infinite alternate; }
 @keyframes room-glow { from { scale: .94; } to { scale: 1.04; } }
 .door-glow { position: fixed; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .15s linear; background: radial-gradient(circle, rgb(255 244 200 / 1) 0%, rgb(255 222 140 / .7) 25%, rgb(255 196 110 / .3) 48%, rgb(255 190 110 / 0) 70%); mix-blend-mode: screen; }
+/* A question to you (bubbles.ts): its words and two or three pictures to tap. The bubble is the one thing on this layer that
+   takes a finger. The pictures bob one after another so that they look pressable; the one tapped swells, the others fade. */
+.bubble.asks > div { pointer-events: auto; padding: 7px 10px 9px; gap: 5px; }
+.bubble.asks .choices { display: flex; gap: 7px; }
+.bubble.asks button { position: relative; width: 54px; height: 54px; padding: 3px; border: var(--line); border-radius: 50%; background: #fff7e6; cursor: pointer; display: grid; place-items: center; animation: bob 2.4s ease-in-out calc(var(--i) * .35s) infinite; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), opacity .25s, background .2s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.bubble.asks button img, .bubble.asks button > svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bubble.asks button > svg { width: 78%; height: 78%; }
+.bubble.asks button:hover, .bubble.asks button:focus-visible { background: #ffeec4; transform: scale(1.08); }
+.bubble.asks button:active { transform: scale(.94); }
+.bubble.asks button:disabled { cursor: default; animation: none; }
+.bubble.asks button.guess { transform: translateY(-5px); background: #ffe7ec; }
+.bubble.asks button .sign { right: -7px; top: -7px; width: 20px; height: 20px; }
+.bubble.asks.answered button { animation: none; opacity: .35; transform: scale(.9); }
+.bubble.asks.answered button.chosen { opacity: 1; transform: scale(1.18); background: #ffeec4; }
+@keyframes bob { 0%, 70%, 100% { translate: 0 0; } 80% { translate: 0 -4px; } 90% { translate: 0 1px; } }
+@media (prefers-reduced-motion: reduce) { .bubble.asks button { animation: none; } }

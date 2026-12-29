@@ -20,7 +20,9 @@ const make = () => {
 test('every scene stages, one after the other, and nobody is left carried', () => {
   const life = make(), w = life.world;
   for (const name of STAGED) {
-    const a = stage(life, { name, hearts: 6 });
+    let a = stage(life, { name, hearts: 6 });
+    // Your throw waits until it has brought the thing and asked (the page asks again, as here).
+    for (let i = 0; !a.ok && name === 'throw' && i < 30; i++) (advance(life, w.now + SECOND), (a = stage(life, { name, hearts: 6 })));
     assert.ok(a.ok, `${name}: ${a.ok ? '' : a.why}`);
     advance(life, w.now + 6 * SECOND);
     assert.ok(w.creatures.every((c) => !c.carried), name);

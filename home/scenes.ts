@@ -82,6 +82,24 @@ const SCENES: Scene[] = [
       await s.carryIn(who, 'middle');
     },
   },
+  // The middle of the ladder. The questions wait for your tap: answer, or let it give up.
+  {
+    title: 'Four hearts: "throw it!", and it fetches',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'throw-ask' });
+      await s.glade(who);
+      for (let round = 0; round < 3; round++) {
+        await wait(2500); // it brings the thing and drops it, or runs after it and comes back: then asks, and your hand throws it
+        await s.until(() => s.ask({ name: 'throw', who }), 20_000);
+      }
+    },
+  },
+  { title: 'Five hearts: a question (tap a picture)', play: async (s) => s.glade((await s.ask({ name: 'ask' })).who) },
+  { title: 'Five hearts: tries to remember, gets it wrong (tap the right one)', play: async (s) => s.glade((await s.ask({ name: 'forgets' })).who) },
+  { title: 'Seven hearts: an old answer right at last', play: async (s) => s.glade((await s.ask({ name: 'right-at-last' })).who) },
+  { title: 'Seven hearts: brings you the thing you like', play: async (s) => s.glade((await s.ask({ name: 'remembers' })).who) },
+  { title: 'Seven hearts: tells a friend what you like', play: async (s) => s.glade((await s.ask({ name: 'tells' })).who) },
+  { title: 'Eight hearts: first at the front when you come', play: async (s) => s.glade((await s.ask({ name: 'first' })).who) },
   {
     title: 'Carried out through the door',
     play: async (s) => {
@@ -134,6 +152,18 @@ class Player {
       const fire = v.fireOnScreen(), r = this.#p.canvas.getBoundingClientRect();
       v.home.zoomBy(closer, { x: (fire.x - r.left) / r.width - 0.5, y: 0.5 - (fire.y - r.top) / r.height });
       await wait(700);
+    }
+  }
+  /** Asks again and again until the world says yes, or the time is up (then its last answer is the scene's trouble). */
+  async until(ask: () => Promise<unknown>, ms: number): Promise<void> {
+    const end = performance.now() + ms;
+    for (;;) {
+      try {
+        return void (await ask());
+      } catch (e) {
+        if (performance.now() > end) throw e;
+        await wait(700);
+      }
     }
   }
   roomOf(who: string): number | null {

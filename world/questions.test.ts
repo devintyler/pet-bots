@@ -216,3 +216,14 @@ test('from seven what it makes for you leans to what you said you like', async (
   assert.ok(made.record.layers.some((l) => l.color === plum), 'a drawing of the plum');
   grow(life, c, OWNER, 'play');
 });
+
+test('what it knows about you, and its open question, go only to your own pages', async () => {
+  const { newsFor } = await import('./called.ts');
+  const together = { pairs: [], found: [], each: [{ who: 'beware', lonely: false, full: false, knows: [{ text: 'likes the plum', about: 'bouncing-plum' }], asks: { asked: 4, words: 'you like which?', options: [{ id: 'a' }, { id: 'b' }] } }] };
+  const news = { kind: 'together' as const, number: 1, when: 1, together };
+  const looker = newsFor(news, '', [], [], false) as typeof news;
+  assert.deepEqual(looker.together.each[0].knows, []);
+  assert.equal('asks' in looker.together.each[0], false);
+  const yours = newsFor(news, 'Sam', ['Sam'], [], true) as typeof news;
+  assert.equal(yours.together.each[0].knows.length, 1);
+});

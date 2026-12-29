@@ -86,12 +86,15 @@ export function newsFor(news: News, name: string, names: readonly string[], give
   };
   // What a thing is called, for whoever is not to know it.
   const secret = owner ? (name ? null : names) : [...names, ...given];
+  // What a creature knows about you, and the question it is asking you, are yours: a page that only looks does not get them.
+  const ours = <T extends { each: { knows: unknown[]; asks?: unknown }[] }>(t: T): T => (owner ? t : { ...t, each: t.each.map(({ asks: _, ...e }) => ({ ...e, knows: [] })) });
+  if (news.kind === 'together') return { ...news, together: ours(news.together) };
   if (news.kind === 'act') return { ...news, act: say(news.act) };
   if (news.kind === 'scene') return line(news);
   if (news.kind === 'dream') return dream(news);
   if (news.kind === 'welcome') {
     const { names: yours, saying, nameWanted, ...shared } = news;
-    return { ...shared, ...(owner && { names: yours, saying, nameWanted }), acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(secret && { things: news.things.map((t) => unnamed(t, secret)) }) };
+    return { ...shared, ...(owner && { names: yours, saying, nameWanted }), acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(secret && { things: news.things.map((t) => unnamed(t, secret)) }), ...(news.together && { together: ours(news.together) }) };
   }
   if (news.kind === 'thing' && secret) return { ...news, thing: unnamed(news.thing, secret) };
   return news;

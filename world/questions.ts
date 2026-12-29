@@ -24,6 +24,7 @@ import { chance, one, roll } from './luck.ts';
 import { DAY, HOUR } from './state.ts';
 import type { Creature, Step, World } from './state.ts';
 import { blur } from './words.ts';
+import { apart } from './walk.ts';
 import { View } from './ideas/view.ts';
 import { front } from './ideas/steps.ts';
 
@@ -35,6 +36,8 @@ const MOST_A_WEEK = 3, APART = 20 * HOUR;
 const KEPT = DAY, MIXED_UP = 0.5;
 /** From heart 7 it keeps so many answers, for good (the newest). */
 const KEEPS = 8;
+/** It fetches a thing to hold up only from so near (metres): a long walk would hide what it is trying to say. */
+const NEAR = 3.5;
 /** How long the pictures stand over its head (seconds), and how long the card still offers the question after that. */
 const ASKING = 24, STILL_OPEN = HOUR;
 
@@ -178,14 +181,14 @@ export function tryingSteps(v: View, kept: Kept): Step[] {
   const wrong = others.length && v.chance(MIXED_UP), guess = wrong ? v.one(...others) : kept.pick;
   const shown = [...kept.of], at = shown.findIndex((x) => same(x, guess));
   const thought = (x: Choice, mark?: 'ask'): Step[] => (x.id && !v.w.place.points.some((p) => p.id === x.id) ? [{ do: 'think', about: x.id, mark }] : []);
-  const t = guess.id ? v.life.thing(guess.id) : undefined, fetch = t?.at && !t.record.food && v.here(t.id) && !v.hand;
+  const t = guess.id ? v.life.thing(guess.id) : undefined, fetch = t?.at && !t.record.food && v.here(t.id) && !v.hand && apart(t.at, v.at) < NEAR;
   return [
-    ...(fetch ? [{ do: 'take', to: t!.id } as Step] : []),
     v.go(front(v, true)),
     { do: 'look', how: 'hard', stay: 0.6, ...v.feel('curious') },
     ...thought(v.one(...kept.of)),
     ...thought(v.one(...others, kept.pick)),
     ...thought(guess, 'ask'),
+    ...(fetch ? [{ do: 'take', to: t!.id, how: 'hurried' } as Step, v.go(front(v, true))] : []),
     { do: 'say', words: blur(v.luck, fill(question.says, nameOf(v.life, v.me, guess), nameOf(v.life, v.me, guess, true)), 0.4), ...(guess.id && thought(guess).length ? { about: guess.id, mark: 'love' } : {}), ...v.feel('proud') },
     { do: 'look', words: blur(v.luck, v.one('yes?', 'right?', 'I remember. yes?'), 0.4), asks: { options: shown, guess: at }, question: kept.q, takes: ASKING - 6, main: true, ...v.feel('proud') },
     ...(fetch ? [{ do: 'put' } as Step] : []),
@@ -197,7 +200,7 @@ export function usesSteps(v: View, kept: Kept): Step[] {
   const said: Step = { do: 'say', words: blur(v.luck, fill(question.says, it, IT), 0.5), ...(kept.pick.id && !isPoint(v, kept.pick) && { about: kept.pick.id, mark: 'love' as const }), main: true, ...v.feel('proud') };
   const t = kept.pick.id ? v.life.thing(kept.pick.id) : undefined, o = kept.pick.id ? v.life.creature(kept.pick.id) : undefined;
   // A thing you like, lying about: it brings it to the front and shows you, as if you had not seen it before.
-  if (t?.at && !t.record.food && v.here(t.id) && !v.hand) return [{ do: 'take', to: t.id }, v.go(front(v, true), 'bouncy'), { do: 'look', stay: 0.6 }, said, { do: 'hop', ...v.feel('joy') }, { do: 'put' }, { do: 'look', stay: 2 }];
+  if (t?.at && !t.record.food && v.here(t.id) && !v.hand && apart(t.at, v.at) < NEAR) return [{ do: 'take', to: t.id }, v.go(front(v, true), 'bouncy'), { do: 'look', stay: 0.6 }, said, { do: 'hop', ...v.feel('joy') }, { do: 'put' }, { do: 'look', stay: 2 }];
   // A place: it goes there, and looks back at you.
   if (isPoint(v, kept.pick) && v.here(kept.pick.id)) return [v.go(kept.pick.id!), { do: 'look', stay: 0.8 }, said, { do: 'wave', ...v.feel('happy') }];
   // Somebody: it goes to them and laughs; you said so.

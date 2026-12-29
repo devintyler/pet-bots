@@ -5,7 +5,9 @@ import type { MARKS } from '../shared/verbs.ts';
 import { aimShows, drawn, signNow } from './aim-signs.ts';
 import { heardWith } from './babble.ts';
 
-type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number; aims?: HTMLElement | null };
+type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number; aims?: HTMLElement | null; tapped?: number };
+/** You tapped a picture of its question (questions.ts): `asked` is the act that asks it. */
+export type OnAnswer = { may: () => boolean; tell: (who: string, asked: number, pick: number) => void };
 /** What is on somebody's mind: a picture of whom or what, a mark, or what it has set out to do. */
 export type Thought = { who: string; key: string; from: number; about?: string; mark?: keyof typeof MARKS; aim?: NonNullable<Act['aim']> };
 export type Screen = { x: number; y: number; seen: boolean }; // in pixels; just above the head
@@ -26,6 +28,7 @@ export class Bubbles {
   #portrait: (id: string) => string | null;
   #say: (act: Act, words: string) => void;
   #eggThere: () => boolean;
+  #answer: OnAnswer | null = null;
   #now = new Map<string, Spoken>(); // one for each creature
 
   constructor(layer: HTMLElement, portrait: (id: string) => string | null, say: (act: Act, words: string) => void, eggThere: () => boolean) {
@@ -76,8 +79,9 @@ export class Bubbles {
         if (words && now - s.act.arrives < 700) this.#say(s.act, words);
       }
       if (!s.act.about && !s.act.words) continue;
-      s.box ??= this.#box(s.act);
-      this.#picture(s, now);
+      s.box ??= s.act.asks ? this.#question(s) : this.#box(s.act);
+      if (s.act.asks) this.#pictures(s, now);
+      else this.#picture(s, now);
       place(s.box, above(who), width);
       s.box.classList.toggle('leaving', s.ends - now < 250);
     }
@@ -137,6 +141,54 @@ export class Bubbles {
     }
     this.#layer.append(box);
     return box;
+  }
+  /** Who may answer: the owner's page (`may`). A page that only looks sees the question too, and cannot tap. */
+  set answers(on: OnAnswer) {
+    this.#answer = on;
+  }
+  /**
+   * A question to you: its words, and two or three pictures in a row to tap. They bob one after the other, so that one sees they
+   * can be pressed. When it is trying to remember (`guess`), the one it thinks you said stands a little higher, with a heart.
+   */
+  #question(s: Spoken): HTMLElement {
+    const { act } = s, asks = act.asks!, box = document.createElement('div');
+    box.className = 'bubble says asks';
+    const inside = box.appendChild(document.createElement('div'));
+    if (act.words) inside.appendChild(document.createElement('p')).textContent = act.words;
+    const row = inside.appendChild(document.createElement('div'));
+    row.className = 'choices';
+    asks.options.forEach((choice, i) => {
+      const button = row.appendChild(document.createElement('button'));
+      button.type = 'button';
+      button.style.setProperty('--i', String(i));
+      button.disabled = !this.#answer?.may();
+      if (asks.guess === i) button.classList.add('guess');
+      if (choice.sign) button.innerHTML = drawn(signNow(choice.sign, this.#eggThere())); // our own drawings, so this may be HTML
+      else button.append(Object.assign(document.createElement('img'), { alt: '' }));
+      if (asks.guess === i) button.appendChild(Object.assign(document.createElement('span'), { className: 'sign' })).innerHTML = signOf('love');
+      button.setAttribute('aria-label', `Answer with picture ${i + 1} of ${asks.options.length}`);
+      button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (s.tapped !== undefined || !this.#answer?.may()) return;
+        s.tapped = i;
+        box.classList.add('answered');
+        button.classList.add('chosen');
+        const answer = this.#answer;
+        setTimeout(() => answer.tell(act.who, act.act, i), 380); // a beat to see the tapped one swell before it answers
+      });
+    });
+    this.#layer.append(box);
+    return box;
+  }
+  /** The pictures of a question: each may take a moment to be drawn. */
+  #pictures(s: Spoken, now: number): void {
+    if (now - s.asked < 100) return;
+    s.asked = now;
+    s.box!.querySelectorAll<HTMLImageElement>('.choices img').forEach((img, i) => {
+      if (img.src) return;
+      const choice = s.act.asks!.options.filter((c) => !c.sign)[i], picture = choice?.id && this.#portrait(choice.id);
+      if (picture) img.src = picture;
+    });
   }
   /** The picture may take a moment to be drawn, so ask again now and then. */
   #picture(s: Spoken, now: number): void {

@@ -501,6 +501,8 @@ let link: Link | null = null;
 // Signed in: the home is asked for again, and this time it greets the owner.
 signInNote(at<HTMLDetailsElement>('looker'), () => link?.afresh());
 const tell: Link['tell'] = async (say) => (!album.watching && link?.tell(say)) || { ok: false, lines: [] }; // what was is not to be touched
+// A question with pictures over somebody's head (questions.ts): your tap is its answer.
+bubbles.answers = { may: () => room.may === 'act' && !album.watching, tell: (who, asked, pick) => void tell({ kind: 'answer', who, asked, pick }) };
 const recording = wishes.get('recording');
 if (recording && /^[a-z0-9-]+$/.test(recording)) {
   let file = await fetch(`./recordings/${recording}.json`); // ours, or one of the examples

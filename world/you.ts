@@ -21,14 +21,17 @@ import { apart } from './walk.ts';
 export const STARTS_FROM = 4, FIRST_FROM = 8;
 /** How long it waits for your throw, and how often it brings it back at most. */
 const WAITS = 40 * SECOND, ROUNDS = 4;
+/** It brings a thing from so near at most (metres), or one out of its basket. */
+const NEAR = 4;
 /** The plan of the game, so that nothing else breaks into it while it fetches (habits.ts). */
 export const FETCH = 'fetches what you threw';
 
 export const whole = (c: Creature) => Math.floor(yourHearts(c));
 /** What it can bring you to throw: a thing nobody holds, not food, not wrapped, on this side; or one out of its own basket. */
 export function toThrow(v: View): Thing | undefined {
-  const fit = (t: Thing) => !t.record.food && !t.wrapped && t.record.size < 0.3;
-  return v.thing(fit) ?? (v.hand && fit(v.hand) ? v.hand : undefined) ?? v.basket.find(fit);
+  // Something near: a long walk first would hide what it is about.
+  const fit = (t: Thing) => !t.record.food && !t.wrapped && t.record.size < 0.3, near = (t: Thing) => fit(t) && apart(t.at!, v.at) < NEAR;
+  return (v.hand && fit(v.hand) ? v.hand : undefined) ?? v.thing(near) ?? v.basket.find(fit) ?? v.thing(fit);
 }
 /** It brings it to the front, sets it down, looks at you and asks you to throw it. */
 export function offers(v: View, t: Thing, first = true): Step[] {
