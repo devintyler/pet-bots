@@ -815,3 +815,14 @@ Design only: nothing is built, no paid call was made.
 - **Presents given away:** at most once a week a creature, only to a friend, never what it asked for: yes.
 - **It can use what is in its room wherever it is,** and is seen carrying presents home: yes.
 - A room's look changes **at most once a week** (owner, 2026-12-28).
+
+### Building begins (owner, 2026-12-28)
+The owner said to start. Two builders: the hearts groundwork (steps 1 and 2 of `reviews/2026-12-28-hearts.md`, with
+"Set hearts" in a test home), and the tree mock-up to try on the phone (step 1 of `reviews/2026-12-28-tree-home.md`).
+Both stay on their branches until the owner has tried them.
+
+### The two first builds, waiting for the owner (2026-12-28, early afternoon)
+Neither is merged. **Hearts groundwork** (branch `worktree-bridge-cse_01SC1RTCHTAqD1FpzmrzL8Wm`, format 25): a test home
+is `node world/main.ts PORT --test-hearts --data <a folder not called data>`; the nine hearts are unseen on a phone
+width. **Tree page** (branch `worktree-bridge-cse_01SC1RTDKgteYHLNpSTUpJwg`, `home/tree/`): served on port 8816 by the
+user units `pets-tree` and `pets-tree-away`; stop both once the owner has judged it.
