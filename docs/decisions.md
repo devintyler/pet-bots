@@ -852,3 +852,20 @@ Much better; the room size is good. This goes over the earlier entries where the
 - **A tap opens only what is visibly there.** Panning behaves as in the game.
 - **In a room:** a large fluffy pillow on the rug instead of a bed in the corner, in a colour the creature picks; another
   object takes the corner (a small chest is suggested).
+
+### The tree home, after the third round (owner, 2026-12-28, late evening)
+For a fresh session, after the last one has written up its work (`notes/tree-look.md`, on its branch).
+- **Door:** the holding a little shorter still.
+- **Panning is still choppy:** on letting go after a drag it jumps to its place instead of gliding there.
+- **Fire:** it must look like a fire, after the owner's picture (a full, many-tongued cartoon flame with a dark outline,
+  yellow heart through orange to red): that in the middle, two smaller flames on either side and behind, more real logs
+  underneath. The side ones do not compete for the front. No pink blobs at the bottom. It fills more of the room between
+  the stones, and its height varies more, like real flames.
+- **In an opened room** a tap anywhere on the room keeps it open (its top closed it); only a tap outside leaves.
+- **Pillow:** not a long tube: a plump round or square cushion **under the creature**, so it sits on top, about its size
+  or a little larger, a simple body. A few to choose from if needed.
+- **Fire sound:** after the recording the owner sent (to imitate in code, a few seconds of it), with less deep rumble
+  so that it covers nothing else.
+- **A thump still sounds now and then** inside: find it and remove it.
+- The reference picture and recording are the owner's files, not to be committed: copies in
+  `/tmp/tree-look/reference/`.
