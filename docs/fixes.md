@@ -22,6 +22,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B15 | P3 | (Seen by a builder, read in the code, not reproduced in the game) Letting go after dragging the view with a mouse probably jumps it to its place instead of gliding: the same code as the fault found and fixed in the tree page (`home/eye.ts`) | to verify: the owner tests it first; not to be fixed yet |
 | B16 | P3 | A random thump in the glade, probably the creatures' foot-tap movement sound (`tap` in `home/move-sounds.ts`), which was the thump in the tree page | to verify: the owner tests it first; not to be fixed yet |
 | B17 | P2 | (Tree page) A creature on its way out walks most of the way and then just vanishes, as if it had been walking too long and was taken out, instead of reaching the door and fading there | open: fix when the tree goes into the game |
+| B18 | P2 | After the owner moves an item, creatures react to the move long afterwards: it seems every one of them takes it up as it finishes what it was doing, also many minutes later or when the owner comes back to the tab. Now and then noticing is wanted; a late reaction from everybody is not | open |
 
 ## Improvements
 | Id | P | What | State |

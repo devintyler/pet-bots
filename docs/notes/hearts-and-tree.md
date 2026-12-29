@@ -35,5 +35,6 @@ much later play. They judge look, motion and sound themselves.
   Deep (3D, recommended: matches the game, cheapest to bring in, about 2-3 sessions), Storybook, Lanterns, the first
   try. Served on port 8816 by user units `pets-tree` and `pets-tree-away` from that worktree (stop both once judged).
   **The look is final:** Deep with the "picture" fire, commit 3441735 on `worktree-bridge-cse_01SC1RTFGaQcsLntc7nHFn65`
-  (not merged; `tree-look.md` there says how it is built). Next, on the owner's word: the tree into the game, and the
-  next hearts steps. B17 goes with the tree. The glade's drag jump and thump wait for them to test (B15, B16).
+  (not merged; `tree-look.md` there says how it is built). The owner said to build (2026-12-29): the tree into the game
+  (Opus, format 27) and hearts steps 4-5 (Sonnet, format 26), both on the hearts groundwork, neither merged until
+  tried. B17 goes with the tree. The glade's drag jump and thump wait for them to test (B15, B16).
