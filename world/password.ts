@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SHORTEST = 6;
+export const SHORTEST = 4; // short, so the limit on guessing below is what protects it
 export const LONGEST = 200;
 
 const SECOND = 1000, MINUTE = 60 * SECOND;

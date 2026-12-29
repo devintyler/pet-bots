@@ -29,6 +29,7 @@ import { tryHeart } from './moment.ts';
 import { heartsNow, seen, setHeartsOf, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { LONGEST, Password } from './password.ts';
+import { OwnDevices } from './tailscale.ts';
 import { Album } from './album.ts';
 import { MomentWord } from '../shared/moments.ts';
 import { atHome, nestOf, openEgg, tellEgg, tendNest } from './eggs.ts';
@@ -85,6 +86,7 @@ export type ServerOptions = {
   spending?: () => Omit<Health, 'now' | 'lastBackup' | 'eggsInReserve'>;
   patience?: number; // how long a page may be gone before it counts as gone, in ms
   testHearts?: boolean; // "Set hearts" in the admin panel. ONLY for a test home: main.ts allows it only with `--test-hearts`, its own data folder and nothing paid
+  devices?: OwnDevices; // who counts as the owner's own Tailscale device (tests give a pretend one)
   docs?: string; // where the two lists of the To do page are; docs/ of this checkout
 };
 
@@ -92,6 +94,7 @@ export class WorldServer {
   life: Life;
   door: Door;
   password: Password;
+  devices: OwnDevices;
   album: Album;
   inbox: Inbox;
   store: Store;
@@ -125,6 +128,7 @@ export class WorldServer {
     this.life.onHatched = this.life.onGrown = (c) => store.keepRecord(c.id, world.now, c.record);
     this.door = new Door(store.folder, []);
     this.password = new Password(store.folder, this.clock);
+    this.devices = options.devices ?? new OwnDevices(store.folder);
     this.album = new Album(store.folder, this.life);
     this.inbox = new Inbox(store.folder, this.clock);
     this.http = this.listener();
@@ -482,6 +486,7 @@ export class WorldServer {
     answer.setHeader('referrer-policy', 'no-referrer');
     answer.setHeader('content-security-policy', "frame-ancestors 'none'"); // nobody may put our page inside theirs
     if (!this.door.knows(ask)) return void answer.writeHead(421, { 'content-type': 'text/plain' }).end('Nobody of that name lives here.');
+    if (ask.method === 'GET' && HOME_PAGE.has(url.pathname) && !this.door.isOwner(ask)) await this.recognise(ask, answer);
     if (ask.method === 'POST' && url.pathname === '/tell') return this.tell(ask, answer);
     if (ask.method === 'POST' && SIGNING.includes(url.pathname)) return this.signing(ask, answer, url.pathname);
     if (url.pathname === '/moments' || url.pathname === '/moment') return this.moments(ask, answer, url);
@@ -491,7 +496,7 @@ export class WorldServer {
       case '/': return void answer.writeHead(302, { location: '/home/' }).end();
       case '/owner': return this.door.letIn(url.searchParams.get('key'), answer);
       // Anybody may ask whether there is a password: the page has to know what to offer somebody who only looks.
-      case '/sign-in': return json(answer, 200, { set: this.password.set });
+      case '/sign-in': return json(answer, 200, { set: this.password.set, ...(this.door.isOwner(ask) && { own: this.devices.on }) });
       case '/news': return ask.method === 'GET' ? this.connect(ask, answer) : void answer.writeHead(405).end();
       case '/settings': return this.door.isOwner(ask) ? json(answer, 200, this.life.world.settings) : json(answer, 403, no('only the owner sees the settings'));
       case '/left': return this.door.isOwner(ask) ? json(answer, 200, whoLeft(this.life, (id) => this.store.firstSeen(id))) : json(answer, 403, no('only the owner sees this'));
@@ -500,6 +505,16 @@ export class WorldServer {
       case '/health': return this.door.isOwner(ask) ? json(answer, 200, this.health()) : json(answer, 403, no('only the owner sees this'));
       default: return sendFile(ask.url ?? '/', answer);
     }
+  }
+  /**
+   * The owner's own Tailscale devices get the ordinary owner cookie, on a plain GET of the page itself and nowhere else: the
+   * cookie is SameSite=Strict, so other web pages still cannot act as the owner, and every word still needs it. The name in
+   * the Host header was checked against ours before we got here (a page on another name that points at us gets nothing).
+   */
+  private async recognise(ask: IncomingMessage, answer: ServerResponse): Promise<void> {
+    const site = ask.headers['sec-fetch-site'], dest = ask.headers['sec-fetch-dest'];
+    if (site === 'cross-site' || (dest !== undefined && dest !== 'document')) return; // not a person opening the page
+    if (this.door.knows(ask) && (await this.devices.recognises(ask.socket.remoteAddress, ask.socket.localAddress))) answer.setHeader('set-cookie', this.door.cookie);
   }
   health(): Health {
     const { spending, shelf } = this.options;
@@ -585,6 +600,12 @@ export class WorldServer {
       if (typeof word !== 'string' && word !== null) return json(answer, 400, no('a password is missing'));
       const problem = await this.password.change(word, () => this.door.isOwner(ask));
       return json(answer, 200, problem ? no(problem) : yes);
+    }
+    if (path === '/own-devices') {
+      const on = (data as { on?: unknown } | null)?.on;
+      if (typeof on !== 'boolean') return json(answer, 400, no('on or off is missing'));
+      this.devices.on = on;
+      return json(answer, 200, yes);
     }
     this.signOutOthers(answer);
   }
@@ -687,7 +708,8 @@ export class WorldServer {
   }
 }
 
-const SIGNING = ['/sign-in', '/password', '/sign-out-others'];
+const SIGNING = ['/sign-in', '/password', '/sign-out-others', '/own-devices'];
+const HOME_PAGE = new Set(['/home/', '/home/index.html']);
 const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
 const at = (settings: Settings, path: string): unknown => path.split('.').reduce((group: any, key) => group[key], settings);
