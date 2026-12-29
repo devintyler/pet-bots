@@ -1,5 +1,6 @@
 // Every verb and every answer, and how each is performed. The table must name them all: the type check sees to that.
 import type { Act } from '../../shared/messages.ts';
+import type { Touch } from '../../shared/drawing.ts';
 import { SEATED } from '../../shared/verbs.ts';
 import type { Feel } from '../../shared/verbs.ts';
 import type { Mover } from '../motion/mover.ts';
@@ -99,10 +100,31 @@ export function announce(m: Mover, feel: Feel): void {
   }
 }
 
+/**
+ * It wants out of a hand it does not know yet: eyes squeezed, it squirms from side to side faster and faster, kicks, pushes
+ * with its arms, and gives a last big wriggle. About 0.7 s. A movement of its own: whatever wants out of something can use it.
+ */
+export function* struggle(m: Mover, layer: Layer): Script {
+  layer.looks({ squeeze: 0.9, mouth: -0.5, brow: 1, browUp: 0.5, blush: 0.9, open: 0.25 });
+  m.around.sound('wriggle', 0.8);
+  const beats = [0.11, 0.1, 0.085, 0.075, 0.07, 0.065];
+  for (const [i, beat] of beats.entries()) {
+    const s = i % 2 ? 1 : -1, more = 0.7 + i * 0.08;
+    layer.wants({ lean: 0.32 * s * more, headA: -0.22 * s * more, stretch: i % 2 ? 0.9 : 1.08, wide: i % 2 ? 1.1 : 0.94, armOut: 1.2 + 0.5 * (i % 2), kick: i % 2 ? 1 : 0, stomp: i % 2 ? 0 : 1, earUp: 0.4 });
+    m.jolt(0.5 * s);
+    if (i === 2 || i === 4) m.around.signs.add('puff', m.toWorld(0.5 * s, 0.1), { vx: 0.5 * s, vy: -0.1, size: 0.045, life: 0.45 });
+    yield beat;
+  }
+  // the last heave: it curls up small, and the page lets it go
+  layer.wants({ lean: 0, headA: 0, stretch: 0.82, wide: 1.12, armOut: 0.2, kick: 0, stomp: 0, earUp: -0.3 });
+  layer.looks({ squeeze: 1, mouth: -0.2, brow: 1, browUp: 0.6, blush: 1 });
+  yield 0.12;
+}
+
 /** What comes off it. */
 const MUD: [number, number, number] = [0.3, 0.19, 0.1], DUST: [number, number, number] = [0.72, 0.6, 0.45];
 /** The answer to the owner's finger, at once and on top of whatever it was doing. */
-export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke' | 'brush', point: () => { x: number; y: number; z: number }): Script {
+export function* touched(m: Mover, layer: Layer, how: Touch, point: () => { x: number; y: number; z: number }): Script {
   const asleep = m.stance === 'nap';
   if (how === 'pet') {
     layer.looks(asleep ? { mouth: 1.2, blush: 1.4 } : { ...HAPPY, blush: 1.6, open: 0.15 });
@@ -118,6 +140,7 @@ export function* touched(m: Mover, layer: Layer, how: 'pet' | 'poke' | 'brush', 
     }
     return;
   }
+  if (how === 'struggle') return yield* struggle(m, layer);
   if (how === 'brush') {
     // it holds quite still for this, and leans against the brush
     const side = Math.sign(point().x - m.root.x) * m.facing || 1, at = point();

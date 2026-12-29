@@ -5,7 +5,7 @@
 import { SNOWMAN } from '../shared/sky.ts';
 import { Group, Vector3 } from 'three';
 import type { WebGLRenderer } from 'three';
-import type { Heard, Stage } from '../shared/drawing.ts';
+import type { Heard, Stage, Touch } from '../shared/drawing.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { areaAt, areasOf, canStand, isWater as water, stepLength } from '../shared/place.ts';
@@ -1045,12 +1045,12 @@ export class LivingStage implements Stage {
     const { x, z, ground } = this.#ground(now.at);
     return { x, y: ground + 1.3, z };
   }
-  touch(id: string, how: 'pet' | 'poke' | 'brush', point: Vector3): void {
+  touch(id: string, how: Touch, point: Vector3): void {
     const at = { x: point.x, y: point.y, z: point.z };
     const actor = this.#actors.get(id);
     if (actor && !actor.egg) {
       const layer = actor.mover.layers.reflex;
-      if (!layer.busy || how === 'poke') layer.start(touched(actor.mover, layer, how, () => at));
+      if (!layer.busy || how === 'poke' || how === 'struggle') layer.start(touched(actor.mover, layer, how, () => at));
     }
     const prop = this.#props.get(id);
     if (prop) prop.thing.jolt(how === 'poke' ? -6 : -3);

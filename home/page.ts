@@ -43,6 +43,7 @@ import { Forms } from './forms.ts';
 import { eggState } from '../draw/things/egg.ts';
 import { waitingEggSays } from './forms-words.ts';
 import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
+import { NO_LONGER_SHY, OWNER } from '../shared/together.ts';
 import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, building, cover, ready, remember } from './loading.ts';
@@ -1009,7 +1010,7 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
 // ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
 visit = new TreeVisit({
   canvas, camera, travel, area: () => eye.area,
