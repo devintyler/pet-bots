@@ -34,6 +34,6 @@ much later play. They judge look, motion and sound themselves.
 - Tree looks: branch `worktree-bridge-cse_01SC1RTEzBwA1XCRC5LQMHUZ`, not merged. Four looks behind a "Look" button:
   Deep (3D, recommended: matches the game, cheapest to bring in, about 2-3 sessions), Storybook, Lanterns, the first
   try. Served on port 8816 by user units `pets-tree` and `pets-tree-away` from that worktree (stop both once judged).
-  Owner picked Deep and the stone fire, found round two much better, and round three is running (their ten points are
-  the last entry of decisions.md: sounds, comings and goings, fire styles, tap areas, pillow and chest). PC first, then
-  phone. Still unraised by them: black at the sides on a PC, rooms reading as separate pods.
+  Owner picked Deep and the stone fire. Round three (commit 4885eaf: sounds, comings and goings, four fire styles,
+  tap areas, panning, pillow and chest) is served and waits for their judging: PC first, then phone. Still unraised by
+  them: black at the sides on a PC, rooms reading as separate pods.
