@@ -7,7 +7,7 @@ import { calmness } from './pace.ts';
 import { HANDLES, SEATED, walkSeconds } from '../shared/verbs.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
-import { canStand } from '../shared/place.ts';
+import { canStand, outOfDoorway } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
 import { OWNER } from '../shared/together.ts';
@@ -62,6 +62,7 @@ const lyingAbout = (life: Life, but?: string): Round[] =>
 
 /** Things are walked around if possible, creatures always. */
 export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: string, stops?: Creature): Spot[] | null {
+  to = outOfDoorway(life.world.place, to); // a creature walks through the doorway, and never stops in it
   if (inTree(to.x) && !inTree(from.x) && !mayGoIn(life.world, c)) return null; // only into a room that is built (tree.ts)
   const people = others(life, c, undefined, stops);
   const way = findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);

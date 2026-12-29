@@ -8,11 +8,12 @@
 //   the way in is refused to whoever has no built room (`mayGoIn`), so no idea can lead there by chance.
 // Sleeping there, the shelf and what it keeps come later.
 import type { Answer } from '../shared/messages.ts';
+import { isDoorway } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { CUSHION_KINDS, MOST_ROOMS, ROOM_PATTERNS, TREE, cushionAt, doorInside, fireAt, inTree } from '../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../shared/tree.ts';
 import { yourHearts } from './bonds.ts';
-import { asleep, whereNow } from './life.ts';
+import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { roll } from './luck.ts';
 import { drop } from './owner.ts';
@@ -95,11 +96,9 @@ export function tendTree(life: Life): boolean {
   if (!hasTree(w)) return false;
   const tree = (w.tree ??= { rooms: [] });
   let changed = false;
-  if (!tree.emptied) {
-    emptyHollow(life);
-    tree.emptied = true;
-    changed = true;
-  }
+  // The hollow is only the doorway: whatever lies in it, and whoever stops in it, is set outside. Every time: a saved world
+  // may have habits and plans of its own that lead there.
+  if (emptyHollow(life) || !tree.emptied) [tree.emptied, changed] = [true, true];
   const kept = tree.rooms.filter((r) => w.creatures.some((c) => c.id === r.who)); // a goodbye: the circle closes up
   if (kept.length !== tree.rooms.length) [tree.rooms, changed] = [kept, true];
   for (const c of [...w.creatures].sort((a, b) => (a.came ?? 0) - (b.came ?? 0))) {
@@ -154,20 +153,27 @@ function celebrate(life: Life, c: Creature): void {
   c.freeAt = Math.min(c.freeAt, w.now + SECOND);
 }
 
-/** Once: what lies in the hollow is set down at the foot of the tree, and whoever is in it walks out. Nothing is lost. */
-function emptyHollow(life: Life): void {
+/**
+ * What lies in the hollow is set down at the foot of the tree, and whoever stops in it walks out. Nothing is lost. A creature
+ * crossing it on its way to the door is left alone. True if anything was moved.
+ */
+function emptyHollow(life: Life): boolean {
   const w = life.world;
+  let moved = false;
   for (const t of w.things) {
-    if (t.at?.patch !== 'hollow') continue;
+    if (!t.at || !isDoorway(w.place, t.at.patch)) continue;
     t.at = freeSpot(w.place, foot(w), w.things.flatMap((o) => (o.at && o !== t ? [{ ...o.at, r: o.record.size + 0.1, flat: 2 }] : [])), w.luck);
     life.tellThing(t);
+    moved = true;
   }
   for (const c of w.creatures) {
-    if (c.carried || whereNow(c, w.now).at.patch !== 'hollow') continue;
+    if (c.carried || !isDoorway(w.place, whereNow(c, w.now).at.patch) || walking(c, w.now)) continue;
     if (asleep(c)) c.stance = 'stand';
     c.plan = { idea: OUT, steps: [{ do: 'go', at: foot(w) }, { do: 'look' }] };
     c.freeAt = w.now;
+    moved = true;
   }
+  return moved;
 }
 
 /** What the page is told: every room, and who is in it. */

@@ -8,6 +8,7 @@ import type { Place, Spot } from '../../shared/place.ts';
 import { CUSHION, TREE, cushionAt, roomAt } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { TreeDoor } from './door.ts';
+import { NameTags } from './names.ts';
 import { TreeHome, hourOf } from './game.ts';
 import type { Dweller } from './game.ts';
 import { TreeSound } from './sound.ts';
@@ -201,36 +202,24 @@ export class TreeVisit {
       this.sound.fire(0, 1);
     }
     this.#was = this.inside;
-    if (!this.inside) return;
+    if (!this.inside) return this.#names.hide(); // the names are the tree's: out of it, by whatever way, they go
     void this.sound.wake(); // the game's sound may only now have had its first touch
     const { canvas } = this.#p;
     this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, bottom, names: this.#p.names });
     this.home.aim(this.#p.camera);
     this.#label();
   }
-  /**
-   * The names of those who live here, on their rooms (as on the look page): plain labels over the picture, moved only when
-   * they have moved, and written only when they change.
-   */
-  #names: HTMLElement[] = [];
+  /** The names of those who live here, on their rooms (as on the look page). */
+  #names = new NameTags(() => this.#p.canvas.parentElement!);
   #label(): void {
-    const rooms = this.inside ? this.home.rooms : [];
-    while (this.#names.length < rooms.length) {
-      const tag = document.createElement('span');
-      tag.className = 'tree-name';
-      this.#p.canvas.parentElement!.append(tag);
-      this.#names.push(tag);
-    }
-    this.#names.forEach((tag, k) => {
-      const r = rooms[k], text = r?.built ? (this.#p.names(r.who)?.name ?? '') : '';
-      const shown = !!text && (this.home.focus === null ? this.home.zoom < 0.3 : this.home.focus === k && this.home.zoom > 0.7);
-      const at = shown ? this.home.nameAt(k) : null;
-      if (tag.hidden !== !at) tag.hidden = !at;
-      if (!at) return;
-      if (tag.textContent !== text) tag.textContent = text;
-      const place = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, ${at.above ? '-100%' : '0'})`;
-      if (tag.style.transform !== place) tag.style.transform = place;
-    });
+    const { rooms } = this.home;
+    this.#names.show(
+      rooms.map((r, k) => {
+        const text = r.built ? (this.#p.names(r.who)?.name ?? '') : '';
+        const shown = !!text && (this.home.focus === null ? this.home.zoom < 0.3 : this.home.focus === k && this.home.zoom > 0.7);
+        return { text, at: shown ? this.home.nameAt(k) : null };
+      }),
+    );
   }
   /** Held over the door for a moment, a creature goes in, and the view follows if its room is built. */
   #carry(seconds: number): void {

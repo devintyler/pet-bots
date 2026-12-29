@@ -6,6 +6,7 @@ import type { Ceremony } from '../shared/forms.ts';
 import type { ItemRecord, Taste } from '../shared/item.ts';
 import type { Act, EggNow, GustHit, SceneNow, Upset } from '../shared/messages.ts';
 import type { Jealousy } from './upset.ts';
+import { isDoorway } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import type { Beat, Scene } from '../shared/scene.ts';
 import type { Settings } from '../shared/settings.ts';
@@ -332,7 +333,7 @@ export function addCreature(w: World, file: CreatureFile): Creature {
 export const nearThings = (w: World, but?: string) => w.things.flatMap((t) => (t.at && t.id !== but ? [{ ...t.at, r: 0.32, flat: 1.6 }] : []));
 /** Any open spot in the area around this x, not too close to the edge of its patch. Large patches come up more often than a stone in the pond. */
 export function somewhere(w: World, x = w.place.points[0].at.x): Spot {
-  const patch = weighted(w.luck, around(w.place, x).patches.filter((p) => !p.water && !w.place.points.some((q) => q.kind === 'bath' && q.at.patch === p.id)).map((p) => {
+  const patch = weighted(w.luck, around(w.place, x).patches.filter((p) => !p.water && !isDoorway(w.place, p.id) && !w.place.points.some((q) => q.kind === 'bath' && q.at.patch === p.id)).map((p) => {
     const xs = p.corners.map((c) => c.x), zs = p.corners.map((c) => c.z);
     return [{ id: p.id, xs, zs }, Math.sqrt((Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)))];
   }))!;

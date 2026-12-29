@@ -54,3 +54,19 @@ happen in the game. Saved format 27 (another builder has 26). No paid calls.
 - Test home: `node world/main.ts 8831 192.168.50.92 --place home/places/glade-deep.json --test-hearts --data
   /home/devin/pets-tree-test` from this worktree; "Set hearts" in the admin panel.
 - Next rounds: see the last entry in `decisions.md`.
+
+## Two faults the owner found in a test copy (fix round, 2026-12-29; branch `hearts-tree-fixes`, from `hearts-tree`)
+- **The hollow was still ground.** It was emptied once (`tree.emptied`) and then left as ordinary walkable ground, so
+  `somewhere`, `freeSpot` (drops, things set down, scenes' places "beside"), and plans already in a saved world kept
+  leading creatures to stop, play and answer there. Now `isDoorway` / `outOfDoorway` (shared/place.ts: a patch where a
+  portal starts that is not the main ground of its area) is honoured by `somewhere`, `freeSpot`, `wayTo` and the wind;
+  `tendTree` sweeps the doorway on **every** turn, not once (a thing lying there goes to the foot of the tree; a creature
+  that stands still there walks out; one crossing it to the door is left alone). `world/doorway.test.ts`. The room it was
+  as a resting place is made up for by a second moss bed among the bushes on the left (`bush-bed`, glade-deep.json and
+  scenery).
+- **A name stayed on the screen.** `frame()` returned before `#label()` whenever the page was not inside the tree, so the
+  tags were hidden only by a later call that never came; every way out (door, "through" button, album replay, following
+  somebody) left them. Seen in headless Firefox first (hidden false after leaving), then fixed: tags are a class of their
+  own (`tree/names.ts`, test `names.test.ts`) and hidden on every frame outside. The heart moment's boxes die by a timer
+  and are hidden when their creature is not on the screen: no fault found. Only the tree's names are an overlay of the
+  tree. Not tried: the album replay itself (no kept moment in a fresh test home), a real phone.

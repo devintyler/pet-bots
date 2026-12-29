@@ -143,6 +143,7 @@ export function* buildGlade(place: Place): Generator<void, Built> {
   for (const [x, y, z, size, k] of [[3.4, 2.75, -1.9, 1.25, 0], [4.15, 3.1, -1.6, 1.45, 1], [4.75, 3.4, -1.9, 1.5, 0], [5.4, 3.15, -1.6, 1.4, 1], [5.95, 2.9, -1.95, 1.15, 0], [3.75, 2.5, -1.4, 0.85, 1], [5.05, 2.75, -1.4, 0.95, 0]])
     g.put(kit.blossom[k], x, z, { y, size, loose: 0.02, hangs: true, large: true, flip: luck() < 0.5 });
   g.put(kit.mossBed, 3.45, -0.98, { size: 1.1 });
+  g.put(kit.mossBed, -11.6, -1.13, { size: 1 }); // a second bed, among the bushes on the left, for the one the hollow was
   g.put(big.nest(), 4.45, -0.68, { size: 1.15, y: 0 });
   for (const dx of [-0.52, 0.55, -0.38, 0.42]) g.put(pick(kit.tuft), 4.45 + dx, -0.6, { size: 0.9, loose: 0.3 });
   g.put(big.stoneRing(), 5.7, -1.4, { size: 0.95 });

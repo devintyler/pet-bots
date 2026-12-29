@@ -952,3 +952,9 @@ creature gives no point; a pair's deeds count twice a day each (sitting once), a
 ### Hearts steps 4 and 5 built (builder, 2026-12-29; branch `worktree-bridge-cse_01SC1RTEsijpdUv1joE3WLa4`, not merged)
 The moment a heart fills (small; bigger for 3, 6, 9, 10; sounds by code; "Try a heart" in a test home) and shyness at 0 to 2 hearts. Format 26.
 No paid call. Details and what is not done: `notes/hearts-and-tree.md`. To try it: a test home (`world/README.md`, "Set hearts").
+
+### The tree home, two faults fixed (builder, 2026-12-29; branch `hearts-tree-fixes`, not merged)
+The old tree's hollow is only a doorway: nobody stops, plays, sleeps or is put down in it (the world sets out whatever is
+there on every turn, not once), and a second moss bed on the left of the glade takes its place as a resting spot. The
+names on the rooms now go whenever the page is not in the tree, by whatever way one left it. Details in `notes/tree-in-game.md`.
+

@@ -3,7 +3,7 @@
 // stands against it, and each then makes of it what its temperament says. It gets to one after the other, as it blows.
 // Who sleeps stirs and sleeps on; who is busy with something that matters more only braces. Nobody is moved into anybody,
 // into water, or out of its part of the place.
-import { areaAt, canStand, isWater } from '../shared/place.ts';
+import { areaAt, canStand, isDoorway, isWater } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import type { GustHit } from '../shared/messages.ts';
 import { inWind } from '../shared/wind.ts';
@@ -44,7 +44,7 @@ export function blow(life: Life, from: number, to: number, by: 'owner' | 'weathe
   const inPath = (s: Spot) => s.x >= least && s.x <= most && areaAt(w.place, s.x)?.id === area;
   // Downwind first: whoever is farthest along makes way for who comes after.
   const downwind = <T>(all: T[], at: (x: T) => Spot) => [...all].sort((a, b) => sign * (at(b).x - at(a).x));
-  const may = (s: Spot) => canStand(w.place, s) && !isWater(w.place, s.patch) && areaAt(w.place, s.x)?.id === area;
+  const may = (s: Spot) => canStand(w.place, s) && !isDoorway(w.place, s.patch) && !isWater(w.place, s.patch) && areaAt(w.place, s.x)?.id === area;
 
   const things: Thing[] = [];
   for (const t of downwind(w.things.filter((t) => t.at && inPath(t.at) && felt(t.at, t.record.size)), (t) => t.at!)) {
