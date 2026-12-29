@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Stage } from '../../shared/drawing.ts';
 import type { Place, Spot } from '../../shared/place.ts';
-import { CUSHION, TREE, cushionAt } from '../../shared/tree.ts';
+import { CUSHION, TREE, cushionAt, roomAt } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { TreeDoor } from './door.ts';
 import { TreeHome, hourOf } from './game.ts';
@@ -124,6 +124,13 @@ export class TreeVisit {
     return Math.abs(x - cx) < Math.max(26, half * 0.85) && Math.abs(y - cy) < Math.max(30, half * 1.1);
   }
 
+  /** Where things are on the screen (from the page's top left), for scripts that try the door and the rooms by hand. */
+  onScreen(what: 'door' | number): { x: number; y: number } {
+    const { camera, canvas } = this.#p, r = canvas.getBoundingClientRect(), n = this.home.rooms.length;
+    const at = what === 'door' ? (this.inside ? new THREE.Vector3(TREE.x, 0.3, TREE.door - 0.3) : TreeDoor.middle.clone()) : (({ x, z }) => new THREE.Vector3(x, 0.3, z))(roomAt(what, n));
+    const p = at.project(camera);
+    return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+  }
   /** In: the door swings, the view goes in. `room`: and straight on to that room (from a creature's card). */
   goIn(room: number | null = null): void {
     if (this.inside) {
@@ -167,7 +174,7 @@ export class TreeVisit {
   }
 
   /** Every frame, before the picture is drawn. `hour` 0 to 24. */
-  frame(seconds: number, now: number, hour: number, top: number): void {
+  frame(seconds: number, now: number, hour: number, top: number, bottom = 0): void {
     const time = performance.now() / 1000;
     if (this.#held && performance.now() - this.#held.since > HOLD * 1000) {
       this.#held = null;
@@ -197,7 +204,7 @@ export class TreeVisit {
     if (!this.inside) return;
     void this.sound.wake(); // the game's sound may only now have had its first touch
     const { canvas } = this.#p;
-    this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, names: this.#p.names });
+    this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, bottom, names: this.#p.names });
     this.home.aim(this.#p.camera);
     this.#label();
   }

@@ -111,6 +111,7 @@ const clock = new Clock();
 const living = createStage({ renderer: gl });
 /** The rooms in the old tree, once the page has them (below): the stage needs their cushions (tree/visit.ts). */
 let visit: TreeVisit | null = null;
+let treeBottom = 0; // how much of the screen's bottom the row of faces takes, which the tree's door keeps clear of
 const stage = onCushions(living, () => visit?.home.rooms ?? []);
 const scenery = new Scenery(gl, { lean, ...(phone && { shadowPixels: 2816 }) });
 const touches: Touches = new Touches({
@@ -1316,7 +1317,8 @@ function frame(time: number): void {
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
   stage.light(scenery.lampHour(hour), visit?.inside ? visit.home.lamps() : []); // the lanterns belong to the scenery, which has worked out their light
   scenery.update(hour, lens.look, eye.is);
-  visit?.frame(short, now, hour, 56); // the old tree: its door outside, and inside the rooms and the camera
+  if (visit?.inside) treeBottom = canvas.clientHeight - (at('who').getBoundingClientRect().top || canvas.clientHeight);
+  visit?.frame(short, now, hour, 56, treeBottom); // the old tree: its door outside, and inside the rooms and the camera
   // Whoever is looked at is sharp, also at the back. (Only two numbers for the lens: it costs nothing more on a phone.)
   const depths = lookedAt().map((p) => -above.copy(p).applyMatrix4(camera.matrixWorldInverse).z);
   const usual = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too

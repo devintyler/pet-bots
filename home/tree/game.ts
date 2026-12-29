@@ -121,10 +121,10 @@ export class TreeHome {
   }
 
   /**
-   * Draws nothing itself: it shapes the tree for this frame and aims the game's camera. `top` is how much of the screen's
-   * top the page's own buttons take.
+   * Draws nothing itself: it shapes the tree for this frame and aims the game's camera. `top` and `bottom`: how much of
+   * the screen the page's own buttons take above and below.
    */
-  frame(o: { now: number; seconds: number; hour: number; width: number; height: number; top: number; names: (who: string) => Dweller | null }): Frame {
+  frame(o: { now: number; seconds: number; hour: number; width: number; height: number; top: number; bottom: number; names: (who: string) => Dweller | null }): Frame {
     this.#hour = hourOf(o.hour);
     this.#time += o.seconds;
     this.#size = { width: o.width, height: o.height };
@@ -135,7 +135,7 @@ export class TreeHome {
     this.#rooms = this.#model(o.now, o.names);
     const frame: Frame = {
       rooms: this.#rooms, ringR: 0, count: Math.max(1, this.#rooms.length), hour: this.#hour, time: this.#time, fireLevel: 1, fire: 0, fireStyle: 'picture', pillow: 'round',
-      focus: this.focus ?? this.#closing ?? -1, zoom: ease(this.#zoom), width: o.width, height: o.height, usable: o.height, top: o.top,
+      focus: this.focus ?? this.#closing ?? -1, zoom: ease(this.#zoom), width: o.width, height: o.height, usable: o.height - o.bottom, top: o.top, // the door stays clear of the buttons below
     };
     this.inside.draw(frame);
     this.#frame = frame;
