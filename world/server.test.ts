@@ -25,7 +25,7 @@ const temp = (t: TestContext) => {
 };
 async function open(t: TestContext, folder = temp(t), clock = { now: MORNING }, more: Partial<ServerOptions> = {}) {
   const store = new Store(folder);
-  const world = store.load() ?? makeLife({ now: clock.now, seed: 3 }).world;
+  const world = store.load() ?? makeLife({ hearts: 3, now: clock.now, seed: 3 }).world;
   const server = new WorldServer({ port: 0, address: '127.0.0.1', store, world, clock: () => clock.now, offset: () => 0, patience: 5000, ...more });
   const port = await server.start();
   let stopped = false;
@@ -154,7 +154,7 @@ test('the name they have for the owner reaches the owner and nobody else', async
   for (const page of [mine, theirs, late]) page.close();
 });
 test('a second address, as of Tailscale, serves the same home; one that is not there yet does not stop it', async (t) => {
-  const folder = temp(t), store = new Store(folder), world = makeLife({ now: MORNING, seed: 3 }).world;
+  const folder = temp(t), store = new Store(folder), world = makeLife({ hearts: 3, now: MORNING, seed: 3 }).world;
   // 192.0.2.1 is set aside for examples: no machine has it, like Tailscale before it is up.
   const server = new WorldServer({ port: 0, address: '127.0.0.1', also: ['127.0.0.2', '192.0.2.1'], store, world, clock: () => MORNING, offset: () => 0 });
   const port = await server.start();
@@ -241,7 +241,7 @@ test('the world survives a restart, and goes on with the time that has passed', 
   assert.deepEqual([numbers.n, numbers.last], [world.count.event, world.count.event], 'no event is missing or there twice');
 });
 test('history cannot be changed, and there is one whole copy for each day', async (t) => {
-  const folder = temp(t), store = new Store(folder), life = makeLife({ now: MORNING });
+  const folder = temp(t), store = new Store(folder), life = makeLife({ hearts: 3, now: MORNING });
   const event = { number: 1, when: MORNING, kind: 'owner-came', from: 'owner' } as const;
   store.save(life.world, [event]);
   assert.throws(() => store.db.exec('DELETE FROM events'), /only ever added/);
@@ -289,7 +289,7 @@ test('"Set hearts" works only in a test home: the running game refuses it, and s
   };
   const real = await open(t);
   assert.equal((await set(real, 7)).answer.ok, false);
-  assert.equal(yourHearts(real.server.life.world.creatures[0]), 0, 'nothing changed');
+  assert.equal(yourHearts(real.server.life.world.creatures[0]), 3, 'nothing changed');
   assert.equal((await panel(real.at, real.cookie)).on, false);
   const test = await open(t, undefined, undefined, { testHearts: true });
   assert.equal((await set(test, 7)).answer.ok, true);

@@ -942,3 +942,13 @@ whether it is in it; the word `go-home`), in a commit of its own. The working no
 - **Left for later rounds:** gifts on the shelf and taking them back, sleeping there, giving presents away, the golden
   thing, the yearly look changes, being called out by another, a goodbye's closing of the ring (the room already goes),
   the hollow's echo for voices inside.
+
+### Hearts groundwork built: format, points, "Set hearts" (builder, 2026-12-28; on a branch, not merged)
+Steps 1 and 2 of `reviews/2026-12-28-hearts.md`. No paid call. Formats: FORMAT 25 (`together` hearts to 10, a pair to 5, `set-hearts`) and
+`HeartsNow`, each in a commit of its own. The table is in `world/bonds.ts` and `world/README.md`. Taken from the proposal where the
+document was open: pair costs 8, 16, 28, 44, 60 are per heart (not cumulative); the golden tenth stays out of points; a tap on a
+creature gives no point; a pair's deeds count twice a day each (sitting once), and a taking or shove falls once a day for now (until B8).
+
+### Hearts steps 4 and 5 built (builder, 2026-12-29; branch `worktree-bridge-cse_01SC1RTEsijpdUv1joE3WLa4`, not merged)
+The moment a heart fills (small; bigger for 3, 6, 9, 10; sounds by code; "Try a heart" in a test home) and shyness at 0 to 2 hearts. Format 26.
+No paid call. Details and what is not done: `notes/hearts-and-tree.md`. To try it: a test home (`world/README.md`, "Set hearts").

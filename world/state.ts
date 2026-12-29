@@ -196,6 +196,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'blown'; who: string; how: GustHit; from: number; to?: Spot; then?: Step[] } // a gust of wind gets to it. `from`: 1 it blows to the right, -1 to the left
   | { kind: 'name-itself' } // you have said nothing: it thinks of a name itself
   | { kind: 'room' } // somebody has moved: is anybody hidden behind the others now?
+  | { kind: 'heart'; who: string; hearts: number } // a heart with you has just filled: the moment of it (moment.ts)
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
 export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out

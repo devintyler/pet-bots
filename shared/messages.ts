@@ -24,7 +24,7 @@ import { FeelSettings, MODELS } from './settings.ts';
 import { SHELF_SLOTS } from './furniture.ts';
 import { SkyNow } from './sky.ts';
 import { SLOTS, ShopNow, SparkNow } from './shop.ts';
-import { Together } from './together.ts';
+import { Together, YOUR_HEARTS } from './together.ts';
 import { TreeNow } from './tree.ts';
 import { ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
@@ -43,6 +43,7 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 23: `jealous` of a creature became `upset`, which also says why
 // 24: somebody may want a thing out of the shop (`wants` of `together`)
 // 25: hearts with the owner are nine earned and a golden tenth, a pair has one number of five (`together`); `set-hearts`
+// 26: the moment a heart fills (`heart` news), and `try-heart` for a test home
 // 27: the homes in the old tree (`tree`, tree.ts), and `go-home`
 export const FORMAT = 27;
 
@@ -293,6 +294,11 @@ export const News = kinds({
   heard: { ...head, who: list(id(), { most: 12 }), to: maybe(id()) },
   /** How many lines you may still say today. The owner's pages only. */
   saying: { ...head, ...SAYING_FIELDS },
+  /**
+   * `who` now has this many hearts with you, and it has just filled: the page shows the moment (a small one; a bigger one for 3, 6, 9
+   * and 10). Told only while you are there, so a late one is not shown. The points themselves come with `together`.
+   */
+  heart: { ...head, who: id(), hearts: whole(1, YOUR_HEARTS) },
   /** Hearts, wishes and what is new. Always the whole of it, whenever something in it has changed. */
   together: { ...head, together: Together },
   /** The rooms in the old tree. Always the whole of it, whenever something in it has changed. */
@@ -331,6 +337,7 @@ export const Word = kinds({
   wear: { ...from, who: id(), form: maybe(id()) }, // from its wardrobe, for a while. Without `form` it chooses for itself again
   'go-home': { ...from, who: id() }, // held over the door of the old tree: into its room, if it has one built
   'set-hearts': { ...from, who: id(), hearts: whole(0, 10) }, // ONLY IN A TEST HOME (`--test-hearts`): hearts with the owner, 0 to 10; the running game refuses it
+  'try-heart': { ...from, who: id(), hearts: whole(1, YOUR_HEARTS) }, // ONLY IN A TEST HOME (`--test-hearts`): plays the moment of that heart for that one, and changes nothing else
   'try-form': { ...from, who: id(), with: maybe(id()) }, // COSTS MONEY: begin a second egg now, or a matching look for two. Only with `--paid forms`
   touch: { ...from, point: id() }, // your finger on scenery that answers: the point of the place that has `touch`
   // a swipe over open ground, from x to x, at the height of the line that was swiped (wind.ts)

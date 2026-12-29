@@ -18,7 +18,7 @@ import { change } from '../studio/forms.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
 import { long } from '../tools/long.ts';
 import { fillIn, loadCreature, makeLife, moveInto } from './begin.ts';
-import { bondOf, grow, setBond } from './bonds.ts';
+import { bondOf, grow, setBond, setHearts } from './bonds.ts';
 import { openEgg, tendNest } from './eggs.ts';
 import { AHEAD, TRIED_READY, WHIRL, formsNow, tendForms, tryForm, whirling } from './forms.ts';
 import type { Drawer } from './forms.ts';
@@ -43,7 +43,7 @@ import { welcome } from './welcome.ts';
 
 /** `place`: the small corner is much faster, for tests that take many days. */
 const make = (creatures = ['steepwell', 'selvedge', 'beware'], seed = 5, place = 'home/places/glade.json') => {
-  const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed, place, creatures });
+  const life = makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 10), seed, place, creatures });
   ownerWatches(life, true);
   return life;
 };
@@ -261,7 +261,7 @@ test('it is spread over the home: three days between two of them, ten for the sa
 });
 test('nothing begins before the owner is really there, and it is told fifteen seconds ahead, to the second', () => {
   for (const mate of [undefined, 'selvedge']) for (const area of ['cave', 'glade']) {
-    const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 4, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] }), w = life.world, tailor = new Quick();
+    const life = makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 10), seed: 4, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] }), w = life.world, tailor = new Quick();
     ownerWatches(life, true, area);
     w.owner.active = false; // the page is open, and nobody has touched anything for a while
     tryForm(life, 'steepwell', mate, true);
@@ -282,7 +282,7 @@ test('nothing begins before the owner is really there, and it is told fifteen se
 });
 test('the countdown is kept: they wave and talk to each other, others come by, you poke them, and nobody wanders off', () => {
   for (const place of ['cave', 'glade']) for (let seed = 1; seed <= 10; seed++) {
-    const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'] }), w = life.world, tailor = new Quick();
+    const life = makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 10), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'] }), w = life.world, tailor = new Quick();
     ownerWatches(life, true, place);
     go(life, seed * 40 * SECOND, tailor);
     tryForm(life, 'steepwell', seed % 3 ? 'selvedge' : undefined, true);
@@ -400,6 +400,7 @@ test('your hand never delays what has been announced: with it or without it, the
   for (const pair of [false, true]) for (const how of [pet, brush]) {
     const begins = [false, true].map((strokes) => {
       const life = make(undefined, 3), w = life.world, tailor = new Quick();
+      for (const c of w.creatures) setHearts(life, c, 2); // they hold still for your hand (shy.ts), and nobody is jealous yet: three hearts and they would be
       // The two start side by side in the open. Coming from far off, a first try to meet can fail, and where they are sent
       // next is up to the dice, which your hand has stirred meanwhile.
       ['beware', 'selvedge'].forEach((id, i) => Object.assign(life.creature(id)!, { at: { patch: 'glade', x: -0.6 + i * 1.2, z: 0.4 }, act: null, plan: null }));

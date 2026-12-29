@@ -9,6 +9,7 @@ import { behindCover } from '../state.ts';
 import { OWNER } from '../../shared/together.ts';
 import { UNPACKS } from '../baskets.ts';
 import { GOT } from '../wants.ts';
+import { shyOf } from '../shy.ts';
 import { beginsAfter } from '../after.ts';
 import { BATH, besideTub, isFull, tasteOf, tubOf } from '../care.ts';
 import type { Creature, Plan, Step, Thing } from '../state.ts';
@@ -173,7 +174,7 @@ export function outOfHiding(v: View, from = v.at): Spot {
   return { patch: p.patch, x: p.x + (v.chance(0.5) ? 1 : -1) * v.between(0.8, 1.5), z: p.z + v.between(0.9, 1.5) };
 }
 /** An open spot close to the watcher; with `toYou` also if you look at the other side of the portal. */
-export function front(v: View, toYou = false): Spot {
+export function front(v: View, toYou = false, shy = shyOf(v.me)): Spot {
   const yours = toYou && v.missed ? areasOf(v.w.place).find((a) => a.id === v.w.owner.area) : undefined;
   if (yours) {
     const x = v.portal!.there.x, { corners, id } = around(v.w.place, x).patches[0];
@@ -183,7 +184,9 @@ export function front(v: View, toYou = false): Spot {
   // From up on something it comes down to the ground: a toadstool has no front to speak of.
   const patch = on.height > 0 ? v.place.patches[0] : on, { left, right } = areaAt(v.w.place, v.at.x) ?? { left: 0, right: 0 }, middle = (left + right) / 2;
   const near = Math.max(...patch.corners.map((c) => c.z));
-  return { patch: patch.id, x: middle + (v.at.x - middle) * 0.6 + v.between(-0.3, 0.3), z: near - v.between(0.12, 0.3) };
+  // Shy of you: it keeps a few steps back from the front (never off its patch), and the shyer the farther.
+  const far = Math.min(...patch.corners.map((c) => c.z)) + 0.1;
+  return { patch: patch.id, x: middle + (v.at.x - middle) * 0.6 + v.between(-0.3, 0.3), z: Math.max(far, near - v.between(0.12, 0.3) - shy * v.between(1, 1.8)) };
 }
 
 // ---- what you lend it ------------------------------------------------------------------------------------------------

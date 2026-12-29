@@ -46,6 +46,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   together: Together,
   hearts: HeartsNow,
   tree: TreeNow,
+  'heart-moments': News,
   shop: ShopNow,
   wardrobes: Wardrobe,
   moments: MomentsNow,
@@ -345,6 +346,13 @@ test('the panel that sets hearts in a test home', () => {
   const now = read('hearts/now');
   assert.deepEqual(problems(HeartsNow, now), []);
   refuses(HeartsNow, { ...now, who: [{ id: 'beware', name: 'Beware', hearts: 11 }] }, /hearts/);
+});
+test('the moment a heart fills, and trying one in a test home', () => {
+  const news = read('heart-moments/three');
+  refuses(News, { ...news, hearts: 0 }, /hearts/);
+  refuses(News, { ...news, hearts: 11 }, /hearts/);
+  assert.deepEqual(problems(Word, { kind: 'try-heart', page: 'p', who: 'beware', hearts: 10 }), []);
+  refuses(Word, { kind: 'try-heart', page: 'p', who: 'beware', hearts: 0 }, /hearts/);
 });
 test('a thing is in exactly one place: on the ground, in somebody\'s hands, or in a basket', () => {
   const thing = { id: 'made-1', record: read('items/paper-boat') };

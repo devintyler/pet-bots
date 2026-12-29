@@ -76,6 +76,7 @@ import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import { bigEvent } from './tunes.ts';
 import type { From } from './sounds.ts';
+import { HeartMoments } from './heart-moment.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = at<HTMLCanvasElement>('picture');
@@ -139,6 +140,7 @@ const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), spea
 const caption = new Caption();
 const director = new Director();
 const dreams = new Dreams({ layer: at('bubbles'), picture: dreamPicture, murmur });
+const heartMoments = new HeartMoments(at('bubbles'));
 const room = new Room(stage, clock, {
   welcome(news, first) {
     answered();
@@ -146,6 +148,7 @@ const room = new Room(stage, clock, {
     edge.clear();
     caption.clear();
     dreams.clear();
+    heartMoments.clear();
     director.forget();
     seenPresents = Math.max(0, ...(news.together?.found.map((f) => f.number) ?? []));
     if (waiting) isBack();
@@ -193,6 +196,10 @@ const room = new Room(stage, clock, {
   heard(who) {
     who.forEach((id) => living.hears(id));
     words.heard(who);
+  },
+  heart(who, hearts) {
+    heartMoments.show(who, hearts);
+    sounds.heart(hearts, from(who));
   },
   farewell(who) {
     const where = stage.where(who.id);
@@ -1354,6 +1361,7 @@ function frame(time: number): void {
     return head && whereabouts(who)?.off ? { ...head, seen: false } : head;
   }, canvas.clientWidth);
   dreams.update(now, headOf, canvas.clientWidth);
+  heartMoments.update(headOf, canvas.clientWidth);
   tellLine(now);
   edge.update(now, bubbles.said(now), bubbles.thoughts(), [...room.eggs.values()].filter((e) => e.ready || e.called).map((e) => e.id), panelOpen() || !!hand.carrying);
   sayEgg();

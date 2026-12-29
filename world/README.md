@@ -56,6 +56,8 @@ start and the same touches always give the same week.
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
 | `enjoy.ts` | Being stroked or brushed: it holds still until your hand is gone, and then goes on where it was |
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
+| `moment.ts` | **The moment a heart with you fills** (told to the page as `heart`, and what the creature does: looks out at you, hops or dances). `AFTER_THE_MOMENT` is where what a heart brings beyond the moment hooks in (heart 3: the room) |
+| `shy.ts` | **Shy of you at 0 to 2 hearts:** how shy (`shyOf`), and what that changes: it keeps back from the front, peeks instead of waving, wriggles free of a grab, scurries off a stroke |
 | `looked.ts` | Somebody you have come close to notices, and looks back |
 | `echo.ts` | The stone in the cave that says it again: what a scene and a passer-by make of it |
 | `upset.ts` | Somebody is jealous, has just fallen out or was left alone: by turns it tries for your eye and sulks |
@@ -286,6 +288,16 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   Being away never lowers anything: it raises `longing`, which a few strokes, a present or a game take away again.
 - **"Set hearts"** (any creature, 0 to 10) is in the admin panel of a test home only: `node world/main.ts 8899 --test-hearts --data /tmp/hearts-test`
   (own port, own data folder that is not called `data`, nothing `--paid`; main.ts refuses otherwise). The running game never has it.
+- **The moment a heart fills** (`moment.ts`): `newHeart` (bonds.ts) queues a `heart` later; only while you are there, otherwise it waits (not counted
+  as reached) for your next touch. The page gets news `heart`; the creature gets a plan `MOMENT` if it is free (not carried, asleep, stroked, upset,
+  in a scene). Small for every heart, bigger for 3, 6, 9 and 10 (`BIG_HEARTS`). **Hook for heart 3's room:** `AFTER_THE_MOMENT[3]` (server) and
+  `AFTER_BURST[3]` (page, `home/heart-moment.ts`). "Try a heart" in a test home (`try-heart`) plays any of them with no point earned.
+- **Shy** (`shy.ts`; the numbers are `SHYNESS`): 0 hearts shyness 1, 1 heart 0.65, 2 hearts 0.35, from 3 none. It never stops a deed or its points. At **0** it
+  watches from behind a bush ('watches from behind') and takes up the others' ideas a quarter as often; at **1** it plays with them, keeps back from the
+  front (`front` takes a `shy` share), peeks instead of waving, and scurries off a stroke or a grab (the stroke counts); at **2** it holds still for a
+  stroke and leans in, scurries off pleased when your hand goes, stays close for the moment of its heart; picked up it still wriggles free (answer `no`).
+  **From 3:** it can be carried, can be jealous, comes to the front and waves when you arrive (also after a short absence), and greets you when it has missed you.
+  Not yet: food taken from your hand at 2, drifting nearer while you stroke somebody else, hiding for a minute after a grab; the brush does not make it shy.
 - **Brought together by hand:** `held-over` makes the one below stop and look up; `drop` with `onto` starts what stands under
   'brought together' in the replies of `ideas.ts`, by how close they are.
 - **Growing up** (`growth.ts`) is on unless the owner switches `world.growing` off. Once a night, each creature that something was done with

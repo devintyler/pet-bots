@@ -29,7 +29,7 @@ import { welcome } from './welcome.ts';
 import { apart } from './walk.ts';
 
 const make = (seed = 1, creatures = ['steepwell', 'selvedge', 'beware']) => {
-  const life = makeLife({ now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures });
+  const life = makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures });
   ownerWatches(life, true);
   advance(life, life.world.now + 30 * SECOND);
   life.news = [];

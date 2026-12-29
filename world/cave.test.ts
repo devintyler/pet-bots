@@ -19,7 +19,7 @@ import { findPath, pathLength } from './walk.ts';
 import { welcome } from './welcome.ts';
 
 const DEEP = 'home/places/glade-deep.json', all = ['steepwell', 'selvedge', 'beware'];
-const make = (seed = 1, creatures = all, hour = 10) => makeLife({ now: Date.UTC(2027, 0, 1, hour), seed, place: DEEP, creatures });
+const make = (seed = 1, creatures = all, hour = 10) => makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, hour), seed, place: DEEP, creatures });
 const areaOf = (life: Life, id: string) => areaAt(life.world.place, life.spotOf(id)!.x)!.id;
 const inCave = { patch: 'cave', x: 98, z: 0 }, inGlade = { patch: 'glade', x: 1, z: 0.8 };
 

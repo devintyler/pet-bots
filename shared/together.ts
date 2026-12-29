@@ -10,6 +10,8 @@ export const OWNER = 'owner';
 export const DREAM = 'dream';
 /** With you: nine hearts that are earned, and a golden tenth that is not (it comes from the shop, with a ceremony). */
 export const EARNED_HEARTS = 9, YOUR_HEARTS = 10;
+/** The hearts that have a bigger moment when they fill, and a longer sound. */
+export const BIG_HEARTS: readonly number[] = [3, 6, 9, 10];
 /** Between two creatures: one number for the pair, five hearts, going up and down. */
 export const PAIR_HEARTS = 5;
 /** The old name of `PAIR_HEARTS`, until the code that still says it has been changed. */

@@ -29,7 +29,7 @@ import type { World } from './state.ts';
 import { welcome } from './welcome.ts';
 
 const MORNING = Date.UTC(2027, 0, 1, 9), DEEP = 'home/places/glade-deep.json', three = ['steepwell', 'selvedge', 'beware'];
-const make = (choice: Partial<Choice> = {}) => makeLife({ now: MORNING, seed: 7, place: DEEP, ...choice });
+const make = (choice: Partial<Choice> = {}) => makeLife({ hearts: 3, now: MORNING, seed: 7, place: DEEP, ...choice });
 const run = (life: Life, ms: number) => advance(life, life.world.now + ms);
 const acts = (life: Life): Act[] => life.news.flatMap((n) => (n.kind === 'act' ? [n.act] : []));
 const onSale = (w: World) => w.things.filter((t) => t.in === SHOP);

@@ -421,3 +421,10 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
   padding: 1px 8px; border-radius: 9px; font-size: 13px; line-height: 18px; white-space: nowrap;
   color: #fff6e6; background: rgba(40, 24, 14, 0.55);
 }
+/* The moment a heart fills (heart-moment.ts): a heart rises over the creature's head and bursts into small ones. */
+.heart-fx { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.heart-fx .rising, .heart-fx .bit { position: absolute; left: 0; top: 0; display: block; width: 26px; height: 26px; opacity: 0; filter: drop-shadow(0 1px 0 rgba(60, 20, 30, .35)); }
+.heart-fx.big .rising { width: 34px; height: 34px; }
+.heart-fx .rising svg, .heart-fx .bit svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: #5a2433; stroke-width: 1.6; stroke-linejoin: round; }
+.heart-fx.gold .rising svg, .heart-fx.gold .bit svg { stroke: #7a5a12; }
+.heart-fx .ring { position: absolute; left: 0; width: 46px; height: 46px; border: 3px solid; border-radius: 50%; opacity: 0; }

@@ -6,6 +6,7 @@ import type { ItemRecord } from '../shared/item.ts';
 import type { Season } from '../shared/season.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { babble } from './babble.ts';
+import { heartNotes } from './heart-notes.ts';
 import type { Voice } from './babble.ts';
 import { Ambience, SILENT, mixFor } from './ambience.ts';
 /** Movements whose sound is a low thump (home/move-sounds.ts): inside the old tree a soft step instead. */
@@ -203,6 +204,12 @@ export class Sounds {
     if (!this.awake) return;
     const audio = this.#audio!, out = this.#place({ side: 0, near: 1 }, 0.35);
     for (const [hz, wait] of [[1760, 0], [1397, 0.13]]) for (const [k, loud, long] of [[1, 0.24, 0.9], [2.76, 0.07, 0.4], [5.4, 0.03, 0.2]]) tone(audio, out, audio.currentTime + wait, hz * k, hz * k, long, loud);
+  }
+  /** The moment a heart fills, a step higher for each heart: the notes are in heart-notes.ts. Soft bells, like the shop's. */
+  heart(hearts: number, from: From): void {
+    if (!this.awake) return;
+    const audio = this.#audio!, out = this.#place(from, 0.5), start = audio.currentTime + 0.02;
+    for (const n of heartNotes(hearts)) for (const [times, loud, long] of [[1, 1, 1], [2.76, 0.3, 0.45], [5.4, 0.12, 0.22]]) tone(audio, out, start + n.at, n.hz * times, n.hz * times, n.long * long, n.loud * loud);
   }
   // ---- what your finger does to the scenery ----
   /** Two knocks on wood. */

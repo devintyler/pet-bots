@@ -13,7 +13,8 @@ import { startScene } from './scenes.ts';
 import { MINUTE, SECOND } from './state.ts';
 import type { Creature } from './state.ts';
 
-const make = (seed = 1, creatures = ['steepwell', 'selvedge', 'beware']) => makeLife({ now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures });
+/** `hearts`: a creature with fewer than three is shy of you (shy.ts), and the others with three are jealous when you stroke somebody. */
+const make = (seed = 1, creatures = ['steepwell', 'selvedge', 'beware'], hearts = 3) => makeLife({ hearts, now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures });
 const run = (life: Life, ms: number) => advance(life, life.world.now + ms);
 const acts = (life: Life, who: string): Act[] => life.news.flatMap((n) => (n.kind === 'act' && n.act.who === who ? [n.act] : []));
 /** On its way to a spot far off, where it wants to sit down. */
@@ -77,12 +78,13 @@ test('one long act instead of many short ones, so that it does not start anew wi
 test('in a scene the others wait for it, and the scene is still played to its end', () => {
   let held = 0, dawdled = 0;
   for (let seed = 1; seed <= 12; seed++) {
-    const life = make(seed), { world: w } = life;
+    const life = make(seed, undefined, 0), { world: w } = life;
     life.onScene = (s) => void startScene(life, rollScene(s, seed));
     ownerWatches(life, true);
     for (let i = 0; i < 6000 && !(w.playing && w.playing.cast.some((id) => walking(life.creature(id)!, w.now))); i++) run(life, 100);
     const c = w.playing!.cast.map((id) => life.creature(id)!).find((x) => walking(x, w.now))!, { number } = w.playing!;
     life.onScene = null;
+    c.fond.points = 40; // the one that is stroked holds still for it; the others, who have no hearts, are not jealous and stay in the scene
     if (strokes(life, c, 'pet', 10) === 0) held++;
     letGoOf(life, c.id);
     const { next } = w.playing!;

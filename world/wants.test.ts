@@ -7,7 +7,7 @@ import type { Act } from '../shared/messages.ts';
 import type { CreatureFile } from '../shared/creature.ts';
 import { OWNER } from '../shared/together.ts';
 import { loadCreature, makeLife } from './begin.ts';
-import { bondOf, togetherNow } from './bonds.ts';
+import { bondOf, setHearts, togetherNow } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
 import type { Life } from './life.ts';
 import { giveThing, ownerWatches, pickUp } from './owner.ts';
@@ -199,6 +199,7 @@ test('bought for somebody it is not paid for unless it can be given now, and the
   w.shop.has = 1;
   assert.match(buy(life, id, c.id).why!, /costs/);
   w.shop.has = 500;
+  setHearts(life, c, 3); // a shy one wriggles free
   assert.ok(pickUp(life, c.id).ok);
   const carried = buy(life, id, c.id);
   assert.ok(!carried.ok && /put it down/.test(carried.why!));

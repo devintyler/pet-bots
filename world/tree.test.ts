@@ -78,7 +78,7 @@ test('with a room it goes home now and then, sits there, and comes out again', (
   assert.ok(out >= 1, `came out ${out} times`);
 });
 
-test('held over the door it goes in to its room, or is set down outside if it has none', () => {
+test('held over the door it goes in to its room; one without a room is too shy to be carried there', () => {
   const life = make(), w = life.world, [a, b] = w.creatures;
   tendTree(life);
   setHearts(life, a, 3);
@@ -87,6 +87,7 @@ test('held over the door it goes in to its room, or is set down outside if it ha
   assert.ok(inTree(a.at.x));
   advance(life, w.now + 20 * SECOND);
   assert.ok(treeNow(life)!.rooms.find((r) => r.who === a.id)!.home);
-  assert.ok(pickUp(life, b.id).ok && goHome(life, b.id).ok);
+  // One without a room has fewer than three hearts, so it is shy and will not be picked up at all.
+  assert.ok(!pickUp(life, b.id).ok);
   assert.ok(!inTree(b.at.x));
 });

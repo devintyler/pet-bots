@@ -25,6 +25,7 @@ import { happeningDue, storiesToTell, storyLine } from './away.ts';
 import { brush } from './care.ts';
 import { buy, hasShop, sparksSwitched, takeSpark, tendShop, forNest } from './shop.ts';
 import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
+import { tryHeart } from './moment.ts';
 import { heartsNow, seen, setHeartsOf, togetherNow } from './bonds.ts';
 import { Door } from './door.ts';
 import { LONGEST, Password } from './password.ts';
@@ -638,6 +639,7 @@ export class WorldServer {
       case 'answer-form': return answerForm(life, word.who, word.keep);
       case 'wear': return wear(life, word.who, word.form);
       case 'set-hearts': return this.options.testHearts ? setHeartsOf(life, word.who, word.hearts) : no('hearts can only be set in a test home');
+      case 'try-heart': return this.options.testHearts ? tryHeart(life, word.who, word.hearts) : no('hearts can only be tried in a test home');
       case 'try-form': return tryForm(life, word.who, word.with, !!this.tailor);
       case 'touch': return touch(life, word.point);
       case 'gust': return gust(life, word.from, word.to, word.up === undefined ? undefined : { up: word.up, slope: word.slope ?? 0 });

@@ -13,6 +13,7 @@ import type { Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
 import type { Upset } from '../shared/messages.ts';
 import { ONE_HEART, bondOf } from './bonds.ts';
+import { NO_LONGER_SHY, heartsOf } from './shy.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { weighted } from './luck.ts';
@@ -67,7 +68,7 @@ export function sees(life: Life, c: Creature): void {
     if (long < (isBusy(life, o) ? NOTICES.busy : NOTICES.idle)) continue;
     const there = whereNow(o, now).at;
     if (!together(w.place, there, at) || apart(there, at) > JEALOUS_REACH) continue;
-    if (bondOf(life.world, o, OWNER) < ONE_HEART || now - (o.lastJealous ?? -Infinity) < REST) continue;
+    if (heartsOf(o) < NO_LONGER_SHY || now - (o.lastJealous ?? -Infinity) < REST) continue;
     leavesScene(life, o);
     // It stops where it is, also in the middle of a walk, and looks.
     begin(life, o, { do: 'attend', to: c.id, takes: 1.2, feel: 'surprised', faces: at.x < there.x ? 'left' : 'right' });
