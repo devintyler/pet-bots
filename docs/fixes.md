@@ -23,8 +23,8 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B16 | P3 | A random thump in the glade, probably the creatures' foot-tap movement sound (`tap` in `home/move-sounds.ts`), which was the thump in the tree page | to verify: the owner tests it first; not to be fixed yet |
 | B17 | P2 | (Tree page) A creature on its way out walks most of the way and then just vanishes, as if it had been walking too long and was taken out, instead of reaching the door and fading there | open: fix when the tree goes into the game |
 | B18 | P2 | After the owner moves an item, creatures react to the move long afterwards: it seems every one of them takes it up as it finishes what it was doing, also many minutes later or when the owner comes back to the tab. Now and then noticing is wanted; a late reaction from everybody is not | open |
-| B19 | P1 | (Tree in the game, test copy) Creatures still go and stay in the old tree's hollow in the glade, which is now only the doorway to the homes: nobody stops there any more. If a resting place outside is needed, one in the bushes on the left | taken |
-| B20 | P2 | (Tree in the game) A creature's name from a room stays stuck on the screen until a reload; perhaps after a kept moment was replayed | taken |
+| B19 | P1 | (Tree in the game, test copy) Creatures still go and stay in the old tree's hollow in the glade, which is now only the doorway to the homes: nobody stops there any more. If a resting place outside is needed, one in the bushes on the left | to try: in the test copy, nobody stays at the tree door; there is a second moss bed in the left bushes |
+| B20 | P2 | (Tree in the game) A creature's name from a room stays stuck on the screen until a reload; perhaps after a kept moment was replayed | to try: in the test copy, go into the tree and out by any way: no names stay on the screen |
 
 ## Improvements
 | Id | P | What | State |
