@@ -869,3 +869,9 @@ For a fresh session, after the last one has written up its work (`notes/tree-loo
 - **A thump still sounds now and then** inside: find it and remove it.
 - The reference picture and recording are the owner's files, not to be committed: copies in
   `/tmp/tree-look/reference/`.
+
+### The tree home, after the fourth round (owner, 2026-12-29)
+Fire sound much better (still loud on the phone), fire look closer, the phone a little slow but tolerable. Wanted: the
+fire round at the bottom, side flames further behind, smaller inner flames with a softer outline, tongues and not a
+wave, a few options; a deeper round cushion with creases; a soft whoosh on opening and closing a room. The jump after a
+drag and the thump **in the glade** are left alone until the owner has tested them (B15, B16).
