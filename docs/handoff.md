@@ -5,6 +5,7 @@ their work, merge, and keep the game running. Do not build large things yourself
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
 ## How the owner likes to work
+- **Keep a working note** for each piece of work (`docs/notes/`, skill `notes`); to take work over, read its note first.
 - **Two lists: `docs/fixes.md` (bugs, small improvements) and `docs/backlog.md` (features).** Write every ask into one of them the moment it is said, before anything else (skill `fixes`); after every merge,
   say what is next. (Asked for on 2026-12-27: things were being dropped.)
 - Short, plain answers with a recommendation; a question at the end when something is theirs to decide. They often ask

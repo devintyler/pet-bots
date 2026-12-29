@@ -8,6 +8,8 @@ pocket device. Code runs the world and language models write what happens. Caref
 - `docs/README.md` — what each document is for, and what to read first.
 - `docs/decisions.md` — owner decisions and current state, short. Read it to the end: newest facts win. Keep it
   updated. Older notes are in `docs/archive/`.
+- `docs/notes/` — the thinking behind each piece of work in hand. Keep one for anything longer than a quick task (the
+  `notes` skill); to take work over, read its note first.
 - `docs/architecture.md` — how the game is built now: parts, folders, which model does what, money, order of work.
 - `docs/design.md` — the vision, goals, anti-goals and "Core mechanics and what each is for", with what is built and what is
   not. Where it differs from the two files above, those win.
