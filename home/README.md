@@ -217,6 +217,30 @@ everything. Numbers: `docs/reviews/2026-12-27-phone-memory.md`.
 draws at most 60 times a second, and new portraits one at a time (`oneAtATime`). The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.
 
+## The homes in the old tree, in the game (`tree/game.ts`, `visit.ts`, `door.ts`)
+
+The inside of the old tree is an area of the place like the cave (`tree`, see `shared/tree.ts`), drawn in the look the owner
+chose (Deep, the "picture" fire, the round cushion) by the game's own renderer, lens, camera and stage, so the creatures in it
+are the real ones and everything done to them works there too.
+- **The door** (`door.ts`): planks on the glade's old tree that swing on their hinge, with a round window up the trunk for
+  each built room (lit in the room's colour while its creature is in, dark while it is out). A short tap knocks, as on the
+  hollow before; holding it 0.45 s opens it and the view goes in. "Its room" on a creature's card goes in and opens that
+  room; a creature held over the door for 0.7 s goes in (`go-home`), and the view follows if its room is built. It stays
+  shut until the first room is built.
+- **Inside** (`visit.ts`, `game.ts`): `Inside3D` of the look page in its game mode (no renderer, lens or stage of its own;
+  everything in `root`, larger by 1 / FOLK and placed in the world with the door always at the same spot; the shaders draw
+  their patterns in the tree's own measure through `TREE_AT`). The hand moves the tree's own view (`eye.inner`), nothing
+  moves it by itself. A tap on what is drawn of a room opens it; a tap anywhere on an opened room keeps it; a tap outside
+  closes it; a tap on the door goes out. The names are labels over the picture, moved only when they move.
+- **The stage** gets the place with a patch for each cushion (`onCushions`): whoever stands on its cushion sits on top of it.
+- **Sound**: outdoors silent inside (`sounds.around({ tree })`), the music and creatures go on, the low thumps of feet are
+  soft steps there; the fire, the door and the whoosh of a room come from `tree/sound.ts` in its game mode, through the
+  game's slider for the place.
+- **Light**: the rooms' and the door's light is worked out in a box of its own (`bakeLamps(…, deep)`), again only when a
+  room's light changes, and only the newest is kept. On a phone the glade is kept while the tree is shown (`addArea`), so
+  going in and out never waits.
+- `window.treeVisit` is a handle for scripts (`goIn`, `goOut`, `onScreen`, `where`, `home`).
+
 ## The tree home, a look (`tree/`)
 
 A page of its own for judging how homes in the old tree should look, before anything is built into the game (step 1 of

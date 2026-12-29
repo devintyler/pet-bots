@@ -924,3 +924,21 @@ one, lighter inner outlines, licks running up the edges; the phone spared redraw
 ### The tree home look is chosen (owner, 2026-12-29)
 Deep, with the fire called "picture"; the sounds are better. Settled once the last polish (speckles, a round foot to the
 flames) is in.
+
+### The tree home in the game, first round: the structure (builder, 2026-12-29; on a branch, not merged)
+Branch `worktree-bridge-cse_01SC1RTFAqP1YzXkFUgMoraj` (main, the hearts groundwork and the chosen look merged in). No paid
+call, no prompt changed. Saved format 27 (`shared/tree.ts`: each creature's room, its colours, built or being built, and
+whether it is in it; the word `go-home`), in a commit of its own. The working note is `notes/tree-in-game.md`.
+- **Built:** the inside of the tree is a third area of the place, joined to the hollow by a portal; the hollow is emptied once;
+  every creature has a room being built from the start, built at three hearts with its moment (it lights up, tries two
+  colours and settles on its own; the creature dances if it is free); the door held 0.45 s swings open, also from "Its
+  room" on a card and by holding a creature over it; lit windows on the trunk; inside, the chosen look with the real
+  creatures, who go home now and then by day, sit on their cushion a few minutes and walk out through the door, fading
+  there (B17 does not happen in the game); taps, zoom and pan, names, sound as settled on the look page.
+- **Decided by the builder:** the creatures keep their size and the tree is drawn larger (1 / FOLK); the door stays put
+  and the trunk grows backwards; going home by day 8 % of new ideas, at most every 25 minutes, staying 2 to 6 minutes; a
+  room goes back to being built if "Set hearts" lowers the hearts below three (test homes only); the shelf shows the look
+  page's made-up little things until the shelf is built.
+- **Left for later rounds:** gifts on the shelf and taking them back, sleeping there, giving presents away, the golden
+  thing, the yearly look changes, being called out by another, a goodbye's closing of the ring (the room already goes),
+  the hollow's echo for voices inside.

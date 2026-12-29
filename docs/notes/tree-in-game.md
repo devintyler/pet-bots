@@ -43,8 +43,14 @@ happen in the game. Saved format 27 (another builder has 26). No paid calls.
 - Rolling the world's dice for the tree: it changed unrelated tests' outcomes.
 
 ## Where it stands
-- Done and committed: merge, format, world (tests pass, `npm run check` green at b223530).
-- In progress: `inside.ts` game mode (edited, not yet type-checked); next `surfaces.ts` (`TREE_AT`, `loc`),
-  `light.ts` box for `bakeLamps`, scenery `AREAS.tree` + keep the glade on a phone, `home/tree/game.ts` (rooms from
-  news, focus/zoom, door hold, whoosh, windows), eye delegate for pan/zoom in the tree, sounds (outdoor ambience off,
-  fire, no thumps), card "Its room", carrying over the door (`go-home`), the heart-3 moment, B17, a test home, perf.
+- All four steps built and committed on the branch; `npm run check` green; tried in headless Firefox at phone and PC
+  size on a test home (door by touch and mouse, rooms opened and kept, the moment of heart 3, going in and out, B17).
+- Measured at phone size in headless Firefox (software drawing, so only as a comparison): the page's own work per frame
+  5 ms in the glade, 6 ms in the tree, 4 ms with a room open; the tree's shapes 1.4 MB (47 meshes) and one light texture
+  of 3 MB; working out the light about 25 ms, now only when a room's light changes. The game's own pacing (sharpness)
+  applies inside, which the look page did not have.
+- Not checked: a real iPhone, the sound by ear, the windows' look up close, twelve rooms in the game, a creature asleep
+  in its room (later round).
+- Test home: `node world/main.ts 8831 192.168.50.92 --place home/places/glade-deep.json --test-hearts --data
+  /home/devin/pets-tree-test` from this worktree; "Set hearts" in the admin panel.
+- Next rounds: see the last entry in `decisions.md`.
