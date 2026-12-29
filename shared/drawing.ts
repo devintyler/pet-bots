@@ -65,8 +65,9 @@ export type Stage = {
 /**
  * How the owner's hand touches somebody. `struggle`: held by a hand it does not know yet, it squirms and kicks for about half a
  * second (the page then lets it pop free). A movement of its own, for anything that wants to wriggle out of something.
+ * `scorch`: it has come too near a fire: little flames and a "!" over it, a hop, a fizz (the world has it run out of the way).
  */
-export type Touch = 'pet' | 'poke' | 'brush' | 'struggle';
+export type Touch = 'pet' | 'poke' | 'brush' | 'struggle' | 'scorch';
 /** The sounds of how somebody moves (home/move-sounds.ts). */
 export const MOVEMENTS = ['flap', 'flutter', 'dance', 'shake', 'stomp', 'tap', 'tiptoe', 'thud', 'slide', 'drift', 'sit', 'flop', 'roll', 'huff', 'sigh', 'yawn', 'sneeze', 'sniff', 'giggle', 'clap', 'purr', 'squish', 'bump', 'squeeze', 'heart', 'sparkle', 'ask', 'bang', 'jiggle', 'wriggle', 'pop', 'sizzle'] as const;
 export type Movement = (typeof MOVEMENTS)[number];
