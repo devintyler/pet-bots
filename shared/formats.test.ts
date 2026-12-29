@@ -18,6 +18,7 @@ import { SLOTS, ShopNow, onCounter } from './shop.ts';
 import { BASKET_SHOWN, SHELF_SLOTS, inBasket, onShelf } from './furniture.ts';
 import { TodoNow } from './todo.ts';
 import { HeartsNow, Together } from './together.ts';
+import { TREE, TreeNow, cushionAt, doorInside, fireAt, roomAt, trunkFor } from './tree.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, PASTIMES, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
 
@@ -44,6 +45,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   left: LeftHome,
   together: Together,
   hearts: HeartsNow,
+  tree: TreeNow,
   shop: ShopNow,
   wardrobes: Wardrobe,
   moments: MomentsNow,
@@ -441,4 +443,24 @@ test('a line to all says who is on the screen, and being upset is told', () => {
 test('a place says what scenery answers a touch, and the deep glade has some of each', () => {
   const deep = must(Place, JSON.parse(fs.readFileSync(new URL('../home/places/glade-deep.json', import.meta.url), 'utf8')), 'glade-deep');
   assert.deepEqual([...new Set(deep.points.flatMap((p) => (p.touch ? [p.touch] : [])))].sort(), [...TOUCHES].sort());
+});
+
+test('the rooms in the old tree are told as a whole; a room is built with a moment, and lived in only then', () => {
+  const tree = read('tree/three-rooms');
+  assert.deepEqual(problems(News, { kind: 'tree', number: 3, when: 1, tree }), []);
+  assert.deepEqual(problems(Word, { kind: 'go-home', page: 'p1', who: 'beware' }), []);
+  const [built, , building] = tree.rooms;
+  refuses(TreeNow, { rooms: [{ ...building, home: true }] }, /being built/);
+  refuses(TreeNow, { rooms: [{ ...built, lit: undefined }] }, /when it was lit/);
+  refuses(TreeNow, { rooms: [built, built] }, /one room for each/);
+});
+test('the trunk grows backwards from the door, and every room and cushion stays inside it', () => {
+  for (let n = 1; n <= 12; n++) {
+    const fire = fireAt(n), wall = trunkFor(n) * TREE.room;
+    assert.ok(Math.abs(fire.z + wall - TREE.door) < 1e-9, 'the door stays put');
+    for (let k = 0; k < n; k++) {
+      for (const at of [roomAt(k, n), cushionAt(k, n)]) assert.ok(Math.hypot(at.x - fire.x, at.z - fire.z) < wall - TREE.room * 0.9, `room ${k} of ${n}`);
+    }
+  }
+  assert.ok(doorInside.z < TREE.door);
 });
