@@ -121,6 +121,21 @@ export function* struggle(m: Mover, layer: Layer): Script {
   yield 0.12;
 }
 
+/** Too near the fire: little flames over it as hearts are, a "!", a fizz, a jump, and a hand fanning its bottom. */
+export function* scorch(m: Mover, layer: Layer): Script {
+  layer.looks({ open: 1, pupil: 0.55, brow: 1, browUp: 0.8, mouth: -0.3, blush: 1.2 });
+  m.around.sound('sizzle', 0.9);
+  m.sign('bang', 1, { size: 0.13, spread: 0.05, vx: 0 });
+  for (let i = 0; i < 3; i++) m.sign('flame', 1, { size: 0.085 + 0.02 * m.random(), spread: 0.55, vy: 0.45, life: 1.1, delay: i * 0.12 });
+  m.jolt(1.4);
+  layer.wants({ stretch: 1.14, leg: 1.12, armOut: 1.6, earUp: 0.6 });
+  if (!m.inAir && !m.carried) yield* hop(m, layer, 1, 0.35);
+  for (let i = 0; i < 3; i++) {
+    layer.wants({ stretch: 1.04, armOut: 1.2 + (i % 2) * 0.5, lean: (i % 2 ? 0.08 : -0.08) });
+    yield 0.12;
+  }
+}
+
 /** What comes off it. */
 const MUD: [number, number, number] = [0.3, 0.19, 0.1], DUST: [number, number, number] = [0.72, 0.6, 0.45];
 /** The answer to the owner's finger, at once and on top of whatever it was doing. */
@@ -141,6 +156,7 @@ export function* touched(m: Mover, layer: Layer, how: Touch, point: () => { x: n
     return;
   }
   if (how === 'struggle') return yield* struggle(m, layer);
+  if (how === 'scorch') return yield* scorch(m, layer);
   if (how === 'brush') {
     // it holds quite still for this, and leans against the brush
     const side = Math.sign(point().x - m.root.x) * m.facing || 1, at = point();

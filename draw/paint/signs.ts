@@ -48,10 +48,16 @@ void main(){
     d=max(max(dot(p,vec2(.0,1.))-.6,dot(p,vec2(.0,-1.))-.55),max(dot(p,vec2(.94,.34))-.78,dot(p,vec2(-.98,.2))-.72));
     d=max(d,max(max(dot(p,vec2(.6,.8))-.68,dot(p,vec2(-.57,.82))-.7),max(dot(p,vec2(.66,-.75))-.72,dot(p,vec2(-.7,-.71))-.7)));
   }
+  else if(IS(FLAME)){ // a little flame: a drop upside down, its tip leaning, with a wave in its side
+    vec2 e=vec2(p.x+.12*p.y*p.y*sign(p.y)-.05*sin(p.y*5.),-p.y);
+    d=e.y>-.3? (abs(e.x)-.55*smoothstep(1.1,-.35,e.y))*.75 : length(e+vec2(0.,.3))-.55;
+    if(e.y>1.05) d=.3;
+  }
   else d=length(p)-.5;
   float w=fwidth(p.x)*1.1, all=1.-smoothstep(-w,w,d-.13), within=1.-smoothstep(-w,w,d);
   vec3 c=mix(vColor*.22+vec3(.0,.01,.05),vColor*(1.05+.2*smoothstep(-.4,.8,p.y)),within);
   if(IS(PUFF)||IS(STEAM)||IS(CRUMB)) c=mix(vColor*.72,vColor,within); // soft: no ink
+  if(IS(FLAME)) c=mix(c,vec3(1.1,.92,.35),within*(1.-smoothstep(.12,.42,length((p+vec2(.0,.28))*vec2(1.3,.9))))); // a yellow heart to it
   if(IS(TEAR)||IS(DROP)) c=mix(c,vec3(1.),1.-smoothstep(.1,.16,length(p-vec2(-.15,-.3))));
   if(IS(ENVY)){ // a cracked green heart on it, so that it is read at a glance
     c=mix(vColor*.22+vec3(.0,.01,.05),vec3(1.08,1.04,.96),within);
