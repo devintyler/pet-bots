@@ -41,6 +41,25 @@ export function hearts(has: number, top = PAIR_HEARTS): HTMLElement {
   return row;
 }
 
+/**
+ * Its hearts with you as a small ladder (the card, section 5): three rows of three, each row ending in a big heart (3, 6, 9, the
+ * hearts that bring something), the one being filled part-filled, and beside the last row the golden tenth, an outline until it
+ * is given. `small`: for the hearts panel.
+ */
+export function ladder(has: number, small = false): HTMLElement {
+  const box = make('span', small ? 'ladder tiny' : 'ladder');
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', `${Math.min(has, EARNED_HEARTS)} of ${EARNED_HEARTS} hearts${has >= YOUR_HEARTS ? ', and the golden one' : ''}`);
+  const one = (i: number) => {
+    const part = Math.max(0, Math.min(1, has - i)), golden = i === EARNED_HEARTS, big = (i + 1) % 3 === 0 && !golden;
+    const cls = [golden ? 'golden' : '', big ? 'big' : '', part > 0 && part < 1 ? 'filling' : ''].filter(Boolean).join(' ');
+    return `<svg viewBox="0 0 24 24"${cls ? ` class="${cls}"` : ''}><path d="${HEART}" class="empty"/>${part ? `<path d="${HEART}" class="filled"${part < 1 ? ` style="clip-path: inset(${Math.round((1 - part) * 100)}% 0 0 0)"` : ''}/>` : ''}<path d="${HEART}" class="line"/></svg>`;
+  };
+  // Our own drawing and numbers, so this may be HTML. Rows from the top: 1 2 3 / 4 5 6 / 7 8 9, the golden one after the last.
+  box.innerHTML = [0, 1, 2].map((row) => `<span class="rung">${[0, 1, 2].map((k) => one(row * 3 + k)).join('')}${row === 2 ? one(EARNED_HEARTS) : ''}</span>`).join('');
+  return box;
+}
+
 /** Pictures come from the stage, which may need a moment: until then the first letter stands there. */
 export class Pictures {
   #stage: Pick<Stage, 'portrait'>;
@@ -75,7 +94,7 @@ export class Pictures {
 /** The buttons in the corner, and the panel that each of them opens. One at a time. */
 const PANELS = [['friends', 'hearts'], ['basket-open', 'basket'], ['shop-open', 'shop']] as const;
 type Panel = (typeof PANELS)[number][1];
-type Parts = { shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void };
+type Parts = { shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void; /** Its card, from the hearts panel. */ openCard: (id: string) => void };
 
 export class Belongings {
   #p: Parts;
@@ -197,20 +216,21 @@ export class Belongings {
 
   // ---- hearts --------------------------------------------------------------------------------------------------------
 
+  /** One row for each creature: its face and name, its hearts with you, and a word. A tap opens its card, where the rest is. */
   #hearts({ pairs, each }: Together): void {
     const { pictures } = this.#p;
     const row = (p: Together['pairs'][number]) => {
-      const li = make('li', p.cross ? 'cross' : ''), says = make('span', 'says'), who = make('span', 'two'), mine = p.b === OWNER;
-      const lonely = mine && each.some((e) => e.who === p.a && e.lonely);
-      who.append(pictures.of(p.a, this.#name(p.a)), pictures.of(p.b, this.#name(p.b)));
-      says.append(make('b', '', mine ? this.#name(p.a) : `${this.#name(p.a)} & ${this.#name(p.b)}`), hearts(p.hearts, mine ? YOUR_HEARTS : PAIR_HEARTS), make('span', lonely ? 'text lonely' : 'text', p.text));
-      li.append(who, says);
+      const li = make('li'), b = make('button', 'row'), lonely = each.some((e) => e.who === p.a && e.lonely);
+      b.type = 'button';
+      b.setAttribute('aria-label', `${this.#name(p.a)}: ${p.text}. Open its card`);
+      const words = make('span', 'says');
+      words.append(make('b', '', this.#name(p.a)), make('span', lonely ? 'text lonely' : 'text', p.text));
+      b.append(pictures.of(p.a, this.#name(p.a)), words, ladder(p.hearts, true));
+      b.addEventListener('click', () => this.#p.openCard(p.a));
+      li.append(b);
       return li;
     };
-    at('hearts-you').replaceChildren(...pairs.filter((p) => p.b === OWNER).map(row));
-    const others = pairs.filter((p) => p.b !== OWNER);
-    at('hearts-them').replaceChildren(...others.map(row));
-    at('hearts-each').hidden = !others.length;
+    at('hearts-you').replaceChildren(...pairs.filter((p) => p.b === OWNER).sort((a, b) => b.hearts - a.hearts).map(row));
   }
 
   // ---- what is new ----------------------------------------------------------------------------------------------------

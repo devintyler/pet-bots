@@ -179,7 +179,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .says .text { font-size: 13px; color: var(--soft); }
 .says .lonely, .cross .text { color: var(--berry); }
 .cross .filled { fill: #b98a92; }
-#hearts-each { margin-top: 16px; }
+
 #card-bond { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
 #card-basket { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
 #card-basket button { min-height: 0; padding: 3px; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -469,3 +469,68 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 .bubble.asks.answered button.chosen { opacity: 1; transform: scale(1.18); background: #ffeec4; }
 @keyframes bob { 0%, 70%, 100% { translate: 0 0; } 80% { translate: 0 -4px; } 90% { translate: 0 1px; } }
 @media (prefers-reduced-motion: reduce) { .bubble.asks button { animation: none; } }
+
+/* ---- the card, reworked (card.ts; docs/reviews/2026-12-28-hearts.md, section 5) ----
+   Short: its face, name and feeling, its hearts as a ladder, the buttons. "More" unfolds the rest below a dashed line. */
+#card-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: -2px 0 8px; }
+#card-face { width: 54px; height: 54px; border-radius: 50%; border: var(--line); background: radial-gradient(circle at 50% 40%, #fffdf5 0 55%, #f7e7bd 100%); overflow: hidden; }
+#card-face img { transform: scale(1.12) translateY(3%); }
+#card-head h2 { line-height: 1.1; }
+#card #card-feel { margin: 2px 0 0; font-size: 13.5px; color: var(--soft); line-height: 1.25; }
+#card #close { min-height: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; display: grid; place-items: center; align-self: start; }
+#card-bond { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
+#card-bond .text { font-size: 14px; }
+#card-bond .lonely { color: var(--berry); }
+#card-more span { display: inline-block; margin-left: 5px; transition: transform .2s; }
+#card-more[aria-expanded="true"] span { transform: rotate(180deg); }
+#card-extra { border-top: 1.6px dashed var(--soft); margin-top: 12px; padding-top: 10px; }
+#card #card-note { font-style: italic; margin-top: 0; }
+#card-extra h3 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
+#card-asks, #card-knows, #card-others { margin: 0 0 14px; }
+#card #card-asks-words, #card #card-knows-not { margin: 0 0 6px; }
+#card-asks-row { display: flex; gap: 8px; }
+#card-asks-row button { min-height: 0; width: 50px; height: 50px; padding: 3px; border-radius: 50%; background: #fff7e6; display: grid; place-items: center; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+#card-asks-row button:hover { transform: scale(1.08); }
+#card-asks-row button.chosen { transform: scale(1.15); background: #ffeec4; }
+#card-asks-row .portrait { width: 100%; height: 100%; }
+.sign-picture svg { width: 78%; height: 78%; margin: auto; }
+#card-knows-list, #card-others-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#card-knows-list li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+#card-knows-list li.none { color: var(--soft); }
+#card-knows-list .portrait { width: 30px; height: 30px; border-radius: 50%; background: #fff7e6; border: 1.4px solid var(--ink); overflow: hidden; }
+#card-others-list li { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--soft); }
+#card-others-list .face { min-height: 0; padding: 0; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--paper); }
+#card-others-list .face .portrait { width: 100%; height: 100%; }
+#card-others-list .hearts svg { width: 13px; height: 13px; }
+#card-others-list .cross span:last-child { color: var(--berry); }
+#card-more-buttons { margin-top: 4px; }
+#card-more-buttons .quiet { margin-left: auto; color: var(--soft); background: transparent; border-style: dashed; }
+#card-extra #card-basket { margin-bottom: 14px; }
+
+/* The ladder of hearts with you: three rows of three, each row ending in a big heart, the golden tenth beside the last row. */
+.ladder { display: inline-grid; gap: 1px; flex: none; }
+.ladder .rung { display: flex; align-items: center; gap: 1px; height: 19px; }
+.ladder.tiny .rung { height: 14px; }
+.ladder svg { width: 15px; height: 15px; display: block; }
+.ladder svg.big { width: 20px; height: 20px; margin-left: 1px; }
+.ladder svg.golden { width: 20px; height: 20px; margin-left: 5px; }
+.ladder .golden .empty { fill: none; }
+.ladder .golden .line { stroke: #d9a521; stroke-width: 2; stroke-dasharray: 3 2.4; }
+.ladder .golden .filled { fill: #f3bf4b; }
+.ladder .golden .filled + .line { stroke-dasharray: none; }
+.ladder .filling .filled { animation: filling 2.6s ease-in-out infinite; }
+@keyframes filling { 50% { opacity: .72; } }
+.ladder.tiny svg { width: 11px; height: 11px; }
+.ladder.tiny svg.big, .ladder.tiny svg.golden { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: reduce) { .ladder .filling .filled { animation: none; } }
+
+/* The hearts panel: one row for each creature, a tap opens its card. */
+#hearts-you li { display: block; }
+#hearts-you .row { width: 100%; min-height: 0; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 5px 8px 5px 5px; text-align: left; border-radius: 26px 22px 24px 23px; background: transparent; border-color: transparent; }
+#hearts-you .row:hover, #hearts-you .row:focus-visible { background: rgb(255 253 245 / .7); border-color: var(--ink); }
+#hearts-you .portrait { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--paper); border: 1.4px solid var(--ink); }
+#hearts .hint { margin: 10px 4px 0; font-size: 12.5px; color: var(--soft); }
+/* Follow, Brush, Its room and More in one row, also on a narrow phone. */
+#card-buttons { gap: 6px; flex-wrap: nowrap; }
+#card-buttons button { padding-left: 11px; padding-right: 11px; white-space: nowrap; }
+#card-buttons + #card-say { margin-top: 12px; }
