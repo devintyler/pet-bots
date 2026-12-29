@@ -22,8 +22,9 @@ import type { FireKind } from '../fires.ts';
 import { PATTERNS } from '../look.ts';
 import type { Rgb } from '../look.ts';
 import type { Hour, Room } from '../paint.ts';
-import { ringRadius, slotAngle, wallHeight } from '../ring.ts';
+import { farSide, ringRadius, rimHeight, slotAngle, wallHeight } from '../ring.ts';
 import * as piece from './pieces.ts';
+import { Outside } from './outside.ts';
 import { cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop } from './surfaces.ts';
 import type { RoomPaint } from './surfaces.ts';
 
@@ -109,6 +110,7 @@ export class Inside3D {
   #aim = { target: new THREE.Vector3(0, 0.4, 0), far: 20, ready: false };
   readonly phone: boolean;
   #trunkR = 3;
+  #outside: Outside | null = null;
 
   constructor(canvas: HTMLCanvasElement, { phone }: { phone: boolean }) {
     this.canvas = canvas;
@@ -326,20 +328,12 @@ export class Inside3D {
   #shapeWall(r: Room3, room: RoomIn, zoom: number): void {
     const g = r.wall.geometry, pos = g.attributes.position.array as Float32Array, nor = g.attributes.normal.array as Float32Array, uv = g.attributes.uv.array as Float32Array, top = g.attributes.aTop.array as Float32Array;
     const C = Inside3D.middle(room);
-    // the far side: outwards in the ring, away from the camera when close; the window is in its middle
-    const outward = room.angle, away = -Math.PI / 2;
-    let turn = ((away - outward + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    const far = outward + turn * zoom;
+    // the far side: outwards in the ring, away from the camera when close; the window is in its middle (ring.ts)
+    const far = farSide(room.angle, zoom);
     const radius = ROOM * 0.985;
     for (let i = 0; i <= SEGMENTS; i++) {
       const t = i / SEGMENTS, a = far - Math.PI + t * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-      const wx = C.x + c * radius, wz = C.z + s * radius;
-      // in the ring: only on its outer side, fading out at the ends
-      const out = c * Math.cos(outward) + s * Math.sin(outward);
-      const arch = 0.82 + 0.18 * Math.max(0, out); // the top is rounded, highest over the window, like an alcove
-      const ringH = smooth((out + 0.12) / 0.3) * (0.32 + 1.6 * arch * smooth((wallHeight(Math.atan2(wz, wx)) - 0.2) / 0.95));
-      const closeH = 0.3 + 1.6 * (0.82 + 0.18 * Math.max(0, -s)) * smooth((-s + 0.15) / 0.9);
-      const h = (ringH + (closeH - ringH) * zoom) * room.grow;
+      const h = rimHeight(a, room.angle, room.radius, zoom) * room.grow;
       r.heights[i] = h;
       for (const [j, y] of [[0, 0.03], [1, h * ROOM]] as const) {
         const v = (i * 2 + j) * 3;
@@ -364,16 +358,12 @@ export class Inside3D {
       }
     }
     for (const name of ['position', 'normal', 'uv', 'aTop']) k[name].needsUpdate = true;
-    r.paint.uWall.value; // (the paint is set in #paintRoom)
-    (r.wall.material.uniforms.uWindow.value as number) = Math.PI * 0.985;
-    turn = 0;
+    r.wall.material.uniforms.uWindow.value = Math.PI * 0.985;
   }
 
   /** The height of the wall in the direction (dx, dz) from the room's middle, in room radii. */
   #heightToward(r: Room3, room: RoomIn, dx: number, dz: number, zoom: number): number {
-    const outward = room.angle, away = -Math.PI / 2;
-    const turn = ((away - outward + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    const far = outward + turn * zoom;
+    const far = farSide(room.angle, zoom);
     let t = (Math.atan2(dz, dx) - (far - Math.PI)) / (Math.PI * 2);
     t -= Math.floor(t);
     return r.heights[Math.round(t * SEGMENTS)] / Math.max(room.grow, 0.01);
@@ -564,17 +554,34 @@ export class Inside3D {
     return { target, far };
   }
 
-  /** Every frame. */
-  draw(frame: Frame): void {
-    const { width, height } = frame;
-    // pixels: a phone gets at most two to a point, and fewer when it is slow (as home/pace.ts does for the game)
-    const pixels = Math.min(devicePixelRatio || 1, this.phone ? 2 : 2);
+  /** The glade's side of the tree, with the door: made when first shown. */
+  drawOutside(o: Omit<Parameters<Outside['draw']>[2], 'rooms'> & { rooms: RoomIn[] }): void {
+    this.#size(o.width, o.height);
+    this.#outside ??= new Outside();
+    this.#baked = ''; // the inside's lamps have to be worked out again when it is shown
+    this.#outside.draw(this.gl, this.lens, o);
+  }
+  /** While another look is shown inside: the lens's pictures are let go (they are made again when it draws). */
+  rest(): void {
+    this.lens.release();
+  }
+  doorRect(width: number, height: number): { x: number; y: number; w: number; h: number } | null {
+    return this.#outside?.doorRect(width, height) ?? null;
+  }
+  #size(width: number, height: number): void {
+    const pixels = Math.min(devicePixelRatio || 1, 2); // a phone gets at most two pixels to a point
     if (pixels !== this.#pixels || this.canvas.width !== Math.round(width * pixels) || this.canvas.height !== Math.round(height * pixels)) {
       this.#pixels = pixels;
       this.gl.setPixelRatio(pixels);
       this.gl.setSize(width, height, false);
       this.lens.size(this.canvas.width, this.canvas.height);
     }
+  }
+
+  /** Every frame. */
+  draw(frame: Frame): void {
+    const { width, height } = frame;
+    this.#size(width, height);
     const R = ROOM;
     // the trunk is a little wider than the ring, and grows with it
     const T = Math.max(3.3, frame.ringR + 1.95) * R;

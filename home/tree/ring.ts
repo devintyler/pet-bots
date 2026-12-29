@@ -39,3 +39,25 @@ export function scaleFor(rooms: number, width: number, height: number, full: num
   const high = (height * 0.86) / ((2 * reach * TILT) + wallHeight(-Math.PI / 2) + 0.9); // the back wall and the flames stand above
   return Math.min(full, wide, high);
 }
+
+/**
+ * How high a room's wall stands at a point of its rim, in room radii, for the looks that draw walls round each room. `phi`
+ * is the direction of that point from the room's middle (the angle as `slotAngle`), `angle` the room's own angle in the ring
+ * and `radius` the ring's radius. In the ring the wall stands on the room's outer side only, high at the back of the ring and
+ * low at the front (one curve for all, `wallHeight`), its top rounded like an alcove. Close (`close` 1) it stands at the far
+ * side from the camera instead, so that every room has its far wall.
+ */
+export function rimHeight(phi: number, angle: number, radius: number, close: number): number {
+  const c = Math.cos(phi), s = Math.sin(phi);
+  const x = Math.cos(angle) * radius + c * 0.985, y = Math.sin(angle) * radius + s * 0.985;
+  const out = c * Math.cos(angle) + s * Math.sin(angle);
+  const soft = (v: number) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+  const inRing = soft((out + 0.12) / 0.3) * (0.32 + 1.6 * (0.82 + 0.18 * Math.max(0, out)) * soft((wallHeight(Math.atan2(y, x)) - 0.2) / 0.95));
+  const near = 0.3 + 1.6 * (0.82 + 0.18 * Math.max(0, -s)) * soft((-s + 0.15) / 0.9);
+  return inRing + (near - inRing) * close;
+}
+/** The direction from a room's middle in which its wall is highest: outwards in the ring, away from the camera when close. */
+export function farSide(angle: number, close: number): number {
+  const turn = ((-Math.PI / 2 - angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  return angle + turn * close;
+}

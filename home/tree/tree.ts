@@ -18,6 +18,8 @@ import { TreeSound } from './sound.ts';
 import { Inside3D } from './hollow/inside.ts';
 import type { Frame } from './hollow/inside.ts';
 import { LOOKS, lookNamed, namePill, pillWidth } from './looks.ts';
+import { Book } from './book.ts';
+import { Paper } from './paper.ts';
 import type { LookId } from './looks.ts';
 
 const ask = new URLSearchParams(location.search);
@@ -52,6 +54,7 @@ let hearing: FireKind | null = null;
 let lookId: LookId = lookNamed(ask.get('look') ?? localStorage.getItem('tree-look') ?? 'deep');
 const deepCanvas = $<HTMLCanvasElement>('deep');
 let deep: Inside3D | null = null;
+const pens = { book: new Book(), paper: new Paper() }; // the two looks drawn with a pen: they hold only small pictures
 let records: Awaited<ReturnType<typeof madeUp>> = [];
 let flare = 0, time = 0;
 let pictureSet: Awaited<ReturnType<typeof pictures>> = [];
@@ -272,6 +275,8 @@ function drawInside(c: Cam, env: Env): void {
   for (const r of ordered) if (!focused || r === focused || focusAmount < 0.3) drawName(g, c, r);
 }
 
+const penFrame = () => ({ rooms, ringR, width: W, height: H, usable, top: Math.max(($('hint').textContent ? $('hint').offsetHeight + 12 : 10), 40), phone: touch });
+const penEnv = (env: Env) => ({ hour, time, fireLevel: env.fireLevel, fire: look, zoom: focusAmount, focus });
 /** What the 3D look needs to know this frame. */
 function frameFor(env: Env): Frame {
   const top = ($('hint').textContent ? $('hint').offsetHeight + 12 : 10);
@@ -310,7 +315,14 @@ function frame(): void {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const c = camera(), env = envNow();
   const entering = door.phase === 'entering', leaving = door.phase === 'leaving', closing = door.phase === 'closing';
-  if (mode === 'outside' || entering || leaving) {
+  // outside is the glade, drawn by the game's own engine whatever the look inside
+  const outsideNow = mode === 'outside' || entering || leaving;
+  if (outsideNow && deep) {
+    const into = entering ? Math.min(1, door.t / 1.0) : closing ? Math.max(0, 1 - door.t / 1.0) : leaving ? 1 : 0;
+    deep!.drawOutside({ width: W, height: H, usable, hour, rooms, open: door.open, knock: door.knock, into, time });
+    g.clearRect(0, 0, W, H);
+    if (door.holdStart !== null || (door.held > 0 && door.phase === 'idle')) drawRing(door.pointer.x, door.pointer.y, door.held);
+  } else if (mode === 'outside' || entering || leaving) {
     // while going in, the view moves in at the door; the glade is in front of it
     const d = doorAt(W, usable), zoom = entering ? 1 + 5 * ease(Math.min(1, door.t)) : closing ? 1 + 3 * (1 - ease(Math.min(1, door.t / 1.3))) : 1;
     g.save();
@@ -321,9 +333,13 @@ function frame(): void {
     g.restore();
     if (door.holdStart !== null || (door.held > 0 && door.phase === 'idle')) drawRing(door.pointer.x, door.pointer.y, door.held);
   } else if (lookId === 'deep' && deep) drawDeep(env);
+  else if (lookId === 'book' || lookId === 'paper') pens[lookId].draw(g, penFrame(), penEnv(env));
   else drawInside(c, env);
-  const deepShown = lookId === 'deep' && !!deep && mode !== 'outside' && !entering && !leaving;
-  if (deepCanvas.hidden === deepShown) deepCanvas.hidden = !deepShown;
+  const deepShown = !!deep && (outsideNow || lookId === 'deep');
+  if (deepCanvas.hidden === deepShown) {
+    deepCanvas.hidden = !deepShown;
+    if (!deepShown) deep?.rest();
+  }
   if (door.veil > 0.001) {
     g.fillStyle = `rgba(255,214,150,${door.veil})`;
     g.fillRect(0, 0, W, H);
@@ -353,8 +369,8 @@ function drawRing(x: number, y: number, amount: number): void {
 // ----------------------------------------------------------------------------------------------- touches
 /** Which room is at this point of the screen, the one in front first. */
 function roomAt(x: number, y: number): Live | null {
-  if (lookId === 'deep' && deep) {
-    const k = deep.roomAt(x, y, frameFor(envNow()));
+  if ((lookId === 'deep' && deep) || lookId === 'book' || lookId === 'paper') {
+    const k = lookId === 'deep' ? deep!.roomAt(x, y, frameFor(envNow())) : pens[lookId as 'book' | 'paper'].roomAt(x, y);
     return rooms.find((r) => r.k === k) ?? null;
   }
   const c = camera(), found = [...rooms].filter((r) => r.leaving === null && r.grow > 0.5).sort((a, b) => roomWorld(b).y - roomWorld(a).y);
@@ -367,11 +383,12 @@ function roomAt(x: number, y: number): Live | null {
   return null;
 }
 function onDoorOutside(x: number, y: number): boolean {
-  const d = doorAt(W, usable);
+  const d = deep?.doorRect(W, H) ?? doorAt(W, usable);
   return Math.abs(x - d.x) < d.w * 0.65 && y > d.y - d.h - 10 && y < d.y + 30;
 }
 function onDoorInside(x: number, y: number): boolean {
   if (lookId === 'deep' && deep) return deep.onDoor(x, y, frameFor(envNow()));
+  if (lookId === 'book' || lookId === 'paper') return pens[lookId].onDoor(x, y);
   const c = camera(), trunk = Math.max(5.4, ringR + 1.8), px = sx(c, 0), py = sy(c, trunk + 0.3);
   return Math.abs(x - px) < c.S * 1.1 && y > py - c.S * 1.5 && y < py + c.S * 0.5;
 }
@@ -473,7 +490,6 @@ function dockFor(): void {
 async function setLook(id: LookId): Promise<void> {
   lookId = id;
   localStorage.setItem('tree-look', id);
-  if (id === 'deep' && !deep) await makeDeep();
   toast(LOOKS.find((l) => l.id === id)!.about);
   dockFor();
 }
@@ -593,6 +609,7 @@ function openMemory(): void {
   note('audio', 'sound: noise buffers (there is none before the first touch)', sound.bytes);
   $('memory').hidden = false;
   if (lookId === 'deep' && deep) for (const [i, p] of deep.bytes().entries()) note(`deep${i}`, p.what, p.bytes);
+  if (lookId === 'book' || lookId === 'paper') note('pen', `the ${lookId === 'book' ? 'storybook' : 'paper'} look's own pictures (paper grain, the hollow kept while still)`, pens[lookId].bytes());
   $('memory-text').textContent = report(living().length);
 }
 $('memory-close').addEventListener('click', () => ($('memory').hidden = true));
@@ -605,7 +622,7 @@ async function start(): Promise<void> {
   pictureSet = await pictures(records, 440, (done) => (say.textContent = `Waking the creatures… ${done} of ${records.length}`));
   note('creatures', `${pictureSet.length * 2} pictures of creatures (about ${pictureSet[0].stand.bitmap.width}² each)`, pictureSet.reduce((sum, p) => sum + canvasBytes(p.stand.bitmap) + canvasBytes(p.sleep.bitmap), 0));
   buildFires();
-  if (lookId === 'deep') await makeDeep();
+  await makeDeep(); // the glade's side is drawn by it for every look
   mode = ask.get('start') === 'ring' || ask.has('room') ? 'ring' : 'outside';
   hour = (ask.get('hour') as Hour) || 'day';
   resize();
@@ -628,7 +645,12 @@ async function start(): Promise<void> {
   if (ask.has('memory')) openMemory();
   requestAnimationFrame(frame);
   // a few handles for the scripts that look at the page (home/tree/stills.ts); nothing in the page uses them
-  (window as unknown as { tree: object }).tree = { setLook, get look() { return lookId; }, sound, frameMs: () => frameMs, setCount, get mode() { return mode; }, report: () => report(living().length), doorAt, rooms: () => rooms };
+  (window as unknown as { tree: object }).tree = {
+    setLook, get look() { return lookId; }, back,
+    doorRect: () => (deep?.doorRect(W, H) ?? doorAt(W, usable)),
+    /** The middle of a room's floor on the screen, found by trying points (for the scripts that tap it). */
+    roomPoint: (k: number) => { for (let y = 60; y < usable; y += 6) for (let x = 6; x < W; x += 6) if (roomAt(x, y)?.k === k) return { x: x + 6, y: y + 12 }; return null; },
+    sound, frameMs: () => frameMs, setCount, get mode() { return mode; }, report: () => report(living().length), doorAt, rooms: () => rooms };
 }
 start().catch((error) => {
   $('loading-text').textContent = `Something went wrong: ${error?.message ?? error}`;
