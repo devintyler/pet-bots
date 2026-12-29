@@ -840,3 +840,4 @@ This goes over the earlier tree entries where they differ.
 - **No lamp in a room, and no lamp colour.** No mushrooms or lanterns up in the trunk: the tree fills the screen.
 - **Rooms being built** have no sound and no movement: the tools just lie there.
 - The owner judges it on the PC first, then on the phone.
+- **The tree grows with the rooms** (owner, confirmed).
