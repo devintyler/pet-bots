@@ -843,3 +843,10 @@ out against the trunk's wall, which grows with them (one room: a small trunk wit
 gaps between them); a tap anywhere on a room brings it to fill the screen while everything else goes black; no mushrooms or hanging
 lanterns, no lamps in the rooms (wall colour, pattern and rug stay); one fire, so no "Fires" sheet in Deep. Stills and frames of motion in
 `img/tree-home/looks/deep-*`. Not merged.
+
+### The tree page: Deep, third round (2026-12-29)
+After the owner's notes: the fire's rumble barely there and its crackle clear (the thump was a log settling, now gone); the door's sounds
+light and quiet; the game's music plays inside too, and creatures are heard (voices with a small wooden room's echo), only the outdoor
+sounds stop at the door; creatures come and go through the door; the fire widens with the tree, its tongues stay in place, redder, in four
+styles to choose from; taps count only what is drawn; panning as in the glade; a smooth window, round rugs; a pillow of the creature's
+colour to sleep on, and a chest in the left corner. Not merged.

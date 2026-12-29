@@ -33,7 +33,7 @@ for (const [kind, width, height, touch] of [['phone', 390, 780, true], ['pc', 12
     await browser.picture(path.join(folder, `${name}-${kind}.png`));
   };
   for (const look of looks) {
-    for (const n of [1, 4, 12]) await go(`look=${look}&start=ring&rooms=${n}`, `${look}-ring-${n}`);
+    for (const n of [1, 4, 6, 12]) await go(`look=${look}&start=ring&rooms=${n}&still`, `${look}-ring-${n}`);
     await go(`look=${look}&start=ring&rooms=12&hour=night`, `${look}-ring-12-night`);
     await go(`look=${look}&room=1&rooms=12`, `${look}-room`);
   }

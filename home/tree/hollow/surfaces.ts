@@ -177,7 +177,7 @@ void main(){
     bare=mix(bare,vec3(.9,.78,.55),dust*.8);
     c=mix(bare,wood,uBuilt);
     // the rug: an oval with a border and the room's pattern, a little fuzzy at its edge
-    float rr=length(b*vec2(1.,1.25)), edge=.66+.02*vn(vec2(atan(b.y,b.x)*30.,0.));
+    float rr=length(b), edge=.62+.02*vn(vec2(atan(b.y,b.x)*30.,0.));
     float rug=(1.-smoothstep(edge-.02,edge,rr))*uBuilt;
     vec3 rc=uRug*(.85+.2*vn(b*60.));
     rc=mix(rc,mix(uRug,vec3(1.,.95,.85),.55),smoothstep(.04,.0,abs(rr-edge+.1)-.02)); // the border
@@ -209,6 +209,7 @@ void main(){
   vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
   float u=vUv.x, v=vUv.y, h=top;
   if(h<.04) discard;
+  float windowIn=0.; vec3 glass=vec3(0.);
   vec3 c;
   bool inner=gl_FrontFacing;
   // the frame of posts while it is built: everything between the posts is away
@@ -226,22 +227,20 @@ void main(){
     vec3 panel=mix(vec3(.47,.29,.16),vec3(.60,.39,.22),vn(vec2(u*3.,v*30.)))*(1.-.35*smoothstep(.04,.0,abs(fract(u*2.)-.5)-.45));
     c=mix(c,panel,wains);
     c=mix(c,vec3(.16,.09,.05),ink(v-.33,1.4));
-    // the round window, where the wall is high enough
+    // the round window, where the wall is high enough. Its edges are smoothed over about a pixel (fwidth), so that the
+    // circle and its bars do not step; the glass shines by itself and is laid over the lit wall at the end.
     float wr=.27, wv=uWindowHigh;
     vec2 w=vec2((u-uWindow), v-wv);
-    float inWin=step(wv+wr+.12,h);
-    float dw=length(w);
-    if(inWin>.5 && dw<wr+.06){
-      if(dw<wr){
-        vec3 sky=uWinSky*(1.+.25*(w.y/wr));
-        float bar=smoothstep(.018,.008,abs(w.x))+smoothstep(.018,.008,abs(w.y));
-        c=mix(sky*2.2,vec3(.25,.15,.08),bar);
-        c=mix(c,vec3(.10,.06,.03),ink(dw-wr,1.6));
-        gl_FragColor=vec4(misty(lin(c),far)*uFade,1.); return; // the window shines by itself
-      }
-      c=mix(vec3(.55,.35,.19),vec3(.70,.48,.27),vn(vec2(atan(w.y,w.x)*8.,dw*40.))); // its wooden frame
-      c=mix(c,vec3(.12,.06,.03),ink(dw-wr-.06,1.6));
-    }
+    float dw=length(w), aa=max(fwidth(dw),1e-4);
+    windowIn=step(wv+wr+.12,h)*(1.-smoothstep(wr-aa,wr+aa,dw));
+    float framed=step(wv+wr+.12,h)*(1.-smoothstep(wr+.06-aa,wr+.06+aa,dw));
+    vec3 woodFrame=mix(vec3(.55,.35,.19),vec3(.70,.48,.27),vn(vec2(atan(w.y,w.x)*8.,dw*40.)));
+    woodFrame=mix(woodFrame,vec3(.12,.06,.03),ink(dw-wr-.06,1.6));
+    c=mix(c,woodFrame,framed);
+    vec3 sky=uWinSky*(1.+.25*(w.y/wr));
+    float bw=.012, bars=max(1.-smoothstep(bw-fwidth(w.x),bw+fwidth(w.x),abs(w.x)),1.-smoothstep(bw-fwidth(w.y),bw+fwidth(w.y),abs(w.y)));
+    glass=mix(sky*2.,vec3(.25,.15,.08),bars);
+    glass=mix(glass,vec3(.10,.06,.03),ink(dw-wr,1.6));
   } else {
     // rough wood, outside, and the bare frame
     c=mix(vec3(.36,.22,.12),vec3(.52,.34,.19),vn(vec2(u*4.,v*20.)))*(.85+.2*vn(vec2(u*30.,v*3.)));
@@ -255,6 +254,7 @@ void main(){
   vec3 lit=litBy(n,at,.4);
   lit*=mix(.5,1.,uLit);
   vec3 col=lin(c)*lit + uGold*cap*vec3(.35,.22,.05);
+  col=mix(col,lin(glass),windowIn*(1.-cap)); // the window shines by itself
   gl_FragColor=vec4(misty(col,far)*uFade,1.);
 }`, { ...paint, uWindow: { value: 0 }, uWindowHigh: { value: 1.08 } }, { side: THREE.DoubleSide });
 }
@@ -286,21 +286,25 @@ export function flames(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: /* glsl */ `precision highp float; varying vec2 vUv; ${NOISE}
-uniform float uTime, uLevel, uSeed, uKind;
+uniform float uTime, uLevel, uSeed, uKind, uLick;
 void main(){
+  // a tongue of flame: a teardrop, round at its foot and pointed at its top. Its foot stays where it is; the upper part
+  // stirs a little from side to side (more for the licking style, uLick), and its edge flickers.
   vec2 p=vUv; p.x=(p.x-.5)*2.;
-  float t=uTime*1.7+uSeed*7.;
-  float rise=fbm(vec2(p.x*2.2,p.y*2.6-t*1.6)+uSeed);
-  float shape=1.-smoothstep(.0,.9,abs(p.x)*(1.25+p.y*1.6)+ (p.y-.05)*(1.05-.25*uLevel) - rise*.55);
-  shape*=smoothstep(0.,.12,p.y);
-  float core=pow(max(shape,0.),2.2);
-  vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.62,.18),smoothstep(.15,.6,shape));
-  c=mix(c,vec3(1.,.78,.4),smoothstep(.6,.95,shape)); // a warm yellow heart, not white
-  if(uKind>2.5) c=mix(c,vec3(.35,.55,1.),(1.-smoothstep(.0,.25,p.y))*.6*shape);
-  float a=smoothstep(.02,.25,shape);
-  gl_FragColor=vec4(c*(.9+.8*core)*uLevel, a);
+  float y=p.y, t=uTime*(.7+uLick)+uSeed*7.;
+  float wide=1.05*pow(clamp(y*1.25,0.,1.),.5)*pow(clamp(1.-y,0.,1.),.85)+.001;
+  float px=p.x+(vn(vec2(y*2.5-t*.9,uSeed*3.))-.5)*(.22+.4*uLick)*y*y;
+  float edge=vn(vec2(px*5.+uSeed,y*6.-t*2.2))*.25;
+  float inside=abs(px)/wide+edge*y;
+  float shape=1.-smoothstep(.55,1.,inside);
+  float heart=(1.-smoothstep(.0,.75,inside))*(1.-smoothstep(.2,.8,y));
+  // red at the edge, dark orange inside, a warm orange heart low down: no yellow white
+  vec3 c=mix(vec3(.5,.05,.02),vec3(.8,.18,.04),smoothstep(.95,.45,inside));
+  c=mix(c,vec3(.95,.36,.07),heart);
+  float a=shape*smoothstep(0.,.06,y);
+  gl_FragColor=vec4(c*(.85+.5*heart)*uLevel, a);
 }`,
-    uniforms: { uTime: LIGHT.uTime, uLevel: { value: 1 }, uSeed: { value: 0 }, uKind: { value: 0 } },
+    uniforms: { uTime: LIGHT.uTime, uLevel: { value: 1 }, uSeed: { value: 0 }, uKind: { value: 0 }, uLick: { value: 0.3 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
 }

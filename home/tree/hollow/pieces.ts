@@ -189,3 +189,13 @@ export function chain(long: number): Drawing {
   const links = Math.round(long / 0.07);
   return warm(Array.from({ length: links }, (_, i): Shape => ({ outline: oval(0, -i * 0.07 - 0.035, i % 2 ? 0.012 : 0.022, 0.04, 0.01), color: shade(IRON, (i % 2) * 0.06), surface: 'metal' })), 0.6);
 }
+
+/** A large fluffy pillow that lies on the rug: soft and round, with a button sunk in its middle. Whoever lives here sleeps on it. */
+export function pillow(colour: Colour): Drawing {
+  const top = shade(colour, 0.08), side = shade(colour, -0.12);
+  return warm([
+    { big: true, outline: roughen(closedCurve([[-0.5, 0.04], [-0.47, 0.14], [-0.3, 0.2], [0, 0.22], [0.3, 0.2], [0.47, 0.14], [0.5, 0.04], [0.3, -0.02], [0, -0.03], [-0.3, -0.02]], 0.025), 'billows', 0.022, 3), length: 0.25, color: side, tip: colour, surface: 'fuzz', lines: [stroke(0.6, [-0.42, 0.08], [-0.2, 0.06]), stroke(0.6, [0.2, 0.06], [0.42, 0.08])] },
+    { outline: closedCurve([[-0.42, 0.13], [-0.25, 0.22], [0, 0.25], [0.25, 0.22], [0.42, 0.13], [0.2, 0.1], [-0.2, 0.1]], 0.025), length: 0.2, color: colour, tip: top, surface: 'fuzz' },
+    { outline: oval(0, 0.16, 0.035, 0.018, 0.01), color: shade(colour, -0.25), surface: 'knit' },
+  ], 0.8);
+}

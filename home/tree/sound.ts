@@ -8,7 +8,14 @@ import { Ambience, SILENT, mixFor } from '../ambience.ts';
 import type { Hour } from './paint.ts';
 import { DEFAULTS, kindOf, readLevels } from '../mixer.ts';
 import { outputOf } from '../output.ts';
-import { wantsWaking } from '../sounds.ts';
+import { panOf, wantsWaking } from '../sounds.ts';
+import type { From } from '../sounds.ts';
+import { Music } from '../tunes.ts';
+import { babble } from '../babble.ts';
+import type { Voice } from '../babble.ts';
+import { puff, speak } from '../voices.ts';
+import { isMovement, playMove } from '../move-sounds.ts';
+import type { Heard } from '../../shared/drawing.ts';
 import type { FireKind } from './fires.ts';
 
 const between = (from: number, to: number) => from + Math.random() * (to - from);
@@ -22,6 +29,12 @@ export class TreeSound {
   #noise: AudioBuffer | null = null;
   #bed: { low: BiquadFilterNode; level: GainNode; swell: GainNode; breath: GainNode; hiss: GainNode } | null = null;
   #room: GainNode | null = null; // into the small echo of a wooden hollow
+  #crackle: GainNode | null = null; // the crackles, on their own: they must be heard over the rumble
+  #voices: GainNode | null = null; // creatures: what they say
+  #things: GainNode | null = null; // creatures: how they move
+  #heard: GainNode | null = null; // how much of voices and moves goes into the hollow's echo: inside only
+  #music: Music | null = null;
+  #lately = new Map<string, number>();
   #kind: FireKind = 0;
   #place: Place = 'outside';
   #hour: Hour = 'day';
@@ -29,7 +42,7 @@ export class TreeSound {
   #muted = false;
   #shown = true;
   #inside = { building: 0, asleep: 0 };
-  #next = { pop: 0, deep: 0, tap: 0, snore: 0, creak: 0 };
+  #next = { pop: 0, snore: 0 };
   #timer: ReturnType<typeof setInterval> | null = null;
   /** The bytes this holds, for the memory count. */
   bytes = 0;
@@ -54,6 +67,14 @@ export class TreeSound {
     this.#probe.getFloatTimeDomainData(data);
     return Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length);
   }
+  /** The loudest sample just now, 0 to 1: for checking that a crackle stands out of the rumble. */
+  peak(): number {
+    if (!this.#probe) this.peek();
+    if (!this.#probe) return -1;
+    const data = new Float32Array(this.#probe.fftSize);
+    this.#probe.getFloatTimeDomainData(data);
+    return data.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+  }
   #probe: AnalyserNode | null = null;
   get muted(): boolean {
     return this.#muted;
@@ -73,7 +94,7 @@ export class TreeSound {
   #make(): void {
     const audio = (this.#audio = new AudioContext());
     const kind = kindOf(navigator.userAgent, navigator.maxTouchPoints), kept = readLevels(localStorage.getItem('mixer'));
-    const level = (c: 'overall' | 'around') => (kept[c] ?? DEFAULTS[kind][c] / 100) ** 2; // as home/sounds.ts: steps of loudness, squared
+    const level = (c: 'overall' | 'around' | 'music' | 'voices' | 'things') => (kept[c] ?? DEFAULTS[kind][c] / 100) ** 2; // as home/sounds.ts: steps of loudness, squared
     const overall = audio.createGain();
     overall.gain.value = level('overall');
     overall.connect(outputOf(audio));
@@ -136,6 +157,24 @@ export class TreeSound {
     this.#fire.connect(this.#room).connect(echo).connect(dry).connect(this.#around);
     dry.gain.value = 1;
     this.#bed = { low, level: loud, swell, breath, hiss };
+    this.#crackle = audio.createGain();
+    this.#crackle.gain.value = 0;
+    this.#crackle.connect(this.#around);
+    this.#crackle.connect(this.#room);
+    // the game's own music, inside and out (home/tunes.ts): the tree is a part of the world like any other
+    const music = audio.createGain();
+    music.gain.value = level('music');
+    music.connect(overall);
+    this.#music = new Music(audio, music);
+    // what the creatures say and how they move, as home/sounds.ts plays it; inside, with the echo of the small wooden room
+    this.#voices = audio.createGain();
+    this.#voices.gain.value = level('voices');
+    this.#things = audio.createGain();
+    this.#things.gain.value = level('things');
+    this.#heard = audio.createGain();
+    this.#heard.gain.value = 0;
+    for (const bus of [this.#voices, this.#things]) (bus.connect(overall), bus.connect(this.#heard));
+    this.#heard.connect(echo);
     this.#timer = setInterval(() => this.#step(), 90);
     this.#apply();
   }
@@ -185,9 +224,12 @@ export class TreeSound {
     const now = audio.currentTime, inside = this.#place === 'inside';
     this.#ambience!.set(inside ? SILENT : mixFor({ hour: this.#hour === 'day' ? 12 : this.#hour === 'dusk' ? 19.5 : 23, season: 'summer', weather: 'clear', cave: false, x: 0 }));
     this.#fire!.gain.setTargetAtTime(inside ? 0.18 + 0.3 * this.#loud : 0, now, 0.25);
+    this.#crackle!.gain.setTargetAtTime(inside ? 0.6 + 0.4 * this.#loud : 0, now, 0.25);
+    this.#heard!.gain.setTargetAtTime(inside ? 0.45 : 0, now, 0.3);
+    this.#music!.hour(this.#hour === 'day' ? 13 : this.#hour === 'dusk' ? 19.5 : 23);
     // what each one is: a roar low and wide, a chimney's hollow draw, a bowl of embers hardly breathing, the hum of a wood
     // (the owner found the fire far too loud: now a quiet, low rumble, with a crackle only now and then)
-    const [hz, level, breath, hiss] = [[260, 0.024, 0.007, 0], [240, 0.026, 0.009, 0], [700, 0.006, 0.003, 0.001], [190, 0.02, 0.006, 0]][this.#kind];
+    const [hz, level, breath, hiss] = [[220, 0.009, 0.0025, 0], [220, 0.01, 0.003, 0], [600, 0.004, 0.002, 0.0005], [190, 0.009, 0.0025, 0]][this.#kind];
     this.#bed.low.frequency.setTargetAtTime(hz, now, 0.1);
     this.#bed.level.gain.setTargetAtTime(level, now, 0.1);
     this.#bed.breath.gain.setTargetAtTime(breath, now, 0.1);
@@ -202,28 +244,21 @@ export class TreeSound {
       this.#pop(now + 0.02);
       n.pop = now + [between(1.5, 5), between(2, 6), between(2, 6), between(1.5, 5)][this.#kind]; // a crackle now and then, not a stream
     }
-    if (now > n.deep) {
-      this.#deep(now + 0.02);
-      n.deep = now + [between(4, 11), between(5, 10), between(6, 14), between(3.5, 9)][this.#kind];
-    }
-    // (rooms being built make no sound: the owner asked for none)
+    // (no log that settles with a low thump: the owner heard it as a thump now and then)
     if (this.#inside.asleep > 0 && now > n.snore) {
-      this.#rustle(now + 0.05, 0.9, 260, 'lowpass', 0.045 * this.#loud, 0.3);
-      this.#rustle(now + 1.7, 0.7, 240, 'lowpass', 0.03 * this.#loud, 0.3);
+      this.#rustle(now + 0.05, 0.9, 520, 'bandpass', 0.02 * this.#loud, 0.3);
+      this.#rustle(now + 1.7, 0.7, 480, 'bandpass', 0.014 * this.#loud, 0.3);
       n.snore = now + between(5, 9);
     }
-    if (now > n.creak) {
-      this.#tone(now + 0.05, between(80, 110), between(120, 170), between(0.4, 0.8), 0.018, 0.2, 'sawtooth', 380);
-      n.creak = now + between(12, 30);
-    }
+    // (no low creak of the wood either: it was a second, softer thump)
   }
   /** A small crackle, as this fire makes it. */
   #pop(at: number): void {
-    const k = this.#kind, loud = between(0.015, 0.05) * (0.5 + this.#loud * 0.5);
+    const k = this.#kind, loud = between(0.2, 0.42); // well above the rumble, and bright enough for a phone's small speaker
     if (k === 0) {
       // wood crackles in little bursts: a few clicks of a few thousandths of a second, close together, each from its own side
       const clicks = 2 + Math.floor(Math.random() * 5), side = between(-0.6, 0.6);
-      for (let i = 0, t = at; i < clicks; i++, t += between(0.008, 0.045)) this.#click(t, between(0.002, 0.006), between(2200, 6000), loud * between(0.6, 1.6), side + between(-0.15, 0.15));
+      for (let i = 0, t = at; i < clicks; i++, t += between(0.008, 0.045)) this.#click(t, between(0.003, 0.008), between(2500, 6500), loud * between(0.6, 1.4), side + between(-0.15, 0.15));
       if (Math.random() < 0.06) this.#snap(at + 0.05, loud * 1.6, side); // seldom, one sharp snap
     } else if (k === 1) {
       this.#rustle(at, between(0.03, 0.07), between(700, 1500), 'bandpass', loud * 0.8, 0);
@@ -244,7 +279,7 @@ export class TreeSound {
     shape.gain.setValueAtTime(loud, at);
     shape.gain.exponentialRampToValueAtTime(loud * 0.01, at + long);
     side.pan.value = Math.max(-1, Math.min(1, pan));
-    noise.connect(filter).connect(shape).connect(side).connect(this.#out());
+    noise.connect(filter).connect(shape).connect(side).connect(this.#crackle!);
     noise.start(at, Math.random() * 0.9);
     noise.stop(at + long + 0.01);
   }
@@ -252,20 +287,6 @@ export class TreeSound {
   #snap(at: number, loud: number, pan: number): void {
     this.#click(at, 0.008, 3000, loud, pan);
     this.#tone(at, 1250, 900, 0.05, loud * 0.25, 0.001, 'triangle');
-  }
-  /** Now and then something bigger: a log that settles, a gust up the chimney, a wooden knock in the tree. */
-  #deep(at: number): void {
-    const k = this.#kind;
-    if (k === 0) {
-      this.#tone(at, 120, 60, 0.2, 0.05, 0.01, 'sine'); // a log settles, low and soft
-      this.#rustle(at, 0.25, 700, 'bandpass', 0.02, 0);
-    } else if (k === 1) {
-      this.#rustle(at, 1.6, 400, 'bandpass', 0.09, 0.5);
-    } else if (k === 2) {
-      this.#rustle(at, 0.9, 6000, 'highpass', 0.04, 0.3); // a breath of ash
-    } else {
-      this.#tone(at, 110, 80, 0.22, 0.1, 0.005, 'sine');
-    }
   }
   // two small tools of sound, as in ambience.ts
   #out(): AudioNode {
@@ -305,6 +326,34 @@ export class TreeSound {
     noise.stop(at + long + 0.02);
   }
 
+  // ---- the creatures, as the game plays them (home/sounds.ts), inside with the hollow's echo
+  #placed(bus: GainNode, from: From, loud: number): AudioNode {
+    const audio = this.#audio!, gain = audio.createGain(), pan = audio.createStereoPanner();
+    gain.gain.value = loud * (0.25 + 0.75 * from.near);
+    pan.pan.value = panOf(from.side);
+    gain.connect(pan).connect(bus);
+    setTimeout(() => gain.disconnect(), 6000);
+    return gain;
+  }
+  /** A creature says something, from where it is on the screen. */
+  say(words: string, voice: Voice, from: From, who: string): void {
+    if (!this.awake) return;
+    speak(this.#audio!, this.#placed(this.#voices!, from, 0.5), voice, babble(words, voice, 'happy', who), this.#audio!.currentTime + 0.02);
+  }
+  /** What the stage hears a creature do: steps, a turn, a landing, and how it moves (home/move-sounds.ts). */
+  noise({ what, id, strength }: Heard, from: From): void {
+    if (!this.awake) return;
+    const audio = this.#audio!, now = audio.currentTime, key = `${what} ${id}`;
+    if (now - (this.#lately.get(key) ?? -9) < 0.07) return;
+    this.#lately.set(key, now);
+    const out = this.#placed(this.#things!, from, 0.35 * (0.3 + 0.7 * strength));
+    if (isMovement(what)) return playMove(audio, out, what, id);
+    const soft = (hz: number, long: number, loud: number) => puff(audio, out, now, { long, hz: hz * between(0.92, 1.08), loud });
+    if (what === 'step') soft(420, 0.05, 0.22); // a soft pad, as the game's
+    else if (what === 'turn') soft(1700, 0.12, 0.08);
+    else if (what === 'land' || what === 'hop') soft(300, 0.1, 0.4);
+  }
+
   // ---- the door, heard from where you stand: knocking, the creak of opening, the thud of shutting
   /** A short touch on the door only knocks. */
   knock(): void {
@@ -312,10 +361,9 @@ export class TreeSound {
     if (!audio || !this.awake) return;
     const now = audio.currentTime + 0.01;
     for (const wait of [0, 0.17]) {
-      // knuckles on thick wood: a dull thump, the body of the door answering, and the rap itself
-      this.#door(now + wait, 120, 0.18, 0.08);
-      this.#wood(now + wait, 260, 0.09, 0.09, 6);
-      this.#wood(now + wait, 880, 0.03, 0.05, 3);
+      // knuckles on wood: the rap, and a little of the door's body; no booming
+      this.#wood(now + wait, 520, 0.06, 0.035, 5);
+      this.#wood(now + wait, 1300, 0.025, 0.03, 3);
     }
   }
   /** The door swings open: a creak that rises, then warm air. */
@@ -323,8 +371,7 @@ export class TreeSound {
     const audio = this.#audio;
     if (!audio || !this.awake) return;
     const now = audio.currentTime + 0.02;
-    this.#door(now, 95, 0.3, 0.1);
-    this.#wood(now, 600, 0.02, 0.05, 2); // the latch
+    this.#wood(now, 1400, 0.02, 0.025, 2); // the latch
     this.#bow(now + 0.05, 150, 260, seconds, 0.05);
     this.#bow(now + 0.15, 210, 330, seconds * 0.9, 0.03);
   }
@@ -333,9 +380,8 @@ export class TreeSound {
     const audio = this.#audio;
     if (!audio || !this.awake) return;
     const at = audio.currentTime + 0.01;
-    this.#door(at, 90, 0.35, 0.2);
-    this.#wood(at, 180, 0.16, 0.14, 4);
-    this.#wood(at + 0.06, 1400, 0.025, 0.05, 2); // the latch falls
+    this.#wood(at, 340, 0.1, 0.035, 4); // the door meets its frame, lightly
+    this.#wood(at + 0.05, 1500, 0.02, 0.025, 2); // the latch falls
   }
   /** Wood struck: noise through a ringing filter, short. `q` is how much it rings. */
   #wood(at: number, hz: number, long: number, loud: number, q: number): void {
@@ -368,7 +414,7 @@ export class TreeSound {
     f.frequency.value = 520;
     f.Q.value = 9;
     shape.gain.setValueAtTime(0, at);
-    shape.gain.linearRampToValueAtTime(loud, at + long * 0.2);
+    shape.gain.linearRampToValueAtTime(loud * 0.6, at + long * 0.2);
     shape.gain.linearRampToValueAtTime(0, at + long);
     // a hinge does not slide, it sticks and slips: the sound comes in grains, quicker as it turns faster
     const grain = audio.createGain(), wob = audio.createOscillator(), wobDepth = audio.createGain();

@@ -23,6 +23,7 @@ export type Room = {
   wall: Rgb;
   lamp: Rgb;
   rug: Rgb;
+  pillow?: Rgb; // in Deep: the pillow it sleeps on
   pattern: Pattern;
   was: Pattern | null; // the pattern it is changing from, fading out
   mixing: number; // 0 to 1: how far the new pattern has come in

@@ -12,11 +12,12 @@ import { drawOutside, doorAt } from './outside.ts';
 import { drawBark, drawDoorway, drawName, drawPillar, drawRoom, drawShaft, drawTrunk, roomWorld, sx, sy } from './paint.ts';
 import type { Cam, Env, Hour, Room, State } from './paint.ts';
 import { madeUp, pictures } from './people.ts';
-import { LAMPS, RUGS, WALLS } from './look.ts';
+import { LAMPS, PILLOWS, RUGS, WALLS } from './look.ts';
 import { MOST_ROOMS, TILT, onFloor, ringRadius, scaleFor, slotAngle, wallHeight } from './ring.ts';
 import { TreeSound } from './sound.ts';
 import { Inside3D } from './hollow/inside.ts';
-import type { Frame } from './hollow/inside.ts';
+import { FIRE_STYLES } from './hollow/inside.ts';
+import type { FireStyle, Frame } from './hollow/inside.ts';
 import { LOOKS, lookNamed, namePill, pillWidth } from './looks.ts';
 import { Book } from './book.ts';
 import { Paper } from './paper.ts';
@@ -41,7 +42,7 @@ const FINAL: State[] = ['awake', 'awake', 'asleep', 'building', 'out', 'awake', 
 const GOLD = 6;
 type Live = Room & { k: number; leaving: number | null; born: number; change: { from: Look; to: Look; t: number } | null };
 
-const rgbOf = (look: Look) => ({ wall: WALLS[look.wall], lamp: LAMPS[look.lamp], rug: RUGS[look.rug] });
+const rgbOf = (look: Look) => ({ wall: WALLS[look.wall], lamp: LAMPS[look.lamp], rug: RUGS[look.rug], pillow: PILLOWS[look.pillow] });
 const looks: Look[] = [];
 {
   const roll = dice(2024);
@@ -58,6 +59,8 @@ let hearing: FireKind | null = null;
 let lookId: LookId = lookNamed(ask.get('look') ?? localStorage.getItem('tree-look') ?? 'deep');
 const deepCanvas = $<HTMLCanvasElement>('deep');
 let deep: Inside3D | null = null;
+/** How the flames of Deep move: four to choose from, kept in this browser. */
+let fireStyle: FireStyle = (FIRE_STYLES as readonly string[]).includes(ask.get('flames') ?? localStorage.getItem('tree-flames') ?? '') ? ((ask.get('flames') ?? localStorage.getItem('tree-flames')) as FireStyle) : 'calm';
 const pens = { book: new Book(), paper: new Paper() }; // the two looks drawn with a pen: they hold only small pictures
 let records: Awaited<ReturnType<typeof madeUp>> = [];
 let flare = 0, time = 0;
@@ -170,6 +173,7 @@ function update(dt: number): void {
       r.wall = mix(from.wall, to.wall, e);
       r.lamp = mix(from.lamp, to.lamp, e);
       r.rug = mix(from.rug, to.rug, e);
+      r.pillow = mix(from.pillow, to.pillow, e);
       r.pattern = r.change.to.pattern;
       r.was = r.change.from.pattern;
       r.mixing = e;
@@ -234,6 +238,7 @@ function update(dt: number): void {
       sound.thud();
     }
   }
+  comeAndGo(t);
   time = t;
 }
 
@@ -287,7 +292,7 @@ const penEnv = (env: Env) => ({ hour, time, fireLevel: env.fireLevel, fire: look
 /** What the 3D look needs to know this frame. */
 function frameFor(env: Env): Frame {
   const top = ($('hint').textContent ? $('hint').offsetHeight + 12 : 10);
-  return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: 0, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
+  return { rooms, ringR, count: living().length, hour, time, fireLevel: env.fireLevel, fire: 0, fireStyle, focus, zoom: focusAmount, width: W, height: H, usable, top: Math.max(top, 40) };
 }
 /** The 3D look: the scene is drawn on its own canvas under this one; here only the names go on top. */
 function drawDeep(env: Env): void {
@@ -534,6 +539,7 @@ function dockFor(): void {
     else first.append(button('Change its look', () => changeLook(room!), { strong: true }));
   }
   if (mode !== 'outside' && lookId !== 'deep') first.append(button('Fires', openFires)); // Deep has the one fire the owner chose: the ring of stones
+  if (mode === 'ring' && lookId === 'deep') first.append(button({ calm: 'Calm fire', lively: 'Lively fire', embers: 'Embers', licking: 'Licking fire' }[fireStyle], () => ((fireStyle = FIRE_STYLES[(FIRE_STYLES.indexOf(fireStyle) + 1) % FIRE_STYLES.length]), localStorage.setItem('tree-flames', fireStyle), dockFor()), { label: 'How the flames move: the next way' }));
   second.append(button(hour[0].toUpperCase() + hour.slice(1), () => ((hour = HOURS[(HOURS.indexOf(hour) + 1) % 3]), dockFor(), tellSound())));
   second.append(Object.assign(button('', () => (sound.mute(!sound.muted), dockFor()), { pressed: !sound.muted }), { id: 'sound-button' }));
   soundLabel();
@@ -552,6 +558,25 @@ async function setLook(id: LookId): Promise<void> {
 async function makeDeep(): Promise<void> {
   deep = new Inside3D(deepCanvas, { phone: touch });
   deep.creatures(records);
+  deep.onSound = (heard, from) => sound.noise(heard, from);
+  deep.onHome = (k, id) => sound.say(GREETINGS[Math.floor(Math.random() * GREETINGS.length)], records[k].voice, { side: 0, near: 0.8 }, id);
+}
+const GREETINGS = ['home!', 'mm, home', 'back again', 'my room!'];
+/**
+ * In Deep the made-up creatures come and go now and then, so that it can be judged: one goes out through the door, or one
+ * who is out comes back in and walks home. Only one at a time, and never while the door is in use.
+ */
+let nextComing = nowSeconds() + 6;
+function comeAndGo(t: number): void {
+  if (lookId !== 'deep' || mode === 'outside' || door.phase !== 'idle' || t < nextComing) return;
+  nextComing = t + 9 + Math.random() * 8;
+  if (ask.has('still')) return; // for pictures: nobody moves by itself
+  const here = living().filter((r) => r.lit >= 1 && r.k !== focus);
+  const out = here.filter((r) => r.state === 'out'), awake = here.filter((r) => r.state === 'awake');
+  const pick = <T>(all: T[]) => all[Math.floor(Math.random() * all.length)];
+  if (out.length && (Math.random() < 0.55 || !awake.length)) pick(out).state = 'awake';
+  else if (awake.length > 1) pick(awake).state = 'out';
+  tellSound();
 }
 function changeLook(room: Live): void {
   if (room.change || room.state === 'building') return;
@@ -705,6 +730,7 @@ async function start(): Promise<void> {
     open: (k: number) => ((focus = k), (mode = 'room'), dockFor(), tellSound()),
     doorRect: () => (deep?.doorRect(W, H) ?? doorAt(W, usable)),
     /** The middle of a room's floor on the screen, found by trying points (for the scripts that tap it). */
+    roomAtPoint: (x: number, y: number) => roomAt(x, y)?.k ?? -1,
     roomPoint: (k: number) => { for (let y = 60; y < usable; y += 6) for (let x = 6; x < W; x += 6) if (roomAt(x, y)?.k === k) return { x: x + 6, y: y + 12 }; return null; },
     sound, frameMs: () => frameMs, setCount, get mode() { return mode; }, report: () => report(living().length), doorAt, rooms: () => rooms };
 }

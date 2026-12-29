@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { LIGHT, bakeLamps, colourOf, useLook } from '../../../draw/ink/index.ts';
 import type { Drawing, HourLook } from '../../../draw/ink/index.ts';
+import type { Heard } from '../../../shared/drawing.ts';
 import type { CreatureRecord } from '../../../shared/creature.ts';
 import { must } from '../../../shared/check.ts';
 import { CreatureNow } from '../../../shared/messages.ts';
@@ -34,6 +35,8 @@ import type { RoomPaint } from './surfaces.ts';
 export const ROOM = 0.95;
 /** The creatures stand smaller than in the glade, so that a room has space round whoever lives in it. */
 const FOLK = 0.58;
+/** How high a sleeper lies, on its pillow. */
+const PILLOW = 0.11;
 /** Everything lies this far back, so that the light worked out for still lamps (a fixed box in light.ts) covers it. */
 const Z0 = -1;
 /** How far the camera looks down: the glade looks almost level; this is "a little higher", more on an upright phone. */
@@ -53,8 +56,11 @@ export const spreadFor = (rooms: number): number => Math.max(1.9 + 0.2 * rooms, 
 export const trunkFor = (rooms: number): number => spreadFor(rooms) + 1.12;
 
 export type RoomIn = Room & { k: number; leaving: number | null };
+/** How the flames move, to choose from on the page: all stay where they are and only change a little in height and width. */
+export const FIRE_STYLES = ['calm', 'lively', 'embers', 'licking'] as const;
+export type FireStyle = (typeof FIRE_STYLES)[number];
 export type Frame = {
-  rooms: RoomIn[]; ringR: number; count: number; hour: Hour; time: number; fireLevel: number; fire: FireKind;
+  rooms: RoomIn[]; ringR: number; count: number; hour: Hour; time: number; fireLevel: number; fire: FireKind; fireStyle?: FireStyle;
   focus: number; zoom: number; width: number; height: number; usable: number; top: number;
 };
 
@@ -92,9 +98,11 @@ type Room3 = {
   wall: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   cap: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   paint: RoomPaint;
-  cards: Partial<Record<'bed' | 'shelf' | 'chest' | 'tools' | 'hammer' | 'stand', Card>>;
+  cards: Partial<Record<'pillow' | 'shelf' | 'chest' | 'tools' | 'hammer' | 'stand', Card>>;
   keys: Record<string, string>; // what each card was drawn for, so that it is drawn again only when that changes
   shown: string; // the creature as it was last told to the stage
+  /** On its way out through the door, or in from it and home; `fade` 0 to 1 as at the portal. */
+  going: { way: 'out' | 'in'; since: number; fade: number } | null;
   heights: Float32Array; // of the wall, now
 };
 /** A view of one's own: moved and brought nearer by hand, on top of the view that shows the whole tree. */
@@ -132,9 +140,12 @@ export class Inside3D {
   #aim = { target: new THREE.Vector3(0, 0.4, 0), far: 20, ready: false };
   #own: { is: Own; wants: Own; coast: { x: number; y: number } | null; focus: number } = { is: { x: 0, y: 0, far: 1 }, wants: { x: 0, y: 0, far: 1 }, coast: null, focus: -1 };
   #last = 0;
+  #ready = false; // after the first moments: from then on, somebody who comes is seen to come
+  #born = performance.now();
   #spread = 0; // how far the rooms stand from the fire now, in room radii (it follows spreadFor)
   #trunkR = 0; // the trunk's inside, in the game's units, as it was last built
   #wide = 1; // the screen's width over its height
+  #treeFar = 20; // how far the camera is when it shows the whole tree
   readonly phone: boolean;
   #outside: Outside | null = null;
 
@@ -147,6 +158,12 @@ export class Inside3D {
     this.lens.fine = !phone;
     this.#stage = createStage({ renderer: this.gl });
     this.#stage.feel(must(FeelSettings, { turn: 'card' }, 'feel'));
+    this.#stage.onSound = (heard) => {
+      const at = this.#stage.where(heard.id)?.middle;
+      if (!at || !this.onSound) return;
+      const p = new THREE.Vector3(at.x * FOLK, at.y * FOLK, at.z * FOLK + Z0).project(this.camera);
+      this.onSound(heard, { side: Math.max(-1, Math.min(1, p.x)), near: Math.max(0.3, Math.min(1, 1 - (p.z - 0.9) * 4)) });
+    };
     this.#stage.group.scale.setScalar(FOLK); // their places are divided by the same, so they stand where they should
     this.#stage.group.position.z = Z0;
     this.#signs = this.#stage.group.children.slice(3, 5); // landing, ripples, shadows, then the signs (draw/stage.ts)
@@ -163,14 +180,25 @@ export class Inside3D {
     this.#shaft = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow(new THREE.Color(0.75, 0.82, 0.8), 'beam'));
     this.#pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow(new THREE.Color(1, 0.86, 0.6)));
     this.#hollow.add(this.#trunk, this.#floor, this.#cut, this.#fire, this.#door, this.#dressing, this.#shaft);
-    this.#buildFire();
   }
 
   /** The made-up creatures, as records; they are drawn by the stage. */
   creatures(records: CreatureRecord[]): void {
     this.#records = records;
-    const corners = Array.from({ length: 24 }, (_, i) => ({ x: Math.cos((i / 24) * Math.PI * 2) * 14, z: Math.sin((i / 24) * Math.PI * 2) * 14 }));
-    const place = { id: 'tree', name: 'The old tree', patches: [{ id: 'floor', height: 0.035 / FOLK, corners }], joins: [], blocks: [], points: [{ id: 'middle', kind: 'open', at: { patch: 'floor', x: 0, z: 0 }, text: 'by the fire' }] } as unknown as Place;
+  }
+  /**
+   * The ground for the stage: the floor, and on it a pillow in each room, a little higher, for whoever sleeps there. Laid
+   * anew when the number of rooms changes, since the rooms then stand elsewhere.
+   */
+  #placedFor = -1;
+  #placeFloor(rooms: number): void {
+    this.#placedFor = rooms;
+    const ring = (r: number, x = 0, z = 0, n = 24) => Array.from({ length: n }, (_, i) => ({ x: x + Math.cos((i / n) * Math.PI * 2) * r, z: z + Math.sin((i / n) * Math.PI * 2) * r }));
+    const pillows = Array.from({ length: rooms }, (_, k) => {
+      const m = this.middle({ angle: slotAngle(k, rooms) }, spreadFor(rooms));
+      return { id: `pillow${k}`, height: PILLOW / FOLK, corners: ring((0.32 * ROOM) / FOLK, m.x / FOLK, (m.z - Z0 - 0.02 * ROOM) / FOLK, 10) };
+    });
+    const place = { id: 'tree', name: 'The old tree', patches: [{ id: 'floor', height: 0.035 / FOLK, corners: ring(14) }, ...pillows], joins: [], blocks: [], points: [{ id: 'middle', kind: 'open', at: { patch: 'floor', x: 0, z: 0 }, text: 'by the fire' }] } as unknown as Place;
     this.#stage.place(place);
   }
 
@@ -216,8 +244,17 @@ export class Inside3D {
     this.#cut.add(new THREE.Mesh(make(top, index), m), new THREE.Mesh(make(side, sideIndex), m));
   }
 
-  /** A small fire in a ring of stones: logs, three low tongues of flame that rise and sink on their own, a little glow, a few sparks. */
-  #buildFire(): void {
+  /**
+   * A small fire in a ring of stones: logs, low tongues of flame, a little glow, a few sparks. It grows a little with the
+   * tree, mostly in width: a wider ring of more stones, and more tongues side by side.
+   */
+  #fireRooms = -1;
+  #buildFire(rooms = 1): void {
+    for (const c of this.#fireCards) this.#drop(c);
+    this.#fireCards = [];
+    for (const f of this.#flames) (f.removeFromParent(), f.geometry.dispose(), f.material.dispose());
+    this.#fireRooms = rooms;
+    const wide = Math.min(2, 1 + 0.09 * Math.max(0, rooms - 1)), tall = 1 + 0.025 * Math.max(0, rooms - 1);
     const add = (d: Drawing, x: number, z: number, y = 0, size = 1) => {
       const c = this.#card(d, this.#fire);
       c.mesh.position.set(x, y, z);
@@ -225,18 +262,24 @@ export class Inside3D {
       this.#fireCards.push(c);
     };
     // the far stones first, so that the near ones lie over them
-    const stones = Array.from({ length: 11 }, (_, i) => (i / 11) * Math.PI * 2).sort((a, b) => Math.sin(a) - Math.sin(b));
-    stones.forEach((a, i) => add(piece.stone(i + 3, 0.16 + (i % 3) * 0.02), Math.cos(a) * 0.48, Math.sin(a) * 0.36, 0, 1));
-    add(piece.logs(), 0, 0.02, 0, 0.85);
-    this.#flames = [[-0.1, 0.5, 0.42, 1], [0.12, 0.42, 0.36, 2], [0, 0.62, 0.48, 3]].map(([x, h, w, seed]) => {
+    const count = Math.round(11 * Math.sqrt(wide));
+    const stones = Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2).sort((a, b) => Math.sin(a) - Math.sin(b));
+    stones.forEach((a, i) => add(piece.stone(i + 3, 0.16 + (i % 3) * 0.02), Math.cos(a) * 0.48 * wide, Math.sin(a) * 0.36 * Math.sqrt(wide), 0, 1));
+    add(piece.logs(), -0.12 * (wide - 1), 0.02, 0, 0.85);
+    if (wide > 1.3) add(piece.logs(), 0.18 * (wide - 1), 0.04, 0, 0.75);
+    const tongues = 3 + Math.round((wide - 1) * 2.5);
+    this.#flames = Array.from({ length: tongues }, (_, i) => {
+      const k = tongues === 1 ? 0 : i / (tongues - 1) - 0.5, middle = 1 - Math.abs(k) * 1.2;
+      const h = (0.42 + 0.22 * middle) * tall, w = 0.56 + 0.14 * middle; // wide tongues that overlap: one fire, not candles
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), flames());
-      m.material.uniforms.uSeed.value = seed;
-      m.position.set(x, 0.06, 0.06 + seed * 0.01);
+      m.material.uniforms.uSeed.value = i + 1;
+      m.position.set(k * 0.26 * wide, 0.06, 0.06 + (i % 2) * 0.012);
+      m.userData.x = m.position.x;
       this.#fire.add(m);
       return m;
     });
     this.#fireGlow.position.set(0, 0.3, 0.3);
-    this.#fireGlow.scale.set(1.9, 1.4, 1);
+    this.#fireGlow.scale.set(1.9 * wide, 1.4, 1);
     this.#sparks.position.set(0, 0.25, 0);
     this.#fire.add(this.#fireGlow, this.#sparks);
   }
@@ -285,7 +328,7 @@ export class Inside3D {
     wall.frustumCulled = cap.frustumCulled = false;
     const group = new THREE.Group().add(floor, wall, cap);
     this.scene.add(group);
-    r = { k, group, floor, wall, cap, paint, cards: {}, keys: {}, shown: '', heights: new Float32Array(SEGMENTS + 1) };
+    r = { k, group, floor, wall, cap, paint, cards: {}, keys: {}, shown: '', going: null, heights: new Float32Array(SEGMENTS + 1) };
     this.#rooms.set(k, r);
     return r;
   }
@@ -381,21 +424,21 @@ export class Inside3D {
       if (key === null) return undefined;
       return (r.cards[name] = this.#card(make(), r.group));
     };
-    const bed = want('bed', building ? null : hexOf(room.rug.map((v) => Math.round(v / 16) * 16) as Rgb), () => piece.bed(colourOf(hexOf(room.rug))));
-    // a shelf on the wall where it is high enough behind; a chest on the floor where it is not
+    const pillow = want('pillow', building || !room.pillow ? null : hexOf(room.pillow.map((v) => Math.round(v / 12) * 12) as Rgb), () => piece.pillow(colourOf(hexOf(room.pillow!))));
+    // a shelf on the wall where it is high enough behind; a chest in the left corner for what the shelf cannot hold
     const shelfAt = { x: 0.5, z: -0.74 };
     const high = this.#heightToward(r, room, shelfAt.x, shelfAt.z, zoom) > 1.05;
     const shelf = want('shelf', building || !high ? null : 'shelf', () => piece.shelf(r.k + 7));
-    const chest = want('chest', building || high ? null : 'chest', () => piece.chest());
+    const chest = want('chest', building ? null : 'chest', () => piece.chest());
     const tools = want('tools', building ? 'tools' : null, () => piece.tools());
     const hammer = want('hammer', building ? 'hammer' : null, () => piece.hammer());
     const stand = want('stand', room.gold && !building ? 'stand' : null, () => piece.stand());
     const s = ROOM;
-    bed?.mesh.position.set(-0.42 * s, 0.035, -0.4 * s) && bed.mesh.scale.setScalar(s * 0.78);
+    pillow?.mesh.position.set(0.02 * s, 0.035, -0.08 * s) && pillow.mesh.scale.set(s * 1.2, s * 0.85, s * 1.2); // large, and lying low
     shelf?.mesh.position.set(shelfAt.x * s * 0.9, 0.88 * s, shelfAt.z * s * 0.9) && shelf.mesh.scale.setScalar(s * 0.85);
-    chest?.mesh.position.set(0.42 * s, 0.035, -0.55 * s) && chest.mesh.scale.setScalar(s * 0.75);
+    chest?.mesh.position.set(-0.5 * s, 0.035, -0.5 * s) && chest.mesh.scale.setScalar(s * 0.85);
     tools?.mesh.position.set(-0.15 * s, 0.035, 0.05 * s) && tools.mesh.scale.setScalar(s * 1.05);
-    stand?.mesh.position.set(-0.66 * s, 0.035, 0.1 * s) && stand.mesh.scale.setScalar(s * 0.95);
+    stand?.mesh.position.set(0.66 * s, 0.035, 0.05 * s) && stand.mesh.scale.setScalar(s * 0.95);
     if (hammer) {
       // it lies on the floor beside the planks
       hammer.mesh.position.set(0.42 * s, 0.05, 0.18 * s);
@@ -405,24 +448,79 @@ export class Inside3D {
     for (const c of Object.values(r.cards)) c!.mesh.material.uniforms.uFade.value = fade;
   }
 
-  /** Tells the stage who stands in which room, how, and facing the fire. Only when that changes. */
-  #people(r: Room3, room: RoomIn, final: THREE.Vector3): void {
-    const record = this.#records[room.k];
-    const here = room.leaving === null && room.grow > 0.6 && record && (room.state === 'awake' || room.state === 'asleep');
-    const at = { x: (final.x + 0.04 * ROOM) / FOLK, z: (final.z - Z0 + 0.1 * ROOM) / FOLK };
-    const key = here ? `${room.state} ${at.x.toFixed(2)} ${at.z.toFixed(2)}` : '';
-    if (key === r.shown) return;
-    const was = r.shown, id = `c${room.k}`;
-    r.shown = key;
-    if (!here) {
-      if (was) this.#stage.gone(id);
-      this.#bodies.delete(id);
-      return;
-    }
-    const now = must(CreatureNow, { id, record, at: { patch: 'floor', ...at }, facing: at.x > 0.05 ? 'left' : 'right', feel: 'calm', stance: room.state === 'asleep' ? 'sleep' : 'stand' }, 'creature');
+  /** Somebody comes home: called when it has walked from the door to its room. The page has it say something. */
+  onHome: ((k: number, id: string) => void) | null = null;
+  /** What the stage hears somebody do, with where it is on the screen: for the page's sound. */
+  onSound: ((heard: Heard, from: { side: number; near: number }) => void) | null = null;
+
+  /** Where the door is, as the stage counts (its units are divided by FOLK, and it lies back by Z0 as the rest). */
+  #doorSpot(): { x: number; z: number } {
+    return { x: 0, z: (this.#trunkR - 0.45) / FOLK };
+  }
+  #tell(id: string, record: CreatureRecord, at: { x: number; z: number }, stance: 'stand' | 'sleep', patch = 'floor'): void {
+    const now = must(CreatureNow, { id, record, at: { patch, ...at }, facing: at.x > 0.05 ? 'left' : 'right', feel: 'calm', stance }, 'creature');
     const before = new Set(this.#stage.group.children);
     this.#stage.creature(now);
     for (const c of this.#stage.group.children) if (!before.has(c) && c instanceof THREE.Group) this.#bodies.set(id, c);
+  }
+  /**
+   * Who stands in which room, how, and facing the fire; told to the stage only when that changes. Somebody who goes out
+   * walks to the door and fades there, as at the portal; somebody who comes back appears in the door and walks home.
+   */
+  #people(r: Room3, room: RoomIn, final: THREE.Vector3, slot: number): void {
+    const record = this.#records[room.k], id = `c${room.k}`;
+    const here = room.leaving === null && room.grow > 0.6 && !!record && (room.state === 'awake' || room.state === 'asleep');
+    const home = { x: (final.x + 0.04 * ROOM) / FOLK, z: (final.z - Z0 + (room.state === 'asleep' ? -0.02 : 0.32) * ROOM) / FOLK };
+    const key = here ? `${room.state} ${home.x.toFixed(2)} ${home.z.toFixed(2)}` : '';
+    const now = performance.now() / 1000, door = this.#doorSpot();
+    const g = r.going;
+    // on the way: out to the door and fading there, or in from it
+    if (g?.way === 'out') {
+      const at = this.#stage.where(id)?.middle, there = !at || Math.hypot(at.x - door.x, at.z - door.z) < 0.6 / FOLK || now - g.since > 9;
+      if (there) g.fade = Math.max(0, g.fade - 0.04);
+      if (g.fade <= 0) {
+        this.#stage.gone(id);
+        this.#bodies.delete(id);
+        r.going = null;
+      }
+      if (key === '') return;
+    }
+    if (g?.way === 'in') {
+      g.fade = Math.min(1, g.fade + 0.04);
+      const at = this.#stage.where(id)?.middle;
+      if (now - g.since > 0.5 && r.shown !== key) {
+        r.shown = key;
+        this.#tell(id, record, home, 'stand'); // and now home
+      }
+      if (now - g.since > 1 && at && Math.hypot(at.x - home.x, at.z - home.z) < 0.35 / FOLK) {
+        r.going = null;
+        this.onHome?.(room.k, id);
+      }
+      return;
+    }
+    if (key === r.shown) return;
+    const was = r.shown;
+    r.shown = key;
+    if (!here) {
+      // gone out: it walks to the door
+      if (was && room.state === 'out' && room.leaving === null) {
+        this.#tell(id, record, door, 'stand');
+        r.going = { way: 'out', since: now, fade: 1 };
+      } else if (was) {
+        this.#stage.gone(id);
+        this.#bodies.delete(id);
+      }
+      return;
+    }
+    if (!was && this.#ready && room.state === 'awake') {
+      // come back: it appears in the door, faint at first, and walks home
+      this.#tell(id, record, door, 'stand');
+      r.going = { way: 'in', since: now, fade: 0 };
+      r.shown = '';
+      return;
+    }
+    if (room.state === 'asleep') this.#tell(id, record, home, 'sleep', `pillow${slot}`);
+    else this.#tell(id, record, home, 'stand');
   }
   /** Fades a creature as the game fades one (its pixels thin out), on top of what the stage itself does with it. */
   #fadeBody(id: string, fade: number): void {
@@ -530,7 +628,7 @@ export class Inside3D {
    * which expects the floor to stay under it; the mouse glides.
    */
   pan(dx: number, dy: number, atOnce = false): void {
-    const o = this.#own, tall = 2 * this.#aim.far * Math.tan((FOV * Math.PI) / 360);
+    const o = this.#own, tall = 2 * this.#treeFar * o.wants.far * Math.tan((FOV * Math.PI) / 360);
     o.wants.x -= dx * tall;
     o.wants.y += dy * tall;
     this.#keepOwn();
@@ -551,7 +649,7 @@ export class Inside3D {
   }
   /** Comes nearer (`by` below 1) or goes back; what is under the fingers stays there: `at` from -0.5 to 0.5, up positive. */
   zoom(by: number, at = { x: 0, y: 0 }): void {
-    const o = this.#own, tanY = Math.tan((FOV * Math.PI) / 360), whole = this.#aim.far / Math.max(0.01, o.is.far);
+    const o = this.#own, tanY = Math.tan((FOV * Math.PI) / 360), whole = this.#treeFar;
     const before = 2 * whole * o.wants.far * tanY;
     o.wants.far = clamp(o.wants.far * by, 0.28, 1);
     const less = before - 2 * whole * o.wants.far * tanY;
@@ -559,11 +657,16 @@ export class Inside3D {
     o.wants.y += at.y * less;
     this.#keepOwn();
   }
-  /** Moved only as far as the tree goes: when it is all in the picture, it stays in the middle. */
+  /**
+   * Moved only as far as the tree goes, as home/eye.ts keeps the glade's view inside the place: a little of what lies beyond
+   * may be seen (SPARE), and when the whole width fits it stays in the middle. Only `wants` is kept in; the view eases there.
+   */
   #keepOwn(): void {
-    const o = this.#own.wants, T = this.#trunkR, near = 1 - o.far;
-    o.x = clamp(o.x, -T * near, T * near);
-    o.y = clamp(o.y, -T * 0.55 * near, T * 0.9 * near);
+    const o = this.#own.wants, tanY = Math.tan((FOV * Math.PI) / 360), whole = 2 * this.#treeFar * tanY, tall = whole * o.far;
+    const halfW = (tall * this.#wide) / 2, halfH = tall / 2, SPARE = 0.4;
+    const roomX = Math.max(0, this.#trunkR + SPARE - halfW), roomY = Math.max(0, whole / 2 + SPARE - halfH);
+    o.x = clamp(o.x, -roomX, roomX);
+    o.y = clamp(o.y, -roomY, roomY);
   }
   #moveOwn(seconds: number): void {
     const o = this.#own, t = Math.min(seconds, 0.1);
@@ -609,6 +712,7 @@ export class Inside3D {
   draw(frame: Frame, toDoor = 0): void {
     const { width, height } = frame, R = ROOM, now = performance.now();
     const seconds = this.#last ? (now - this.#last) / 1000 : 0;
+    this.#ready = now - this.#born > 2500;
     this.#last = now;
     this.#size(width, height);
     this.#wide = width / height;
@@ -628,6 +732,7 @@ export class Inside3D {
     this.#door.position.set(0, 0, T - 0.06);
     this.#door.scale.setScalar(R * 1.05);
     this.#fire.scale.setScalar(R * 0.8);
+    if (frame.count !== this.#placedFor) this.#placeFloor(frame.count);
 
     // close to one room, everything else goes black
     const focused = frame.rooms.find((r) => r.k === frame.focus);
@@ -645,7 +750,7 @@ export class Inside3D {
       this.#paintRoom(r, room, frame.hour, fade);
       this.#furnish(r, room, isFocus ? zoomed : 0, fade);
       const final = room.leaving === null ? this.middle({ angle: slotAngle(placed.indexOf(room), n) }, spread) : C;
-      this.#people(r, room, final);
+      this.#people(r, room, final, placed.indexOf(room));
     }
     for (const [k, r] of this.#rooms) if (!live.has(k)) this.#dropRoom(r);
     for (const c of [...this.#fireCards, ...this.#dressCards, ...(this.#doorCard ? [this.#doorCard] : [])]) c.mesh.material.uniforms.uFade.value = rest;
@@ -653,19 +758,23 @@ export class Inside3D {
 
     // the fire: small, each tongue rising and sinking on its own; its light flickers with them
     const level = Math.min(1.3, frame.fireLevel), t = frame.time;
+    if (frame.count !== this.#fireRooms) this.#buildFire(frame.count);
+    const style = frame.fireStyle ?? 'calm';
     const breath = (wobble(t, 1) + wobble(t * 1.3, 2) + wobble(t * 0.8, 3)) / 3;
     this.#flames.forEach((f, i) => {
-      const w = wobble(t * (1.1 + i * 0.23), i + 4);
-      f.scale.set(0.85 + 0.25 * wobble(t * 2.1, i + 9), (0.55 + 0.6 * w) * (0.75 + 0.25 * level), 1);
-      f.position.x = [-0.1, 0.12, 0][i] + 0.05 * Math.sin(t * (2.3 + i) + i * 2);
-      f.material.uniforms.uLevel.value = (0.7 + 0.25 * level) * rest;
+      // each tongue keeps its place; it only grows and shrinks a little, in its own time
+      const [hz, low, much, wideHz, wideMuch, lick] = { calm: [0.9, 0.78, 0.28, 0.7, 0.1, 0.15], lively: [3.4, 0.62, 0.5, 2.6, 0.18, 0.3], embers: [0.6, 0.38, 0.2, 0.5, 0.06, 0.1], licking: [1.5, 0.7, 0.35, 1.2, 0.12, 1] }[style];
+      f.scale.set(0.9 + wideMuch * (wobble(t * wideHz, i + 9) - 0.5) * 2, (low + much * wobble(t * hz * (1 + i * 0.13), i + 4)) * (0.8 + 0.2 * level), 1);
+      f.position.x = f.userData.x;
+      f.material.uniforms.uLevel.value = 0.55 * rest;
+      f.material.uniforms.uLick.value = lick;
     });
     this.#stage.light(14, [{ at: new THREE.Vector3(0, 0.45 * R, Z0 + 0.25), color: '#ff9a52', strength: (0.55 + 0.45 * breath) * 0.95 * level }]);
     useLook(INSIDE[frame.hour]);
     LIGHT.uGlow.value = INSIDE[frame.hour].lamps;
     LIGHT.uMist.value.set(80, 200);
     this.#bake(frame);
-    this.#fireGlow.material.uniforms.uStrength.value = 0.16 * (0.6 + 0.6 * breath) * level * rest;
+    this.#fireGlow.material.uniforms.uStrength.value = (style === 'embers' ? 0.22 : 0.14) * (0.6 + 0.6 * breath) * level * rest;
     (this.#sparks.material as THREE.ShaderMaterial).uniforms.uLevel.value = 0.45 * rest;
     (this.#sparks.material as THREE.ShaderMaterial).uniforms.uPixels.value = this.#pixels * (height / 800) * 4;
     this.#shaft.material.uniforms.uStrength.value = { day: 0.2, dusk: 0.11, night: 0.05 }[frame.hour] * rest;
@@ -676,6 +785,7 @@ export class Inside3D {
     const slant = this.#slantFor(frame);
     this.#moveOwn(seconds);
     const tree = this.#fitTree(frame, slant);
+    this.#treeFar = tree.far;
     const camRight = new THREE.Vector3(1, 0, 0), camUp = new THREE.Vector3(0, Math.cos(slant), -Math.sin(slant));
     const ownTarget = tree.target.clone().addScaledVector(camRight, this.#own.is.x).addScaledVector(camUp, this.#own.is.y);
     let goal = { target: ownTarget, far: tree.far * this.#own.is.far };
@@ -688,11 +798,11 @@ export class Inside3D {
       const e = ease(toDoor), doorAt = new THREE.Vector3(0, 0.45 * R, T + Z0);
       goal = { target: goal.target.clone().lerp(doorAt, e), far: goal.far + (1.4 - goal.far) * e };
     }
-    if (!this.#aim.ready || toDoor > 0) (this.#aim.target.copy(goal.target), (this.#aim.far = goal.far), (this.#aim.ready = true));
-    // the view follows smoothly: what the hand did, and what a tap on a room asks for, at the glade's pace
-    const part = 1 - Math.exp(-Math.min(seconds || 0.016, 0.1) * 9);
-    this.#aim.target.lerp(goal.target, part);
-    this.#aim.far += (goal.far - this.#aim.far) * part;
+    // the camera is where the view is, as in the glade: the hand's moves ease in #moveOwn (as eye.ts does), going close to a
+    // room eases in the page (focusAmount); nothing is smoothed twice, which would make a drag lag and then snap
+    this.#aim.target.copy(goal.target);
+    this.#aim.far = goal.far;
+    this.#aim.ready = true;
     const cam = this.camera;
     cam.aspect = width / height;
     cam.fov = FOV;
@@ -712,12 +822,16 @@ export class Inside3D {
     this.lens.look.saturation = 1.05;
     this.#stage.update(Date.now());
     // creatures of other rooms fade with their rooms, and do not walk off
-    for (const room of frame.rooms) if (room !== focused) this.#fadeBody(`c${room.k}`, rest);
+    for (const room of frame.rooms) this.#fadeBody(`c${room.k}`, (room !== focused ? rest : 1) * (this.#rooms.get(room.k)?.going?.fade ?? 1));
     for (const sign of this.#signs) sign.visible = rest > 0.6;
     LIGHT.uTime.value = now / 1000;
     this.lens.draw(this.scene, cam);
   }
 
+  /** Where the fire is on the screen (for the scripts that look at it). */
+  fireAt(width: number, height: number): { x: number; y: number } {
+    return this.screen(new THREE.Vector3(0, 0.25, Z0), width, height);
+  }
   /** Where a point of the world is on the screen, in CSS pixels. */
   screen(p: THREE.Vector3, width: number, height: number): { x: number; y: number } {
     const q = p.clone().project(this.camera);
@@ -739,25 +853,39 @@ export class Inside3D {
       const p = this.screen(C.clone().add(new THREE.Vector3(Math.cos(room.angle) * 0.85 * ROOM, tallest * ROOM * room.grow + 0.05, Math.sin(room.angle) * 0.85 * ROOM)), width, height);
       return { ...p, above: true };
     }
+    if (Math.sin(room.angle) < 0.55) {
+      // at the sides: beside the floor, towards the fire, where no other room stands
+      const p = this.screen(C.clone().add(new THREE.Vector3(-Math.cos(room.angle) * 1.1 * ROOM, 0, -Math.sin(room.angle) * 0.6 * ROOM)), width, height);
+      return { ...p, above: false };
+    }
     return { ...this.screen(C.clone().add(new THREE.Vector3(0, 0, 1.0 * ROOM)), width, height), above: false };
   }
-  /** Which room is under this point: anywhere on it, its floor, its walls, or whoever stands in it; the nearest first. */
+  /**
+   * Which room is under this point: only what is really drawn there counts, the nearest of it. The ray from the eye is
+   * tried against the shapes themselves (floors, walls, what stands in the rooms) and against the creatures, and the
+   * first one it meets decides. So a room is tapped wherever it is seen, and never where another stands in front of it.
+   */
   roomAt(x: number, y: number, frame: Frame): number | null {
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2((x / frame.width) * 2 - 1, 1 - (y / frame.height) * 2);
     ray.setFromCamera(ndc, this.camera);
-    const { origin: o, direction: d } = ray.ray;
-    const order = frame.rooms.filter((r) => r.leaving === null && r.grow > 0.5).sort((a, b) => this.middle(b).z - this.middle(a).z);
-    for (const room of order) {
-      const C = this.middle(room), r = this.#rooms.get(room.k), high = Math.max(1.3, r ? Math.max(...r.heights) : 1.3) * ROOM, rad = ROOM * 1.06;
-      // where the ray meets a standing cylinder round the room, as high as its wall: the nearest point on it, or the floor
-      const ox = o.x - C.x, oz = o.z - C.z, a = d.x * d.x + d.z * d.z, b = 2 * (ox * d.x + oz * d.z), c = ox * ox + oz * oz - rad * rad, disc = b * b - 4 * a * c;
-      if (disc < 0) continue;
-      const t1 = (-b - Math.sqrt(disc)) / (2 * a), t2 = (-b + Math.sqrt(disc)) / (2 * a);
-      const hits = [t1, t2].map((t) => o.y + d.y * t);
-      const floorT = -o.y / d.y, onFloor = floorT > t1 && floorT < t2;
-      if (hits.some((h) => h >= 0 && h <= high) || onFloor) return room.k;
+    let best: { k: number; far: number } | null = null;
+    const take = (k: number, far: number) => (!best || far < best.far) && (best = { k, far });
+    for (const room of frame.rooms) {
+      const r = this.#rooms.get(room.k);
+      if (!r || room.leaving !== null || room.grow < 0.5 || !r.group.visible) continue;
+      // the wall has no height where it is not drawn (ring.ts), so a ray passes over it there
+      for (const hit of ray.intersectObject(r.group, true)) {
+        if (hit.object === r.wall || hit.object === r.cap) {
+          const h = ((hit.object as THREE.Mesh).geometry.attributes.aTop as THREE.BufferAttribute).getX(hit.face!.a);
+          if (h < 0.04) continue;
+        }
+        take(room.k, hit.distance);
+        break;
+      }
+      const body = this.#bodies.get(`c${room.k}`);
+      if (body?.visible) for (const hit of ray.intersectObject(body, true)) (take(room.k, hit.distance), 0);
     }
-    return null;
+    return (best as { k: number } | null)?.k ?? null;
   }
   /** Is this point on the door, in the gap at the front? */
   onDoor(x: number, y: number, frame: Frame): boolean {
