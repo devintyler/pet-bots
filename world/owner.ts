@@ -26,6 +26,7 @@ import { timePasses } from './habits.ts';
 import { apart, dry, freeSpot, inSight } from './walk.ts';
 import { shooOff, visitorsSoon } from './visitors.ts';
 import { chance } from './luck.ts';
+import { isInside, landsInTree } from './tree.ts';
 
 const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
@@ -149,6 +150,7 @@ export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   makeWay(life, c);
   c.mood.curiosity = Math.min(1, c.mood.curiosity + 0.3);
   c.owed = { to: 'landed', because, until: w.now + 10 * SECOND };
+  if (!popped && isInside(w, c)) landsInTree(life, c); // on its own cushion it stays; in the fire it jumps out
   madeUp(life, c); // if it was upset: you have turned to it
   if (popped) return scurries(life, c, false, 'wriggled'), yes; // the chirp and the "!", a few quick steps off, a line, a look back
   if (tub) Object.assign(c, { plan: bathTime(life, c), owed: null });
@@ -195,7 +197,10 @@ function scurries(life: Life, c: Creature, pleased = false, says?: 'wriggled' | 
   if (!pleased) begin(life, c, { do: 'startled', takes: 0.9, feel: 'surprised' });
   // Why, in a word: always when it says something (it is how one learns that it does not know you yet). No model: words.ts.
   const line: Step[] = says ? [{ do: 'say', words: v.mutter(says, undefined, 0.35), feel: pleased ? 'happy' : 'shy' }] : [];
-  c.plan = { idea: SHYING, steps: [v.go(front(v, false, 1), 'hurried'), ...line, { do: 'look', how: 'secretly', stay: v.between(3, 6), ...v.feel(pleased ? 'love' : 'shy') }] };
+  // A few quick steps back and to one side, so that one sees it run off even when it already stands at the front.
+  const back = front(v, false, 1), side = v.chance(0.5) ? 1 : -1;
+  const off = freeSpot(life.world.place, { ...back, x: whereNow(c, life.world.now).at.x + side * v.between(1.3, 2) }, [], life.world.luck);
+  c.plan = { idea: SHYING, steps: [v.go(off, 'hurried'), ...line, { do: 'look', how: 'secretly', stay: v.between(3, 6), ...v.feel(pleased ? 'love' : 'shy') }] };
   c.owed = null;
   c.freeAt = life.world.now + (pleased ? 400 : SECOND);
 }

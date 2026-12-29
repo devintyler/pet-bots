@@ -7,7 +7,7 @@ import { calmness } from './pace.ts';
 import { HANDLES, SEATED, walkSeconds } from '../shared/verbs.ts';
 import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Act } from '../shared/messages.ts';
-import { canStand, outOfDoorway } from '../shared/place.ts';
+import { canStand, isDoorway } from '../shared/place.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { canPull } from '../shared/scene.ts';
 import { OWNER } from '../shared/together.ts';
@@ -62,9 +62,11 @@ const lyingAbout = (life: Life, but?: string): Round[] =>
 
 /** Things are walked around if possible, creatures always. */
 export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: string, stops?: Creature): Spot[] | null {
-  to = outOfDoorway(life.world.place, to); // a creature walks through the doorway, and never stops in it
   if (inTree(to.x) && !inTree(from.x) && !mayGoIn(life.world, c)) return null; // only into a room that is built (tree.ts)
-  const people = others(life, c, undefined, stops);
+  // The nook at the foot of the old tree is small, and its back wall is the door to the homes: whoever goes through the door,
+  // or out of the nook, squeezes past those resting in it, so that nobody is ever kept in, or out of its home, by a sleeper.
+  const nook = (s: Spot) => isDoorway(life.world.place, s.patch), passes = inTree(to.x) !== inTree(from.x) || nook(from);
+  const people = others(life, c, undefined, stops).filter((o) => !passes || !nook(o));
   const way = findPath(life.world.place, from, to, [...people, ...lyingAbout(life, thing)]) ?? findPath(life.world.place, from, to, people);
   if (way) return way;
   // Two on a narrow log can stand so close that neither may move. Then they squeeze by each other, a little.
@@ -72,7 +74,11 @@ export function wayTo(life: Life, c: Creature, from: Spot, to: Spot, thing?: str
   const squeezed = tight.some((o, i) => o !== people[i]) ? findPath(life.world.place, from, to, tight) : null;
   // Since they stay with things, somebody may sit for minutes on a small ledge, right where the only way off it leads. Then
   // the others squeeze past it.
-  if (squeezed || !calmness(life.world)) return squeezed;
+  if (squeezed) return squeezed;
+  // Inside the tree it is snug: those sitting by the fire or in their rooms are squeezed past, so that nobody is kept standing
+  // about in there (tree.ts: nobody hangs about).
+  if (inTree(from.x) || inTree(to.x)) return findPath(life.world.place, from, to, []);
+  if (!calmness(life.world)) return null;
   const up = (patch: string) => (life.world.place.patches.find((p) => p.id === patch)?.height ?? 0) > 0;
   return people.some((o) => up(o.patch)) ? findPath(life.world.place, from, to, people.filter((o) => !up(o.patch))) : null;
 }

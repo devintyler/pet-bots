@@ -1,6 +1,7 @@
 // What every part of the world works with: the world itself, the news and events that come out of it, and a few small
 // questions that everybody asks. No clock, no network and no files in here: whoever runs the world says what time it is.
 import { SNOWMAN } from '../shared/sky.ts';
+import { TREE, TREE_FIRE, fireAt } from '../shared/tree.ts';
 import type { WorldEvent } from '../shared/event.ts';
 import { OWNER } from '../shared/together.ts';
 import { modelOf, paper } from './making.ts';
@@ -84,7 +85,7 @@ export class Life {
     const own = given ? givenName(this, id ?? '') : undefined;
     if (own) return own;
     const wrapped = this.world.forms?.wrapped?.creature;
-    return this.creature(id)?.record.name ?? (wrapped && wrapped.id === id ? wrapped.record.name : undefined) ?? this.world.left.find((l) => l.creature.id === id)?.creature.record.name ?? (this.thing(id)?.wrapped ? 'Present' : this.thing(id)?.record.name) ?? this.world.names[id ?? ''] ?? visitorKind(id) ?? id;
+    return this.creature(id)?.record.name ?? (wrapped && wrapped.id === id ? wrapped.record.name : undefined) ?? this.world.left.find((l) => l.creature.id === id)?.creature.record.name ?? (this.thing(id)?.wrapped ? 'Present' : this.thing(id)?.record.name) ?? this.world.names[id ?? ''] ?? visitorKind(id) ?? (id === TREE_FIRE ? 'the fire' : id);
   }
   held(c: Creature): Thing | undefined {
     return this.world.things.find((t) => t.heldBy === c.id);
@@ -98,6 +99,7 @@ export class Life {
     const v = this.visitor(id);
     if (v) return v.sits ? this.spotOf(v.on) : below(this.world, visitorAt(v, this.world.now));
     if (id === SNOWMAN) return this.snowman;
+    if (id === TREE_FIRE && this.world.tree?.rooms.length) return { patch: TREE.area, ...fireAt(this.world.tree.rooms.length) };
     return (this.world.eggs.find((e) => e.id === id) ?? this.world.place.points.find((p) => p.id === id))?.at;
   }
   /** Just behind it, where one stands to build, so that nobody is in the way of the watcher's eye. */

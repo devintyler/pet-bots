@@ -221,6 +221,8 @@ test('not after every quarrel: once an hour for each, one at a time, and only wi
   fallOut(life, a, b);
   assert.equal(b.upset, undefined, 'not again so soon');
   run(life, HOUR);
+  // The world may have had its own quarrel in that hour: the hour counts from the last time it was upset.
+  run(life, Math.max(0, (b.lastHurt ?? 0) + HOUR - life.world.now) + MINUTE);
   fallOut(life, a, b);
   assert.ok(b.upset);
 
