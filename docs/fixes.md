@@ -26,6 +26,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B19 | P1 | (Tree in the game, test copy) Creatures still go and stay in the old tree's hollow in the glade, which is now only the doorway to the homes: nobody stops there any more. If a resting place outside is needed, one in the bushes on the left | to try: in the test copy, nobody stays at the tree door; there is a second moss bed in the left bushes |
 | B20 | P2 | (Tree in the game) A creature's name from a room stays stuck on the screen until a reload; perhaps after a kept moment was replayed | to try: in the test copy, go into the tree and out by any way: no names stay on the screen |
 | B21 | P1 | (Tree) A creature cannot be dragged out of the tree: holding it at the bottom by the door should take it out, as the portal does | to try: in the tree, pick up a creature and hold it at the bottom over the door for a moment: you go out with it and carry it on in the glade. Reproduced first on the old code in headless Firefox (held 2 s, it stayed inside) |
+| B22 | P1 | (Tree) Dropping a creature on its room does not work: after letting go it slides to the middle | taken |
 
 ## Improvements
 | Id | P | What | State |
@@ -48,6 +49,13 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I25 | P2 | The owner can name the fire, and it is a place creatures visit | to try: in the tree, tap the fire: its card opens, "What do you call it?". The name is private like other names; creatures sit by the fire and say its name |
 | I26 | P2 | Judging the hearts by setting them in the panel is hard: make scenes to watch instead, showing each stage and behaviour | to try: in a test home, "Scenes" at the top left: shy at 0, 1 and 2, a grab and pop free, petting and running off, the third heart with the room, the other heart moments (numbers), too near the fire, a visit, sitting by the fire. Each plays when pressed, "Again" replays. The running game refuses them |
 | I27 | P2 | Keep the nook at the foot of the old tree as a place to rest, with the door as its back wall: creatures can sit in front of the door, and the owner can still hold the door to go in (goes over B19's doorway-only) | to try: the nook keeps its arch and light, with the door as its back wall; creatures rest in it again (it has a resting point) and those going in squeeze past; holding the door beside a creature opens it, a touch on the creature is the creature's |
+| I28 | P2 | The little fire signs over a scorched creature do not look like fire: a small copy of the big flame, round below and narrow on top | taken |
+| I29 | P2 | Dragging a creature out of the tree shows nothing: a glow by the door grows stronger while it is held there | taken |
+| I30 | P2 | Dragging a creature in: through the door one sees all the rooms. Let go anywhere and it is in the tree; or hold it over its own room until that glows, let go, and it is in the middle of the room on its cushion | taken |
+| I31 | P2 | The room lights up sooner when a creature is held over it: in under a second | taken |
+| I32 | P2 | In their own room they mostly play with their things, sit and think, talk to themselves or to the owner; nothing that belongs outside (building with stones on the ground and the like) | taken |
+| I33 | P2 | A shy creature can be dragged a little longer and higher before it struggles | taken |
+| I34 | P2 | Dragged into the tree and dropped in the middle, its first wish is to do something inside (its room, a friend's), not to go straight back out | taken |
 
 ## To try
 | What | Since |
