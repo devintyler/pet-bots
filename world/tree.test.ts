@@ -87,7 +87,8 @@ test('held over the door it goes in to its room; one without a room is too shy t
   assert.ok(inTree(a.at.x));
   advance(life, w.now + 20 * SECOND);
   assert.ok(treeNow(life)!.rooms.find((r) => r.who === a.id)!.home);
-  // One without a room has fewer than three hearts, so it is shy and will not be picked up at all.
-  assert.ok(!pickUp(life, b.id).ok);
-  assert.ok(!inTree(b.at.x));
+  // One without a room has fewer than three hearts: it is shy, and pops free outside.
+  assert.ok(pickUp(life, b.id).ok);
+  goHome(life, b.id);
+  assert.ok(!b.carried && !inTree(b.at.x));
 });

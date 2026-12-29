@@ -2,6 +2,7 @@
 //
 //   on empty ground   drag: move the view.  Hold still until a swirl shows, then swipe: a gust of wind
 //   on a creature     tap: poke.  Hold still, then stroke: pet.  Drag away at once: pick it up, carry, drop
+//                     One that does not know you yet (fewer than three hearts) comes only a short way, struggles and pops free
 //                     Held still over another one until a sign shows on that one: letting go brings the two together
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
 //   on a thing        tap: its card, and a present opens. Let go over the basket button: into the basket
@@ -48,6 +49,9 @@ const DRIFT = 0.12; // let go of in motion, it goes on as far as the finger woul
 const FARTHEST = 0.55; // lengths: a soft throw, however hard the finger flicked
 const SLOW = 60; // pixels a second: slower than this, it was let go of at rest
 const ELSEWHERE = 1.2; // lengths: a drift that would land this far from where rest would (another floor, far back) is too much
+const SHY_WAY = 0.5; // lengths: how far one that does not know you yet lets itself be carried
+const SHY_TIME = 600; // ms: and how long, before it struggles anyway
+const STRUGGLE = 650; // ms of struggling (draw/acts: `struggle`), and then it pops free
 
 export type HandParts = {
   canvas: HTMLElement;
@@ -66,9 +70,15 @@ export type HandParts = {
   firstTouch: () => void; // sound may start now
   /** A swipe of wind from one x of the home to another, at the height of the swiped line. */
   gust?: (from: number, to: number, line: Line) => void;
+  /** Where a creature let go of now comes down instead of under the finger (its own room in the tree, lit for it). */
+  dropAt?: (id: string) => Spot | null;
+  /** Does it not know you yet (fewer than three hearts)? Then it lets itself be carried only a short way. */
+  shy?: (id: string) => boolean;
 };
 type Finger = { x: number; y: number; fromX: number; fromY: number; since: number };
-type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; back?: () => void }; // back: it came out of the basket, and this is called when it is let go of
+type Holding = { id: string; kind: 'creature' | 'thing'; feet: number; finger: Vector3; depth: number; at: Vector3; back?: () => void; shy?: Shy }; // back: it came out of the basket, and this is called when it is let go of
+/** One that does not know you yet, in your hand: where it was picked up, when, and since when it struggles (0: not yet). */
+type Shy = { from: Vector3; since: number; struggles: number };
 
 /** What a finger did that had rested on nothing, from where it came down to where it let go. */
 export const swipeOf = (dx: number, dy: number): 'gust' | 'tap' | 'none' => (Math.hypot(dx, dy) <= FAR_ENOUGH ? 'tap' : Math.abs(dx) >= GUST && Math.abs(dx) > Math.abs(dy) ? 'gust' : 'none');
@@ -107,6 +117,10 @@ export class Hand {
     c.addEventListener('pointercancel', (e) => this.#up(e, true));
     c.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press on a phone means petting here
     c.addEventListener('wheel', (e) => this.#wheel(e), { passive: false });
+  }
+  /** What lies under this point of the screen: a creature, a thing, an egg, or nothing. */
+  under(x: number, y: number): string | null {
+    return this.#p.stage.under(this.#ray(x, y));
   }
   /** A finger is on the picture: then nothing moves it away from under it. */
   get busy(): boolean {
@@ -302,7 +316,8 @@ export class Hand {
     if (!where) return void (this.#mode = 'pan');
     if (eye.following === id) eye.follow(null); // or hand and camera would chase each other
     // In front of the others, so that it is not hidden behind a bush while it is carried.
-    this.#holding = { id, kind, feet: kind === 'creature' ? where.height * 0.72 : where.height * 0.5, depth: where.middle.z + IN_FRONT, finger: where.middle.clone(), at: where.middle.clone() };
+    const shy = kind === 'creature' && this.#p.shy?.(id) ? { from: where.middle.clone(), since: performance.now(), struggles: 0 } : undefined;
+    this.#holding = { id, kind, feet: kind === 'creature' ? where.height * 0.72 : where.height * 0.5, depth: where.middle.z + IN_FRONT, finger: where.middle.clone(), at: where.middle.clone(), shy };
     this.#mode = 'carry';
     if (kind === 'creature') tell({ kind: 'pick-up', who: id }).then((a) => {
       if (a.ok) return;
@@ -331,7 +346,8 @@ export class Hand {
     const onto = cancelled ? null : this.over;
     this.#meets = null;
     if (h.kind === 'creature') {
-      const { at, on } = this.#landing(h, f, cancelled || onto ? { x: 0, y: 0 } : speed);
+      const there = cancelled || onto ? null : this.#p.dropAt?.(h.id);
+      const { at, on } = there ? { at: there, on: new Vector3() } : this.#landing(h, f, cancelled || onto ? { x: 0, y: 0 } : speed);
       stage.release(h.id, on, at);
       if (!(await tell({ kind: 'drop', who: h.id, at, ...(onto && { onto }) })).ok) room.putBack(h.id);
       return;
@@ -392,6 +408,7 @@ export class Hand {
     const f = [...this.#fingers.values()][0];
     if (this.#mode === 'maybe-tap' && f && now - f.since > HOLD && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') this.#mode = 'pet';
     if (this.#mode === 'maybe-tap' && f && !this.#under && now - f.since > WINDS && this.#p.room.may === 'act' && this.#p.gust) this.#mode = 'gust';
+    if (this.#mode === 'pet' && f && this.#ranOff(this.#under!, f)) this.#mode = 'none'; // a shy one has had enough, and is gone from under the hand
     if (this.#mode === 'pet' && f && now - this.#petted.seen > PET_AGAIN) {
       this.#petted.seen = now;
       stage.touch(this.#under!, 'pet', this.#point(this.#under!, f));
@@ -418,9 +435,47 @@ export class Hand {
       const at = this.#onPlane(f.x, f.y, h.depth); // the hand moves with the camera
       h.finger.copy(at);
       h.at.set(at.x, Math.max(at.y, 0.12), h.depth);
+      if (h.shy && this.#shy(h, h.shy, f, now)) return;
       stage.carry(h.id, h.at, this.#landsAt);
       if (h.kind === 'creature') this.#noticed(h, f, now);
     } else this.#meets = null;
+  }
+
+  /**
+   * One that does not know you yet comes along a short way (SHY_WAY, on a short lead behind the finger), then struggles in
+   * your hand, and pops free: it lands a little to the side, and the server has it say why and run off. True once it is free.
+   */
+  #shy(h: Holding, s: Shy, f: Finger, now: number): boolean {
+    const dx = h.at.x - s.from.x, dy = h.at.y - s.from.y, far = Math.hypot(dx, dy);
+    if (far > SHY_WAY) h.at.set(s.from.x + (dx * SHY_WAY) / far, Math.max(0.12, s.from.y + (dy * SHY_WAY) / far), h.at.z);
+    if (!s.struggles && (now - s.since > SHY_TIME || far > SHY_WAY * 0.9)) {
+      s.struggles = now;
+      this.#p.stage.touch(h.id, 'struggle', h.at);
+    }
+    if (!s.struggles) return false;
+    const part = (now - s.struggles) / STRUGGLE, side = Math.sign(dx) || 1;
+    h.at.x += Math.sin(part * Math.PI * 9) * 0.05 * (1 - part * 0.4); // it tugs against the hand, from side to side
+    if (part < 1) return false;
+    // Free! It drops straight down a little to the side, away from the pull: at the depth it was held at, never as far back as
+    // the ground under the finger (the finger is up the screen by now, and that ground would be far behind).
+    this.#holding = null;
+    this.#mode = 'none';
+    this.#meets = null;
+    this.#p.stage.onSound?.({ what: 'pop', id: h.id, strength: 1 });
+    void f;
+    const at = this.#straightDown({ ...h, at: h.at.clone().setX(h.at.x - side * 0.3) }) ?? this.#straightDown(h)!;
+    this.#p.stage.release(h.id, new Vector3(), at);
+    void this.#p.tell({ kind: 'drop', who: h.id, at }).then((a) => a.ok || this.#p.room.putBack(h.id));
+    return true;
+  }
+
+  /** Is it no longer under the finger: has it walked off? */
+  #ranOff(id: string, f: Finger): boolean {
+    const w = this.#p.stage.where(id), { camera, canvas } = this.#p;
+    if (!w) return true;
+    const a = w.middle.clone().project(camera), top = w.middle.clone().setY(w.middle.y + w.height * 0.5).project(camera), r = canvas.getBoundingClientRect();
+    const x = r.left + (a.x * 0.5 + 0.5) * r.width, y = r.top + (0.5 - a.y * 0.5) * r.height, tall = Math.abs(top.y - a.y) * 0.5 * r.height;
+    return Math.hypot(f.x - x, f.y - y) > Math.max(50, tall * 1.6);
   }
 
   // ---- from the screen into the home ----

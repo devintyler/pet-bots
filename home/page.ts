@@ -43,6 +43,7 @@ import { Forms } from './forms.ts';
 import { eggState } from '../draw/things/egg.ts';
 import { waitingEggSays } from './forms-words.ts';
 import { areaAt, areasOf, groundAt, isLeap, onlyArea } from '../shared/place.ts';
+import { NO_LONGER_SHY, OWNER } from '../shared/together.ts';
 import { EAGER } from './scenery/portal.ts';
 import { Hand } from './hand.ts';
 import { answered, building, cover, ready, remember } from './loading.ts';
@@ -59,15 +60,16 @@ import { Pace, atMost, oneAtATime } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
 import { Scenery, addArea } from './scenery/scenery.ts';
-import { TREE } from '../shared/tree.ts';
+import { TREE, TREE_FIRE } from '../shared/tree.ts';
 import { TreeVisit, onCushions } from './tree/visit.ts';
+import { sceneButton } from './scenes.ts';
 import { SeeThrough, wear } from './through.ts';
 import type { Body } from './through.ts';
 import type { SkyNow, Weather } from '../shared/sky.ts';
 import { settingsForm } from './settings-form.ts';
 import { signInNote } from './sign-in.ts';
 import { Touches, nearest, spotsOf } from './touches.ts';
-import { Words, pointOf, snowmanPoint } from './words.ts';
+import { Words, pointOf, snowmanPoint, treeRooms } from './words.ts';
 import { Album } from './album.ts';
 import type { Named } from './words.ts';
 import { mixer } from './mixer.ts';
@@ -154,6 +156,7 @@ const room = new Room(stage, clock, {
     if (waiting) isBack();
     scenery.place(news.place);
     visit?.news(news.tree);
+    treeRooms(news.tree?.rooms.length ?? 0);
     stage.cushionsMoved();
     setSky(news.sky ?? { weather: 'clear', snowman: 0 });
     const season = seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? news.feel.season, news.when);
@@ -231,6 +234,7 @@ const room = new Room(stage, clock, {
   tree() {
     const was = visit?.home.rooms.length;
     visit?.news(room.tree);
+    treeRooms(room.tree?.rooms.length ?? 0);
     if (was !== room.tree?.rooms.length) stage.cushionsMoved(); // the ring has grown or closed up: the cushions moved
   },
   together() {
@@ -1009,7 +1013,7 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
 // ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
 visit = new TreeVisit({
   canvas, camera, travel, area: () => eye.area,
@@ -1017,10 +1021,18 @@ visit = new TreeVisit({
   game: () => sounds.forTree,
   carrying: () => { const who = hand.carrying, f = hand.finger; return who && f && room.may === 'act' ? { who, x: f.x, y: f.y } : null; },
   goHome: (who) => void tell({ kind: 'go-home', who }),
+  through: (z) => (aimCamera(), hand.through(z)),
+  creatures: () => room.creatures.keys(),
+  where: (id) => stage.where(id),
+  touch: (id, how, point) => stage.touch(id, how, point),
+  onCreature: (x, y) => { const id = hand.under(x, y); return !!id && room.is(id) === 'creature'; },
+  nameFire: () => (chosen(null), words.show({ point: TREE_FIRE })),
 }, phone);
 addArea(TREE.area, () => visit!.home.built());
-(globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id) }); // for scripts that look at the tree (as the look page's `window.tree`)
+(globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id), camera }); // for scripts that look at the tree (as the look page's `window.tree`)
 scene.add(visit.door.group);
+// Scenes to watch, in a test home only (scenes.ts): the button stays away in the running game.
+void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())) });
 eye.inner = visit.home;
 eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {

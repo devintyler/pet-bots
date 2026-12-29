@@ -29,6 +29,7 @@ much later play. They judge look, motion and sound themselves.
 - A lamp in the middle: a fire instead. Seen from straight above: at a slant instead.
 
 ## Where it stands
+- **The owner's feedback on the test copy is built** (2026-12-29): branch `hearts-fixes` (below), from `hearts-tree`, not merged.
 - **Combined and waiting for the owner to try** (2026-12-29): branch `hearts-tree` (worktree
   `.claude/worktrees/hearts-tree`), format 27, 694 tests: hearts steps 1, 2, 4, 5 and the tree home's first round with
   the chosen look (Deep, "picture" fire). Not on `main`. Test home: unit `pets-hearts-test`, port 8840 (home and
@@ -53,3 +54,52 @@ much later play. They judge look, motion and sound themselves.
 - **Looked at in a browser, 360 and 390 wide:** the nine hearts and the golden outline on the card and in the Hearts panel fit, nothing
   overflows. Motion and sound are the owner's to judge.
 - **Tests:** older tests that pick up or stroke a fresh creature now give it hearts first (`makeLife({ hearts: 3 })`).
+
+## Fix round on the test copy: B18, B21, I20 to I27 (builder, 2026-12-29; branch `hearts-fixes`, from `hearts-tree` with `main` merged in, not merged)
+What they share: most are **where a creature may be, and how it takes your hand while it does not know you yet**. Shyness
+(I20, I21) is one rule on both sides: the world decides (`world/owner.ts`, `world/shy.ts`), the page shows it at once
+(`home/hand.ts`). The tree (I22 to I25, B21, I27) is one rule: in the tree one is in its own room, by the fire, or visiting a
+friend who is in; nowhere else for long, never in the flames (`whereInTree` in `world/tree.ts`).
+- **"Shy" is fewer than three hearts** (`NO_LONGER_SHY`, now in `shared/together.ts` so the page knows it too). I21 is taken as
+  hearts 0 and 1: at 2 it already holds still for a stroke and leans in, as decided. I20 applies to all under three.
+- **I20:** a shy one is lifted (the server now says yes), comes a short way on a lead behind the finger (0.5 lengths or 0.6 s),
+  then struggles in the hand (`struggle` in `draw/acts/index.ts`: a movement of its own, a touch of the drawing,
+  `Stage.touch(id, 'struggle')`, for reuse), pops free with a pop made by code (`pop`, `wriggle` in `home/move-sounds.ts`),
+  lands a little to the side, and the world has it startle (chirp and "!"), run a few steps, say a line (`wriggled` in
+  `world/words.ts`, by code, its imperfect English) and look back. Popped free it is never brought together with anybody or
+  put in the tub. If the page never lets go, it is free after 5 s.
+- **I21:** at 0 and 1 hearts a stroke is enjoyed for 2 s (`SHY_STROKE`), then it says a line (`tooMuch`) and runs off; let go
+  sooner, it scurries off pleased. The page stops petting once it has run from under the finger.
+- **I22:** the fire has flames (`flamesFor`) and seats round it at a comfortable distance (`fireSeat`, `seatFor`; shared/tree.ts).
+  Whoever is in the flames, walked or put down: the page shows `scorch` (little flames as hearts are, a "!", a fizz `sizzle`,
+  a hop), the world has it jump out (`scorched`) and then go on with the tree's ideas.
+- **I23:** held over its own built room for a second, the room lights up as if it were home (`TreeHome.welcome`), and letting
+  go puts it on its cushion (`TreeVisit.landing`, `landsInTree`); then it stays and sits. Other rooms do not.
+- **I24:** going in, it goes home (most), sits by the fire (about a quarter), or visits a friend in its room (now and then,
+  bond 0.2 or more; only while the friend is in: the visit ends when the friend goes out). Whoever stands about anywhere
+  else for 10 s (put down, a saved world, a reload) picks one of those or goes out (`keepsMoving`, run every turn; the count
+  lives only while the world runs, so after a reload it simply starts again).
+- **I25:** the fire is named like the snowman: the key `tree-fire` (`TREE_FIRE`), nameable while the tree has rooms; a tap on
+  the fire inside opens its card. Private as every given name is (`world/names.ts`); creatures say it as they say names.
+- **B18:** a moved thing set `noticed` on everybody in sight, taken up whenever each next had a new idea, minutes later.
+  Reproduced (`world/noticed.test.ts`: 3 took it up, 2 of them over 20 s late). Now the nearest notices often and a second
+  one sometimes, at once; nobody else, and nobody later.
+- **B21:** inside, a carried creature held over the door at the bottom for 0.7 s goes out with you to the glade, as at the
+  portal (`#carryInside` in `home/tree/visit.ts`).
+- **I27:** the nook keeps its arch and light; only its back panel became a wooden wall with the door in it (door 0.72 of its old
+  size, `home/scenery/landmarks.ts` `doorWall`, `home/tree/door.ts`). Resting, sleeping and being put down there are allowed
+  again (a `nook` sleep point in glade-deep.json); nobody strolls there by chance (`somewhere`). Whoever goes through the door,
+  or out of the nook, squeezes past those resting in it (`wayTo`), so nobody is kept in or out. The portal starts at z -2.88, just
+  in front of the door. A hold on a creature by the door is the creature's; the door around it still opens.
+- **Found on the way:** a way into or out of the tree could be blocked for good by those sitting inside (a creature stood by
+  a wall for ever): inside the tree, creatures now squeeze past each other. A forms ceremony could meet in the tree: never now.
+- **I26:** "Scenes" in a test home (`home/scenes.ts`, `world/staged.ts`, `shared/staged.ts`, owner-only `POST /scene`, refused
+  unless `--test-hearts`). Hand scenes send real touches to the page and show a soft fingertip. "Set hearts" stays.
+- **Looked at** in headless Firefox at 390x844, frame by frame (`/tmp/hf-frames/`, `/tmp/hf-nook-frames/`, not kept). Not
+  checked: a real iPhone and touch, sound by ear, real speed (screenshots slow the page), naming the fire end to end.
+- **Still rough:** a "chair" thought shows for a few seconds after somebody is put down in the tree (an older reaction to being
+  put down); the "!" is hard to see against the flames; a staged spot at the front can be behind the snow bank; the room's
+  glow is a soft overlay on the screen, not light in the room; holding a creature over the nook for 0.7 s sends it home, so to
+  put one down in the nook let go quickly (the owner may want only the upper door to count).
+- No paid call, no model prompt changed, no saved format changed (the scenes use an owner-only route, not a word). One place
+  text was added (the nook), which scene prompts may read like the other spots.

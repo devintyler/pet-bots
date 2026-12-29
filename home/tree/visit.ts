@@ -1,11 +1,14 @@
 // Going into the old tree and out again, on the game's page: what page.ts asks of the tree. The door in the glade is held
 // briefly and swings open (also from "Its room" on a creature's card, and by holding a creature over it); inside, a tap on
 // a room opens it, a tap anywhere on an opened room keeps it, a tap outside it closes it, and a tap on the door goes out.
+// A tap on the fire names it. A creature carried inside: held over its own room for a second, the room lights up and letting
+// go puts it on its cushion; held over the door at the bottom, it goes out with you, as through the portal.
 // The creatures inside are the game's own, on the game's stage: they walk in and out through the door as the world says.
+// Whoever is seen in the flames (put down there, or walking) is scorched: the drawing shows it, the world has it jump out.
 import * as THREE from 'three';
-import type { Stage } from '../../shared/drawing.ts';
+import type { Stage, Touch } from '../../shared/drawing.ts';
 import type { Place, Spot } from '../../shared/place.ts';
-import { CUSHION, TREE, cushionAt, roomAt } from '../../shared/tree.ts';
+import { CUSHION, TREE, cushionAt, fireAt, flamesFor, roomAt } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { TreeDoor } from './door.ts';
 import { NameTags } from './names.ts';
@@ -82,7 +85,21 @@ type Page = {
   /** The owner holds a creature: who, and where the finger is. */
   carrying(): { who: string; x: number; y: number } | null;
   goHome(who: string): void;
+  /** What the hand holds has been carried out through the door: it goes on in the glade, at this depth. */
+  through(z: number): void;
+  /** Every creature on the stage, where it is, and a touch of the drawing's own. */
+  creatures(): Iterable<string>;
+  where(id: string): { middle: THREE.Vector3 } | null;
+  touch(id: string, how: Touch, point: THREE.Vector3): void;
+  /** Is a creature under this point of the screen? */
+  onCreature(x: number, y: number): boolean;
+  /** The owner tapped the fire: its card, where it can be named. */
+  nameFire(): void;
 };
+
+/** How long a creature is held over its own room before the room lights up for it, and over the door before it goes out. */
+const WELCOME = 1;
+const OUT = 0.7;
 
 export class TreeVisit {
   readonly home: TreeHome;
@@ -94,13 +111,17 @@ export class TreeVisit {
   #carried = 0; // seconds a creature has been held over the door
   #then: (() => void) | null = null;
   #was = false;
+  #over = { k: null as number | null, held: 0 }; // a creature held over its own room inside, and for how long
+  #overSince = 0;
+  #scorched = new Set<string>(); // in the flames just now: scorched once, until it is out of them
 
   constructor(p: Page, phone: boolean) {
     this.#p = p;
     this.home = new TreeHome(phone);
     this.sound = new TreeSound(p.game);
     const down = (e: PointerEvent) => {
-      if (!this.home.open || this.inside || p.carrying()) return;
+      // A touch on a creature that sits in front of the door is the creature's (I27); the door around it still opens.
+      if (!this.home.open || this.inside || p.carrying() || p.onCreature(e.clientX, e.clientY)) return;
       if (this.#onDoor(e.clientX, e.clientY)) this.#held = { since: performance.now(), x: e.clientX, y: e.clientY };
     };
     const up = () => (this.#held = null);
@@ -123,6 +144,26 @@ export class TreeVisit {
     const m = TreeDoor.middle.clone().project(camera), top = TreeDoor.middle.clone().setY(TreeDoor.middle.y + TreeDoor.size.tall / 2).project(camera);
     const cx = r.left + ((m.x + 1) / 2) * r.width, cy = r.top + ((1 - m.y) / 2) * r.height, half = Math.abs(((m.y - top.y) / 2) * r.height);
     return Math.abs(x - cx) < Math.max(26, half * 0.85) && Math.abs(y - cy) < Math.max(30, half * 1.1);
+  }
+
+  /** Where the fire is on the screen (from the page's top left). */
+  fireOnScreen(): { x: number; y: number } {
+    const f = fireAt(this.home.rooms.length), { camera, canvas } = this.#p, r = canvas.getBoundingClientRect(), m = new THREE.Vector3(f.x, 0.35, f.z).project(camera);
+    return { x: r.left + ((m.x + 1) / 2) * r.width, y: r.top + ((1 - m.y) / 2) * r.height };
+  }
+  /** Is this point (from the page's top left) on the fire, inside? */
+  #onFire(x: number, y: number): boolean {
+    const n = this.home.rooms.length, f = fireAt(n), { camera, canvas } = this.#p, r = canvas.getBoundingClientRect();
+    const m = new THREE.Vector3(f.x, 0.35, f.z).project(camera), edge = new THREE.Vector3(f.x + flamesFor(n), 0.35, f.z).project(camera);
+    const cx = r.left + ((m.x + 1) / 2) * r.width, cy = r.top + ((1 - m.y) / 2) * r.height, reach = Math.abs(((edge.x - m.x) / 2) * r.width);
+    return Math.hypot(x - cx, y - cy) < Math.max(28, reach * 1.1);
+  }
+  /** Where a creature that is let go of now comes down instead of where it is seen: on its cushion, if its room is lit for it. */
+  landing(who: string): Spot | null {
+    const { k, held } = this.#over, n = this.home.rooms.length;
+    if (!this.inside || k === null || held < WELCOME || this.home.roomOf(who) !== k) return null;
+    const c = cushionAt(k, n);
+    return { patch: TREE.area, x: Math.round(c.x * 1000) / 1000, z: Math.round(c.z * 1000) / 1000 };
   }
 
   /** Where things are on the screen (from the page's top left), for scripts that try the door and the rooms by hand. */
@@ -169,6 +210,7 @@ export class TreeVisit {
       return true;
     }
     if (this.home.onDoor(px, py)) return this.goOut(), true;
+    if (this.#onFire(x, y)) return this.#p.nameFire(), true;
     const k = this.home.roomAt(px, py, this.#p.camera);
     if (k !== null) (this.home.openRoom(k), this.sound.turn(true));
     return true;
@@ -192,7 +234,7 @@ export class TreeVisit {
       }
     } else if (!this.inside && this.door.open > 0) this.door.open = Math.max(0, this.door.open - seconds * 1.6); // it swings shut
     this.door.update(seconds, time);
-    this.#carry(seconds);
+    if (!this.inside) this.#carry(seconds);
     // in or out, by whatever way (the door, a tab at the edge, a creature carried in): the light, the fire's sound
     if (this.inside !== this.#was) {
       if (this.inside) this.home.inside.relight(); // showing an area puts out the light worked out for lamps
@@ -203,10 +245,12 @@ export class TreeVisit {
     }
     this.#was = this.inside;
     if (!this.inside) return this.#names.hide(); // the names are the tree's: out of it, by whatever way, they go
+    this.#flames();
     void this.sound.wake(); // the game's sound may only now have had its first touch
     const { canvas } = this.#p;
     this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, bottom, names: this.#p.names });
     this.home.aim(this.#p.camera);
+    this.#carry(seconds); // inside, after the camera is aimed at the tree: what is under the finger is found with it
     this.#label();
   }
   /** The names of those who live here, on their rooms (as on the look page). */
@@ -221,9 +265,67 @@ export class TreeVisit {
       }),
     );
   }
+  /** Whoever is seen in the flames is scorched, once, until it is out of them again (with a little room, so it does not flicker). */
+  #flames(): void {
+    const n = this.home.rooms.length, f = fireAt(n), r = flamesFor(n), held = this.#p.carrying()?.who;
+    if (!n) return;
+    for (const id of this.#p.creatures()) {
+      const w = id === held ? null : this.#p.where(id);
+      const far = w ? Math.hypot(w.middle.x - f.x, w.middle.z - f.z) : Infinity;
+      if (w && far < r && !this.#scorched.has(id)) {
+        this.#scorched.add(id);
+        this.#p.touch(id, 'scorch', w.middle);
+      } else if (far > r + 0.35) this.#scorched.delete(id);
+    }
+  }
+  /**
+   * Inside, with a creature in the hand. Over its own room (built) for WELCOME, the room lights up for it, and letting go puts
+   * it on its cushion (`landing`); other rooms do not. At the bottom over the door for OUT, out it goes with you, as at the
+   * portal, and you go on carrying it in the glade.
+   */
+  #carryInside(c: { who: string; x: number; y: number }, seconds: number): void {
+    const r = this.#p.canvas.getBoundingClientRect(), px = c.x - r.left, py = c.y - r.top;
+    const k = this.home.roomOf(c.who), mine = k !== null && !!this.home.rooms[k]?.built && this.home.roomAt(px, py, this.#p.camera) === k;
+    const was = this.#over.held >= WELCOME;
+    // Counted in real time, not in frames: a slow phone draws fewer of them, and the hand is held as long all the same.
+    const now = performance.now(), since = mine && this.#over.k === k ? this.#overSince : now;
+    this.#overSince = since;
+    this.#over = mine ? { k, held: (now - since) / 1000 } : { k: null, held: 0 };
+    const lit = this.#over.held >= WELCOME;
+    this.home.welcome(lit ? k : null);
+    if (lit && !was) this.sound.turn(true); // a soft sound as it lights up
+    this.#glow(lit ? k : null);
+    if (!this.home.onDoor(px, py)) return void (this.#carried = 0);
+    this.#carried += seconds;
+    if (this.#carried < OUT) return;
+    this.#carried = 0;
+    this.sound.creak(0.5);
+    this.home.close();
+    this.#p.travel('glade', { x: TreeDoor.middle.x, y: 0.9, far: 8 }, () => {
+      this.door.open = 1;
+      this.#p.through(TreeDoor.middle.z + 0.8);
+    });
+  }
+  /**
+   * A warm glow over a room that is lit for its creature (null: none). The room itself hardly changes by day when its lamp
+   * comes on, so the light is shown over it on the screen, soft, and breathing a little.
+   */
+  #glowing: HTMLDivElement | null = null;
+  #glow(k: number | null): void {
+    if (k === null) return void this.#glowing?.classList.remove('on');
+    const g = (this.#glowing ??= Object.assign(document.createElement('div'), { className: 'room-glow' }));
+    if (!g.isConnected) this.#p.canvas.parentElement!.append(g);
+    const { camera, canvas } = this.#p, r = canvas.getBoundingClientRect(), n = this.home.rooms.length, m = roomAt(k, n);
+    const a = new THREE.Vector3(m.x, 0.6, m.z).project(camera), b = new THREE.Vector3(m.x + TREE.room, 0.6, m.z).project(camera);
+    const size = Math.abs((b.x - a.x) / 2) * r.width * 2.6;
+    Object.assign(g.style, { left: `${r.left + ((a.x + 1) / 2) * r.width - size / 2}px`, top: `${r.top + ((1 - a.y) / 2) * r.height - size / 2}px`, width: `${size}px`, height: `${size}px` });
+    g.classList.add('on');
+  }
   /** Held over the door for a moment, a creature goes in, and the view follows if its room is built. */
   #carry(seconds: number): void {
     const c = this.#p.carrying();
+    if (c && this.inside) return this.#carryInside(c, seconds);
+    if (this.#over.k !== null) (this.#over = { k: null, held: 0 }, this.home.welcome(null), this.#glow(null));
     if (!c || this.inside || !this.#onDoor(c.x, c.y)) return void (this.#carried = 0);
     this.#carried += seconds;
     this.door.knock();

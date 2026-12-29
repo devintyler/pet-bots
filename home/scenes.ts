@@ -1,0 +1,230 @@
+// Scenes to watch, in a TEST HOME ONLY (shared/staged.ts says why): a "Scenes" button, a list, and each scene played on the
+// real page when it is pressed, as often as one likes. The world sets the stage (POST /scene); this half moves the view there
+// (into the tree when the scene is in it) and, where a scene needs your hand, plays it: real pointer events on the picture,
+// so the page's own hand (hand.ts) answers them as it answers a finger, with a soft fingertip on the screen to show where.
+// The running game never shows the button: GET /hearts says `on` only in a test home, and the server refuses /scene anyway.
+import type { Camera, Vector3 } from 'three';
+import type { StageAnswer, StageAsk } from '../shared/staged.ts';
+import type { TreeVisit } from './tree/visit.ts';
+
+type Parts = {
+  canvas: HTMLCanvasElement;
+  camera: Camera;
+  where(id: string): { middle: Vector3; height: number } | null;
+  /** The view follows this one (null: nobody), and the page does not take the view back by itself for a while. */
+  follow(id: string | null): void;
+  visit(): TreeVisit | null;
+};
+/** A scene: its name in the list, and what happens, step by step. */
+type Scene = { title: string; play: (s: Player) => Promise<void> };
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** A finger that is not a real one: its own number, so that it is never mixed up with the owner's. */
+const FINGER = 4242;
+
+const SCENES: Scene[] = [
+  { title: 'Shy, no hearts: watches from behind', play: async (s) => s.glade((await s.ask({ name: 'shy-0' })).who) },
+  { title: 'Shy, one heart: keeps back and peeks', play: async (s) => s.glade((await s.ask({ name: 'shy-1' })).who) },
+  {
+    title: 'Shy, two hearts: a stroke, then off, pleased',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'shy-2' });
+      await s.glade(who);
+      await s.pet(who, 2600);
+    },
+  },
+  {
+    title: 'Picked up too soon: struggles, pops free',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'grab' });
+      await s.glade(who);
+      await s.grab(who);
+    },
+  },
+  {
+    title: 'New, stroked a while: two seconds, then off',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'pet-run' });
+      await s.glade(who);
+      await s.pet(who, 3800);
+    },
+  },
+  {
+    title: 'The third heart, and its room lights up',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'room-before' });
+      await s.glade(who);
+      await wait(1200);
+      await s.ask({ name: 'room-3', who });
+      await wait(3600); // the moment, out in the glade; then in, to its room, which lights up while you look
+      await s.tree(s.roomOf(who));
+      await s.ask({ name: 'room-light', who });
+    },
+  },
+  // In the tree the view comes closer, to the fire, so that a creature there is big enough to see on a phone.
+  { title: 'Too near the fire', play: async (s) => (await s.tree(null, 0.5), void (await s.ask({ name: 'scorch' }))) },
+  { title: 'A visit to a friend at home', play: async (s) => (await s.tree(null, 0.75), void (await s.ask({ name: 'visit' }))) },
+  { title: 'Sitting by the fire', play: async (s) => (await s.tree(null, 0.6), void (await s.ask({ name: 'fire' }))) },
+];
+
+class Player {
+  #p: Parts;
+  #tip: HTMLDivElement;
+  constructor(p: Parts, tip: HTMLDivElement) {
+    this.#p = p;
+    this.#tip = tip;
+  }
+  /** The world sets the stage. A refusal ends the scene, and says why. */
+  async ask(ask: StageAsk): Promise<{ who: string; other?: string }> {
+    const reply = await fetch('/scene', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask) });
+    const a = (await reply.json()) as StageAnswer;
+    if (!a.ok) throw new Error(a.why);
+    return a;
+  }
+  /** Out in the glade, following this one. */
+  async glade(who: string): Promise<void> {
+    const v = this.#p.visit();
+    // Out of the tree first; a page still busy with another trip ignores the first word, so it is said again.
+    for (let tries = 0; v?.inside && tries < 4; tries++) {
+      v.goOut();
+      await wait(1300);
+    }
+    if (v?.inside) throw new Error('the view would not leave the tree');
+    this.#p.follow(who);
+    await wait(900); // the view has gone there
+  }
+  /** Into the tree (and straight on to a room, if one is given), or already there. `closer`: and the view comes that much closer to the fire. */
+  async tree(room: number | null = null, closer = 1): Promise<void> {
+    const v = this.#p.visit();
+    if (!v) throw new Error('this home has no tree');
+    this.#p.follow(null);
+    if (v.inside && room === null) (v.home.close(), v.home.whole());
+    v.goIn(room);
+    await wait(1500);
+    if (closer < 1) {
+      const fire = v.fireOnScreen(), r = this.#p.canvas.getBoundingClientRect();
+      v.home.zoomBy(closer, { x: (fire.x - r.left) / r.width - 0.5, y: 0.5 - (fire.y - r.top) / r.height });
+      await wait(700);
+    }
+  }
+  roomOf(who: string): number | null {
+    return this.#p.visit()?.home.roomOf(who) ?? null;
+  }
+
+  /** The finger rests on it a while, moving a little as a stroke does, and lets go. */
+  async pet(who: string, ms: number): Promise<void> {
+    const at = this.#on(who);
+    this.#press('pointerdown', at.x, at.y);
+    const end = performance.now() + ms;
+    for (let i = 0; performance.now() < end; i++) {
+      await wait(110);
+      this.#press('pointermove', at.x + Math.sin(i * 0.9) * 3, at.y + Math.cos(i * 0.9) * 2); // never far enough to pick it up
+    }
+    this.#press('pointerup', at.x, at.y);
+  }
+  /** The finger picks it up and pulls it upwards and to the side, steadily, until it is let go of. */
+  async grab(who: string): Promise<void> {
+    const at = this.#on(who);
+    this.#press('pointerdown', at.x, at.y);
+    for (let i = 1; i <= 36; i++) {
+      await wait(50);
+      this.#press('pointermove', at.x - i * 2.2, at.y - i * 3.2);
+    }
+    await wait(300);
+    this.#press('pointerup', at.x - 36 * 2.2, at.y - 36 * 3.2);
+  }
+
+  /** Where it is on the screen, from the page's top left: a little above the middle of its body, where one would touch it. */
+  #on(who: string): { x: number; y: number } {
+    const w = this.#p.where(who);
+    if (!w) throw new Error('it is not on the screen');
+    const p = w.middle.clone().setY(w.middle.y + w.height * 0.1).project(this.#p.camera), r = this.#p.canvas.getBoundingClientRect();
+    return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (0.5 - p.y * 0.5) * r.height };
+  }
+  #press(kind: 'pointerdown' | 'pointermove' | 'pointerup', x: number, y: number): void {
+    const tip = this.#tip;
+    tip.style.transform = `translate(${x}px, ${y}px)`;
+    if (kind === 'pointerdown') tip.classList.add('shown', 'down');
+    if (kind === 'pointerup') {
+      tip.classList.remove('down');
+      setTimeout(() => tip.classList.remove('shown'), 350);
+    }
+    this.#p.canvas.dispatchEvent(new PointerEvent(kind, { clientX: x, clientY: y, pointerId: FINGER, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, button: 0, buttons: kind === 'pointerup' ? 0 : 1 }));
+  }
+}
+
+/** The button, the list and the fingertip. Shown only if this is a test home. */
+export async function sceneButton(p: Parts): Promise<void> {
+  const on = await fetch('/hearts').then((r) => (r.ok ? r.json() : null), () => null);
+  if (!on?.on) return;
+  const tip = document.createElement('div'), open = document.createElement('button'), list = document.createElement('section'), playing = document.createElement('div');
+  tip.id = 'scene-finger';
+  open.id = 'scenes-open';
+  open.type = 'button';
+  open.textContent = 'Scenes';
+  open.setAttribute('aria-expanded', 'false');
+  list.id = 'scenes';
+  list.hidden = true;
+  list.setAttribute('aria-label', 'Scenes to watch');
+  playing.id = 'scene-now';
+  playing.hidden = true;
+  const player = new Player(p, tip);
+  let last: Scene | null = null, busy = false;
+
+  const play = async (scene: Scene) => {
+    show(false);
+    if (busy) return;
+    [busy, last] = [true, scene];
+    playing.hidden = false;
+    playing.querySelector('span')!.textContent = scene.title;
+    playing.classList.remove('trouble');
+    // A synthetic finger has no real pointer to capture: the hand's capture is a no-op while a scene plays.
+    p.canvas.setPointerCapture = () => {};
+    try {
+      await scene.play(player);
+    } catch (e) {
+      playing.querySelector('span')!.textContent = `${scene.title}: ${(e as Error).message}`;
+      playing.classList.add('trouble');
+    } finally {
+      delete (p.canvas as Partial<HTMLCanvasElement>).setPointerCapture;
+      busy = false;
+    }
+  };
+  const show = (shown: boolean) => {
+    list.hidden = !shown;
+    open.setAttribute('aria-expanded', String(shown));
+  };
+
+  const heading = document.createElement('h2');
+  heading.textContent = 'Scenes to watch';
+  list.append(heading);
+  for (const scene of SCENES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = scene.title;
+    b.addEventListener('click', () => void play(scene));
+    list.append(b);
+  }
+  // The other hearts' moments: a row of numbers.
+  const row = document.createElement('div'), label = document.createElement('span');
+  row.className = 'hearts';
+  label.textContent = 'Heart moments:';
+  row.append(label);
+  for (const n of [1, 2, 4, 5, 6, 7, 8, 9, 10]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = String(n);
+    b.setAttribute('aria-label', `The moment of heart ${n}`);
+    const scene: Scene = { title: `The moment of heart ${n}`, play: async (s) => s.glade((await s.ask({ name: 'heart', hearts: n })).who) };
+    b.addEventListener('click', () => void play(scene));
+    row.append(b);
+  }
+  list.append(row);
+
+  playing.innerHTML = '<span></span><button type="button">Again</button><button type="button" aria-label="Close">×</button>';
+  const [again, close] = playing.querySelectorAll('button');
+  again.addEventListener('click', () => last && void play(last));
+  close.addEventListener('click', () => (playing.hidden = true));
+  open.addEventListener('click', () => show(list.hidden !== false));
+  document.body.append(open, list, playing, tip);
+}

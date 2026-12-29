@@ -108,7 +108,9 @@ export function* buildGlade(place: Place): Generator<void, Built> {
     for (const dx of [-0.34, 0.36]) g.put(pick(kit.tuft), basket.x + dx, basket.z + 0.15, { size: 0.55, loose: 0.4 });
   }
   g.put(big.oldTree(), -2.8, -2.05, { size: 1.02, large: true });
-  big.hollow().forEach((piece, i) => g.put(piece, -2.8, [-2.35, -2.68, -3.05][i], { size: 1.02, large: true }));
+  // The hollow at its foot: a nook to rest in, whose far wall is the door to the homes (the door itself: home/tree/door.ts).
+  big.hollow().slice(0, 2).forEach((piece, i) => g.put(piece, -2.8, [-2.35, -2.68][i], { size: 1.02, large: true }));
+  big.doorWall().forEach((piece, i) => g.put(piece, -2.8, [-3.05, -3.25][i], { size: 1.02, large: true }));
   // The crown: behind the branches, or beyond their ends, so that whoever sits up there can be seen.
   for (const [x, y, z, size, k] of [[-2.8, 7.15, -2.7, 2.2, 0], [-4.1, 6.85, -2.6, 2, 1], [-1.5, 6.85, -2.6, 2, 2], [-5.3, 6.1, -2.5, 1.7, 0], [-0.3, 6.15, -2.55, 1.8, 1], [0.8, 5.5, -2.45, 1.6, 0], [-1.4, 5.7, -2.75, 1.7, 0], [-4.4, 5.95, -2.7, 1.6, 2],
     [1.65, 4.6, -2.35, 1.4, 2], [1.75, 3.75, -1.9, 1.15, 0], [-5.55, 5.2, -2.15, 1.25, 2], [-5.8, 2.75, -2.2, 1.2, 1], [-5.75, 2.2, -1.9, 0.9, 2]])

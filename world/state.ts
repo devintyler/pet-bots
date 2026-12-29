@@ -331,7 +331,11 @@ export function addCreature(w: World, file: CreatureFile): Creature {
   return c;
 }
 export const nearThings = (w: World, but?: string) => w.things.flatMap((t) => (t.at && t.id !== but ? [{ ...t.at, r: 0.32, flat: 1.6 }] : []));
-/** Any open spot in the area around this x, not too close to the edge of its patch. Large patches come up more often than a stone in the pond. */
+/**
+ * Any open spot in the area around this x, not too close to the edge of its patch. Large patches come up more often than a
+ * stone in the pond. Not the nook with the door to the homes: one goes there to rest or is put there, not on a stroll (with a
+ * single narrow way in and out, strolls there kept scenes waiting).
+ */
 export function somewhere(w: World, x = w.place.points[0].at.x): Spot {
   const patch = weighted(w.luck, around(w.place, x).patches.filter((p) => !p.water && !isDoorway(w.place, p.id) && !w.place.points.some((q) => q.kind === 'bath' && q.at.patch === p.id)).map((p) => {
     const xs = p.corners.map((c) => c.x), zs = p.corners.map((c) => c.z);

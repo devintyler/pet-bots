@@ -3,16 +3,23 @@
 // - Every creature that lives here has a room in the ring, in the order they came. It is being built from the day it moves
 //   in, and is built, lit and coloured by the creature itself, when it has three hearts with you. A goodbye takes it away.
 // - Once, when a saved world first meets the tree, the hollow at its foot is emptied: what lies there is set down outside,
-//   and whoever is in it walks out. From then on the hollow is the doorway, no longer a place to sleep.
-// - Who has a room goes home now and then by day, sits on its cushion a while, and comes out again. Nobody else goes in:
-//   the way in is refused to whoever has no built room (`mayGoIn`), so no idea can lead there by chance.
+//   and whoever is in it walks out. From then on the door is the nook's back wall: one may rest in the nook in front of it
+//   (I27), and whoever goes through squeezes past (world/acts.ts `wayTo`).
+// - Who has a room goes in now and then by day: home to sit on its cushion a while, to sit by the fire, or to visit a friend
+//   who is in its own room just then; and comes out again. Nobody else goes in: the way in is refused to whoever has no built
+//   room (`mayGoIn`), so no idea can lead there by chance.
+// - Nobody hangs about in the tree: whoever is anywhere else inside (put down by you, or left there by a saved world) picks one
+//   of those after about ten seconds, or goes out. The flames are nobody's place: whoever finds itself in them is scorched a
+//   little, jumps out of the way, and goes on.
 // Sleeping there, the shelf and what it keeps come later.
 import type { Answer } from '../shared/messages.ts';
 import { isDoorway } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
-import { CUSHION_KINDS, MOST_ROOMS, ROOM_PATTERNS, TREE, cushionAt, doorInside, fireAt, inTree } from '../shared/tree.ts';
+import { CUSHION_KINDS, FIRE_SEATS, MOST_ROOMS, ROOM_PATTERNS, TREE, TREE_FIRE, cushionAt, doorInside, fireAt, fireSeat, fireWide, flamesFor, inTree, roomAt, seatFor } from '../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../shared/tree.ts';
-import { yourHearts } from './bonds.ts';
+import { begin } from './acts.ts';
+import { waitsForIt } from './forms.ts';
+import { bondOf, yourHearts } from './bonds.ts';
 import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { roll } from './luck.ts';
@@ -28,7 +35,9 @@ export type Tree = { rooms: Room[]; emptied?: true };
 /** The heart with you at which a room is built. */
 export const BUILT_AT = 3;
 /** Ideas, in `lastTime`. */
-export const HOME = 'goes home', OUT = 'comes out of its room', AT_HOME = 'at home';
+export const HOME = 'goes home', OUT = 'comes out of its room', AT_HOME = 'at home', FIRESIDE = 'by the fire', VISIT = 'visits a friend', SCORCHED = 'too near the fire';
+/** How long somebody may stand about in the tree, not at home, by the fire or visiting, before it picks one or goes out. */
+const HANGS = 10 * SECOND;
 /** How long it stays in, and how seldom it goes. */
 const STAYS = { least: 2 * MINUTE, most: 6 * MINUTE }, AGAIN = 25 * MINUTE, GOES = 0.08;
 
@@ -71,7 +80,7 @@ export function cushionOf(w: World, who: string): Spot | null {
  * straight line would pass too close. `from` outside the tree counts as the door.
  */
 function roundTheFire(w: World, from: { x: number; z: number }, to: { x: number; z: number }): Step[] {
-  const n = w.tree?.rooms.length ?? 1, f = fireAt(n), wide = Math.min(2, 1 + 0.09 * Math.max(0, n - 1)), r = 0.63 * wide + 0.8;
+  const n = w.tree?.rooms.length ?? 1, f = fireAt(n), r = 0.63 * fireWide(n) + 0.8;
   const a = inTree(from.x) ? from : doorInside, dx = to.x - a.x, dz = to.z - a.z, long = dx * dx + dz * dz;
   const k = long ? Math.min(1, Math.max(0, ((f.x - a.x) * dx + (f.z - a.z) * dz) / long)) : 0;
   if (Math.hypot(a.x + dx * k - f.x, a.z + dz * k - f.z) >= r) return [];
@@ -96,9 +105,12 @@ export function tendTree(life: Life): boolean {
   if (!hasTree(w)) return false;
   const tree = (w.tree ??= { rooms: [] });
   let changed = false;
-  // The hollow is only the doorway: whatever lies in it, and whoever stops in it, is set outside. Every time: a saved world
-  // may have habits and plans of its own that lead there.
-  if (emptyHollow(life) || !tree.emptied) [tree.emptied, changed] = [true, true];
+  // Once, when a saved world first meets the tree. After that the nook is a place to rest again, with the door as its back
+  // wall: whoever goes in or out squeezes past those resting there (acts.ts `wayTo`), so nobody is set outside any more.
+  if (!tree.emptied) {
+    emptyHollow(life);
+    [tree.emptied, changed] = [true, true];
+  }
   const kept = tree.rooms.filter((r) => w.creatures.some((c) => c.id === r.who)); // a goodbye: the circle closes up
   if (kept.length !== tree.rooms.length) [tree.rooms, changed] = [kept, true];
   for (const c of [...w.creatures].sort((a, b) => (a.came ?? 0) - (b.came ?? 0))) {
@@ -121,6 +133,7 @@ export function tendTree(life: Life): boolean {
       if (isInside(w, c) && !c.carried) Object.assign(c, { plan: null, freeAt: Math.min(c.freeAt, w.now + SECOND) }); // out it goes
     }
   }
+  for (const c of w.creatures) if (tree.rooms.length && !c.carried && isInside(w, c)) keepsMoving(life, c);
   return changed;
 }
 
@@ -154,26 +167,22 @@ function celebrate(life: Life, c: Creature): void {
 }
 
 /**
- * What lies in the hollow is set down at the foot of the tree, and whoever stops in it walks out. Nothing is lost. A creature
- * crossing it on its way to the door is left alone. True if anything was moved.
+ * Once, when a saved world first meets the tree: what lies in the nook is set down at the foot of the tree, and whoever stands
+ * in it walks out, so that the door is seen clear the first time. Nothing is lost. A creature crossing it is left alone.
  */
-function emptyHollow(life: Life): boolean {
+function emptyHollow(life: Life): void {
   const w = life.world;
-  let moved = false;
   for (const t of w.things) {
     if (!t.at || !isDoorway(w.place, t.at.patch)) continue;
     t.at = freeSpot(w.place, foot(w), w.things.flatMap((o) => (o.at && o !== t ? [{ ...o.at, r: o.record.size + 0.1, flat: 2 }] : [])), w.luck);
     life.tellThing(t);
-    moved = true;
   }
   for (const c of w.creatures) {
     if (c.carried || !isDoorway(w.place, whereNow(c, w.now).at.patch) || walking(c, w.now)) continue;
     if (asleep(c)) c.stance = 'stand';
     c.plan = { idea: OUT, steps: [{ do: 'go', at: foot(w) }, { do: 'look' }] };
     c.freeAt = w.now;
-    moved = true;
   }
-  return moved;
 }
 
 /** What the page is told: every room, and who is in it. */
@@ -202,12 +211,114 @@ export function treeIdea(life: Life, c: Creature): Plan | null {
       c.lastTime[OUT] = now;
       return { idea: OUT, steps: [...roundTheFire(w, whereNow(c, now).at, doorInside), { do: 'go', at: foot(w) }, { do: 'look' }] };
     }
-    const at = whereNow(c, now).at, on = Math.hypot(at.x - home.x, at.z - home.z) < 0.3;
-    return { idea: AT_HOME, steps: [...(on ? [] : homeward(w, at, home)), { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} sits`)) }] };
+    // Where it is fine already it stays a while longer; otherwise somewhere it may be.
+    const where = whereInTree(w, c);
+    if (where === 'fire') return byTheFire(w, c);
+    if (where === 'visit' && c.plan?.idea === VISIT) return visiting(w, c, c.plan.about!) ?? goesHome(w, c, home, AT_HOME);
+    return where === 'home' ? goesHome(w, c, home, AT_HOME) : somewhereInside(w, c, home, AT_HOME);
   }
   if (!room?.built || !home || life.night || c.carried || now - (c.lastTime[HOME] ?? -Infinity) < AGAIN || dice(`${c.id} ${now}`)() >= GOES) return null;
   c.lastTime[HOME] = now;
-  return { idea: HOME, steps: [...homeward(w, whereNow(c, now).at, home).map((s): Step => ({ ...s, feel: 'happy' })), { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} sits`)) }] };
+  return somewhereInside(w, c, home, HOME);
+}
+
+/** In the tree: mostly home, sometimes by the fire, now and then to a friend who is in its room. The tree's own dice. */
+function somewhereInside(w: World, c: Creature, home: Spot, idea: string): Plan {
+  const roll = dice(`${c.id} ${w.now} where`)();
+  const friend = roll > 0.8 ? friendAtHome(w, c) : undefined;
+  if (friend) return visiting(w, c, friend.id)!;
+  if (roll > 0.55) return byTheFire(w, c);
+  return goesHome(w, c, home, idea);
+}
+const goesHome = (w: World, c: Creature, home: Spot, idea: string): Plan => {
+  const at = whereNow(c, w.now).at, on = Math.hypot(at.x - home.x, at.z - home.z) < 0.3;
+  return { idea, steps: [...(on ? [] : homeward(w, at, home).map((s): Step => ({ ...s, feel: 'happy' }))), { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} sits`)) }] };
+};
+/** A seat by the fire, warm and at a comfortable distance: the free one nearest to where it is. */
+export function byTheFire(w: World, c: Creature): Plan {
+  const n = w.tree!.rooms.length, at = whereNow(c, w.now).at, roll = dice(`${c.id} ${w.now} fire`);
+  const taken = w.creatures.filter((o) => o !== c && isInside(w, o)).map((o) => whereNow(o, w.now).at);
+  const seats = Array.from({ length: FIRE_SEATS }, (_, i) => fireSeat(i, n)).filter((s) => !taken.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 0.7));
+  const seat = [...seats].sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0] ?? fireSeat(Math.floor(roll() * FIRE_SEATS), n);
+  const on = Math.hypot(at.x - seat.x, at.z - seat.z) < 0.35;
+  return {
+    idea: FIRESIDE,
+    about: TREE_FIRE,
+    steps: [...(on ? [] : [...roundTheFire(w, at, seat), { do: 'go', at: spot(seat) } as Step]), { do: 'look', to: TREE_FIRE, stay: 1, feel: 'calm' }, { do: 'sit', stay: sitting(roll) * 0.8, feel: 'happy' }],
+  };
+}
+/** A friend that is in its own room now, if there is one this one likes enough. */
+function friendAtHome(w: World, c: Creature): Creature | undefined {
+  return w.creatures.find((o) => o !== c && !o.carried && whereInTree(w, o) === 'home' && bondOf(w, c, o.id) >= 0.2);
+}
+/** Beside the friend's cushion, a little to the side, as long as the friend is in. Null if it is not in any more. */
+export function visiting(w: World, c: Creature, who: string): Plan | null {
+  const o = w.creatures.find((x) => x.id === who), rooms = w.tree!.rooms, k = rooms.findIndex((r) => r.who === who);
+  if (!o || k < 0 || whereInTree(w, o) !== 'home') return null;
+  const m = roomAt(k, rooms.length), seat = spot({ x: m.x - 0.42 * TREE.room, z: m.z + 0.1 * TREE.room }), at = whereNow(c, w.now).at;
+  const on = Math.hypot(at.x - seat.x, at.z - seat.z) < 0.35;
+  return {
+    idea: VISIT,
+    about: who,
+    steps: [...(on ? [] : [...roundTheFire(w, at, seat), { do: 'go', at: seat, feel: 'happy' } as Step, { do: 'wave', to: who, feel: 'happy' } as Step]), { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} visit`)) * 0.7, feel: 'happy' }],
+  };
+}
+
+/**
+ * Where in the tree it is: in its own room, by the fire at a comfortable distance, in another's room (a visit only counts
+ * while that one is in), or in the flames. Null: anywhere else.
+ */
+export function whereInTree(w: World, c: Creature): 'home' | 'fire' | 'visit' | 'flames' | null {
+  const rooms = w.tree?.rooms ?? [], n = rooms.length;
+  if (!n) return null;
+  const at = whereNow(c, w.now).at, f = fireAt(n), far = Math.hypot(at.x - f.x, at.z - f.z);
+  if (far < flamesFor(n) + 0.12) return 'flames';
+  if (Math.abs(far - seatFor(n)) < 0.55) return 'fire';
+  const k = rooms.findIndex((_, i) => { const m = roomAt(i, n); return Math.hypot(at.x - m.x, at.z - m.z) < TREE.room * 0.95; });
+  if (k < 0) return null;
+  if (rooms[k].who === c.id) return rooms[k].built ? 'home' : null;
+  const o = w.creatures.find((x) => x.id === rooms[k].who);
+  return o && o !== c && whereInTree(w, o) === 'home' ? 'visit' : null;
+}
+
+/** Since when somebody has been standing about in the tree where nobody belongs (kept only while the world runs). */
+const strays = new WeakMap<World, Map<string, number>>();
+/**
+ * Every turn, for whoever is inside: out of the flames at once; a visit ends when the friend goes out; and whoever has been
+ * standing about for HANGS picks somewhere it may be, or goes out. Also after a reload and in a saved world.
+ */
+function keepsMoving(life: Life, c: Creature): void {
+  const w = life.world, seen = strays.get(w) ?? new Map<string, number>(), where = whereInTree(w, c);
+  strays.set(w, seen);
+  if (where === 'flames' && c.plan?.idea !== SCORCHED) return void (seen.delete(c.id), scorched(life, c));
+  if (c.plan?.idea === VISIT && !visiting(w, c, c.plan.about ?? '')) {
+    c.plan = treeIdea(life, c); // the friend has gone out: so does the visit
+    c.freeAt = Math.min(c.freeAt, w.now + 600);
+  }
+  const busy = w.playing?.cast.includes(c.id) || waitsForIt(c) || !!w.farewell || !!w.opening; // a scene, a new look, a goodbye come first
+  if (where || busy || walking(c, w.now) || asleep(c)) return void seen.delete(c.id);
+  const since = seen.get(c.id) ?? w.now;
+  seen.set(c.id, since);
+  if (w.now - since < HANGS) return;
+  seen.delete(c.id);
+  Object.assign(c, { plan: treeIdea(life, c), owed: null, freeAt: Math.min(c.freeAt, w.now + 300) });
+}
+/** In the flames: a little scorch (the page shows small flames and "!" over it), a jump out of the way, and on with its day. */
+function scorched(life: Life, c: Creature): void {
+  const w = life.world, n = w.tree!.rooms.length, f = fireAt(n), at = whereNow(c, w.now).at;
+  const a = Math.hypot(at.x - f.x, at.z - f.z) > 0.05 ? Math.atan2(at.z - f.z, at.x - f.x) : Math.PI / 2, r = seatFor(n) + 0.25;
+  Object.assign(c, whereNow(c, w.now), { act: null, owed: null, stance: 'stand' });
+  begin(life, c, { do: 'startled', takes: 0.45, feel: 'surprised' }); // short: out of the flames at once
+  c.plan = { idea: SCORCHED, steps: [{ do: 'go', at: spot({ x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r }), how: 'hurried' }, { do: 'look', to: TREE_FIRE, stay: 1.2, feel: 'surprised' }] };
+  c.freeAt = w.now + 450;
+}
+/** You have put it down inside: on its own cushion it stays and sits; in the flames, out it jumps. Elsewhere, see `keepsMoving`. */
+export function landsInTree(life: Life, c: Creature): void {
+  const w = life.world, where = whereInTree(w, c);
+  if (where === 'flames') return scorched(life, c);
+  if (where !== 'home') return;
+  c.lastTime[HOME] = w.now;
+  Object.assign(c, { owed: null, plan: { idea: AT_HOME, steps: [{ do: 'look', stay: 1, feel: 'happy' }, { do: 'sit', stay: sitting(dice(`${c.id} ${w.now} sits`)) }] } });
 }
 
 /**

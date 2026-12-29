@@ -1,0 +1,56 @@
+// The scenes to watch in a test home (world/staged.ts): each one sets the stage without trouble, and leaves nobody in the hand.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { STAGED } from '../shared/staged.ts';
+import { inTree } from '../shared/tree.ts';
+import { makeLife } from './begin.ts';
+import { whereNow } from './life.ts';
+import { ownerWatches } from './owner.ts';
+import { advance } from './run.ts';
+import { SECOND } from './state.ts';
+import { stage } from './staged.ts';
+import { SCORCHED, VISIT, whereInTree } from './tree.ts';
+
+const make = () => {
+  const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 2, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge', 'beware'] });
+  ownerWatches(life, true, 'glade');
+  return life;
+};
+
+test('every scene stages, one after the other, and nobody is left carried', () => {
+  const life = make(), w = life.world;
+  for (const name of STAGED) {
+    const a = stage(life, { name, hearts: 6 });
+    assert.ok(a.ok, `${name}: ${a.ok ? '' : a.why}`);
+    advance(life, w.now + 6 * SECOND);
+    assert.ok(w.creatures.every((c) => !c.carried), name);
+  }
+});
+
+test('the tree scenes: scorched out of the fire, a visit to one at home, a seat by the fire', () => {
+  const life = make(), w = life.world, [a, b] = w.creatures;
+  assert.ok(stage(life, { name: 'scorch' }).ok);
+  assert.equal(a.plan?.idea, SCORCHED);
+  assert.ok(stage(life, { name: 'visit' }).ok);
+  assert.equal(b.plan?.idea, VISIT);
+  advance(life, w.now + 10 * SECOND);
+  assert.equal(whereInTree(w, a), 'home');
+  assert.equal(whereInTree(w, b), 'visit');
+  assert.ok(stage(life, { name: 'fire' }).ok);
+  advance(life, w.now + 8 * SECOND);
+  assert.ok(inTree(whereNow(a, w.now).at.x));
+  assert.equal(whereInTree(w, a), 'fire');
+});
+
+test('a heart moment only plays while you are looking', () => {
+  const life = make();
+  ownerWatches(life, false);
+  assert.equal(stage(life, { name: 'heart', hearts: 4 }).ok, false);
+});
+
+test('a scene in the glade fetches its creature out of the tree', () => {
+  const life = make(), c = life.world.creatures[0];
+  assert.ok(stage(life, { name: 'fire' }).ok);
+  assert.ok(stage(life, { name: 'heart', hearts: 10 }).ok);
+  assert.ok(!inTree(c.at.x));
+});

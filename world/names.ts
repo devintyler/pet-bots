@@ -5,6 +5,7 @@ import type { Answer, Name } from '../shared/messages.ts';
 import { OWNER, DREAM } from '../shared/together.ts';
 import { SHOP } from '../shared/shop.ts';
 import { SNOWMAN } from '../shared/sky.ts';
+import { TREE_FIRE } from '../shared/tree.ts';
 import { VISITOR_KINDS, visitorKind } from '../shared/visitor.ts';
 import { afterOn } from './after.ts';
 import { grow } from './bonds.ts';
@@ -39,6 +40,7 @@ export const namesNow = (life: Life): Name[] =>
 function nameable(life: Life, what: string): boolean {
   if ((VISITOR_KINDS as readonly string[]).includes(what)) return true;
   if (life.world.place.points.some((p) => p.id === what) || (what === SNOWMAN && !!life.world.place.snowman)) return true;
+  if (what === TREE_FIRE && !!life.world.tree?.rooms.length) return true; // the fire in the old tree
   const t = life.thing(what);
   return !!t && !t.wrapped && t.in !== DREAM && t.in !== SHOP;
 }

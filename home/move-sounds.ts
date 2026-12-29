@@ -8,7 +8,7 @@ import { shift, vary, versions } from './vary.ts';
 export { MOVEMENTS };
 export const isMovement = (what: string): what is Movement => (MOVEMENTS as readonly string[]).includes(what);
 /** The same one is not heard again sooner than this, in seconds: a dance or a long patting must not rattle. */
-export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3, heart: 2.5, sparkle: 2.5, ask: 2, bang: 2, jiggle: 5 };
+export const GAPS: Partial<Record<Movement, number>> = { flap: 0.18, flutter: 0.7, shake: 0.8, roll: 0.8, huff: 1.5, sigh: 1.5, yawn: 1.5, giggle: 0.9, purr: 1.4, squish: 0.2, squeeze: 1, drift: 1.6, slide: 0.3, heart: 2.5, sparkle: 2.5, ask: 2, bang: 2, jiggle: 5, wriggle: 0.5, sizzle: 1.2 };
 /** How high this creature is: from its name, between 0.82 and 1.22. */
 /** For those the owner asked to have changed: the ways there are, by name. The first is the game's. */
 export const TAKES: Partial<Record<Movement, readonly string[]>> = {
@@ -169,6 +169,16 @@ export function playMove(audio: BaseAudioContext, out: AudioNode, what: Movement
     case 'ask': // "hm?": a small note, and then one that slides up
       tone(0.05, 0.09, 420 * high, 410 * high, 0.1, 0.02, 'triangle');
       return tone(0.18, 0.2, 440 * high, 700 * high, 0.11, 0.04, 'triangle');
+    case 'wriggle': // squirming in a hand: little squeaks up and down, quicker and quicker, and a scuffle under them
+      [0, 0.11, 0.21, 0.29, 0.36, 0.43].forEach((wait, i) => tone(wait, 0.06, (i % 2 ? 900 : 700) * high, (i % 2 ? 760 : 980) * high, 0.06 + i * 0.008, 0.008, 'triangle'));
+      return [0.05, 0.2, 0.33].forEach((wait) => air(wait, 0.07, 2400, 1500, 0.12, 1.4, 'bandpass', 0.2));
+    case 'pop': // free! a cork's pop: a quick low "p" that jumps up, and a tiny bright ring after
+      air(0, 0.03, 900, 300, 0.4, 0.9, 'lowpass', 0.08);
+      tone(0, 0.09, 180 * high, 820 * high, 0.32, 0.004);
+      return tone(0.05, 0.22, 1320 * high, 1340 * high, 0.05, 0.006);
+    case 'sizzle': // too near the fire: a soft fizz, and an "eep" that jumps up
+      air(0, 0.42, 5200, 3800, 0.09, 0.8, 'highpass', 0.15);
+      return tone(0.04, 0.16, 640 * high, 1250 * high, 0.12, 0.01, 'triangle');
     case 'bang': // "!": a pop, and one bright short note
       air(0, 0.035, 1800, 900, 0.3, 1, 'bandpass', 0.1);
       return tone(0.02, 0.16, 660 * high, 990 * high, 0.14, 0.008, 'triangle');

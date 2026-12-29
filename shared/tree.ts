@@ -78,6 +78,23 @@ export function cushionAt(k: number, rooms: number): Flat {
   const m = roomAt(k, rooms);
   return { x: m.x + CUSHION.x * TREE.room, z: m.z + CUSHION.z * TREE.room };
 }
+/**
+ * The fire, by the number of rooms (it grows with the ring, as on the look page). `flames`: the space of the flames, where
+ * nobody belongs: whoever finds itself there (walked in, or put down by you) is scorched a little and jumps out. `seat`: how
+ * far from its middle one sits by the fire, warm and at a comfortable distance; `seats` places round it, none in the way to
+ * the door.
+ */
+export const fireWide = (rooms: number): number => Math.min(2, 1 + 0.09 * Math.max(0, rooms - 1));
+export const flamesFor = (rooms: number): number => 0.63 * fireWide(rooms);
+export const seatFor = (rooms: number): number => flamesFor(rooms) + 1.05;
+export const FIRE_SEATS = 5;
+export function fireSeat(i: number, rooms: number): Flat {
+  const f = fireAt(rooms), a = Math.PI / 2 + ((i + 1) * 2 * Math.PI) / (FIRE_SEATS + 1), r = seatFor(rooms); // the gap is towards the door
+  return { x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r };
+}
+/** The fire can be named, as a spot of the place is (world/names.ts). It is not a point of the place: it moves as the ring grows. */
+export const TREE_FIRE = 'tree-fire';
+
 /** Just inside the door, where whoever comes in appears. */
 export const doorInside: Flat = { x: TREE.x, z: TREE.door - 0.8 };
 /** Is this x inside the tree? */

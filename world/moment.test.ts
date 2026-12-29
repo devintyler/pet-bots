@@ -9,7 +9,7 @@ import { AFTER_THE_MOMENT, MOMENT, momentSteps, tryHeart } from './moment.ts';
 import { View } from './ideas.ts';
 import { front } from './ideas/steps.ts';
 import { IDEAS } from './ideas.ts';
-import { ownerWatches, pet, pickUp } from './owner.ts';
+import { drop, ownerWatches, pet, pickUp } from './owner.ts';
 import { advance } from './run.ts';
 import { heartsOf, shyOf } from './shy.ts';
 import { SECOND } from './state.ts';
@@ -74,34 +74,56 @@ test('every heart has a moment of its own: the shy ones stay where they are, 2 c
   assert.ok(momentSteps(v, 6).some((s) => s.do === 'dance'));
 });
 
-test('shy under three hearts: it wriggles free of a grab, which still counts; from three it can be carried', () => {
+test('shy under three hearts: carried only a short way, it pops free where it was let go, says why and runs off; the grab counts', () => {
   const life = make(), c = life.creature('steepwell')!;
   ownerWatches(life, true);
   assert.equal(shyOf(c), 1);
   const before = c.fond.points;
-  assert.equal(pickUp(life, c.id).ok, false);
+  assert.ok(pickUp(life, c.id).ok && c.carried, 'it lets itself be lifted');
   assert.ok(c.fond.points > before, 'the deed counted');
+  const at = { patch: 'glade', x: 1, z: 0.5 };
+  assert.ok(drop(life, c.id, at, 'selvedge').ok);
   assert.ok(!c.carried);
+  assert.equal(c.plan?.idea, 'shy of you', 'it runs off, and is not brought together with the other one');
+  assert.equal(c.act?.do, 'startled', 'the chirp and the "!"');
+  assert.ok(c.plan!.steps.some((s) => s.do === 'say' && s.words), 'it says why');
   for (const [hearts, shy] of [[1, 0.65], [2, 0.35], [3, 0]] as const) {
     setHearts(life, c, hearts);
     assert.equal(shyOf(c), shy, `${hearts} hearts`);
   }
+  run(life, 10 * SECOND);
   assert.ok(pickUp(life, c.id).ok && c.carried);
+  run(life, 10 * SECOND);
+  assert.ok(c.carried, 'from three it stays in your hand');
 });
 
-test('shy under two hearts: a stroke counts, and it scurries off; at two it holds still', () => {
+test('a shy one that the page never lets go of is free in a few seconds', () => {
+  const life = make(), c = life.creature('steepwell')!;
+  ownerWatches(life, true);
+  pickUp(life, c.id);
+  run(life, 6 * SECOND);
+  assert.ok(!c.carried);
+});
+
+test('shy under two hearts: a stroke counts, it holds still about two seconds and then runs off; at two it holds still', () => {
   const life = make(), c = life.creature('steepwell')!;
   ownerWatches(life, true);
   setHearts(life, c, 1);
   const before = c.fond.points;
   pet(life, c.id);
   assert.ok(c.fond.points > before);
-  assert.equal(c.plan?.idea, 'shy of you');
+  assert.ok(c.enjoys, 'it lets itself be stroked for a moment');
+  run(life, 1.5 * SECOND);
+  assert.ok(c.enjoys);
+  run(life, SECOND);
   assert.ok(!c.enjoys);
+  assert.equal(c.plan?.idea, 'shy of you', 'and then it is too much');
   const d = life.creature('selvedge')!;
   setHearts(life, d, 2);
   pet(life, d.id);
-  assert.ok(d.enjoys, 'it holds still for a stroke');
+  run(life, 2.5 * SECOND);
+  pet(life, d.id);
+  assert.ok(d.enjoys, 'at two it holds still for as long as your hand stays');
 });
 
 test('shy: it keeps back from the front, never off its patch; at no hearts it watches from behind and does not start things with the others', () => {

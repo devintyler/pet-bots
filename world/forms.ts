@@ -14,7 +14,8 @@ import { beginsAfter } from './after.ts';
 import type { CreatureFile, CreatureRecord } from '../shared/creature.ts';
 import type { Ceremony, FormsNow } from '../shared/forms.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
-import { areaAt, canStand } from '../shared/place.ts';
+import { areaAt, areasOf, canStand } from '../shared/place.ts';
+import { TREE } from '../shared/tree.ts';
 import type { Spot } from '../shared/place.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
 
@@ -403,9 +404,11 @@ function rejoice(life: Life, a: Creature, b: Creature): void {
 /** An open spot with room for two and for the wind round them; rather where you look, and not far. */
 function meetingSpots(life: Life, a: Creature, b: Creature): [Spot, Spot] {
   const w = life.world, here = [a, b].map((c) => whereNow(c, w.now).at), GAP = 0.62;
-  const area = here.map((at) => areaAt(w.place, at.x)?.id).find((id) => id !== undefined && id === w.owner.area) ?? areaAt(w.place, here[0].x)?.id;
-  const near = here.filter((at) => areaAt(w.place, at.x)?.id === area), from = near[0] ?? here[0], far = (at: Spot) => Math.max(0, ...near.map((x) => apart(x, at)));
+  // Never in the tree homes: there is no room for it there. Then where you look, or the first part of the place.
+  const outside = (id: string | undefined) => (id === TREE.area ? undefined : id);
+  const area = here.map((at) => outside(areaAt(w.place, at.x)?.id)).find((id) => id !== undefined && id === w.owner.area) ?? outside(areaAt(w.place, here[0].x)?.id) ?? outside(w.owner.area) ?? areasOf(w.place)[0]?.id;
   const ground = w.place.points.filter((p) => ['open', 'view', 'play'].includes(p.kind) && areaAt(w.place, p.at.x)?.id === area);
+  const near = here.filter((at) => areaAt(w.place, at.x)?.id === area), from = near[0] ?? ground[0]?.at ?? here[0], far = (at: Spot) => Math.max(0, ...near.map((x) => apart(x, at)));
   const two = (at: Spot): [Spot, Spot] => [{ ...at, x: at.x - GAP }, { ...at, x: at.x + GAP }];
   const crowd = w.creatures.filter((c) => c !== a && c !== b && !c.carried).map((c) => whereNow(c, w.now).at);
   // Half way between them, and rather on open ground in front than up on a branch or far back.

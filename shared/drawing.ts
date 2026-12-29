@@ -49,7 +49,7 @@ export type Stage = {
    */
   release(id: string, speed: Vector3, at: Spot): void;
   /** Answers a touch at once, before the server has heard of it. */
-  touch(id: string, how: 'pet' | 'poke' | 'brush', point: Vector3): void;
+  touch(id: string, how: Touch, point: Vector3): void;
   /** Points of light, such as lanterns, and the hour of the day, 0 to 24. */
   light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]): void;
   /** A small picture for a bubble or a list. It may be null for a moment, until it has been drawn. */
@@ -62,8 +62,14 @@ export type Stage = {
   dispose(): void;
 };
 
+/**
+ * How the owner's hand touches somebody. `struggle`: held by a hand it does not know yet, it squirms and kicks for about half a
+ * second (the page then lets it pop free). A movement of its own, for anything that wants to wriggle out of something.
+ * `scorch`: it has come too near a fire: little flames and a "!" over it, a hop, a fizz (the world has it run out of the way).
+ */
+export type Touch = 'pet' | 'poke' | 'brush' | 'struggle' | 'scorch';
 /** The sounds of how somebody moves (home/move-sounds.ts). */
-export const MOVEMENTS = ['flap', 'flutter', 'dance', 'shake', 'stomp', 'tap', 'tiptoe', 'thud', 'slide', 'drift', 'sit', 'flop', 'roll', 'huff', 'sigh', 'yawn', 'sneeze', 'sniff', 'giggle', 'clap', 'purr', 'squish', 'bump', 'squeeze', 'heart', 'sparkle', 'ask', 'bang', 'jiggle'] as const;
+export const MOVEMENTS = ['flap', 'flutter', 'dance', 'shake', 'stomp', 'tap', 'tiptoe', 'thud', 'slide', 'drift', 'sit', 'flop', 'roll', 'huff', 'sigh', 'yawn', 'sneeze', 'sniff', 'giggle', 'clap', 'purr', 'squish', 'bump', 'squeeze', 'heart', 'sparkle', 'ask', 'bang', 'jiggle', 'wriggle', 'pop', 'sizzle'] as const;
 export type Movement = (typeof MOVEMENTS)[number];
 export type Heard = {
   what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark' | 'clean' | Movement;

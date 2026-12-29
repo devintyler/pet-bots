@@ -4,12 +4,12 @@ import type { Random } from '../ink/maths.ts';
 import type { Colour } from '../ink/colour.ts';
 import type { Vec } from './pose.ts';
 
-export const SIGNS = ['puff', 'heart', 'star', 'tear', 'z', 'note', 'bang', 'ask', 'drop', 'steam', 'crumb', 'leaf', 'bubble', 'envy', 'scribble', 'vein', 'rock'] as const;
+export const SIGNS = ['puff', 'heart', 'star', 'tear', 'z', 'note', 'bang', 'ask', 'drop', 'steam', 'crumb', 'leaf', 'bubble', 'envy', 'scribble', 'vein', 'rock', 'flame'] as const;
 export type SignName = (typeof SIGNS)[number];
 export const COLOURS: Record<SignName, Colour> = {
   puff: [1, 0.97, 0.9], heart: [0.95, 0.24, 0.32], star: [1, 0.8, 0.28], tear: [0.45, 0.78, 1], z: [0.55, 0.62, 0.95], note: [0.32, 0.3, 0.62],
   bang: [0.98, 0.42, 0.22], ask: [0.25, 0.55, 0.85], drop: [0.55, 0.85, 1], steam: [1, 1, 1], crumb: [0.85, 0.6, 0.35], leaf: [0.86, 0.5, 0.16], bubble: [0.86, 0.95, 1],
-  envy: [0.35, 0.82, 0.2], scribble: [0.45, 0.32, 0.62], vein: [0.98, 0.2, 0.18], rock: [0.55, 0.55, 0.62],
+  envy: [0.35, 0.82, 0.2], scribble: [0.45, 0.32, 0.62], vein: [0.98, 0.2, 0.18], rock: [0.55, 0.55, 0.62], flame: [1, 0.5, 0.14],
 };
 export type How = { vx?: number; vy?: number; fall?: number; size?: number; life?: number; delay?: number; floor?: number; color?: Colour; topples?: number /* a rock that was put there: after so long it tumbles down */ };
 export type Sign = Vec & Required<Omit<How, 'delay' | 'floor' | 'topples'>> & { name: SignName; age: number; floor?: number; topples?: number; spin: number; turned: number };
