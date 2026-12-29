@@ -95,6 +95,10 @@ export const LINES = {
   closeFriend: ['you! you!', 'there you are', 'I looked for you', 'my favourite', 'sit here. it is warm'],
   soothe: ['I am here', 'it is over now', 'you can have half of my spot', 'shh. shh', 'do you want my stone'],
   shyComfort: ['um. hello', 'are you all right', 'I sit here. all right?'],
+  // Shy of you (fewer than three hearts): picked up, it wriggles free and says why (owner.ts). Childlike and a little wrong.
+  wriggled: ['I not know you yet!', 'eep! too high', 'down please. down!', 'you are big. I am small', 'who are you?', 'not yet! not yet!', 'my feet want ground'],
+  // Stroked for a moment, and then it is too much for it (owner.ts).
+  tooMuch: ['eep!', 'that was nice. bye!', 'too much!', 'hee. no more'],
   make: ['first the big one', 'hold still', 'nobody look yet', 'a bit more', 'where is the rest'],
   made: ['I made this', 'look! done', 'it is finished', 'nobody has one like it', 'this came out of my hands'],
   forYou: ['this is for you', 'do not peek', 'you open it later', 'I made it. for you'],

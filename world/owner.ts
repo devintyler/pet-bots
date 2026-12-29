@@ -2,7 +2,7 @@
 import type { Answer } from '../shared/messages.ts';
 import { areasOf, isWater } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
-import type { Creature } from './state.ts';
+import type { Creature, Step } from './state.ts';
 import { asleep, half, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { bathTime, playsWith, BORROWS, View, welcomeBack } from './ideas.ts';
@@ -91,13 +91,6 @@ export function pickUp(life: Life, who: string): Answer {
   if (!c) return no('nobody here is called that');
   if (c.carried) return yes;
   if (hatching(c, w.now)) return no('it is just changing');
-  // Shy of you (fewer than three hearts): it wriggles free. The deed still counts, and a clumsy grab costs nothing.
-  if (tooShyToBeCarried(c) && !asleep(c) && !c.upset) {
-    timePasses(life, c);
-    grow(life, c, OWNER, 'lift');
-    scurries(life, c);
-    return no('it wriggles free');
-  }
   if (asleep(c)) life.note({ kind: 'woke', from: 'owner', who });
   const because = life.note({ kind: 'owner-picked-up', from: 'owner', who });
   if (w.playing?.cast.includes(who)) endScene(life, false, because);
@@ -113,7 +106,9 @@ export function pickUp(life: Life, who: string): Answer {
       o.plan = null;
     }
   life.tellCreature(c);
-  life.later({ when: w.now + 3 * MINUTE, kind: 'let-down', who }); // a page that never let go
+  // A page that never let go. Shy of you (fewer than three hearts), it lets itself be carried only a short way: the page shows it
+  // struggle and pop free, and lets go (`drop`, below). If the page does not, it is free soon all the same.
+  life.later({ when: w.now + (tooShyToBeCarried(c) ? 5 * SECOND : 3 * MINUTE), kind: 'let-down', who });
   return yes;
 }
 
@@ -131,6 +126,9 @@ export function heldOver(life: Life, who: string, over: string): Answer {
 export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   const c = life.creature(who), w = life.world;
   if (!c?.carried) return no('it is not in your hand');
+  // Shy of you, it has popped free (the page showed it struggle): it lands where it was, never in somebody's arms or the tub.
+  const popped = tooShyToBeCarried(c);
+  if (popped) onto = undefined;
   const o = life.creature(onto), meets = o && o !== c && !o.carried && !hatching(o, w.now) && !w.farewell && !w.opening ? o : undefined;
   if (meets) {
     if (w.playing?.cast.includes(meets.id)) endScene(life, false);
@@ -140,7 +138,7 @@ export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   const crowd = others(life, c);
   for (const o of w.creatures) if (o !== c && !o.carried) crowd.push({ ...whereNow(o, w.now).at, r: half(c) + half(o) - 0.06, flat: 2 });
   // Into the tub, or into the pond: a bath.
-  const tub = !meets && !w.farewell && !w.opening ? tubAt(w, at, c) : null;
+  const tub = !meets && !popped && !w.farewell && !w.opening ? tubAt(w, at, c) : null;
   const taken = !tub && at.patch === tubOf(w.place)?.at.patch ? besideTub(w.place) : undefined; // somebody else sits in it
   c.at = tub ?? freeSpot(w.place, taken ?? at, crowd);
   Object.assign(c, { carried: false, stance: 'stand' });
@@ -152,6 +150,7 @@ export function drop(life: Life, who: string, at: Spot, onto?: string): Answer {
   c.mood.curiosity = Math.min(1, c.mood.curiosity + 0.3);
   c.owed = { to: 'landed', because, until: w.now + 10 * SECOND };
   madeUp(life, c); // if it was upset: you have turned to it
+  if (popped) return scurries(life, c, false, 'wriggled'), yes; // the chirp and the "!", a few quick steps off, a line, a look back
   if (tub) Object.assign(c, { plan: bathTime(life, c), owed: null });
   else if (!meets && isWater(w.place, c.at.patch) && bathes(life, c, 'pond', true)) c.owed = { to: 'clean', because, until: w.now + 10 * SECOND };
   if (!meets) return yes;
@@ -172,28 +171,31 @@ export function pet(life: Life, who: string): Answer {
   c.mood.joy = Math.min(1, c.mood.joy + 0.05);
   grow(life, c, OWNER, 'pet');
   if (asleep(c)) return yes; // it sleeps on, and dreams well
-  // Shy of you, at 0 and 1 hearts: it startles and scurries off, pleased all the same (the stroke counted). From 2 it holds still.
-  if (tooShyToBeStroked(c) && !c.upset) {
-    if (!c.enjoys && c.plan?.idea !== SHYING) scurries(life, c);
-    return yes;
-  }
+  if (c.plan?.idea === SHYING && !c.enjoys) return yes; // it has just run off: the stroke counted, and that is all
   life.feels(c, 'love', 'owner', because);
   enjoys(life, c);
   madeUp(life, c);
+  // Shy of you, at 0 and 1 hearts: it lets itself be stroked for about two seconds, and then it is too much and it runs off
+  // (`letGoOf`, when the time is up). At 2 it holds still for as long as your hand stays, and scurries off pleased after.
+  if (tooShyToBeStroked(c) && !c.upset) life.later({ when: (c.strokedSince ?? w.now) + SHY_STROKE, kind: 'let-be', who });
   return yes;
 }
 
 /** The plan of somebody who has scurried off, so that nothing else breaks into it. */
 const SHYING = 'shy of you';
+/** How long a creature that is new to you lets itself be stroked (0 and 1 hearts). */
+const SHY_STROKE = 2 * SECOND;
 /**
  * Shy of you: a few steps off, and a look back from there. Never far (`front` keeps it on its patch) and never for long: it is the
  * deed that counted, not the creature that is punished. `pleased`: it was a good stroke, and it shows.
  */
-function scurries(life: Life, c: Creature, pleased = false): void {
+function scurries(life: Life, c: Creature, pleased = false, says?: 'wriggled' | 'tooMuch'): void {
   if (asleep(c) || c.carried || life.world.playing?.cast.includes(c.id) || life.world.farewell || life.world.opening) return;
   const v = new View(life, c);
   if (!pleased) begin(life, c, { do: 'startled', takes: 0.9, feel: 'surprised' });
-  c.plan = { idea: SHYING, steps: [v.go(front(v, false, 1), 'hurried'), { do: 'look', how: 'secretly', stay: v.between(3, 6), ...v.feel(pleased ? 'love' : 'shy') }] };
+  // Why, in a word: always when it says something (it is how one learns that it does not know you yet). No model: words.ts.
+  const line: Step[] = says ? [{ do: 'say', words: v.mutter(says, undefined, 0.35), feel: pleased ? 'happy' : 'shy' }] : [];
+  c.plan = { idea: SHYING, steps: [v.go(front(v, false, 1), 'hurried'), ...line, { do: 'look', how: 'secretly', stay: v.between(3, 6), ...v.feel(pleased ? 'love' : 'shy') }] };
   c.owed = null;
   c.freeAt = life.world.now + (pleased ? 400 : SECOND);
 }
@@ -202,8 +204,10 @@ function scurries(life: Life, c: Creature, pleased = false): void {
 export function letGoOf(life: Life, who: string): Answer {
   const c = life.creature(who);
   if (c?.enjoys) {
+    const long = c.strokedSince !== undefined && life.world.now - c.strokedSince >= SHY_STROKE - 50;
     letBe(life, c);
-    if (shyOf(c) > 0) scurries(life, c, true); // at 2 hearts it holds still for a stroke and leans in, then scurries off pleased
+    // At 2 hearts it holds still for a stroke and leans in, then scurries off pleased. At 0 and 1 it was too much, if it was long.
+    if (shyOf(c) > 0) scurries(life, c, !(tooShyToBeStroked(c) && long), tooShyToBeStroked(c) && long ? 'tooMuch' : undefined);
   }
   return c ? yes : no('nobody here is called that');
 }

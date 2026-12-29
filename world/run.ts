@@ -14,7 +14,6 @@ import { giveAnswer } from './acts.ts';
 import { tendKept } from './answers.ts';
 import { freeOnShelf, hasMade, keep, throwAway, toShelf, unwrap, wrap } from './baskets.ts';
 import { FROM, bathes, hasEaten, soil } from './care.ts';
-import { letBe } from './enjoy.ts';
 import { eggGoesOn } from './eggs.ts';
 import { deliver, hasShop } from './shop.ts';
 import { formsGoOn, formsGoOnBy } from './forms.ts';
@@ -24,7 +23,7 @@ import { growAtNight, nextGrowing } from './growth.ts';
 import type { Life } from './life.ts';
 import { farewellGoesOn } from './farewell.ts';
 import { makeRoom } from './room.ts';
-import { drop } from './owner.ts';
+import { drop, letGoOf } from './owner.ts';
 import { heartFilled } from './moment.ts';
 import { arrived, askForScene, playBeat } from './scenes.ts';
 import type { Creature, Later } from './state.ts';
@@ -140,10 +139,7 @@ function happen(life: Life, l: Later): void {
       return;
     }
     case 'answer': return giveAnswer(life, l);
-    case 'let-be': {
-      const c = life.creature(l.who);
-      return c && letBe(life, c);
-    }
+    case 'let-be': return void letGoOf(life, l.who); // as if your hand were gone: a shy one runs off (owner.ts)
     case 'let-down': {
       const c = life.creature(l.who);
       if (c?.carried) drop(life, c.id, c.at);
