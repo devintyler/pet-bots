@@ -875,3 +875,7 @@ Fire sound much better (still loud on the phone), fire look closer, the phone a 
 fire round at the bottom, side flames further behind, smaller inner flames with a softer outline, tongues and not a
 wave, a few options; a deeper round cushion with creases; a soft whoosh on opening and closing a room. The jump after a
 drag and the thump **in the glade** are left alone until the owner has tested them (B15, B16).
+
+### The tree home look is chosen (owner, 2026-12-29)
+Deep, with the fire called "picture"; the sounds are better. Settled once the last polish (speckles, a round foot to the
+flames) is in.
