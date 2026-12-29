@@ -602,7 +602,7 @@ export class Inside3D {
    */
   #bake(frame: Frame): void {
     const lamps = frame.rooms.filter((r) => r.leaving === null && r.grow > 0.5).map((room) => {
-      const C = this.middle(room), much = room.state === 'building' ? 0.06 : (room.state === 'out' ? 0.14 : room.state === 'asleep' ? 0.2 : 0.32) * room.lit;
+      const C = this.middle(room), much = room.state === 'building' ? 0.06 : (room.state === 'out' ? 0.14 : room.state === 'asleep' ? 0.2 : 0.32) * (this.game ? Math.round(room.lit) : room.lit); // in the game the light is worked out once as it lights up, not at every step (a phone would stutter)
       return { x: C.x, y: 1.25 * ROOM, z: C.z + 0.2 * ROOM, reach: 2.3 * ROOM, color: [1.0, 0.82, 0.6].map((c) => c * much * (room.gold ? 1.3 : 1)) };
     });
     const door = { day: [1.1, 1.0, 0.85], dusk: [1.0, 0.6, 0.4], night: [0.25, 0.3, 0.55] }[frame.hour];

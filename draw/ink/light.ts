@@ -108,7 +108,7 @@ export function lightLamps(lamps: Lamp[]): void {
 
 /** Where light is worked out for lamps that stand still, and how finely: steps in x, y and z. */
 const GLOW = { from: [-17, -0.5, -6.5], size: [34, 9, 11], steps: [136, 36, 40] } as const;
-type Glow = { map: Data3DTexture; aim: Data3DTexture; from: number[]; size: number[] };
+type Glow = { map: Data3DTexture; aim: Data3DTexture; from: number[]; size: number[]; deep?: boolean };
 const glows = new Map<string, Glow>(); // what has been worked out, the newest last
 const KEPT = 8; // two areas, a lamp of each that is out, and room for a change of season
 
@@ -125,6 +125,9 @@ export function bakeLamps(lamps: Lamp[], middle = 0, deep?: { z: number; deep: n
   const glow = glows.get(key) ?? workOut(lamps, middle, deep);
   glows.delete(key);
   glows.set(key, glow);
+  // A box of its own (the old tree's) changes whenever somebody comes or goes: only its newest is kept, so that it never
+  // pushes out what the areas keep, nor fills the graphics' memory.
+  if (deep) for (const [old, g] of glows) if (old !== key && g.deep) (g.map.dispose(), g.aim.dispose(), glows.delete(old));
   for (const [old, g] of glows) {
     if (glows.size <= KEPT) break;
     g.map.dispose();
@@ -180,7 +183,7 @@ function workOut(lamps: Lamp[], middle: number, deep?: { z: number; deep: number
     Object.assign(t, { format: RGBAFormat, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     return t;
   };
-  return { map: picture(light), aim: picture(aim), from, size };
+  return { map: picture(light), aim: picture(aim), from, size, ...(deep && { deep: true }) };
 }
 
 /** Runs something in a calm, even daylight without shadows or mist, for portraits, and then puts the light back. */

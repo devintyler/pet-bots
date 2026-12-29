@@ -414,3 +414,10 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #gusting { position: fixed; left: 0; top: 0; width: 56px; height: 56px; margin: -28px; pointer-events: none; }
 #gusting svg { width: 100%; height: 100%; animation: swirl 1.1s linear infinite; filter: drop-shadow(0 1px 3px #0006); }
 @keyframes swirl { to { transform: rotate(360deg); } }
+
+/* The names on the rooms in the old tree (tree/visit.ts) */
+.tree-name {
+  position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2;
+  padding: 1px 8px; border-radius: 9px; font-size: 13px; line-height: 18px; white-space: nowrap;
+  color: #fff6e6; background: rgba(40, 24, 14, 0.55);
+}
