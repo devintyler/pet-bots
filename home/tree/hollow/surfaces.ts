@@ -7,10 +7,18 @@
 import * as THREE from 'three';
 import { LIGHT, LIGHT_CODE, NOISE } from '../../../draw/ink/index.ts';
 
+/**
+ * Where the tree stands in the world and how much larger it is drawn there: x, z, scale. On the look page nothing (0, 0,
+ * 1); in the game the tree is far off to the right and larger (inside.ts). The patterns are drawn in the tree's own measure
+ * (`loc`), the light comes from where things really are (`at`).
+ */
+export const TREE_AT = { value: new THREE.Vector4(0, 0, 1, 0) };
 const VERTEX = /* glsl */ `
-varying vec3 at; varying float far; varying vec2 vUv; varying vec3 vN;
+uniform vec4 uTreeAt;
+varying vec3 at; varying vec3 loc; varying float far; varying vec2 vUv; varying vec3 vN;
 void main(){
   vec4 w=modelMatrix*vec4(position,1.); at=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vUv=uv;
+  loc=vec3((w.x-uTreeAt.x)/uTreeAt.z, w.y/uTreeAt.z, (w.z-uTreeAt.y)/uTreeAt.z);
   vec4 m=viewMatrix*w; far=-m.z; gl_Position=projectionMatrix*m;
 }`;
 
@@ -25,7 +33,7 @@ vec3 litBy(vec3 n, vec3 at, float wrap){
 vec3 lin(vec3 c){ return pow(max(c,vec3(0.)),vec3(2.2)); }
 float ink(float v, float wide){ float w=fwidth(v)*wide; return 1.-smoothstep(w*.5,w,abs(v)); }
 `;
-const HEAD = `precision highp float; varying vec3 at; varying float far; varying vec2 vUv; varying vec3 vN; ${LIGHT_CODE} ${NOISE} ${LIT}`;
+const HEAD = `precision highp float; varying vec3 at; varying vec3 loc; varying float far; varying vec2 vUv; varying vec3 vN; ${LIGHT_CODE} ${NOISE} ${LIT}`;
 
 /**
  * How much of the hollow is seen round a room that is looked at close: 1 all of it, 0 nothing (it has gone black). One
@@ -34,7 +42,7 @@ const HEAD = `precision highp float; varying vec3 at; varying float far; varying
 export const FADE = { value: 1 };
 
 const material = (fragment: string, uniforms: Record<string, THREE.IUniform> = {}, more: THREE.ShaderMaterialParameters = {}) =>
-  new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: `${HEAD}\n${fragment}`, uniforms: { ...LIGHT, ...uniforms }, extensions: { derivatives: true } as never, ...more });
+  new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: `${HEAD}\n${fragment}`, uniforms: { ...LIGHT, uTreeAt: TREE_AT, ...uniforms }, extensions: { derivatives: true } as never, ...more });
 
 /**
  * The trunk's own wall, seen from inside: long fibres of old wood, a few knots and cracks, darker as it rises into the
@@ -76,7 +84,7 @@ export function ringFloor(edge: number): THREE.ShaderMaterial {
   return material(/* glsl */ `
 uniform float uEdge, uFade, uZ;
 void main(){
-  vec2 p=at.xz-vec2(0.,uZ); // from the middle of the trunk
+  vec2 p=loc.xz-vec2(0.,uZ); // from the middle of the trunk
   float r=length(p), a=atan(p.y,p.x);
   float wob=fbm(vec2(a*3.,r*.6))*.5+fbm(p*.8)*.25;
   float rings=r*5.2+wob*2.4;
@@ -101,7 +109,7 @@ export function cutEdge(inner: number, outer: number): THREE.ShaderMaterial {
   return material(/* glsl */ `
 uniform float uIn, uOut, uFade, uZ;
 void main(){
-  vec2 q=at.xz-vec2(0.,uZ);
+  vec2 q=loc.xz-vec2(0.,uZ);
   float r=length(q), t=(r-uIn)/(uOut-uIn);
   vec3 n=normalize(vN);
   vec3 c;
@@ -113,10 +121,10 @@ void main(){
     c=mix(c,vec3(.16,.09,.05),ink(t-.05,1.6)+ink(t-.98,2.));
   } else {
     // the outside of the bark, seen below the cut
-    vec2 p=vec2(atan(q.y,q.x)*uOut, at.y);
+    vec2 p=vec2(atan(q.y,q.x)*uOut, loc.y);
     float ridge=fbm(p*vec2(7.,.9));
     c=mix(vec3(.16,.09,.05),vec3(.34,.21,.12),smoothstep(.3,.7,ridge));
-    c*=.25+.85*smoothstep(-.7,0.,at.y); // it goes down into the dark
+    c*=.25+.85*smoothstep(-.7,0.,loc.y); // it goes down into the dark
   }
   vec3 col=lin(c)*litBy(n,at,.5);
   gl_FragColor=vec4(misty(col,far)*uFade,1.);
@@ -158,12 +166,12 @@ uniform vec2 uMiddle; uniform float uSize, uTurn, uTop;
 ${PATTERN_CODE}
 void main(){
   vec3 n=normalize(vN);
-  vec2 d=(at.xz-uMiddle)/uSize; float r=length(d);
+  vec2 d=(loc.xz-uMiddle)/uSize; float r=length(d);
   vec2 b=mat2(cos(uTurn),-sin(uTurn),sin(uTurn),cos(uTurn))*d; // the boards run towards the fire
   vec3 c;
   if(n.y<.5){ // the edge of the floor, a dark band
-    c=vec3(.28,.16,.09)*(.8+.3*vn(at.xz*30.));
-    c=mix(c,vec3(.10,.05,.03),ink(at.y-uTop,1.8));
+    c=vec3(.28,.16,.09)*(.8+.3*vn(loc.xz*30.));
+    c=mix(c,vec3(.10,.05,.03),ink(loc.y-uTop,1.8));
   } else {
     float board=b.x*5.5, row=floor(board);
     float h=h21(vec2(row,uSeed));
@@ -370,6 +378,7 @@ void main(){
   gl_FragColor=vec4(c*uLevel, a);
 }`,
     uniforms: {
+      uTreeAt: TREE_AT,
       uTime: LIGHT.uTime, uLevel: { value: 1 }, uSeed: { value: 0 }, uSpeed: { value: 1 }, uVary: { value: 0.6 }, uAspect: { value: 1 }, uInk: { value: 3 },
       uTongues: { value: 5 }, uSpan: { value: 0.17 }, uWidth: { value: 0.15 }, uDrop: { value: 0.36 }, uCurl: { value: 0.1 }, uLick: { value: 0.03 }, uMid: { value: 0.64 }, uHeart: { value: 0.4 }, uHeartInk: { value: 0.45 }, uFoot: { value: 0.3 },
     },

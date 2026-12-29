@@ -33,6 +33,16 @@ export class Eye {
   area = '';
   /** What it should look at lies in another area: whoever draws the picture has to change over first, with `enter`. */
   goes: { x: number; y?: number; far?: number } | null = null;
+  /**
+   * Inside the old tree the view is the tree's own (home/tree/game.ts): the hand moves that one, and nothing moves it by
+   * itself. Set by the page; used only while `area` is `insideArea`.
+   */
+  inner: { pan(dx: number, dy: number, atOnce?: boolean): void; zoomBy(by: number, at?: { x: number; y: number }): void; fling(x: number, y: number, atOnce?: boolean): void; stop(): void } | null = null;
+  insideArea = '';
+  #touch = false; // the last move was a finger's: its glide keeps the ground under it
+  get #within(): boolean {
+    return !!this.inner && this.area === this.insideArea;
+  }
 
   /** How near following comes. Changed while somebody is followed from there, the view goes along. */
   get near(): number {
@@ -94,6 +104,8 @@ export class Eye {
    * expects the ground to stay under it.
    */
   pan(dx: number, dy: number, atOnce = false): void {
+    this.#touch = atOnce;
+    if (this.#within) return this.inner!.pan(dx, dy, atOnce);
     this.moved++;
     this.#ease = EASE;
     this.following = null;
@@ -105,13 +117,16 @@ export class Eye {
   #coasts: { x: number; y: number } | null = null;
   /** A finger has let go of the picture while moving: it carries on by itself. In screen heights for each second. */
   fling(x: number, y: number): void {
+    if (this.#within) return this.inner!.fling(x, y, this.#touch);
     this.#coasts = { x, y };
   }
   stop(): void {
+    this.inner?.stop();
     this.#coasts = null;
   }
   /** Comes nearer (`by` below 1) or goes back. What is under the finger stays there: x and y from -0.5 to 0.5. */
   zoom(by: number, at = { x: 0, y: 0 }): void {
+    if (this.#within) return this.inner!.zoomBy(by, at);
     this.moved++;
     this.#ease = EASE;
     const before = this.tall(this.wants.far);
@@ -139,10 +154,12 @@ export class Eye {
   }
   /** The same, slowly, and not on the owner's behalf: the view moving by itself. Called again and again it follows. */
   glide(x: number, y: number, far: number): void {
+    if (this.#within) return; // inside the tree the view moves only by your hand
     this.#ease = GLIDE;
     this.#go(x, y, far);
   }
   #go(x: number, y: number, far: number): void {
+    if (this.#within && !this.#elsewhere(x)) return; // inside the tree nothing moves the view but the hand
     this.stop();
     this.following = null;
     if (this.#elsewhere(x)) return void (this.goes = { x, y, far });
@@ -163,6 +180,7 @@ export class Eye {
     this.is = { ...this.wants };
   }
   update(seconds: number, watched: Watched | null): void {
+    if (this.#within) return void (this.following = null);
     if (this.following && watched && this.#elsewhere(watched.x)) this.goes = { x: watched.x };
     else if (this.following && watched) {
       this.wants.x = watched.x;

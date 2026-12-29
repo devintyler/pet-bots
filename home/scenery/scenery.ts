@@ -24,6 +24,15 @@ type Builder = (place: Place) => Built | Generator<void, Built>;
 const BUILDERS: Record<string, Builder> = { glade: buildGlade, 'glade-deep': buildGlade };
 /** Areas with scenery of their own, by their id. */
 const AREAS: Record<string, Builder> = { cave: buildCave };
+/**
+ * An area whose scenery is made elsewhere: the inside of the old tree (home/tree/). It is small, so a lean page keeps the
+ * glade while it is shown, and keeps it too: going in and out never waits for building.
+ */
+export function addArea(id: string, builder: Builder, small = true): void {
+  AREAS[id] = builder;
+  if (small) SMALL.add(id);
+}
+const SMALL = new Set<string>();
 
 type Lantern = { hook: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; lit: THREE.BufferGeometry; dark?: THREE.BufferGeometry };
 const UNLIT = '#6f6a7c'; // the paper of a lantern that has been put out
@@ -137,10 +146,10 @@ export class Scenery {
   }
   /** What a lean one does not hold: everything but this area. */
   #keepOnly(area: string): void {
-    if (!this.lean) return;
+    if (!this.lean || SMALL.has(area)) return;
     for (const id of this.#begun.keys()) if (id !== area) this.#begun.delete(id); // nothing of it was sent to the graphics
     for (const [id, v] of this.#views) {
-      if (id === area) continue;
+      if (id === area || SMALL.has(id)) continue;
       if (v === this.#now) (this.#now = null, this.group.clear());
       this.#throwAway(v);
       this.#views.delete(id);

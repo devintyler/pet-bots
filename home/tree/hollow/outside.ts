@@ -13,11 +13,11 @@ import type { RoomIn } from './inside.ts';
 
 const HOURS: Record<Hour, number> = { day: 14, dusk: 19.4, night: 23 };
 /** Where the windows of the rooms are cut, on the trunk and out on its low branch, the first rooms nearest the door. */
-const SPOTS: [number, number][] = [[-0.42, 1.95], [0.46, 2.05], [-0.5, 2.6], [0.4, 2.75], [-0.3, 3.25], [0.5, 3.35], [-0.55, 3.85], [0.12, 3.05], [0.32, 4.0], [-0.25, 4.45], [-1.35, 2.2], [1.45, 3.62]];
+export const SPOTS: [number, number][] = [[-0.42, 1.95], [0.46, 2.05], [-0.5, 2.6], [0.4, 2.75], [-0.3, 3.25], [0.5, 3.35], [-0.55, 3.85], [0.12, 3.05], [0.32, 4.0], [-0.25, 4.45], [-1.35, 2.2], [1.45, 3.62]];
 const TREE = { x: 0, z: -1 }; // where the tree stands; the door is at its foot, in the middle
 
 /** The door: planks with a round top, two iron bands, a ring to pull. Drawn with its hinge at x = 0, so that it can turn. */
-function door(): Drawing {
+export function door(): Drawing {
   const plank = colourOf('#9a6a42'), iron = colourOf('#4a3a36');
   const by = 0.06, w = 0.6 - by;
   const arch = closedCurve([[-w, -0.03, 1], [-0.64 + by, 0.55], [-0.47 + by * 0.8, 1.2 - by * 0.6], [0, 1.52 - by], [0.47 - by * 0.8, 1.2 - by * 0.6], [0.64 - by, 0.55], [w, -0.03, 1]], 0.04).map(([x, y]) => [x + w, y] as [number, number]);
@@ -31,7 +31,7 @@ function door(): Drawing {
   return sketch(shapes, { ink: WARM_INK, line: 1.3 });
 }
 /** A small round window in the bark, lit or dark, with a frame. */
-function window(lit: string | null): Drawing {
+export function window(lit: string | null): Drawing {
   const frame = colourOf('#8a6040');
   return sketch([
     { outline: oval(0, 0.12, 0.13, 0.14, 0.02), color: frame, surface: 'wood' },

@@ -58,7 +58,9 @@ import type { Link, Listener } from './link.ts';
 import { Pace, atMost, oneAtATime } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
-import { Scenery } from './scenery/scenery.ts';
+import { Scenery, addArea } from './scenery/scenery.ts';
+import { TREE } from '../shared/tree.ts';
+import { TreeVisit, onCushions } from './tree/visit.ts';
 import { SeeThrough, wear } from './through.ts';
 import type { Body } from './through.ts';
 import type { SkyNow, Weather } from '../shared/sky.ts';
@@ -107,7 +109,9 @@ const scene = new THREE.Scene();
 const eye = new Eye();
 const clock = new Clock();
 const living = createStage({ renderer: gl });
-const stage: Stage = living;
+/** The rooms in the old tree, once the page has them (below): the stage needs their cushions (tree/visit.ts). */
+let visit: TreeVisit | null = null;
+const stage = onCushions(living, () => visit?.home.rooms ?? []);
 const scenery = new Scenery(gl, { lean, ...(phone && { shadowPixels: 2816 }) });
 const touches: Touches = new Touches({
   season: () => whichSeason(),
@@ -145,14 +149,16 @@ const room = new Room(stage, clock, {
     seenPresents = Math.max(0, ...(news.together?.found.map((f) => f.number) ?? []));
     if (waiting) isBack();
     scenery.place(news.place);
+    visit?.news(news.tree);
+    stage.cushionsMoved();
     setSky(news.sky ?? { weather: 'clear', snowman: 0 });
     const season = seasonNow(SEASONS.find((s) => s === wishes.get('season')) ?? news.feel.season, news.when);
     scenery.season(season);
     if (first) {
       // Where most of them are; if there is nothing to choose, the first area.
       const areas = areasOf(news.place), many = (a: (typeof areas)[number]) => news.creatures.filter((c) => areaAt(news.place, c.at.x)?.id === a.id).length;
-      const kept = keptView(), there = areas.find((a) => a.id === (wishes.get('area') ?? kept?.area));
-      const start = there ?? areas.reduce((best, a) => (many(a) > many(best) ? a : best));
+      const kept = keptView(), there = areas.find((a) => a.id === (wishes.get('area') ?? (kept?.area === TREE.area ? undefined : kept?.area)));
+      const start = there ?? areas.filter((a) => a.id !== TREE.area).reduce((best, a) => (many(a) > many(best) ? a : best));
       fit(); // how far out and to the sides one may look depends on the shape of the screen
       eye.place(news.place, start.id);
       if (kept && start.id === kept.area) returnToView(kept);
@@ -214,6 +220,11 @@ const room = new Room(stage, clock, {
     forms.refresh();
   },
   sky: setSky,
+  tree() {
+    const was = visit?.home.rooms.length;
+    visit?.news(room.tree);
+    if (was !== room.tree?.rooms.length) stage.cushionsMoved(); // the ring has grown or closed up: the cushions moved
+  },
   together() {
     card.together();
     belongings.refresh();
@@ -281,7 +292,8 @@ function hearSky(): void {
 // The sound of the place and the tune: both follow the view, the hour and the season, which change slowly.
 setInterval(() => {
   if (!room.place) return;
-  sounds.around({ hour: clock.hour(), season: whichSeason(), weather, cave: !!areaAt(room.place, eye.is.x)?.roof, x: eye.is.x });
+  const tree = eye.area === TREE.area; // inside the old tree the outdoors is silent, and the fire is the tree's (tree/visit.ts)
+  sounds.around({ hour: clock.hour(), season: whichSeason(), weather, cave: !tree && !!areaAt(room.place, eye.is.x)?.roof, x: eye.is.x, tree });
 }, 1000);
 /** Snow, blossom or falling leaves: by the calendar, or as chosen under "Settings". A new season is built while the page is open. */
 function season(): void {
@@ -583,16 +595,16 @@ function showArea(): void {
   const depths = onlyArea(place, zone).patches.flatMap((p) => p.corners.map((c) => c.z));
   [deep, ahead] = [0.35 - Math.min(...depths), Math.max(...depths)];
   const other = otherArea(), short = other?.name.split(' ').at(-1) ?? '';
-  at('through').hidden = !other;
+  at('through').hidden = !other || eye.area === TREE.area; // out of the tree through its door
   at('through-name').textContent = short.replace(/^./, (x) => x.toUpperCase());
   at('through').setAttribute('aria-label', `Go to ${other?.name ?? ''}`);
   if (!album.watching) link?.shows(eye.area);
   hearSky();
 }
-const otherArea = () => (room.place ? (areasOf(room.place).find((a) => a.id !== eye.area) ?? null) : null);
+const otherArea = () => (room.place ? (areasOf(room.place).find((a) => a.id !== eye.area && a.id !== TREE.area) ?? null) : null);
 /** The ring that is in the picture, as a circle on the screen; and where it leads to. */
 function ring() {
-  const { place } = room, j = place?.joins.find((x) => x.by === 'portal');
+  const { place } = room, j = place?.joins.find((x) => x.by === 'portal' && x.to.x < TREE.x - 20 && x.from.x < TREE.x - 20); // the ring, not the tree's door
   if (!place || !j) return null;
   const [here, there] = areaAt(place, j.from.x)?.id === eye.area ? [j.from, j.to] : [j.to, j.from];
   const middle = new THREE.Vector3(here.x, groundAt(place, here.x).height + 0.57, here.z).project(camera), { left, top, width, height } = canvas.getBoundingClientRect();
@@ -607,6 +619,7 @@ function travel(area: string, to: { x: number; y?: number; far?: number }, then 
     eye.enter(area, to.x, to.y, to.far);
     if (lean) await rebuild();
     showArea();
+    resized = true; // the tree has a camera of its own kind: the next frame sets the game's again
     then();
   }, () => (travels = false));
 }
@@ -988,7 +1001,27 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake() });
+// ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
+visit = new TreeVisit({
+  canvas, camera, travel, area: () => eye.area,
+  names: (who) => { const c = room.creatures.get(who); return c ? { name: c.record.name, asleep: c.stance === 'sleep' || c.stance === 'nap' } : null; },
+  game: () => sounds.forTree,
+  carrying: () => { const who = hand.carrying, f = hand.finger; return who && f && room.may === 'act' ? { who, x: f.x, y: f.y } : null; },
+  goHome: (who) => void tell({ kind: 'go-home', who }),
+}, phone);
+addArea(TREE.area, () => visit!.home.built());
+(globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id) }); // for scripts that look at the tree (as the look page's `window.tree`)
+scene.add(visit.door.group);
+eye.inner = visit.home;
+eye.insideArea = TREE.area;
+at('its-room').addEventListener('click', () => {
+  const k = card.who ? visit!.home.roomOf(card.who) : null;
+  if (k === null) return;
+  card.show(null);
+  visit!.goIn(k);
+});
+setInterval(() => (at('its-room').hidden = !card.who || visit!.home.roomOf(card.who) === null), 400);
 /** The swirl under a finger that is about to make wind. */
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;
@@ -1281,8 +1314,9 @@ function frame(time: number): void {
   aimCamera();
 
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
-  stage.light(scenery.lampHour(hour), []); // the lanterns belong to the scenery, which has worked out their light
+  stage.light(scenery.lampHour(hour), visit?.inside ? visit.home.lamps() : []); // the lanterns belong to the scenery, which has worked out their light
   scenery.update(hour, lens.look, eye.is);
+  visit?.frame(short, now, hour, 56); // the old tree: its door outside, and inside the rooms and the camera
   // Whoever is looked at is sharp, also at the back. (Only two numbers for the lens: it costs nothing more on a phone.)
   const depths = lookedAt().map((p) => -above.copy(p).applyMatrix4(camera.matrixWorldInverse).z);
   const usual = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too
@@ -1297,6 +1331,7 @@ function frame(time: number): void {
   touches.update(short);
   look(now);
   seeThrough.update(short, bodies(now), scenery.inked(), camera, canvas.width, canvas.height, pace.sharpness);
+  if (visit?.inside) visit.home.lens(lens.look);
   lens.draw(scene, camera);
   if (room.place && !shown) {
     shown = true;

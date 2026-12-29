@@ -7,6 +7,7 @@ import type { Place, Spot } from '../shared/place.ts';
 import type { ShopNow, SparkNow } from '../shared/shop.ts';
 import type { FeelSettings } from '../shared/settings.ts';
 import type { Together } from '../shared/together.ts';
+import type { TreeNow } from '../shared/tree.ts';
 import type { Ceremony, Wardrobe } from '../shared/forms.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Clock } from './clock.ts';
@@ -17,6 +18,7 @@ export type RoomEvents = {
   act(act: Act): void;
   feel(feel: FeelSettings): void;
   together(): void; // hearts, wishes, or what is new
+  tree?(): void; // the rooms in the old tree
   sky?(sky: SkyNow): void; // the weather has turned, or the snowman has grown
   farewell(who: CreatureNow): void; // it sets off for good
   left(who: CreatureNow): void; // and now it is gone
@@ -43,6 +45,8 @@ export class Room {
   opened: { egg: string; who: string; when: number; at: Spot; again: boolean } | null = null; // the egg that opened last; again: a second egg
   hatched = new Set<string>(); // came out of an egg while this page was open
   together: Together | null = null;
+  /** The rooms in the old tree (shared/tree.ts); left out where the place has no tree home. */
+  tree: TreeNow | undefined = undefined;
   acts = new Map<string, Act>(); // the latest of each creature, also when it is over
   scene: SceneNow | null = null; // the one that is being played
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
@@ -137,6 +141,7 @@ export class Room {
     for (const s of news.sparks ?? []) this.#spark(s);
     this.shop = news.shop ?? null;
     this.together = news.together ?? null;
+    this.tree = news.tree;
     this.names = new Map((news.names ?? []).map((n) => [n.what, n.name]));
     this.saying = news.saying ?? null;
     this.nameWanted = news.nameWanted ?? null;
@@ -162,6 +167,10 @@ export class Room {
       case 'feel':
         this.#stage.feel(news.feel);
         return this.#events.feel(news.feel);
+      case 'tree':
+        this.tree = news.tree;
+        this.#events.tree?.();
+        break;
       case 'together':
         this.together = news.together;
         return this.#events.together();

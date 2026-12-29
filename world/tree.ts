@@ -119,6 +119,7 @@ export function tendTree(life: Life): boolean {
       Object.assign(room, { built: false, wall: WOOD, pattern: 'plain', rug: WOOD, cushion: WOOD });
       delete room.lit;
       changed = true;
+      if (isInside(w, c) && !c.carried) Object.assign(c, { plan: null, freeAt: Math.min(c.freeAt, w.now + SECOND) }); // out it goes
     }
   }
   return changed;

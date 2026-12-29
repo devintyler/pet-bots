@@ -108,7 +108,7 @@ export function lightLamps(lamps: Lamp[]): void {
 
 /** Where light is worked out for lamps that stand still, and how finely: steps in x, y and z. */
 const GLOW = { from: [-17, -0.5, -6.5], size: [34, 9, 11], steps: [136, 36, 40] } as const;
-type Glow = { map: Data3DTexture; aim: Data3DTexture; from: number[] };
+type Glow = { map: Data3DTexture; aim: Data3DTexture; from: number[]; size: number[] };
 const glows = new Map<string, Glow>(); // what has been worked out, the newest last
 const KEPT = 8; // two areas, a lamp of each that is out, and room for a change of season
 
@@ -117,12 +117,12 @@ const KEPT = 8; // two areas, a lamp of each that is out, and room for a change 
  * where. Afterwards only `LIGHT.uGlow` changes, with the hour. An empty list puts all of them out. `middle`: the x around which
  * the place lies. The last few are kept, so that going to and fro between two areas costs nothing.
  */
-export function bakeLamps(lamps: Lamp[], middle = 0): void {
+export function bakeLamps(lamps: Lamp[], middle = 0, deep?: { z: number; deep: number }): void {
   LIGHT.uGlow.value = 0;
   LIGHT.uGlowMap.value = LIGHT.uGlowAim.value = null;
   if (!lamps.length) return;
-  const key = JSON.stringify([middle, lamps.map((l) => [l.x, l.y, l.z, l.reach, l.color[0], l.color[1], l.color[2]])]);
-  const glow = glows.get(key) ?? workOut(lamps, middle);
+  const key = JSON.stringify([middle, deep, lamps.map((l) => [l.x, l.y, l.z, l.reach, l.color[0], l.color[1], l.color[2]])]);
+  const glow = glows.get(key) ?? workOut(lamps, middle, deep);
   glows.delete(key);
   glows.set(key, glow);
   for (const [old, g] of glows) {
@@ -134,11 +134,11 @@ export function bakeLamps(lamps: Lamp[], middle = 0): void {
   LIGHT.uGlowMap.value = glow.map;
   LIGHT.uGlowAim.value = glow.aim;
   LIGHT.uGlowFrom.value.fromArray(glow.from);
-  LIGHT.uGlowSize.value.fromArray(GLOW.size);
+  LIGHT.uGlowSize.value.fromArray(glow.size);
 }
-function workOut(lamps: Lamp[], middle: number): Glow {
-  const { size, steps } = GLOW,
-    from = [GLOW.from[0] + middle, GLOW.from[1], GLOW.from[2]],
+function workOut(lamps: Lamp[], middle: number, deep?: { z: number; deep: number }): Glow {
+  const { steps } = GLOW, size = [GLOW.size[0], GLOW.size[1], deep?.deep ?? GLOW.size[2]],
+    from = [GLOW.from[0] + middle, GLOW.from[1], deep?.z ?? GLOW.from[2]],
     [nx, ny, nz] = steps,
     points = nx * ny * nz,
     sums = new Float64Array(points * 7); // red, green, blue, the way the light comes from, and how much of it
@@ -180,7 +180,7 @@ function workOut(lamps: Lamp[], middle: number): Glow {
     Object.assign(t, { format: RGBAFormat, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     return t;
   };
-  return { map: picture(light), aim: picture(aim), from };
+  return { map: picture(light), aim: picture(aim), from, size };
 }
 
 /** Runs something in a calm, even daylight without shadows or mist, for portraits, and then puts the light back. */

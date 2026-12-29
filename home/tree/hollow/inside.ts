@@ -28,7 +28,8 @@ import type { Hour, Room } from '../paint.ts';
 import { farSide, rimHeight, slotAngle } from '../ring.ts';
 import * as piece from './pieces.ts';
 import { Outside } from './outside.ts';
-import { FADE, FLAMES, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop } from './surfaces.ts';
+import { TREE } from '../../../shared/tree.ts';
+import { FADE, FLAMES, TREE_AT, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop } from './surfaces.ts';
 import type { RoomPaint } from './surfaces.ts';
 
 /** A room's radius in the game's units. */
@@ -89,6 +90,8 @@ const INSIDE: Record<Hour, HourLook> = {
     skyTop: [0, 0, 0], skyLow: [0, 0, 0], skyGlow: [0, 0, 0], stars: 0, lamps: 1.2, warmth: 0.1, exposure: 1.05,
   },
 };
+/** The same light, for the game's scenery (home/tree/game.ts). */
+export const INSIDE_LOOK: Readonly<Record<Hour, HourLook>> = INSIDE;
 /** What a room's window shows: the glade's sky at that hour, small and far. */
 const WINDOW_SKY: Record<Hour, THREE.Color> = { day: new THREE.Color(0.62, 0.82, 0.9), dusk: new THREE.Color(0.95, 0.55, 0.38), night: new THREE.Color(0.12, 0.17, 0.36) };
 
@@ -110,13 +113,24 @@ type Room3 = {
 /** A view of one's own: moved and brought nearer by hand, on top of the view that shows the whole tree. */
 type Own = { x: number; y: number; far: number };
 
+/**
+ * The same inside, in the game (home/tree/game.ts): the game has the renderer, the lens, the stage with the real creatures
+ * and the camera. Everything here then hangs in `root`, made larger by 1 / FOLK so that the creatures keep their size, and
+ * placed where the tree is in the world (shared/tree.ts) with its door always at the same spot. The light of the rooms is
+ * worked out in the world's measure; the shaders draw their patterns in this file's (`TREE_AT` in surfaces.ts).
+ */
+export const GAME_SCALE = 1 / FOLK;
+
 export class Inside3D {
   readonly canvas: HTMLCanvasElement;
-  readonly gl: THREE.WebGLRenderer;
-  readonly lens: Lens;
+  readonly gl!: THREE.WebGLRenderer;
+  readonly lens!: Lens;
+  /** In the game: everything of the tree, to be put into the game's scene. */
+  readonly root = new THREE.Group();
+  readonly game: boolean;
   readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 120);
   readonly scene = new THREE.Scene();
-  #stage: LivingStage;
+  #stage!: LivingStage;
   #bodies = new Map<string, THREE.Object3D>(); // each creature's drawing on the stage, to fade it
   #signs: THREE.Object3D[] = []; // the stage's signs over heads (a sleeper's z), which would float in the dark round a room seen close
   #records: CreatureRecord[] = [];
@@ -151,10 +165,25 @@ export class Inside3D {
   readonly phone: boolean;
   #outside: Outside | null = null;
 
-  constructor(canvas: HTMLCanvasElement, { phone }: { phone: boolean }) {
-    this.canvas = canvas;
+  constructor(canvas: HTMLCanvasElement | null, { phone, game = false }: { phone: boolean; game?: boolean }) {
+    this.canvas = canvas!;
     this.phone = phone;
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.game = game;
+    this.#hollow.position.z = Z0;
+    this.root.add(this.#hollow);
+    this.#trunk = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 10, 72, 1, true), trunkWall(1, 10));
+    this.#floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), ringFloor(1));
+    this.#fireGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow(new THREE.Color(1, 0.45, 0.15)));
+    this.#sparks = sparks(phone ? 10 : 14);
+    this.#shaft = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow(new THREE.Color(0.75, 0.82, 0.8), 'beam'));
+    this.#pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow(new THREE.Color(1, 0.86, 0.6)));
+    this.#shapes();
+    if (game) {
+      this.root.scale.setScalar(GAME_SCALE);
+      return;
+    }
+    this.scene.add(this.root);
+    this.gl = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the lens does the last step to the screen's colours itself
     this.lens = new Lens(this.gl, phone ? { points: 38 } : {});
     this.lens.fine = !phone;
@@ -169,18 +198,12 @@ export class Inside3D {
     this.#stage.group.scale.setScalar(FOLK); // their places are divided by the same, so they stand where they should
     this.#stage.group.position.z = Z0;
     this.#signs = this.#stage.group.children.slice(3, 5); // landing, ripples, shadows, then the signs (draw/stage.ts)
-    this.#hollow.position.z = Z0;
-    this.scene.add(this.#stage.group, this.#hollow);
-
-    // the trunk's own wall, the floor and the cut edge: made for a radius of 1 and stretched to the trunk's size every frame
-    this.#trunk = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 10, 72, 1, true), trunkWall(1, 10));
+    this.scene.add(this.#stage.group);
+  }
+  /** The trunk's own wall, the floor and the cut edge: made for a radius of 1 and stretched to the trunk's size every frame. */
+  #shapes(): void {
     this.#trunk.position.y = 5;
-    this.#floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), ringFloor(1));
     this.#floor.material.uniforms.uZ.value = Z0;
-    this.#fireGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow(new THREE.Color(1, 0.45, 0.15)));
-    this.#sparks = sparks(phone ? 10 : 14);
-    this.#shaft = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow(new THREE.Color(0.75, 0.82, 0.8), 'beam'));
-    this.#pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow(new THREE.Color(1, 0.86, 0.6)));
     this.#hollow.add(this.#trunk, this.#floor, this.#cut, this.#fire, this.#door, this.#dressing, this.#shaft);
   }
 
@@ -344,7 +367,7 @@ export class Inside3D {
     const cap = new THREE.Mesh(strip(), withTop(roomCap(paint)));
     wall.frustumCulled = cap.frustumCulled = false;
     const group = new THREE.Group().add(floor, wall, cap);
-    this.scene.add(group);
+    this.root.add(group);
     r = { k, group, floor, wall, cap, paint, cards: {}, keys: {}, shown: '', going: null, heights: new Float32Array(SEGMENTS + 1) };
     this.#rooms.set(k, r);
     return r;
@@ -353,7 +376,7 @@ export class Inside3D {
     for (const c of Object.values(r.cards)) this.#drop(c);
     r.group.removeFromParent();
     for (const m of [r.floor, r.wall, r.cap]) (m.geometry.dispose(), m.material.dispose());
-    this.#stage.gone(`c${r.k}`);
+    if (!this.game) this.#stage.gone(`c${r.k}`);
     this.#bodies.delete(`c${r.k}`);
     this.#rooms.delete(r.k);
   }
@@ -568,6 +591,10 @@ export class Inside3D {
     });
   }
 
+  /** The light of the lamps is worked out again at the next frame (the game's scenery puts it out on showing an area). */
+  relight(): void {
+    this.#baked = '';
+  }
   /**
    * Lamps that stand still are worked out once (light.ts); again only when one changes, and not more than four times a
    * second. There is no lamp to be seen in a room: each lived-in room has a soft warm light of its own, so that it is
@@ -584,7 +611,9 @@ export class Inside3D {
     if (key === this.#baked || performance.now() - this.#bakedAt < 250) return;
     this.#baked = key;
     this.#bakedAt = performance.now();
-    bakeLamps(lamps, 0);
+    if (!this.game) return bakeLamps(lamps, 0);
+    const S = GAME_SCALE, z0 = this.root.position.z;
+    bakeLamps(lamps.map((l) => ({ ...l, x: TREE.x + l.x * S, y: l.y * S, z: z0 + l.z * S, reach: l.reach * S })), TREE.x, { z: TREE.door - 21, deep: 23 });
   }
 
   /**
@@ -775,7 +804,7 @@ export class Inside3D {
     const seconds = this.#last ? (now - this.#last) / 1000 : 0;
     this.#ready = now - this.#born > 2500;
     this.#last = now;
-    this.#size(width, height);
+    if (!this.game) this.#size(width, height);
     this.#wide = width / height;
     // the rooms move out as the ring grows, and the trunk widens with them
     const spread = spreadFor(frame.count);
@@ -790,10 +819,13 @@ export class Inside3D {
       this.#buildCut();
       this.#dress();
     }
+    // in the game: the door stays where the world has it, and the trunk grows backwards from it (shared/tree.ts)
+    if (this.game) this.root.position.set(TREE.x, 0, TREE.door - GAME_SCALE * (T + Z0));
+    TREE_AT.value.set(this.game ? TREE.x : 0, this.game ? this.root.position.z : 0, this.game ? GAME_SCALE : 1, 0);
     this.#door.position.set(0, 0, T - 0.06);
     this.#door.scale.setScalar(R * 1.05);
     this.#fire.scale.setScalar(R * 0.8);
-    if (frame.count !== this.#placedFor) this.#placeFloor(frame.count);
+    if (!this.game && frame.count !== this.#placedFor) this.#placeFloor(frame.count);
 
     // close to one room, everything else goes black
     const focused = frame.rooms.find((r) => r.k === frame.focus);
@@ -812,7 +844,7 @@ export class Inside3D {
       this.#paintRoom(r, room, frame.hour, fade);
       this.#furnish(r, room, isFocus ? zoomed : 0, fade);
       const final = room.leaving === null ? this.middle({ angle: slotAngle(placed.indexOf(room), n) }, spread) : C;
-      this.#people(r, room, final, placed.indexOf(room));
+      if (!this.game) this.#people(r, room, final, placed.indexOf(room));
     }
     for (const [k, r] of this.#rooms) if (!live.has(k)) this.#dropRoom(r);
     for (const c of [...this.#fireCards, ...this.#dressCards, ...(this.#doorCard ? [this.#doorCard] : [])]) c.mesh.material.uniforms.uFade.value = rest;
@@ -836,7 +868,9 @@ export class Inside3D {
       f.material.uniforms.uVary.value = look.vary;
       f.material.uniforms.uInk.value = Math.max(2, 3.2 * this.#pixels);
     });
-    this.#stage.light(14, [{ at: new THREE.Vector3(0, 0.45 * R, Z0 + 0.25), color: '#ff9a52', strength: (0.55 + 0.45 * breath) * 0.95 * level }]);
+    const fire = { at: new THREE.Vector3(0, 0.45 * R, Z0 + 0.25), color: '#ff9a52', strength: (0.55 + 0.45 * breath) * 0.95 * level };
+    if (this.game) this.#fireLight = { ...fire, at: this.root.localToWorld(fire.at.clone()) };
+    else this.#stage.light(14, [fire]);
     useLook(INSIDE[frame.hour]);
     LIGHT.uGlow.value = INSIDE[frame.hour].lamps;
     LIGHT.uMist.value.set(80, 200);
@@ -878,6 +912,7 @@ export class Inside3D {
     cam.position.copy(this.#aim.target).add(new THREE.Vector3(0, Math.sin(slant), Math.cos(slant)).multiplyScalar(this.#aim.far));
     cam.lookAt(this.#aim.target);
     cam.updateMatrixWorld();
+    if (this.game) return; // the game draws, with its own lens and stage
 
     // the lens: the rooms sharp, the far wall high up a little soft, the glow of the fire
     this.lens.look.focus = this.#aim.far;
@@ -896,6 +931,25 @@ export class Inside3D {
     this.lens.draw(this.scene, cam);
   }
 
+  #fireLight: { at: THREE.Vector3; color: string; strength: number } | null = null;
+  /** In the game: the fire's light on the creatures, in the world, for the stage. */
+  get fireLight(): { at: THREE.Vector3; color: string; strength: number } | null {
+    return this.#fireLight;
+  }
+  /** In the game: where the camera is and what it looks at, in the world, for the game's own camera (FOV, the same picture). */
+  aimFor(camera: THREE.PerspectiveCamera): void {
+    this.root.updateMatrixWorld();
+    camera.fov = FOV;
+    camera.position.copy(this.root.localToWorld(this.camera.position.clone()));
+    camera.lookAt(this.root.localToWorld(this.#aim.target.clone()));
+    camera.updateMatrixWorld();
+  }
+  /** In the game: the lens as this tree wants it (after the game has set its own). */
+  lensFor(look: Lens['look'], hour: Hour, zoom: number): void {
+    look.focus = this.#aim.far * GAME_SCALE;
+    look.range = this.#trunkR * GAME_SCALE * (1 - 0.6 * zoom);
+    [look.blur, look.glow, look.vignette, look.warmth, look.exposure, look.saturation] = [0.5, 0.5, 0.4, INSIDE[hour].warmth, INSIDE[hour].exposure, 1.05];
+  }
   /** Where the fire is on the screen (for the scripts that look at it). */
   fireAt(width: number, height: number): { x: number; y: number } {
     return this.screen(new THREE.Vector3(0, 0.25, Z0), width, height);
@@ -933,9 +987,9 @@ export class Inside3D {
    * tried against the shapes themselves (floors, walls, what stands in the rooms) and against the creatures, and the
    * first one it meets decides. So a room is tapped wherever it is seen, and never where another stands in front of it.
    */
-  roomAt(x: number, y: number, frame: Frame): number | null {
+  roomAt(x: number, y: number, frame: Frame, camera: THREE.Camera = this.camera): number | null {
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2((x / frame.width) * 2 - 1, 1 - (y / frame.height) * 2);
-    ray.setFromCamera(ndc, this.camera);
+    ray.setFromCamera(ndc, camera); // in the game, the game's camera: the rooms hang in the world there
     let best: { k: number; far: number } | null = null;
     const take = (k: number, far: number) => (!best || far < best.far) && (best = { k, far });
     for (const room of frame.rooms) {

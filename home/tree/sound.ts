@@ -24,6 +24,14 @@ const THUMPS = new Set(['tap', 'stomp', 'thud', 'flop', 'bump']);
 export type Place = 'outside' | 'inside';
 
 export class TreeSound {
+  /**
+   * In the game the tree uses the game's sound (home/sounds.ts): only the fire, the door and the whoosh are made here, into
+   * the game's slider for the place. The look page has a sound of its own, with the glade, music and creatures.
+   */
+  readonly game: (() => { audio: AudioContext; out: AudioNode } | null) | null;
+  constructor(game: (() => { audio: AudioContext; out: AudioNode } | null) | null = null) {
+    this.game = game;
+  }
   #audio: AudioContext | null = null;
   #around: GainNode | null = null;
   #fire: GainNode | null = null;
@@ -52,6 +60,10 @@ export class TreeSound {
 
   /** Called from a touch: phones allow sound only after one. Also wakes a context that the phone has stopped. */
   wake(): Promise<void> {
+    if (this.game) {
+      if (!this.#audio && this.game()) this.#make();
+      return Promise.resolve(); // the game wakes its own sound
+    }
     if (!this.#audio) this.#make();
     return wantsWaking(this.#audio!.state) && !this.#muted && this.#shown ? this.#audio!.resume().catch(() => {}) : Promise.resolve();
   }
@@ -103,25 +115,28 @@ export class TreeSound {
   }
   mute(on: boolean): void {
     this.#muted = on;
+    if (this.game) return;
     if (on) this.#audio?.suspend();
     else void this.wake();
   }
   /** Out of sight, all is quiet. */
   shown(yes: boolean): void {
     this.#shown = yes;
+    if (this.game) return;
     if (!yes) this.#audio?.suspend();
     else if (!this.#muted) void this.wake();
   }
 
   #make(): void {
-    const audio = (this.#audio = new AudioContext());
+    const game = this.game?.() ?? null, audio = (this.#audio = game?.audio ?? new AudioContext());
     const kind = kindOf(navigator.userAgent, navigator.maxTouchPoints), kept = readLevels(localStorage.getItem('mixer'));
     // the fire was still too loud on the owner's phone (round 5): about 8 dB lower there, 3 dB on a computer
     this.#quieter = kind === 'iPhone' || matchMedia('(pointer: coarse)').matches ? 0.4 : 0.7;
-    const level = (c: 'overall' | 'around' | 'music' | 'voices' | 'things') => (kept[c] ?? DEFAULTS[kind][c] / 100) ** 2; // as home/sounds.ts: steps of loudness, squared
+    // as home/sounds.ts: steps of loudness, squared. In the game its sliders are already on the way out.
+    const level = (c: 'overall' | 'around' | 'music' | 'voices' | 'things') => (game ? 1 : (kept[c] ?? DEFAULTS[kind][c] / 100) ** 2);
     const overall = audio.createGain();
     overall.gain.value = level('overall');
-    overall.connect(outputOf(audio));
+    overall.connect(game?.out ?? outputOf(audio));
     this.#around = audio.createGain();
     this.#around.gain.value = level('around');
     this.#around.connect(overall);
@@ -129,8 +144,10 @@ export class TreeSound {
     const samples = this.#noise.getChannelData(0);
     for (let i = 0, last = 0; i < samples.length; i++) samples[i] = (last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02) * 7; // brown noise: soft, for a fire
     this.bytes += samples.byteLength;
-    this.#ambience = new Ambience(audio, this.#around);
-    this.bytes += audio.sampleRate * 4 * 4; // its own four seconds of noise
+    if (!game) {
+      this.#ambience = new Ambience(audio, this.#around);
+      this.bytes += audio.sampleRate * 4 * 4; // its own four seconds of noise
+    }
     // the fire: one bed of noise that never stops, and the pops come on top of it
     this.#fire = audio.createGain();
     this.#fire.gain.value = 0;
@@ -186,6 +203,8 @@ export class TreeSound {
     this.#crackle.gain.value = 0;
     this.#crackle.connect(this.#around);
     this.#crackle.connect(this.#room);
+    this.#timer = setInterval(() => this.#step(), 90);
+    if (game) return this.#apply();
     // the game's own music, inside and out (home/tunes.ts): the tree is a part of the world like any other
     const music = audio.createGain();
     music.gain.value = level('music');
@@ -200,7 +219,6 @@ export class TreeSound {
     this.#heard.gain.value = 0;
     for (const bus of [this.#voices, this.#things]) (bus.connect(overall), bus.connect(this.#heard));
     this.#heard.connect(echo);
-    this.#timer = setInterval(() => this.#step(), 90);
     this.#apply();
   }
 
@@ -247,11 +265,11 @@ export class TreeSound {
     const audio = this.#audio;
     if (!audio || !this.#bed) return;
     const now = audio.currentTime, inside = this.#place === 'inside';
-    this.#ambience!.set(inside ? SILENT : mixFor({ hour: this.#hour === 'day' ? 12 : this.#hour === 'dusk' ? 19.5 : 23, season: 'summer', weather: 'clear', cave: false, x: 0 }));
+    this.#ambience?.set(inside ? SILENT : mixFor({ hour: this.#hour === 'day' ? 12 : this.#hour === 'dusk' ? 19.5 : 23, season: 'summer', weather: 'clear', cave: false, x: 0 }));
     this.#fire!.gain.setTargetAtTime(inside ? (0.18 + 0.3 * this.#loud) * this.#quieter : 0, now, 0.25);
     this.#crackle!.gain.setTargetAtTime(inside ? (0.6 + 0.4 * this.#loud) * this.#quieter : 0, now, 0.25);
-    this.#heard!.gain.setTargetAtTime(inside ? 0.45 : 0, now, 0.3);
-    this.#music!.hour(this.#hour === 'day' ? 13 : this.#hour === 'dusk' ? 19.5 : 23);
+    this.#heard?.gain.setTargetAtTime(inside ? 0.45 : 0, now, 0.3);
+    this.#music?.hour(this.#hour === 'day' ? 13 : this.#hour === 'dusk' ? 19.5 : 23);
     // what each one is: a roar low and wide, a chimney's hollow draw, a bowl of embers hardly breathing, the hum of a wood
     // (the owner found the fire far too loud: now a quiet, low rumble, with a crackle only now and then). The first is made
     // after the owner's recording (round 4): its air and crackles kept, its deep roar left nearly out, so that it covers

@@ -7,7 +7,9 @@ import type { Season } from '../shared/season.ts';
 import type { Feel } from '../shared/verbs.ts';
 import { babble } from './babble.ts';
 import type { Voice } from './babble.ts';
-import { Ambience, mixFor } from './ambience.ts';
+import { Ambience, SILENT, mixFor } from './ambience.ts';
+/** Movements whose sound is a low thump (home/move-sounds.ts): inside the old tree a soft step instead. */
+const THUMPS = new Set(['tap', 'stomp', 'thud', 'flop', 'bump']);
 import type { Where } from './ambience.ts';
 import { GAPS, isMovement, playMove } from './move-sounds.ts';
 import type { Channel } from './mixer.ts';
@@ -87,12 +89,22 @@ export class Sounds {
     this.#levels[channel] = level;
     this.#buses?.[channel].gain.setTargetAtTime(level ** 2, this.#audio!.currentTime, 0.05);
   }
-  /** Where the view is and what time it is there: for the sound of the place and for which tune is played. */
-  around(where: Where & { season: Season }): void {
+  /**
+   * Where the view is and what time it is there: for the sound of the place and for which tune is played. Inside the old
+   * tree (`tree`) the outdoors is silent; the music and the creatures go on, and home/tree/ adds the fire.
+   */
+  around(where: Where & { season: Season; tree?: boolean }): void {
     this.#music?.hour(where.hour);
     this.#cave = where.cave;
+    this.inTree = !!where.tree;
     this.#room?.gain.setTargetAtTime(where.cave ? CAVE.much : 0, this.#audio!.currentTime, 0.2);
-    this.#ambience?.set(mixFor(where), where.season === 'winter');
+    this.#ambience?.set(where.tree ? SILENT : mixFor(where), where.season === 'winter');
+  }
+  /** Inside the old tree: no rain on the leaves, and no low thumps of feet (they were the thump the owner heard there). */
+  inTree = false;
+  /** For the tree's own sounds: the same sound, into the slider for the place's sounds. After the first touch. */
+  get forTree(): { audio: AudioContext; out: AudioNode } | null {
+    return this.#audio && this.#buses ? { audio: this.#audio, out: this.#buses.around } : null;
   }
   /** Rain patters and a storm howls, softly and for as long as it lasts. Snow that only falls is not heard. */
   weather(sky: Weather): void {
@@ -231,6 +243,7 @@ export class Sounds {
   }
   noise({ what, id, strength }: Heard, from: From, item?: ItemRecord): void {
     if (!this.awake || (what === 'jiggle' && !this.bubbles)) return;
+    if (this.inTree && THUMPS.has(what)) what = 'step'; // the soft pad of a step instead (home/tree/sound.ts)
     const audio = this.#audio!;
     const now = audio.currentTime;
     // The same noise of the same creature at most every 70 ms: a tumbling thing would rattle like a machine.
