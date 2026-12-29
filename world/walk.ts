@@ -4,7 +4,7 @@
 // patches, and the inner corners of a patch. Two corners are connected if the straight line between them is free, and
 // the shortest chain wins. Most walks are one straight line and never get that far. For the others, what never changes about
 // a place is worked out only once (`groundOf`).
-import { areaAt, canStand, groundAt, isWater, onlyArea, outOfDoorway, stepLength } from '../shared/place.ts';
+import { areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from '../shared/place.ts';
 import { TREE } from '../shared/tree.ts';
 import type { Place, Spot } from '../shared/place.ts';
 import { roll } from './luck.ts';
@@ -215,7 +215,6 @@ export function dry(place: Place, spot: Spot): Spot {
 }
 /** The nearest spot where one can stand without being in anybody's space; searched in growing rings. */
 export function freeSpot(place: Place, near: Spot, others: Round[], luck?: Luck): Spot {
-  near = outOfDoorway(place, near); // nobody stops in the doorway of the old tree
   const patch = place.patches.some((p) => p.id === near.patch) ? near.patch : groundAt(place, near.x).id;
   if (!canStand(place, { ...near, patch })) near = ontoGround(place, { ...near, patch });
   const turn = luck ? roll(luck) * 6.28 : 0;

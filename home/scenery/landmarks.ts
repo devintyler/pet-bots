@@ -13,7 +13,7 @@ const stroke = (width: number, ...points: Point[]) => ({ points: openCurve(point
 const warm = (shapes: Shape[], line = 1): Drawing => sketch(shapes, { ink: WARM_INK, line });
 
 /** The door of the hollow, from the left foot over the top to the right foot. `by`: how much narrower and lower. */
-const arch = (by = 0): Corner[] => [[-0.6 + by, -0.03, 1], [-0.64 + by, 0.55], [-0.47 + by * 0.8, 1.2 - by * 0.6], [0, 1.52 - by], [0.47 - by * 0.8, 1.2 - by * 0.6], [0.64 - by, 0.55], [0.6 - by, -0.03, 1]];
+export const arch = (by = 0): Corner[] => [[-0.6 + by, -0.03, 1], [-0.64 + by, 0.55], [-0.47 + by * 0.8, 1.2 - by * 0.6], [0, 1.52 - by], [0.47 - by * 0.8, 1.2 - by * 0.6], [0.64 - by, 0.55], [0.6 - by, -0.03, 1]];
 /** Everything between two arches: a wall with a door in it. */
 const wall = (outer: Corner[], inner: Corner[]): Point[] => closedCurve([...outer, ...inner.toReversed()], 0.04);
 
@@ -91,6 +91,22 @@ export function hollow(): Drawing[] {
     { outline: oval(0.375, 0.69, 0.07, 0.08, 0.02), color: colourOf('#9fc4d8') },
   ]);
   return [bend(0.05, -0.05), bend(0.1, 0.03), back];
+}
+/** How large the door to the homes is drawn in the back wall of the hollow, against the arch at its mouth. */
+export const DOOR_SIZE = 0.72;
+/** The arch of that door: the planks' own outline (home/tree/hollow/outside.ts `door`), as large as it is drawn. */
+export const doorArch = (): Corner[] => arch(0.06).map((c): Corner => (c.length > 2 ? [c[0] * DOOR_SIZE, c[1] * DOOR_SIZE, 1] : [c[0] * DOOR_SIZE, c[1] * DOOR_SIZE]));
+/**
+ * The far wall of the hollow when the homes are in the tree: the same wall as in `hollow`, without its shelf, and with the
+ * door's hole in it (the door hangs in the hole: home/tree/door.ts). Behind the hole, a little farther back, the warm light
+ * of the way in, seen when the door swings open. Two pieces, front first.
+ */
+export function doorWall(): Drawing[] {
+  const outer: Corner[] = [[-0.8, -0.03, 1], [-0.82, 0.6], [-0.6, 1.35], [0, 1.6], [0.6, 1.35], [0.82, 0.6], [0.8, -0.03, 1]];
+  return [
+    warm([{ big: true, outline: wall(outer, doorArch()), length: 1.5, color: colourOf('#f0a865'), tip: colourOf('#b0653c'), surface: 'wood' }], 0.9),
+    warm([{ big: true, outline: closedCurve(outer, 0.05), length: 1.5, color: colourOf('#ffc070'), tip: colourOf('#ff9a45'), surface: 'glow' }]),
+  ];
 }
 /** A slender leaning tree; its blossom is added by the place. */
 export function blossomTree(): Drawing {
