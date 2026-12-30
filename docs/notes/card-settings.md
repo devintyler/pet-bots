@@ -30,10 +30,10 @@ settings are overwhelming (sections, important things on top, the small panel on
   subtitle over the game. Then screen by screen, the card first. Behaviour stays; look, motion and sound change.
 
 ## Where it stands
-The brainstorm is with the owner: `docs/reviews/2026-12-30-interface-ideas.html`, also the private artifact
-https://claude.ai/artifact/VpYCreuodQ7RAocaqvatkd . Five directions: Jelly, Grown (found things, no panels), Glow (light
-only), Stitched (felt), Pocket toy. **Waiting for their reaction; no samples until then.**
-The Fable session (`session_01SC1RTEac6bkwvCmSZFHKai`, branch `ui-ideas`, idle) can be asked for the samples; a restart
-of Remote Control may mean a fresh session.
+Fable's brainstorm (`docs/reviews/2026-12-30-interface-ideas.html`, artifact
+https://claude.ai/artifact/VpYCreuodQ7RAocaqvatkd): the owner picked **Grown** and **Stitched**, judging by looks alone
+(they did not read the text: future pages show, not explain). Pocket toy is liked for the handheld talk later.
+Opus 5.6 is now doing its own brainstorm for comparison (branch `ui-ideas-opus`), not told of the picks. After the
+owner has seen it: three fuller samples drawn from the favourites.
 Still to ask before the card's own design: what they open it for, how much of the creature to see meanwhile (suggested:
 a short panel at the bottom, the view moving the creature above it), what to keep and drop.
