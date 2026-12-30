@@ -25,6 +25,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B32 | P2 | (Marshmallow, test home) With a friend there, the toaster does not hold the stick over the fire: it has it close to its face. Alone it is right | taken (marsh-1) |
 | I49 | P2 | (Marshmallow) Friend and toaster always across from each other: two marshmallow seats, one on each side of the fire and slightly in front, as on the first samples; the friend must never be behind the toaster | taken (marsh-1) |
 | I50 | P2 | (Marshmallow) The bit left on the face stays as a white dot and reads as a mistake | taken (marsh-1) |
+| I51 | P2 | (Marshmallow) As the stick appears it is much too long, looking stretched, then slides back to its size. It should come out already its right size, only while a marshmallow is being made, and be gone otherwise | taken (marsh-1) |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
