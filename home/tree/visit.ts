@@ -206,13 +206,14 @@ export class TreeVisit {
       this.#p.through(doorInside.z);
     };
   }
-  /** Out to the glade, in front of the door; it shuts behind. */
-  goOut(): void {
+  /** Out to the glade, in front of the door; it shuts behind. `then`: once out (to go on somewhere else). */
+  goOut(then?: () => void): void {
     if (!this.inside) return;
     this.home.close();
     this.#p.travel('glade', { x: TreeDoor.middle.x, y: 0.9, far: 8 }, () => {
       this.door.open = 1;
       this.sound.thud();
+      then?.();
     });
   }
 

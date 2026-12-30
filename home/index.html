@@ -43,10 +43,29 @@
     <nav id="who" aria-label="Who is here"><button type="button" id="say-open" aria-label="Say something to everyone on the screen" title="Say something to everyone on the screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500c5.500 0 9.500 3.200 9.500 7.500s-4 7.500-9.500 7.500c-1 0-2-.1-2.900-.4L4 20.500l1.300-4C3.600 15.100 2.500 13.200 2.500 11c0-4.300 4-7.500 9.500-7.500z" fill="#fffdf5" stroke="#1e3b3a" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8" cy="11" r="1.300" fill="#1e3b3a"/><circle cx="12" cy="11" r="1.300" fill="#1e3b3a"/><circle cx="16" cy="11" r="1.300" fill="#1e3b3a"/></svg><span>Say to all</span></button></nav>
 
     <section id="card" hidden aria-label="About this creature">
-      <h2 id="card-name"></h2>
-      <p id="card-note"></p>
-      <p id="card-bond"></p>
-      <p id="card-dirt"></p>
+      <!-- The short card (docs/reviews/2026-12-28-hearts.md, section 5): its face, name and feeling; its hearts with you; the
+           buttons. "More" unfolds the rest. What heart 9 brings (on its mind, the line to type in) is as it was. -->
+      <div id="card-head">
+        <span id="card-face" class="portrait" aria-hidden="true"></span>
+        <div><h2 id="card-name"></h2><p id="card-feel"></p></div>
+        <button type="button" id="close" aria-label="Close">×</button>
+      </div>
+      <div id="card-bond"></div>
+      <div class="buttons" id="card-buttons">
+        <button type="button" id="follow" aria-pressed="false">Follow</button>
+        <button type="button" id="brush" hidden>Brush</button>
+        <button type="button" id="its-room" hidden>Its room</button>
+        <button type="button" id="card-more" aria-expanded="false" aria-controls="card-extra">More <span aria-hidden="true">▾</span></button>
+      </div>
+      <form id="card-say" class="line" hidden>
+        <p id="card-say-who"></p>
+        <input type="text" maxlength="80" aria-label="Say something" autocomplete="off" enterkeyhint="send" />
+        <button type="submit">Say</button>
+        <span id="card-say-left" class="left"></span>
+        <p class="why" role="status"></p>
+      </form>
+      <div id="card-extra" hidden>
+        <p id="card-note"></p>
       <div id="card-want" hidden>
         <button type="button" id="card-want-picture"></button>
         <p id="card-want-text"></p>
@@ -59,6 +78,10 @@
           <button type="button" id="wish-no">Not this time</button>
         </div>
       </div>
+        <div id="card-asks" hidden><h3>Asks you</h3><p id="card-asks-words"></p><div id="card-asks-row" role="group" aria-label="Tap your answer"></div></div>
+        <div id="card-knows" hidden><h3>Knows about you</h3><p id="card-knows-not"></p><ul id="card-knows-list"></ul></div>
+        <div id="card-others" hidden><h3>With the others</h3><ul id="card-others-list"></ul></div>
+        <div id="card-basket" hidden aria-label="In its basket"></div>
       <div id="card-forms" hidden>
         <h3>Its wardrobe</h3>
         <div id="forms-row" role="group" aria-label="Its forms"></div>
@@ -71,15 +94,14 @@
           <button type="button" id="form-ask">Keep it, or go back?</button>
         </div>
       </div>
-      <div id="card-basket" hidden aria-label="In its basket"></div>
-      <ol id="card-lines" hidden></ol>
-      <form id="card-say" class="line" hidden>
-        <p id="card-say-who"></p>
-        <input type="text" maxlength="80" aria-label="Say something" autocomplete="off" enterkeyhint="send" />
-        <button type="submit">Say</button>
-        <span id="card-say-left" class="left"></span>
-        <p class="why" role="status"></p>
-      </form>
+        <p id="card-dirt"></p>
+        <div class="buttons" id="card-more-buttons">
+          <button type="button" id="what" hidden>What happened?</button>
+          <button type="button" id="own-open" hidden>Name &amp; voice</button>
+          <button type="button" id="goodbye-ask" class="quiet" hidden>Say goodbye…</button>
+        </div>
+        <ol id="card-lines" hidden></ol>
+      </div>
       <div id="goodbye" hidden>
         <p id="goodbye-text"></p>
         <ul id="goodbye-list"></ul>
@@ -107,15 +129,6 @@
         </div>
         <p id="own-says" role="status"></p>
         <div class="buttons"><button type="button" id="own-done">Done</button></div>
-      </div>
-      <div class="buttons" id="card-buttons">
-        <button type="button" id="follow" aria-pressed="false">Follow</button>
-        <button type="button" id="brush" hidden>Brush</button>
-        <button type="button" id="its-room" hidden>Its room</button>
-        <button type="button" id="what" hidden>What happened?</button>
-        <button type="button" id="own-open" hidden>Name &amp; voice</button>
-        <button type="button" id="goodbye-ask" hidden>Say goodbye…</button>
-        <button type="button" id="close" aria-label="Close">Close</button>
       </div>
     </section>
 
@@ -227,12 +240,9 @@
     </details>
     <img id="carried" alt="" hidden />
     <aside id="hearts" class="panel" hidden aria-label="Who likes whom">
-      <h2>You and them</h2>
+      <h2>Hearts</h2>
       <ul id="hearts-you"></ul>
-      <div id="hearts-each">
-        <h2>With each other</h2>
-        <ul id="hearts-them"></ul>
-      </div>
+      <p class="hint">Tap one for its card: how it is with the others is there too.</p>
     </aside>
     <aside id="basket" class="panel" hidden aria-label="Your basket">
       <h2>Your basket</h2>

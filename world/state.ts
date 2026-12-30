@@ -24,6 +24,8 @@ import type { Luck } from './luck.ts';
 import { around, freeSpot } from './walk.ts';
 import type { Nest } from '../studio/nest.ts';
 import type { Tree } from './tree.ts';
+import type { Asks } from '../shared/questions.ts';
+import type { Asking, Kept } from './questions.ts';
 
 export const SECOND = 1000,
   MINUTE = 60 * SECOND,
@@ -41,6 +43,7 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   stay?: number; // seconds it stays like that afterwards
   fails?: true; // it tries, and it goes wrong
   main?: true; // what the idea is about: this step is written in the log
+  game?: 'asks' | 'over'; // the throwing game at heart 4: here it begins to ask you, or it is over (you.ts)
   keep?: true; // `put`: into its own basket. `take` gets it out again
   builds?: true; // it pats the next piece onto the snowman
   away?: true; // `toss`: it lets go of it for good
@@ -49,6 +52,8 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   opens?: true; // `inspect`: a present that is for it, which it unwraps
   meant?: string; // `make`: whom it is for
   gentle?: true; // `bump`: no harm meant and nothing learnt: no bond changes, and nothing is owed for it
+  asks?: Asks; // a question to you, with pictures to tap (questions.ts); `question` says which one
+  question?: string;
   swap?: string; // `put` on the shelf: in exchange for this thing that stands there, which it gets into its hands
 };
 /** A small intention with a beginning and an end. */
@@ -145,6 +150,11 @@ export type Creature = {
   today?: Record<string, number>; // how often it had to do with whom or what, since the morning: what it may dream of
   whirls?: number; // until then it whirls round with a friend, and they change (forms.ts)
   hatches?: number; // until then it is busy coming out of its egg, and is left alone
+  // Questions to you, from heart 5 (questions.ts): your answers, the one it is asking now, and when it asked lately.
+  answers?: Kept[];
+  asking?: Asking;
+  asked?: number[];
+  invites?: { thing: string; until: number; rounds: number; asking?: boolean }; // it has asked you to throw this (you.ts); `asking`: it is asking now, not bringing or fetching
 };
 /** Somebody is gone for good. It is sad about that for a day or three, less and less. */
 export type Missed = { who: string; since: number; until: number; share: number; point: string }; // share: how much, 0 to 1. point: the other one's favourite spot
@@ -200,7 +210,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'heart'; who: string; hearts: number } // a heart with you has just filled: the moment of it (moment.ts)
 );
 /** An egg that you have tapped, until the newcomer has been welcomed. The three stages are told in eggs.ts. */
-export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; hatched?: string; because?: number }; // at: where it lies. second: somebody who has lived here already comes out
+export type Opening = { egg: string; stage: 'coming' | 'hatching' | 'welcome'; until: number; at?: Spot; second?: true; sixth?: true; hatched?: string; because?: number }; // sixth: its first form, at heart 6 // at: where it lies. second: somebody who has lived here already comes out
 export type Hush = { acts: number[]; scenes: number[]; names: string[] };
 export type Playing = { number: number; scene: Scene; next: number; last?: number; held?: { beat: number; times: number }; waiting?: boolean; cast: string[]; because?: number; tries: number; area?: string; away?: { began: number; before: Record<string, Spot>; moved: string[] }; told?: SceneNow; begins?: number; mine?: boolean; fright?: { who: string[]; jumped?: true }; fled?: true }; // fright, fled: the echo stone (echo.ts). away: nobody watches, so it becomes a story. begins: until then its cast is still taking in your line
 
@@ -273,7 +283,7 @@ export type World = {
   visitors: Visitor[];
   later: Later[];
   playing: Playing | null;
-  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean; idleSince?: number; askedAt?: number; arrivals?: number[] }; // arrivals: when a scene was asked for because you came, in the last 24 hours. active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
+  owner: { watching: boolean; since: number; came?: number; area?: string; active?: boolean; idleSince?: number; askedAt?: number; arrivals?: number[]; hours?: number[] }; // hours: the hour of day of your last visits (you.ts) // arrivals: when a scene was asked for because you came, in the last 24 hours. active: they have moved the mouse or touched something lately. Left out: nobody can say. area: the part of the place that you look at
   // since: when they came, or left. came: that event
   seen: boolean; // somebody has the page open, a guest counts too. Unseen, life goes on at a slower pace
   stories: Story[]; // what happened while you were away, as long as it can be told

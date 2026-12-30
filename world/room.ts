@@ -7,7 +7,7 @@ import { asleep, half, hatching, walking, whereNow, whereTo } from './life.ts';
 import { begin, wayTo } from './acts.ts';
 import { hasBath } from './care.ts';
 import { walkSeconds } from '../shared/verbs.ts';
-import { pathLength } from './walk.ts';
+import { apart, freeSpot, pathLength, together } from './walk.ts';
 import { SECOND } from './state.ts';
 import type { Life } from './life.ts';
 import type { Creature, World } from './state.ts';
@@ -24,12 +24,34 @@ const height = (w: World, patch: string) => w.place.patches.find((p) => p.id ===
 export const covers = (w: World, a: Spot, b: Spot, wide: number, share = HIDES): boolean =>
   Math.abs(height(w, a.patch) - height(w, b.patch)) < 0.3 && Math.abs(a.z - b.z) < 2.5 && Math.abs(a.x - b.x) < share * wide;
 
-/** While an egg opens, and while somebody is welcomed: what must be seen, and who it is. */
+/** An ordinary second egg is on show for so long after it was wrapped (heart 6's until it opens: they wait round it). */
+const WRAPPED_SHOW = 2 * 60 * SECOND;
+
+/**
+ * What must be seen now, and who it is (B25). While an egg opens and somebody is welcomed; and in a transformation, from the
+ * sign on: the one that sits down to wrap itself up, its egg, and two that meet to match (the middle between them, as wide as
+ * both). Nobody else stands before it (`before`), and whoever does steps to the side (`clearTheView`).
+ */
 export function onShow(w: World): { at: Spot; half: number; who?: string } | null {
-  const o = w.opening;
-  if (!o) return null;
-  const c = w.creatures.find((x) => x.id === o.hatched), at = c ? whereNow(c, w.now).at : (o.at ?? w.eggs.find((e) => e.id === o.egg)?.at);
-  return at ? { at, half: c ? half(c) : 0.3, who: c?.id } : null;
+  const o = w.opening, f = w.forms;
+  if (o) {
+    const c = w.creatures.find((x) => x.id === o.hatched), at = c ? whereNow(c, w.now).at : (o.at ?? w.eggs.find((e) => e.id === o.egg)?.at);
+    return at ? { at, half: c ? half(c) : 0.3, who: c?.id } : null;
+  }
+  const turns = f?.turning?.begins ? w.creatures.find((x) => x.id === f.turning!.who) : undefined;
+  if (turns) return { at: whereNow(turns, w.now).at, half: half(turns), who: turns.id };
+  if (f?.wrapped && (f.wrapped.sixth || w.now < f.wrapped.since + WRAPPED_SHOW)) return { at: f.wrapped.at, half: 0.3 };
+  const m = f?.matching;
+  if (m?.spots && (m.begins || m.whirl)) {
+    const [a, b] = m.spots;
+    return { at: { patch: a.patch, x: (a.x + b.x) / 2, z: Math.max(a.z, b.z) }, half: Math.abs(a.x - b.x) / 2 + 0.35 };
+  }
+  return null;
+}
+/** Those who are part of what is on show: they may stand where they like. */
+function inTheShow(w: World, c: Creature): boolean {
+  const f = w.forms;
+  return onShow(w)?.who === c.id || !!f?.matching?.who.includes(c.id) || f?.turning?.who === c.id;
 }
 /** Does somebody of this width, at this spot, stand before it? */
 export function before(w: World, spot: Spot, wide: number): boolean {
@@ -40,8 +62,51 @@ export function before(w: World, spot: Spot, wide: number): boolean {
 /** Can `c` stand there, and see and be seen? */
 export function inSight(life: Life, c: Creature, spot: Spot, share = APART): boolean {
   const w = life.world;
-  if (onShow(w)?.who !== c.id && before(w, spot, half(c))) return false;
+  if (!inTheShow(w, c) && before(w, spot, half(c))) return false;
   return w.creatures.every((o) => o === c || o.carried || !covers(w, spot, whereTo(o), half(c) + half(o), share));
+}
+
+/**
+ * A place to watch `show` from: to its left and right, near first and rather on one's own side, never before it, and not
+ * before or behind anybody else (where they stand, or are going). Where that cannot be had, a little closer, and farther out.
+ */
+export function aside(life: Life, c: Creature, show: Spot): Spot {
+  const w = life.world, side = whereNow(c, w.now).at.x < show.x ? -1 : 1;
+  const going = (o: Creature) => o.plan?.steps.find((s) => s.do === 'go')?.at ?? whereTo(o);
+  const taken = w.creatures.filter((o) => o !== c && !o.carried).map((o) => ({ ...going(o), r: half(c) + half(o) }));
+  // Out to 5.5 m: eleven others side by side take about that much to each side. (eggs.ts counts whoever is so near as there.)
+  for (const room of [1, HIDES])
+    for (let far = 1.1; far <= 5.5; far += 0.2)
+      for (const dz of [0.3, 0.55, 0.95, 0.05, -0.3])
+        for (const s of [side, -side]) {
+          const spot = { patch: show.patch, x: show.x + s * far, z: show.z + dz };
+          // Not at the foot of a ledge or right in front of the ring either: somebody may still have to come out there.
+          const inTheWay = w.place.joins.some((j) => [j.from, j.to].some((e) => e.patch === spot.patch && apart(e, spot) < 0.7));
+          if (!inTheWay && canStand(w.place, spot) && !before(w, spot, half(c)) && taken.every((o) => !covers(w, spot, o, o.r, room))) return spot;
+        }
+  // No room to the sides: then behind it, a little to the side, rather than before it.
+  return toTheSide(life, c, freeSpot(w.place, { ...show, x: show.x + side * 0.8, z: show.z - 0.7 }, taken.map((o) => ({ ...o, flat: 2 }))));
+}
+/** Whoever is so near what is on show (metres) is placed for it; farther off it is not in the picture anyway. */
+const NEAR_SHOW = 7;
+/** In a big moment nobody near is more than this share of its width behind others (in daily life BEHIND). */
+export const SHOWN = 0.35;
+/**
+ * A transformation begins, or goes on to its next part: whoever is near and stands (or is going to stand) before it, or
+ * behind somebody else, walks to the side first, and then goes on with what it was doing.
+ */
+export function clearTheView(life: Life): void {
+  const w = life.world, show = onShow(w);
+  if (!show) return;
+  for (const c of w.creatures) {
+    if (c.carried || asleep(c) || hatching(c, w.now) || inTheShow(w, c)) continue;
+    const going = c.plan?.steps.find((s) => s.do === 'go')?.at ?? whereTo(c), still = !walking(c, w.now) && !c.plan?.steps.some((s) => s.do === 'go');
+    if (!together(w.place, going, show.at) || apart(going, show.at) > NEAR_SHOW) continue;
+    if (!before(w, going, half(c)) && !(still && behind(w, c) > SHOWN)) continue;
+    const steps = (c.plan?.steps ?? []).filter((s) => !(s.do === 'go' && s.at && before(w, s.at, half(c)))); // or it would walk back there
+    c.plan = { idea: c.plan?.idea ?? 'makes room', ...(c.plan?.because && { because: c.plan.because }), steps: [{ do: 'go', at: aside(life, c, show.at) }, ...steps] };
+    c.freeAt = Math.min(c.freeAt, w.now + 300);
+  }
 }
 
 /** The nearest spot to the side of `wish`, at the same depth, where it can be seen; `wish` itself if there is none. */

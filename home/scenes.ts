@@ -82,6 +82,28 @@ const SCENES: Scene[] = [
       await s.carryIn(who, 'middle');
     },
   },
+  // The middle of the ladder. The questions wait for your tap: answer, or let it give up.
+  {
+    title: 'Four hearts: "throw it!" (drag the thing away), and it fetches',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'throw-ask' });
+      await s.glade(who);
+      // Three times: it brings the thing and asks. You throw it, or after a few seconds the fingertip does, as a finger would.
+      for (let round = 0; round < 3; round++) {
+        let thing = '';
+        await s.until(async () => (thing = (await s.ask({ name: 'throw', who })).thing!), 25_000);
+        if (await s.waitsForYou(who, 6000)) await s.fling(thing, who);
+        await wait(1500);
+      }
+    },
+  },
+  { title: 'Five hearts: a question (tap a picture)', play: async (s) => s.glade((await s.ask({ name: 'ask' })).who) },
+  { title: 'Five hearts: tries to remember, gets it wrong (tap the right one)', play: async (s) => s.glade((await s.ask({ name: 'forgets' })).who) },
+  { title: 'Seven hearts: an old answer right at last', play: async (s) => s.glade((await s.ask({ name: 'right-at-last' })).who) },
+  { title: 'Seven hearts: brings you the thing you like', play: async (s) => s.glade((await s.ask({ name: 'remembers' })).who) },
+  { title: 'Seven hearts: tells a friend what you like', play: async (s) => s.glade((await s.ask({ name: 'tells' })).who) },
+  { title: 'Six hearts: the first transformation (tap the egg when it glows)', play: async (s) => s.glade((await s.ask({ name: 'sixth' })).who) },
+  { title: 'Eight hearts: first at the front when you come', play: async (s) => s.glade((await s.ask({ name: 'first' })).who) },
   {
     title: 'Carried out through the door',
     play: async (s) => {
@@ -101,7 +123,7 @@ class Player {
     this.#tip = tip;
   }
   /** The world sets the stage. A refusal ends the scene, and says why. */
-  async ask(ask: StageAsk): Promise<{ who: string; other?: string }> {
+  async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string }> {
     const reply = await fetch('/scene', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask) });
     const a = (await reply.json()) as StageAnswer;
     if (!a.ok) throw new Error(a.why);
@@ -136,6 +158,18 @@ class Player {
       await wait(700);
     }
   }
+  /** Asks again and again until the world says yes, or the time is up (then its last answer is the scene's trouble). */
+  async until(ask: () => Promise<unknown>, ms: number): Promise<void> {
+    const end = performance.now() + ms;
+    for (;;) {
+      try {
+        return void (await ask());
+      } catch (e) {
+        if (performance.now() > end) throw e;
+        await wait(700);
+      }
+    }
+  }
   roomOf(who: string): number | null {
     return this.#p.visit()?.home.roomOf(who) ?? null;
   }
@@ -150,6 +184,24 @@ class Player {
       this.#press('pointermove', at.x + Math.sin(i * 0.9) * 3, at.y + Math.cos(i * 0.9) * 2); // never far enough to pick it up
     }
     this.#press('pointerup', at.x, at.y);
+  }
+  /** True if it is still asking for the throw after `ms`; false as soon as it runs after the thing (you threw it). */
+  async waitsForYou(who: string, ms: number): Promise<boolean> {
+    const end = performance.now() + ms;
+    while (performance.now() < end) {
+      await wait(400);
+      if (!(await this.ask({ name: 'throw', who }).then(() => true, () => false))) return false;
+    }
+    return true;
+  }
+  /** The finger takes the thing and flings it away from `who`, letting go while still moving: a throw. */
+  async fling(thing: string, who: string): Promise<void> {
+    const at = this.#on(thing), me = this.#on(who), r = this.#p.canvas.getBoundingClientRect();
+    const side = at.x >= me.x ? 1 : -1, far = Math.min(r.width * 0.3, 220);
+    this.#press('pointerdown', at.x, at.y);
+    await wait(80);
+    const to = await this.#slide(at, { x: Math.max(r.left + 30, Math.min(r.right - 30, at.x + side * far)), y: at.y - 40 }, 360);
+    this.#press('pointerup', to.x, to.y);
   }
   /** The finger picks it up and pulls it upwards and to the side, steadily, until it is let go of. */
   async grab(who: string): Promise<void> {
@@ -206,6 +258,10 @@ class Player {
     return to;
   }
 
+  /** Where it is on the screen (for the scripts that try scenes). */
+  on(who: string): { x: number; y: number } {
+    return this.#on(who);
+  }
   /** Where it is on the screen, from the page's top left: a little above the middle of its body, where one would touch it. */
   #on(who: string): { x: number; y: number } {
     const w = this.#p.where(who);
@@ -299,4 +355,11 @@ export async function sceneButton(p: Parts): Promise<void> {
   close.addEventListener('click', () => (playing.hidden = true));
   open.addEventListener('click', () => show(list.hidden !== false));
   document.body.append(open, list, playing, tip);
+  // A few handles for the scripts that try scenes in a browser (test homes only); nothing in the page uses them.
+  (window as unknown as { scenes: object }).scenes = {
+    play: (title: string) => { const scene = SCENES.find((x) => x.title.startsWith(title)); return scene ? play(scene) : Promise.reject(new Error('no such scene')); },
+    on: (id: string) => { try { return player.on(id); } catch { return null; } },
+    ask: (a: StageAsk) => player.ask(a), glade: (who: string) => player.glade(who), fling: (thing: string, who: string) => player.fling(thing, who), tree: () => player.tree(null),
+    get busy() { return busy; },
+  };
 }

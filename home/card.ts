@@ -6,10 +6,14 @@ import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
 import type { OwnSheet } from './own-sheet.ts';
 import type { Room } from './room.ts';
-import { OWNER, YOUR_HEARTS } from '../shared/together.ts';
+import { NO_LONGER_SHY, OWNER, PAIR_HEARTS } from '../shared/together.ts';
+import type { Together } from '../shared/together.ts';
+import type { Choice } from '../shared/questions.ts';
+import type { CreatureNow, Act } from '../shared/messages.ts';
 import { SHOP } from '../shared/shop.ts';
-import { hearts } from './together.ts';
+import { hearts, ladder } from './together.ts';
 import type { Pictures } from './together.ts';
+import { drawn, signNow } from './aim-signs.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -26,6 +30,28 @@ export const dirtWords = (dirt: number): string => (dirt >= 0.7 ? 'Covered in mu
 /** What the card says about a thing out of the shop. `where`: whose it is now. */
 export const wantWords = (name: string, where: string | undefined, who = 'it'): string =>
   `It would love to have this: ${name}. ${where === SHOP ? `The shop keeps it for today: tap it to get it for ${who}.` : where === OWNER ? 'It is in your basket: give it.' : 'Give it, if you like.'}`;
+/** From this heart it asks you things, and from this one it remembers them (world/questions.ts). */
+const ASKS_FROM = 5, REMEMBERS_FROM = 7;
+const FEELS: Record<string, string> = { happy: 'Happy', joy: 'Full of joy', proud: 'Proud', sad: 'A little sad', shy: 'Shy', curious: 'Curious', calm: 'Calm', love: 'Fond', sleepy: 'Sleepy', cross: 'Cross', surprised: 'Surprised' };
+const WITH: Record<string, string> = { proud: 'of', happy: 'with', joy: 'about', curious: 'about', love: 'of', sad: 'about', cross: 'about', surprised: 'by' };
+/**
+ * Its one feeling, with what it is about when that can be said: being upset says why, feeling left alone, a wish, and otherwise how it
+ * feels in what it is doing now, and with what ("Proud of its jar"). Only what is true now: nothing about what comes next.
+ */
+export function feelingWords(c: CreatureNow, act: Act | undefined, e: Together['each'][number] | undefined, yourHearts: number, nameOf: (id: string) => string | undefined): string {
+  const named = (id: string | undefined) => (id && nameOf(id)) || 'somebody';
+  if (c.upset?.why === 'jealous') return `Jealous: your hand was on ${named(c.upset.of)}`;
+  if (c.upset?.why === 'fell out') return `Hurt: it fell out with ${named(c.upset.of)}`;
+  if (c.upset?.why === 'left alone') return 'Missed you: you were away so long';
+  if (c.stance === 'sleep') return 'Asleep';
+  if (c.stance === 'nap') return 'Having a nap';
+  if (e?.lonely) return 'Would like to be stroked';
+  if (c.carried) return yourHearts < NO_LONGER_SHY ? 'Wants to be put down' : 'Up in your hand';
+  const thing = act?.about && act.feel === c.feel ? nameOf(act.about) : undefined, how = FEELS[c.feel] ?? 'Calm';
+  if (thing && WITH[c.feel]) return `${how} ${WITH[c.feel]} the ${thing.toLowerCase()}`.slice(0, 60);
+  if (yourHearts < NO_LONGER_SHY && (c.feel === 'calm' || c.feel === 'shy')) return 'Shy of you';
+  return how;
+}
 /** What the bar says while you have the brush. `was`: how dirty it was when you began with it. */
 export function brushWords(name: string | undefined, dirt: number, was: number): string {
   if (!name) return 'Rub somebody with the brush.';
@@ -50,6 +76,7 @@ export class Card {
   #drag: (button: HTMLElement, id: string) => void;
   #opens: () => void; // whatever else is open there goes away
   #wanted = ''; // the thing out of the shop that whoever the card is about would love to have
+  #more = false; // "More" is unfolded: it stays so for the next card too, until it is folded again
   #shown = ''; // what the lower part of the card was drawn from
 
   constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush }: { buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
@@ -65,6 +92,10 @@ export class Card {
     this.#stage = stage;
     this.#tell = tell;
     at('close').addEventListener('click', () => this.show(null));
+    at('card-more').addEventListener('click', () => {
+      this.#more = !this.#more;
+      this.#unfold();
+    });
     at('follow').addEventListener('click', () => eye.follow(eye.following === this.#id ? null : this.#id));
     at('brush').addEventListener('click', () => this.#id && brush(this.#id));
     at('what').addEventListener('click', () => this.#ask());
@@ -100,10 +131,17 @@ export class Card {
     this.#opens();
     at('card-name').textContent = who.record.name;
     at('card-note').textContent = who.record.note;
+    at('card-face').replaceChildren(who.record.name.slice(0, 1));
+    this.#unfold();
     this.#shown = '';
     this.together();
     at('what').hidden = at('brush').hidden = at('own-open').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
     this.#forms.forCard(id);
+  }
+  #unfold(): void {
+    at('card-extra').hidden = !this.#more;
+    at('card-more').setAttribute('aria-expanded', String(this.#more));
+    at('card').classList.toggle('more', this.#more);
   }
   /** How it stands with you, what it wishes for or wants out of the shop, and what is in its basket; and small signs on the round portraits. */
   together(): void {
@@ -116,11 +154,17 @@ export class Card {
     const id = this.#id, who = id && creatures.get(id);
     if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
     const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), want = things.get(together?.each.find((x) => x.who === id)?.wants ?? ''), inside = [...things.values()].filter((t) => t.in === id);
-    const mud = dirtWords(who.dirt ?? 0);
-    const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name])]);
+    const mud = dirtWords(who.dirt ?? 0), each = together?.each.find((x) => x.who === id), act = this.#room.acts.get(id), has = pair?.hearts ?? 0;
+    const feel = feelingWords(who, act && act.ends > Date.now() - 4000 ? act : undefined, each, has, (x) => this.#room.creatures.get(x)?.record.name ?? this.#room.things.get(x)?.record.name);
+    at('card-feel').textContent = feel;
+    const others = (together?.pairs ?? []).filter((p) => p.b !== OWNER && (p.a === id || p.b === id));
+    const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name]), each?.asks, each?.knows, others]);
     if (now === this.#shown) return;
     this.#shown = now;
-    at('card-bond').replaceChildren(...(pair ? [hearts(pair.hearts, YOUR_HEARTS), Object.assign(document.createElement('span'), { textContent: pair.text })] : []));
+    at('card-bond').replaceChildren(...(pair ? [ladder(pair.hearts), Object.assign(document.createElement('span'), { className: pair.text === 'would like to be stroked' ? 'text lonely' : 'text', textContent: pair.text })] : []));
+    this.#asks(id, each?.asks, may === 'act');
+    this.#knows(has, each?.knows ?? []);
+    this.#others(id, others);
     at('card-dirt').textContent = mud;
     at('card-want').hidden = !want;
     this.#wanted = want?.id ?? '';
@@ -147,6 +191,71 @@ export class Card {
       return button;
     }));
   }
+  /** Its question that waits for your answer: the same pictures as over its head, to tap here. */
+  #asks(id: string, open: Together['each'][number]['asks'], may: boolean): void {
+    at('card-asks').hidden = !open;
+    if (!open) return;
+    at('card-asks-words').textContent = `“${open.words}”`;
+    at('card-asks-row').replaceChildren(...open.options.map((choice, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.disabled = !may;
+      b.append(this.#choice(choice));
+      b.setAttribute('aria-label', `Answer: ${this.#choiceName(choice)}`);
+      b.title = this.#choiceName(choice);
+      b.addEventListener('click', async () => {
+        b.classList.add('chosen');
+        const { ok, why } = await this.#tell({ kind: 'answer', who: id, asked: open.asked, pick: i });
+        if (!ok && this.#id === id) at('card-asks-words').textContent = why ?? 'That did not work.';
+      });
+      return b;
+    }));
+  }
+  /** Before heart 5 nothing; at 5 and 6 that it tries; from 7 the list (world/questions.ts). Never what comes next. */
+  #knows(has: number, knows: Together['each'][number]['knows']): void {
+    const whole = Math.floor(has);
+    at('card-knows').hidden = whole < ASKS_FROM;
+    at('card-knows-not').hidden = whole >= REMEMBERS_FROM;
+    at('card-knows-not').textContent = 'Tries to remember what you like. It is not good at it yet.';
+    at('card-knows-list').hidden = whole < REMEMBERS_FROM;
+    at('card-knows-list').replaceChildren(...knows.map((k) => {
+      const li = document.createElement('li');
+      li.append(this.#choice({ id: k.about, sign: k.sign }), Object.assign(document.createElement('span'), { textContent: k.text }));
+      return li;
+    }));
+    if (whole >= REMEMBERS_FROM && !knows.length) at('card-knows-list').append(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing yet: answer its questions.' }));
+  }
+  /** Each of the others, with the hearts between the two (five, up and down) and how they stand. */
+  #others(id: string, pairs: Together['pairs']): void {
+    at('card-others').hidden = !pairs.length;
+    at('card-others-list').replaceChildren(...pairs.sort((a, b) => b.hearts - a.hearts).map((p) => {
+      const other = p.a === id ? p.b : p.a, li = document.createElement('li');
+      li.className = p.cross ? 'cross' : '';
+      const face = document.createElement('button');
+      face.type = 'button';
+      face.className = 'face';
+      face.title = `${this.#room.creatures.get(other)?.record.name ?? ''}: open its card`;
+      face.setAttribute('aria-label', face.title);
+      face.append(this.#pictures.of(other, this.#room.creatures.get(other)?.record.name ?? '?'));
+      face.addEventListener('click', () => this.show(other));
+      li.append(face, hearts(p.hearts, PAIR_HEARTS), Object.assign(document.createElement('span'), { textContent: p.text }));
+      return li;
+    }));
+  }
+  /** A picture of a thing, somebody or a place or deed (a sign of our own). */
+  #choice(c: Choice): HTMLElement {
+    if (c.sign) {
+      const box = document.createElement('span');
+      box.className = 'portrait sign-picture';
+      box.innerHTML = drawn(signNow(c.sign, this.#room.eggs.size > 0)); // our own drawing
+      return box;
+    }
+    return this.#pictures.of(c.id ?? '', this.#choiceName(c));
+  }
+  #choiceName(c: Choice): string {
+    const point = c.id ? this.#room.place?.points.find((p) => p.id === c.id) : undefined;
+    return point ? point.text.split(/[,;(]/)[0] : c.id ? (this.#room.creatures.get(c.id)?.record.name ?? this.#room.things.get(c.id)?.record.name ?? 'it') : (c.sign ?? 'it');
+  }
   async #wish(yes: boolean): Promise<void> {
     const who = this.#id;
     if (!who) return;
@@ -165,6 +274,7 @@ export class Card {
       if (this.#id === id) {
         at('card-name').textContent = record.name;
         at('card-note').textContent = record.note;
+        at('card-face').replaceChildren(record.name.slice(0, 1)); // its new look is drawn again
         this.#own.refresh();
       }
     }
@@ -206,6 +316,10 @@ export class Card {
   /** Every frame: which button is pressed, and portraits that have been drawn by now. */
   update(): void {
     const { following } = this.#eye;
+    if (this.#id && !at('card-face').firstElementChild) {
+      const picture = this.#stage.portrait(this.#id, 128);
+      if (picture) at('card-face').replaceChildren(Object.assign(new Image(), { src: picture, alt: '' }));
+    }
     const press = (e: HTMLElement, on: boolean) => e.getAttribute('aria-pressed') !== String(on) && e.setAttribute('aria-pressed', String(on));
     press(at('follow'), !!this.#id && following === this.#id);
     const now = performance.now();
@@ -227,9 +341,10 @@ export class Card {
   #goodbye(asking: boolean): void {
     const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
     at('goodbye').hidden = !asking;
-    at('card-buttons').hidden = at('card-note').hidden = at('card-bond').hidden = at('card-dirt').hidden = asking;
-    if (asking) at('card-want').hidden = at('card-wish').hidden = at('card-basket').hidden = at('card-forms').hidden = true;
+    at('card-buttons').hidden = at('card-bond').hidden = asking;
+    if (asking) at('card-extra').hidden = true;
     else {
+      this.#unfold();
       this.#shown = '';
       this.together();
     }

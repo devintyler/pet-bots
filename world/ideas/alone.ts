@@ -17,6 +17,8 @@ import { ONE_HEART, bondOf, isClose, isLonely, isNew } from '../bonds.ts';
 import type { Step, World } from '../state.ts';
 import { heartsOf, onlyWatches, shyOf } from '../shy.ts';
 import { View } from './view.ts';
+import { ASKS_FROM, likedThing } from '../questions.ts';
+import { STARTS_FROM } from '../you.ts';
 import type { Idea } from './view.ts';
 import { dine, front, goTogether, hideout, intoView, juggle, mayLeave, mine, outOfHiding, outOfTub, outOfWater, pond } from './steps.ts';
 
@@ -361,7 +363,7 @@ export const ALONE: Record<string, Idea> = {
     ],
   },
   'show you': {
-    rest: 18, wants: (v) => (v.watched && v.loose.length ? v.mood.affection * 0.8 : 0),
+    rest: 18, wants: (v) => (v.watched && v.loose.length ? v.mood.affection * 0.8 + (heartsOf(v.me) >= STARTS_FROM ? 0.5 : 0) : 0), // from heart 4 it shows you more
     steps: (v) => {
       const t = v.thing();
       if (!t) return null;
@@ -481,14 +483,16 @@ export const ALONE: Record<string, Idea> = {
       const who = weighted(
         v.luck,
         [
-          [OWNER, stone ? 0.5 + 1.2 * bondOf(v.w, v.me, OWNER) + v.me.longing : 0],
+          [OWNER, stone ? 0.5 + 1.2 * bondOf(v.w, v.me, OWNER) + v.me.longing + (heartsOf(v.me) >= ASKS_FROM ? 0.8 : 0) : 0], // from heart 5 it makes you things
           [best?.id ?? '', best ? 0.9 * bondOf(v.w, v.me, best.id) + (isClose(v.w, v.me, best) ? 0.4 : 0) : 0],
           ['', 0.6],
         ] as const,
       )!;
       // Mostly things, rarely a drawing.
       const seen = v.visitor()?.id, drawn = drawingIsDue(v.w) && v.chance(0.6);
-      const about = drawn ? v.one(VIEW, who || undefined, v.one(...v.others.map((o) => o.id), OWNER), seen ?? v.w.eggs[0]?.id) : undefined;
+      // From heart 7 what it makes for you leans to what you said you like: a drawing of it (questions.ts).
+      const liked = who === OWNER ? likedThing(v.life, v.me) : undefined;
+      const about = liked && v.chance(0.6) ? liked : drawn ? v.one(VIEW, who || undefined, v.one(...v.others.map((o) => o.id), OWNER), seen ?? v.w.eggs[0]?.id) : undefined;
       const work: Step[] = [
         ...(v.hand ? [{ do: 'put' } as Step] : []),
         ...(about && about !== OWNER && v.life.spotOf(about) ? [{ do: 'look', to: about, how: 'hard', stay: 1 } as Step] : []),

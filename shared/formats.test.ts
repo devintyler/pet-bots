@@ -354,6 +354,25 @@ test('the moment a heart fills, and trying one in a test home', () => {
   assert.deepEqual(problems(Word, { kind: 'try-heart', page: 'p', who: 'beware', hearts: 10 }), []);
   refuses(Word, { kind: 'try-heart', page: 'p', who: 'beware', hearts: 0 }, /hearts/);
 });
+test('a creature waiting for you to throw a thing (heart 4)', () => {
+  const news = read('heart-moments/invites');
+  assert.deepEqual(problems(News, news), []);
+  refuses(News, { ...news, creature: { ...news.creature, invites: { until: 1700000155000 } } }, /thing/);
+});
+test('a question with pictures to tap, its answer, and what it knows about you', () => {
+  const asks = read('heart-moments/asks'), guess = read('heart-moments/guess');
+  assert.deepEqual(problems(News, guess), []);
+  const act = (a: object) => ({ ...asks, act: { ...asks.act, asks: { ...asks.act.asks, ...a } } });
+  refuses(News, act({ options: [{ id: 'bouncing-plum' }] }), /at least 2/);
+  refuses(News, act({ options: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] }), /3 is the most/);
+  refuses(News, act({ options: [{ id: 'a' }, {}] }), /needs a thing/);
+  refuses(News, act({ options: [{ id: 'a' }, { id: 'b' }], guess: 2 }), /not one of the pictures/);
+  assert.deepEqual(problems(Word, { kind: 'answer', page: 'p', who: 'beware', asked: 412, pick: 2 }), []);
+  refuses(Word, { kind: 'answer', page: 'p', who: 'beware', asked: 412, pick: 3 }, /pick/);
+  const each = read('together/ladder').each;
+  assert.equal(each[1].knows.length, 3);
+  refuses(Together, { ...read('together/ladder'), each: [{ who: 'x', knows: Array.from({ length: 9 }, () => ({ text: 'likes it' })) }] }, /8 is the most/);
+});
 test('a thing is in exactly one place: on the ground, in somebody\'s hands, or in a basket', () => {
   const thing = { id: 'made-1', record: read('items/paper-boat') };
   for (const where of [{ at: { patch: 'path', x: 0, z: 0 } }, { heldBy: 'beware' }, { in: 'owner', by: 'beware', from: 'beware' }]) assert.deepEqual(problems(ThingNow, { ...thing, ...where }), []);

@@ -16,6 +16,9 @@ import type { Creature } from './state.ts';
 import { View } from './ideas.ts';
 import { front } from './ideas/steps.ts';
 import { NO_LONGER_SHY } from './shy.ts';
+import { firstQuestion, rightAtLast } from './questions.ts';
+import { firstGame } from './you.ts';
+import { sixthHeart } from './forms.ts';
 
 /** The idea of the plan, so that nothing else breaks into it (habits.ts). */
 export const MOMENT = 'its heart filled';
@@ -26,7 +29,16 @@ export const MOMENT = 'its heart filled';
  * builder). The moment itself (look, wave, hop) has already been set going; `c.plan` may be replaced by the hook, which should keep
  * to one plan and not touch the points. Called once for each time a heart fills (or is tried in a test home).
  */
-export const AFTER_THE_MOMENT: Partial<Record<number, (life: Life, c: Creature, hearts: number) => void>> = {};
+export const AFTER_THE_MOMENT: Partial<Record<number, (life: Life, c: Creature, hearts: number) => void>> = {
+  4: (life, c) => andThen(c, firstGame(life, c)), // it starts its first game with you right away (you.ts)
+  5: (life, c) => andThen(c, firstQuestion(life, c)), // its first question (questions.ts)
+  6: (life, c) => void sixthHeart(life, c), // its first transformation, if its look is ready: it wraps itself up after its dance (forms.ts)
+  7: (life, c) => andThen(c, rightAtLast(life, c)), // an old answer, right at last, by itself
+};
+/** After the moment's own steps, as part of it: nothing breaks into it. Only if it is free to celebrate at all. */
+function andThen(c: Creature, steps: Step[]): void {
+  if (c.plan?.idea === MOMENT) c.plan.steps.push(...steps);
+}
 
 /** Nothing is more important than a goodbye, a hatching, a story it is in, being carried or being stroked: then only the page shows it. */
 export function mayCelebrate(life: Life, c: Creature): boolean {

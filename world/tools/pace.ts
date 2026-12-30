@@ -137,7 +137,7 @@ export type Hatching = {
   firstLeaves: number; // seconds after the hatching until somebody is farther from the nest than a few steps; 600: nobody did
   firstIdea: number; // seconds until the newcomer has an ordinary idea of its own; 600: none
   moment: number; // seconds that what follows lasts, afterglow included
-  farAfterOne: number; // how far from the nest the farthest one is after a minute
+  farAfterOne: number; // how far from the nest the farthest one is after a minute (beyond its seat, where that was more than a few steps out)
   before: number; // share of the time from the tap to the end of the welcome in which somebody stands before the egg or the newcomer
 };
 const WATCH = 600, FEW_STEPS = 4;
@@ -158,6 +158,8 @@ export function measureHatching(choice: Choice = {}): Hatching {
   };
   while (!life.creature('thunderpuff')) advance(life, w.now + STEP), looks();
   const hatched = w.now, others = w.creatures.filter((c) => c.id !== 'thunderpuff').map((c) => c.id);
+  // Off: a few steps away, or farther than its seat if that was farther out (with many at home the seats reach 5.5 m).
+  const seat = new Map(others.map((id) => [id, far(id)])), off = (id: string) => far(id) > Math.max(FEW_STEPS, seat.get(id)! + 1.5);
   const out: Hatching = { welcome: WATCH, firstLeaves: WATCH, firstIdea: WATCH, moment: WATCH, farAfterOne: 0, before: 0 };
   while (w.now - hatched < WATCH * SECOND) {
     advance(life, w.now + STEP);
@@ -167,9 +169,9 @@ export function measureHatching(choice: Choice = {}): Hatching {
     const t = (w.now - hatched) / SECOND, newcomer = life.creature('thunderpuff')!;
     if (!w.opening && out.welcome === WATCH) out.welcome = t;
     if (!w.opening && !afterOn(w) && out.moment === WATCH) out.moment = t;
-    if (out.firstLeaves === WATCH && others.some((id) => far(id) > FEW_STEPS)) out.firstLeaves = t;
+    if (out.firstLeaves === WATCH && others.some(off)) out.firstLeaves = t;
     if (out.firstIdea === WATCH && !w.opening && !afterOn(w) && newcomer.plan && newcomer.plan.idea !== 'new here' && !asleep(newcomer)) out.firstIdea = t;
-    if (t >= 60 && !out.farAfterOne) out.farAfterOne = Math.max(...others.map(far));
+    if (t >= 60 && !out.farAfterOne) out.farAfterOne = Math.max(...others.map((id) => far(id) - Math.max(0, seat.get(id)! - FEW_STEPS)));
   }
   out.before = inFront / Math.max(1, watched);
   return out;

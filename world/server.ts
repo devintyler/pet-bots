@@ -1,5 +1,6 @@
 // The server: lets the world run, sends the news to every open page, and takes words from them. What happens is decided
 // in run.ts and the files it uses; here are only the clock, the network and the saving.
+import { answer } from './questions.ts';
 import { goHome, treeNow } from './tree.ts';
 import http from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -551,7 +552,7 @@ export class WorldServer {
     if (data === undefined) return;
     if (!isStaged(data?.name) || (data.who !== undefined && typeof data.who !== 'string') || (data.hearts !== undefined && typeof data.hearts !== 'number')) return json(answer, 400, no('there is no such scene'));
     this.tick();
-    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts });
+    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts }, !!this.tailor);
     this.tellTogether(this.clock());
     this.send();
     this.save();
@@ -667,6 +668,7 @@ export class WorldServer {
       case 'shelve-thing': return shelveThing(life, word.thing);
       case 'toss-thing': return tossThing(life, word.thing);
       case 'answer-wish': return answerWish(life, word.who, word.yes);
+      case 'answer': return answer(life, word.who, word.asked, word.pick);
       case 'buy': return buy(life, word.thing, word.for);
       case 'take-spark': return takeSpark(life, word.spark);
       case 'brush': return brush(life, word.who);

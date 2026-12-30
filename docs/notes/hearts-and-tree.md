@@ -145,3 +145,65 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
 - **Not checked:** a real phone and touch; real speed; more than four rooms (names of rooms side by side could meet: the game,
   unlike the look page, does not move one name away from another); signs at their real size over a creature (only enlarged).
   The tear and drop still have a small step in their ink where the sides meet the round bottom; it was there before.
+
+## The middle of the ladder: hearts 4 to 8, the card (builder, 2026-12-29; branch `hearts-4` from `hearts-tree`, not merged)
+- **Built, in order:** format 28 (own commit: `asks` on an act, the word `answer`, `together.each.knows`/`.asks`; `shared/questions.ts`);
+  hearts 4, 5, 7, 8 (`world/you.ts`, `world/questions.ts`, tables in `world/ideas/you.ts`) with the question bubble (`home/bubbles.ts`);
+  heart 6 and the wardrobe's rule (`world/forms.ts`, `world/wardrobe.ts`); the card and the hearts panel (`home/card.ts`, `home/together.ts`).
+  How each works: `world/README.md` ("Hearts 4 to 8", "Heart 6") and `home/README.md`.
+- **Decided by the builder (for the owner to confirm):** 3 questions in 7 days, 20 h apart; at 5 an answer kept a day and wrong half the time;
+  at 7 the last 8 kept; answering is worth 2 points and shares the daily count with opening a present / naming a thing; the throwing game is
+  drag-to-throw, up to 4 fetches; heart 8's "usual hour" is 3 of the last 14 visits within an hour, and it waits from half an hour before to a
+  quarter after; heart 6's look is ordered at 5.5 hearts, its egg can be tapped 20 s after it wraps; a given-up look is retried after 3 days,
+  3 times at most; the wardrobe changes on about half the days at a moment by day, a new look is worn 2 days first (was 5); the hearts panel no
+  longer lists pairs (they are in each card under "With the others"); visitors' pages get no question pictures and no "knows".
+- **Circular imports:** the idea tables must live only in `world/ideas/you.ts`; imported from anywhere else, IDEAS loads half-way and breaks.
+- **Scenes** (test home): the throwing game; a question; trying to remember and getting it wrong; an old answer right at last; bringing what you
+  like; telling a friend; first at the front; the first transformation (needs `--practice-forms` too: the first press orders the look from the
+  pretend model, the next press some minutes later plays it). Heart moments 4, 5, 6, 7 also carry their new parts.
+- **Looked at** in headless Firefox at 390x844 and 1280x800 (frames in `/tmp/h4/shots/`, not kept): the question bubble and its tap, trying to
+  remember, the game, first at the front, the egg of heart 6 opening with the others round it, the card short and unfolded, the hearts panel.
+- **Not checked:** a real phone and touch, sound, real speed, the moment of 7 played in full in the browser (tests cover it), "tells a friend"
+  and "brings what you like" in the browser, the wardrobe's daily change in the browser, the card's open-question buttons by eye.
+- **Paid run not made.** A real heart 6 look needs `--paid forms`: the same calls as a second egg today (`studio/PROMPTS-FORMS.md`): Opus
+  (`claude-opus-5-6`, effort high), 2 to 4 calls, about $0.12 to $0.30 a look (my guess $0.22), never over the per-creature setting ($1).
+- **Not done:** heart 9, the golden tenth, pairs; "follows your finger" at 4; the question's words are blurred a little but stay readable.
+
+## Fifth round: B24, B25, I36, I37, I38 (builder, 2026-12-29; branch `hearts-5` from `hearts-tree`, not merged)
+- **I37:** one question a day at most (a day of the home, from 4 in the morning), and only on about 6 days in 10 (`ASKS_ON`,
+  `asksOn` in `world/questions.ts`, dice of its own from its name and the day: nothing saved). "Trying to remember" is not
+  counted: it is its own idea (rest 5 minutes while an answer is kept); the owner may want it limited too.
+- **I36, reproduced with real drags in Firefox:** three causes. Let go near another creature, the thing was lent to it
+  (`#near` in `home/hand.ts`); flung to the right, it fell into the basket by the front (`furniture`); on a phone it lay at
+  the very front, behind the snow bank, with nothing to take. Now the page knows what a creature waits for (`invites` of a
+  creature, format 29) and lets go of that thing only as a throw (not lent, not into the basket or shelf; the Basket button
+  still keeps it); it plays 0.6 m back from the front (`playsAt`); it fetches 3 times, then stops asking. The owner had
+  mainly not seen the Scenes entry (planner); the scene now lets you throw, and after 6 s the fingertip drags it on the page;
+  with nothing lying about here it sets one down (staging only). In the real game nothing to throw here means no game.
+- **I38:** the world marks where the asking begins and where it is over (`game` on a step, `game()` and `gameGoesOn()` in
+  `world/you.ts`); the page is told `invites` only while it asks. It asks 7 times (a line, a wave or a hop, a look of 6 to 8 s
+  as `takes`, since a long stay is turned into a pastime by `occupy`), then "ok. later", tosses the thing by itself and puts it
+  down; 'throw it for me' rests 90 minutes. The notice (`home/notices-words.ts`, `seen`: shown also while on screen) leads
+  there on a tap, out of the tree first (`goOut(then)`) or into the cave. Measured in the browser: asked from 27 s to 113 s.
+- **B25:** `onShow` (`world/room.ts`) covers transformations too (sitting down to wrap, the egg, a pair's meeting and whirl);
+  `aside` (the hatching's seats, now shared, out to 5.5 m) places heart 6's gathering, which used a half ring in front of the
+  egg; `clearTheView` at each part moves whoever is near and before it or more than a third behind others (`SHOWN`). At a
+  hatching being close no longer counts as being there, and `NEAR` (eggs.ts) is 5.8 m so the outer seats count (they were
+  fetched again and again, and left as soon as it hatched). `world/aside.test.ts`, twelve creatures, failed on the old code
+  for all three kinds. The hatching measure (`world/tools/pace.ts`) counts going off from each one's seat: with ten at home
+  somebody stood before the egg or newcomer 3% of the time (was 12%).
+- **B24, measured in Firefox** (`requestAnimationFrame` timed from an init script; hidden simulated by holding frames back
+  and reporting `document.hidden`, since headless Firefox never hides a tab; a temporary probe in `frame()`, not kept):
+  visible, the first wrap had a frame of 120 to 145 ms in `forms.update` (the egg's portrait for its card: shaders made, then
+  thrown away with it) and one of 85 to 95 ms drawing (two new programs, the egg's ink with `creature` and its own). Now the
+  stage draws one egg in the first picture under the loading screen and keeps it hidden (`warmUp`, `warmed` in
+  `draw/stage.ts`): no frame over 60 ms at the wrap. Hidden 5 s and back: two frames of 60 to 300 ms each on the phone page
+  (`?lean`: it rebuilds the scenery and canvas it released when hidden) and one of 270 ms on desktop. Left as it is: the
+  release keeps phones from reloading the page (B4); spreading the rebuild would be a change of its own.
+- **For scripts** (test homes only): `window.scenes` in `home/scenes.ts` (`play`, `on`, `ask`, `glade`, `fling`, `tree`).
+- **Looked at** in headless Firefox at 1280x800 and 390x844 (frames in `/tmp/h5/shots/`, not kept): the throwing game by
+  real drags (mouse, and touch-type pointer events), the notice here, off screen, from the tree and the cave, giving up; heart
+  6 round the egg and coming out at desktop width; sitting down to wrap at phone width. **Not checked:** a real phone and
+  touch, sound, real speed; the egg and the hatching at phone width by eye (tests cover positions); a pair's whirl in the
+  browser (tests); the cave's fence: there the thing set down 0.6 m back lies just behind the fence, still visible above it.
+- No paid call, no model prompt changed. Format 29 (`invites` of a creature); `shared/staged.ts` may name a `thing`.

@@ -4,6 +4,7 @@
 // Nothing here makes anything happen that could not happen by itself: it only sets the stage, through the world's own ways
 // (setting hearts, picking up and putting down, the tree's own plans).
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
+import { OWNER } from '../shared/together.ts';
 import { TREE, cushionAt, doorInside, fireAt } from '../shared/tree.ts';
 import { setHearts, yourHearts } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
@@ -11,18 +12,25 @@ import { front } from './ideas/steps.ts';
 import { whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
-import { drop, pickUp } from './owner.ts';
+import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
+import { drop, moveThing, ownerWatches, pickUp } from './owner.ts';
+import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
+import type { Kept } from './questions.ts';
+import { firstGame, toThrow } from './you.ts';
+import { HOUR } from './state.ts';
 import { endScene } from './scenes.ts';
-import type { Creature, Step } from './state.ts';
+import type { Creature, Step, Thing } from './state.ts';
+import { apart, together } from './walk.ts';
 import { BUILT_AT, HOME, byTheFire, roomOf, tendTree, visiting } from './tree.ts';
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
 
-export function stage(life: Life, ask: StageAsk): StageAnswer {
+/** `draws`: this home has a tailor (in a test home only the pretend one, `--practice-forms`). */
+export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
   const w = life.world, c = ask.who ? life.creature(ask.who) : w.creatures[0];
   if (!c) return no('nobody here is called that');
   const other = w.creatures.find((o) => o !== c);
-  free(life, c);
+  if (ask.name !== 'throw') free(life, c); // your throw is for one that is waiting for it
   switch (ask.name) {
     // Hearts 0: it hides behind something and watches you, and the others, from there.
     case 'shy-0':
@@ -105,6 +113,94 @@ export function stage(life: Life, ask: StageAsk): StageAnswer {
       life.tellCreature(c);
       return plays(life, c, 'waits for your hand', [{ do: 'look', stay: 25, feel: 'curious' }]);
     }
+    // Heart 4: it brings a thing to the front, drops it and asks you to throw it.
+    case 'throw-ask': {
+      setHearts(life, c, 4);
+      inFront(life, c, 1);
+      // Nothing lies about here to play with (all in your basket, or in the other part of the place): the stage sets one down beside it.
+      const fit = (t: Thing) => !t.record.food && !t.wrapped && t.record.size < 0.3;
+      const yours = w.things.find((t) => t.in === OWNER && fit(t)) ?? w.things.find((t) => t.at && fit(t));
+      if (!toThrow(new View(life, c)) && yours) moveThing(life, yours.id, { ...whereNow(c, w.now).at, x: whereNow(c, w.now).at.x + 1.2 });
+      const steps = firstGame(life, c);
+      return steps.length ? plays(life, c, 'throw it for me', steps) : no('there is nothing to throw in this home');
+    }
+    // Is it asking you to throw it now (not fetching or bringing it)? The page's fingertip then throws it, as your hand would.
+    case 'throw': {
+      const t = life.thing(c.invites?.thing);
+      if (!t) return no('it has not asked you to throw anything');
+      if (!t.at || !c.invites?.asking) return no('not yet: it has not asked yet');
+      return { ok: true, who: c.id, thing: t.id };
+    }
+    // Heart 5: a question, now (not counted in its week).
+    case 'ask': {
+      setHearts(life, c, 5);
+      inFront(life, c, 1);
+      const steps = firstQuestion(life, c);
+      return steps.length ? plays(life, c, 'asks you', steps) : no('nothing in this home to ask about');
+    }
+    // Heart 5: you told it an hour ago which thing you like; it tries to remember, and gets it wrong with confidence.
+    case 'forgets': {
+      setHearts(life, c, 5);
+      inFront(life, c, 1);
+      const kept = toldAnHourAgo(life, c);
+      if (!kept) return no('fewer than two things lie about');
+      let steps = tryingSteps(new View(life, c), kept);
+      for (let i = 0; i < 40 && steps.find((s) => s.asks)?.asks?.guess === 0; i++) steps = tryingSteps(new View(life, c), kept);
+      return plays(life, c, 'tries to remember', steps);
+    }
+    // Heart 7: it got an answer wrong twice; at its seventh heart it gets it right, by itself.
+    case 'right-at-last': {
+      setHearts(life, c, 6);
+      inFront(life, c);
+      const kept = toldAnHourAgo(life, c);
+      if (!kept) return no('fewer than two things lie about');
+      kept.wrong = 2;
+      setHearts(life, c, 7);
+      return moment(life, c, 7);
+    }
+    // Heart 7: it knows which thing you like, fetches it and shows you; or tells a friend about you.
+    case 'remembers':
+    case 'tells': {
+      setHearts(life, c, 7);
+      inFront(life, c, 1.2);
+      const kept = toldAnHourAgo(life, c);
+      if (!kept) return no('fewer than two things lie about');
+      if (ask.name === 'remembers') return plays(life, c, 'remembers you', usesSteps(new View(life, c), kept));
+      if (!other) return no('telling needs two');
+      free(life, other);
+      inFront(life, other, 0.4);
+      other.at = { ...other.at, x: c.at.x + 1.4 };
+      life.tellCreature(other);
+      const steps = IDEAS['tells about you'].steps(new View(life, c));
+      if (!steps) return no('it has nobody to tell');
+      plays(life, c, 'tells about you', steps);
+      return { ok: true, who: c.id, other: other.id };
+    }
+    // Heart 8: you were away for hours and come back; it is at the front first, the others a moment later.
+    case 'first': {
+      setHearts(life, c, 8);
+      for (const o of w.creatures) if (o !== c) (free(life, o), setHearts(life, o, Math.min(5, Math.floor(yourHearts(o)) || 3)));
+      inFront(life, c, 2.5);
+      ownerWatches(life, false);
+      w.owner.since = w.now - 5 * HOUR;
+      ownerWatches(life, true);
+      return { ok: true, who: c.id };
+    }
+    // Heart 6: its first transformation. Its look has to be drawn first (by the pretend model, some minutes); then the sixth heart
+    // fills while you look, it dances, goes to the nest and wraps itself up while the others gather; tap the egg when it glows.
+    case 'sixth': {
+      if (w.forms?.turning || w.forms?.wrapped || w.opening) return no('another transformation is under way: let it finish first');
+      if (sixthIsReady(w, c.id)) {
+        setHearts(life, c, 5.9);
+        inFront(life, c);
+        setHearts(life, c, 6);
+        return moment(life, c, 6);
+      }
+      if (!draws) return no('this test home draws no looks: start it with --practice-forms as well (the pretend model, free)');
+      if (sixthIsDrawn(w, c.id)) return no(`its new look is being drawn by the pretend model: play this again in a few minutes`);
+      setHearts(life, c, 5.6);
+      return orderSixth(life) ? no('its new look is now being drawn by the pretend model (free): play this again in a few minutes') : no('it cannot be drawn just now');
+    }
     // It sits on its cushion in the tree, for your hand to carry it out through the door.
     case 'carry-out': {
       inTree(life, c);
@@ -146,6 +242,15 @@ function putDown(life: Life, c: Creature, x: number, z: number): void {
 function plays(life: Life, c: Creature, idea: string, steps: Step[]): StageAnswer {
   Object.assign(c, { plan: { idea, steps }, owed: null, freeAt: life.world.now + 300 });
   return { ok: true, who: c.id };
+}
+/** You told it an hour ago which of two or three things lying about you like (the first). Null if not two lie about. */
+function toldAnHourAgo(life: Life, c: Creature): Kept | null {
+  const here = whereNow(c, life.world.now).at, far = (t: Thing) => (t.at && together(life.world.place, t.at, here) ? apart(t.at, here) : Infinity);
+  const things = life.world.things.filter((t) => t.at && !t.wrapped && !t.record.food && far(t) < Infinity).sort((a, b) => far(a) - far(b)).slice(0, 3);
+  if (things.length < 2) return null;
+  const of = things.map((t) => ({ id: t.id })), kept: Kept = { q: 'like', pick: of[0], of, at: life.world.now - HOUR, wrong: 0 };
+  c.answers = [...(c.answers ?? []).filter((a) => a.q !== 'like'), kept];
+  return kept;
 }
 function moment(life: Life, c: Creature, n: number): StageAnswer {
   const a = tryHeart(life, c.id, n);
