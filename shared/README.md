@@ -14,6 +14,7 @@ What the parts say to each other and keep. If two folders need to know it, it is
 | `event.ts` | What happened: numbers, ids and fixed words | world → mind, home |
 | `messages.ts` | News from the server, words from the page, and a `Recording` of news (format 31: `room` of a thing, what you gave a creature kept in its room in the old tree; 32: `mind` news, what one at nine hearts has on its mind) | world ↔ home |
 | `mind.ts` | What a creature at nine hearts is really about: the kind of thought, its picture, and whom it is cross with besides. Made by code from the game's state; the owner's pages only | world → home |
+| `talk.ts` | Talking at nine hearts: the last lines of this visit (its own may be marked made up), what it keeps about you from talking (twelve at most), thinking, and tired of words for today. The owner's pages only | world ↔ home |
 | `together.ts` | How everybody stands with each other: hearts (and `HeartsNow`, the test home's "Set hearts" panel; with the owner nine earned and a golden tenth; a pair has one number of five), wishes, and what is new for the owner | world → home |
 | `questions.ts` | A question a creature asks you with two or three pictures to tap (on its act, format 28), the word `answer`, and what it knows about you (`knows` of `together`) | world ↔ home |
 | `tree.ts` | The homes in the old tree: each creature's room (being built, built at heart 3, its colours, whether it is in it), how many of your gifts stand on its shelf, and where the rooms, cushions, fire and door stand | world → home |

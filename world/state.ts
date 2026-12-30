@@ -14,6 +14,7 @@ import type { Feel, Verb } from '../shared/verbs.ts';
 import type { Offer, SparkNow } from '../shared/shop.ts';
 import type { Weather } from '../shared/sky.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
+import type { TalkLine } from '../shared/talk.ts';
 import type { Grown, Growth } from './growth.ts';
 import type { Forms } from './forms.ts';
 import type { After } from './after.ts';
@@ -55,6 +56,7 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   asks?: Asks; // a question to you, with pictures to tap (questions.ts); `question` says which one
   question?: string;
   swap?: string; // `put` on the shelf: in exchange for this thing that stands there, which it gets into its hands
+  yours?: true; // `say`: its answer to what you typed (talk.ts). A page that only looks sees it talk, without the words (called.ts)
 };
 /** A small intention with a beginning and an end. */
 export type Plan = {
@@ -158,7 +160,14 @@ export type Creature = {
   asking?: Asking;
   asked?: number[];
   invites?: { thing: string; until: number; rounds: number; asking?: boolean }; // it has asked you to throw this (you.ts); `asking`: it is asking now, not bringing or fetching
+  talk?: Talk; // talking with you at nine hearts (talk.ts). PRIVATE: what you typed, and what it keeps about you
 };
+/**
+ * Talking at nine hearts (talk.ts). `facts`: what it keeps about you from talking, the oldest first, at most TALK_FACTS; your name
+ * is a SIGN in them (called.ts). `lines`: this visit, at most TALK_LINES, gone after ten quiet minutes. `waits`: your line is with
+ * the model since then. `at`: the last line, yours or its.
+ */
+export type Talk = { facts: string[]; lines: TalkLine[]; at: number; waits?: number };
 /** Somebody is gone for good. It is sad about that for a day or three, less and less. */
 export type Missed = { who: string; since: number; until: number; share: number; point: string }; // share: how much, 0 to 1. point: the other one's favourite spot
 /** `in`: whose basket (OWNER, a creature), or DREAM. `record` is what it is, also while it is `wrapped`. See baskets.ts. */
@@ -279,6 +288,7 @@ export type World = {
   askedName?: number; // when somebody last asked
   said?: { words: string; to?: string; heard?: string[]; at: number; asked?: boolean }; // your line, until a scene has heard it. `heard`: who, if it was to all. PRIVATE
   sayings?: number[]; // when you said something, in the last 24 hours
+  talked?: { day: string; lines: number; tired?: true }; // lines you typed to those at nine hearts on that day of the wall clock (talk.ts); `tired`: a line got no answer for want of money or a pause
   // What a scene may have taken from your line, kept from a page that only looks (called.ts): the numbers of the acts with
   // words and of the scenes, the last ones, and every name such a scene has given to what was made. PRIVATE
   hush?: Hush;

@@ -693,6 +693,7 @@ export class WorldServer {
       case 'gust': return gust(life, word.from, word.to, word.up === undefined ? undefined : { up: word.up, slope: word.slope ?? 0 });
       case 'name': return giveName(life, word.what, word.name);
       case 'say': return say(life, word.words, word.to, word.seen);
+      case 'talk': return no('nobody can talk here yet');
       case 'rename-creature': {
         const { answer, from, to } = rename(life, word.who, word.name);
         if (from !== undefined) this.options.mind?.renamed(from, to!); // what a model is told comes from there too
