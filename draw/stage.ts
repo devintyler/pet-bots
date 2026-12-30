@@ -133,6 +133,11 @@ export function createStage({ renderer }: { renderer?: WebGLRenderer } = {}): Li
 export class LivingStage implements Stage {
   readonly group = new Group();
   onSound: ((sound: Heard) => void) | null = null;
+  /**
+   * Where a thing that a creature puts away belongs, in the world (I42): its shelf in the tree, the tree's door, and so on.
+   * The page knows the tree; null (or no answer): it goes up and comes down on whoever kept it.
+   */
+  awayTo: ((now: ThingNow, from: Vec) => Vec | null) | null = null;
   readonly #renderer: WebGLRenderer | undefined;
   readonly #actors = new Map<string, Actor>();
   readonly #dims = new Map<string, number>(); // how much of each is seen, if not all (`dim`)
@@ -257,7 +262,14 @@ export class LivingStage implements Stage {
   }
   /** Into a basket with it. */
   #stow(now: ThingNow): void {
-    const prop = this.#props.get(now.id);
+    const prop = this.#props.get(now.id), keeper = prop?.thing.holder;
+    if (prop && keeper && !this.#muted && !prop.thing.away) {
+      // Put away by a creature: it throws it up and it flies to where it belongs, and is gone there (the frame takes it away).
+      prop.now = now;
+      prop.thing.putAway(this.awayTo?.(now, { ...prop.thing.at }) ?? keeper.topPoint());
+      this.#stowed.set(now.id, now);
+      return;
+    }
     if (prop) {
       this.#twinkle(prop.thing.at);
       this.#removeProp(prop);
@@ -552,6 +564,10 @@ export class LivingStage implements Stage {
         this.#twinkle(p.thing.at); // where it is let go of, or appears
       }
       p.thing.tick(dt, time);
+      if (p.thing.gone) {
+        this.#twinkle(p.thing.at); // it has got to where it belongs
+        this.#removeProp(p);
+      }
     }
     for (const s of this.#sparks.values()) s.tick(dt);
     for (const egg of this.#eggs.values()) this.#keepEgg(egg, dt);
@@ -959,6 +975,10 @@ export class LivingStage implements Stage {
     if (seen >= 1) this.#dims.delete(id);
     else this.#dims.set(id, Math.max(0, seen));
   }
+  /** Is this thing on its way to where it is put away (and not to be drawn there yet)? */
+  flying(id: string): boolean {
+    return !!this.#props.get(id)?.thing.away;
+  }
   where(id: string): { middle: Vector3; height: number; half?: number } | null {
     const actor = this.#actors.get(id),
       prop = this.#props.get(id),
@@ -1283,7 +1303,7 @@ export class LivingStage implements Stage {
     }
     mesh.visible = !(thing.holder && thing.holder.gone > 0.45);
     mesh.rotation.z = thing.turned;
-    mesh.scale.setScalar(1 - thing.bitten);
+    mesh.scale.setScalar((1 - thing.bitten) * thing.scale);
     view.show(thing.stretch);
   }
 

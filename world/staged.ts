@@ -273,7 +273,8 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       giftsInRoom(life, c, 3);
       inFront(life, c, 1);
       const t = roomThings(w, c.id)[0], v = new View(life, c);
-      return plays(life, c, 'plays with a present', [{ do: 'take', to: t.id }, { do: 'look', to: t.id, stay: 1.5, feel: 'love' }, ...juggle(v, t, 2), { do: 'dance', feel: 'happy' }, { do: 'look', to: t.id, stay: 2, feel: 'love' }, { do: 'put', keep: true }]);
+      plays(life, c, 'plays with a present', [{ do: 'take', to: t.id }, { do: 'look', to: t.id, stay: 1.5, feel: 'love' }, ...juggle(v, t, 2), { do: 'dance', feel: 'happy' }, { do: 'look', to: t.id, stay: 2, feel: 'love' }, { do: 'put', keep: true }]);
+      return { ok: true, who: c.id, thing: t.id };
     }
     // Bedtime (whatever the hour): from the front of the glade it walks home, sleepy, and lies down on its cushion. By day it
     // naps there a few minutes; at night it sleeps till morning, as on any night it chose to sleep at home.

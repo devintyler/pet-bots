@@ -514,6 +514,7 @@ export async function sceneButton(p: Parts): Promise<void> {
   (window as unknown as { scenes: object }).scenes = {
     play: (title: string) => { const scene = SCENES.find((x) => x.title.startsWith(title)); return scene ? play(scene) : Promise.reject(new Error('no such scene')); },
     on: (id: string) => { try { return player.on(id); } catch { return null; } },
+    at: (id: string) => { const w = p.where(id); return w && { x: w.middle.x, y: w.middle.y, z: w.middle.z }; }, // in the world, not on the screen
     ask: (a: StageAsk) => player.ask(a), glade: (who: string) => player.glade(who), fling: (thing: string, who: string) => player.fling(thing, who), tree: () => player.tree(null),
     get busy() { return busy; },
   };

@@ -839,3 +839,24 @@ test('what is stacked in the cave is rocks: they tumble down, and do not fade', 
   assert.ok(seen.has('rock') && !seen.has('crumb'), `${[...seen]}`);
   assert.ok(highest > 0.2 && lowest < 0.14, `from ${highest} down to ${lowest}`);
 });
+test('put away, a thing is thrown up out of the hands and flies to where it belongs, and is gone there (I42)', () => {
+  const { stage, run, now } = inGlade(), record = must(ItemRecord, json('items/moon-biscuit'), 'biscuit');
+  stage.thing({ id: 'biscuit', record, heldBy: 'beware' });
+  run(500);
+  const start = now();
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'put', path: [], starts: start, arrives: start, ends: start + 2400 }, 'put'));
+  run(600);
+  const from = stage.where('biscuit')!.middle.clone(), to = { x: from.x - 2, y: from.y + 0.3, z: from.z - 1 };
+  stage.awayTo = () => to;
+  stage.thing({ id: 'biscuit', record, in: 'beware' });
+  assert.ok(stage.flying('biscuit'), 'on its way');
+  let highest = -Infinity, last = from;
+  run(1600, () => {
+    const w = stage.where('biscuit');
+    if (w) (highest = Math.max(highest, w.middle.y)), (last = w.middle.clone());
+  });
+  assert.ok(highest > Math.max(from.y, to.y) + 0.5, `up into the air: ${highest} from ${from.y}`);
+  assert.ok(Math.hypot(last.x - to.x, last.z - to.z) < 0.15 && Math.abs(last.y - to.y) < 0.15, `it got there: ${last.toArray()}`);
+  assert.equal(stage.where('biscuit'), null, 'gone once it got there');
+  assert.ok(!stage.flying('biscuit'));
+});

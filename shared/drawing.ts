@@ -64,6 +64,10 @@ export type Stage = {
 
   /** Set this to hear what makes a sound, at the moment it is seen. Voices are not here: they come from `act.words`. */
   onSound: ((sound: Heard) => void) | null;
+  /** Set this to say where a thing that a creature puts away belongs (it flies there); null: down onto whoever keeps it. */
+  awayTo: ((now: ThingNow, from: { x: number; y: number; z: number }) => { x: number; y: number; z: number } | null) | null;
+  /** Is this thing still flying to where it is put away? */
+  flying(id: string): boolean;
   dispose(): void;
 };
 

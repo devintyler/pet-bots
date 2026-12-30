@@ -133,6 +133,20 @@ type Own = { x: number; y: number; far: number };
  * worked out in the world's measure; the shaders draw their patterns in this file's (`TREE_AT` in surfaces.ts).
  */
 export const GAME_SCALE = 1 / FOLK;
+/**
+ * Where place `i` on a game room's shelf is (its middle; the chest from ROOM_SHELF on), from the middle of the room's floor,
+ * in the world's measure: what a creature puts away in its room flies there (I42). The same sums as `#furnish` below.
+ */
+export function shelfSpot(i: number): { x: number; y: number; z: number } {
+  const s = ROOM, shelfAt = { x: 0.3, z: -0.7 }, w = 1 / FOLK;
+  if (i >= ROOM_SHELF) return { x: -0.5 * s * w, y: 0.3 * s * w, z: -0.5 * s * w };
+  const row = Math.floor(i / 4), col = i % 4, span = piece.SHELF_WIDE / 4;
+  return {
+    x: (shelfAt.x * s * 0.9 + (-piece.SHELF_WIDE / 2 + span * (col + 0.5)) * s * SHELF_SCALE) * w,
+    y: (SHELF_LOW * s + piece.SHELF_ROWS[row] * s * SHELF_SCALE) * w + GIFT_SIZE,
+    z: (shelfAt.z * s * 0.9 + 0.04 * s) * w,
+  };
+}
 
 export class Inside3D {
   readonly canvas: HTMLCanvasElement;

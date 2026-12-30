@@ -14,6 +14,8 @@ const FALLS = 18;
 const SOFT = 9.5;
 const GLIDES = 0.3; // seconds: so long it takes at least to reach its spot sideways, so that it never snaps there
 type Flight = { from: Vec; part: number; seconds: number; high: number };
+/** Put away (I42): thrown up out of the hands, over to where it belongs (`to`), where it is gone. */
+type Off = Flight & { to: Vec };
 
 export class Thing {
   readonly record: ItemRecord;
@@ -35,6 +37,7 @@ export class Thing {
   inHand: { x: number; y: number; vx: number; vy: number } | null = null;
   sound: (what: 'thing-hits' | 'thing-taken', strength: number) => void = () => {};
   #flight: Flight | null = null;
+  #off: Off | null = null;
   #toss: { v: number; y: number } | null = null;
   #vy = 0;
   #gravity = SOFT;
@@ -60,6 +63,7 @@ export class Thing {
   /** Whose it is from now on. `quietly`: it was so all along, so nothing is seen to happen. */
   give(holder: Mover | null, spot: Ground | null, quietly = false): void {
     if (spot) this.spot = spot;
+    this.#off = null;
     if (this.falls && !holder && !this.holder && !quietly) return; // the server agrees to where it is falling already
     this.#rest();
     if (holder === this.holder && !spot) return;
@@ -93,7 +97,7 @@ export class Thing {
   release(vx: number, vy: number, spot: Ground): void {
     if (this.carried) this.before = { ...(this.at = within(this.at, this.carried)) };
     if (this.holder) this.holder.held = null;
-    this.holder = this.carried = this.rolls = this.inHand = this.#flight = this.#toss = null;
+    this.holder = this.carried = this.rolls = this.inHand = this.#flight = this.#toss = this.#off = null;
     this.spot = spot;
     this.#gravity = FALLS;
     this.#vy = vy;
@@ -120,6 +124,42 @@ export class Thing {
     this.#spin = -(5 + speed) * this.holder.facing;
     this.jolt(4);
   }
+  /**
+   * Put away (I42): out of the hands and up into the air in a high arc, spinning, down to `to` (its shelf, the door of the
+   * tree, or the one that keeps it), growing smaller as it gets there. `gone` says when it has arrived.
+   */
+  putAway(to: Vec): void {
+    const m = this.holder;
+    if (m) m.held = null;
+    const facing = m?.facing ?? 1;
+    this.holder = this.carried = this.rolls = this.inHand = this.#flight = this.#toss = null;
+    const far = Math.hypot(to.x - this.at.x, to.z - this.at.z);
+    // Always up first, higher the farther it goes; never so slow that the eye loses it.
+    const high = clamp(0.8 + far * 0.12 + Math.max(0, to.y - this.at.y), 0.8, 2.4);
+    this.#off = { from: { ...this.at }, to, part: 0, seconds: clamp(0.7 + far * 0.06, 0.7, 1.3), high };
+    this.#spin = -7 * facing;
+    this.jolt(5);
+  }
+  /** On its way to where it belongs. */
+  get away(): boolean {
+    return !!this.#off;
+  }
+  /** It has got to where it belongs: the stage takes it away. */
+  get gone(): boolean {
+    return !!this.#off && this.#off.part >= 1;
+  }
+  /** How large it is drawn: smaller towards the end of its way home. */
+  get scale(): number {
+    const t = this.#off?.part ?? 0;
+    return 1 - 0.6 * clamp((t - 0.6) / 0.4, 0, 1) ** 2;
+  }
+  #flyOff(dt: number): void {
+    const f = this.#off!;
+    f.part = Math.min(1, f.part + dt / f.seconds);
+    const t = f.part;
+    this.at = { x: lerp(f.from.x, f.to.x, t), y: lerp(f.from.y, f.to.y, t) + f.high * 4 * t * (1 - t), z: lerp(f.from.z, f.to.z, t) };
+    this.turned += this.#spin * dt;
+  }
   jolt(strength: number): void {
     this.#squash += strength;
   }
@@ -138,6 +178,7 @@ export class Thing {
     if (this.carried) this.before = { ...(this.at = { ...this.carried }) };
   }
   drop(): void {
+    this.#off = null;
     this.#fromHand();
     this.#rest();
     this.carried = null;
@@ -159,6 +200,7 @@ export class Thing {
   }
 
   tick(dt: number, now: number): void {
+    if (this.#off) return void ((this.before = { ...this.at }), this.#flyOff(dt));
     if (this.#flight && isLeap(this.#flight.from, this.#goal())) this.#flight = null;
     if (!this.holder && !this.carried && isLeap(this.spot, this.at)) this.at = { x: this.spot.x, y: this.spot.ground + this.low, z: this.spot.z };
     this.before = { ...this.at };

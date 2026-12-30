@@ -60,7 +60,8 @@ import { Pace, atMost, oneAtATime } from './pace.ts';
 import { replay } from './replay.ts';
 import { Room } from './room.ts';
 import { Scenery, addArea } from './scenery/scenery.ts';
-import { TREE, TREE_FIRE } from '../shared/tree.ts';
+import { TREE, TREE_FIRE, inTree, roomAt } from '../shared/tree.ts';
+import { shelfSpot } from './tree/hollow/inside.ts';
 import { TreeVisit, onCushions } from './tree/visit.ts';
 import { sceneButton } from './scenes.ts';
 import { SeeThrough, wear } from './through.ts';
@@ -461,6 +462,20 @@ function speak(act: Act, words: string): void {
   }, wait * 1000));
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
+// Where a thing a creature puts away flies to (I42; draw/stage.ts): in the tree, onto its place on the shelf of the room it
+// goes to (or the chest); out of doors, to the tree's door if that is near; otherwise down onto whoever keeps it (null).
+stage.awayTo = (t, from) => {
+  const place = room.place, rooms = visit?.home.rooms ?? [], k = rooms.findIndex((r) => r.who === t.in && r.built);
+  if (!place || !t.room || k < 0) return null;
+  if (inTree(from.x)) {
+    const floor = place.patches.find((q) => q.id === TREE.area)?.height ?? 0, middle = roomAt(k, rooms.length);
+    const spot = shelfSpot(giftsOf(t.in!).findIndex((g) => g.id === t.id));
+    return { x: middle.x + spot.x, y: floor + spot.y, z: middle.z + spot.z };
+  }
+  const door = place.points.find((q) => q.id === 'hollow')?.at;
+  if (!door || isLeap(door, from) || Math.abs(door.x - from.x) > 9) return null;
+  return { x: door.x, y: groundAt(place, door.x).height + 0.7, z: door.z };
+};
 const here = (x: number): boolean => !isLeap({ x }, eye.is);
 /** How close by it sounds: by how far from the eye it is, so that what is at the back is a little quieter than what is in front. */
 const nearAt = (z: number): number => Math.max(0.3, Math.min(1, 6 / Math.max(1, camera.position.z - z)));
@@ -1022,6 +1037,8 @@ const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gu
 // ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
 /** What the owner gave this one, kept in its room, in the order of the things (its shelf, then its chest). */
 const giftsOf = (who: string) => [...room.things.values()].filter((t) => t.in === who && t.room);
+/** The same, without what is still flying there (I42): it is on the shelf only once it has arrived. */
+const shelved = (who: string) => giftsOf(who).filter((t) => !stage.flying(t.id));
 visit = new TreeVisit({
   canvas, camera, travel, area: () => eye.area,
   names: (who) => {
@@ -1029,7 +1046,7 @@ visit = new TreeVisit({
     const c = room.creatures.get(who), act = room.acts.get(who);
     return c ? { name: c.record.name, asleep: act?.do === 'nap' || c.stance === 'sleep' || c.stance === 'nap' } : null;
   },
-  gifts: (who) => giftsOf(who),
+  gifts: (who) => shelved(who),
   showThing: (id) => (card.show(null), belongings.show(id)),
   game: () => sounds.forTree,
   carrying: () => { const who = hand.carrying, f = hand.finger; return who && f && room.may === 'act' ? { who, x: f.x, y: f.y } : null; },

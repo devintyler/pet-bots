@@ -93,10 +93,27 @@ export const put: Performance = function* ({ m, layer, cast, left }) {
   if (!thing) return;
   layer.wants({ stretch: 0.76, lean: 0.24, leg: 0.6, lift: -0.16, offer: 0.6, look: thing.point });
   while (thing.holder === m && left() > 0.1) yield;
+  if (thing.away) return yield* putAway();
   yield 0.12;
   layer.plain();
   layer.wants({ look: thing.point });
   yield left();
+
+  // Put away (I42): the bend was the wind-up. Up it springs and throws it high, and watches it fly to where it belongs.
+  function* putAway() {
+    layer.plain();
+    m.jolt(-0.6);
+    layer.wants({ stretch: 1.14, leg: 1.1, hands: 'reach', lift: 0.08, look: thing!.point });
+    layer.looks({ pupil: 1.15, open: 0.2, wide: 1.2, up: 0.6 });
+    yield 0.22;
+    layer.drop('stretch', 'leg', 'lift');
+    while (thing!.away && !thing!.gone && left() > 0.3) yield;
+    layer.drop('hands');
+    m.jolt(0.5);
+    layer.looks({ ...HAPPY, open: 0.35 });
+    m.sign('heart', 1, { size: 0.1 });
+    yield left();
+  }
 };
 export const toss: Performance = function* (p) {
   const { m, layer, cast, left } = p;
