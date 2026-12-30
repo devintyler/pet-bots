@@ -604,3 +604,7 @@ body:has(#card:not([hidden]), #thing:not([hidden])) :is(.tree-chest, .tree-zz) {
 #drum .dots i.its { background: var(--yolk); }
 #drum .dots i.yours { background: var(--berry, #a83a5b); }
 @media (prefers-reduced-motion: reduce) { #drum, #drum .pad.thump, #drum .pad.tik, #drum.yours .skin { animation: none; } }
+
+/* Toasting a marshmallow alone (home/toasting/play.ts): the line that asks for your tap, over the flame. */
+.toast-help { position: absolute; left: 0; top: 0; padding: 5px 12px; border-radius: 16px; background: var(--yolk); color: var(--ink); border: var(--line); font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; animation: nudge 1.2s ease-in-out infinite; }
+@keyframes nudge { 50% { scale: 1.06; } }

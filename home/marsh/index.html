@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#24150c" />
+    <title>Toasting a marshmallow: samples</title>
+    <link rel="icon" href="../icon.svg" />
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="./marsh.css" />
+    <script type="importmap">
+      { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
+    </script>
+    <script type="module" src="./marsh.ts"></script>
+  </head>
+  <body>
+    <canvas id="view" aria-label="Creatures by the fire in the old tree"></canvas>
+    <p id="hint" role="status"></p>
+    <div id="dock">
+      <div class="row">
+        <button data-ending="golden">Golden</button>
+        <button data-ending="saved">Fire: saved</button>
+        <button data-ending="lost">Fire: lost</button>
+      </div>
+      <div class="row">
+        <button id="friend" aria-pressed="true">Friend</button>
+        <button id="hour" aria-pressed="false">Day</button>
+        <button id="toaster" aria-label="Who toasts: one with hands, or a four-legged one with the stick in its mouth">Hands</button>
+        <button id="close" aria-pressed="false">Close</button>
+        <button id="sound" aria-pressed="false" aria-label="Sound">♪</button>
+        <button id="open-choices" class="strong">Choose</button>
+      </div>
+    </div>
+    <div id="loading"><p>Lighting the fire…</p></div>
+    <section id="choices" class="panel" hidden>
+      <header>
+        <h2>Matters of taste</h2>
+        <button id="choices-close" class="strong">Close</button>
+      </header>
+      <p class="about">Each has two or three versions. When you close this sheet, the last ending plays again with what you picked; what is picked here is what you send. A line of your own is welcome for each.</p>
+      <div id="topics"></div>
+      <div class="send">
+        <input id="overall" type="text" maxlength="300" placeholder="Anything else about the marshmallow" aria-label="Anything else about the marshmallow" />
+        <button id="send" class="strong">Send</button>
+        <p id="send-state" role="status">Your picks are kept here until you send them.</p>
+      </div>
+    </section>
+  </body>
+</html>

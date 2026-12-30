@@ -64,6 +64,7 @@ import { say, sayingNow } from './saying.ts';
 import { gust, touch } from './touched.ts';
 import { lookedAt } from './looked.ts';
 import { welcome } from './welcome.ts';
+import { helpToast } from './toasting.ts';
 import { TodoWord } from '../shared/todo.ts';
 import { DOCS, Inbox, readLists } from './todo.ts';
 
@@ -590,9 +591,9 @@ export class WorldServer {
     if (!this.options.testHearts) return json(answer, 403, no('scenes can only be played in a test home'));
     const data = (await this.fromPage(ask, answer, 1000)) as Partial<StageAsk> | undefined;
     if (data === undefined) return;
-    if (!isStaged(data?.name) || (data.who !== undefined && typeof data.who !== 'string') || (data.hearts !== undefined && typeof data.hearts !== 'number')) return json(answer, 400, no('there is no such scene'));
+    if (!isStaged(data?.name) || (data.who !== undefined && typeof data.who !== 'string') || (data.hearts !== undefined && typeof data.hearts !== 'number') || (data.ending !== undefined && !['golden', 'saved', 'lost'].includes(data.ending))) return json(answer, 400, no('there is no such scene'));
     this.tick();
-    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts }, !!this.tailor);
+    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts, ending: data.ending }, !!this.tailor);
     this.tellTogether(this.clock());
     this.send();
     this.save();
@@ -697,6 +698,7 @@ export class WorldServer {
       case 'held-over': return heldOver(life, word.who, word.over);
       case 'drop': return drop(life, word.who, word.at, word.onto);
       case 'go-home': return goHome(life, word.who);
+      case 'help-toast': return helpToast(life, word.who);
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);
       case 'look-at': return lookedAt(life, word.who);

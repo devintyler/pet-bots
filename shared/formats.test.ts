@@ -53,6 +53,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   moments: MomentsNow,
   todo: TodoNow,
   things: ThingNow,
+  toasting: News,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');

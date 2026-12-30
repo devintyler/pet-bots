@@ -45,7 +45,7 @@ export function aimFrom(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
 
   const held = life.held(c)?.id;
   const where = point ? OF_PLACE[point.kind] : step.at && isWater(place, step.at.patch) ? 'water' : undefined;
-  const sign = over ? 'portal' : where === 'bath' ? where : ((deed && TO_DO[deed.do]) ?? (c.plan?.idea === 'wraps itself up' ? 'nest' : deed?.do === 'sit' && (!where || where === 'stroll') ? 'sit' : where));
+  const sign = c.plan?.idea === 'toasts a marshmallow' ? 'eat' : over ? 'portal' : where === 'bath' ? where : ((deed && TO_DO[deed.do]) ?? (c.plan?.idea === 'wraps itself up' ? 'nest' : deed?.do === 'sit' && (!where || where === 'stroll') ? 'sit' : where));
   // Bringing something: that is what it thinks of. Otherwise whom or what it goes to.
   const to = (deed && ['give', 'show', 'put'].includes(deed.do) ? held : undefined) ?? known(step.to) ?? known(deed?.to) ?? (deed?.do === 'make' ? known(deed.about) : undefined);
   if (to === undefined && sign === undefined) return undefined;

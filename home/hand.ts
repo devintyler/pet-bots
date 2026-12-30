@@ -68,6 +68,8 @@ export type HandParts = {
   furniture?: (x: number, y: number) => Furniture | null; // is it over the basket or the shelf that stand in the home?
   /** Something of the scenery that answers to a tap, such as the stone ring. True if it did. */
   scenery?: (x: number, y: number) => boolean;
+  /** What answers to a tap before anybody under the finger does: the flame of a marshmallow, held right in front of its toaster. */
+  first?: (x: number, y: number) => boolean;
   firstTouch: () => void; // sound may start now
   /** A swipe of wind from one x of the home to another, at the height of the swiped line. */
   gust?: (from: number, to: number, line: Line) => void;
@@ -287,6 +289,7 @@ export class Hand {
 
   #tap(f: Finger): void {
     const { room, stage, tell, chosen } = this.#p;
+    if (this.#p.first?.(f.x, f.y)) return;
     const id = this.#under;
     const kind = id && room.is(id);
     // A tap on your basket opens it, also where one of the things in it is hit: each of them is in the list.

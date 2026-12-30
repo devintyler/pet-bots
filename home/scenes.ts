@@ -72,6 +72,11 @@ const SCENES: Scene[] = [
   { title: 'Too near the fire', play: async (s) => (await s.tree(null, 0.5), void (await s.ask({ name: 'scorch' }))) },
   { title: 'A visit to a friend at home', play: async (s) => (await s.tree(null, 0.75), void (await s.ask({ name: 'visit' }))) },
   { title: 'Sitting by the fire', play: async (s) => (await s.tree(null, 0.6), void (await s.ask({ name: 'fire' }))) },
+  // Toasting a marshmallow (world/toasting.ts): each ending, with a friend beside it and alone (alone, tap the flame to help).
+  ...(['golden', 'saved', 'lost'] as const).flatMap((ending) => [
+    { title: `A marshmallow, ${ending === 'golden' ? 'golden' : ending === 'saved' ? 'catches fire, saved' : 'catches fire, lost'}, with a friend`, play: async (s: Player) => (await s.tree(null, 0.35), void (await s.ask({ name: 'toast', ending }))) },
+    { title: `A marshmallow, ${ending === 'golden' ? 'golden' : ending === 'saved' ? 'catches fire, saved' : 'catches fire, lost'}, alone`, play: async (s: Player) => (await s.tree(null, 0.35), void (await s.ask({ name: 'toast-alone', ending }))) },
+  ]),
   // Your hand carries one in through the door: held there, you go in with it and see all the rooms, still holding it.
   {
     title: 'Carried home, onto its cushion',

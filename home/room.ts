@@ -8,6 +8,7 @@ import type { ShopNow, SparkNow } from '../shared/shop.ts';
 import type { FeelSettings } from '../shared/settings.ts';
 import type { Together } from '../shared/together.ts';
 import type { TreeNow } from '../shared/tree.ts';
+import type { ToastNow } from '../shared/toasting.ts';
 import type { OnMind } from '../shared/mind.ts';
 import type { TalkNow } from '../shared/talk.ts';
 import type { Ceremony, Wardrobe } from '../shared/forms.ts';
@@ -50,6 +51,8 @@ export class Room {
   together: Together | null = null;
   /** The rooms in the old tree (shared/tree.ts); left out where the place has no tree home. */
   tree: TreeNow | undefined = undefined;
+  /** Marshmallows being toasted by the fire in the old tree now (world/toasting.ts; home/toasting/ plays them). */
+  toasting: ToastNow[] = [];
   acts = new Map<string, Act>(); // the latest of each creature, also when it is over
   scene: SceneNow | null = null; // the one that is being played
   visitors = new Map<string, VisitorNow>(); // butterflies and the like: to look at only
@@ -147,6 +150,7 @@ export class Room {
     this.shop = news.shop ?? null;
     this.together = news.together ?? null;
     this.tree = news.tree;
+    this.toasting = news.toasting ?? [];
     this.names = new Map((news.names ?? []).map((n) => [n.what, n.name]));
     this.saying = news.saying ?? null;
     this.minds = new Map((news.minds ?? []).map((m) => [m.who, m.mind]));
@@ -177,6 +181,9 @@ export class Room {
       case 'tree':
         this.tree = news.tree;
         this.#events.tree?.();
+        break;
+      case 'toasting':
+        this.toasting = news.toasting;
         break;
       case 'together':
         this.together = news.together;
