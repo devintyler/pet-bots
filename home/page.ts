@@ -1355,8 +1355,10 @@ function frame(time: number): void {
   look(now);
   seeThrough.update(short, bodies(now), scenery.inked(), camera, canvas.width, canvas.height, pace.sharpness);
   if (visit?.inside) visit.home.lens(lens.look);
+  if (room.place && !shown) living.warmUp(); // the first picture is under the loading screen: an egg's shaders are made in it (B24)
   lens.draw(scene, camera);
   if (room.place && !shown) {
+    living.warmed();
     shown = true;
     requestAnimationFrame(() => requestAnimationFrame(ready)); // when it can really be seen
   }

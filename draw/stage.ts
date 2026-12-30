@@ -144,6 +144,7 @@ export class LivingStage implements Stage {
   readonly #ripples = new Ripples();
   readonly #landing = new LandingMark();
   readonly #eggs = new Map<string, Egg>();
+  #warmEgg: Egg | null = null; // out of sight for good: see warmUp
   readonly #visitors = new Map<string, Visitor>();
   readonly #sparks = new Map<string, Spark>();
   readonly #signs = new Signs();
@@ -278,6 +279,20 @@ export class LivingStage implements Stage {
     }
     egg.now = now;
     egg.spot = this.#ground(now.at);
+  }
+  /**
+   * B24: the first egg to appear (at a transformation above all) stopped the picture for a moment while the graphics made its
+   * shaders, twice: for its portrait (thrown away with it) and for the home. So one egg is drawn once, whole, under the loading
+   * screen (`warmUp` before that picture, `warmed` after it), and then kept out of sight, so that its shaders stay made.
+   */
+  warmUp(): void {
+    if (this.#warmEgg) return;
+    const egg = (this.#warmEgg = new Egg({ id: 'warm-egg', at: { patch: 'warm', x: 0, z: 0 }, main: '#c9b48a', accent: '#e8d9b0', ready: false }));
+    egg.group.traverse((o) => Object.assign(o, { visible: true, frustumCulled: false })); // drawn wherever it is, all of it
+    this.group.add(egg.group);
+  }
+  warmed(): void {
+    if (this.#warmEgg) this.#warmEgg.group.visible = false;
   }
   visitor(now: VisitorNow): void {
     let v = this.#visitors.get(now.id);
