@@ -28,6 +28,7 @@ import { buy, hasShop, sparksSwitched, takeSpark, tendShop, forNest } from './sh
 import { answerWish, keepThing, openPresent, tossThing, shelveThing } from './baskets.ts';
 import { tryHeart } from './moment.ts';
 import { heartsNow, seen, setHeartsOf, togetherNow } from './bonds.ts';
+import { Minds } from './mind.ts';
 import { stage } from './staged.ts';
 import { isStaged } from '../shared/staged.ts';
 import type { StageAsk } from '../shared/staged.ts';
@@ -232,6 +233,10 @@ export class WorldServer {
     this.tendEggs(now);
     if (this.ready) tendForms(this.life, this.tailor);
     if (now - this.toldTogether > SECOND) this.tellTogether(now);
+    if (now - this.toldMinds > SECOND / 4) {
+      this.toldMinds = now;
+      this.minds.update(this.life); // what those with nine hearts have on their minds, when it changes
+    }
     this.send();
     if (now - this.lastLine > 20_000) {
       this.lastLine = now;
@@ -246,6 +251,8 @@ export class WorldServer {
   }
 
   private toldTogether = -Infinity;
+  private toldMinds = -Infinity;
+  private minds = new Minds();
   private together = '';
   private saying = '';
   private tree = '';
@@ -458,7 +465,7 @@ export class WorldServer {
   }
   private greet(page: Page): void {
     page.waits = false;
-    page.line?.write(this.say(welcome(this.life, page.id, page.may, this.clock()), page));
+    page.line?.write(this.say(welcome(this.life, page.id, page.may, this.clock(), this.minds.now(this.life)), page));
   }
   /** Everything after this number, or null if we do not have all of it any more. */
   private missedSince(number: number): News[] | null {

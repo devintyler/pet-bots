@@ -51,7 +51,7 @@ export function heard(words: string, name: string, most = MOST): string {
   return said.length <= most ? said : words.replaceAll(SIGN, 'you');
 }
 /** What only the owner's own pages may hear of: names, what is left of your lines, and a name that is wanted. */
-const YOURS: readonly News['kind'][] = ['named', 'saying', 'name-wanted', 'heard'];
+const YOURS: readonly News['kind'][] = ['named', 'saying', 'name-wanted', 'heard', 'mind']; // mind: its thoughts at nine hearts are for you alone
 /**
  * The news as one page may have them, or null if this page is not to hear of them at all. `name`: what they call you, ''
  * for a visitor or if there is none. `names`: every name there has ever been. `given`: every name that you have given to
@@ -95,8 +95,8 @@ export function newsFor(news: News, name: string, names: readonly string[], give
   if (news.kind === 'scene') return line(news);
   if (news.kind === 'dream') return dream(news);
   if (news.kind === 'welcome') {
-    const { names: yours, saying, nameWanted, ...shared } = news;
-    return { ...shared, ...(owner && { names: yours, saying, nameWanted }), acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(secret && { things: news.things.map((t) => unnamed(t, secret)) }), ...(news.together && { together: ours(news.together) }) };
+    const { names: yours, saying, nameWanted, minds, ...shared } = news;
+    return { ...shared, ...(owner && { names: yours, saying, nameWanted, minds }), acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(secret && { things: news.things.map((t) => unnamed(t, secret)) }), ...(news.together && { together: ours(news.together) }) };
   }
   if (news.kind === 'thing' && secret) return { ...news, thing: unnamed(news.thing, secret) };
   return news;

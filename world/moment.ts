@@ -52,7 +52,8 @@ export function momentSteps(v: View, hearts: number): Step[] {
   if (hearts < NO_LONGER_SHY - 1) return [{ do: 'look', how: 'secretly', stay: 1.8, main: true, ...love }, { do: 'sit', stay: 1.5 }]; // 1: it does not come closer
   if (hearts === NO_LONGER_SHY - 1) return [{ do: 'look', stay: 1.2, main: true, ...love }, v.go(front(v, true, 0), 'hurried'), { do: 'look', stay: 4, ...love }]; // 2: close, for the first time
   if (hearts === 3) return [v.go(front(v, true, 0), 'bouncy'), { do: 'look', stay: 1.4, main: true, ...love }, { do: 'wave', ...joy }, { do: 'hop', takes: 2.2, ...joy }];
-  if (hearts === 9) return [v.go(front(v, true, 0)), { do: 'look', stay: 3.5, main: true, ...love }, { do: 'wave', ...joy }, { do: 'look', stay: 1.5, ...love }];
+  // 9: its last look is long, because over it rises its first thought: you (mind.ts)
+  if (hearts === 9) return [v.go(front(v, true, 0)), { do: 'look', stay: 3.5, main: true, ...love }, { do: 'wave', ...joy }, { do: 'look', stay: 3.5, ...love }];
   if (hearts === 10) return [{ do: 'look', stay: 2.5, main: true, ...love }, { do: 'dance', takes: 5, ...joy }, { do: 'hop', takes: 2.5, ...joy }, { do: 'look', stay: 2, ...love }];
   if (BIG_HEARTS.includes(hearts)) return [{ do: 'look', stay: 2, main: true, ...love }, { do: 'dance', takes: 4, ...joy }, { do: 'look', stay: 1.5, ...love }]; // 6
   return [{ do: 'look', stay: 1.6, main: true, ...love }, { do: 'hop', takes: 2.2, ...joy }]; // 4, 5, 7, 8
