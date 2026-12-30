@@ -12,6 +12,7 @@ import { Ambience, SILENT, mixFor } from './ambience.ts';
 /** Movements whose sound is a low thump (home/move-sounds.ts): inside the old tree a soft step instead. */
 const THUMPS = new Set(['tap', 'stomp', 'thud', 'flop', 'bump']);
 import type { Where } from './ambience.ts';
+import type { Owl } from './owl.ts';
 import { GAPS, isMovement, playMove } from './move-sounds.ts';
 import type { Channel } from './mixer.ts';
 import { outputOf } from './output.ts';
@@ -74,6 +75,10 @@ export class Sounds {
     const awake = wantsWaking(this.#audio.state) ? this.#audio.resume().catch(() => {}) : Promise.resolve();
     this.weather(this.#sky); // it may have begun before the first touch
     return awake;
+  }
+  /** One owl's call now, as loud as at the deepest night (owl.ts): for comparing the kinds in a test home. */
+  owl(kind: Owl): void {
+    this.#ambience?.owl(kind);
   }
   sleep(): void {
     this.#audio?.suspend();

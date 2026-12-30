@@ -1034,7 +1034,7 @@ addArea(TREE.area, () => visit!.home.built());
 (globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id), camera }); // for scripts that look at the tree (as the look page's `window.tree`)
 scene.add(visit.door.group);
 // Scenes to watch, in a test home only (scenes.ts): the button stays away in the running game.
-void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())) });
+void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)) });
 eye.inner = visit.home;
 eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {

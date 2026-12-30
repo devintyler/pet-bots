@@ -9,7 +9,9 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // the middle of the ladder: a game at 4, questions at 5, remembering at 7, first at the front at 8
   'throw-ask', 'throw', 'ask', 'forgets', 'right-at-last', 'remembers', 'tells', 'first',
   // heart 6: its first transformation (needs a home started with --practice-forms: the look is drawn by the pretend model first)
-  'sixth'] as const;
+  'sixth',
+  // with the others: jealous shyly at two hearts (the page strokes the other one), and a friend that comes to console a sad one
+  'jealous-shy', 'console'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 

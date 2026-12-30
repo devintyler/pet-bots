@@ -9,7 +9,7 @@ import { TREE, cushionAt, doorInside, fireAt } from '../shared/tree.ts';
 import { setHearts, yourHearts } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
 import { front } from './ideas/steps.ts';
-import { whereNow } from './life.ts';
+import { asleep, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
 import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
@@ -17,7 +17,9 @@ import { drop, moveThing, ownerWatches, pickUp } from './owner.ts';
 import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
 import { firstGame, toThrow } from './you.ts';
-import { HOUR } from './state.ts';
+import { HOUR, behindCover } from './state.ts';
+import { canStand } from '../shared/place.ts';
+import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { apart, together } from './walk.ts';
@@ -201,6 +203,42 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       setHearts(life, c, 5.6);
       return orderSixth(life) ? no('its new look is now being drawn by the pretend model (free): play this again in a few minutes') : no('it cannot be drawn just now');
     }
+    // Two hearts: your hand (the page's fingertip) strokes the other one, which has three; this one is jealous, shyly: it stays
+    // where it is, sulks and peeks. The others have just been jealous, so that only this one is.
+    case 'jealous-shy': {
+      if (!other) return no('jealousy needs two');
+      free(life, other);
+      setHearts(life, c, 2);
+      setHearts(life, other, 3);
+      inFront(life, other, 0.3);
+      // Beside it, near enough that both are seen on a phone, on open ground (not behind a bush).
+      const beside = [1.15, -1.15, 1.6, -1.6].map((dx) => ({ ...other.at, x: other.at.x + dx })).find((at) => canStand(w.place, at) && !behindCover(w.place, at));
+      c.at = beside ?? { ...other.at, x: other.at.x + 1.15 };
+      life.tellCreature(c);
+      for (const o of w.creatures) o.lastJealous = o === c ? undefined : w.now;
+      clearAround(life, [c, other]);
+      // Nothing in particular on their minds for a while, so that it notices soon (upset.ts, NOTICES).
+      for (const x of [c, other]) Object.assign(x, { plan: null, owed: null, freeAt: w.now + 40_000 });
+      return { ok: true, who: other.id, other: c.id };
+    }
+    // It turns sad at the front (a thing of its own blew away, say), and the other, a few steps off, comes over to console it.
+    case 'console': {
+      if (!other) return no('consoling needs two');
+      free(life, other);
+      for (const x of [c, other]) if (yourHearts(x) < 1) setHearts(life, x, 2); // at no hearts it would only watch
+      inFront(life, c, 0.4);
+      other.at = { ...c.at, x: c.at.x - 2.4 };
+      if (!canStand(w.place, other.at) || behindCover(w.place, other.at)) other.at = { ...c.at, x: c.at.x + 2.4 };
+      life.tellCreature(other);
+      clearAround(life, [c, other]);
+      Object.assign(other, { plan: null, owed: null, freeAt: w.now + 20_000 });
+      life.feels(c, 'sad', 'world');
+      w.later = w.later.filter((l) => !(l.kind === 'low' && l.who === c.id)); // the stage says who comes, not the dice
+      delete c.low;
+      plays(life, c, 'feels low', [{ do: 'look', stay: 1.5, feel: 'sad' }, { do: 'say', words: 'oh no', feel: 'sad' }]);
+      sitsWithIt(life, c, other);
+      return { ok: true, who: c.id, other: other.id };
+    }
     // It sits on its cushion in the tree, for your hand to carry it out through the door.
     case 'carry-out': {
       inTree(life, c);
@@ -220,6 +258,20 @@ function free(life: Life, c: Creature): void {
   delete c.enjoys;
   delete c.strokedSince;
   life.tellCreature(c);
+}
+/** Whoever else stands near the cast is sent a few steps off, so that a phone shows the scene and not somebody in front of it. */
+function clearAround(life: Life, cast: Creature[]): void {
+  const w = life.world, mid = cast.reduce((sum, c) => sum + c.at.x, 0) / cast.length;
+  for (const o of w.creatures) {
+    if (cast.includes(o) || asleep(o) || o.carried) continue;
+    const at = whereNow(o, w.now).at;
+    if (!cast.some((c) => together(w.place, c.at, at) && apart(c.at, at) < 3)) continue;
+    const away = [4.5, -4.5, 6, -6].map((dx) => ({ ...at, x: mid + dx })).find((s) => canStand(w.place, s) && !behindCover(w.place, s));
+    if (!away) continue;
+    free(life, o);
+    o.at = away;
+    life.tellCreature(o);
+  }
 }
 /** At the front of the glade (from wherever it was, the tree too), in the middle of what you see, `back` steps behind the front. */
 function inFront(life: Life, c: Creature, back = 0): void {

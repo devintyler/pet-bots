@@ -61,6 +61,7 @@ start and the same touches always give the same week.
 | `looked.ts` | Somebody you have come close to notices, and looks back |
 | `echo.ts` | The stone in the cave that says it again: what a scene and a passer-by make of it |
 | `upset.ts` | Somebody is jealous, has just fallen out or was left alone: by turns it tries for your eye and sulks |
+| `console.ts` | One turns sad: it sits with it a while, and now and then one friend comes over, is gentle with it, and it brightens |
 | `names.ts` | The names you give; how each creature says a new one; now and then one asks you for a name |
 | `own.ts` | The owner renames a creature or tunes its voice: every record of it, and every kept sentence, gets the change |
 | `saying.ts` | The line you say to them, to one or to all: who reacts and how, how many a day, and the scene that hears it (`dice/said.ts`) |
@@ -113,7 +114,9 @@ is as before.
 - **Upset, and wanting you** (`upset.ts`; `upset` of `CreatureNow` says why). `jealous`: somebody else is
   stroked. Whoever is doing nothing in particular notices after 4 s, whoever is busy or in a scene after 10 s (it drops it; the scene goes on
   without it); looked at for as long as the stroking goes on; from up to 20 away in the same part of the place; not the sleeping, the carried,
-  one in the bath, nor while an egg opens or somebody says goodbye. All with a heart for you, at most once in 10 minutes each. `fell out`: 8 s after a rough shove or a thing got away from it, while you watch that part
+  one in the bath, one taking part in a transformation, nor while an egg opens or somebody says goodbye. From 2 hearts, at most once in 10 minutes each;
+  **at 2 it is jealous shyly** (`shyly`, way `peeks`): it stays where it is, peeks over at the one under your hand and sulks by turns, and never
+  pushes in, shows off or brings anything (the page keeps its secret looks, no hops). `fell out`: 8 s after a rough shove or a thing got away from it, while you watch that part
   of the place, not at night, at most once an hour each and one at a time. `left alone`: you are back after 20 hours or more, the fondest one
   only; the others greet you gladly. Whoever is comes to the front and goes back and forth: waits (the page has it try for your eye) and
   sulks. Ends with joy at any attention (stroke, brush, tap, present, something to play with, a word, being set down); wears off after 4
@@ -159,6 +162,14 @@ your basket is yours alone.
 
 **The echo stone** (`echo.ts`): whoever in a scene says something close to it gets a fright, those near run off and the
 scene goes on where they are; somebody in no scene comes to try it. Once in a scene.
+
+**Consoling** (`console.ts`). A moment after one newly turns sad (`Life.feels` asks for a `low`), and when it is free (not under your hand, in a
+scene, upset with you or saying goodbye) and has not done so for `LOW_REST` (6 minutes), it sits with it, sad, for 20 to 30 s (`SITS`), after any
+short sad steps of what it was at. In 6 of 10 such times (`COMES`) one friend within 9 m who is free and idle (not giving, taking or playing; not at
+0 hearts, not the one it fell out with) stops, looks over and comes (`comfortSteps` of ideas/together.ts: a shy word and sitting near for one it
+hardly knows, a pat or hug, a hug and soothing words and maybe a present for a close friend). Once that one is with it and gentle, it brightens
+('cheered up': a loving look, a line, a hug, nod or hop, and a glad sit). Never a crowd: whoever already has somebody coming is left out of the
+`comfort` idea of the others. Nothing lasting: a comfort counts between the two as before (bonds.ts), and otherwise the sadness passes by itself.
 
 **What is a loss** (`consoled` in `upset.ts`): whoever is given something, or picks something up, is over having lost
 something. After a scene only somebody left empty-handed sits sad, and nobody plays with a sad face.
@@ -305,7 +316,7 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   watches from behind a bush ('watches from behind') and takes up the others' ideas a quarter as often; at **1** it plays with them, keeps back from the
   front (`front` takes a `shy` share), peeks instead of waving, and scurries off a stroke or a grab (the stroke counts); at **2** it holds still for a
   stroke and leans in, scurries off pleased when your hand goes, stays close for the moment of its heart; picked up it still wriggles free (answer `no`).
-  **From 3:** it can be carried, can be jealous, comes to the front and waves when you arrive (also after a short absence), and greets you when it has missed you.
+  At 2 it can be jealous only shyly (see upset.ts). **From 3:** it can be carried, can be jealous the bold way, comes to the front and waves when you arrive (also after a short absence), and greets you when it has missed you.
   Not yet: food taken from your hand at 2, drifting nearer while you stroke somebody else, hiding for a minute after a grab; the brush does not make it shy.
 - **Hearts 4 to 8** (`you.ts`, `questions.ts`; the idea tables in `ideas/you.ts`, which only `ideas.ts` may import). **4:** it brings a thing
   to the front, drops it, "throw it!"; throw it (drag it away, or fling it: wherever it is let go of, even by somebody, it is a throw) and it fetches it back, three times, and then stops asking ('throw it for me', `thrown`); it shows

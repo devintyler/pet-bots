@@ -116,6 +116,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `voices.ts`, `sounds.ts` | From those sums to sound; the small noises, and what ties the rest together |
 | `tunes.ts` | Three quiet tunes for each part of the day as notes, the soft piano and the pan flute. A tune twice, a pause of 15 to 30 s, then the next, with the flute over the piano and answering it in turns; each repeat a little changed. It fades out for big events (`bigEvent`) and for a ceremony's own music. An undercurrent (`MUSIC_LEVEL`) |
 | `ambience.ts` | The place: birds, crickets, an owl, the pond, wind, drips in the cave, by hour, season, weather and where the view is |
+| `owl.ts` | The owl's call: the kinds to compare (A two soft hoots, B hoo-hoo close, C short and long, the old "pan pipe"), and which the night plays (`OWL_IN_GAME`) |
 | `mixer.ts` | This device's volumes (everything, music, surroundings, voices, movement and things), kept in the browser; in the Settings panel with "Mute all", "Little body sounds" (the bubbles of a soft body), "Keep playing in the background" (off: a page out of sight is silent) and "Copy these settings". The starting levels are `DEFAULTS` there, one mix for iPhones and iPads and one for everything else (`kindOf`); the copied line says which it is from. `feel.volume` is not used |
 | `vary.ts` | No two alike: how a repeated sound shifts in pitch, loudness and length, and versions of it that never come twice running |
 | `output.ts` | The one way to the speaker: louder for a phone, a compressor, and a soft ceiling so that nothing clips |

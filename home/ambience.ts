@@ -5,6 +5,8 @@
 import type { Season } from '../shared/season.ts';
 import type { Weather } from '../shared/sky.ts';
 import { shift, versions } from './vary.ts';
+import { OWL_IN_GAME, owlCall } from './owl.ts';
+import type { Owl } from './owl.ts';
 
 export const LAYERS = ['birds', 'crickets', 'owl', 'water', 'wind', 'drips'] as const;
 export type Layer = (typeof LAYERS)[number];
@@ -58,6 +60,10 @@ export class Ambience {
     // Three sounds that never stop, silent until there is something of them: water, wind, and the air of the cave.
     this.#beds = { water: this.#bed('lowpass', 520, 0.6, 0.23, 160), wind: this.#bed('bandpass', 380, 0.8, 0.07, 150), air: this.#bed('lowpass', 170, 0.5, 0.05, 40) };
     this.#timer = setInterval(() => this.#step(), 400);
+  }
+  /** One owl's call now, of the kind asked for: for comparing them by ear (a test home's Scenes). */
+  owl(kind: Owl): void {
+    owlCall(this.#audio, this.#out, kind, this.#audio.currentTime + 0.05, 0.035, 0);
   }
   stop(): void {
     clearInterval(this.#timer);
@@ -116,11 +122,9 @@ export class Ambience {
         for (let k = 0; k < 3; k++) this.#tone(at + k * 0.055, hz, hz, 0.035, 0.012 * much, side, 0.008);
         return between(0.55, 1.3) + (Math.random() < 0.08 ? between(3, 7) : 0);
       }
-      case 'owl': {
-        const side = between(-0.6, 0.6);
-        for (const [wait, long] of [[0, 0.4], [0.75, 0.22], [1.05, 0.55]]) this.#tone(at + wait, 370, 345, long, 0.035 * much, side, long * 0.3);
+      case 'owl':
+        owlCall(this.#audio, this.#out, OWL_IN_GAME, at, 0.035 * much, between(-0.6, 0.6)); // owl.ts
         return between(30, 80);
-      }
       case 'water':
         if (Math.random() < 0.55) {
           const hz = between(520, 900);

@@ -6,6 +6,8 @@
 import type { Camera, Vector3 } from 'three';
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
 import type { TreeVisit } from './tree/visit.ts';
+import { OWL_IN_GAME, OWL_KINDS } from './owl.ts';
+import type { Owl } from './owl.ts';
 
 type Parts = {
   canvas: HTMLCanvasElement;
@@ -14,6 +16,8 @@ type Parts = {
   /** The view follows this one (null: nobody), and the page does not take the view back by itself for a while. */
   follow(id: string | null): void;
   visit(): TreeVisit | null;
+  /** One owl's call of this kind, now (owl.ts): to compare them by ear. */
+  owl(kind: Owl): void;
 };
 /** A scene: its name in the list, and what happens, step by step. */
 type Scene = { title: string; play: (s: Player) => Promise<void> };
@@ -104,6 +108,17 @@ const SCENES: Scene[] = [
   { title: 'Seven hearts: tells a friend what you like', play: async (s) => s.glade((await s.ask({ name: 'tells' })).who) },
   { title: 'Six hearts: the first transformation (tap the egg when it glows)', play: async (s) => s.glade((await s.ask({ name: 'sixth' })).who) },
   { title: 'Eight hearts: first at the front when you come', play: async (s) => s.glade((await s.ask({ name: 'first' })).who) },
+  // With the others.
+  {
+    title: 'Two hearts: jealous, shyly (sulks and peeks while another is stroked)',
+    play: async (s) => {
+      const { who, other } = await s.ask({ name: 'jealous-shy' });
+      await s.glade(who); // the one under your hand; the jealous one is a step beside it
+      await s.pet(who, 9000);
+      await s.glade(other!); // then the view goes to the jealous one: it goes on for some minutes
+    },
+  },
+  { title: 'Sad, and a friend comes over to console it', play: async (s) => s.glade((await s.ask({ name: 'console' })).who) },
   {
     title: 'Carried out through the door',
     play: async (s) => {
@@ -348,6 +363,21 @@ export async function sceneButton(p: Parts): Promise<void> {
     row.append(b);
   }
   list.append(row);
+  // The owl's kinds, to compare by ear (I40): each button plays one call now, whatever the hour.
+  const owls = document.createElement('div'), owlLabel = document.createElement('span');
+  owls.className = 'hearts';
+  owlLabel.textContent = 'Owl:';
+  owls.append(owlLabel);
+  const OWL_NAMES: Record<Owl, string> = { two: 'A', close: 'B', long: 'C', pipe: 'old' };
+  for (const kind of OWL_KINDS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = OWL_NAMES[kind];
+    b.setAttribute('aria-label', `The owl, ${OWL_NAMES[kind]}${kind === OWL_IN_GAME ? ' (the one the night plays now)' : ''}`);
+    b.addEventListener('click', () => p.owl(kind));
+    owls.append(b);
+  }
+  list.append(owls);
 
   playing.innerHTML = '<span></span><button type="button">Again</button><button type="button" aria-label="Close">×</button>';
   const [again, close] = playing.querySelectorAll('button');
