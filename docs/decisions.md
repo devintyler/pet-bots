@@ -1088,7 +1088,13 @@ first: `reviews/2026-12-30-talking.md`, "The revised prompt". Details and the bu
 Real talking in the test home (owner, 2026-12-30): switch `--paid talk` on for `pets-hearts-test` once built, within its
 limits; show the revised prompt when doing so. Not yet for the real game.
 
+<<<<<<< HEAD
 ### Money limits raised (owner, 2026-12-30)
 It is cheap, so: all models $6 a day (was $3), $2 for one new creature or look (was $1), the month stays $30; talking
 1000 lines a day (was 300); a test home's talking $2 a day and $20 in all (was 10 and 50 cents). Spend what testing
 this round needs.
+=======
+### Moving the next version in (owner, 2026-12-30)
+Once I47 is fixed: merge it, turn talking on in the real game (`--paid talk`), back up the world and move it over. Then
+start the test home afresh: its scenes stay, its creatures and items are reset (a new copy of the real world).
+>>>>>>> main
