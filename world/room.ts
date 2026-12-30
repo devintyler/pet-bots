@@ -74,7 +74,7 @@ export function aside(life: Life, c: Creature, show: Spot): Spot {
   const w = life.world, side = whereNow(c, w.now).at.x < show.x ? -1 : 1;
   const going = (o: Creature) => o.plan?.steps.find((s) => s.do === 'go')?.at ?? whereTo(o);
   const taken = w.creatures.filter((o) => o !== c && !o.carried).map((o) => ({ ...going(o), r: half(c) + half(o) }));
-  // Out to 5.5 m: eleven others side by side take about that much to each side.
+  // Out to 5.5 m: eleven others side by side take about that much to each side. (eggs.ts counts whoever is so near as there.)
   for (const room of [1, HIDES])
     for (let far = 1.1; far <= 5.5; far += 0.2)
       for (const dz of [0.3, 0.55, 0.95, 0.05, -0.3])

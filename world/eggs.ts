@@ -42,7 +42,7 @@ export const HATCHES = 9;
 const BREAKS = 3.5;
 /** The longest an egg waits for everybody, at speed 1. Even a slow one gets there from the far end of the glade. */
 export const WAITS = 28;
-const NEAR = 3.8; // whoever stands this close to the nest is there
+const NEAR = 5.8; // whoever stands this close to the nest is there: as far as the farthest seat beside it (`aside` in room.ts, 5.5 m out)
 const COMES = 'an egg is opening';
 
 /** A world that was saved before there were eggs has no nest yet. */
