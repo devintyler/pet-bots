@@ -1049,3 +1049,6 @@ the owner first and bringing something.
 
 ### The try-it pass (owner, 2026-12-30)
 Everything on the list seen working. Left for later: the two sound mixes (I16) and automatic sign-in (I19).
+
+Real talking in the test home (owner, 2026-12-30): switch `--paid talk` on for `pets-hearts-test` once built, within its
+limits; show the revised prompt when doing so. Not yet for the real game.
