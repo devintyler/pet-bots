@@ -44,7 +44,7 @@
 
     <section id="card" hidden aria-label="About this creature">
       <!-- The short card (docs/reviews/2026-12-28-hearts.md, section 5): its face, name and feeling; its hearts with you; the
-           buttons. "More" unfolds the rest. "On its mind" comes with heart 9 (home/minds.ts); the line to type in, later. -->
+           buttons. "More" unfolds the rest. "On its mind" and talking come with heart 9 (home/minds.ts, home/talk.ts). -->
       <div id="card-head">
         <span id="card-face" class="portrait" aria-hidden="true"></span>
         <div><h2 id="card-name"></h2><p id="card-feel"></p></div>
@@ -57,6 +57,16 @@
         <button type="button" id="brush" hidden>Brush</button>
         <button type="button" id="its-room" hidden>Its room</button>
         <button type="button" id="card-more" aria-expanded="false" aria-controls="card-extra">More <span aria-hidden="true">▾</span></button>
+      </div>
+      <!-- Heart 9: talking with it (home/talk.ts). Where it can be talked with, this takes the place of the line below. -->
+      <div id="card-talk" hidden>
+        <ol id="card-talk-lines" aria-label="What you said to each other" aria-live="polite" hidden></ol>
+        <p id="card-talk-tired" hidden></p>
+        <form id="card-talk-line" class="line">
+          <input type="text" maxlength="120" aria-label="Talk" autocomplete="off" autocapitalize="off" enterkeyhint="send" />
+          <button type="submit">Say</button>
+          <p class="why" role="status"></p>
+        </form>
       </div>
       <form id="card-say" class="line" hidden>
         <p id="card-say-who"></p>

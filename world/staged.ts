@@ -12,6 +12,8 @@ import { front, juggle } from './ideas/steps.ts';
 import { asleep, whereNow } from './life.ts';
 import { startWish } from './baskets.ts';
 import { THOUGHTS_FROM } from '../shared/mind.ts';
+import { TALK_FROM } from '../shared/talk.ts';
+import { TALK_PER_DAY, rememberTalk, tireOut } from './talk.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
 import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
@@ -335,6 +337,19 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       clearAround(life, [c, other]);
       for (const x of [c, other]) Object.assign(x, { plan: null, owed: null, freeAt: w.now + 40_000 });
       return { ok: true, who: other.id, other: c.id };
+    }
+    // Heart 9: talking. It has nine hearts and stands at the front; the page opens its card and types to it (a test home's pretend
+    // model answers, unless it was started with --paid talk). `talk-told`: it has talked with you a while and kept a few things.
+    case 'talk':
+    case 'talk-told':
+    case 'talk-tired': {
+      setHearts(life, c, TALK_FROM);
+      inFront(life, c);
+      if (ask.name === 'talk') delete c.talk;
+      if (ask.name === 'talk-told') rememberTalk(life, c, ['likes the rain', 'was at the sea today', 'favourite colour is orange'], [{ you: true, words: 'what did you dream?' }, { you: false, words: 'i tink I dweam of a moon made of plum.', unsure: true }]);
+      if (ask.name === 'talk-tired') tireOut(life);
+      else if (w.talked?.lines === TALK_PER_DAY) delete w.talked; // the day's lines back, after the tired scene
+      return plays(life, c, 'waits for your words', [{ do: 'look', stay: 6, feel: 'curious' }]);
     }
     case 'carry-out': {
       inTree(life, c);

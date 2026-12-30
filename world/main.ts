@@ -11,10 +11,13 @@
 //     --paid eggs         Opus makes a new creature whenever no finished egg is left in reserve; about a dollar each at most.
 //     --paid forms        Opus draws new forms for those who live here: a second egg or a matching pair, rarely, about 30 cents each and
 //                         a dollar at most. Without it nobody transforms.
+//     --paid talk         Haiku answers when you talk with one at nine hearts: about half a hundredth of a cent a line, 300 lines a day
+//                         at most. Without it nobody talks (in a test home the pretend model does, for nothing).
 //                         Several can be given. The limits and the pause switch are in the settings.
 //     --practice-forms    forms by a pretend model, for free, to try them out. Only with a --data FOLDER of its own
 //     --keys FILE         where the two keys are (.env of this checkout); read only with --paid
-//     --test-hearts       the admin panel may set hearts with you (0 to 10). Only with a --data FOLDER of its own, and nothing paid
+//     --test-hearts       the admin panel may set hearts with you (0 to 10), and scenes to watch. Only with a --data FOLDER of its own, and
+//                         nothing paid but --paid talk, which then has its own small limits (models.ts)
 //     --dice              scenes rolled with dice instead of a model
 //     --data FOLDER       where the world is saved (data/). Finished eggs are taken from FOLDER/studio
 //     --clock-is-right    start although the world was last saved over 60 days ago
@@ -25,7 +28,7 @@ import { parseArgs } from 'node:util';
 import { mayListenOn } from '../tools/serve.ts';
 import { codeMark, fillIn, followDefaults, loadCreature, loadPlace, makeLife, moveInto, newestPlace, wrongClock } from './begin.ts';
 import { rollScene } from './dice/roll.ts';
-import { PAYABLE, connect, wallOffset } from './models.ts';
+import { PAYABLE, connect, testHomeRefused, wallOffset } from './models.ts';
 import type { Payable } from './models.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { Life } from './life.ts';
@@ -42,7 +45,7 @@ const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
 });
 const wrong = ask.paid!.find((p) => !PAYABLE.includes(p as Payable));
 if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || !ask.also!.every(mayListenOn) || wrong || (ask.dice && ask.paid!.includes('scenes')) || ((ask.paid!.includes('away') || ask.paid!.includes('wishes')) && !ask.paid!.includes('scenes'))) {
-  console.error('usage: node world/main.ts PORT [ADDRESS] [--also ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs] [--paid forms]   (one address of this machine, not 0.0.0.0)');
+  console.error('usage: node world/main.ts PORT [ADDRESS] [--also ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs] [--paid forms] [--paid talk]   (one address of this machine, not 0.0.0.0)');
   process.exit(2);
 }
 // What a pretend model draws is not fit for the real home, and would hang in the wardrobes there for good.
@@ -50,10 +53,10 @@ if (ask['practice-forms'] && (ask.paid!.length || path.resolve(ask.data!) === HO
   console.error('--practice-forms needs a --data FOLDER of its own, and nothing that is paid for.');
   process.exit(2);
 }
-// Hearts set by hand are for a home to try things in: never the running game, which has the default data, and never one with paid calls.
-// (A folder called `data` is where the running game lives, in this checkout or in the main one.)
-if (ask['test-hearts'] && (ask.paid!.length || path.resolve(ask.data!) === HOME || path.basename(path.resolve(ask.data!)) === 'data' || Number(port) === 8802)) {
-  console.error('--test-hearts needs a --data FOLDER of its own (not one called data), another port than the running game, and nothing that is paid for.');
+// Hearts set by hand are for a home to try things in: never the running game, and nothing paid there but talking (models.ts).
+const refused = ask['test-hearts'] && testHomeRefused({ paid: ask.paid!, data: ask.data!, home: HOME, port: Number(port) });
+if (refused) {
+  console.error(refused);
   process.exit(2);
 }
 /** The order matters: nothing is changed before it is sure that the world is ours, that the clock is right, and that there is a copy. */
@@ -77,7 +80,7 @@ async function run(): Promise<void> {
   }
 
   const paid = ask.paid as Payable[];
-  const { mind, away, wishes, ...eggs } = await connect({ paid, keys: ask.keys!, store, world, practice: ask['practice-forms'] });
+  const { mind, away, wishes, ...eggs } = await connect({ paid, keys: ask.keys!, store, world, practice: ask['practice-forms'], testHome: ask['test-hearts'] });
   const dice = (life: Life) => (situation: Situation) => void startScene(life, rollScene(situation, life.world.count.scene + 1));
   const server = new WorldServer({ port: Number(port), address, also: ask.also, names: ask.name, store, world, ...eggs, ...(ask['test-hearts'] && { testHearts: true }), ...(ask.dice ? { onScene: dice } : { mind, away, wishes }) });
   for (const signal of ['SIGINT', 'SIGTERM'] as const)

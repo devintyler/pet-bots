@@ -1074,3 +1074,13 @@ the owner first and bringing something.
 
 ### The try-it pass (owner, 2026-12-30)
 Everything on the list seen working. Left for later: the two sound mixes (I16) and automatic sign-in (I19).
+
+### Talking at nine hearts, built (builder, 2026-12-30; branch `hearts-11`, not merged)
+From `hearts-tree` with `main` merged. Format 34 (33 is left to `hearts-10`) in a commit of its own. **No paid call was made**, and the
+game asks nobody until it is started with `--paid talk` (the service file is unchanged). The revised prompt, for the owner to read
+first: `reviews/2026-12-30-talking.md`, "The revised prompt". Details and the builder's choices: `notes/hearts-and-tree.md`.
+- At nine hearts its card has a line to type on; it tilts its head and hums while it waits, then answers in bubbles and babble.
+- The owner's changes: made-up lines say "i tink", are marked and never remembered; about 12 words, cut only past 18; only the listed
+  movements, written actions stripped; thinking off, Haiku only, no backup.
+- Up to twelve kept facts under "Knows about you"; 300 lines a day; "Tired of words today" at the cap, when paused or out of money.
+- A test home answers with a pretend model; it may take `--paid talk` (and no other paid word) with $0.10 a day and $0.50 in all.

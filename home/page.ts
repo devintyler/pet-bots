@@ -70,6 +70,7 @@ import { settingsForm } from './settings-form.ts';
 import { signInNote } from './sign-in.ts';
 import { Touches, nearest, spotsOf } from './touches.ts';
 import { Words, pointOf, snowmanPoint, treeRooms } from './words.ts';
+import { TalkLine } from './talk.ts';
 import { Album } from './album.ts';
 import type { Named } from './words.ts';
 import { mixer } from './mixer.ts';
@@ -995,6 +996,7 @@ function gust(from: number, to: number, line: Line): void {
   blowAll(from, to, line);
   tell({ kind: 'gust', from, to, ...line });
 }
+const talking = new TalkLine({ room, tell, who: () => card.who }); // heart 9: talking, on its card
 const words: Words = new Words({
   room, tell, stage, pictures,
   sign: (point) => dreamPicture(point, 'calm'),
@@ -1401,6 +1403,7 @@ function frame(time: number): void {
   showOver();
   showCarried();
   showWind();
+  talking.update(); // before the words: where one can talk, the card's line to say something gives way
   words.update();
   if (hand.brush) sayBrush();
   card.update();

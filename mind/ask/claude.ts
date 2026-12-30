@@ -18,9 +18,10 @@ export function claude(key: string, address = 'https://api.anthropic.com'): Aske
       const m = await client.messages
         .stream(
           {
-            model, max_tokens: q.longest, output_config: { effort },
+            model, max_tokens: q.longest, ...(q.quick ? { thinking: { type: 'disabled' as const }, output_config: { effort: 'low' as const } } : { output_config: { effort } }),
             system: [part(q.rules, q.keep)],
-            messages: [{ role: 'user', content: [part(q.home, q.keep), part(q.moment, 'no')] }],
+            // An empty part would be refused: talking has nothing that stays the same for one home, only its rules and the moment.
+            messages: [{ role: 'user', content: [...(q.home ? [part(q.home, q.keep)] : []), part(q.moment, 'no')] }],
           },
           { signal: AbortSignal.timeout(q.patience * 1000) },
         )

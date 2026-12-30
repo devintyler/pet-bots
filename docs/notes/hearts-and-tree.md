@@ -47,11 +47,25 @@ much later play. They judge look, motion and sound themselves.
   (format 29). Backup from just before hearts 4 to 8: `data/copies/replaced-before-hearts-8.sqlite`.
 - **In the real game since 2026-12-30:** I17, I39, I41, and the owl D as the night's call (the owner judges it by ear).
 - **In the test copy only, built overnight, waiting for the owner:** gifts on room shelves and sleeping in rooms
-  (format 31), heart 9's thoughts (format 32). Talking is only written up (`reviews/2026-12-30-talking.md` on
-  `hearts-tree`): no call without the owner's yes. Test home: unit `pets-hearts-test`, port 8840.
+  (format 31), heart 9's thoughts (format 32). Test home: unit `pets-hearts-test`, port 8840.
+- **Talking at nine hearts:** built on branch `hearts-11` (not merged; see the section below). No paid call made.
 - **To check before a first heart 6 look:** the Opus model id in `mind/models.ts` (B26).
 - **Backup:** on since 2026-12-29: a crontab line at 04:40, `b2` and `gpg`; first copy sent and read back. Log in
   `~/.config/pets-home/backup.log` (keys there: never print). The owner sets the bucket's lifecycle rule.
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
-- **Later:** talking (after the trial), the golden tenth, pairs; tree: giving presents away, the golden thing, look
+- **Later:** the golden tenth (`hearts-10`, which has format 33), pairs; tree: giving presents away, the golden thing, look
   changes. The pass over everything "to try" has its checklist (`docs/to-try.md`). After all hearts, the reset.
+
+## Talking at nine hearts (builder, 2026-12-30; branch `hearts-11`, not merged)
+- **Built, never called for real:** on with `--paid talk` only (Haiku, thinking off, effort low, no backup, not a settings role); in a
+  test home a pretend model answers (`mind/pretend/talk.ts`, about 0.9 s). `deploy/pets-home.service` is unchanged.
+- **Where:** prompt `mind/prompts/talk.ts` (also in `reviews/2026-12-30-talking.md`, "The revised prompt"; a test keeps them equal);
+  the call and money `mind/talk.ts`; what code does with it `world/talk.ts`; the card `home/talk.ts`; format 34 `shared/talk.ts`.
+- **The owner's four changes:** made-up lines say "i tink" (code adds it), are marked, never sent back, keep nothing; ~12 words, cut
+  past 18 (long ones in 2-3 bubbles of 60 letters); stars/brackets stripped, a named movement used; thinking off.
+- **Builder's choices to confirm:** the visit ends after 10 quiet minutes (the server cannot see the card close); the day of the cap is
+  the wall clock's; a line when tired is still shown and it babbles; kept facts sit in "Knows about you" with a quotation mark; speech
+  at 0.5 for `blur`; without `--paid talk` and outside a test home the card keeps the old "say" line; a test home with `--paid talk`
+  has $0.10 a day and $0.50 in all of its own.
+- **Seen:** card, thinking dots, answers, a 330 px keyboard (emulated) at 390 wide. On a phone the card covers the creature, so its
+  bubble is mostly hidden behind the card; the answer is on the card anyway.

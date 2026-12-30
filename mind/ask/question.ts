@@ -12,9 +12,10 @@ export type Question = {
   longest: number; // tokens, thinking included
   keep: 'no' | '5m' | '1h'; // how long Claude should remember the first two parts. DeepSeek decides that by itself
   patience: number; // seconds until it counts as too slow
+  quick?: true; // thinking off, at the lowest effort: a short answer needs none, and every thought costs and waits (talking)
   facts?: unknown; // the same as data. Only the pretend model looks at it, and it is never sent
 };
-export const wholeText = (q: Question): string => `${q.rules}\n\n${q.home}\n\n${q.moment}`;
+export const wholeText = (q: Question): string => [q.rules, q.home, q.moment].filter(Boolean).join('\n\n');
 
 export type Reply = {
   text: string;
