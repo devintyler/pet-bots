@@ -16,7 +16,7 @@ if [ "${1:-}" = --show ]; then unit pets-backup.service; echo; unit pets-backup.
 [[ "$HERE" != *[[:space:]%\|\&]* ]] || stop "The path $HERE has a character in it that a unit file cannot hold."
 [ -d .git ] || stop "This is a worktree. Run it in the main checkout: the saved world is there."
 [ -f data/world.sqlite ] || stop "There is no saved world in $HERE/data: this is not the owner's checkout."
-# Asks the bucket what it holds: fails if the setup is missing or wrong, or `init` has not been run.
+# Asks the bucket what it holds: fails if the setup is missing or wrong, or the key cannot list it.
 [ -f "${PETS_BACKUP_CONFIG:-$HOME/.config/pets-home/backup.env}" ] || stop "Copies are not set up yet. See deploy/README.md."
 /usr/bin/node world/tools/backup.ts list >/dev/null || stop "Put that right first. See deploy/README.md."
 

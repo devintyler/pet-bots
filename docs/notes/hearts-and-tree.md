@@ -50,7 +50,7 @@ much later play. They judge look, motion and sound themselves.
   (`.claude/worktrees/hearts-tree`), `test:merge`, restart `pets-hearts-test` (port 8840, world in
   `~/pets-test/combined`, has `--practice-forms`); real game only when the owner says.
 - **Also being done:** the Backblaze copy switches from restic to the `b2` tool and `gpg` (owner's yes), as their
-  other two backups do (`/home/devin/RomM/deploy/offsite-backup.sh`); restic and its test copy are to be removed; the
+  other two backups do (`/home/devin/RomM/deploy/offsite-backup.sh`); done on a branch (not merged, not run for real); the
   nightly copy is not on. Settings in `~/.config/pets-home/` (keys: never print).
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
 - **Later:** heart 9 (thoughts, then talking: prompt shown before any paid call), the golden tenth, pairs; tree
