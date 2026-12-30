@@ -354,6 +354,11 @@ test('the moment a heart fills, and trying one in a test home', () => {
   assert.deepEqual(problems(Word, { kind: 'try-heart', page: 'p', who: 'beware', hearts: 10 }), []);
   refuses(Word, { kind: 'try-heart', page: 'p', who: 'beware', hearts: 0 }, /hearts/);
 });
+test('a creature waiting for you to throw a thing (heart 4)', () => {
+  const news = read('heart-moments/invites');
+  assert.deepEqual(problems(News, news), []);
+  refuses(News, { ...news, creature: { ...news.creature, invites: { until: 1700000155000 } } }, /thing/);
+});
 test('a question with pictures to tap, its answer, and what it knows about you', () => {
   const asks = read('heart-moments/asks'), guess = read('heart-moments/guess');
   assert.deepEqual(problems(News, guess), []);
