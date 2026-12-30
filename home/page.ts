@@ -464,18 +464,13 @@ function speak(act: Act, words: string): void {
 }
 stage.onSound = (heard) => isNear(heard.id) && sounds.noise(heard, from(heard.id), room.things.get(heard.id)?.record);
 // Where a thing a creature puts away flies to (I42; draw/stage.ts): in the tree, onto its place on the shelf of the room it
-// goes to (or the chest); out of doors, to the tree's door if that is near; otherwise down onto whoever keeps it (null).
+// goes to (or the chest). Anywhere else, the glade or the cave, null: thrown the same way, it vanishes in sparkles at the top.
 stage.awayTo = (t, from) => {
   const place = room.place, rooms = visit?.home.rooms ?? [], k = rooms.findIndex((r) => r.who === t.in && r.built);
-  if (!place || !t.room || k < 0) return null;
-  if (inTree(from.x)) {
-    const floor = place.patches.find((q) => q.id === TREE.area)?.height ?? 0, middle = roomAt(k, rooms.length);
-    const spot = shelfSpot(giftsOf(t.in!).findIndex((g) => g.id === t.id));
-    return { x: middle.x + spot.x, y: floor + spot.y, z: middle.z + spot.z };
-  }
-  const door = place.points.find((q) => q.id === 'hollow')?.at;
-  if (!door || isLeap(door, from) || Math.abs(door.x - from.x) > 9) return null;
-  return { x: door.x, y: groundAt(place, door.x).height + 0.7, z: door.z };
+  if (!place || !t.room || k < 0 || !inTree(from.x)) return null;
+  const floor = place.patches.find((q) => q.id === TREE.area)?.height ?? 0, middle = roomAt(k, rooms.length);
+  const spot = shelfSpot(giftsOf(t.in!).findIndex((g) => g.id === t.id));
+  return { x: middle.x + spot.x, y: floor + spot.y, z: middle.z + spot.z };
 };
 const here = (x: number): boolean => !isLeap({ x }, eye.is);
 /** How close by it sounds: by how far from the eye it is, so that what is at the back is a little quieter than what is in front. */

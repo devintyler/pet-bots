@@ -14,8 +14,11 @@ const FALLS = 18;
 const SOFT = 9.5;
 const GLIDES = 0.3; // seconds: so long it takes at least to reach its spot sideways, so that it never snaps there
 type Flight = { from: Vec; part: number; seconds: number; high: number };
-/** Put away (I42): thrown up out of the hands, over to where it belongs (`to`), where it is gone. */
-type Off = Flight & { to: Vec };
+/**
+ * Put away (I42): thrown up out of the hands, over to where it belongs (`to`), where it is gone. `vanishes`: it belongs nowhere
+ * that is seen, so `to` is the top of the throw, and the flight is only its rising half.
+ */
+type Off = Flight & { to: Vec; vanishes: boolean };
 
 export class Thing {
   readonly record: ItemRecord;
@@ -125,18 +128,25 @@ export class Thing {
     this.jolt(4);
   }
   /**
-   * Put away (I42): out of the hands and up into the air in a high arc, spinning, down to `to` (its shelf, the door of the
-   * tree, or the one that keeps it), growing smaller as it gets there. `gone` says when it has arrived.
+   * Put away (I42): out of the hands and up into the air in a high arc, spinning, down to `to` (its shelf in the tree),
+   * growing smaller as it gets there. With nowhere to go (`to` null: out in the glade or the cave), the same throw, but it
+   * is gone at the top of it, where the stage bursts it into sparkles. `gone` says when it has arrived, or vanished.
    */
-  putAway(to: Vec): void {
+  putAway(to: Vec | null): void {
     const m = this.holder;
     if (m) m.held = null;
     const facing = m?.facing ?? 1;
     this.holder = this.carried = this.rolls = this.inHand = this.#flight = this.#toss = null;
-    const far = Math.hypot(to.x - this.at.x, to.z - this.at.z);
-    // Always up first, higher the farther it goes; never so slow that the eye loses it.
-    const high = clamp(0.8 + far * 0.12 + Math.max(0, to.y - this.at.y), 0.8, 2.4);
-    this.#off = { from: { ...this.at }, to, part: 0, seconds: clamp(0.7 + far * 0.06, 0.7, 1.3), high };
+    const from = { ...this.at };
+    if (to) {
+      const far = Math.hypot(to.x - from.x, to.z - from.z);
+      // Always up first, higher the farther it goes; never so slow that the eye loses it.
+      const high = clamp(0.8 + far * 0.12 + Math.max(0, to.y - from.y), 0.8, 2.4);
+      this.#off = { from, to, part: 0, seconds: clamp(0.7 + far * 0.06, 0.7, 1.3), high, vanishes: false };
+    } else {
+      // As high and as quick to the top as the shortest throw to a shelf (0.8 up, half of 0.7 s), a little forward.
+      this.#off = { from, to: { x: from.x + 0.3 * facing, y: from.y + 0.85, z: from.z }, part: 0, seconds: 0.4, high: 0.85, vanishes: true };
+    }
     this.#spin = -7 * facing;
     this.jolt(5);
   }
@@ -148,16 +158,23 @@ export class Thing {
   get gone(): boolean {
     return !!this.#off && this.#off.part >= 1;
   }
-  /** How large it is drawn: smaller towards the end of its way home. */
+  /** It is gone into thin air, not onto a shelf: the stage bursts it into sparkles. */
+  get vanishes(): boolean {
+    return !!this.#off?.vanishes;
+  }
+  /** How large it is drawn: smaller towards the end of its way home (only a little, if it vanishes at the top). */
   get scale(): number {
-    const t = this.#off?.part ?? 0;
-    return 1 - 0.6 * clamp((t - 0.6) / 0.4, 0, 1) ** 2;
+    const f = this.#off;
+    if (!f) return 1;
+    return f.vanishes ? 1 - 0.25 * clamp((f.part - 0.7) / 0.3, 0, 1) : 1 - 0.6 * clamp((f.part - 0.6) / 0.4, 0, 1) ** 2;
   }
   #flyOff(dt: number): void {
     const f = this.#off!;
     f.part = Math.min(1, f.part + dt / f.seconds);
     const t = f.part;
-    this.at = { x: lerp(f.from.x, f.to.x, t), y: lerp(f.from.y, f.to.y, t) + f.high * 4 * t * (1 - t), z: lerp(f.from.z, f.to.z, t) };
+    // The rising half of the same arc: quick out of the hands, slowing to the top.
+    const up = f.vanishes ? f.high * (1 - (1 - t) ** 2) : lerp(f.from.y, f.to.y, t) - f.from.y + f.high * 4 * t * (1 - t);
+    this.at = { x: lerp(f.from.x, f.to.x, t), y: f.from.y + up, z: lerp(f.from.z, f.to.z, t) };
     this.turned += this.#spin * dt;
   }
   jolt(strength: number): void {
