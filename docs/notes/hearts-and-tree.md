@@ -42,9 +42,10 @@ much later play. They judge look, motion and sound themselves.
   confirmed. Backup from before the last move: `data/copies/replaced-before-talk.sqlite`.
 - **Test home:** unit `pets-hearts-test`, port 8840, reset to a fresh copy of the real world; runs from worktree
   `.claude/worktrees/hearts-tree` (branch `hearts-tree`, same as `main` in code). Old test world kept in `~/pets-test/`.
-- **Nightly copy:** crontab 04:40, `b2` and `gpg`; log `~/.config/pets-home/backup.log` (keys there: never print).
-- **Next batch:** B30 (full settings page should count as looking away), B26 (Opus model id in `mind/models.ts`
-  before a paid heart 6 look). Later improvements: the drum tapping (redesign), the card and settings redesign, less
+- **Nightly copy:** crontab 04:40, `b2` and `gpg`; ran by itself on 12-30. Log `~/.config/pets-home/backup.log`
+  (keys in that folder: never print).
+- **Next batch:** B30 (full settings page should count as looking away). B26 needs no change: the Opus id is on the
+  model list (its price and a real look call are not proven). Later improvements: the drum tapping (redesign), the card and settings redesign, less
   repeating and new things in the world.
 - **Later:** the golden tenth, pairs; tree: giving presents away, the golden thing, look changes; heart 2 food from
   the hand and heart 4 "follows your finger" not built. After all hearts, the reset (new eggs are paid: ask).

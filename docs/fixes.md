@@ -20,7 +20,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 ## To try
 | What | Since |
 | --- | --- |
-| B26 | P2 | (Noticed by a builder) The Opus model id the game names for new looks (`mind/models.ts`) is not one the API reference lists: check it before the first paid heart 6 look, which would otherwise fail | open |
+| B26 | P2 | (Noticed by a builder) The Opus model id the game names for new looks (`mind/models.ts`) is not one the API reference lists: check it before the first paid heart 6 look, which would otherwise fail | checked 2026-12-30: the free model list for the pets key includes the id, so nothing to change; its price and a real look call are not proven |
 | I45 | P3 | (Test home) A staged scene can be overtaken by something real (a creature raised by a scene went to its first transformation first): a scene should hold the other moments back | to try: in a test home, play any scene: for 3 minutes after it is set, no heart moment from points and no transformation begins; they come afterwards. The heart 6 scene is not held |
 | B30 | P2 | While the full settings page is open, things happen behind it unnoticed: the home should behave as when the tab is left (not counted as watching, moments wait) | open |
 
