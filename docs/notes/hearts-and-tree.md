@@ -45,11 +45,13 @@ much later play. They judge look, motion and sound themselves.
 ## Where it stands (2026-12-29, about 22:45)
 - **In the real game:** tree home round one with all feedback rounds, hearts 1 to 8, the card, fixes up to I38
   (format 29). Backup from just before hearts 4 to 8: `data/copies/replaced-before-hearts-8.sqlite`.
-- **Moved in 2026-12-30:** I17, I39, I41 and the owl variants A, B, C (the night keeps the old call). I40: a builder
-  (`hearts-7`) is copying the owner's sample as variant D. Test home: unit `pets-hearts-test`, port 8840.
+- **In the real game since 2026-12-30:** I17, I39, I41, and the owl D as the night's call (the owner judges it by ear).
+- **In the test copy only, built overnight, waiting for the owner:** gifts on room shelves and sleeping in rooms
+  (format 31), heart 9's thoughts (format 32). Talking is only written up (`reviews/2026-12-30-talking.md` on
+  `hearts-tree`): no call without the owner's yes. Test home: unit `pets-hearts-test`, port 8840.
+- **To check before a first heart 6 look:** the Opus model id in `mind/models.ts` (B26).
 - **Backup:** on since 2026-12-29: a crontab line at 04:40, `b2` and `gpg`; first copy sent and read back. Log in
   `~/.config/pets-home/backup.log` (keys there: never print). The owner sets the bucket's lifecycle rule.
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
-- **Later:** heart 9 (thoughts, then talking: prompt shown before any paid call), the golden tenth, pairs; tree
-  rounds: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes. Then one pass over
-  everything "to try" (the owner wants this now the tree is in), and after all hearts the reset.
+- **Later:** talking (after the trial), the golden tenth, pairs; tree: giving presents away, the golden thing, look
+  changes. The pass over everything "to try" has its checklist (`docs/to-try.md`). After all hearts, the reset.
