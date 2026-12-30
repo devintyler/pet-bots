@@ -28,7 +28,9 @@ import type { Hour, Room } from '../paint.ts';
 import { farSide, rimHeight, slotAngle } from '../ring.ts';
 import * as piece from './pieces.ts';
 import { Outside } from './outside.ts';
-import { TREE } from '../../../shared/tree.ts';
+import { ROOM_SHELF, TREE } from '../../../shared/tree.ts';
+import type { ItemRecord } from '../../../shared/item.ts';
+import { ItemDrawing } from '../../../draw/things/item.ts';
 import { FADE, FLAMES, TREE_AT, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop } from './surfaces.ts';
 import type { RoomPaint } from './surfaces.ts';
 
@@ -40,6 +42,11 @@ const FOLK = 0.58;
 const PILLOW = 0.3;
 /** Where the cushion lies in its room, from the room's middle towards the front, in room radii; its creature stands on it. */
 const CUSHION = { x: 0.04, z: 0.1 };
+/** In the game, the shelf of two boards: how high its lower board is, in room radii, and how large it is drawn. */
+const SHELF_LOW = 0.57;
+const SHELF_SCALE = 0.85;
+/** The half-height a thing on the shelf is drawn at, in the world's measure (a middling creature is about 1 tall): smaller ones keep their size. */
+const GIFT_SIZE = 0.16;
 /** Everything lies this far back, so that the light worked out for still lamps (a fixed box in light.ts) covers it. */
 const Z0 = -1;
 /** How far the camera looks down: the glade looks almost level; this is "a little higher", more on an upright phone. */
@@ -58,7 +65,12 @@ export const spreadFor = (rooms: number): number => Math.max(1.9 + 0.2 * rooms, 
 /** The trunk's inside, in room radii: the rooms stand against it. */
 export const trunkFor = (rooms: number): number => spreadFor(rooms) + 1.12;
 
-export type RoomIn = Room & { k: number; leaving: number | null };
+/**
+ * `gifts`: in the game, what the owner gave its creature, in the order of the things (shared/tree.ts ROOM_SHELF): the first
+ * ones stand on its shelf as the drawings they are in the glade, the rest are in the chest. Left out (the look page): the
+ * shelf has its made-up little things.
+ */
+export type RoomIn = Room & { k: number; leaving: number | null; gifts?: readonly { id: string; record: ItemRecord }[] };
 /** The kinds of flame to choose from on the page (round 5): each really different, see FLAMES in surfaces.ts. */
 export const FIRE_STYLES = ['picture', 'round', 'tall', 'licking'] as const;
 export type FireStyle = (typeof FIRE_STYLES)[number];
@@ -103,7 +115,8 @@ type Room3 = {
   wall: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   cap: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   paint: RoomPaint;
-  cards: Partial<Record<'pillow' | 'shelf' | 'chest' | 'tools' | 'hammer' | 'stand', Card>>;
+  cards: Partial<Record<'pillow' | 'shelf' | 'chest' | 'tools' | 'hammer' | 'stand' | `gift${number}`, Card>>;
+  gifts: ({ id: string; size: number } | null)[]; // which thing stands in each place on the shelf now, for a finger
   keys: Record<string, string>; // what each card was drawn for, so that it is drawn again only when that changes
   shown: string; // the creature as it was last told to the stage
   /** On its way out through the door, or in from it and home; `fade` 0 to 1 as at the portal. */
@@ -135,6 +148,7 @@ export class Inside3D {
   #signs: THREE.Object3D[] = []; // the stage's signs over heads (a sleeper's z), which would float in the dark round a room seen close
   #records: CreatureRecord[] = [];
   #rooms = new Map<number, Room3>();
+  #lows = new Map<string, number>(); // how far below its middle each thing on a shelf reaches (ItemDrawing.low)
   #hollow = new THREE.Group(); // the trunk and everything of it, a little back (Z0)
   #trunk: THREE.Mesh<THREE.CylinderGeometry, THREE.ShaderMaterial>;
   #floor: THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial>;
@@ -368,7 +382,7 @@ export class Inside3D {
     wall.frustumCulled = cap.frustumCulled = false;
     const group = new THREE.Group().add(floor, wall, cap);
     this.root.add(group);
-    r = { k, group, floor, wall, cap, paint, cards: {}, keys: {}, shown: '', going: null, heights: new Float32Array(SEGMENTS + 1) };
+    r = { k, group, floor, wall, cap, paint, cards: {}, keys: {}, gifts: [], shown: '', going: null, heights: new Float32Array(SEGMENTS + 1) };
     this.#rooms.set(k, r);
     return r;
   }
@@ -466,9 +480,10 @@ export class Inside3D {
     };
     const kind = this.#pillowKind, pillow = want('pillow', building || !room.pillow ? null : `${kind} ${hexOf(room.pillow.map((v) => Math.round(v / 12) * 12) as Rgb)}`, () => piece.pillow(colourOf(hexOf(room.pillow!)), kind));
     // a shelf on the wall where it is high enough behind; a chest in the left corner for what the shelf cannot hold
-    const shelfAt = { x: 0.5, z: -0.74 };
+    const real = !!room.gifts; // real: in the game, with a wider shelf of two boards nearer the middle, so it is all inside the wall
+    const shelfAt = real ? { x: 0.3, z: -0.7 } : { x: 0.5, z: -0.74 };
     const high = this.#heightToward(r, room, shelfAt.x, shelfAt.z, zoom) > 1.05;
-    const shelf = want('shelf', building || !high ? null : 'shelf', () => piece.shelf(r.k + 7));
+    const shelf = want('shelf', building || !high ? null : real ? 'shelves' : 'shelf', () => (real ? piece.shelves() : piece.shelf(r.k + 7)));
     const chest = want('chest', building ? null : 'chest', () => piece.chest());
     const tools = want('tools', building ? 'tools' : null, () => piece.tools());
     const hammer = want('hammer', building ? 'hammer' : null, () => piece.hammer());
@@ -476,7 +491,28 @@ export class Inside3D {
     const s = ROOM;
     // the cushion stands just behind its creature's feet, its top where they rest: about the creature's size
     pillow?.mesh.position.set(CUSHION.x * s, 0.0, CUSHION.z * s) && pillow.mesh.scale.set(s * 0.95, PILLOW / piece.PILLOW_TOP, s * 0.95);
-    shelf?.mesh.position.set(shelfAt.x * s * 0.9, 0.88 * s, shelfAt.z * s * 0.9) && shelf.mesh.scale.setScalar(s * 0.85);
+    if (real) shelf?.mesh.position.set(shelfAt.x * s * 0.9, SHELF_LOW * s, shelfAt.z * s * 0.9) && shelf.mesh.scale.setScalar(s * SHELF_SCALE);
+    else shelf?.mesh.position.set(shelfAt.x * s * 0.9, 0.88 * s, shelfAt.z * s * 0.9) && shelf.mesh.scale.setScalar(s * 0.85);
+    // what the owner gave, on the shelf: bottom board first, left to right, each the drawing it is in the glade, made to fit
+    r.gifts = [];
+    for (let i = 0; i < ROOM_SHELF; i++) {
+      const g = shelf && real ? room.gifts![i] : undefined;
+      const card = want(`gift${i}`, g ? g.id : null, () => {
+        const view = new ItemDrawing(g!.record);
+        this.#lows.set(g!.id, view.low); // the drawing's middle is its origin: it stands that much higher
+        return view.drawing;
+      });
+      r.gifts.push(card && g ? { id: g.id, size: g.record.size } : null);
+      if (!card || !g) continue;
+      const row = Math.floor(i / 4), col = i % 4, span = piece.SHELF_WIDE / 4;
+      const fit = Math.min(1.3, GIFT_SIZE / Math.max(0.05, g.record.size));
+      card.mesh.position.set(
+        shelfAt.x * s * 0.9 + (-piece.SHELF_WIDE / 2 + span * (col + 0.5)) * s * SHELF_SCALE,
+        SHELF_LOW * s + piece.SHELF_ROWS[row] * s * SHELF_SCALE + (this.#lows.get(g.id) ?? g.record.size) * FOLK * fit,
+        shelfAt.z * s * 0.9 + 0.04 * s, // just in front of the boards
+      );
+      card.mesh.scale.setScalar(FOLK * fit); // a thing's record is in the world's measure; this is the tree's (1 / FOLK larger)
+    }
     chest?.mesh.position.set(-0.5 * s, 0.035, -0.5 * s) && chest.mesh.scale.setScalar(s * 0.85);
     tools?.mesh.position.set(-0.15 * s, 0.035, 0.05 * s) && tools.mesh.scale.setScalar(s * 1.05);
     stand?.mesh.position.set(0.66 * s, 0.035, 0.05 * s) && stand.mesh.scale.setScalar(s * 0.95);
@@ -1000,6 +1036,39 @@ export class Inside3D {
       if (body?.visible) for (const hit of ray.intersectObject(body, true)) (take(room.k, hit.distance), 0);
     }
     return (best as { k: number } | null)?.k ?? null;
+  }
+  /**
+   * In an opened room, the thing on its shelf under this point (its id), if any: within a fingertip of where it is drawn, the
+   * nearest. Points on the screen from its top left, as for `roomAt`.
+   */
+  giftAt(x: number, y: number, frame: Frame, camera: THREE.Camera = this.camera): string | null {
+    let best: { id: string; far: number } | null = null;
+    for (const g of this.giftsOnScreen(frame, camera)) {
+      const far = Math.hypot(x - g.x, y - g.y);
+      if (far < g.reach && (!best || far < best.far)) best = { id: g.id, far };
+    }
+    return (best as { id: string } | null)?.id ?? null;
+  }
+  /** In an opened room, where each thing on its shelf is on the screen (its middle), and how near a finger must come. */
+  giftsOnScreen(frame: Frame, camera: THREE.Camera = this.camera): { id: string; x: number; y: number; reach: number }[] {
+    const room = frame.rooms.find((q) => q.k === frame.focus), r = room && this.#rooms.get(room.k);
+    if (!r || frame.zoom < 0.7) return [];
+    const on = (v: THREE.Vector3) => (v.project(camera), { x: ((v.x + 1) / 2) * frame.width, y: ((1 - v.y) / 2) * frame.height });
+    return r.gifts.flatMap((g, i) => {
+      const card = r.cards[`gift${i}`];
+      if (!g || !card) return [];
+      card.mesh.updateWorldMatrix(true, false);
+      const mid = on(card.mesh.localToWorld(new THREE.Vector3(0, 0, 0))), top = on(card.mesh.localToWorld(new THREE.Vector3(0, g.size, 0)));
+      return [{ id: g.id, ...mid, reach: Math.max(20, Math.abs(mid.y - top.y) * 1.4) }];
+    });
+  }
+  /** In an opened room, where the top of its chest is on the screen (for how many things are in it), or null. */
+  chestAt(frame: Frame, camera: THREE.Camera = this.camera): { x: number; y: number } | null {
+    const room = frame.rooms.find((q) => q.k === frame.focus), chest = room && this.#rooms.get(room.k)?.cards.chest;
+    if (!chest || frame.zoom < 0.7) return null;
+    chest.mesh.updateWorldMatrix(true, false);
+    const v = chest.mesh.localToWorld(new THREE.Vector3(0, 0.3, 0)).project(camera);
+    return { x: ((v.x + 1) / 2) * frame.width, y: ((1 - v.y) / 2) * frame.height };
   }
   /** Is this point on the door, in the gap at the front? */
   onDoor(x: number, y: number, frame: Frame): boolean {

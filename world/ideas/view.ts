@@ -8,7 +8,7 @@ import { CROSSED } from '../acts.ts';
 import { asleep, hatching, whereNow } from '../life.ts';
 import type { Life } from '../life.ts';
 import { between, chance, one, weighted } from '../luck.ts';
-import { PRESENTS, basketOf, freeOnShelf, isYours } from '../baskets.ts';
+import { PRESENTS, basketOf, freeOnShelf, isYours, roomThings } from '../baskets.ts';
 import { outside } from '../sky.ts';
 import { bondOf, isLonely } from '../bonds.ts';
 import type { Creature, Step, Thing, Visitor } from '../state.ts';
@@ -82,8 +82,10 @@ export class View {
     const able = this.others.filter((o) => !asleep(o) && !o.missed);
     return able.find((o) => o.id === this.drawnTo) ?? weighted(this.luck, able.map((o) => [o, 0.2 + bondOf(this.life.world, this.me, o.id)]));
   }
-  /** What it has put away. */
+  /** What it has put away in its basket. */
   get basket(): Thing[] { return basketOf(this.w, this.me.id); }
+  /** What it keeps in its room in the old tree: what you gave it. It can take one out wherever it is. */
+  get kept(): Thing[] { return roomThings(this.w, this.me.id); }
   /** Where presents for you are laid out, as long as there is room. */
   get giftStone(): string | undefined {
     return this.w.things.filter(isYours).length < PRESENTS ? this.w.place.points.find((p) => p.kind === 'gifts' && !(this.justCame && !this.here(p.id)))?.id : undefined;

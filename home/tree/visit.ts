@@ -15,7 +15,7 @@ import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { TreeDoor } from './door.ts';
 import { NameTags } from './names.ts';
 import { TreeHome, hourOf } from './game.ts';
-import type { Dweller } from './game.ts';
+import type { Dweller, Gifts } from './game.ts';
 import { TreeSound } from './sound.ts';
 
 /** How long the door is held before it opens (the look page's, which the owner settled: round 4). */
@@ -91,6 +91,9 @@ type Page = {
   travel(area: string, to: { x: number; y?: number; far?: number }, then?: () => void): void;
   area(): string;
   names(who: string): Dweller | null;
+  /** What the owner gave each one, kept in its room, and its card when one of them is tapped on a shelf (to take it back). */
+  gifts: Gifts;
+  showThing(id: string): void;
   game(): { audio: AudioContext; out: AudioNode } | null;
   /** The owner holds a creature: who, and where the finger is. */
   carrying(): { who: string; x: number; y: number } | null;
@@ -225,6 +228,8 @@ export class TreeVisit {
     }
     const r = this.#p.canvas.getBoundingClientRect(), px = x - r.left, py = y - r.top;
     if (this.home.focus !== null) {
+      const gift = this.home.giftAt(px, py, this.#p.camera);
+      if (gift) return this.#p.showThing(gift), true; // its card: what it is, from whom, and "Take back"
       if (!this.home.onOpened(px, py)) (this.home.close(), this.sound.turn(false));
       return true;
     }
@@ -263,18 +268,22 @@ export class TreeVisit {
       this.sound.fire(0, 1);
     }
     this.#was = this.inside;
-    if (!this.inside) return this.#names.hide(); // the names are the tree's: out of it, by whatever way, they go
+    if (!this.inside) return void (this.#names.hide(), this.#chest.hide()); // the names are the tree's: out of it, by whatever way, they go
     this.#flames();
     void this.sound.wake(); // the game's sound may only now have had its first touch
     const { canvas } = this.#p;
-    this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, bottom, names: this.#p.names });
+    this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, bottom, names: this.#p.names, gifts: this.#p.gifts });
     this.home.aim(this.#p.camera);
     this.#carry(seconds); // inside, after the camera is aimed at the tree: what is under the finger is found with it
     this.#label();
   }
   /** The names of those who live here, on their rooms (as on the look page). */
   #names = new NameTags(() => this.#p.canvas.parentElement!);
+  /** In an opened room whose shelf is full: how many more are in the chest, on a small tag over it. */
+  #chest = new NameTags(() => this.#p.canvas.parentElement!, () => Object.assign(document.createElement('span'), { className: 'tree-name tree-chest' }));
   #label(): void {
+    const chest = this.home.chest(this.#p.camera); // in the canvas's own pixels, as the names are
+    this.#chest.show([{ text: chest ? `+${chest.more}` : '', at: chest && { x: chest.x, y: chest.y - 4, above: true } }]);
     const { rooms } = this.home;
     this.#names.show(
       rooms.map((r, k) => {

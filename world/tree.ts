@@ -11,7 +11,9 @@
 // - Nobody hangs about in the tree: whoever is anywhere else inside (put down by you, or left there by a saved world) picks one
 //   of those after about ten seconds, or goes out. The flames are nobody's place: whoever finds itself in them is scorched a
 //   little, jumps out of the way, and goes on.
-// Sleeping there, the shelf and what it keeps come later.
+// - What you gave it is kept in its room (baskets.ts, `room` of a thing): what was in its basket goes in the moment the room
+//   is built, and a present you hand it later is often carried home at once and put on the shelf (`carriesHome`).
+// Sleeping there comes later.
 import type { Answer } from '../shared/messages.ts';
 import { isDoorway } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
@@ -24,11 +26,11 @@ import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { dice, roll } from './luck.ts';
 import { drop } from './owner.ts';
-import type { Creature, Plan, Step, World } from './state.ts';
+import type { Creature, Plan, Step, Thing, World } from './state.ts';
 import { MINUTE, SECOND } from './state.ts';
 import { freeSpot } from './walk.ts';
 import { mutter } from './words.ts';
-import { basketOf } from './baskets.ts';
+import { belongsInRoom, ownThings } from './baskets.ts';
 
 /** A room as the world keeps it. Whether its creature is in it is worked out from where it stands. */
 export type Room = Omit<RoomNow, 'home'>;
@@ -122,7 +124,45 @@ export function tendTree(life: Life): boolean {
     }
   }
   for (const c of w.creatures) if (tree.rooms.length && !c.carried && isInside(w, c)) keepsMoving(life, c);
+  carriesIn(life);
   return changed;
+}
+
+/**
+ * What you gave it is kept in its room once it has one: whatever of that is still in its basket (from before the room was
+ * built, given while it slept, or in a world saved before rooms kept things) goes in. A room that goes back to being built
+ * (only "Set hearts" in a test home) gives it all back to the basket.
+ */
+function carriesIn(life: Life): void {
+  const w = life.world;
+  for (const t of w.things) {
+    const c = t.in ? life.creature(t.in) : undefined;
+    if (!c) continue;
+    const belongs = belongsInRoom(w, c, t);
+    if (belongs === !!t.room) continue;
+    if (belongs) t.room = true;
+    else delete t.room;
+    life.tellThing(t);
+  }
+}
+
+/**
+ * You have just given it something and it has a room: home with it in its hands, through the door and onto its cushion,
+ * where it puts it away on the shelf, has a proud look, and sits a moment; then it comes out again as after any stay
+ * (`treeIdea`). Null: no room yet, not a thing for the room, or night (it is going to bed). `anyHour`: at night too (a test
+ * home's scene).
+ */
+export function carriesHome(life: Life, c: Creature, t: Thing, anyHour = false): Step[] | null {
+  const w = life.world, home = cushionOf(w, c.id);
+  if (!hasTree(w) || !home || !mayGoIn(w, c) || !belongsInRoom(w, c, t) || (life.night && !anyHour) || c.carried) return null;
+  const roll = dice(`${c.id} ${w.now} carries`);
+  return [
+    ...homeward(w, whereNow(c, w.now).at, home).map((s): Step => ({ ...s, feel: 'happy' })),
+    { do: 'look', stay: 0.6 },
+    { do: 'put', keep: true, main: true, feel: 'proud' },
+    { do: 'look', stay: 1.5, feel: 'proud' },
+    { do: 'sit', stay: 4 + roll() * 5, feel: 'happy' },
+  ];
 }
 
 /**
@@ -231,8 +271,8 @@ function inItsRoom(w: World, c: Creature): Step[] {
   const says = (topic: 'room' | 'roomYou', you = false): Step => ({ do: 'say', words: mutter(luck, topic, undefined, 0.4, you && !!w.settings.world.callsYou), feel: 'happy' });
   const friend = w.creatures.filter((o) => o !== c).sort((a, b) => bondOf(w, c, b.id) - bondOf(w, c, a.id))[0];
   const sit: Step = { do: 'sit', stay: sitting(roll) * 0.7 };
-  const own = basketOf(w, c.id).filter((t) => !t.wrapped && !t.record.food), t = own[Math.floor(roll() * own.length)];
-  if (pick < 0.3 && t) // with its things: one out of its basket, played with, and back in
+  const own = ownThings(w, c.id).filter((t) => !t.wrapped && !t.record.food), t = own[Math.floor(roll() * own.length)];
+  if (pick < 0.3 && t) // with its things: one off its shelf or out of its basket, played with, and back
     return [{ do: 'take', to: t.id }, { do: 'busy', how: 'play', to: t.id, takes: 8 + roll() * 8, feel: 'happy' }, ...(roll() < 0.5 ? [{ do: 'toss' } as Step] : []), ...(roll() < 0.4 ? [says('room')] : []), { do: 'put', keep: true }, sit];
   if (pick < 0.5 && friend) return [{ do: 'sit', stay: 2 }, { do: 'think', about: friend.id, mark: bondOf(w, c, friend.id) > 0.4 ? 'love' : undefined, stay: 2, feel: 'calm' }, sit];
   if (pick < 0.65) return [{ do: 'sit', stay: 2 }, says('room'), sit]; // to itself

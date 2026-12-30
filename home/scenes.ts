@@ -5,6 +5,7 @@
 // The running game never shows the button: GET /hearts says `on` only in a test home, and the server refuses /scene anyway.
 import type { Camera, Vector3 } from 'three';
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
+import { TREE } from '../shared/tree.ts';
 import type { TreeVisit } from './tree/visit.ts';
 import { OWL_IN_GAME, OWL_KINDS } from './owl.ts';
 import type { Owl } from './owl.ts';
@@ -119,6 +120,29 @@ const SCENES: Scene[] = [
     },
   },
   { title: 'Sad, and a friend comes over to console it', play: async (s) => s.glade((await s.ask({ name: 'console' })).who) },
+  // What you gave it, kept in its room.
+  {
+    title: 'A present: it carries it home to its shelf',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'gift-home' });
+      await s.glade(who);
+      await s.inside(who, 40_000); // it walks to the door and in
+      await s.tree(s.roomOf(who)); // and the view goes after it, to its room, to see it put it on the shelf
+    },
+  },
+  { title: 'Its shelf: what you gave it (two more in the chest)', play: async (s) => s.tree(s.roomOf((await s.ask({ name: 'gifts-shelf' })).who)) },
+  { title: 'Out in the glade, a present taken from its room to play with', play: async (s) => s.glade((await s.ask({ name: 'gift-out' })).who) },
+  {
+    title: 'Taking a present back off its shelf',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'gifts-shelf' });
+      await s.tree(s.roomOf(who));
+      await wait(1200);
+      await s.tapGift();
+      await wait(1400);
+      await s.press('thing-keep'); // "Take it back": into your basket; it says a small "oh"
+    },
+  },
   {
     title: 'Carried out through the door',
     play: async (s) => {
@@ -155,6 +179,14 @@ class Player {
     if (v?.inside) throw new Error('the view would not leave the tree');
     this.#p.follow(who);
     await wait(900); // the view has gone there; on a slow phone, or from the other area, it may take longer
+    // The page may still have had it in the tree when the view set off (the world has only just put it in the glade): out again.
+    const out = () => { const at = this.#p.where(who)?.middle; return !!at && Math.abs(at.x - TREE.x) > 15; };
+    if (v?.inside && out()) {
+      v.goOut();
+      await wait(1300);
+      this.#p.follow(who);
+      await wait(900);
+    }
     const r = this.#p.canvas.getBoundingClientRect(), seen = () => { try { const at = this.#on(who); return at.x > r.left + 20 && at.x < r.right - 20 && at.y > r.top && at.y < r.bottom; } catch { return false; } };
     for (let tries = 0; !seen() && tries < 30; tries++) await wait(100);
     await wait(300);
@@ -184,6 +216,36 @@ class Player {
         await wait(700);
       }
     }
+  }
+  /** Waits until it is inside the tree (it walks in by itself), or the time is up. */
+  async inside(who: string, ms: number): Promise<void> {
+    const end = performance.now() + ms;
+    while (performance.now() < end) {
+      const at = this.#p.where(who)?.middle;
+      if (at && Math.abs(at.x - TREE.x) < 15) return;
+      await wait(300);
+    }
+    throw new Error('it did not go in');
+  }
+  /** The finger taps the first thing on the opened room's shelf. */
+  async tapGift(): Promise<void> {
+    const v = this.#p.visit(), r = this.#p.canvas.getBoundingClientRect(), g = v?.home.giftsOnScreen(this.#p.camera)[0];
+    if (!g) throw new Error('nothing on its shelf');
+    this.#press('pointerdown', r.left + g.x, r.top + g.y);
+    await wait(120);
+    this.#press('pointerup', r.left + g.x, r.top + g.y);
+  }
+  /** The finger presses a button of the page, by its id: shown where the button is, and clicked. */
+  async press(id: string): Promise<void> {
+    const b = document.getElementById(id);
+    if (!b || b.hidden || !b.offsetParent) throw new Error(`no ${id} to press`);
+    const box = b.getBoundingClientRect(), tip = this.#tip;
+    tip.style.transform = `translate(${box.left + box.width / 2}px, ${box.top + box.height / 2}px)`;
+    tip.classList.add('shown', 'down');
+    await wait(350);
+    b.click();
+    tip.classList.remove('down');
+    setTimeout(() => tip.classList.remove('shown'), 350);
   }
   roomOf(who: string): number | null {
     return this.#p.visit()?.home.roomOf(who) ?? null;

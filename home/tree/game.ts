@@ -9,13 +9,14 @@ import * as THREE from 'three';
 import type { Built } from '../scenery/glade.ts';
 import type { Lens } from '../lens.ts';
 import type { HourLook } from '../../draw/ink/index.ts';
-import { TREE, doorOpen, slotAngle } from '../../shared/tree.ts';
+import { ROOM_SHELF, TREE, doorOpen, slotAngle } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { Inside3D, INSIDE_LOOK } from './hollow/inside.ts';
 import type { Frame, RoomIn } from './hollow/inside.ts';
 import { PATTERNS, WALLS } from './look.ts';
 import type { Rgb } from './look.ts';
 import type { Hour } from './paint.ts';
+import type { ItemRecord } from '../../shared/item.ts';
 
 const hex = (text: string): Rgb => [1, 3, 5].map((i) => parseInt(text.slice(i, i + 2), 16)) as Rgb;
 const ease = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
@@ -28,6 +29,8 @@ export const hourOf = (hour: number): Hour => (hour >= 7.5 && hour < 18.5 ? 'day
 
 /** Who is in a room, as the page knows it: asleep or awake, and its name for the room. */
 export type Dweller = { name: string; asleep: boolean };
+/** What the owner gave it, kept in its room (`room` of a thing), in the order of the things. */
+export type Gifts = (who: string) => readonly { id: string; record: ItemRecord }[];
 
 export class TreeHome {
   readonly inside: Inside3D;
@@ -103,7 +106,7 @@ export class TreeHome {
 
   // ---- every frame ----
 
-  #model(now: number, names: (who: string) => Dweller | null): RoomIn[] {
+  #model(now: number, names: (who: string) => Dweller | null, gifts: Gifts): RoomIn[] {
     const n = this.#tree.rooms.length, seconds = 1 / 60;
     return this.#tree.rooms.map((r, k): RoomIn => {
       const grow = Math.min(1, (this.#grow.get(r.who) ?? 0) + seconds * 1.2);
@@ -121,6 +124,7 @@ export class TreeHome {
         state: !r.built ? 'building' : r.home || this.#welcome === k ? (dweller?.asleep ? 'asleep' : 'awake') : 'out',
         angle, radius: 0, grow, wall, lamp: [255, 200, 120], rug: hex(r.rug), pillow: hex(r.cushion),
         pattern: PATTERNS.includes(r.pattern) ? r.pattern : 'plain', was: null, mixing: 1, look, lit,
+        gifts: r.built ? gifts(r.who) : [],
       };
     });
   }
@@ -129,7 +133,7 @@ export class TreeHome {
    * Draws nothing itself: it shapes the tree for this frame and aims the game's camera. `top` and `bottom`: how much of
    * the screen the page's own buttons take above and below.
    */
-  frame(o: { now: number; seconds: number; hour: number; width: number; height: number; top: number; bottom: number; names: (who: string) => Dweller | null }): Frame {
+  frame(o: { now: number; seconds: number; hour: number; width: number; height: number; top: number; bottom: number; names: (who: string) => Dweller | null; gifts: Gifts }): Frame {
     this.#hour = hourOf(o.hour);
     this.#time += o.seconds;
     this.#size = { width: o.width, height: o.height };
@@ -137,7 +141,7 @@ export class TreeHome {
     this.#zoom += (target - this.#zoom) * (1 - Math.exp(-o.seconds * OPENS * 2));
     if (Math.abs(target - this.#zoom) < 0.002) this.#zoom = target;
     if (this.focus === null && this.#zoom === 0) this.#closing = null;
-    this.#rooms = this.#model(o.now, o.names);
+    this.#rooms = this.#model(o.now, o.names, o.gifts);
     const frame: Frame = {
       rooms: this.#rooms, ringR: 0, count: Math.max(1, this.#rooms.length), hour: this.#hour, time: this.#time, fireLevel: 1, fire: 0, fireStyle: 'picture', pillow: 'round',
       focus: this.focus ?? this.#closing ?? -1, zoom: ease(this.#zoom), width: o.width, height: o.height, usable: o.height - o.bottom, top: o.top, // the door stays clear of the buttons below
@@ -168,6 +172,20 @@ export class TreeHome {
   }
   onOpened(x: number, y: number): boolean {
     return !!this.#frame && this.inside.onOpenRoom(x, y, this.#frame);
+  }
+  /** Where each thing on the opened room's shelf is on the screen (for the scenes that play a finger). */
+  giftsOnScreen(camera: THREE.Camera): { id: string; x: number; y: number }[] {
+    return this.#frame ? this.inside.giftsOnScreen(this.#frame, camera) : [];
+  }
+  /** The thing on the shelf of the opened room under the finger (its id), if any. */
+  giftAt(x: number, y: number, camera: THREE.Camera): string | null {
+    return this.#frame ? this.inside.giftAt(x, y, this.#frame, camera) : null;
+  }
+  /** In the opened room: how many more of its things are in its chest than on its shelf, and where to say so. Null: none, or no room open. */
+  chest(camera: THREE.Camera): { more: number; x: number; y: number } | null {
+    const room = this.#frame && this.#rooms.find((r) => r.k === this.focus), more = (room?.gifts?.length ?? 0) - ROOM_SHELF;
+    const at = room && more > 0 ? this.inside.chestAt(this.#frame!, camera) : null;
+    return at && { more, ...at };
   }
   onDoor(x: number, y: number): boolean {
     return !!this.#frame && this.focus === null && this.inside.onDoor(x, y, this.#frame);

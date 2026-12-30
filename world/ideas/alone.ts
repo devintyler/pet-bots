@@ -598,11 +598,11 @@ export const ALONE: Record<string, Idea> = {
       ];
     },
   },
-  /** Takes something out of its basket, has a look at it or plays with it, and puts it back, or does not. */
+  /** Takes something out of its basket or its room (wherever it is), has a look at it or plays with it, and puts it back, or does not. */
   'look into its basket': {
-    only: (v) => v.basket.length > 0 && !v.hand, rest: 22, wants: (v) => 0.5 + 0.12 * v.basket.length,
+    only: (v) => v.basket.length + v.kept.length > 0 && !v.hand, rest: 22, wants: (v) => 0.5 + 0.12 * Math.min(4, v.basket.length + v.kept.length),
     steps: (v) => {
-      const t = v.one(...v.basket);
+      const t = v.one(...v.basket, ...v.kept);
       return [
         { do: 'take', to: t.id }, ...v.say('basket', t.id, 1.3, { main: true }), ...v.one<Step[]>(
           juggle(v, t, 1),

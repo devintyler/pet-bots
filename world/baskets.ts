@@ -3,12 +3,18 @@
 //
 // Nothing that you gave, nothing that was here from the beginning, and nothing that has stood on the shelf is ever thrown
 // away by a creature.
+//
+// A creature with a room in the old tree (three hearts) keeps what you gave it there, not in its basket: on its shelf, and
+// in its chest when the shelf is full (`room` of a thing). It is still `in` that creature, so it can take one out wherever
+// it is, as from its basket, and nobody else can take it out at all. What it made, found or got from a friend stays in its
+// basket of four. Only you can take a thing out of its room besides: back into your basket (`keepThing`).
 import { knowsYouLike } from './questions.ts';
 import { noteForName } from './names.ts';
 import type { Answer } from '../shared/messages.ts';
 import { SHOP } from '../shared/shop.ts';
 import { SHELF, SHELF_SLOTS, onShelf } from '../shared/furniture.ts';
 import { DREAM, OWNER } from '../shared/together.ts';
+import { inTree } from '../shared/tree.ts';
 import { addFound, grow } from './bonds.ts';
 import { begin, makeWay } from './acts.ts';
 import { beginsAfter } from './after.ts';
@@ -37,7 +43,14 @@ export const PRESENTS = 5;
 const yes: Answer = { ok: true, lines: [] };
 const no = (why: string): Answer => ({ ok: false, why, lines: [] });
 
-export const basketOf = (w: World, who: string): Thing[] => w.things.filter((t) => t.in === who);
+export const basketOf = (w: World, who: string): Thing[] => w.things.filter((t) => t.in === who && !t.room);
+/** What it keeps in its room, in the order it stands on the shelf (the first ROOM_SHELF) and then in the chest. */
+export const roomThings = (w: World, who: string): Thing[] => w.things.filter((t) => t.in === who && t.room);
+/** Everything it can take out wherever it is: its basket and its room. */
+export const ownThings = (w: World, who: string): Thing[] => w.things.filter((t) => t.in === who);
+/** Does this thing belong in its room? What you gave it (not food), once its room is built. */
+export const belongsInRoom = (w: World, c: Creature, t: Thing): boolean =>
+  !t.record.food && !t.wrapped && t.from === OWNER && t.for === c.id && !!w.tree?.rooms.some((r) => r.who === c.id && r.built);
 export const full = (w: World, who: string): boolean => basketOf(w, who).length >= (who === OWNER ? YOUR_ROOM : ROOM);
 /** A present that waits for you. The others are wrapped wishes, and belong to whoever wished for them. */
 export const isYours = (t: Thing) => !!t.wrapped && t.for === OWNER;
@@ -107,10 +120,12 @@ export function hasMade(life: Life, c: Creature, about?: string, meant?: string,
   life.tellThing(t);
   if (!name) noteForName(life, c.id, t.id); // what a scene has named has its name
 }
-/** Into its own basket. */
+/** Into its own basket, or into its room if you gave it. */
 export function keep(life: Life, c: Creature, t: Thing): void {
   delete t.heldBy;
   t.in = c.id;
+  if (belongsInRoom(life.world, c, t)) t.room = true;
+  else delete t.room;
   life.note({ kind: 'thing-kept', from: 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
 }
@@ -157,6 +172,7 @@ export function freeOnShelf(w: World): number | null {
 export function toShelf(life: Life, t: Thing, slot: number): void {
   delete t.heldBy;
   delete t.at;
+  delete t.room;
   Object.assign(t, { in: SHELF, slot, theirs: true });
   life.tellThing(t);
 }
@@ -205,6 +221,7 @@ export function keepThing(life: Life, id: string): Answer {
   takeFrom(life, t);
   delete t.at;
   delete t.slot;
+  delete t.room;
   t.in = OWNER;
   life.note({ kind: 'owner-kept', from: 'owner', thing: id });
   life.tellThing(t);
@@ -213,15 +230,22 @@ export function keepThing(life: Life, id: string): Answer {
 /**
  * You take it away from whoever holds it or has put it away. That one is surprised, and may pout for a moment; it costs nothing that
  * lasts. Call it before the thing goes anywhere else. Without anybody to take it from, nothing happens.
+ * Out of its room (a present taken back, for a mistake): only a small "oh" if it is in the tree to see it go, and no pout.
  */
 export function takeFrom(life: Life, t: Thing): void {
   const w = life.world, c = life.creature(t.heldBy ?? t.in);
   if (!c) return;
-  const because = life.note({ kind: 'owner-took', from: 'owner', who: c.id, thing: t.id });
+  const because = life.note({ kind: 'owner-took', from: 'owner', who: c.id, thing: t.id }), fromRoom = !!t.room && t.in === c.id;
   delete t.heldBy;
   delete t.in;
   delete t.hand;
+  delete t.room;
   if (asleep(c) || c.carried || hatching(c, w.now)) return; // it will never know
+  if (fromRoom) {
+    if (!inTree(whereNow(c, w.now).at.x) || w.playing?.cast.includes(c.id)) return; // it is out, and finds the place empty some day
+    c.owed = { to: 'taken back', because, until: w.now + 10 * SECOND };
+    return soon(life, c);
+  }
   c.mood.joy = Math.max(0, c.mood.joy - 0.05);
   c.noticed = null;
   if (w.playing?.cast.includes(c.id)) return life.feels(c, 'surprised', 'owner', because);

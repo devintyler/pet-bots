@@ -1017,9 +1017,13 @@ visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
 const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
 // ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
+/** What the owner gave this one, kept in its room, in the order of the things (its shelf, then its chest). */
+const giftsOf = (who: string) => [...room.things.values()].filter((t) => t.in === who && t.room);
 visit = new TreeVisit({
   canvas, camera, travel, area: () => eye.area,
   names: (who) => { const c = room.creatures.get(who); return c ? { name: c.record.name, asleep: c.stance === 'sleep' || c.stance === 'nap' } : null; },
+  gifts: (who) => giftsOf(who),
+  showThing: (id) => (card.show(null), belongings.show(id)),
   game: () => sounds.forTree,
   carrying: () => { const who = hand.carrying, f = hand.finger; return who && f && room.may === 'act' ? { who, x: f.x, y: f.y } : null; },
   goHome: (who) => void tell({ kind: 'go-home', who }),

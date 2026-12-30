@@ -53,3 +53,23 @@ much later play. They judge look, motion and sound themselves.
 - **Later:** heart 9 (thoughts, then talking: prompt shown before any paid call), the golden tenth, pairs; tree
   rounds: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes. Then one pass over
   everything "to try" (the owner wants this now the tree is in), and after all hearts the reset.
+
+## Tree round: gifts in a room, sleeping there (builder, branch `hearts-8`, 2026-12-30 night; in progress)
+From `hearts-tree`. No paid call. Format 31 (`room` of a thing) in a commit of its own.
+- **Gifts, world:** a thing `in` a creature with `room: true` is in its room, not its basket (`baskets.ts`: `basketOf` is
+  the four-place basket only, `roomThings`, `ownThings`, `belongsInRoom` = from you, for it, not food, room built). `keep`
+  puts it there; `tendTree` → `carriesIn` sweeps the rest in (old saves, given while asleep, the moment of heart 3) and back
+  out if "Set hearts" unbuilds the room. Others can never take a thing out of a basket (run.ts `hold`), so only it does;
+  it takes room things out anywhere ('look into its basket', `inItsRoom`). A present handed over is often carried home at
+  once (`carriesHome`, reply `gift`, weight 2.5 of ~5.5). Taking back = `keepThing`; `takeFrom` gives only a small "oh"
+  (reply `taken back`) if it is in the tree, nothing if out. A goodbye sends room things to your basket. Points once: was
+  already so (`fond.given`).
+- **Gifts, page:** in the game the shelf is `piece.shelves()` (two boards, 4 each, at x 0.3 z -0.7, lower board 0.57 room
+  radii) with each gift as its glade `ItemDrawing` (half-height 0.16 world, smaller kept); the 9th on are in the chest, a
+  "+N" tag over it in an opened room (`.tree-chest`). Tap a gift in an opened room → its thing card, "Take it back". The
+  creature's card has "In its room" (tap or drag to your basket). Look page keeps the made-up shelf.
+- **Scenes added:** gift-home, gifts-shelf, gift-out (world/staged.ts) and "Taking a present back" (page taps a gift, then
+  presses the button). `glade()` now goes out again if the page still had the creature in the tree.
+- **Trying it:** test home on 8872 with `TZ=Asia/Tokyo` for daylight; scratch scripts in `/tmp/h8-tools` (`film.ts`).
+- **Still to do:** sleeping (6 nights in 10 at home, sleepy ones outside, night walk inside, morning out, cosy look from
+  the whole tree and the opened room, wake as outside), its scenes and tests; phone 390 pictures; docs; `npm test`.

@@ -173,10 +173,10 @@ export const asNow = (c: Creature, now: number): CreatureNow => ({
   ...(c.invites?.asking && c.invites.until > now && { invites: { thing: c.invites.thing, until: c.invites.until } }),
 });
 /** What the page may know of a thing: not what is in a present. */
-export function thingNow(life: Pick<Life, 'creature'>, { made, hand, theirs, record, ...t }: Thing): ThingNow {
+export function thingNow(life: Pick<Life, 'creature'>, { made, hand, theirs, record, room, ...t }: Thing): ThingNow {
   void made, hand, theirs;
   const maker = life.creature(t.from ?? t.by), whose = t.for === OWNER ? undefined : life.creature(t.for)?.record.name;
-  return { ...t, record: t.wrapped ? paper(maker && modelOf(maker.record), whose) : record };
+  return { ...t, ...(room && t.in && { room }), record: t.wrapped ? paper(maker && modelOf(maker.record), whose) : record };
 }
 /** Half of how wide a creature stands. The world knows no drawings, so this is a rule of thumb. */
 export const half = (c: Creature) => 0.3 * c.record.body.size;

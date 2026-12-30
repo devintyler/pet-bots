@@ -186,6 +186,11 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #card-basket .out .portrait { opacity: .25; }
 #card-basket img { -webkit-user-drag: none; pointer-events: none; }
 #card-basket .portrait { width: 36px; height: 36px; }
+#card-room-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
+#card-room-row button { min-height: 0; padding: 3px; touch-action: none; -webkit-user-select: none; user-select: none; }
+#card-room-row .out .portrait { opacity: .25; }
+#card-room-row img { -webkit-user-drag: none; pointer-events: none; }
+#card-room-row .portrait { width: 36px; height: 36px; }
 #card-wish { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
 #card-wish p, #card-want p { margin: 0; }
 #card-want { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
@@ -534,3 +539,5 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #card-buttons { gap: 6px; flex-wrap: nowrap; }
 #card-buttons button { padding-left: 11px; padding-right: 11px; white-space: nowrap; }
 #card-buttons + #card-say { margin-top: 12px; }
+/* How many more of its presents are in the chest than fit on its shelf, in an opened room (tree/visit.ts). */
+.tree-chest { font-size: 12px; padding: 0 6px; background: rgba(90, 56, 28, 0.78); }

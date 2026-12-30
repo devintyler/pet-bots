@@ -167,6 +167,7 @@ export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string
   // put away. Otherwise it is a present: wherever `who` would set it down, it goes into its basket instead.
   hand?: { who: string; lent?: true };
   theirs?: true; // it has stood on the shelf: from then on it is theirs to move about too, and none of them ever throws it away
+  room?: true; // `in` a creature: kept in its room in the old tree (what you gave it), not in its basket. See baskets.ts
 };
 
 /** A small animal that drops by. See visitors.ts. */

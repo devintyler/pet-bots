@@ -168,7 +168,7 @@ test('what you give it keeps, also if something comes in between, and also with 
     Object.assign(c, { plan: null, act: null, owed: null });
     assert.ok(giveThing(life, id, c.id, false).ok);
     assert.ok(until(life, () => life.thing(id)!.in === c.id), `the ${i + 2}. present`);
-    assert.ok(life.world.things.filter((t) => t.in === c.id).length <= ROOM);
+    assert.ok(life.world.things.filter((t) => t.in === c.id && !t.room).length <= ROOM); // what is kept in its room (three hearts and more) is not in its basket
   }
 });
 

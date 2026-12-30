@@ -11,8 +11,9 @@ import type { Answer, LeftHome } from '../shared/messages.ts';
 import type { Spot } from '../shared/place.ts';
 import type { Beat } from '../shared/scene.ts';
 import { perform, wake } from './acts.ts';
-import { basketOf, dropWish } from './baskets.ts';
+import { basketOf, dropWish, roomThings } from './baskets.ts';
 import { bondOf } from './bonds.ts';
+import { OWNER } from '../shared/together.ts';
 import { heard } from './called.ts';
 import { whirling } from './forms.ts';
 import { View } from './ideas.ts';
@@ -170,10 +171,15 @@ function leave(life: Life, c: Creature, f: Farewell): void {
     held.at = freeSpot(w.place, at, nearThings(w));
     life.tellThing(held);
   }
-  // What is in its basket stays with the others. A wish goes along with it.
+  // What is in its basket stays with the others; what you gave it, kept in its room, comes back to your basket. A wish goes along with it.
   for (const t of basketOf(w, c.id)) {
     delete t.in;
     t.at = freeSpot(w.place, at, nearThings(w));
+    life.tellThing(t);
+  }
+  for (const t of roomThings(w, c.id)) {
+    delete t.room;
+    t.in = OWNER;
     life.tellThing(t);
   }
   // And a present that it never opened is opened by nobody else: then it is simply a thing.

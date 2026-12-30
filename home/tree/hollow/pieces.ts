@@ -44,6 +44,21 @@ export function shelf(seed: number): Drawing {
   ], 0.75);
 }
 
+/**
+ * In the game: a shelf of two boards on the wall, empty, for what the owner really gave (the game puts each thing on it as
+ * the drawing it is in the glade). Four places a board; the boards' tops are at y = SHELF_ROWS[0] and [1], 0.9 wide.
+ */
+export const SHELF_ROWS = [0.045, 0.335] as const;
+export const SHELF_WIDE = 0.9;
+export function shelves(): Drawing {
+  const board = (y: number): Shape[] => [
+    { outline: box(-SHELF_WIDE / 2, y, SHELF_WIDE / 2, y + 0.045), color: PALE, tip: shade(PALE, 0.08), surface: 'wood' },
+    { outline: closedCurve([[-0.36, y, 1], [-0.34, y - 0.09], [-0.31, y, 1]], 0.02), color: shade(PALE, -0.1), surface: 'wood' },
+    { outline: closedCurve([[0.31, y, 1], [0.34, y - 0.09], [0.36, y, 1]], 0.02), color: shade(PALE, -0.1), surface: 'wood' },
+  ];
+  return warm([...board(0), ...board(SHELF_ROWS[1] - 0.045)], 0.75);
+}
+
 /** A small chest on the floor, for rooms whose wall is too low for a shelf. */
 export function chest(): Drawing {
   return warm([

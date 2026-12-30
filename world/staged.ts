@@ -8,12 +8,15 @@ import { OWNER } from '../shared/together.ts';
 import { TREE, cushionAt, doorInside, fireAt } from '../shared/tree.ts';
 import { setHearts, yourHearts } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
-import { front } from './ideas/steps.ts';
+import { front, juggle } from './ideas/steps.ts';
 import { asleep, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
 import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
-import { drop, moveThing, ownerWatches, pickUp } from './owner.ts';
+import { drop, giveThing, moveThing, ownerWatches, pickUp } from './owner.ts';
+import { roomThings } from './baskets.ts';
+import { makeSmall, modelOf } from './making.ts';
+import { seasonNow } from '../shared/season.ts';
 import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
 import { firstGame, toThrow } from './you.ts';
@@ -23,7 +26,7 @@ import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { apart, together } from './walk.ts';
-import { BUILT_AT, HOME, byTheFire, roomOf, tendTree, visiting } from './tree.ts';
+import { BUILT_AT, HOME, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
 
@@ -239,6 +242,37 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       sitsWithIt(life, c, other);
       return { ok: true, who: c.id, other: other.id };
     }
+    // You hand it a little thing at the front; it carries it home through the door and puts it on its shelf.
+    case 'gift-home': {
+      inTree(life, c);
+      inFront(life, c, 1);
+      const t = aLittleThing(life, c, OWNER);
+      const given = giveThing(life, t.id, c.id);
+      if (!given.ok) return no(given.why ?? 'it would not take it');
+      const home = carriesHome(life, c, t, true);
+      if (!home) return no('it cannot carry it home now');
+      // Its taking it is not played where it stands: the page may not have it out in the glade yet, and would play it in the tree.
+      Object.assign(c, whereNow(c, w.now), { act: null, freeAt: w.now + 300 });
+      life.tellCreature(c);
+      Object.assign(c, { plan: { idea: 'carries it home', steps: [{ do: 'look', to: t.id, stay: 1, feel: 'love' }, { do: 'hop', feel: 'joy' }, ...home] }, owed: null });
+      return { ok: true, who: c.id, thing: t.id };
+    }
+    // Ten things you gave it (two more than its shelf holds: the chest says +2), and it sits at home on its cushion.
+    case 'gifts-shelf': {
+      inTree(life, c);
+      giftsInRoom(life, c, 10);
+      const n = w.tree!.rooms.length, at = cushionAt(w.tree!.rooms.indexOf(roomOf(w, c.id)!), n);
+      putDown(life, c, at.x, at.z);
+      return { ok: true, who: c.id };
+    }
+    // Out at the front it takes one of your presents out of its room (from wherever it is) and plays with it, and puts it back.
+    case 'gift-out': {
+      inTree(life, c);
+      giftsInRoom(life, c, 3);
+      inFront(life, c, 1);
+      const t = roomThings(w, c.id)[0], v = new View(life, c);
+      return plays(life, c, 'plays with a present', [{ do: 'take', to: t.id }, { do: 'look', to: t.id, stay: 1.5, feel: 'love' }, ...juggle(v, t, 2), { do: 'dance', feel: 'happy' }, { do: 'look', to: t.id, stay: 2, feel: 'love' }, { do: 'put', keep: true }]);
+    }
     // It sits on its cushion in the tree, for your hand to carry it out through the door.
     case 'carry-out': {
       inTree(life, c);
@@ -249,6 +283,19 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
   }
 }
 
+/** A new little thing of the kind they make, in `whose` basket (yours: OWNER), not food. */
+function aLittleThing(life: Life, c: Creature, whose: string): Thing {
+  const w = life.world, t: Thing = { id: `made-${++w.count.thing}`, record: makeSmall(w.luck, modelOf(c.record), w.madeLately, seasonNow(w.settings.feel.season, w.now)), in: whose };
+  w.things.push(t);
+  life.tellThing(t);
+  return t;
+}
+/** So many presents from you kept in its room, at least (new ones, given as you would). */
+function giftsInRoom(life: Life, c: Creature, least: number): void {
+  for (let i = roomThings(life.world, c.id).length; i < least; i++) Object.assign(aLittleThing(life, c, c.id), { from: OWNER, for: c.id, room: true });
+  tendTree(life);
+  for (const t of roomThings(life.world, c.id)) life.tellThing(t);
+}
 /** Out of whatever it was in: your hand, a story, its sleep, its plans. */
 function free(life: Life, c: Creature): void {
   const w = life.world;

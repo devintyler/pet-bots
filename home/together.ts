@@ -357,9 +357,11 @@ export class Belongings {
     at('thing-name').textContent = room.names.get(t.id) ?? t.record.name;
     at('thing-note').textContent = `${t.record.note}${t.record.food && !t.wrapped ? ` ${TASTE_WORDS[t.record.food]}` : ''}`;
     const from = t.from && t.from !== t.by ? `${t.from === OWNER ? 'From you' : `From ${this.#name(t.from)}`}${t.for && t.for !== t.from ? `, for ${t.for === OWNER ? 'you' : this.#name(t.for)}` : ''}.` : '';
-    at('thing-from').textContent = [t.by ? `Made by ${this.#name(t.by)}${t.for === OWNER && t.from === t.by ? ', for you' : ''}.` : '', from].filter(Boolean).join(' ');
+    const kept = !!t.room && !!t.in; // in its room in the old tree: you may take it back, for a mistake
+    at('thing-from').textContent = [t.by ? `Made by ${this.#name(t.by)}${t.for === OWNER && t.from === t.by ? ', for you' : ''}.` : '', from, kept ? `It keeps it in its room.` : ''].filter(Boolean).join(' ');
     at('thing-why').textContent = '';
-    at('thing-keep').hidden = !owner || mine || !(t.at || t.in === SHELF);
+    at('thing-keep').hidden = !owner || mine || !(t.at || t.in === SHELF || kept);
+    at('thing-keep').textContent = kept ? 'Take it back' : 'Into my basket';
     at('thing-shelf').hidden = !owner || !room.place?.shelf || !(mine || t.at);
     at('thing-out').hidden = at('thing-toss').hidden = !owner || !mine;
     at('thing-toss').textContent = this.#sure ? 'Really? It is gone then' : 'Throw away';

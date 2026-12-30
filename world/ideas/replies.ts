@@ -12,6 +12,7 @@ import { View } from './view.ts';
 import { beside, dine, front, juggle, mayLeave, outOfHiding, outOfWater, pond, shining } from './steps.ts';
 import type { Place, Spot, Touch } from '../../shared/place.ts';
 import type { Jealousy } from '../upset.ts';
+import { carriesHome } from '../tree.ts';
 
 /** What somebody may do right after something was done to it: [weight, steps]. `o` is who did it, if anybody did. */
 export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [number, Step[]][]> = {
@@ -54,12 +55,14 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
     [1, [{ do: 'stomp', ...v.feel('cross') }, { do: 'go', at: somewhere(v.w, v.at.x), how: 'hurried' }, { do: 'sulk', stay: 12 }, { do: 'look' }]],
     [1 - v.mind.bold, [{ do: 'hide', how: 'hurried', stay: 4, ...v.feel('cross') }, { do: 'go', at: outOfHiding(v) }, { do: 'look' }]],
   ],
-  /** You gave it something: it is its own now, and ends up in its basket. */
+  /** You gave it something: it is its own now, and ends up in its basket, or in its room if it has one; often it carries it home. */
   gift: (v) => {
     const t = v.hand, keep: Step = { do: 'put', keep: true };
     if (t?.record.food) return [[1, [{ do: 'look', to: t.id, stay: 0.5, ...v.feel('curious') }, ...v.say('food', t.id, 1.6), ...dine(v, t), { do: 'look', stay: 1.5, ...v.feel('love') }]]];
     if (!t) return [[1, [{ do: 'look', stay: 1.5, ...v.feel('love') }]]];
+    const home = carriesHome(v.life, v.me, t);
     return [
+      [home ? 2.5 : 0, [{ do: 'look', to: t.id, stay: 1, ...v.feel('love') }, ...v.say('thanks', t.id, 1.6), { do: 'hop', ...v.feel('joy') }, ...(home ?? [])]],
       [1, [{ do: 'look', to: t.id, stay: 1, ...v.feel('love') }, ...v.say('thanks', t.id, 1.8), { do: 'dance' }, keep, { do: 'look', stay: 2 }]],
       [1, [{ do: 'look', stay: 1.5, ...v.feel('joy') }, ...juggle(v, t, 1), ...v.say('thanks', t.id, 1.4), keep, { do: 'wave' }]],
       [v.mind.curious, [{ do: 'look', to: t.id, how: 'hard', stay: 2, ...v.feel('curious') }, ...v.say('thanks', t.id, 1.4), keep, { do: 'wave', ...v.feel('happy') }]],
@@ -82,6 +85,8 @@ export const REPLIES: Record<string, (v: View, o: Creature | undefined) => [numb
     [v.mind.bold, [{ do: 'stomp', ...v.feel('cross') }, ...v.say('takenAway', undefined, 1.6), { do: 'look', stay: 1.5, ...v.feel('calm') }]],
     [v.mind.cheer, [{ do: 'look', stay: 1.5 }, ...v.say('takenAway', undefined, 1.2), { do: 'laugh', ...v.feel('happy') }]],
   ],
+  /** You took a present back out of its room, and it saw: a small "oh", and that is all. */
+  'taken back': (v) => [[1, [{ do: 'look', stay: 0.8, ...v.feel('surprised') }, { do: 'say', words: 'oh', ...v.feel('surprised') }, { do: 'look', stay: 1.2, ...v.feel('calm') }]]],
   'no wish': (v) => [[1, [{ do: 'look', stay: 1, ...v.feel('sad') }, ...v.say('noWish', undefined, 2), { do: 'sit', stay: 6 }, { do: 'nod', ...v.feel('calm') }]]],
   'no matter': (v) => [[1, [{ do: 'look', stay: 1 }, ...v.say('noWish', undefined, 1.6), { do: 'nod' }]]],
   opened: (v) => [

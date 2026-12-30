@@ -153,12 +153,12 @@ export class Card {
     }
     const id = this.#id, who = id && creatures.get(id);
     if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
-    const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), want = things.get(together?.each.find((x) => x.who === id)?.wants ?? ''), inside = [...things.values()].filter((t) => t.in === id);
+    const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), want = things.get(together?.each.find((x) => x.who === id)?.wants ?? ''), inside = [...things.values()].filter((t) => t.in === id && !t.room), kept = [...things.values()].filter((t) => t.in === id && t.room);
     const mud = dirtWords(who.dirt ?? 0), each = together?.each.find((x) => x.who === id), act = this.#room.acts.get(id), has = pair?.hearts ?? 0;
     const feel = feelingWords(who, act && act.ends > Date.now() - 4000 ? act : undefined, each, has, (x) => this.#room.creatures.get(x)?.record.name ?? this.#room.things.get(x)?.record.name);
     at('card-feel').textContent = feel;
     const others = (together?.pairs ?? []).filter((p) => p.b !== OWNER && (p.a === id || p.b === id));
-    const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name]), each?.asks, each?.knows, others]);
+    const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name]), kept.map((t) => t.id), each?.asks, each?.knows, others]);
     if (now === this.#shown) return;
     this.#shown = now;
     at('card-bond').replaceChildren(...(pair ? [ladder(pair.hearts), Object.assign(document.createElement('span'), { className: pair.text === 'would like to be stroked' ? 'text lonely' : 'text', textContent: pair.text })] : []));
@@ -188,6 +188,18 @@ export class Card {
       button.append(this.#pictures.of(t.id, t.record.name));
       button.addEventListener('click', () => this.#showThing(t.id));
       if (may === 'act') this.#drag(button, t.id); // out of its basket: to somebody else, into the home, or into yours
+      return button;
+    }));
+    // What you gave it, kept in its room: tap one for its card ("Take it back"), or drag it into your basket.
+    at('card-room').hidden = !kept.length;
+    at('card-room-row').replaceChildren(...kept.map((t) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = t.record.name;
+      button.setAttribute('aria-label', `In its room: ${t.record.name}`);
+      button.append(this.#pictures.of(t.id, t.record.name));
+      button.addEventListener('click', () => this.#showThing(t.id));
+      if (may === 'act') this.#drag(button, t.id);
       return button;
     }));
   }
