@@ -27,4 +27,5 @@ it over two rounds and said to put it in the game (2026-12-30). The saved format
 for the owner to overrule: from 14:00 to 2:00 about one fireside sitting in two becomes a toast, never two in a row;
 golden 60%, saved 25%, lost 15%. Knobs `AT_THE_FIRE`, `GOES_IN`. Two seats across the fire; four-legged ones hold the
 stick in the mouth. Weak spots, not asked for: an interrupted toast just vanishes; on a phone labels can cover the flame.
-Unit `pets-marsh` (port 8873) serves the sample page from the builder's worktree.
+**In the real game since 2026-12-30** (backup before it: `data/copies/replaced-before-marsh.sqlite`). Sample unit
+stopped.

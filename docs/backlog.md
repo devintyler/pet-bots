@@ -26,7 +26,6 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 - The same, smaller, between creatures.
 - The creature's panel is reworked along with it.
 **Homes in the big tree (big feature, asked 2026-12-28):** a portal in the tree to a ring of small rooms, one for each creature from heart 3, to sleep, keep things and play in; colours, more later. The new ladder of hearts is at the end of `decisions.md`. Built so far: the structure, gifts kept on its shelf, sleeping there (branch `hearts-8`, 2026-12-30). Still to build: presents given away, the golden thing, the room's look changing.
-Later there (asked 2026-12-29): toasting a marshmallow when a creature sits by the fire: sometimes it comes out well and is eaten, sometimes it catches, is blown out and is gone. Being sampled since 2026-12-30 (`notes/marshmallow.md`).
 Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it from its side panel, and seeing its thoughts while focused on it.
 
 **New things in the world, and less repeating (P2, a larger one, asked 2026-12-29; goes with the bigger world, item 3)**
