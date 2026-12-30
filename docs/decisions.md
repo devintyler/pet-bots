@@ -1017,15 +1017,19 @@ At $0.12 to $0.30 a look, no asking before each one. Hearts 4 to 8 are to go int
 ### Copies to Backblaze, built (2026-12-27, branch of the session, not merged)
 No paid call was made, Backblaze was not contacted, and nothing left the machine. **Off until the owner does the steps** in
 `deploy/README.md`, "Copies off this machine". The builder's choices; the owner may overrule them:
-- **restic** 0.20.0, put into `~/.local/bin` by the owner (`deploy/install-restic.sh`); it encrypts before anything leaves. The
-  password is a file on this machine and in the owner's password manager: without it the copies are lost.
+- **Encrypted before anything leaves** (`b2` and `gpg`, below). The password is a file on this machine
+  and in the owner's password manager: without it the copies are lost.
 - **Each night at 04:40:** the newest nightly world, what was spent, the kept moments, the studio and the inbox. Never keys, the
   owner's link, the password's hash, logs or `.env`.
-- **Kept:** 7 nights, 5 weeks, 12 months.
+- **Kept:** the last 60 days, by a lifecycle rule on the bucket (see the 2026-12-29 change below).
 - Nothing tells the owner when it stops working: they look with `backup.ts list`.
 
 (Merged 2026-12-29; the owner began setting it up.)
 
 ### The copy to Backblaze goes by `b2` and `gpg` (owner, 2026-12-29)
-Not restic: the owner's other two backups use Backblaze's own command-line tool and `gpg`, and one way of restoring is
-worth more than what restic gives for a few megabytes. The bucket and key stay; no endpoint is needed.
+The first version used another tool. The owner's other two backups use Backblaze's own command-line tool and `gpg`, and one way of restoring is
+worth more than what that tool gives for a few megabytes. The bucket and key stay; no endpoint is needed. Built: one
+`pets-home-DATE.tar.gz.gpg` a night (AES256, read back before upload), the same things go and never go, `list`, `check`
+(downloads the newest and opens it), `fetch`; `init` is gone. The bucket is `PETS_BACKUP_BUCKET`, or taken from the old
+`PETS_BACKUP_REPOSITORY` line. Old files: a bucket lifecycle rule (hide after 60 days, delete a day later), set by the owner;
+the code never deletes. The nightly timer is still off until the owner has done the README steps.

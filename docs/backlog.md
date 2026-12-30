@@ -11,7 +11,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P2 | Backblaze for the copies of the world: in `main`, off; the owner is setting up the bucket and key (`deploy/README.md`) |
+| 1 | P2 | Backblaze for the copies of the world: set up and nightly (`deploy/README.md`); to try: a restore has not been done |
 | 2 | P2 | **Hearts and feelings, reworked** (below; proposal in `reviews/2026-12-28-hearts.md`, six questions open), together with: kinds of friendship, special days, the dust-ball tussle, found eggs |
 | 3 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
 | 4 | P3 | A home that changes: big things from the shop, corners of their own, customs |

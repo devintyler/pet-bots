@@ -9,9 +9,7 @@ port 8802 on the home address and the Tailscale one, the deep glade, and all fiv
 | `pets-home.service` | The systemd user unit, with the options in it |
 | `before-start.sh` | Runs before every start: one server only, the right time, the network is there |
 | `install-autostart.sh` | Puts the unit in place and switches it on. It does not start or stop the game |
-| `pets-backup.service`, `.timer` | Every night, a copy of the home off this machine. **Off until you set it up** (below) |
-| `install-restic.sh` | Puts restic, which does the copying, into `~/.local/bin` |
-| `install-backup.sh` | Switches the nightly copying on |
+| `install-backup.sh` | Every night, a copy of the home off this machine (a crontab line). **Off until you set it up** (below) |
 
 ## Switching it on
 In the main checkout (`/home/devin/Friend/pet-bots`), after this is in `main`:
@@ -37,10 +35,11 @@ A second start by hand while it runs does no harm any more: it is refused. **To 
 `node world/tools/restore.ts` (`world/README.md`), then start it.
 
 ## Copies off this machine (Backblaze)
-Every night at about 04:40 the home's newest nightly copy goes to a bucket of yours, encrypted on this machine before it leaves
-(with [restic](https://restic.net)). **Nothing is sent until you have done these steps.**
+Every night at 04:40 (a line in your crontab) the home's newest nightly copy goes to a bucket of yours as **one file**, encrypted on this machine
+(`gpg`, AES256) before it leaves, with Backblaze's `b2` tool: the same way as your other backups, and it uses the same `b2`
+(`~/.local/share/xfriend-offsite/venv/bin/b2`; `PETS_B2` names another). **Nothing is sent until you have done these steps.**
 
-**The password in step 7 is the key to the copies. Backblaze cannot read them without it, and neither can you: if you lose it,
+**The password in step 4 is the key to the copies. Backblaze cannot read them without it, and neither can you: if you lose it,
 the copies are lost.** It has to exist somewhere that is not this machine, or it dies with the disk.
 
 | Goes | Stays here |
@@ -51,48 +50,52 @@ the copies are lost.** It has to exist somewhere that is not this machine, or it
 | the studio's eggs and forms | the other local copies (older nights, `before-…`, `replaced-…`) |
 | `inbox.jsonl`, your notes from the admin panel | the code (it is on GitHub), your sound mix and marks in the checkout |
 
-The bucket keeps the last 7 nights, then one a week for 5 weeks and one a month for a year (and the very first, for a while).
-That is a few megabytes now; Backblaze's first 10 GB are free (look at their price page, this is from memory).
+The world is taken from the home's own finished nightly copy, which is checked to open, never from the database while it runs.
+The file is opened again here before it is sent, and not sent if it does not read back. It is a few megabytes.
 
-**Your part, once** (in the main checkout, after this is in `main`):
-1. At backblaze.com, sign in (or make an account) and open **B2 Cloud Storage**.
-2. **Create a bucket:** a name of your choice, files **Private**, Object Lock off. Write down its **Endpoint**, such as
-   `s3.us-west-004.backblazeb2.com`.
-3. On that bucket, **Lifecycle Settings:** keep prior versions for **30 days**. Otherwise what is thinned out is stored for ever.
-4. **Application Keys → Add a New Application Key:** access to **that bucket only**, **Read and Write**. It shows a `keyID` and an
-   `applicationKey`, the second one only now.
-5. `deploy/install-restic.sh`
-6. Make the config file, readable by you alone: `mkdir -p -m 700 ~/.config/pets-home`, then
-   `(umask 077; nano ~/.config/pets-home/backup.env)` with these three lines (your endpoint, bucket name and key):
+**Your part, once** (in the main checkout):
+1. At backblaze.com, **B2 Cloud Storage**: a **Private** bucket (Object Lock off), and an **Application Key** for **that bucket
+   only**, **Read and Write**. It shows a `keyID` and an `applicationKey`, the second one only once.
+2. **Old files.** Each night has a file of its own, and nothing here deletes any. On the bucket, **Lifecycle Settings →
+   Use custom rules**: file name prefix `home/`, **days from uploading to hiding: 60**, **days from hiding to deleting: 1**. So
+   the last two months stay, and older ones go by themselves. (Without the rule they pile up and are paid for.)
+3. Make the settings file, readable by you alone: `mkdir -p -m 700 ~/.config/pets-home`, then
+   `(umask 077; nano ~/.config/pets-home/backup.env)` with three lines:
 
-       PETS_BACKUP_REPOSITORY=s3:s3.us-west-004.backblazeb2.com/YOUR-BUCKET/home
+       PETS_BACKUP_BUCKET=YOUR-BUCKET
        PETS_BACKUP_KEY_ID=the keyID
        PETS_BACKUP_KEY=the applicationKey
 
-7. Make the password: `(umask 077; openssl rand -base64 33 > ~/.config/pets-home/backup-password)`. Show it once with
+   (The first version had `PETS_BACKUP_REPOSITORY=s3:…/BUCKET/home` there instead. That still works: the bucket is taken from it.)
+4. Make the password: `(umask 077; openssl rand -base64 33 > ~/.config/pets-home/backup-password)`. Show it once with
    `cat ~/.config/pets-home/backup-password` and **put it into your password manager now.**
-8. `node world/tools/backup.ts init`, then `node world/tools/backup.ts run`, then `node world/tools/backup.ts check`. If `init`
-   says access is denied, make the key again with "Allow List All Bucket Names" ticked.
-9. Switch it on: `deploy/install-backup.sh`
+5. `node world/tools/backup.ts run`, then `node world/tools/backup.ts check`.
+6. Switch it on: `deploy/install-backup.sh`
 
 **Looking after it.** Nothing tells you by itself when it stops working, so look now and then:
 
 | To | Do |
 | --- | --- |
-| see the nights in the bucket | `node world/tools/backup.ts list` |
-| see that the last run went well, and when the next is | `systemctl --user status pets-backup; systemctl --user list-timers pets-backup.timer` |
-| read its errors | `journalctl --user -u pets-backup -e` |
-| read all of it back and check it | `node world/tools/backup.ts check` |
-| switch it off | `systemctl --user disable --now pets-backup.timer` |
+| see the files in the bucket | `node world/tools/backup.ts list` |
+| see that the last runs went well | `tail ~/.config/pets-home/backup.log`: each run has its date, then `Sent …` |
+| download the newest and read it back | `node world/tools/backup.ts check` |
+| switch it off | `crontab -e`, and remove the line that ends in `# pets-home backup` |
 
-**Getting a home back.** On this machine, or a new one with the code, `npm ci` and step 5:
-1. Put `backup.env` and `backup-password` back as in steps 6 and 7, the password **from your password manager** (do not make a
+**Getting a home back.** With only the bucket name, a key for it and the password:
+1. Put `backup.env` and `backup-password` back as in steps 3 and 4, the password **from your password manager** (do not make a
    new one). A new application key is fine.
-2. Stop the home, and on a new machine **do not start it yet**: what is already there is never written over.
-3. `node world/tools/backup.ts fetch` (the newest night; for another, the ID from `list`: `fetch ID`)
+2. On a new machine: the code with `npm ci`, and the `b2` tool. Stop the home, and on a new machine **do not start it yet**:
+   what is already there is never written over.
+3. `node world/tools/backup.ts fetch` (the newest; for another, its name from `list`: `fetch NAME`)
 4. `node world/tools/restore.ts fetched-world-DAY.sqlite`, with the name that `fetch` printed.
 5. Start the home. On a new machine: put your model key into `.env` again, use the new owner's link, set the password again,
    and only then switch the nightly copying on.
+
+**By hand, without this code:** download the newest file of the `home/` folder from the bucket on backblaze.com (or
+`b2 file download b2://BUCKET/home/NAME here.gpg`), then in an empty folder
+`gpg -d here.gpg | tar -xzf -` (it asks for the password). `copies/world-DAY.sqlite` is the world: a SQLite file, which
+`node world/tools/restore.ts` can take once it is put among the `copies/` of a data folder with the name `fetched-world-DAY.sqlite`.
+The rest is `copies/spending.sqlite`, `copies/moments.sqlite`, `copies/studio/` and `inbox.jsonl`: put them in `data/`.
 
 ## Good to know
 - **It starts with your login.** This PC logs you in by itself after a reboot, so that is enough. If you log out, it stops. It would
