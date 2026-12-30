@@ -144,10 +144,10 @@ test('a fact is kept only if it looks like one: short, no long numbers, no @, no
   assert.equal(c.talk!.facts[0], 'likes colour d', 'the oldest dropped');
 });
 
-test('300 lines a day for the whole home; then, paused, or with no money: it babbles and is tired of words until tomorrow', () => {
+test('1000 lines a day for the whole home; then, paused, or with no money: it babbles and is tired of words until tomorrow', () => {
   const life = make(), c = life.creature('selvedge')!;
   life.world.talked = { day: '2027-01-01', lines: TALK_PER_DAY - 1 };
-  assert.ok(talk(life, 'selvedge', 'one more').asks, 'the 300th line is asked');
+  assert.ok(talk(life, 'selvedge', 'one more').asks, 'the last line is asked');
   answered(life, 'selvedge', c.talk!.waits!, { answer: answer({}) });
   life.world.now += 30 * SECOND;
   const tired = talk(life, 'selvedge', 'and another');
@@ -263,8 +263,8 @@ test('a test home may pay for talking and for nothing else, with its own small l
   assert.equal((await connect({ paid: [], keys: '/nonexistent', store: store(), world })).talk, undefined);
   assert.ok((await connect({ paid: [], keys: '/nonexistent', store: store(), world, testHome: true })).talk);
   let calls = 0;
-  // Each line as dear as a long one could be (20,000 tokens in): the day's limit of the test home comes after about fifty.
-  const haiku: Asker = async () => ((calls += 1), { text: '{"says": "hi"}', finished: true, usage: { input: 20_000, cacheRead: 0, cacheWrite: 0, output: 20 } });
+  // Each line as dear as a long one could be (400,000 tokens in): the day's limit of the test home comes after about fifty.
+  const haiku: Asker = async () => ((calls += 1), { text: '{"says": "hi"}', finished: true, usage: { input: 400_000, cacheRead: 0, cacheWrite: 0, output: 20 } });
   const { talk: paid } = await connect({ paid: ['talk'], keys: '/nonexistent', store: store(), world, testHome: true, models: { haiku }, clock: () => MORNING });
   const moment = { name: 'Mim', note: '', temper: '', words: '', you: '', where: 'here', others: [], things: [], knows: [], lines: [], said: 'x'.repeat(120) };
   let answered = 0;

@@ -349,7 +349,7 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   (`docs/reviews/2026-12-30-talking.md`).
 - **Heart 9, talking** (`talk.ts`; format 34, `shared/talk.ts`): the word `talk` from its card; it thinks ("hmm…") while
   `mind/talk.ts` asks Haiku (`--paid talk`; a test home's pretend model otherwise), then answers in bubbles. Code cuts past 18 words,
-  strips written actions, marks made-up lines ("i tink"), keeps checked facts (twelve), 300 lines a day, "tired" when out of money.
+  strips written actions, marks made-up lines ("i tink"), keeps checked facts (twelve), 1000 lines a day, "tired" when out of money.
   Owner's pages only (`called.ts`); a looker sees it talk without words (`yours` of a step).
 - **Heart 6, the first transformation** (`forms.ts`): ordered when the sixth heart is half full (`SIXTH_SOON`), drawn and looked at, then it
   waits (`sixth`, `waiting`) until the heart fills; the moment goes on into the wrapping up, the others gather round the egg, it can be tapped

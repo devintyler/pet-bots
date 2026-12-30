@@ -6,7 +6,7 @@
 //   - a line it made up says "i tink" so that one knows; it is marked, never sent back as the talk so far, and nothing of it is kept;
 //   - a fact about you is kept only if it looks like one (short, no long numbers, no @, not what you just asked, not known yet);
 //     twelve at most, the oldest dropped; they show on its card under "Knows about you";
-//   - 300 lines a day for the whole home. When they are used up, calls are paused, or the day's money is gone, it babbles and shows
+//   - 1000 lines a day for the whole home. When they are used up, calls are paused, or the day's money is gone, it babbles and shows
 //     what it is thinking of, and the card says "Tired of words today".
 // What you type, what it says and keeps are only for the owner's pages (called.ts); your name is a sign in all of them.
 import type { Answer } from '../shared/messages.ts';
@@ -34,7 +34,7 @@ import { blur, mutter } from './words.ts';
 import { apart } from './walk.ts';
 
 /** Lines for the whole home in a day of the wall clock. */
-export const TALK_PER_DAY = 300;
+export const TALK_PER_DAY = 1000;
 /** After so long without a line the visit is over: its lines are gone, and are not sent again. */
 export const VISIT = 10 * MINUTE;
 /** Code cuts what it says only past this many words (about twelve is asked for). */

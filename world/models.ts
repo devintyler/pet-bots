@@ -30,7 +30,7 @@ export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs', 'forms', 'talk'] as 
  * A test home (`--test-hearts`) may pay for talking and for nothing else, so that the owner can hear real answers there; with these
  * limits of its own, in its own spending log, besides the day and the month of the settings. Dollars.
  */
-export const TEST_TALK_MONEY = { perDay: 0.1, ever: 0.5 };
+export const TEST_TALK_MONEY = { perDay: 2, ever: 20 };
 /**
  * Why a test home (`--test-hearts`) may not start so, or null. Hearts set by hand are for a home to try things in: never the running
  * game, which has the default data and port 8802; and nothing paid but talking (with its own small limits, TEST_TALK_MONEY).

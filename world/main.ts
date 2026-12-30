@@ -11,7 +11,7 @@
 //     --paid eggs         Opus makes a new creature whenever no finished egg is left in reserve; about a dollar each at most.
 //     --paid forms        Opus draws new forms for those who live here: a second egg or a matching pair, rarely, about 30 cents each and
 //                         a dollar at most. Without it nobody transforms.
-//     --paid talk         Haiku answers when you talk with one at nine hearts: about half a hundredth of a cent a line, 300 lines a day
+//     --paid talk         Haiku answers when you talk with one at nine hearts: about half a hundredth of a cent a line, 1000 lines a day
 //                         at most. Without it nobody talks (in a test home the pretend model does, for nothing).
 //                         Several can be given. The limits and the pause switch are in the settings.
 //     --practice-forms    forms by a pretend model, for free, to try them out. Only with a --data FOLDER of its own
