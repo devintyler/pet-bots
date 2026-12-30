@@ -329,6 +329,12 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   being put right delights it). **7:** the last 8 answers for good, right ('remembers you', 'tells about you'); what it makes for you leans
   to a thing you like (a drawing of it); `together.each.knows` lists them for the card. **8:** first at the front when you come back, and
   around your usual hour (3 of your last 14 visits within the hour, `owner.hours`) it waits there ('waits for you'). Moment hooks 4, 5, 7.
+- **Heart 9, its thoughts** (`mind.ts`; format 32, `shared/mind.ts`): for each one at nine hearts one thought, read from its real
+  state, most pressing first (the end of its ninth moment: you; held or stroked: you; jealous; cross; missed you; the thing to throw;
+  low; what it does or sets out for, through `aimFrom` in `aims.ts`; its wish; a shop want; longing; sleepy; otherwise you), and
+  whom it is cross with besides. `Minds` (in the server, four times a second) tells `mind` news when one changes, holding a calm
+  one at least `HOLD` (4 s). Owner pages only (`called.ts`); not kept, not in the album. Asleep it has none. Talking: not built
+  (`docs/reviews/2026-12-30-talking.md`).
 - **Heart 6, the first transformation** (`forms.ts`): ordered when the sixth heart is half full (`SIXTH_SOON`), drawn and looked at, then it
   waits (`sixth`, `waiting`) until the heart fills; the moment goes on into the wrapping up, the others gather round the egg, it can be tapped
   after 20 s, they dance round it. Only with a tailor (`--paid forms`, or `--practice-forms` in a test home); a look that came to nothing is

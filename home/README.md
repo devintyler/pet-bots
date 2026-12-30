@@ -219,6 +219,15 @@ everything. Numbers: `docs/reviews/2026-12-27-phone-memory.md`.
 draws at most 60 times a second, and new portraits one at a time (`oneAtATime`). The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.
 
+## Its thoughts at nine hearts (`minds.ts`, `minds-words.ts`)
+
+`room.minds` holds what each one at nine hearts has on its mind (`mind` news, owner pages only). `MindBubbles` draws one picture
+bubble over the head of the one whose card is open or that the view follows, only if the view is not farther than `NEAR_ENOUGH`
+(13; following is 9) and no other bubble, dream or rising heart is over it; the first thought at the end of the ninth heart's moment
+shows wherever one looks from, rising slowly. Pictures: portraits, the aim signs (`aim-signs.ts`), and "you" as an open hand with a
+heart. It floats a little and waits until its portraits are drawn. The card's "On its mind: …" line (`mindWords`) sits under its
+hearts. Test home: the four "Nine hearts" scenes.
+
 ## The homes in the old tree, in the game (`tree/game.ts`, `visit.ts`, `door.ts`)
 
 The inside of the old tree is an area of the place like the cave (`tree`, see `shared/tree.ts`), drawn in the look the owner
