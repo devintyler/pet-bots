@@ -21,7 +21,8 @@ in it; the settings are overwhelming (sections, important things on top, the sma
 
 ## Decisions (2026-12-30)
 - Each screen gets its own treatment and talk, tied together by one design system.
-- Fable makes the samples and plans the work.
+- Fable makes the samples and plans the work. If its first round misses, try a round with Opus 5.6
+  (`claude-opus-5-6`, named exactly: the `opus` alias gave 5.5), which the owner has found good with this world.
 - Order: brainstorm first (cheap, so nothing is built that they would reject); then five styles that differ a lot; then
   three more drawn from their favourites. The creature card is the main example, with a corner of the shop and a
   subtitle over the game. Then screen by screen, the card first.
