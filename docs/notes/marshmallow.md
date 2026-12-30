@@ -13,10 +13,18 @@ A small, cosy happening by the fire in the tree, and something new to watch (the
 - Mostly from the afternoon into the night. At most once a day each. The marshmallow just appears: nothing to buy, no
   hearts, no sharing yet, no model call.
 
-## Where it stands
-Samples first, on a page the owner can play and choose from; nothing in the game until they have chosen.
+## Picked on the samples (2026-12-30)
+Stick held close and careful; browns evenly; a small flame; the two blow together; sounds soft and close. The builder's
+choices are kept: it catches fire because the toaster gets chatting; after the black one a face, then a giggle. The stick
+must sit in a hand (the far one if that reads better), not on the feet; dipping through the floor when brought close is fine.
 
-## Samples (branch `marsh-1`, built, not merged)
+## Where it stands
+Building into the game on `marsh-1`: the stick first, then the happening itself. It starts only while the owner is
+looking inside the tree, so it is seen. The test home needs a staged scene for it. Not in the real game without a yes.
+In the game the fire seats are wide apart, so the helper and toaster need to sit closer. Sample page: unit `pets-marsh`,
+`http://100.78.201.111:8873/`, picks in that worktree's `choose-results/`.
+
+## Samples (built)
 - Page `home/marsh/` (see `home/README.md`): the game's TreeHome (game mode), renderer, lens, stage, Sounds and TreeSound. Steepwell
   toasts at fire seat 0 (Beware is four-legged and carries things on its back), Selvedge is the friend at seat 4.
 - The builder's choices: the toaster looks away to chat while it goes on browning, which is why it catches fire; the black one
