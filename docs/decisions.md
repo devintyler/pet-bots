@@ -996,3 +996,7 @@ getting past 3 takes days.
 Liked so far. Agreed: the builder's choices on memory (heart 5 and 7) and a new look worn 2 days. Changed: at most one
 question a day for each creature, not necessarily daily. The throwing game fetches 3 times. Open: chance second eggs
 only after the heart 6 transformation (the owner asked to hear more).
+
+### Jealousy at 2 hearts (owner, 2026-12-29)
+Changes the ladder: jealousy starts at 2 hearts, shyly and from a distance, and in full from 3. Shy ones still run off
+from long petting.

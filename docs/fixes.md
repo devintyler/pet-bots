@@ -65,6 +65,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I38 | P2 | (Hearts) A creature asking you to throw something is easy to miss: call the attention (a notice, or the view going there), and have it keep waving and asking until you do it, for a longest time, then it moves on and may try again later | taken |
 | I39 | P2 | Creatures console one another when one is sad; for that they stay sad a little longer | open |
 | I40 | P3 | The owl sound is not very good | open |
+| I41 | P2 | At 2 hearts a creature can be jealous in a shy way (sulks or peeks from where it is while another is petted, without pushing in). From 3 as before. A shy one still runs off when petted too long, as now | open |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
