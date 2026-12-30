@@ -201,8 +201,20 @@ export function tryingSteps(v: View, kept: Kept): Step[] {
     ...(fetch ? [{ do: 'put' } as Step] : []),
   ];
 }
-/** From heart 7: it gets it right, and does something about it. */
+/**
+ * From heart 7, after it has got one right: "right?", with the pictures over its head and its answer marked, so that you can
+ * say yes with a tap (I43) and it is pleased ('right' in `reaction`). Not a question: it does not count towards the day's.
+ * A shorter wait than a question's: it knows already.
+ */
+function rightStep(v: View, kept: Kept): Step {
+  const at = kept.of.findIndex((x) => same(x, kept.pick));
+  return { do: 'look', words: blur(v.luck, v.one('right?', 'yes? I remember', 'I know it. right?'), 0.4), asks: { options: [...kept.of], guess: at }, question: kept.q, takes: ASKING - 10, ...v.feel('proud') };
+}
+/** From heart 7: it gets it right, does something about it, and asks you to say it is right. */
 export function usesSteps(v: View, kept: Kept): Step[] {
+  return [...doesIt(v, kept), rightStep(v, kept)];
+}
+function doesIt(v: View, kept: Kept): Step[] {
   const question = questionOf(kept.q)!, it = nameOf(v.life, v.me, kept.pick), IT = nameOf(v.life, v.me, kept.pick, true);
   const said: Step = { do: 'say', words: blur(v.luck, fill(question.says, it, IT), 0.5), ...(kept.pick.id && !isPoint(v, kept.pick) && { about: kept.pick.id, mark: 'love' as const }), main: true, ...v.feel('proud') };
   const t = kept.pick.id ? v.life.thing(kept.pick.id) : undefined, o = kept.pick.id ? v.life.creature(kept.pick.id) : undefined;
@@ -281,7 +293,7 @@ export function rightAtLast(life: Life, c: Creature): Step[] {
     ...(wrong && seen(wrong) ? [{ do: 'think', about: wrong.id, mark: 'no' } as Step] : []),
     ...(seen(kept.pick) ? [{ do: 'think', about: kept.pick.id, mark: 'wow' } as Step] : []),
     { do: 'say', words: blur(v.luck, `${fill(question.says, nameOf(life, c, kept.pick), nameOf(life, c, kept.pick, true))}! I remember`, 0.55).slice(0, 60), ...(seen(kept.pick) && { about: kept.pick.id }), ...v.feel('proud') },
-    { do: 'dance', ...v.feel('proud') }, { do: 'look', stay: 2, ...v.feel('love') },
+    { do: 'dance', ...v.feel('proud') }, rightStep(v, kept),
   ];
 }
 /** The moment of 5: then its first question, whatever the week has been. Empty if nothing in this home can be asked about. */

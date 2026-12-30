@@ -288,3 +288,27 @@ test('a page that only looks sees it talk, but not the pictures of its question 
   const yours = newsFor({ kind: 'act', number: 1, when: 1, act }, '', [], [], true) as unknown as { act: typeof act };
   assert.equal(yours.act.asks?.guess, 1);
 });
+
+test('at seven, when it gets one right, you can say it is right with a tap, and it is pleased; that is no question of the day (I43)', () => {
+  const life = make(), c = life.creature('steepwell')!;
+  ownerWatches(life, true);
+  setHearts(life, c, 5);
+  answer(life, c.id, ask(life, c).act, 1);
+  setHearts(life, c, 7);
+  life.world.now += 2 * DAY;
+  const asked = c.asked?.length ?? 0, kept = inMind(c, life.world.now)[0];
+  for (const steps of [IDEAS['remembers you'].steps(new View(life, c))!, rightAtLast(life, c)]) {
+    const right = steps.findLast((s) => s.asks)!;
+    assert.ok(right, 'it asks "right?"');
+    assert.equal(right.asks!.options[right.asks!.guess!].id, kept.pick.id, 'its own answer, marked');
+  }
+  c.plan = null;
+  const step = IDEAS['remembers you'].steps(new View(life, c))!.findLast((s) => s.asks)!;
+  assert.equal(perform(life, c, step, 'habit'), 'done');
+  const before = c.fond.points;
+  assert.ok(answer(life, c.id, c.act!.act, step.asks!.guess!).ok);
+  assert.ok(c.fond.points > before, 'your yes counts');
+  assert.ok(c.plan!.steps.some((s) => s.feel === 'proud') && c.plan!.steps.some((s) => s.do === 'dance'), 'pleased');
+  assert.equal(c.asked?.length ?? 0, asked, 'not one of its questions');
+  assert.equal(inMind(c, life.world.now)[0].pick.id, kept.pick.id);
+});
