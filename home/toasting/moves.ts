@@ -289,6 +289,18 @@ const SCRIPTS: Record<Move, (p: Play, c: Context) => Script> = {
     for (let i = 0; left() > 0.5; i++) yield* giggle(m, layer, 6);
     layer.looks({ ...HAPPY, mouth: 1.2, blush: 1.4 });
   },
+  /** A bit is left on its face: its eyes go to it, its tongue comes out (stick.ts draws it) and licks it off, and it is pleased. */
+  *lick({ m, layer }) {
+    layer.wants({ headA: 0.14, headX: 0.1, look: () => m.facePoint(m.bones.face.eyeSpread * 1.6, m.bones.face.mouthY - 0.1) });
+    layer.looks({ aside: 0.7, pupil: 1.1, mouth: 0.6, open: 0.5, wide: 0.75, pout: 0.3 });
+    yield 0.35;
+    m.around.sound('squish', 0.35);
+    layer.wants({ headA: -0.06 });
+    yield 0.4;
+    layer.looks({ ...HAPPY, aside: 0, open: 0.05, mouth: 1.25, blush: 1.6 });
+    m.sign('heart', 1, { size: 0.07 });
+    yield 0.5;
+  },
   /** The friend leans to the toaster, sorry for it, and sends it a heart. */
   *comfort({ m, layer, cast }) {
     const toaster = cast.mover('toaster');

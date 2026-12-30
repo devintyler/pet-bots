@@ -46,24 +46,21 @@ export function tapWindow(steps: readonly Step[]): { from: number; to: number } 
 export const ODDS: Record<Ending, number> = { golden: 0.6, saved: 0.25, lost: 0.15 };
 
 /**
- * Where the two sit when a friend watches: side by side at the front of the fire, on one side of it (`left`), the toaster
- * nearer the door's gap and the friend the next place round. So both are seen together, also on an upright phone; the fire's
- * own seats (shared/tree.ts) are too far apart for that. `fire` is the middle of the fire, `r` how far from it one sits
- * (`seatFor`). The gap towards the door stays free (it is 60 degrees wide; the toaster sits just beside it).
+ * Where the two sit when a friend watches: across the fire from each other, one on each side and a little in front (the owner
+ * liked these on the first samples better; I49), the toaster on the side where it is (`left`). The friend is never behind it,
+ * and the gap towards the door (60 degrees wide, in front) stays free. `fire` is the middle of the fire, `r` how far from it one
+ * sits (`seatFor`).
  */
 export function pairSeats(fire: { x: number; z: number }, r: number, left: boolean): { toaster: { x: number; z: number }; friend: { x: number; z: number } } {
-  const at = (deg: number) => {
-    const a = ((left ? deg : 180 - deg) * Math.PI) / 180;
-    return { x: fire.x + Math.cos(a) * r, z: fire.z + Math.sin(a) * r };
-  };
-  return { toaster: at(126), friend: at(163) };
+  const at = (deg: number) => ({ x: fire.x + Math.cos((deg * Math.PI) / 180) * r, z: fire.z + Math.sin((deg * Math.PI) / 180) * r });
+  return left ? { toaster: at(138), friend: at(42) } : { toaster: at(42), friend: at(138) };
 }
 
 /** Where the marshmallow is held: over the fire, shown in front of the face, up by the mouth to blow on, at the mouth, shaken. */
 export type Pose = 'rest' | 'over' | 'show' | 'blow' | 'mouth' | 'shake';
 export type Who = 'toaster' | 'friend';
 /** The creatures' own little moves (moves.ts). */
-export const MOVES = ['admire', 'toast', 'chat', 'gasp', 'blow', 'panic', 'eat', 'yuck', 'wiggle', 'sad', 'watch', 'help', 'cheer', 'giggle', 'comfort', 'thanks', 'stare'] as const;
+export const MOVES = ['admire', 'toast', 'chat', 'gasp', 'blow', 'panic', 'eat', 'yuck', 'wiggle', 'sad', 'watch', 'help', 'cheer', 'giggle', 'comfort', 'thanks', 'stare', 'lick'] as const;
 export type Move = (typeof MOVES)[number];
 
 export type Step =
@@ -78,6 +75,7 @@ export type Step =
   | { at: number; do: 'out' } // the flame is out: a wisp of smoke
   | { at: number; do: 'drop' } // it slides off and falls into the fire
   | { at: number; do: 'bite'; left: number } // so much of it is left after this bite
+  | { at: number; do: 'lick' } // the bit left on its face is licked off
   | { at: number; do: 'say'; who: Who; words: string; feel: 'happy' | 'joy' | 'surprised' | 'scared' | 'sad' | 'curious' | 'calm' }
   | { at: number; do: 'tap-help'; on: boolean } // from now on (or no longer) the owner may tap the flame
   | { at: number; do: 'end' };
@@ -131,7 +129,10 @@ function golden(t: number, friend: boolean): Step[] {
     { at: t + 5.6, do: 'pose', pose: 'rest', seconds: 0.6 },
     { at: t + 5.4, do: 'move', who: 'toaster', move: 'wiggle', seconds: 2.4 },
     { at: t + 5.6, do: 'say', who: 'toaster', words: 'Yummy!', feel: 'joy' },
-    { at: t + 8.6, do: 'end' },
+    // a few seconds after the last bite the bit left on its face is licked off (I50)
+    { at: t + 7.9, do: 'move', who: 'toaster', move: 'lick', seconds: 1.3 },
+    { at: t + 8.3, do: 'lick' },
+    { at: t + 9.4, do: 'end' },
   ];
   if (friend) s.push({ at: t + 0.2, do: 'move', who: 'friend', move: 'cheer', seconds: 2 }, { at: t + 2.3, do: 'move', who: 'friend', move: 'watch', seconds: 3 }, { at: t + 5.8, do: 'move', who: 'friend', move: 'giggle', seconds: 1.6 });
   return s;

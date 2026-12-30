@@ -36,7 +36,7 @@ import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import { freeSpot } from './walk.ts';
 import { mutter } from './words.ts';
 import { belongsInRoom, ownThings } from './baskets.ts';
-import { fireside, goesInToToast } from './toasting.ts';
+import { fireside, goesInToToast, keptForToasting } from './toasting.ts';
 
 /** A room as the world keeps it. Whether its creature is in it is worked out from where it stands. */
 export type Room = Omit<RoomNow, 'home'>;
@@ -343,7 +343,7 @@ function inItsRoom(w: World, c: Creature): Step[] {
 export function byTheFire(w: World, c: Creature): Plan {
   const n = w.tree!.rooms.length, at = whereNow(c, w.now).at, roll = dice(`${c.id} ${w.now} fire`);
   const taken = w.creatures.filter((o) => o !== c && isInside(w, o)).map((o) => whereNow(o, w.now).at);
-  const seats = Array.from({ length: FIRE_SEATS }, (_, i) => fireSeat(i, n)).filter((s) => !taken.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 0.7));
+  const seats = Array.from({ length: FIRE_SEATS }, (_, i) => fireSeat(i, n)).filter((s) => !taken.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 0.7) && !keptForToasting(w, s, c.id)); // the two marshmallow seats are kept for the two (toasting.ts)
   const seat = [...seats].sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0] ?? fireSeat(Math.floor(roll() * FIRE_SEATS), n);
   const on = Math.hypot(at.x - seat.x, at.z - seat.z) < 0.35;
   return {

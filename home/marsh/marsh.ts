@@ -143,6 +143,9 @@ function run(): void {
       case 'drop':
         stick.drop();
         break;
+      case 'lick':
+        stick.lick();
+        break;
       case 'bite':
         stick.bite(s.left);
         if (bites++ === 0 && ending === 'golden') stick.faceBit(true);
@@ -159,6 +162,7 @@ function run(): void {
         break;
       case 'end':
         playing = false;
+        stick.away(); // put away: it is there only while a marshmallow is being made
         say(friend ? '' : ending === 'lost' ? 'Alone, nobody helped. Try again and tap the flame?' : '');
         for (const b of document.querySelectorAll<HTMLElement>('[data-ending]')) b.classList.remove('playing');
         break;
