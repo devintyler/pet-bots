@@ -7,7 +7,9 @@ import { must } from '../shared/check.ts';
 import { News } from '../shared/messages.ts';
 import { lengthOf, plan, PICKED, tapWindow } from '../shared/toasting.ts';
 import type { ToastNow } from '../shared/toasting.ts';
-import { inTree } from '../shared/tree.ts';
+import { fireAt, inTree, seatFor } from '../shared/tree.ts';
+import { pairSeats } from '../shared/toasting.ts';
+import { drop, pickUp } from './owner.ts';
 import { long } from '../tools/long.ts';
 import { makeLife } from './begin.ts';
 import { setHearts } from './bonds.ts';
@@ -70,9 +72,10 @@ test('a staged one with a friend: they sit side by side in front of the fire, an
   assert.equal(t.who, c.id);
   assert.equal(t.friend, answer.ok ? answer.other : undefined);
   assert.equal(t.ending, 'saved');
-  const a = whereNow(c, w.now).at, b = whereNow(life.creature(t.friend!)!, w.now).at;
+  const a = whereNow(c, w.now).at, b = whereNow(life.creature(t.friend!)!, w.now).at, f = fireAt(w.tree!.rooms.length);
   assert.ok(inTree(a.x) && inTree(b.x));
-  assert.ok(Math.abs(a.x - b.x) < 1 && Math.hypot(a.x - b.x, a.z - b.z) < 1.5, 'close together');
+  assert.ok(Math.sign(a.x - f.x) === -Math.sign(b.x - f.x), 'across the fire from each other (I49)');
+  assert.ok(a.z > f.z && b.z > f.z, 'both a little in front of the fire: the friend is never behind the toaster');
   must(News, { kind: 'toasting', number: 1, when: w.now, toasting: toastingNow(w) }, 'toasting news');
   assert.equal(welcome(life, 'p', 'act').toasting?.[0].who, c.id);
   assert.ok(!helpToast(life, c.id).ok, 'its friend helps it, not your tap');
@@ -101,4 +104,17 @@ test('nothing of it is saved: the saved world knows only the ideas, as any other
   assert.equal(toastingNow(w).length, 1);
   const saved = JSON.stringify(w);
   assert.ok(!saved.includes('"ending"') && !saved.includes('"rescued"'), 'no new kind of thing in the saved world');
+});
+
+test('anybody else sitting at a marshmallow seat moves to the back of the fire, and nobody new sits there (I49)', () => {
+  const life = make(8, 16), w = life.world, [c, o, x] = w.creatures, n = w.tree!.rooms.length, f = fireAt(n);
+  const p = pairSeats(f, seatFor(n), true);
+  for (const [who, at] of [[c, { x: f.x - 1.6, z: f.z + 0.4 }], [x, p.friend]] as const) (pickUp(life, who.id), drop(life, who.id, { patch: 'tree', ...at }));
+  advance(life, w.now + 2 * SECOND);
+  assert.ok(stage(life, { name: 'toast', who: c.id, ending: 'golden' }).ok);
+  advance(life, w.now + 25 * SECOND);
+  const [t] = toastingNow(w);
+  assert.equal(t?.friend, o.id, 'the friend is beside it');
+  const at = whereNow(x, w.now).at;
+  assert.ok([p.toaster, p.friend].every((s) => Math.hypot(s.x - at.x, s.z - at.z) > 0.8), 'the third has moved out of their seats');
 });

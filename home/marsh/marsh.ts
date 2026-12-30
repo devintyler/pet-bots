@@ -143,6 +143,9 @@ function run(): void {
       case 'drop':
         stick.drop();
         break;
+      case 'lick':
+        stick.lick();
+        break;
       case 'bite':
         stick.bite(s.left);
         if (bites++ === 0 && ending === 'golden') stick.faceBit(true);

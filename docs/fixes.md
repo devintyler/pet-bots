@@ -22,9 +22,9 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | --- | --- |
 | B26 | P2 | (Noticed by a builder) The Opus model id the game names for new looks (`mind/models.ts`) is not one the API reference lists: check it before the first paid heart 6 look, which would otherwise fail | checked 2026-12-30: the free model list for the pets key includes the id, so nothing to change; its price and a real look call are not proven |
 | B31 | P3 | (Noticed by a builder) The test about many guests and the owner getting in (`world/safety.test.ts`) failed once in a full run (33 let in, 30 expected) and passed alone 15 of 15 | open |
-| B32 | P2 | (Marshmallow, test home) With a friend there, the toaster does not hold the stick over the fire: it has it close to its face. Alone it is right | taken (marsh-1) |
-| I49 | P2 | (Marshmallow) Friend and toaster always across from each other: two marshmallow seats, one on each side of the fire and slightly in front, as on the first samples; the friend must never be behind the toaster | taken (marsh-1) |
-| I50 | P2 | (Marshmallow) The bit left on the face stays as a white dot and reads as a mistake | taken (marsh-1) |
+| B32 | P2 | (Marshmallow, test home) With a friend there, the toaster does not hold the stick over the fire: it has it close to its face. Alone it is right | to try (marsh-1): Scenes → “A marshmallow, …, with a friend”: the marshmallow is held at the edge of the flames, away from its face, at any seat |
+| I49 | P2 | (Marshmallow) Friend and toaster always across from each other: two marshmallow seats, one on each side of the fire and slightly in front, as on the first samples; the friend must never be behind the toaster | to try (marsh-1): the same scenes: the two sit across the fire, a little in front; anybody else at the fire moves to the back. On an upright phone both are whole in the scene's view, small |
+| I50 | P2 | (Marshmallow) The bit left on the face stays as a white dot and reads as a mistake | to try (marsh-1): “A marshmallow, golden, …”: a toasted dab on the cheek after the first bite; a few seconds after the last a pink tongue licks it off |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.

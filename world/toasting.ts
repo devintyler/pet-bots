@@ -11,7 +11,7 @@
 //   runs (a restart ends it): nothing of it is saved.
 import { ODDS, PICKED, ENDINGS, lengthOf, pairSeats, plan, rescue, stepsOf, tapWindow } from '../shared/toasting.ts';
 import type { Ending, ToastNow } from '../shared/toasting.ts';
-import { TREE_FIRE, fireAt, seatFor } from '../shared/tree.ts';
+import { TREE_FIRE, fireAt, fireSeat, seatFor } from '../shared/tree.ts';
 import type { Answer } from '../shared/messages.ts';
 import { bondOf } from './bonds.ts';
 import { asleep, walking, whereNow } from './life.ts';
@@ -97,9 +97,32 @@ function pairFor(w: World, c: Creature) {
   const n = w.tree!.rooms.length, f = fireAt(n);
   return pairSeats(f, seatFor(n), whereNow(c, w.now).at.x <= f.x);
 }
-/** Are both places free of anybody else sitting there? */
-const pairFree = (w: World, c: Creature, o: Creature, p: ReturnType<typeof pairFor>) =>
-  !w.creatures.some((x) => x !== c && x !== o && isInside(w, x) && [p.toaster, p.friend].some((s) => Math.hypot(whereNow(x, w.now).at.x - s.x, whereNow(x, w.now).at.z - s.z) < 0.6));
+/** The two marshmallow seats taken for a toasting with a friend, while it is planned or going on: nobody else sits there. */
+const reserved = new WeakMap<World, { who: string; spots: { x: number; z: number }[] }[]>();
+/** Is this spot by the fire kept for two who toast? (tree.ts `byTheFire` leaves such seats to them.) */
+export function keptForToasting(w: World, at: { x: number; z: number }, who?: string): boolean {
+  return (reserved.get(w) ?? []).some((r) => r.who !== who && r.spots.some((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.8));
+}
+/**
+ * Whoever else sits at either marshmallow seat, or is on its way there, moves to a seat at the back of the fire (I49: nobody
+ * blocks the two). One asleep, held or in a scene is left alone.
+ */
+function makeRoom(life: Life, c: Creature, o: Creature, p: ReturnType<typeof pairFor>): void {
+  const w = life.world, n = w.tree!.rooms.length, spots = [p.toaster, p.friend];
+  const list = reserved.get(w) ?? [];
+  reserved.set(w, [...list.filter((r) => r.who !== c.id), { who: c.id, spots }]);
+  const near = (at: { x: number; z: number }) => spots.some((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.8);
+  for (const x of w.creatures) {
+    if (x === c || x === o || x.carried || asleep(x) || w.playing?.cast.includes(x.id) || !isInside(w, x)) continue;
+    const going = x.plan?.steps.find((s) => s.do === 'go')?.at;
+    if (!near(whereNow(x, w.now).at) && !(going && near(going))) continue;
+    const back = [2, 1, 3].map((i) => fireSeat(i, n)).filter((s) => !near(s)).sort((a, b) => Math.hypot(b.x - p.toaster.x, b.z - p.toaster.z) - Math.hypot(a.x - p.toaster.x, a.z - p.toaster.z))[0];
+    if (!back) continue;
+    const at = whereNow(x, w.now).at;
+    x.lastTime[FIRESIDE] = w.now;
+    Object.assign(x, { plan: { idea: FIRESIDE, about: TREE_FIRE, steps: [...roundTheFire(w, at, back), { do: 'go', at: spot(back) }, { do: 'look', to: TREE_FIRE, stay: 1 }, { do: 'sit', stay: 25, feel: 'calm' }] }, owed: null, freeAt: Math.min(x.freeAt, w.now + 400) });
+  }
+}
 
 /**
  * Sitting by the fire, in the tree: in the toasting hours, often with a marshmallow (once a sitting), with a friend from
@@ -126,7 +149,8 @@ function begins(life: Life, c: Creature, inside: boolean): Plan {
   c.lastTime[TOASTS] = w.now;
   const o = roll() < (inside ? COMES_OVER : BRINGS) ? freeFriend(life, c, inside) : undefined;
   const p = pairFor(w, c);
-  if (o && pairFree(w, c, o, p)) {
+  if (o) {
+    makeRoom(life, c, o, p);
     if (!inside) o.lastTime[HOME] = w.now;
     Object.assign(o, { plan: watchPlan(w, o, p.friend, c), owed: null, freeAt: Math.min(o.freeAt, w.now + (inside ? SECOND : 2 * SECOND)) });
     return toastPlan(w, c, p.toaster, o.id);
@@ -141,7 +165,10 @@ function begins(life: Life, c: Creature, inside: boolean): Plan {
  */
 export function toastReady(life: Life, c: Creature, step: Step): 'go' | 'wait' | 'skip' {
   const w = life.world, friendId = c.plan?.about !== TREE_FIRE ? c.plan?.about : undefined, o = friendId ? life.creature(friendId) : undefined;
-  if (life.held(c) || c.carried || !isInside(w, c) || all(w).some((t) => t.who === c.id)) return (waits.delete(c), delete step.main, 'skip');
+  if (life.held(c) || c.carried || !isInside(w, c) || all(w).some((t) => t.who === c.id)) {
+    reserved.set(w, (reserved.get(w) ?? []).filter((r) => r.who !== c.id));
+    return (waits.delete(c), delete step.main, 'skip');
+  }
   const coming = o?.plan?.idea === WATCHES && o.plan.about === c.id;
   const there = coming && o!.plan!.steps.length <= 1 && !walking(o!, w.now);
   const first = waits.get(c) ?? w.now;
@@ -162,7 +189,10 @@ export function toastReady(life: Life, c: Creature, step: Step): 'go' | 'wait' |
   if (friend) {
     friend.plan = { idea: WATCHES, about: c.id, steps: [{ do: 'sit', stay: step.stay + 0.5, feel: 'curious' }, { do: 'look', to: c.id, stay: 1.5, feel: 'happy' }] };
     friend.freeAt = Math.min(friend.freeAt, w.now + 200);
-  } else if (o?.plan?.idea === WATCHES) o.plan = null; // too late: it does something else
+  } else {
+    if (o?.plan?.idea === WATCHES) o.plan = null; // too late: it does something else
+    reserved.set(w, (reserved.get(w) ?? []).filter((r) => r.who !== c.id));
+  }
   tell(life);
   return 'go';
 }
@@ -190,6 +220,8 @@ export function tendToasts(life: Life): void {
     if (o?.plan?.idea === WATCHES && !o.carried) Object.assign(o, { plan: { idea: WATCHES, about: t.who, steps: [{ do: 'look', to: t.who, stay: 1.2, feel: 'happy' }] }, freeAt: Math.min(o.freeAt, w.now + 300) });
   }
   running.set(w, kept);
+  const ended = list.filter((t) => !kept.includes(t)).map((t) => t.who);
+  reserved.set(w, (reserved.get(w) ?? []).filter((r) => !ended.includes(r.who)));
   tell(life);
 }
 
@@ -219,6 +251,7 @@ export function stageToast(life: Life, c: Creature, friend: Creature | undefined
   c.lastTime[TOASTS] = w.now;
   if (friend) {
     const p = pairFor(w, c);
+    makeRoom(life, c, friend, p);
     Object.assign(friend, { plan: watchPlan(w, friend, p.friend, c), owed: null, freeAt: w.now + 300 });
     Object.assign(c, { plan: toastPlan(w, c, p.toaster, friend.id, !!life.held(c)), owed: null, freeAt: w.now + 300 });
   } else Object.assign(c, { plan: toastPlan(w, c, byTheFire(w, c).steps.find((s) => s.do === 'go')?.at ?? whereNow(c, w.now).at, undefined, !!life.held(c)), owed: null, freeAt: w.now + 300 });

@@ -22,7 +22,7 @@ import type { Hour } from '../tree/paint.ts';
 
 /** The three rooms of the example tree: two built, one being built. The fire is the size it has for three. */
 const ROOMS = 3;
-/** Which of the five seats round the fire the toaster has (shared/tree.ts): the front one on the left. With a friend both sit side by side in front (`pairSeats`), as in the game. */
+/** Which of the five seats round the fire the toaster has (shared/tree.ts): the front one on the left. With a friend the two sit across the fire, a little in front (`pairSeats`), as in the game. */
 export const SEAT = 0;
 /** Who toasts: one with hands in front, or a four-legged one, which holds the stick in its mouth. */
 export const TOASTERS = ['steepwell', 'beware'] as const;
@@ -156,10 +156,11 @@ export class Scene {
    */
   #aim(): void {
     const { w, h } = this.#size, aspect = w / Math.max(1, h), upright = aspect < 1;
-    // the two sit close together on one side of the fire: both whole, the fire beside them
-    const left = Math.min(this.seat(TOASTER).x, this.#friend ? this.seat(FRIEND).x : Infinity);
-    let [from, to] = upright ? [left - 0.75, this.fire.x + 0.65] : [left - 1.1, this.fire.x + 1.6];
-    if (this.close) [from, to] = upright ? [this.seat(TOASTER).x - 0.4, this.fire.x + 0.1] : [left - 0.6, this.fire.x + 0.6];
+    // with a friend the two sit across the fire, a little in front: both whole; alone, the toaster and the fire
+    const xs = [this.seat(TOASTER).x, ...(this.#friend ? [this.seat(FRIEND).x] : [this.fire.x + 0.5])];
+    const left = Math.min(...xs), right = Math.max(...xs);
+    let [from, to] = upright ? [left - 0.5, right + 0.5] : [left - 0.9, right + 0.9];
+    if (this.close) [from, to] = upright ? [this.seat(TOASTER).x - 0.4, this.fire.x + 0.1] : [this.seat(TOASTER).x - 0.6, this.fire.x + 0.6];
     const halfWide = (to - from) / 2, tall = this.close ? 1.4 : 2.3;
     const slant = THREE.MathUtils.degToRad(upright ? 16 : 12);
     const vHalf = THREE.MathUtils.degToRad(FOV / 2), hHalf = Math.atan(Math.tan(vHalf) * aspect);

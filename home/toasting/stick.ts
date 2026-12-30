@@ -58,6 +58,10 @@ export class Stick {
   #landed = false;
   #out = -9; // when its flame went out
   #face = false;
+  #licked = -9; // when the bit on its face is licked off
+  #camera: THREE.Camera | null = null;
+  /** The tongue that licks it off. */
+  readonly tongue: Drawing;
   #smoke = 0; // the next puff of smoke, by the clock
   choices: Choices;
   /** Where the marshmallow is in the world now (for the creatures' eyes and the breath), and whether it is drawn. */
@@ -77,12 +81,16 @@ export class Stick {
       length: h, color: STOPS[0][1], surface: 'fuzz', big: false,
       lines: [{ points: openCurve([[-w * 0.82, h * 0.8], [0, h * 0.74], [w * 0.82, h * 0.8]]), width: 0.45 }],
     }], { ink: WARM_INK, line: 0.9 });
-    this.bit = sketch([{ outline: oval(0, 0.018, 0.032, 0.022, 0.006), length: 0.03, color: colourOf('#fff3dc'), surface: 'fuzz' }], { ink: WARM_INK, line: 0.7 });
+    // a dab of soft, toasted marshmallow, not a dot (I50): gooey cream with a golden crust on top and a drip
+    this.bit = sketch([
+      { outline: closedCurve([[-0.04, 0.006], [-0.036, 0.024], [-0.016, 0.034], [0.01, 0.033], [0.034, 0.026], [0.042, 0.01], [0.034, -0.002], [0.026, -0.002], [0.024, -0.014], [0.018, -0.016], [0.014, -0.004], [-0.02, -0.004]], 0.006), length: 0.05, color: colourOf('#fff1d6'), tip: colourOf('#f6dfae'), surface: 'jelly', over: [{ outline: closedCurve([[-0.03, 0.022], [-0.012, 0.032], [0.012, 0.031], [0.032, 0.022], [0.012, 0.018], [-0.012, 0.019]], 0.006), color: colourOf('#e0a24c'), inked: false }] },
+    ], { ink: WARM_INK, line: 0.7 });
+    this.tongue = sketch([{ outline: closedCurve([[-0.022, 0], [-0.024, 0.02], [-0.012, 0.036], [0.012, 0.036], [0.024, 0.02], [0.022, 0], [0, -0.006]], 0.006), length: 0.04, color: colourOf('#f2828f'), surface: 'jelly', lines: [{ points: openCurve([[0, 0.006], [0, 0.026]]), width: 0.35 }] }], { ink: WARM_INK, line: 0.7 });
     const pos = this.marsh.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
     this.#colours = this.marsh.mesh.geometry.getAttribute('aColor') as THREE.BufferAttribute;
     this.#rest = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) (this.#rest[i * 2] = pos.getX(i) / (2 * w) + 0.5, this.#rest[i * 2 + 1] = pos.getY(i) / h);
-    for (const d of [this.stick, this.marsh, this.bit]) (d.mesh.frustumCulled = false, (d.mesh.visible = false));
+    for (const d of [this.stick, this.marsh, this.bit, this.tongue]) (d.mesh.frustumCulled = false, (d.mesh.visible = false));
     const fw = 0.26, fh = 0.4;
     this.flame = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh).translate(0, fh / 2, 0), flames());
     const u = this.flame.material.uniforms, look = FLAMES.licking;
@@ -103,6 +111,8 @@ export class Stick {
     this.#drop = null;
     this.#landed = false;
     this.#face = false;
+    this.#licked = -9;
+    this.tongue.mesh.visible = false;
     this.#pose = { name: 'rest', from: null, start: 0, seconds: 0 };
     this.marsh.mesh.removeFromParent();
     this.bit.mesh.visible = false;
@@ -131,6 +141,10 @@ export class Stick {
     this.#left = left;
     this.#bitAt = this.#time;
     if (left <= 0) this.#on = false;
+  }
+  /** It licks the bit off its face: a tongue comes out, sweeps over it, and it is gone (I50). */
+  lick(): void {
+    if (this.#face) this.#licked = this.#time;
   }
   /** A bit stays on its face: only after a golden one. */
   faceBit(on: boolean): void {
@@ -166,6 +180,7 @@ export class Stick {
    */
   update(seconds: number, o: { m: Mover; group: THREE.Object3D; grip: THREE.Mesh | null; extra: THREE.Group; fire: { x: number; z: number }; camera: THREE.Camera }): void {
     this.#time += seconds;
+    this.#camera = o.camera;
     const t = this.#time, { m, group, grip, extra } = o, c = this.choices, mouthHeld = !grip;
     if (grip) grip.visible = false;
     if (this.stick.mesh.parent !== group) group.add(this.stick.mesh);
@@ -244,14 +259,26 @@ export class Stick {
       this.#smoke = t + 0.16;
       m.around.signs.add('puff', new THREE.Vector3(this.point.x, this.point.y + TALL * 0.5, this.point.z + 0.05), { vx: Math.sin(t * 3) * 0.12, vy: 0.35, size: 0.04 + 0.03 * Math.random(), life: 1.3, color: [0.55, 0.54, 0.55] });
     }
-    // the bit on its face
-    const bit = this.bit.mesh;
+    // the bit on its face, and the tongue that licks it off: out from the mouth, over to the bit, and back with it
+    const bit = this.bit.mesh, tongue = this.tongue.mesh;
     if (bit.parent !== extra) extra.add(bit);
+    if (tongue.parent !== extra) extra.add(tongue);
+    const licking = this.#licked < 0 ? 0 : clamp((t - this.#licked) / 0.9);
+    if (this.#face && licking >= 1) this.#face = false;
     bit.visible = this.#face;
+    tongue.visible = this.#face && licking > 0 && licking < 1;
     if (this.#face) {
-      const f = m.bones.face, p = m.facePoint(f.eyeSpread * 0.95, f.mouthY - f.eyeSize * 0.15);
-      bit.position.set(p.x, p.y - 0.012, p.z + 0.08);
-      bit.scale.setScalar(m.growth);
+      // on the cheek just beside the mouth, above where a hand holding the stick comes; drawn in front of that hand
+      const f = m.bones.face, p = m.facePoint(f.eyeSpread * 0.8, f.mouthY + f.eyeSize * 0.35), mouth = m.facePoint(f.eyeSpread * 0.15, f.mouthY);
+      const gone = clamp((licking - 0.45) / 0.35); // it shrinks into the tongue
+      bit.position.set(p.x, p.y - 0.012, p.z + 0.16);
+      bit.scale.set(m.growth * 1.35 * (1 - gone) * m.facing, m.growth * 1.35 * (1 - gone), 1);
+      if (tongue.visible) {
+        const out = Math.sin(licking * Math.PI), to = new THREE.Vector3(mouth.x, mouth.y, mouth.z).lerp(new THREE.Vector3(p.x, p.y, p.z), Math.min(1, licking * 1.6));
+        tongue.position.set(to.x, to.y - 0.03 * out, p.z + 0.17);
+        tongue.scale.set(m.growth * (0.7 + 0.5 * out) * m.facing, m.growth * (0.7 + 0.5 * out), 1);
+        tongue.rotation.z = -0.6 * m.facing * out;
+      }
     }
   }
 
@@ -272,7 +299,7 @@ export class Stick {
     return ['show', 'blow', 'mouth', 'rest'].includes(this.#pose.name);
   }
 
-  #target(m: Mover, fire: { x: number; z: number }, mouthHeld = false): THREE.Vector3 {
+  #target(m: Mover, fire: { x: number; z?: number }, mouthHeld = false): THREE.Vector3 {
     const c = this.choices, side = Math.sign(fire.x - m.root.x) || 1, f = m.bones.face;
     const mouth = m.facePoint(0, f.mouthY);
     const z = m.root.z + 0.05, t = this.#time;
@@ -283,9 +310,20 @@ export class Stick {
     }
     switch (this.#pose.name) {
       case 'over': {
-        const [back, y] = c.hold === 'B' ? [0.4, 1.08] : c.hold === 'C' ? [0.6, 0.66] : [0.48, 0.78];
+        // Where it is to be seen: at the edge of the flames, at the fire's own depth. It is drawn at the creature's depth (it
+        // turns with it), so it is put where the camera sees that point of the fire, on the creature's plane (B32: a toaster
+        // sitting well in front of the fire otherwise held it beside its face).
+        const [back, y] = c.hold === 'B' ? [0.32, 1.02] : c.hold === 'C' ? [0.5, 0.66] : [0.42, 0.76];
         const sway = Math.sin(t * 1.3) * 0.012;
-        return new THREE.Vector3(fire.x - side * back + sway, y + Math.sin(t * 1.7) * 0.01, z);
+        const seen = new THREE.Vector3(fire.x - side * back + sway, y + Math.sin(t * 1.7) * 0.01, (fire.z ?? z) + 0.25);
+        const eye = this.#camera?.position;
+        if (!eye || Math.abs(seen.z - eye.z) < 0.01) return new THREE.Vector3(seen.x, seen.y, z);
+        const k = (z - eye.z) / (seen.z - eye.z), on = eye.clone().lerp(seen, k);
+        // never nearer to it than this, nor farther than its arms and the stick reach
+        const reach = Math.abs(on.x - m.root.x), least = c.hold === 'C' ? 0.6 : 0.72;
+        if (reach < least) on.x = m.root.x + side * least;
+        if (reach > 1.4) on.x = m.root.x + side * 1.4;
+        return new THREE.Vector3(on.x, Math.min(Math.max(on.y, 0.4), 1.2), z);
       }
       case 'show': {
         const p = m.toWorld(m.bones.half + 0.3, m.tall * 0.8);

@@ -1121,3 +1121,14 @@ welcome, the word `help-toast`); no saved-format change: what is being toasted i
   outside half the time; one interrupted (picked up, a scene, answering something) ends it at once.
 - Test home: six scenes, "A marshmallow, golden / catches fire, saved / catches fire, lost, with a friend / alone".
 - Not tried on a real phone or heard; the side marker was seen for words only.
+
+### Marshmallow fixes (builder, 2026-12-30; branch `marsh-1`, not merged)
+- **B32:** with a friend the toaster sat well in front of the fire, and the marshmallow, drawn at its own depth, came out beside its
+  face. Now it is put where the camera sees the edge of the flames (at the fire's depth), on the creature's plane, at any seat.
+- **I49:** with a friend the two sit across the fire from each other, a little in front (138 and 42 degrees; the door's gap
+  stays free); the friend is never behind. Whoever else sits at, or is heading for, either seat moves to a seat at the back,
+  and the two seats are kept for them while it is planned and going on. Upright phone, the staged scenes' view (now a little
+  less close): both whole, small; the friend's wing tip at the edge.
+- **I50:** the bit on its face is a toasted dab (cream with a golden crust and a drip) on the cheek beside the mouth, drawn in
+  front of the hand that holds the stick; three seconds after the last bite it looks at it, a pink tongue licks it off, a heart.
+- Simulated again (three creatures, 13:00 to midnight): about 31 an afternoon and evening, two thirds golden.

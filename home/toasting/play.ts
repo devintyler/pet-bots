@@ -157,7 +157,7 @@ export class Toasts {
   #end(key: string, p: Toast): void {
     this.#playing.delete(key);
     this.#d.stage.gone(p.grip);
-    for (const mesh of [p.stick.stick.mesh, p.stick.marsh.mesh, p.stick.bit.mesh, p.stick.flame]) mesh.removeFromParent();
+    for (const mesh of [p.stick.stick.mesh, p.stick.marsh.mesh, p.stick.bit.mesh, p.stick.tongue.mesh, p.stick.flame]) mesh.removeFromParent();
   }
   /** The owner's tap was taken: from now on it ends as a rescue. */
   #rescued(p: Toast, t: ToastNow): void {
@@ -210,6 +210,9 @@ export class Toasts {
       case 'drop':
         p.stick.drop();
         p.stick.onLand = () => d.here(p.t.who) && this.noises.splash();
+        break;
+      case 'lick':
+        p.stick.lick();
         break;
       case 'bite':
         p.stick.bite(s.left);
