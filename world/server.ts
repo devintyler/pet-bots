@@ -697,6 +697,7 @@ export class WorldServer {
       case 'held-over': return heldOver(life, word.who, word.over);
       case 'drop': return drop(life, word.who, word.at, word.onto);
       case 'go-home': return goHome(life, word.who);
+      case 'help-toast': return { ok: false, why: 'nothing is being toasted', lines: [] }; // world/toasting.ts answers it
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);
       case 'look-at': return lookedAt(life, word.who);

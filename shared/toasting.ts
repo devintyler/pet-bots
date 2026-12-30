@@ -1,3 +1,5 @@
+import { id, maybe, moment, object, oneOf } from './check.ts';
+import type { Typed } from './check.ts';
 // Toasting a marshmallow by the fire in the old tree: what happens when, as plain steps. The world decides who toasts,
 // whether a friend watches, which ending and when it begins (world/toasting.ts), and keeps them busy for as long as these
 // steps last; the page plays them (home/toasting/, and the samples in home/marsh/): the creatures' moves are little scripts,
@@ -10,6 +12,20 @@
 
 export const ENDINGS = ['golden', 'saved', 'lost'] as const;
 export type Ending = (typeof ENDINGS)[number];
+
+/**
+ * One marshmallow being toasted now. `starts`: when the steps below begin (on the world's clock). `friend`: who watches and helps,
+ * sitting beside it. `rescued`: when the owner tapped the flame and put it out (alone only): from then on it ends as `rescue`.
+ */
+export const ToastNow = object({ who: id(), friend: maybe(id()), ending: oneOf(ENDINGS, 'golden'), starts: moment(), rescued: maybe(moment()) });
+export type ToastNow = Typed<typeof ToastNow>;
+/** The steps of one toasting, from its start: a rescue by the owner included. */
+export function stepsOf(t: ToastNow, c: Choices = PICKED): Step[] {
+  const steps = plan(t.ending, !!t.friend, c);
+  if (t.rescued === undefined) return steps;
+  const at = (t.rescued - t.starts) / 1000;
+  return [...steps.filter((s) => s.at < at && s.do !== 'tap-help'), ...rescue(at)];
+}
 
 /** The matters of taste the owner chooses between: each has two or three versions (choices.ts says what they are). */
 export type Choices = { hold: 'A' | 'B' | 'C'; brown: 'A' | 'B' | 'C'; burn: 'A' | 'B'; help: 'A' | 'B' | 'C'; sound: 'A' | 'B' };

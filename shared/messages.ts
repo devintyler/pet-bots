@@ -30,6 +30,7 @@ import { AIMS, ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { Asks } from './questions.ts';
 import { MindNow, OnMind } from './mind.ts';
 import { TALK_TYPED, TalkNow } from './talk.ts';
+import { ToastNow } from './toasting.ts';
 import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
@@ -56,7 +57,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 33: a thought may be of what you told it (`told`: your answer to one of its questions)
 // 34: talking at nine hearts (the word `talk`, `talk` news, `talks` of the welcome; talk.ts). The owner's pages only
 // 35: a rhythm to tap back (heart 8): `beats` of a hop, `rhythm` of a creature that waits for your taps, and the word `rhythm`
-export const FORMAT = 35;
+// 36: toasting a marshmallow by the fire in the old tree (`toasting` news, `toasting` of the welcome; toasting.ts), and the word `help-toast`
+export const FORMAT = 36;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -273,6 +275,7 @@ export const News = kinds({
     tree: maybe(TreeNow), // the rooms in the old tree. Left out: the place has no tree home
     minds: maybe(list(MindNow, { most: 12 })), // what those with nine hearts have on their minds (mind.ts)
     talks: maybe(list(TalkNow, { most: 12 })), // talking at nine hearts (talk.ts). Left out: this home cannot talk (no `--paid talk`, and not a test home)
+    toasting: maybe(list(ToastNow, { most: 12 })), // marshmallows being toasted now (toasting.ts). Left out: none
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -350,6 +353,8 @@ export const News = kinds({
   mind: { ...head, who: id(), mind: maybe(OnMind) },
   /** Talking with one at nine hearts (talk.ts), whenever it changes: your line, its answer, what it keeps, thinking, tired. The owner's pages only. */
   talk: { ...head, talk: TalkNow },
+  /** Marshmallows being toasted by the fire in the old tree (toasting.ts): always all of them, whenever one begins, is rescued or is over. */
+  toasting: { ...head, toasting: list(ToastNow, { most: 12 }) },
 });
 export type News = Typed<typeof News>;
 
@@ -384,6 +389,7 @@ export const Word = kinds({
   'answer-form': { ...from, who: id(), keep: yesNo() }, // out of its second egg: keep the new form, or go back to the one before
   wear: { ...from, who: id(), form: maybe(id()) }, // from its wardrobe, for a while. Without `form` it chooses for itself again
   'go-home': { ...from, who: id() }, // held over the door of the old tree: into its room, if it has one built
+  'help-toast': { ...from, who: id() }, // tapped the flame of the marshmallow this one is toasting alone: it is put out (toasting.ts)
   'set-hearts': { ...from, who: id(), hearts: whole(0, 10) }, // ONLY IN A TEST HOME (`--test-hearts`): hearts with the owner, 0 to 10; the running game refuses it
   'try-heart': { ...from, who: id(), hearts: whole(1, YOUR_HEARTS) }, // ONLY IN A TEST HOME (`--test-hearts`): plays the moment of that heart for that one, and changes nothing else
   'try-form': { ...from, who: id(), with: maybe(id()) }, // COSTS MONEY: begin a second egg now, or a matching look for two. Only with `--paid forms`
