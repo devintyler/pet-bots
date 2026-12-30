@@ -70,7 +70,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B28 | P2 | (Tree) In an opened room, the creature whose room it is must be visible, also in the dark | taken |
 | I44 | P2 | With nothing else on its mind (heart 9), a thought may also be about the questions it asked and the answers, for variety | taken |
 | I45 | P3 | (Test home) A staged scene can be overtaken by something real (a creature raised by a scene went to its first transformation first): a scene should hold the other moments back | open |
-| I46 | P2 | Heart 8 needs more: it is not easy to tell that it is first at the front. What to add is to be agreed | open |
+| I46 | P2 | Heart 8 needs more: it is not easy to tell that it is first at the front. What to add is to be agreed. Decided (12-30): it tries to get to the owner first and brings them something, a little needy ("I waited for you and brought you this"); no notice | open |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.

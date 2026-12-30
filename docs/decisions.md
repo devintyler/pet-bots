@@ -1033,3 +1033,7 @@ worth more than what that tool gives for a few megabytes. The bucket and key sta
 (downloads the newest and opens it), `fetch`; `init` is gone. The bucket is `PETS_BACKUP_BUCKET`, or taken from the old
 `PETS_BACKUP_REPOSITORY` line. Old files: a bucket lifecycle rule (hide after 60 days, delete a day later), set by the owner;
 the code never deletes. The nightly timer is still off until the owner has done the README steps.
+
+### Heart 8, and the talking trial (owner, 2026-12-30)
+Heart 8: it tries to reach the owner first and brings them something, a little needy; no announcement. The talking trial
+(forty Haiku calls, capped at five cents, the prompt as shown) has the owner's yes. More for heart 8 is being talked over.
