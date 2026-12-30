@@ -37,8 +37,8 @@ export const OWLS = {
 } as const;
 export type Owl = keyof typeof OWLS;
 export const OWL_KINDS = Object.keys(OWLS) as Owl[];
-/** What the night plays until the owner has chosen: still the first one (I40). */
-export const OWL_IN_GAME: Owl = 'pipe';
+/** What the night plays: D, the copy (I40; the owner put it in to judge by ear). */
+export const OWL_IN_GAME: Owl = 'copy';
 
 /** One call of this kind, at `at` (seconds on the audio's clock), as loud as `loud` at its top, to one side (-1 to 1). */
 export function owlCall(audio: BaseAudioContext, into: AudioNode, kind: Owl, at: number, loud: number, side: number): void {
