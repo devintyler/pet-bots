@@ -24,12 +24,12 @@ import { seasonNow } from '../shared/season.ts';
 import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
 import { firstGame, toThrow } from './you.ts';
-import { HOUR, behindCover } from './state.ts';
+import { HOUR, behindCover, nearThings } from './state.ts';
 import { canStand } from '../shared/place.ts';
 import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
-import { apart, together } from './walk.ts';
+import { apart, dry, freeSpot, together } from './walk.ts';
 import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
@@ -155,8 +155,8 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     case 'forgets': {
       setHearts(life, c, 5);
       inFront(life, c, 1);
+      clearAround(life, [c]);
       const kept = toldAnHourAgo(life, c);
-      if (!kept) return no('fewer than two things lie about');
       let steps = tryingSteps(new View(life, c), kept);
       for (let i = 0; i < 40 && steps.find((s) => s.asks)?.asks?.guess === 0; i++) steps = tryingSteps(new View(life, c), kept);
       return plays(life, c, 'tries to remember', steps);
@@ -165,8 +165,8 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     case 'right-at-last': {
       setHearts(life, c, 6);
       inFront(life, c);
+      clearAround(life, [c]); // nobody in front of it, or running into it while it remembers
       const kept = toldAnHourAgo(life, c);
-      if (!kept) return no('fewer than two things lie about');
       kept.wrong = 2;
       setHearts(life, c, 7);
       return moment(life, c, 7);
@@ -176,14 +176,15 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     case 'tells': {
       setHearts(life, c, 7);
       inFront(life, c, 1.2);
+      if (ask.name === 'remembers') clearAround(life, [c]);
       const kept = toldAnHourAgo(life, c);
-      if (!kept) return no('fewer than two things lie about');
       if (ask.name === 'remembers') return plays(life, c, 'remembers you', usesSteps(new View(life, c), kept));
       if (!other) return no('telling needs two');
       free(life, other);
       inFront(life, other, 0.4);
       other.at = { ...other.at, x: c.at.x + 1.4 };
       life.tellCreature(other);
+      clearAround(life, [c, other]);
       const steps = IDEAS['tells about you'].steps(new View(life, c));
       if (!steps) return no('it has nobody to tell');
       plays(life, c, 'tells about you', steps);
@@ -430,14 +431,25 @@ function plays(life: Life, c: Creature, idea: string, steps: Step[]): StageAnswe
   Object.assign(c, { plan: { idea, steps }, owed: null, freeAt: life.world.now + 300 });
   return { ok: true, who: c.id };
 }
-/** You told it an hour ago which of two or three things lying about you like (the first). Null if not two lie about. */
-function toldAnHourAgo(life: Life, c: Creature): Kept | null {
+/**
+ * You told it an hour ago which of two or three things lying about you like (the first). A home that has been played in for a
+ * while may have nothing left lying about (eaten, kept in rooms, carried off, B29): then two little things are laid down beside
+ * it first, as if they had been lying there, so that the scene always has something to be about.
+ */
+function toldAnHourAgo(life: Life, c: Creature): Kept {
   const here = whereNow(c, life.world.now).at, far = (t: Thing) => (t.at && together(life.world.place, t.at, here) ? apart(t.at, here) : Infinity);
-  const things = life.world.things.filter((t) => t.at && !t.wrapped && !t.record.food && far(t) < Infinity).sort((a, b) => far(a) - far(b)).slice(0, 3);
-  if (things.length < 2) return null;
-  const of = things.map((t) => ({ id: t.id })), kept: Kept = { q: 'like', pick: of[0], of, at: life.world.now - HOUR, wrong: 0 };
+  const near = () => life.world.things.filter((t) => t.at && !t.wrapped && !t.record.food && far(t) < 6).sort((a, b) => far(a) - far(b)).slice(0, 3);
+  for (let i = near().length; i < 2; i++) layDown(life, c, i ? -1.3 : 1.3);
+  const of = near().map((t) => ({ id: t.id })), kept: Kept = { q: 'like', pick: of[0], of, at: life.world.now - HOUR, wrong: 0 };
   c.answers = [...(c.answers ?? []).filter((a) => a.q !== 'like'), kept];
   return kept;
+}
+/** A little thing of the kind it makes, on the ground `dx` beside it: nobody is told, it was simply there. */
+function layDown(life: Life, c: Creature, dx: number): void {
+  const w = life.world, at = whereNow(c, w.now).at, t = aLittleThing(life, c, OWNER);
+  delete t.in;
+  t.at = freeSpot(w.place, dry(w.place, { ...at, x: at.x + dx, z: at.z + 0.3 }), nearThings(w, t.id));
+  life.tellThing(t);
 }
 function moment(life: Life, c: Creature, n: number): StageAnswer {
   const a = tryHeart(life, c.id, n);

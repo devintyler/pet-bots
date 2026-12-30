@@ -84,3 +84,17 @@ test('the thought scenes at nine hearts: going to the water, a wish with a quarr
   assert.equal(m?.of, c.wish?.thing);
   assert.equal(m?.cross, w.creatures[1].id);
 });
+
+test('the scenes of seven hearts start in a home played in for a while, where nothing lies about any more (B29)', () => {
+  const life = make(), w = life.world;
+  for (const t of w.things) if (t.at) (delete t.at, (t.in = 'owner')); // eaten, kept in rooms, in your basket
+  for (const name of ['forgets', 'right-at-last', 'remembers', 'tells'] as const) {
+    const a = stage(life, { name });
+    assert.ok(a.ok, `${name}: ${a.ok ? '' : a.why}`);
+  }
+  // And the old answer comes right at last: it says so, and is proud.
+  stage(life, { name: 'right-at-last' });
+  const c = w.creatures[0], did = new Set<string>();
+  for (let i = 0; i < 50; i++) (advance(life, w.now + SECOND / 2), c.act && did.add(c.act.do));
+  assert.ok(did.has('think') && did.has('say') && did.has('dance'), [...did].join(','));
+});

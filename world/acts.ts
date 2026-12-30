@@ -1,5 +1,6 @@
 // Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
+import { MOMENT } from './moment.ts';
 import { asked } from './questions.ts';
 import { game } from './you.ts';
 import { inTree } from '../shared/tree.ts';
@@ -485,6 +486,7 @@ export function makeWay(life: Life, c: Creature): void {
  */
 function chase(life: Life, c: Creature, o: Creature, step: Step, from: 'habit' | 'scene', because?: number): Outcome {
   const w = life.world, { now, place, luck } = w, speed = w.settings.feel.speed;
+  if (o.plan?.idea === MOMENT && o.plan.steps.length) return 'cannot'; // its heart has just filled: that moment is its own (B29)
   const mine = whereNow(c, now).at, theirs = whereNow(o, now).at;
   const crowd = others(life, c, o), touch = half(c) + half(o) + 0.1;
   for (let attempt = 0; attempt < 8; attempt++) {

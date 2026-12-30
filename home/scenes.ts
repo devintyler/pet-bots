@@ -486,7 +486,8 @@ export async function sceneButton(p: Parts): Promise<void> {
 
   const play = async (scene: Scene) => {
     show(false);
-    if (busy) return;
+    // One at a time. A press while another still plays is not lost without a word (B29): it says which one is still playing.
+    if (busy) return void (playing.querySelector('span')!.textContent = `${last?.title ?? 'A scene'} is still playing: "${scene.title}" can start when it is over`);
     [busy, last] = [true, scene];
     playing.hidden = false;
     playing.querySelector('span')!.textContent = scene.title;
@@ -501,6 +502,7 @@ export async function sceneButton(p: Parts): Promise<void> {
     } finally {
       delete (p.canvas as Partial<HTMLCanvasElement>).setPointerCapture;
       busy = false;
+      if (!playing.classList.contains('trouble')) playing.querySelector('span')!.textContent = scene.title; // after a "still playing"
     }
   };
   const show = (shown: boolean) => {
