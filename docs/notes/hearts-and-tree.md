@@ -72,5 +72,9 @@ I40, I42 to I45, B27, B28 of `fixes.md`; I46 waits for the owner. No paid call. 
   `world/mind.ts`); the "thoughts" scene gives it two answers.
 - **I45:** `life.staged` (not saved): for 3 minutes after a scene is set, real heart moments are put off and forms tend
   nothing (not for the "sixth" scene).
-- **B28:** an opened room gets a soft light of its own (`lamps` in `home/tree/game.ts`). Still being looked at (see below).
+- **B28:** reproduced in the shelf scene: put on its cushion, it walked out of the tree before the room had opened, so the
+  room was empty; by night a sleeper was murky. Now the scene keeps it sitting 90 s, an opened room has a soft light of
+  its own (`lamps` in `home/tree/game.ts`), and its owner at home is always seen in it (`seen` in `tree/visit.ts`).
+- Not looked at: a room mid-zoom on this slow browser shows the creature full size over a small room (only a still
+  between frames, not judged); the "Scenes" button overlaps the gift icon at 390 wide (as before this round).
 - Headless Chromium here renders about one frame a second: motion could not be watched, only stills and numbers.
