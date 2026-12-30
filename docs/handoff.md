@@ -77,13 +77,13 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 
 **As of 2026-12-28, about 09:45:**
 - The running game holds everything built up to the overnight round (I14 to I16, "to try"). Nothing is building.
-- **Now (2026-12-29): hearts, in steps.** Read `notes/hearts-and-tree.md` first. The tree home's first round and hearts
-  up to 8 with the creature card are **in the real game** (backup before: `data/copies/replaced-before-hearts-8.sqlite`;
-  heart 6 looks are paid by themselves, agreed). A builder has I17, I39, I40, I41 (branch `hearts-6`): merge into
-  `hearts-tree`, try on `pets-hearts-test` (port 8840), real game when the owner says. Then one pass over everything
-  "to try". Heart 9, the golden tenth, pairs and the tree's later rounds are unbuilt; after all hearts, the reset.
-- **Waiting for the owner:** the Backblaze lifecycle rule (copy is by `b2` and `gpg`, a crontab line), the push to GitHub, B15 and B16 to verify,
-  their sound mix lines.
+- **Now (2026-12-30): hearts, in steps.** Read `notes/hearts-and-tree.md` first. In the real game: the tree home's first
+  round, hearts up to 8, the card, consoling, shy jealousy (backup before the last move:
+  `data/copies/replaced-before-console.sqlite`). A builder has one more owl copying the owner's sample (I40, branch
+  `hearts-7`): merge into `hearts-tree`, restart `pets-hearts-test` (port 8840), the owner picks by ear. Then one pass
+  over everything "to try". Unbuilt: heart 9, the golden tenth, pairs, the tree's later rounds; then the reset.
+- **Waiting for the owner:** the Backblaze lifecycle rule (nightly copy by crontab, restore tried), the push to GitHub,
+  B15 and B16 to verify, their sound mix lines.
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
   `npm run check`, `npm test`, `npm run test:merge`; **the owner pushes**
   (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also refuse messages to sessions, so give a
