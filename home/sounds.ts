@@ -300,6 +300,13 @@ export class Sounds {
       case 'leaves':
         for (let i = 0; i < 6; i++) puff(audio, out, now + i * 0.035 + Math.random() * 0.02, { long: 0.05 * v.long, hz: 2600 + Math.random() * 2600, loud: 0.3 * v.loud });
         return;
+      case 'beat': {
+        // A little wooden drum: its hops a low tok (the first of a rhythm a touch louder), your taps a tik a fifth higher.
+        const hz = id === 'finger' ? 370 : 247;
+        soft(420, 0.05, 0.4 * strength + 0.15);
+        note(hz * 1.6, hz, 0.13, 0.4 + 0.25 * strength);
+        return note(hz * 3, hz * 2.95, 0.05, 0.07);
+      }
       case 'chime': {
         // five crystals in a row, tuned to a scale in which nothing sounds wrong; the strength says which
         const hz = [523, 587, 698, 784, 1047][Math.min(4, Math.floor(strength * 5))];
@@ -371,7 +378,7 @@ export class Sounds {
 }
 
 /** Noises that are notes of a scale or a little piece: they are not moved up or down. */
-const TUNED: readonly Heard['what'][] = ['chime', 'portal', 'clean', 'spark', 'egg-opens', 'newcomer'];
+const TUNED: readonly Heard['what'][] = ['chime', 'portal', 'clean', 'spark', 'egg-opens', 'newcomer', 'beat'];
 
 /** A small stone room, made of noise that dies away and gets duller as it does. Nothing is recorded. */
 function roomOf(audio: AudioContext): ConvolverNode {

@@ -339,8 +339,14 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   asks; the act carries `asks` and the page shows the pictures; your tap is the word `answer` (2 points, shares a day's count with opening a
   present). It keeps an answer a day and mixes it up half the time ('tries to remember': it is seen trying, says its guess, and asks "right?";
   being put right delights it). **7:** the last 8 answers for good, right ('remembers you', 'tells about you'); what it makes for you leans
-  to a thing you like (a drawing of it); `together.each.knows` lists them for the card. **8:** first at the front when you come back, and
-  around your usual hour (3 of your last 14 visits within the hour, `owner.hours`) it waits there ('waits for you'). Moment hooks 4, 5, 7.
+  to a thing you like (a drawing of it); `together.each.knows` lists them for the card. **8:** first at the front when you come back (the
+  others 3.4 to 4.4 s later); back after an hour or more (`BRINGS_AFTER`) it springs up, even from its long sleep, and runs to the middle of
+  the front with something it holds or makes on the spot (`madeFor`), says it waited, sets it down before you and looks up; nobody else takes
+  it for two hours, and taking it into your basket makes it glad (`tookIt`). Around your usual hour (3 of your last 14 visits within the
+  hour, `owner.hours`) it waits there ('waits for you'). **The rhythm game** (`rhythm.ts`, format 35): it hops a rhythm, one act with
+  `beats`, and waits for your taps (`rhythm` of the creature; the word `rhythm`); `matches` forgives any pace and about a third of the
+  shortest gap; three rhythms a game, four misses or 55 s untapped and it says "later", no harm. Its moment at 8 introduces it; then
+  now and then while you watch (rest 150 minutes, one game in the home at a time, 45 minutes apart). Moment hooks 4, 5, 7, 8.
 - **Heart 9, its thoughts** (`mind.ts`; format 32, `shared/mind.ts`): for each one at nine hearts one thought, read from its real
   state, most pressing first (the end of its ninth moment: you; held or stroked: you; jealous; cross; missed you; the thing to throw;
   low; what it does or sets out for, through `aimFrom` in `aims.ts`; its wish; a shop want; longing; sleepy; otherwise you), and

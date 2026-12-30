@@ -29,6 +29,7 @@ import { SECOND, nearThings, DAY, MINUTE } from './state.ts';
 import { endScene } from './scenes.ts';
 import { apart, dry, findPath, freeSpot, pathLength, inSight } from './walk.ts';
 import { seasonNow } from '../shared/season.ts';
+import { tookIt } from './you.ts';
 import type { Creature, Thing, World } from './state.ts';
 import type { ItemRecord } from '../shared/item.ts';
 
@@ -119,6 +120,15 @@ export function hasMade(life: Life, c: Creature, about?: string, meant?: string,
   life.note({ kind: 'thing-made', from: playing ? 'scene' : 'habit', who: c.id, thing: t.id });
   life.tellThing(t);
   if (!name) noteForName(life, c.id, t.id); // what a scene has named has its name
+}
+/** Something small it has made, in its hands, for `meant` (heart 8: what it brings you when you come, you.ts). Not counted as one of its things of the day. */
+export function madeFor(life: Life, c: Creature, meant: string): Thing {
+  const w = life.world, record = makeSmall(w.luck, modelOf(c.record), w.madeLately, seasonNow(w.settings.feel.season, w.now));
+  remember(w, record.name);
+  const t = add(life, record, { heldBy: c.id, by: c.id, made: w.now, for: meant });
+  life.note({ kind: 'thing-made', from: 'habit', who: c.id, thing: t.id });
+  life.tellThing(t);
+  return t;
 }
 /** Into its own basket, or into its room if you gave it. */
 export function keep(life: Life, c: Creature, t: Thing): void {
@@ -218,6 +228,7 @@ export function keepThing(life: Life, id: string): Answer {
   if (full(w, OWNER)) return no('your basket is full');
   if (t.wrapped && !isYours(t)) return no(`that one is for ${life.nameOf(t.for)}`);
   if (t.wrapped) openPresent(life, id);
+  if (t.at) tookIt(life, t); // what one brought you at heart 8 (you.ts)
   takeFrom(life, t);
   delete t.at;
   delete t.slot;

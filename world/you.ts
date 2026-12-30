@@ -3,15 +3,17 @@
 //   4  it starts things with you instead of only answering: it brings a thing to the front, drops it there and asks you to
 //      throw it. Throw it (drag it away) and it runs after it, brings it back and asks again, a few times. Its moment ends
 //      with the first such game. It also shows you what it holds more often.
-//   8  not much changes: it is the first at the front when you come, and around the hour you usually come it is already
-//      sitting there, waiting.
+//   8  it is the first at the front when you come: it runs there before the others, and after a while away it brings you
+//      something it made while it waited ("I waited for you. I brought you this"), sets it down before you and looks up at you,
+//      a little needy. Around the hour you usually come it is already sitting there, waiting. Its rhythm game is in rhythm.ts.
 import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { grow, yourHearts } from './bonds.ts';
+import { keep, madeFor } from './baskets.ts';
 import { asleep, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { between } from './luck.ts';
-import { SECOND } from './state.ts';
+import { MINUTE, SECOND } from './state.ts';
 import { OWNER } from '../shared/together.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { View } from './ideas/view.ts';
@@ -141,20 +143,71 @@ export function nearYourHour(life: Life): boolean {
   const h = yourHour(life), now = life.hour();
   return h !== undefined && ((h - now + 24) % 24 <= 0.5 || (now - h + 24) % 24 <= 0.25);
 }
-/** You have just come: whoever has eight hearts is at the front first, the others a moment later. */
-export function firstAtTheFront(life: Life): void {
+/** After so long away it brings you something (hours); a shorter while, and it is only first. */
+export const BRINGS_AFTER = 1;
+/** The plan of being first with what it brought, so that nothing else breaks into it (habits.ts). */
+export const BROUGHT_YOU = 'brought you something';
+/** What it brought you lies before you for so long, and nobody else takes it meanwhile (acts.ts); after that it is a thing like any. */
+export const YOURS_FOR = 2 * 60 * MINUTE;
+
+/** You have just come, after `away` hours: whoever has eight hearts is at the front first, the others a good moment later. */
+export function firstAtTheFront(life: Life, away = 0): void {
   // Back after a while (a plan to greet you now), or after hours (`missed`: it greets you on its next turn, habits.ts).
-  const w = life.world, greets = (c: Creature) => !asleep(c) && c.stance !== 'sleep' && (c.plan?.idea === 'you are back' || !!c.missed);
-  const first = w.creatures.filter((c) => whole(c) >= FIRST_FROM && greets(c));
+  // After hours away they are mostly in their long sleep, and wake as you come (owner.ts): the one at eight wakes first.
+  const w = life.world, greets = (c: Creature) => (life.night ? !asleep(c) && c.stance !== 'sleep' : true) && (c.plan?.idea === 'you are back' || !!c.missed);
+  const first = w.creatures.filter((c) => whole(c) >= FIRST_FROM && greets(c) && !c.carried && !c.upset && !w.playing?.cast.includes(c.id));
   if (!first.length) return;
   for (const c of w.creatures) {
     if (first.includes(c)) {
+      // Asleep, it springs up at once, as if it had only half slept, waiting: no slow waking for this one.
+      if (asleep(c)) (Object.assign(c, { stance: 'stand', act: null }), life.tellCreature(c));
       c.freeAt = Math.min(c.freeAt, w.now + 150);
+      if (away >= BRINGS_AFTER && !life.night && !w.opening && !w.farewell) {
+        c.missed = null; // this is its greeting
+        c.plan = { idea: BROUGHT_YOU, steps: bringsYou(life, c) };
+        c.owed = null;
+        continue;
+      }
       // Right in the middle of the front, where you look first.
       const go = c.plan?.idea === 'you are back' ? c.plan.steps.find((s) => s.do === 'go') : undefined;
       if (go) Object.assign(go, { at: middleFront(life, c), how: 'hurried' });
-    } else if (greets(c)) c.freeAt = Math.max(c.freeAt, w.now + between(w.luck, 1.2, 2) * SECOND);
+    } else if (greets(c)) c.freeAt = Math.max(c.freeAt, w.now + between(w.luck, 3.4, 4.4) * SECOND); // so that one sees who was first
   }
+}
+/**
+ * It runs to the middle of the front with something in its hands, holds it up to you and says it waited, sets it down before you
+ * and looks up at you: will you take it? What it holds already, if it is its own; otherwise something small it made while it waited.
+ */
+function bringsYou(life: Life, c: Creature): Step[] {
+  const v = new View(life, c), held = v.hand, w = life.world;
+  const t = held && !held.record.food && !held.wrapped && !held.hand && (held.by === c.id || held.in === c.id || !held.from) ? held : madeWhileWaiting(life, c, held);
+  Object.assign(t, { for: OWNER, from: c.id, made: w.now }); // yours from now: nobody else takes it for a while (acts.ts)
+  life.tellThing(t);
+  return [
+    { ...v.go(middleFront(life, c), 'hurried'), main: true, ...v.feel('joy') },
+    { do: 'say', words: v.mutter('waitedFor', undefined, 0.5), about: t.id, mark: 'love', ...v.feel('love') },
+    { do: 'hop', takes: 1.6, ...v.feel('joy') },
+    { do: 'put', ...v.feel('shy') },
+    { do: 'look', takes: 4.5, ...v.feel('love') },
+    { do: 'sit', stay: 2 },
+    { do: 'look', takes: 6, ...v.feel('shy') },
+  ];
+}
+/** Something small it made while it waited for you, in its hands now. What it held instead is put away first, into its basket. */
+function madeWhileWaiting(life: Life, c: Creature, held: Thing | undefined): Thing {
+  if (held) keep(life, c, held);
+  return madeFor(life, c, OWNER);
+}
+/** Brought for you, and lying before you a little while: the others leave it be (acts.ts), and so does it. */
+export const broughtForYou = (t: Thing, now: number) => t.for === OWNER && !t.wrapped && !!t.at && !!t.from && t.from !== OWNER && now - (t.made ?? -Infinity) < YOURS_FOR;
+/** You took what it brought you (into your basket): it is so glad. */
+export function tookIt(life: Life, t: Thing): void {
+  const c = life.creature(t.from);
+  if (!c || t.for !== OWNER || life.world.now - (t.made ?? -Infinity) > YOURS_FOR || asleep(c) || c.carried) return;
+  grow(life, c, OWNER, 'opened');
+  life.feels(c, 'proud', 'owner');
+  c.owed = { to: 'opened', until: life.world.now + 30 * SECOND };
+  c.freeAt = Math.min(c.freeAt, life.world.now + 300);
 }
 function middleFront(life: Life, c: Creature): Spot {
   const v = new View(life, c), at = front(v, true, 0);

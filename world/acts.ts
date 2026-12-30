@@ -1,7 +1,8 @@
 // Turns a step ("take the plum") into an act with a path and times, and plans what follows from it: the plum changes
 // hands in the middle, the other one is startled. Habits and scenes both come through here.
 import { asked } from './questions.ts';
-import { game } from './you.ts';
+import { broughtForYou, game } from './you.ts';
+import { rhythmPart } from './rhythm.ts';
 import { inTree } from '../shared/tree.ts';
 import { mayGoIn } from './tree.ts';
 import { HURTS_FOR, calmed } from './upset.ts';
@@ -148,6 +149,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
     if (thing.in === SHELF && !(shelf && apart(shelf, here) < AT_SHELF)) return 'cannot';
     if (from === 'habit' && thing.from === OWNER && thing.for !== c.id && thing.at && now - (thing.made ?? -Infinity) < 3 * MINUTE) return 'cannot'; // just arrived for somebody else
     if (from === 'habit' && isTrace(life, thing.id)) return 'cannot'; // you should find it as it was left
+    if (from === 'habit' && broughtForYou(thing, now)) return 'cannot'; // brought for you at heart 8: it waits for you (you.ts)
     if (holding) {
       // Hands full: first it sets down what it has.
       return perform(life, c, { do: 'put' }, from, because) === 'cannot' ? 'cannot' : 'later';
@@ -229,11 +231,12 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
   if (verb === 'think' && !about) return 'cannot';
   const inMind = aimOf(life, c, planned, from, long);
-  const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, asks: step.asks, how, works, path, walk, takes: verb === 'busy' ? (step.takes ?? TAKES.busy) : step.takes ?? scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
+  const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, asks: step.asks, ...(verb === 'hop' && step.beats && { beats: step.beats }), how, works, path, walk, takes: verb === 'busy' ? (step.takes ?? TAKES.busy) : step.takes ?? scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
   if (step.yours && act.words) hush(w, 'acts', act.act); // its answer to what you typed: a page that only looks gets no words (talk.ts)
   if (step.asks) asked(life, c, step, act.act, act.words ?? '');
   if (step.game) game(life, c, step.game);
+  if (step.rhythm) rhythmPart(life, c, step.rhythm);
   c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));
   c.mood.energy = Math.max(0, c.mood.energy - (LIVELY[verb] ?? 0) * 0.02);
 

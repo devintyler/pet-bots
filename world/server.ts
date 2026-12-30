@@ -17,6 +17,7 @@ import type { Situation } from '../shared/scene.ts';
 import type { Mind } from '../mind/mind.ts';
 import type { Talker } from '../mind/talk.ts';
 import { answered as talkAnswered, talk, talksNow } from './talk.ts';
+import { tapped } from './rhythm.ts';
 import type { TalkMoment } from '../mind/prompts/talk.ts';
 import { catchUp } from '../mind/ready.ts';
 import { answered, ponder, questionOut, tendKept } from './answers.ts';
@@ -726,6 +727,7 @@ export class WorldServer {
       case 'name': return giveName(life, word.what, word.name);
       case 'say': return say(life, word.words, word.to, word.seen);
       case 'talk': return this.talkTo(word.who, word.words);
+      case 'rhythm': return tapped(life, word.who, word.taps);
       case 'rename-creature': {
         const { answer, from, to } = rename(life, word.who, word.name);
         if (from !== undefined) this.options.mind?.renamed(from, to!); // what a model is told comes from there too

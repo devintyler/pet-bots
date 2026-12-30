@@ -7,7 +7,7 @@
 /** The parts the world can set up. A scene on the page is one or more of them, with time between. */
 export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-before', 'room-3', 'room-light', 'heart', 'scorch', 'visit', 'fire', 'carry-in', 'carry-out',
   // the middle of the ladder: a game at 4, questions at 5, remembering at 7, first at the front at 8
-  'throw-ask', 'throw', 'ask', 'forgets', 'right-at-last', 'remembers', 'tells', 'first',
+  'throw-ask', 'throw', 'ask', 'forgets', 'right-at-last', 'remembers', 'tells', 'first-before', 'first',
   // heart 6: its first transformation (needs a home started with --practice-forms: the look is drawn by the pretend model first)
   'sixth',
   // with the others: jealous shyly at two hearts (the page strokes the other one), and a friend that comes to console a sad one
@@ -20,7 +20,9 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // heart 9: its thoughts while you look at it (world/mind.ts): going about, going somewhere far, a wish and a quarrel, jealous
   'thoughts', 'thought-going', 'thought-wish', 'thought-jealous',
   // heart 9: talking (world/talk.ts): a first talk; one that has talked a while and kept a few things; tired of words for today
-  'talk', 'talk-told', 'talk-tired'] as const;
+  'talk', 'talk-told', 'talk-tired',
+  // heart 8: the rhythm game it starts (world/rhythm.ts); the page's fingertip may tap it back on the drum
+  'rhythm'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 

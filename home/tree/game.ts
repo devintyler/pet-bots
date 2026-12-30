@@ -17,6 +17,8 @@ import { PATTERNS, WALLS } from './look.ts';
 import type { Rgb } from './look.ts';
 import type { Hour } from './paint.ts';
 import type { ItemRecord } from '../../shared/item.ts';
+import type { CreatureRecord } from '../../shared/creature.ts';
+import { drawsYou } from './hollow/drawing-of-you.ts';
 
 const hex = (text: string): Rgb => [1, 3, 5].map((i) => parseInt(text.slice(i, i + 2), 16)) as Rgb;
 const ease = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
@@ -27,8 +29,11 @@ const OPENS = 2.2;
 
 export const hourOf = (hour: number): Hour => (hour >= 7.5 && hour < 18.5 ? 'day' : (hour >= 18.5 && hour < 21) || (hour >= 5.5 && hour < 7.5) ? 'dusk' : 'night');
 
-/** Who is in a room, as the page knows it: asleep or awake, and its name for the room. */
-export type Dweller = { name: string; asleep: boolean };
+/**
+ * Who is in a room, as the page knows it: asleep or awake, and its name for the room. `record` and `hearts` (with you): from
+ * eight hearts its drawing of you hangs on its wall (hollow/drawing-of-you.ts).
+ */
+export type Dweller = { name: string; asleep: boolean; record?: CreatureRecord; hearts?: number };
 /** What the owner gave it, kept in its room (`room` of a thing), in the order of the things. */
 export type Gifts = (who: string) => readonly { id: string; record: ItemRecord }[];
 
@@ -130,6 +135,7 @@ export class TreeHome {
         angle, radius: 0, grow, wall, lamp: [255, 200, 120], rug: hex(r.rug), pillow: hex(r.cushion),
         pattern: PATTERNS.includes(r.pattern) ? r.pattern : 'plain', was: null, mixing: 1, look, lit,
         gifts: r.built ? gifts(r.who) : [],
+        ...(r.built && dweller?.record && drawsYou(dweller.hearts ?? 0) && { you: { id: r.who, record: dweller.record } }),
       };
     });
   }

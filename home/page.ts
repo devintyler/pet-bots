@@ -54,6 +54,7 @@ import { THRIFT, made, takeMade } from '../draw/ink/index.ts';
 import { furnitureAt } from './furniture.ts';
 import { Grown } from './grown.ts';
 import { Notices } from './notices.ts';
+import { Drum } from './drum.ts';
 import { live } from './link.ts';
 import type { Link, Listener } from './link.ts';
 import { Pace, atMost, oneAtATime } from './pace.ts';
@@ -924,6 +925,8 @@ addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush
 const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
 const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
+// The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
+const drum = new Drum({ room, now: () => clock.now(), tell: (say) => void tell(say), sound: (heard) => sounds.noise(heard, { side: 0, near: 1 }), portrait: (id) => pictures.of(id, ''), here: (id) => { const c = room.creatures.get(id); return !!c && !!room.place && areaAt(room.place, c.at.x)?.id === eye.area; } });
 const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call(), out: (then) => (visit?.inside ? (visit.goOut(then), true) : false) });
 // "Hear it" is a tap, so it may wake the sound; whoever has it switched off hears just this once.
 const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
@@ -1046,7 +1049,9 @@ visit = new TreeVisit({
   names: (who) => {
     // A nap goes on after its act is over, until the next act (waking is one): so its last act says so, or else its stance.
     const c = room.creatures.get(who), act = room.acts.get(who);
-    return c ? { name: c.record.name, asleep: act?.do === 'nap' || c.stance === 'sleep' || c.stance === 'nap' } : null;
+    // its record and hearts with you: from eight its drawing of you hangs on its wall (tree/hollow/drawing-of-you.ts)
+    const hearts = room.together?.pairs.find((p) => p.a === who && p.b === OWNER)?.hearts ?? 0;
+    return c ? { name: c.record.name, asleep: act?.do === 'nap' || c.stance === 'sleep' || c.stance === 'nap', record: c.record, hearts } : null;
   },
   gifts: (who) => shelved(who),
   showThing: (id) => (card.show(null), belongings.show(id)),
@@ -1428,6 +1433,7 @@ function frame(time: number): void {
   forms.update();
   grown.update();
   notices.update();
+  drum.update();
 }
 // What the page holds, only with &memory in the address.
 if (wishes.has('memory')) panel = (await import('./memory-panel.ts')).memoryPanel({ canvas, scenery, lean });

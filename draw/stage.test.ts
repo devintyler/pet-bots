@@ -236,6 +236,18 @@ test('hopping on something springy goes higher than on the ground', () => {
   };
   assert.ok(highest('spring') > highest() + 0.15);
 });
+test('a rhythm (heart 8): it lands on every beat, and each landing is heard as a beat', () => {
+  const stage = createStage(), heard: number[] = [];
+  stage.place({ id: 'p', name: 'p', patches: [{ id: 'path', height: 0, corners: [{ x: -2, z: -1 }, { x: 2, z: -1 }, { x: 2, z: 1 }] }], joins: [], blocks: [], points: [{ id: 'here', kind: 'open', at: spot(0), text: 'here' }] });
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: spot(0) }, 'beware'));
+  const beats = [650, 1130, 1610, 2570];
+  let now = T;
+  stage.onSound = (s) => void (s.what === 'beat' && heard.push(now - T - 100));
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'hop', path: [], starts: T + 100, arrives: T + 100, ends: T + 3400, beats }, 'hop'));
+  for (; now < T + 3600; now += 10) stage.update(now);
+  assert.equal(heard.length, beats.length, `heard ${heard}`);
+  heard.forEach((h, i) => assert.ok(Math.abs(h - beats[i]) < 60, `beat ${i}: ${h} for ${beats[i]}`));
+});
 test('the picture file that is put together by hand is a real one', async () => {
   const { inflateSync } = await import('node:zlib');
   const size = 40,

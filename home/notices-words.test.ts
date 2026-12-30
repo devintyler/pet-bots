@@ -18,3 +18,19 @@ test('somebody asking you to throw a thing gets a notice, shown also while it is
   void invites;
   assert.equal(noticesNow(room(fetching), now, true).length, 0, 'thrown: it runs after it, and the notice goes');
 });
+
+test('somebody hopping you a rhythm, or waiting for your taps, gets a notice; only to you, and only while it plays', () => {
+  const waits = JSON.parse(fs.readFileSync(new URL('../shared/examples/heart-moments/rhythm.json', import.meta.url), 'utf8')).creature as CreatureNow;
+  const hop = JSON.parse(fs.readFileSync(new URL('../shared/examples/heart-moments/rhythm-hops.json', import.meta.url), 'utf8')).act;
+  const now = waits.rhythm!.until - 10_000;
+  const [n] = noticesNow(room(waits), now, true);
+  assert.equal(n.text, 'Beware wants you to copy its hops!');
+  assert.ok(n.seen && n.pictures.includes('beware'));
+  assert.equal(noticesNow(room(waits), now, false).length, 0, 'only you can tap');
+  assert.equal(noticesNow(room(waits), waits.rhythm!.until + 1, true).length, 0, 'it has given up');
+  const { rhythm, ...hopping } = waits;
+  void rhythm;
+  const withHop = { ...room(hopping), acts: new Map([['beware', hop]]) } as Parameters<typeof noticesNow>[0];
+  assert.equal(noticesNow(withHop, hop.arrives + 500, true).length, 1, 'already while it hops it the first time');
+  assert.equal(noticesNow(withHop, hop.ends + 5000, true).length, 0);
+});

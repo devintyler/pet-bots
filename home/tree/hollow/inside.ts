@@ -27,6 +27,7 @@ import type { Rgb } from '../look.ts';
 import type { Hour, Room } from '../paint.ts';
 import { farSide, rimHeight, slotAngle } from '../ring.ts';
 import * as piece from './pieces.ts';
+import { PAPER, pictureOfYou } from './drawing-of-you.ts';
 import { Outside } from './outside.ts';
 import { ROOM_SHELF, TREE } from '../../../shared/tree.ts';
 import type { ItemRecord } from '../../../shared/item.ts';
@@ -45,6 +46,10 @@ const CUSHION = { x: 0.04, z: 0.1 };
 /** In the game, the shelf of two boards: how high its lower board is, in room radii, and how large it is drawn. */
 const SHELF_LOW = 0.57;
 const SHELF_SCALE = 0.85;
+/** Where the shelf is from a room's middle, as an angle (its place in `#furnish`). */
+const SHELF_ANGLE = Math.atan2(-0.7, 0.3);
+/** Its drawing of you: how far round from the high side (an angle), how far out (room radii), how high its foot and how large it is. */
+const YOU_LEFT = 0.68, YOU_OUT = 0.84, YOU_LOW = 0.92, YOU_SCALE = 0.95;
 /** The half-height a thing on the shelf is drawn at, in the world's measure (a middling creature is about 1 tall): smaller ones keep their size. */
 const GIFT_SIZE = 0.16;
 /** Everything lies this far back, so that the light worked out for still lamps (a fixed box in light.ts) covers it. */
@@ -70,7 +75,11 @@ export const trunkFor = (rooms: number): number => spreadFor(rooms) + 1.12;
  * ones stand on its shelf as the drawings they are in the glade, the rest are in the chest. Left out (the look page): the
  * shelf has its made-up little things.
  */
-export type RoomIn = Room & { k: number; leaving: number | null; gifts?: readonly { id: string; record: ItemRecord }[] };
+export type RoomIn = Room & {
+  k: number; leaving: number | null; gifts?: readonly { id: string; record: ItemRecord }[];
+  /** From eight hearts with you: its drawing of you, pinned to its wall (drawing-of-you.ts). Its id and record are the dice. */
+  you?: { id: string; record: CreatureRecord };
+};
 /** The kinds of flame to choose from on the page (round 5): each really different, see FLAMES in surfaces.ts. */
 export const FIRE_STYLES = ['picture', 'round', 'tall', 'licking'] as const;
 export type FireStyle = (typeof FIRE_STYLES)[number];
@@ -115,7 +124,7 @@ type Room3 = {
   wall: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   cap: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   paint: RoomPaint;
-  cards: Partial<Record<'pillow' | 'shelf' | 'chest' | 'tools' | 'hammer' | 'stand' | `gift${number}`, Card>>;
+  cards: Partial<Record<'pillow' | 'shelf' | 'chest' | 'tools' | 'hammer' | 'stand' | 'you' | `gift${number}`, Card>>;
   gifts: ({ id: string; size: number } | null)[]; // which thing stands in each place on the shelf now, for a finger
   keys: Record<string, string>; // what each card was drawn for, so that it is drawn again only when that changes
   shown: string; // the creature as it was last told to the stage
@@ -527,6 +536,7 @@ export class Inside3D {
       );
       card.mesh.scale.setScalar(FOLK * fit); // a thing's record is in the world's measure; this is the tree's (1 / FOLK larger)
     }
+    this.#hangYou(r, room, zoom, want);
     chest?.mesh.position.set(-0.5 * s, 0.035, -0.5 * s) && chest.mesh.scale.setScalar(s * 0.85);
     tools?.mesh.position.set(-0.15 * s, 0.035, 0.05 * s) && tools.mesh.scale.setScalar(s * 1.05);
     stand?.mesh.position.set(0.66 * s, 0.035, 0.05 * s) && stand.mesh.scale.setScalar(s * 0.95);
@@ -537,6 +547,27 @@ export class Inside3D {
       hammer.mesh.rotation.z = -1.45;
     }
     for (const c of Object.values(r.cards)) c!.mesh.material.uniforms.uFade.value = fade;
+  }
+
+  /**
+   * Its drawing of you (eight hearts), pinned to its wall: on the high side, a little to the left of the middle, so that it
+   * hangs clear of the shelf (to the right) and above the chest (on the floor, left). In the whole tree the high side is
+   * the room's outer one, so the paper is seen there too, light against the wall; opened, it is the back wall. Only where the
+   * wall is high enough to hold all of it.
+   */
+  #hangYou(r: Room3, room: RoomIn, zoom: number, want: (name: 'you', key: string | null, make: () => Drawing) => Card | undefined): void {
+    // beside the highest point, on whichever side is farther from the shelf (opened: to the left); in the whole tree
+    // nearer that point, where the wall is high all along the paper
+    const s = ROOM, you = room.you, far = farSide(room.angle, zoom), off = YOU_LEFT * (0.4 + 0.6 * zoom);
+    const fromShelf = (b: number) => Math.abs(Math.atan2(Math.sin(b - SHELF_ANGLE), Math.cos(b - SHELF_ANGLE)));
+    const a = fromShelf(far - off) >= fromShelf(far + off) ? far - off : far + off;
+    const dx = Math.cos(a) * YOU_OUT, dz = Math.sin(a) * YOU_OUT, half = (PAPER.wide / 2) * YOU_SCALE / YOU_OUT; // the paper's half-width, as an angle
+    // the wall behind its middle holds all of it; behind its edges most of it (a curved wall drops a little to the sides)
+    const wall = (b: number) => this.#heightToward(r, room, Math.cos(b), Math.sin(b), zoom), tall = PAPER.high * YOU_SCALE;
+    const shows = !!you && room.state !== 'building' && wall(a) > YOU_LOW + tall + 0.08 && Math.min(wall(a - half), wall(a + half)) > YOU_LOW + tall * 0.75;
+    const card = want('you', shows ? `${you!.id} ${you!.record.colors.main} ${you!.record.colors.accent} ${you!.record.colors.second}` : null, () => pictureOfYou(you!.id, you!.record));
+    // a little in front of the wall, as paper is: the wall is drawn at 0.985 of the radius
+    card?.mesh.position.set(dx * s, YOU_LOW * s, dz * s + 0.02 * s) && card.mesh.scale.setScalar(s * YOU_SCALE);
   }
 
   /** Somebody comes home: called when it has walked from the door to its room. The page has it say something. */
