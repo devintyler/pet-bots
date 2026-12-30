@@ -45,13 +45,11 @@ much later play. They judge look, motion and sound themselves.
 ## Where it stands (2026-12-29, about 22:45)
 - **In the real game:** tree home round one with all feedback rounds, hearts 1 to 8, the card, fixes up to I38
   (format 29). Backup from just before hearts 4 to 8: `data/copies/replaced-before-hearts-8.sqlite`.
-- **Being built:** I17 (Back to Album), I39 (consoling), I40 (owl: two hoos, a few variants to compare), I41, branch
-  `hearts-6`, session `session_01SC1RTFs7otGBNLdu8RKJN5`. Then merge into `hearts-tree`
-  (`.claude/worktrees/hearts-tree`), `test:merge`, restart `pets-hearts-test` (port 8840, world in
-  `~/pets-test/combined`, has `--practice-forms`); real game only when the owner says.
-- **Also being done:** the Backblaze copy switches from restic to the `b2` tool and `gpg` (owner's yes), as their
-  other two backups do (`/home/devin/RomM/deploy/offsite-backup.sh`); done on a branch (not merged, not run for real); the
-  nightly copy is not on. Settings in `~/.config/pets-home/` (keys: never print).
+- **In the test copy, waiting for the owner:** I17, I39, I40 (owl variants to pick), I41; `hearts-tree`
+  (`.claude/worktrees/hearts-tree`, format 30), unit `pets-hearts-test` (port 8840, world in `~/pets-test/combined`,
+  `--practice-forms`). Real game only when the owner says.
+- **Backup:** on since 2026-12-29: a crontab line at 04:40, `b2` and `gpg`; first copy sent and read back. Log in
+  `~/.config/pets-home/backup.log` (keys there: never print). The owner sets the bucket's lifecycle rule.
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
 - **Later:** heart 9 (thoughts, then talking: prompt shown before any paid call), the golden tenth, pairs; tree
   rounds: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes. Then one pass over
