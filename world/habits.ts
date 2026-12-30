@@ -35,6 +35,7 @@ import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
 import { apart, around } from './walk.ts';
 import { bedAtHome, morningOut, nightInside, treeIdea } from './tree.ts';
+import { TOASTS, WATCHES, toastBegun, toastReady } from './toasting.ts';
 import { belongsInRoom } from './baskets.ts';
 
 const OUT = 'climbs out';
@@ -46,7 +47,7 @@ export const LOOKED = `${ANSWERS}looked at`;
 
 /** Plans that are seen through: nothing but you, or something that landed on it, gets an answer meanwhile. Your words come first (talk.ts). */
 // A function, not a list: the modules these names come from may not have loaded yet when this one does.
-const seenThrough = (): readonly string[] => [BROUGHT, LOW, CONSOLES, SAID, LOOKED, MOMENT, HEARD, FETCH, RHYTHM, BROUGHT_YOU, GOT, TALKS, BABBLES];
+const seenThrough = (): readonly string[] => [BROUGHT, LOW, CONSOLES, SAID, LOOKED, MOMENT, HEARD, FETCH, RHYTHM, BROUGHT_YOU, GOT, TALKS, BABBLES, TOASTS, WATCHES];
 export const seesThrough = (c: Creature): boolean =>
   !!c.plan?.steps.length && (!!c.upset || seenThrough().includes(c.plan.idea) || unpacks(c) || waitsForIt(c) || hasBath(c));
 
@@ -125,8 +126,11 @@ export function takeTurn(life: Life, c: Creature): void {
 function nextStep(life: Life, c: Creature): void {
   occupy(life, c);
   const plan = c.plan!, step = plan.steps[0];
+  // The marshmallow (toasting.ts): it waits for a friend on its way, with a look; then the world decides how it goes.
+  if (plan.idea === TOASTS && step.main && toastReady(life, c, step) === 'wait') return void perform(life, c, { do: 'look', to: plan.about, stay: 0.8 }, 'habit');
   const before = c.act?.act, went = perform(life, c, step, 'habit', plan.because);
   if (went === 'done') begins(c, before, step);
+  if (went === 'done' && plan.idea === TOASTS && step.main) toastBegun(life, c);
   // Where the watcher cannot see it, it does not dwell.
   if (went === 'done' && c.act && step.do !== 'hide' && step.do !== 'nap' && calmness(life.world) && behindCover(life.world.place, whereNow(c, c.act.arrives).at)) c.freeAt = Math.min(c.freeAt, c.act.ends + SECOND);
   if (went === 'done') plan.steps.shift();

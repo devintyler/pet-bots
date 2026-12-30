@@ -21,6 +21,7 @@ import { formsGoOn, formsGoOnBy } from './forms.ts';
 import { takeTurn } from './habits.ts';
 import { answering } from './talk.ts';
 import { tendTree } from './tree.ts';
+import { tendToasts } from './toasting.ts';
 import { growAtNight, nextGrowing } from './growth.ts';
 import type { Life } from './life.ts';
 import { staging } from './life.ts';
@@ -35,6 +36,7 @@ import { maybeSomebodyComes, startle, visitorThinks } from './visitors.ts';
 export function advance(life: Life, until: number): void {
   const w = life.world;
   tendTree(life);
+  tendToasts(life);
   if (!w.later.some((l) => l.kind === 'ask-scene')) life.later({ when: w.now + w.settings.pace.sceneMinutes * 30_000, kind: 'ask-scene' });
   if (!w.later.some((l) => l.kind === 'visitors')) life.later({ when: w.now + 10_000, kind: 'visitors' });
   if (w.settings.world.growing && !w.later.some((l) => l.kind === 'grow')) life.later({ when: nextGrowing(life), kind: 'grow' });
@@ -62,6 +64,7 @@ export function advance(life: Life, until: number): void {
     }
   }
   w.now = Math.max(w.now, until);
+  tendToasts(life); // what came to its end meanwhile
 }
 
 function happen(life: Life, l: Later): void {

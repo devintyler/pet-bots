@@ -22,11 +22,13 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // heart 9: talking (world/talk.ts): a first talk; one that has talked a while and kept a few things; tired of words for today
   'talk', 'talk-told', 'talk-tired',
   // heart 8: the rhythm game it starts (world/rhythm.ts); the page's fingertip may tap it back on the drum
-  'rhythm'] as const;
+  'rhythm',
+  // toasting a marshmallow by the fire (world/toasting.ts): with a friend beside it, and alone (`ending` says which)
+  'toast', 'toast-alone'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 
-/** What the page asks: a part, for whom (the first creature if not said), and for `heart` which one. */
-export type StageAsk = { name: Staged; who?: string; hearts?: number };
+/** What the page asks: a part, for whom (the first creature if not said), for `heart` which one, for `toast` which ending. */
+export type StageAsk = { name: Staged; who?: string; hearts?: number; ending?: 'golden' | 'saved' | 'lost' };
 /** What the world answers: who plays it, the other one if there is one, and the thing it is about if there is one. */
 export type StageAnswer = { ok: true; who: string; other?: string; thing?: string } | { ok: false; why: string };

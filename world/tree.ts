@@ -36,6 +36,7 @@ import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import { freeSpot } from './walk.ts';
 import { mutter } from './words.ts';
 import { belongsInRoom, ownThings } from './baskets.ts';
+import { fireside, goesInToToast } from './toasting.ts';
 
 /** A room as the world keeps it. Whether its creature is in it is worked out from where it stands. */
 export type Room = Omit<RoomNow, 'home'>;
@@ -68,7 +69,7 @@ export const roomOf = (w: World, who: string): Room | undefined => w.tree?.rooms
 export const isInside = (w: World, c: Creature): boolean => inTree(whereNow(c, w.now).at.x);
 /** May it go through the door? Only into a room that is built: nobody wanders in. */
 export const mayGoIn = (w: World, c: Creature): boolean => !!roomOf(w, c.id)?.built;
-const spot = (at: { x: number; z: number }): Spot => ({ patch: TREE.area, x: Math.round(at.x * 1000) / 1000, z: Math.round(at.z * 1000) / 1000 });
+export const spot = (at: { x: number; z: number }): Spot => ({ patch: TREE.area, x: Math.round(at.x * 1000) / 1000, z: Math.round(at.z * 1000) / 1000 });
 /** Where its cushion is now: the ring has as many places as rooms. */
 export function cushionOf(w: World, who: string): Spot | null {
   const rooms = w.tree?.rooms ?? [], k = rooms.findIndex((r) => r.who === who);
@@ -78,7 +79,7 @@ export function cushionOf(w: World, who: string): Spot | null {
  * The way inside goes round the fire, never through it: a step beside it first, on the side of where it is going, if the
  * straight line would pass too close. `from` outside the tree counts as the door.
  */
-function roundTheFire(w: World, from: { x: number; z: number }, to: { x: number; z: number }): Step[] {
+export function roundTheFire(w: World, from: { x: number; z: number }, to: { x: number; z: number }): Step[] {
   const n = w.tree?.rooms.length ?? 1, f = fireAt(n), r = 0.63 * fireWide(n) + 0.8;
   const a = inTree(from.x) ? from : doorInside, dx = to.x - a.x, dz = to.z - a.z, long = dx * dx + dz * dz;
   const k = long ? Math.min(1, Math.max(0, ((f.x - a.x) * dx + (f.z - a.z) * dz) / long)) : 0;
@@ -251,13 +252,16 @@ export function treeIdea(life: Life, c: Creature): Plan | null {
     }
     // Where it is fine already it stays a while longer; otherwise somewhere it may be.
     const where = whereInTree(w, c);
-    if (where === 'fire') return byTheFire(w, c);
+    if (where === 'fire') return fireside(life, c);
     if (where === 'visit' && c.plan?.idea === VISIT) return visiting(w, c, c.plan.about!) ?? goesHome(w, c, home, AT_HOME);
-    return where === 'home' ? goesHome(w, c, home, AT_HOME) : somewhereInside(w, c, home, AT_HOME);
+    return where === 'home' ? goesHome(w, c, home, AT_HOME) : somewhereInside(life, c, home, AT_HOME);
   }
-  if (!room?.built || !home || life.night || c.carried || now - (c.lastTime[HOME] ?? -Infinity) < AGAIN || dice(`${c.id} ${now}`)() >= GOES) return null;
+  if (!room?.built || !home || life.night || c.carried) return null;
+  const toast = goesInToToast(life, c); // in the afternoon and evening it may go in to toast a marshmallow (toasting.ts)
+  if (toast) return toast;
+  if (now - (c.lastTime[HOME] ?? -Infinity) < AGAIN || dice(`${c.id} ${now}`)() >= GOES) return null;
   c.lastTime[HOME] = now;
-  return somewhereInside(w, c, home, HOME);
+  return somewhereInside(life, c, home, HOME);
 }
 
 // ---- the night ---------------------------------------------------------------------------------------------------------
@@ -306,11 +310,11 @@ export function morningOut(life: Life, c: Creature): Step[] | null {
 }
 
 /** In the tree: mostly home, sometimes by the fire, now and then to a friend who is in its room. The tree's own dice. */
-function somewhereInside(w: World, c: Creature, home: Spot, idea: string): Plan {
-  const roll = dice(`${c.id} ${w.now} where`)();
+function somewhereInside(life: Life, c: Creature, home: Spot, idea: string): Plan {
+  const w = life.world, roll = dice(`${c.id} ${w.now} where`)();
   const friend = roll > 0.8 ? friendAtHome(w, c) : undefined;
   if (friend) return visiting(w, c, friend.id)!;
-  if (roll > 0.55) return byTheFire(w, c);
+  if (roll > 0.55) return fireside(life, c);
   return goesHome(w, c, home, idea);
 }
 const goesHome = (w: World, c: Creature, home: Spot, idea: string): Plan => {
@@ -437,7 +441,7 @@ export function landsInTree(life: Life, c: Creature): void {
   c.lastTime[HOME] = w.now; // its stay in the tree begins now
   if (where === 'home') return void (c.plan = { idea: AT_HOME, steps: [{ do: 'look', stay: 1, feel: 'happy' }, ...inItsRoom(w, c)] });
   if (where === 'fire') return void (c.plan = byTheFire(w, c));
-  const then = somewhereInside(w, c, home, HOME);
+  const then = somewhereInside(life, c, home, HOME);
   c.plan = { ...then, steps: [{ do: 'look', stay: 1.2, feel: 'curious' }, ...then.steps] };
 }
 

@@ -31,6 +31,7 @@ import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { apart, dry, freeSpot, together } from './walk.ts';
+import { stageToast } from './toasting.ts';
 import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
@@ -117,6 +118,23 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       c.lastTime[HOME] = w.now;
       Object.assign(c, { plan: byTheFire(w, c), owed: null, freeAt: w.now + 300 });
       return { ok: true, who: c.id };
+    }
+    // A marshmallow by the fire, with a friend beside it or alone, ending as asked (golden if not said).
+    case 'toast':
+    case 'toast-alone': {
+      inTree(life, c);
+      putDown(life, c, doorInside.x - 0.6, doorInside.z - 0.3);
+      c.lastTime[HOME] = w.now;
+      const friend = ask.name === 'toast' ? other : undefined;
+      if (ask.name === 'toast' && !friend) return no('a friend is needed: this home has only one creature');
+      if (friend) {
+        free(life, friend);
+        inTree(life, friend);
+        putDown(life, friend, doorInside.x + 0.6, doorInside.z - 0.3);
+        friend.lastTime[HOME] = w.now;
+      }
+      stageToast(life, c, friend, ask.ending ?? 'golden');
+      return { ok: true, who: c.id, ...(friend && { other: friend.id }) };
     }
     // It has a room, and waits by the door in the glade for your hand to carry it in (the page plays the hand).
     case 'carry-in': {
