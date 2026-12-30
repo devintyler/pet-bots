@@ -368,7 +368,7 @@ export async function sceneButton(p: Parts): Promise<void> {
   owls.className = 'hearts';
   owlLabel.textContent = 'Owl:';
   owls.append(owlLabel);
-  const OWL_NAMES: Record<Owl, string> = { two: 'A', close: 'B', long: 'C', pipe: 'old' };
+  const OWL_NAMES: Record<Owl, string> = { two: 'A', close: 'B', long: 'C', copy: 'D', pipe: 'old' };
   for (const kind of OWL_KINDS) {
     const b = document.createElement('button');
     b.type = 'button';
