@@ -30,7 +30,7 @@ function look(folder: string, name: string): Copy {
 }
 /** Every copy that can be put back, the newest world first. */
 export function copiesIn(folder: string): Copy[] {
-  const names = fs.existsSync(path.join(folder, 'copies')) ? fs.readdirSync(path.join(folder, 'copies')).filter((f) => /^(world|before|replaced)-.*\.sqlite$/.test(f)) : [];
+  const names = fs.existsSync(path.join(folder, 'copies')) ? fs.readdirSync(path.join(folder, 'copies')).filter((f) => /^(world|before|replaced|fetched)-.*\.sqlite$/.test(f)) : [];
   return names
     .flatMap((name) => {
       try {
