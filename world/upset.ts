@@ -1,6 +1,7 @@
 // Upset, and wanting you. Three things bring it on:
 //
 //   jealous      you stroke or brush somebody for more than a few seconds, and the others who have a heart for you notice
+//                (from three hearts; at two it is jealous shyly: it stays where it is, sulks and peeks, see `shyly`)
 //   fell out     a friend has just shoved it roughly, or got a thing away from it
 //   left alone   you were away for a whole day: one of them, the fondest of you, has felt it
 //
@@ -32,8 +33,11 @@ import { free } from './touched.ts';
 
 /** The name of the plan of whoever is upset. */
 export const UPSET = 'upset';
-/** How one that is jealous begins: gets in between, turns its back, does its tricks, or fetches you something. */
-export type Jealousy = 'pushes' | 'sulks' | 'shows-off' | 'brings';
+/** How one that is jealous begins: gets in between, turns its back, does its tricks, or fetches you something. At two
+ * hearts only `peeks`: it stays where it is, sulks and peeks over (still shy of you, it does not come forward). */
+export type Jealousy = 'pushes' | 'sulks' | 'shows-off' | 'brings' | 'peeks';
+/** From so many hearts it can be jealous at all: shyly while still shy of you (`NO_LONGER_SHY`), as before from then on. */
+export const JEALOUS_FROM = 2;
 
 /** Stroked for so long, somebody who is doing nothing in particular notices, and somebody who is busy. */
 export const NOTICES = { idle: 4 * SECOND, busy: 10 * SECOND };
@@ -64,17 +68,21 @@ export function sees(life: Life, c: Creature): void {
   if (c.strokedSince === undefined || w.opening || w.farewell) return; // a big moment has everybody's eyes
   const long = now - c.strokedSince, at = whereNow(c, now).at;
   for (const o of w.creatures) {
-    if (o === c || o.upset || asleep(o) || o.carried || o.enjoys || hatching(o, now) || hasBath(o)) continue;
+    if (o === c || o.upset || asleep(o) || o.carried || o.enjoys || hatching(o, now) || hasBath(o) || transforms(w, o)) continue;
     if (long < (isBusy(life, o) ? NOTICES.busy : NOTICES.idle)) continue;
     const there = whereNow(o, now).at;
     if (!together(w.place, there, at) || apart(there, at) > JEALOUS_REACH) continue;
-    if (heartsOf(o) < NO_LONGER_SHY || now - (o.lastJealous ?? -Infinity) < REST) continue;
+    if (heartsOf(o) < JEALOUS_FROM || now - (o.lastJealous ?? -Infinity) < REST) continue;
     leavesScene(life, o);
+    if (heartsOf(o) < NO_LONGER_SHY) {
+      shyly(life, o, c);
+      continue;
+    }
     // It stops where it is, also in the middle of a walk, and looks.
     begin(life, o, { do: 'attend', to: c.id, takes: 1.2, feel: 'surprised', faces: at.x < there.x ? 'left' : 'right' });
     makeWay(life, o);
     const v = new View(life, o), { bold, cheer } = o.record.mind, thing = v.hand ?? v.thing();
-    const way = weighted<Jealousy>(w.luck, [
+    const way = weighted<Exclude<Jealousy, 'peeks'>>(w.luck, [
       ['pushes', 0.2 + bold],
       ['sulks', 0.2 + 1.2 * (1 - cheer)],
       ['shows-off', 0.2 + cheer * (0.5 + o.record.moves.bounce)],
@@ -82,11 +90,33 @@ export function sees(life: Life, c: Creature): void {
     ])!;
     o.lastJealous = now;
     const before = w.creatures.filter((x) => x.upset?.of === c.id).length; // they take turns on the two sides
-    o.plan = begins(life, v, 'jealous', c.id, inTheWay(life, c, o, before), JEALOUS[way](v, c, thing));
-    o.upset!.way = way;
+    o.plan = begins(life, v, 'jealous', c.id, inTheWay(life, c, o, before), { ...JEALOUS[way](v, c, thing), way });
     o.freeAt = o.act!.ends; // the look first
   }
 }
+
+/**
+ * Jealous, and still shy of you (two hearts): it does not push in, show off or bring anything. It stops where it is and
+ * peeks over at `c`, then turns its back and sulks (the page has it peek over its shoulder meanwhile), and peeks again.
+ * Never a hop or a wave: the page keeps a secret look as it is (draw/stage.ts), not as a try to be seen.
+ */
+function shyly(life: Life, o: Creature, c: Creature): void {
+  const w = life.world, at = whereNow(c, w.now).at, there = whereNow(o, w.now).at;
+  begin(life, o, { do: 'look', to: c.id, how: 'secretly', takes: 1.6, feel: 'surprised', faces: at.x < there.x ? 'left' : 'right' });
+  const v = new View(life, o);
+  o.lastJealous = w.now;
+  const turns = Array.from({ length: TURNS }, (): Step[] => [
+    { do: 'sulk', to: c.id, stay: v.between(...SULKS), ...v.feel('sad') },
+    { do: 'look', to: c.id, how: 'secretly', stay: v.between(3, 5), ...v.feel('sad') },
+    // now and then a glance out at you, too: did you see?
+    ...v.maybe(0.5, { do: 'look', how: 'secretly', stay: v.between(1.5, 2.5), ...v.feel('shy') } as Step),
+  ]);
+  o.plan = begins(life, v, 'jealous', c.id, there, { tries: [], way: 'peeks' }, turns.flat());
+  o.freeAt = o.act!.ends; // the peek first
+}
+
+/** It is about to change, or to meet its pair for it (forms.ts): that has its eyes. */
+const transforms = (w: Life['world'], o: Creature): boolean => w.forms?.turning?.who === o.id || !!w.forms?.matching?.who.includes(o.id);
 
 /** Not just sitting, looking or strolling about: it is in a story, at something lively, or in the middle of an answer. */
 function isBusy(life: Life, c: Creature): boolean {
@@ -120,15 +150,17 @@ function leavesScene(life: Life, c: Creature): void {
 
 /**
  * It is upset from now on, and this is its plan. `goes`: what it does the first few times that it tries to be seen, on the
- * `spot`; afterwards it only comes back there. Between two tries it turns its back on `of`.
+ * `spot`; afterwards it only comes back there. Between two tries it turns its back on `of`. `instead`: other steps for
+ * all of it (the shy way).
  */
-function begins(life: Life, v: View, why: Upset, of: string | undefined, spot: Spot, goes: { first?: Step[]; tries: Step[][] }): Plan {
+function begins(life: Life, v: View, why: Upset, of: string | undefined, spot: Spot, goes: { first?: Step[]; tries: Step[][]; way?: Jealousy }, instead?: Step[]): Plan {
   const w = life.world, c = v.me;
-  c.upset = { why, ...(of && { of }), since: Math.round(w.now) };
+  c.upset = { why, ...(of && { of }), since: Math.round(w.now), ...(goes.way && { way: goes.way }) };
   c.owed = null;
   life.tellCreature(c);
   soon(life, c);
   life.later({ when: w.now + WEARS_OFF, kind: 'over-it', who: c.id });
+  if (instead) return { idea: UPSET, steps: instead, about: of };
   const turns = Array.from({ length: TURNS }, (_, n): Step[] => [
     ...(goes.tries[n] ? beSeen(v, spot, n, goes.tries[n], why === 'jealous' ? 'jealous' : why === 'left alone' ? 'sulk' : undefined) : [{ do: 'go', at: spot } as Step]),
     { do: 'wait', stay: v.between(...TRIES) },

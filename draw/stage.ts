@@ -570,8 +570,11 @@ export class LivingStage implements Stage {
       upset = now.upset,
       asleep = m.stance === 'nap';
     m.moodFace = upset && !asleep ? { ...TEARY, aside: 0 } : {};
-    const quiet = !actor.egg && !m.course && !m.trip && !m.carried && !asleep && (!act || actor.over || MOPES_OVER.includes(act.do)),
-      as: Moping | null = upset && quiet ? (act?.do === 'sulk' ? 'sulk' : 'seek') : null;
+    // A secret look is not a try to be seen: one that is jealous shyly (world/upset.ts) peeks from where it is.
+    const peeks = act?.do === 'look' && act.how === 'secretly' && !actor.over,
+      quiet = !actor.egg && !m.course && !m.trip && !m.carried && !asleep && !peeks && (!act || actor.over || MOPES_OVER.includes(act.do)),
+      // Shy of you (`shy`): it never tries to be seen, it only sulks (peeking over its shoulder) and peeks.
+      as: Moping | null = upset && quiet ? (act?.do === 'sulk' || upset.shy ? 'sulk' : 'seek') : null;
     if (as !== (actor.mopes?.as ?? null)) {
       actor.mopes = as ? { as } : null;
       const rival = () => this.#actors.get(upset?.of ?? '')?.mover.root ?? null;

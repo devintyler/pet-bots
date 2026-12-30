@@ -1,6 +1,6 @@
 // Upset and wanting you (upset.ts): jealous, fallen out with a friend, or left alone for a day.
 import { OWNER } from '../shared/together.ts';
-import { bondOf, setBond } from './bonds.ts';
+import { bondOf, setBond, setHearts } from './bonds.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act, News } from '../shared/messages.ts';
@@ -75,6 +75,59 @@ test('somebody doing nothing in particular notices after four seconds, somebody 
   assert.equal((c as Creature).upset?.why, 'jealous');
   assert.equal(c.plan?.idea, 'upset');
   assert.deepEqual([acts(life, c.id)[0]?.do, acts(life, c.id)[0]?.to], ['attend', a.id], 'it stops and looks');
+});
+
+/** The three of `three`, with so many hearts each: the first is stroked or brushed by `touch` for 14 s. */
+function shyThree(hearts: number, touch: 'pet' | 'brush' = 'pet', seed = 1) {
+  const { life, all } = three(seed), [a, b, c] = all;
+  for (const x of all) setHearts(life, x, hearts);
+  for (const x of all) Object.assign(x, { act: null, plan: null, owed: null, stance: 'stand', freeAt: life.world.now + 60 * SECOND });
+  setHearts(life, a, 3); // the stroked one is not shy of the hand: it holds still
+  const from = { b: { ...b.at }, c: { ...c.at } };
+  life.news = [];
+  for (let t = 0; t < 14; t += 2.5) {
+    if (touch === 'pet') pet(life, a.id);
+    else brush(life, a.id);
+    run(life, 2.5 * SECOND);
+  }
+  return { life, a, b, c, from };
+}
+
+test('at two hearts it is jealous shyly: it stays where it is, sulks and peeks, and never pushes in, shows off or brings', () => {
+  for (const touch of ['pet', 'brush'] as const) {
+    const { life, a, b, c, from } = shyThree(2, touch);
+    const shy = [b, c].filter((x) => x.upset?.why === 'jealous');
+    assert.ok(shy.length, `somebody notices the ${touch}`);
+    run(life, 2 * MINUTE);
+    for (const x of shy) {
+      assert.equal(x.upset?.way, 'peeks');
+      const told = life.news.filter((n) => n.kind === 'creature' && n.creature.id === x.id).at(-1);
+      if (told?.kind === 'creature') assert.equal(told.creature.upset?.shy, true, 'the page is told it is shy');
+      assert.equal(x.upset?.of, a.id);
+      const did = acts(life, x.id);
+      assert.ok(did.some((d) => d.do === 'sulk') && did.some((d) => d.do === 'look' && d.how === 'secretly'), `${touch}: sulks and peeks`);
+      assert.deepEqual(did.filter((d) => !['look', 'sulk', 'attend'].includes(d.do)), [], `${touch}: nothing else`);
+      const was = from[x === b ? 'b' : 'c'];
+      assert.ok(Math.abs(x.at.x - was.x) < 0.01 && Math.abs(x.at.z - was.z) < 0.01, `${touch}: it did not come over`);
+    }
+  }
+});
+
+test('at two hearts your attention ends it with joy too', () => {
+  const { life, b, c } = shyThree(2);
+  const x = [b, c].find((o) => o.upset)!;
+  pet(life, x.id);
+  assert.equal(x.upset, undefined);
+  assert.equal(x.feel.is, 'joy');
+});
+
+test('at one heart nobody is jealous; from three as before', () => {
+  const one = shyThree(1);
+  assert.ok(!one.b.upset && !one.c.upset);
+  const bold = shyThree(3);
+  const x = [bold.b, bold.c].find((o) => o.upset)!;
+  assert.ok(x, 'somebody is jealous at three');
+  assert.notEqual(x.upset?.way, 'peeks');
 });
 
 test('one short stroke makes nobody jealous', () => {

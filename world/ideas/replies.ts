@@ -233,7 +233,7 @@ export const beSeen = (v: View, spot: Spot, n: number, does: Step[], words?: Top
 ];
 
 /** How the jealous ones try, the first few times. `o` is whom your hand is on, `t` a thing to bring. */
-export const JEALOUS: Record<Jealousy, (v: View, o: Creature, t: Thing | undefined) => { first?: Step[]; tries: Step[][] }> = {
+export const JEALOUS: Record<Exclude<Jealousy, 'peeks'>, (v: View, o: Creature, t: Thing | undefined) => { first?: Step[]; tries: Step[][] }> = {
   pushes: (v, o) => ({ tries: [[{ do: 'bump', to: o.id, how: 'playful', gentle: true }], [{ do: 'hop', ...v.feel('joy') }, { do: 'hop' }], [{ do: 'wave' }]] }),
   sulks: () => ({ tries: [[{ do: 'wave' }]] }),
   'shows-off': (v) => ({ tries: [[{ do: 'hop', ...v.feel('joy') }, { do: 'dance' }], [v.hand ? { do: 'toss', ...v.feel('proud') } : { do: 'dance', ...v.feel('proud') }], [{ do: 'hop', ...v.feel('joy') }, { do: 'wave' }]] }),
