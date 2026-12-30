@@ -9,7 +9,8 @@ import type { Notice } from './notices-words.ts';
 import type { Pictures } from './together.ts';
 import type { Room } from './room.ts';
 
-type Parts = { room: Room; eye: Eye; stage: Stage; clock: Clock; pictures: Pictures; rings: () => void }; // rings: a soft call, once for each
+// rings: a soft call, once for each. out: if one is inside the tree, out of it first and then `then`; false if one was not inside
+type Parts = { room: Room; eye: Eye; stage: Stage; clock: Clock; pictures: Pictures; rings: () => void; out?: (then: () => void) => boolean };
 
 export class Notices {
   #p: Parts;
@@ -30,7 +31,7 @@ export class Notices {
     const { room, clock } = this.#p;
     const there = noticesNow(room, clock.now(), room.may === 'act'), now = performance.now();
     for (const known of [this.#dismissed, this.#rung]) for (const [key, at] of known) there.some((n) => n.key === key) ? known.set(key, now) : now - at > 60_000 && known.delete(key);
-    const all = there.filter((n) => !this.#dismissed.has(n.key) && (n.soon !== undefined || !this.#p.eye.sees(n.at.x)));
+    const all = there.filter((n) => !this.#dismissed.has(n.key) && (n.soon !== undefined || n.seen || !this.#p.eye.sees(n.at.x)));
     for (const [key, box] of this.#shown)
       if (!all.some((n) => n.key === key)) {
         box.remove();
@@ -54,7 +55,8 @@ export class Notices {
     go.append(...n.pictures.map((id) => pictures.of(id, '')), text, Object.assign(document.createElement('span'), { className: 'soon' }));
     go.addEventListener('click', () => {
       this.#dismissed.set(n.key, performance.now());
-      eye.show(n.at.x, 0.95, Math.max(eye.close, eye.farFor(3.6))); // also into the other part of the place; wide enough for two
+      const there = () => eye.show(n.at.x, 0.95, Math.max(eye.close, eye.farFor(3.6))); // also into the other part of the place; wide enough for two
+      if (!this.#p.out?.(there)) there();
     });
     const away = Object.assign(document.createElement('button'), { type: 'button', className: 'away', textContent: '×' });
     away.setAttribute('aria-label', 'Not now');

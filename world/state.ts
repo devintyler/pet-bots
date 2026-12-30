@@ -43,6 +43,7 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   stay?: number; // seconds it stays like that afterwards
   fails?: true; // it tries, and it goes wrong
   main?: true; // what the idea is about: this step is written in the log
+  game?: 'asks' | 'over'; // the throwing game at heart 4: here it begins to ask you, or it is over (you.ts)
   keep?: true; // `put`: into its own basket. `take` gets it out again
   builds?: true; // it pats the next piece onto the snowman
   away?: true; // `toss`: it lets go of it for good
@@ -153,7 +154,7 @@ export type Creature = {
   answers?: Kept[];
   asking?: Asking;
   asked?: number[];
-  invites?: { thing: string; until: number; rounds: number }; // it has asked you to throw this (you.ts)
+  invites?: { thing: string; until: number; rounds: number; asking?: boolean }; // it has asked you to throw this (you.ts); `asking`: it is asking now, not bringing or fetching
 };
 /** Somebody is gone for good. It is sad about that for a day or three, less and less. */
 export type Missed = { who: string; since: number; until: number; share: number; point: string }; // share: how much, 0 to 1. point: the other one's favourite spot

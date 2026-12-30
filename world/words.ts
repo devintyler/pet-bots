@@ -151,6 +151,8 @@ export const LINES = {
   noAnswer: ['hm. later then', 'you think about it', 'I ask again. another day', 'it is a hard one'],
   throwIt: ['throw it!', 'you throw. I run', 'go on. throw', 'far! throw far'],
   again: ['again!', 'again again', 'one more!', 'I got it! again?'],
+  waiting: ['throw! throw!', 'here! here!', 'it is ready', 'I am ready', 'go on!', 'pleease', 'you throw?'],
+  giveUp: ['ok. later', 'you are busy. ok', 'I throw it myself then', 'later then', 'hm. not now'],
 } as const;
 export type Topic = keyof typeof LINES;
 

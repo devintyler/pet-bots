@@ -162,32 +162,63 @@ test('the moment of five ends with its first question, and the moment of four wi
   assert.ok(c.plan!.steps.some((s) => s.do === 'put') && c.invites, 'it drops something to throw');
 });
 
-test('at four it asks you to throw a thing; thrown, it fetches it three times and then stops asking', () => {
-  const life = make(), c = life.creature('beware')!;
+/** It starts the game; the news the page gets about what it waits for (undefined: nothing). */
+function startsGame(life: Life, c: Creature) {
   ownerWatches(life, true);
   setHearts(life, c, 4);
   life.news = [];
   const steps = IDEAS['throw it for me'].steps(new View(life, c))!;
-  const thing = c.invites!.thing;
-  const told = () => life.news.flatMap((n) => (n.kind === 'creature' && n.creature.id === c.id ? [n.creature.invites?.thing] : []));
-  assert.deepEqual(told(), [thing], 'the page hears what it waits for: letting go of it is a throw');
   c.plan = { idea: 'throw it for me', steps };
+  const told = () => life.news.flatMap((n) => (n.kind === 'creature' && n.creature.id === c.id ? [n.creature.invites?.thing] : []));
+  return { thing: c.invites!.thing, told };
+}
+
+test('at four it asks you to throw a thing; thrown, it fetches it three times and then stops asking', () => {
+  const life = make(), c = life.creature('beware')!, { thing, told } = startsGame(life, c);
+  assert.deepEqual(told(), [], 'while it brings the thing it is not asking yet');
   run(life, 30 * SECOND);
+  assert.deepEqual(told(), [thing], 'it asks: the page hears what it waits for (a notice, and letting go of it is a throw)');
   const at = life.thing(thing)!.at!;
   for (let round = 1; round <= 3; round++) {
     const games = c.past[`${OWNER} play`] ?? 0;
     moveThing(life, thing, { ...at, x: at.x + (round % 2 ? 2 : -2) });
     assert.equal(c.plan?.idea, FETCH, `round ${round}: it runs after it`);
+    assert.equal(told().at(-1), undefined, 'the page hears it is not asking while it fetches');
     assert.ok((c.past[`${OWNER} play`] ?? 0) > games, 'a game with you');
     run(life, 25 * SECOND);
     assert.ok(life.thing(thing)!.at, 'and sets it down again');
-    if (round < 3) assert.equal(c.invites?.thing, thing, 'and asks again');
+    if (round < 3) assert.equal(told().at(-1), thing, 'and asks again');
   }
   assert.equal(c.invites, undefined, 'three times is enough');
   assert.equal(told().at(-1), undefined, 'and the page hears that it is over');
-  assert.notEqual(c.plan?.steps.some((s) => s.do === 'look' && (s.stay ?? 0) > 30), true, 'it does not wait for a fourth');
+  assert.ok(!c.plan?.steps.some((s) => s.game), 'it does not ask for a fourth');
   setHearts(life, c, 3);
   assert.ok(!IDEAS['throw it for me'].only!(new View(life, c)), 'not before four');
+});
+
+test('nobody throws it: it asks again and again for about a minute and a half, then gives up gently', () => {
+  const life = make(), c = life.creature('beware')!, { thing, told } = startsGame(life, c);
+  const said = () => life.news.filter((n) => n.kind === 'act' && n.act.who === c.id && n.act.do === 'say').length;
+  run(life, 30 * SECOND);
+  const first = said();
+  run(life, 50 * SECOND);
+  assert.ok(said() >= first + 3, `it keeps asking (${said() - first} more lines)`);
+  assert.equal(told().at(-1), thing, 'still waiting after 80 seconds');
+  run(life, 60 * SECOND);
+  assert.equal(c.invites, undefined, 'it has given up');
+  assert.equal(told().at(-1), undefined, 'and the notice goes');
+  assert.ok(IDEAS['throw it for me'].rest >= 90, 'and not again for an hour and a half at least');
+});
+
+test('if something else takes the game\'s place, it no longer waits for your throw', () => {
+  const life = make(), c = life.creature('beware')!, { told } = startsGame(life, c);
+  run(life, 30 * SECOND);
+  assert.ok(c.invites?.asking);
+  c.plan = { idea: 'goes for a walk', steps: [{ do: 'sit', stay: 5 }] };
+  c.freeAt = life.world.now;
+  run(life, 10 * SECOND);
+  assert.equal(c.invites, undefined);
+  assert.equal(told().at(-1), undefined);
 });
 
 test('at eight it is first at the front when you come, and waits there around the hour you usually come', () => {

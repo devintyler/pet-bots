@@ -117,17 +117,18 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     case 'throw-ask': {
       setHearts(life, c, 4);
       inFront(life, c, 1);
-      // Nothing lies about to play with (all in your basket, say): the stage sets one of yours down beside it.
-      const yours = w.things.find((t) => t.in === OWNER && !t.record.food && !t.wrapped && t.record.size < 0.3);
+      // Nothing lies about here to play with (all in your basket, or in the other part of the place): the stage sets one down beside it.
+      const fit = (t: Thing) => !t.record.food && !t.wrapped && t.record.size < 0.3;
+      const yours = w.things.find((t) => t.in === OWNER && fit(t)) ?? w.things.find((t) => t.at && fit(t));
       if (!toThrow(new View(life, c)) && yours) moveThing(life, yours.id, { ...whereNow(c, w.now).at, x: whereNow(c, w.now).at.x + 1.2 });
       const steps = firstGame(life, c);
-      return steps.length ? plays(life, c, 'throw it for me', steps) : no('there is nothing lying about to throw, nor in your basket');
+      return steps.length ? plays(life, c, 'throw it for me', steps) : no('there is nothing to throw in this home');
     }
     // Is it asking you to throw it now (not fetching or bringing it)? The page's fingertip then throws it, as your hand would.
     case 'throw': {
       const t = life.thing(c.invites?.thing);
       if (!t) return no('it has not asked you to throw anything');
-      if (!t.at || c.plan?.steps.some((s) => s.do === 'put' || s.do === 'say' || s.do === 'take')) return no('not yet: it has not asked yet');
+      if (!t.at || !c.invites?.asking) return no('not yet: it has not asked yet');
       return { ok: true, who: c.id, thing: t.id };
     }
     // Heart 5: a question, now (not counted in its week).

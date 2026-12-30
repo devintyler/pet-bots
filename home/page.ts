@@ -905,7 +905,7 @@ addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush
 const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
 const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
-const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call() });
+const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call(), out: (then) => (visit?.inside ? (visit.goOut(then), true) : false) });
 // "Hear it" is a tap, so it may wake the sound; whoever has it switched off hears just this once.
 const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   await sounds.wake();

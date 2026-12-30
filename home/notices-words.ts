@@ -1,7 +1,8 @@
 // What there is to notice right now, from what the page knows. Without a screen, so that a test can ask it.
 import type { Room } from './room.ts';
 
-export type Notice = { key: string; text: string; at: { x: number }; pictures: string[]; urgent: boolean; soon?: number }; // soon: so many seconds until it begins
+// soon: so many seconds until it begins. seen: shown also while the spot is in the picture
+export type Notice = { key: string; text: string; at: { x: number }; pictures: string[]; urgent: boolean; soon?: number; seen?: boolean };
 const LATELY = 12_000; // ms after a hatching in which one may still come and see
 
 export function noticesNow(room: Pick<Room, 'ceremony' | 'creatures' | 'eggs' | 'opened' | 'place'>, now: number, owner: boolean): Notice[] {
@@ -17,6 +18,10 @@ export function noticesNow(room: Pick<Room, 'ceremony' | 'creatures' | 'eggs' | 
     if (e.called) list.push({ key: `opens ${e.id}`, at: e.at, pictures: [e.id], urgent: true, text: e.of ? `${e.of.name} is coming out!` : 'An egg is hatching!' });
     else if (e.ready && owner) list.push({ key: `ready ${e.id}`, at: e.at, pictures: [e.id], urgent: false, text: e.of ? `${e.of.name} is ready to come out` : 'An egg is ready to hatch' });
   }
+  // Heart 4: somebody asks you to throw a thing for it (as long as it asks, and only you can throw). Easy to miss otherwise.
+  if (owner)
+    for (const k of creatures.values())
+      if (k.invites && now < k.invites.until) list.push({ key: `throw ${k.id}`, at: k.at, pictures: [k.id], urgent: false, seen: true, text: `${k.record.name} wants you to throw!` });
   // The same sign as before, or it would ring twice.
   if (opened && now < opened.when + LATELY) list.push({ key: `opens ${opened.egg}`, at: opened.at, pictures: [], urgent: true, text: opened.again ? `${name(opened.who)} is coming out!` : 'An egg is hatching!' });
   return list;

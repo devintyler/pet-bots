@@ -1,7 +1,7 @@
 // What a creature does when nobody tells it to. Called whenever a creature is free: it goes on with its plan, or it
 // takes a breath and then thinks of something new.
 import { HEARD } from './questions.ts';
-import { FETCH } from './you.ts';
+import { FETCH, gameGoesOn } from './you.ts';
 import { isWater } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
 import { beingWatched, bondOf, grow, isClose, isLonely, longs } from './bonds.ts';
@@ -44,6 +44,7 @@ export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
   timePasses(life, c);
   tendWant(life, c);
+  gameGoesOn(life, c);
   // Sparks are left by time spent content, not by ideas finished: those are fewer and longer now.
   if (calmness(w) && !asleep(c) && !walking(c, now)) maybeSpark(life, c);
 

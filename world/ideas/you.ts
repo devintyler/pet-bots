@@ -37,8 +37,9 @@ export const ABOUT_YOU: Record<string, Idea> = {
 
 export const WITH_YOU: Record<string, Idea> = {
   // Heart 4: a game, started by it.
+  // After a game, or after giving up on one, not soon again (rest, in minutes).
   'throw it for me': {
-    only: (v) => v.watched && whole(v.me) >= STARTS_FROM && !v.life.night && !v.w.creatures.some((o) => o.carried || o.enjoys), rest: 45, wants: (v) => 0.5 + 0.6 * v.mood.energy,
+    only: (v) => v.watched && whole(v.me) >= STARTS_FROM && !v.life.night && !v.w.creatures.some((o) => o.carried || o.enjoys), rest: 90, wants: (v) => 0.5 + 0.6 * v.mood.energy,
     steps: (v) => {
       const t = toThrow(v);
       return t ? offers(v, t) : null;
