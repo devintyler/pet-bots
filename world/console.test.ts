@@ -120,3 +120,22 @@ test('when a friend comes, the one it came to is cheered (its plan says so)', ()
   }
   assert.fail('nobody came in ten homes');
 });
+
+test('turned sad on its way somewhere, the friend who comes after it still gets to it and hugs it, not the air (B27)', async () => {
+  const { sitsWithIt } = await import('./console.ts'), { perform } = await import('./acts.ts'), { whereNow } = await import('./life.ts');
+  const { apart } = await import('./walk.ts');
+  const { life, sad, others } = home(5), w = life.world, friend = others[0];
+  // Two friends a few steps apart; the sad one sets off for the far side of the glade.
+  const here = whereNow(sad, w.now).at;
+  Object.assign(friend, { at: { ...here, x: here.x - 2.4 }, act: null, plan: null, owed: null, freeAt: w.now + 20 * SECOND });
+  Object.assign(sad, { act: null, plan: null, owed: null });
+  assert.notEqual(perform(life, sad, { do: 'go', at: { ...here, x: here.x + 5 } }, 'habit'), 'cannot');
+  advance(life, w.now + 800);
+  sitsWithIt(life, sad, friend);
+  let closest = Infinity;
+  for (let i = 0; i < 40 && sad.plan?.idea === LOW; i++) {
+    advance(life, w.now + SECOND / 2);
+    if (friend.act?.do === 'hug' && w.now >= friend.act.arrives) closest = Math.min(closest, apart(whereNow(sad, w.now).at, whereNow(friend, w.now).at));
+  }
+  assert.ok(closest < 0.8, `the hug reaches it: ${closest.toFixed(2)} apart`);
+});

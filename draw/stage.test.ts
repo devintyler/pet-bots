@@ -860,3 +860,21 @@ test('put away, a thing is thrown up out of the hands and flies to where it belo
   assert.equal(stage.where('biscuit'), null, 'gone once it got there');
   assert.ok(!stage.flying('biscuit'));
 });
+test('set down elsewhere by the world in the middle of a walk, it is there, and not where the walk would have taken it (B27)', () => {
+  const { stage, run, now, actor } = inGlade({ patch: 'glade', x: 0, z: 0.35 });
+  const at = (x: number) => ({ patch: 'glade', x, z: 0.35 });
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'go', path: [at(0), at(4)], starts: now(), arrives: now() + 4000, ends: now() + 4100 }, 'walk'));
+  run(1000);
+  // A scene sets its stage: the walk is broken off and it stands two and a half steps to the other side.
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: at(-2.5) }, 'moved'));
+  run(200);
+  stage.act(must(Act, { act: 2, who: 'beware', do: 'look', path: [], starts: now(), arrives: now(), ends: now() + 2000 }, 'sad look'));
+  run(2500);
+  near(actor().mover.root.x, -2.5, 0.05);
+  // A walk told as it goes on is no move: the page goes on walking where it was.
+  stage.act(must(Act, { act: 3, who: 'beware', do: 'go', path: [at(-2.5), at(1.5)], starts: now(), arrives: now() + 4000, ends: now() + 4100 }, 'walk'));
+  run(1000);
+  stage.creature(must(CreatureNow, { id: 'beware', record: beware, at: at(-1.5), feel: 'happy' }, 'on the way'));
+  run(1000);
+  assert.ok(actor().mover.root.x > -0.8, `still walking: ${actor().mover.root.x}`);
+});

@@ -8,7 +8,7 @@ import type { WebGLRenderer } from 'three';
 import type { Heard, Stage, Touch } from '../shared/drawing.ts';
 import type { Act, CreatureNow, EggNow, ThingNow } from '../shared/messages.ts';
 import type { Place, Spot } from '../shared/place.ts';
-import { areaAt, areasOf, canStand, isWater as water, stepLength } from '../shared/place.ts';
+import { areaAt, areasOf, canStand, isLeap, isWater as water, stepLength } from '../shared/place.ts';
 import { seasonNow } from '../shared/season.ts';
 import { FeelSettings } from '../shared/settings.ts';
 import { SHOP, onCounter } from '../shared/shop.ts';
@@ -85,6 +85,8 @@ type Actor = {
 type Leaving = { actor: Actor; since: number; into?: Egg };
 type Prop = { id: string; now: ThingNow; thing: Thing; view: ItemDrawing; over: Under | null; fresh: boolean };
 /** How far somebody had got on its way at this moment. On a jump from one patch to another it is on the one that is nearer, as in the world. */
+/** So far from where the page has it, in the middle of an act, the world must have moved it (B27). Walks agree to far less. */
+const MOVED = 1.2;
 function stoppedAt({ path, starts, arrives }: Act, when: number): Spot {
   const long = path.slice(1).reduce((sum, b, i) => sum + stepLength(path[i], b), 0);
   let left = clamp((when - starts) / Math.max(1, arrives - starts), 0, 1) * long;
@@ -196,9 +198,19 @@ export class LivingStage implements Stage {
     // back, and obeying that would take it up again where it was.
     const late = now.carried && actor.handed !== undefined && this.#time - actor.handed < LATE;
     if (now.carried !== was.carried && !late) this.#lift(actor, now.carried ? this.#overSpot(now) : null);
-    if (busy || actor.egg) return; // then the act says where it is
+    if (actor.egg) return;
     const at = this.#ground(now.at, m);
-    if (Math.hypot(at.x - m.spot.x, at.z - m.spot.z) > 0.01 && !now.carried) m.waitsForGround ? m.landAt(at) : m.standAt(at);
+    if (busy) {
+      // Then the act says where it is. Unless the world has broken that act off and set it down elsewhere (a scene in a test
+      // home sets its stage so): then the act would take it where it no longer is, and whoever comes to it later would hug
+      // the air there until a reload (B27). Far from where the act has it now: it is where the world says, act over.
+      const path = actor.act?.path ?? [], portal = path.some((p, i) => i > 0 && isLeap(path[i - 1], p)); // the two sides of it may disagree for a moment
+      if (now.carried || actor.next.length || portal || Math.hypot(at.x - m.root.x, at.z - m.root.z) < MOVED) return;
+      m.layers.act.start(null);
+      actor.act = null;
+      m.course = m.trip = null;
+      m.standAt(at, true); // at once: sliding that far would look like a walk without feet
+    } else if (Math.hypot(at.x - m.spot.x, at.z - m.spot.z) > 0.01 && !now.carried) m.waitsForGround ? m.landAt(at) : m.standAt(at);
     if (now.facing !== was.facing) m.turn.to(now.facing === 'left' ? -1 : 1);
     if (now.stance !== was.stance) this.#settle(actor);
   }
