@@ -38,6 +38,7 @@ import { DAY, HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import type { Creature, Plan, World } from './state.ts';
 import { shooOff } from './visitors.ts';
 import { apart, freeSpot, together } from './walk.ts';
+import { aside, clearTheView } from './room.ts';
 import { formOf, hang, originalOf, putOn, says, tellWardrobe, wornRecord } from './wardrobe.ts';
 import { ORIGINAL } from '../shared/forms.ts';
 import { OWNER } from '../shared/together.ts';
@@ -309,6 +310,7 @@ function wrapUp(life: Life, c: Creature): void {
     announce(life, { what: 'wrapping', who: [c.id], at: here, begins: t.begins, until: t.begins + 20 * SECOND });
     c.plan = { idea: WRAPS, steps: [{ do: 'look', stay: 1, feel: 'love' }, says(life, 'wrapping'), { do: 'wave', feel: 'happy' }] };
     c.freeAt = w.now + 50;
+    clearTheView(life);
     return;
   }
   if (w.now < t.begins) {
@@ -340,15 +342,11 @@ function wrapUp(life: Life, c: Creature): void {
     if (o.owed?.by === c.id) o.owed = null;
     if (o.carried || asleep(o) || !together(w.place, whereNow(o, w.now).at, at)) return;
     // Heart 6: a small celebration. They gather round the egg and wait for it, until you tap it.
-    if (t.sixth) o.plan = { idea: 'where is it', because, steps: [{ do: 'look', to: egg.id, feel: 'surprised', stay: 0.8 }, { do: 'go', at: round(w, at, i), how: 'bouncy' }, { do: 'look', to: egg.id, stay: 1.5, feel: 'curious', main: true }, ...(i % 2 ? [] : [says(life, 'waitFor')]), { do: 'look', to: egg.id, stay: SIXTH_READY / SECOND, feel: 'happy' }] };
+    if (t.sixth) o.plan = { idea: 'where is it', because, steps: [{ do: 'look', to: egg.id, feel: 'surprised', stay: 0.8 }, { do: 'go', at: aside(life, o, at), how: 'bouncy' }, { do: 'look', to: egg.id, stay: 1.5, feel: 'curious', main: true }, ...(i % 2 ? [] : [says(life, 'waitFor')]), { do: 'look', to: egg.id, stay: SIXTH_READY / SECOND, feel: 'happy' }] };
     else o.plan = { idea: 'where is it', because, steps: [{ do: 'look', to: egg.id, feel: 'surprised', stay: 2.5, main: true }, ...(i ? [] : [says(life, 'egg')])] };
     o.freeAt = Math.min(Math.max(o.freeAt, w.now + 700 * (i + 1)), w.now + 5 * SECOND);
   });
-}
-/** A place in the half ring in front of the egg, for the `i`th one that gathers round it. */
-function round(w: World, egg: Spot, i: number): Spot {
-  const a = Math.PI * (0.2 + 0.6 * ((i * 0.37) % 1)), r = 1.1;
-  return freeSpot(w.place, { ...egg, x: egg.x + Math.cos(a) * r * (i % 2 ? 1 : -1), z: egg.z + Math.sin(a) * r * 0.6 }, nearThings(w));
+  clearTheView(life); // whoever stands before the egg (of those who only look) steps to the side first (B25)
 }
 /** What the page may know of it: everybody has seen who went in, and nobody knows what comes out. */
 export function secondEgg(w: World): EggNow | null {
@@ -428,6 +426,7 @@ function matchingGoesOn(life: Life): number {
       c.plan = { idea: ALIKE, steps: [...(i ? [{ do: 'wave', to, feel: 'joy' } as const, says(life, 'soonAlike', to), { do: 'laugh' } as const] : [{ do: 'look', to, stay: 2 } as const, { do: 'laugh', feel: 'joy' } as const, says(life, 'soonAlike', to)]), { do: 'look', to, stay: 30, feel: 'love' }] };
       c.freeAt = w.now + 100;
     });
+    clearTheView(life);
   }
   return w.now < m.begins ? Math.min(500, m.begins - w.now) : beginWhirl(life, a, b);
 }
@@ -449,6 +448,7 @@ function beginWhirl(life: Life, a: Creature, b: Creature): number {
     o.plan = { idea: 'what is that', steps: [{ do: 'look', to: a.id, feel: 'surprised', stay: (whirl.ends - w.now) / SECOND - 3, main: true }, { do: 'laugh', feel: 'joy' }] };
     o.freeAt = Math.min(Math.max(o.freeAt, w.now + 500), w.now + 3 * SECOND);
   }
+  clearTheView(life);
   return whirl.swaps - w.now;
 }
 /** Now they have their new looks. */

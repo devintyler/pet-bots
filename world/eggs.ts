@@ -15,7 +15,6 @@ import { STAYS_CLEAN } from './care.ts';
 import { calmness } from './pace.ts';
 import type { CreatureFile } from '../shared/creature.ts';
 import type { Answer, EggNow } from '../shared/messages.ts';
-import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { due, find, newNest, open, shown } from '../studio/nest.ts';
 import { FIRST } from '../studio/limits.ts';
@@ -32,7 +31,7 @@ import { endScene } from './scenes.ts';
 import { HOUR, SECOND, addCreature, nearThings } from './state.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
 import { apart, dry, freeSpot, together } from './walk.ts';
-import { HIDES, before, covers, toTheSide } from './room.ts';
+import { SHOWN, aside, before, behind } from './room.ts';
 import { tellWardrobe } from './wardrobe.ts';
 import { mutter } from './words.ts';
 import type { Topic } from './words.ts';
@@ -146,34 +145,18 @@ const close = (w: World, c: Creature) => {
   const { at } = whereNow(c, w.now), nest = nestSpot(w);
   return at.patch === nest.patch && apart(at, nest) < NEAR;
 };
-const isThere = (w: World, c: Creature) => !c.carried && !asleep(c) && c.plan?.idea === COMES && c.plan.steps[0]?.do !== 'go' && !walking(c, w.now) && close(w, c);
+// Close by is not enough: whoever stands before the egg, or behind others, is given a seat all the same (B25).
+const isThere = (w: World, c: Creature) => !c.carried && !asleep(c) && c.plan?.idea === COMES && c.plan.steps[0]?.do !== 'go' && !walking(c, w.now) && close(w, c) && !before(w, whereNow(c, w.now).at, half(c)) && behind(w, c) <= SHOWN;
 
 function fetch(life: Life, c: Creature): void {
   const w = life.world;
   if (c.carried || (c.plan?.idea === COMES && (walking(c, w.now) || c.plan.steps[0]?.do === 'go'))) return; // in your hand, or on its way
   if (asleep(c)) wake(life, c);
-  c.plan = { idea: COMES, steps: [{ do: 'go', at: seatFor(life, c), how: 'hurried', feel: 'surprised' }, { do: 'look', to: w.opening!.egg, feel: 'curious', stay: 1 }] };
+  c.plan = { idea: COMES, steps: [{ do: 'go', at: aside(life, c, nestSpot(w)), how: 'hurried', feel: 'surprised' }, { do: 'look', to: w.opening!.egg, feel: 'curious', stay: 1 }] };
   Object.assign(c, { owed: null, noticed: null, waited: 0 });
   // Whoever is just waking up does that first. Anybody else drops what they are doing, but not all in the same moment.
   c.freeAt = c.act?.do === 'wake' ? Math.max(w.now, c.act.ends) : Math.min(Math.max(c.freeAt, w.now), w.now + between(w.luck, 200, 1100));
 }
-/** To the left and right of the nest, near seats first, rather on its own side. Never before the egg. */
-function seatFor(life: Life, c: Creature): Spot {
-  const w = life.world, nest = nestSpot(w), side = whereNow(c, w.now).at.x < nest.x ? -1 : 1;
-  const taken = w.creatures.filter((o) => o !== c && !o.carried).map((o) => ({ ...((o.plan?.idea === COMES && o.plan.steps.find((s) => s.do === 'go')?.at) || (o.act?.path.at(-1) ?? o.at)), r: half(c) + half(o) }));
-  // With room to see each other first; where that does not do, a little closer, and farther out.
-  for (const room of [1, HIDES])
-    for (let far = 1.1; far <= 3.4; far += 0.25)
-      for (const dz of [0.3, 0.55, 0.95, 0.05, -0.3])
-        for (const s of [side, -side]) {
-          const spot = { patch: nest.patch, x: nest.x + s * far, z: nest.z + dz };
-          // Not at the foot of the ledge or right in front of the ring either: somebody may still have to come out there.
-          const inTheWay = w.place.joins.some((j) => [j.from, j.to].some((e) => e.patch === spot.patch && apart(e, spot) < 0.7));
-          if (!inTheWay && canStand(w.place, spot) && !before(w, spot, half(c)) && taken.every((o) => !covers(w, spot, o, o.r, room))) return spot;
-        }
-  return toTheSide(life, c, freeSpot(w.place, { ...nest, z: nest.z + 0.6 }, taken.map((o) => ({ ...o, flat: 2 }))));
-}
-
 /** Whatever lies before the egg is moved aside, so that it is not hidden behind a rock. */
 function clearsTheWay(life: Life): void {
   const w = life.world, nest = nestSpot(w);
