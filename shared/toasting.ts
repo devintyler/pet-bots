@@ -1,5 +1,7 @@
-// What happens when, in each sample: plain data, so that it can be tested. The page plays these steps (marsh.ts): the
-// creatures' moves are little scripts (moves.ts), the marshmallow is drawn by stick.ts, the sounds are in noises.ts.
+// Toasting a marshmallow by the fire in the old tree: what happens when, as plain steps. The world decides who toasts,
+// whether a friend watches, which ending and when it begins (world/toasting.ts), and keeps them busy for as long as these
+// steps last; the page plays them (home/toasting/, and the samples in home/marsh/): the creatures' moves are little scripts,
+// the marshmallow is drawn there, the sounds are made there. Not a saved format: nothing of it is kept.
 //
 // One play is about 18 seconds. The marshmallow appears on the stick, is held over the fire and browns; then one of three
 // endings (docs/notes/marshmallow.md): golden (blown on, eaten, a happy wiggle, a bit left on its face); it catches fire and is
@@ -12,6 +14,34 @@ export type Ending = (typeof ENDINGS)[number];
 /** The matters of taste the owner chooses between: each has two or three versions (choices.ts says what they are). */
 export type Choices = { hold: 'A' | 'B' | 'C'; brown: 'A' | 'B' | 'C'; burn: 'A' | 'B'; help: 'A' | 'B' | 'C'; sound: 'A' | 'B' };
 export const FIRST: Choices = { hold: 'A', brown: 'A', burn: 'A', help: 'A', sound: 'A' };
+/** What the owner picked on the samples (2026-12-30): what the game plays. */
+export const PICKED: Choices = { hold: 'C', brown: 'A', burn: 'A', help: 'A', sound: 'A' };
+
+/**
+ * The window in which the owner may tap the flame, alone: from when it catches until it is out or falls, in seconds from the
+ * start. Null: nothing to tap (golden, or a friend helps).
+ */
+export function tapWindow(steps: readonly Step[]): { from: number; to: number } | null {
+  const on = steps.find((s) => s.do === 'tap-help' && s.on), off = steps.find((s) => s.do === 'tap-help' && !s.on);
+  return on && off ? { from: on.at, to: off.at } : null;
+}
+
+/** How often each ending comes (golden most often). */
+export const ODDS: Record<Ending, number> = { golden: 0.6, saved: 0.25, lost: 0.15 };
+
+/**
+ * Where the two sit when a friend watches: side by side at the front of the fire, on one side of it (`left`), the toaster
+ * nearer the door's gap and the friend the next place round. So both are seen together, also on an upright phone; the fire's
+ * own seats (shared/tree.ts) are too far apart for that. `fire` is the middle of the fire, `r` how far from it one sits
+ * (`seatFor`). The gap towards the door stays free (it is 60 degrees wide; the toaster sits just beside it).
+ */
+export function pairSeats(fire: { x: number; z: number }, r: number, left: boolean): { toaster: { x: number; z: number }; friend: { x: number; z: number } } {
+  const at = (deg: number) => {
+    const a = ((left ? deg : 180 - deg) * Math.PI) / 180;
+    return { x: fire.x + Math.cos(a) * r, z: fire.z + Math.sin(a) * r };
+  };
+  return { toaster: at(126), friend: at(163) };
+}
 
 /** Where the marshmallow is held: over the fire, shown in front of the face, up by the mouth to blow on, at the mouth, shaken. */
 export type Pose = 'rest' | 'over' | 'show' | 'blow' | 'mouth' | 'shake';

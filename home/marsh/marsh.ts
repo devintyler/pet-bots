@@ -13,11 +13,11 @@ import { TreeSound } from '../tree/sound.ts';
 import { Marks, TOPICS } from './choices.ts';
 import { install, wordsFor } from './moves.ts';
 import { Noises } from './noises.ts';
-import { Scene, TOASTER } from './scene.ts';
+import { Scene, TOASTER, TOASTERS } from './scene.ts';
 import type { Who } from './scene.ts';
 import { Stick } from './stick.ts';
-import { ENDINGS, lengthOf, plan, rescue } from './story.ts';
-import type { Ending, Pose, Step } from './story.ts';
+import { ENDINGS, lengthOf, plan, rescue } from '../../shared/toasting.ts';
+import type { Ending, Pose, Step } from '../../shared/toasting.ts';
 
 const ask = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -36,6 +36,7 @@ let soundOn = !ask.has('quiet');
 let ending: Ending = ENDINGS.includes(ask.get('ending') as Ending) ? (ask.get('ending') as Ending) : 'golden';
 let friend = !ask.has('alone');
 let hour: 'day' | 'night' = ask.get('hour') === 'night' ? 'night' : 'day';
+let toaster: (typeof TOASTERS)[number] = ask.get('toaster') === 'beware' ? 'beware' : 'steepwell';
 let steps: Step[] = [];
 let time = 0; // seconds since the play began
 let playing = false;
@@ -56,6 +57,7 @@ install({
   marsh: () => (stick.on || stick.dropped ? stick.point.clone() : stick.seen ? stick.point.clone() : null),
   tip: () => stick.point.clone(),
   toasted: () => stick.toasted,
+  mouth: (m) => m.plan === 'quad',
   cue: (what, m, strength) => {
     if (!soundOn) return;
     const pitch = m === scene.mover('friend') ? 0.8 : 1.1;
@@ -70,6 +72,8 @@ install({
 scene.onSound = (heard, from) => soundOn && sounds.noise(heard, from);
 stick.onLand = () => soundOn && noises.splash();
 
+/** A four-legged one carries what it holds on its back: it holds the stick in its mouth instead (stick.ts). */
+const mouthHolds = () => scene.records?.toaster.body.plan === 'quad';
 /** A small stick held in the toaster's hands by the stage, so that its hands close round it; stick.ts draws the long one. */
 const GRIP = { name: 'Stick', note: 'For toasting.', size: 0.1, layers: [{ form: 'stick' as const, w: 0.3, h: 1, x: 0, y: 0, rot: 70, color: '#8a5a34', surface: 'wood' as const }], bounce: 0.2, rolls: false, floats: false, sound: 'none' as const };
 
@@ -77,8 +81,8 @@ function begin(which: Ending): void {
   ending = which;
   stick.choices = marks.choices();
   noises.kind = stick.choices.sound;
-  scene.begin({ hour, friend });
-  scene.thing('grip', GRIP, TOASTER);
+  scene.begin({ hour, friend, toaster });
+  if (!mouthHolds()) scene.thing('grip', GRIP, TOASTER); // one with hands in front closes them round it; a four-legged one has it in its mouth
   stick.reset();
   bubbles.clear();
   steps = plan(which, friend, stick.choices);
@@ -220,6 +224,10 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-ending]')) b.addEv
 const friendButton = $('friend'), hourButton = $('hour');
 const showFriend = () => ((friendButton.textContent = friend ? 'With friend' : 'Alone'), friendButton.setAttribute('aria-pressed', String(friend)));
 const showHour = () => ((hourButton.textContent = hour === 'day' ? 'Afternoon' : 'Night'), hourButton.setAttribute('aria-pressed', String(hour === 'night')));
+const toasterButton = $('toaster');
+const showToaster = () => (toasterButton.textContent = toaster === 'steepwell' ? 'Hands' : 'Mouth');
+toasterButton.addEventListener('click', () => ((toaster = toaster === 'steepwell' ? 'beware' : 'steepwell'), showToaster(), begin(ending)));
+showToaster();
 const closeButton = $('close');
 closeButton.addEventListener('click', () => {
   scene.close = !scene.close;
@@ -307,8 +315,8 @@ function frame(t: number): void {
   heat += ((pose === 'over' && stick.on ? 1 : 0) - heat) * (1 - Math.exp(-seconds * 2.5));
   noises.update({ heat: soundOn ? heat : 0, toasted: stick.toasted, flame: soundOn && stick.on ? stick.burning : 0 });
   scene.draw(seconds, () => {
-    const m = scene.mover(TOASTER), group = scene.stage.parts().actors.find((a) => a.id === TOASTER)?.view.group, hand = scene.propMesh('grip');
-    if (m && group && hand) stick.update(seconds, { m, group, hand, extra: scene.extra, fire: scene.fire, camera: scene.camera });
+    const m = scene.mover(TOASTER), group = scene.stage.parts().actors.find((a) => a.id === TOASTER)?.view.group, grip = scene.propMesh('grip');
+    if (m && group && (grip || mouthHolds())) stick.update(seconds, { m, group, grip, extra: scene.extra, fire: scene.fire, camera: scene.camera });
   });
   bubbles.update(scene.now, (who) => {
     const w = scene.stage.where(who);
@@ -323,8 +331,9 @@ $('loading').hidden = true;
 /** For scripts and pictures: play an ending, or tap the flame as the owner would. */
 Object.assign(window, {
   marsh: {
-    play: (e: Ending, o: { friend?: boolean; hour?: 'day' | 'night'; picks?: Record<string, string> } = {}) => {
+    play: (e: Ending, o: { friend?: boolean; hour?: 'day' | 'night'; picks?: Record<string, string>; toaster?: (typeof TOASTERS)[number] } = {}) => {
       if (o.friend !== undefined) friend = o.friend;
+      if (o.toaster) (toaster = o.toaster), showToaster();
       for (const [id, v] of Object.entries(o.picks ?? {})) marks.pick(id, v);
       if (o.hour) hour = o.hour;
       showFriend();

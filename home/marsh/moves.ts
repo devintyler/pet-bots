@@ -8,7 +8,7 @@ import { HAPPY, SMUG, giggle, talk } from '../../draw/motion/moves.ts';
 import type { Mover } from '../../draw/motion/mover.ts';
 import type { Vec } from '../../draw/motion/pose.ts';
 import type { Layer, Script } from '../../draw/motion/script.ts';
-import type { Choices, Move } from './story.ts';
+import type { Choices, Move } from '../../shared/toasting.ts';
 
 /** What the moves need from the page. */
 export type Context = {
@@ -19,6 +19,8 @@ export type Context = {
   tip: () => Vec | null;
   /** How toasted it is: 0 white, 0.6 golden, 1 black. */
   toasted: () => number;
+  /** Does it hold the stick in its mouth (a four-legged one)? Then it lays it down to blow on it and eat it, and bends to it. */
+  mouth: (m: Mover) => boolean;
   /** A sound of the marshmallow's own (noises.ts): breath, a hum, a gulp. */
   cue: (what: 'blow' | 'big-blow' | 'fan' | 'hum' | 'gulp' | 'yuck', m: Mover, strength: number) => void;
 };
@@ -44,6 +46,7 @@ const SCARED = { up: 1, low: 1, pupil: 0.6, shine: 1.5, open: 0.55, wide: 0.9, b
 
 /** Cheeks full, then a long breath out at the marshmallow, again and again. `much`: how hard. */
 function* blowing(m: Mover, layer: Layer, c: Context, left: () => number, much: number, lean = 0.06): Script {
+  if (c.mouth(m) && c.toasted() < 0.7) layer.wants({ bend: 0.3, headA: 0.25 }); // to the one laid down in front of it
   for (let i = 0; left() > 0.45; i++) {
     layer.wants({ stretch: 1.07, lean: -0.02, look: c.marsh, earUp: 0.3 });
     layer.looks({ puff: 1.2, pout: 0.6, open: 0, up: 1, low: 0.9, pupil: 0.8, brow: 1, browUp: 0.3 });
@@ -133,10 +136,10 @@ const SCRIPTS: Record<Move, (p: Play, c: Context) => Script> = {
   },
   /** Bite after bite (the story says when, and how much is left), and chewing. Happy with a golden one. */
   *eat({ m, layer, left }, c) {
-    const good = c.toasted() < 0.9;
+    const good = c.toasted() < 0.9, low = c.mouth(m) ? { bend: 0.75, headA: 0.55, headY: -0.25, lean: 0.25 } : {};
     yield 0.2;
     for (let i = 0; left() > 0.4; i++) {
-      layer.wants({ look: c.marsh, headA: 0.12, lean: 0.07, stretch: 1.03 });
+      layer.wants({ look: c.marsh, headA: 0.12, lean: 0.07, stretch: 1.03, ...low });
       layer.looks({ open: 1.1, wide: 1.2, up: good ? 0.6 : 1, low: good ? 0.6 : 1, pupil: 1.1 });
       yield 0.22;
       m.jolt(0.35);
@@ -146,10 +149,10 @@ const SCRIPTS: Record<Move, (p: Play, c: Context) => Script> = {
         m.around.signs.add('crumb', p, { vx: (m.random() - 0.5) * 0.9, vy: 0.3 + m.random() * 0.5, fall: 5.5, size: 0.012 + m.random() * 0.012, life: 0.8, color: good ? [0.97, 0.88, 0.7] : [0.15, 0.1, 0.08] });
       }
       for (let k = 0; k < 2; k++) {
-        layer.wants({ stretch: 0.96, headA: 0.04, lean: 0.02 });
+        layer.wants({ stretch: 0.96, headA: 0.04, lean: 0.02, ...low });
         layer.looks({ open: 0.05, wide: 1.25, blush: good ? 1.5 : 0.9, ...(good ? HAPPY : { up: 0.85, low: 0.85 }) });
         yield 0.13;
-        layer.wants({ stretch: 1.02, headA: -0.02 });
+        layer.wants({ stretch: 1.02, headA: -0.02, ...low });
         layer.looks({ open: 0.28, wide: 0.9 });
         yield 0.13;
       }

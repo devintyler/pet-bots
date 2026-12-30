@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { acceptable } from '../tools/choose-server.ts';
 import { Marks, TOPICS } from './choices.ts';
 import { toastColour } from './stick.ts';
-import { ENDINGS, FIRST, MOVES, lengthOf, plan, rescue } from './story.ts';
-import type { Choices, Step } from './story.ts';
+import { ENDINGS, FIRST, MOVES, PICKED, lengthOf, plan, rescue } from '../../shared/toasting.ts';
+import type { Choices, Step } from '../../shared/toasting.ts';
 
 /** Every combination of versions, one topic at a time against the first versions, and all the last ones together. */
 const variants: Choices[] = [FIRST, ...TOPICS.flatMap((t) => t.versions.map((v) => ({ ...FIRST, [t.id]: v.id }) as Choices)), Object.fromEntries(TOPICS.map((t) => [t.id, t.versions.at(-1)!.id])) as Choices];
@@ -65,9 +65,9 @@ test('two or three versions of each matter of taste, one for each part of the ch
   }
 });
 
-test('the picks: the first version where nothing is picked; sent with their names, in the shape the server keeps', () => {
+test('the picks: what the owner picked where nothing is picked here; sent with their names, in the shape the server keeps', () => {
   const marks = new Marks(); // no localStorage here: it keeps them in memory only
-  assert.deepEqual(marks.choices(), FIRST);
+  assert.deepEqual(marks.choices(), PICKED);
   marks.pick('help', 'B');
   marks.text('sound', 'quieter please');
   marks.text('overall', 'lovely');

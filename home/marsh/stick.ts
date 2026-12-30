@@ -11,7 +11,7 @@ import type { Colour, Drawing } from '../../draw/ink/index.ts';
 import type { Mover } from '../../draw/motion/mover.ts';
 import { FLAMES, flames } from '../tree/hollow/surfaces.ts';
 import { WARM_INK } from '../scenery/plants.ts';
-import type { Choices, Pose } from './story.ts';
+import type { Choices, Pose } from '../../shared/toasting.ts';
 
 /** Its size: half its width and its height, in the world's measure (a middling creature is about 1 tall). */
 const HALF = 0.095, TALL = 0.15;
@@ -154,25 +154,35 @@ export class Stick {
 
   // ---- every frame ----
   /**
-   * `group`: the toaster's drawing on the stage (it is turned with it); `hand`: the stage's own small stick in its hands, at
-   * the spot where it is held. `fire`: the middle of the fire in the world.
+   * `group`: the toaster's drawing on the stage (it is turned with it). `grip`: the stage's own small stick in its hands, which
+   * makes the hands close round something (hidden; null for one that holds it in its mouth). `fire`: the middle of the fire in
+   * the world.
+   *
+   * How it is held (the owner, on the samples: in a hand, not lying on its feet): with hands in front, the stick goes through
+   * the far hand, with only a short end beyond it, so that nothing lies along the feet; brought close to the face, that end
+   * dips through the floor, which is fine. Four-legged ones carry what they hold on their back (draw/motion/hands.ts), which
+   * would not do for a stick over a fire: they hold its end in the mouth, as a dog holds a stick, and to blow on it or eat it
+   * they lay it down in front of them.
    */
-  update(seconds: number, o: { m: Mover; group: THREE.Object3D; hand: THREE.Mesh; extra: THREE.Group; fire: { x: number; z: number }; camera: THREE.Camera }): void {
+  update(seconds: number, o: { m: Mover; group: THREE.Object3D; grip: THREE.Mesh | null; extra: THREE.Group; fire: { x: number; z: number }; camera: THREE.Camera }): void {
     this.#time += seconds;
-    const t = this.#time, { m, group, hand, extra } = o, c = this.choices;
-    hand.visible = false;
-    // the stick: from the hands, through them, to where the marshmallow is to be
-    if (this.stick.mesh.parent !== hand.parent) hand.parent?.add(this.stick.mesh);
-    const want = this.#target(m, o.fire), from = this.#pose.from, k = from ? ease(clamp((t - this.#pose.start) / Math.max(0.01, this.#pose.seconds))) : 1;
+    const t = this.#time, { m, group, grip, extra } = o, c = this.choices, mouthHeld = !grip;
+    if (grip) grip.visible = false;
+    if (this.stick.mesh.parent !== group) group.add(this.stick.mesh);
+    const want = this.#target(m, o.fire, mouthHeld), from = this.#pose.from, k = from ? ease(clamp((t - this.#pose.start) / Math.max(0.01, this.#pose.seconds))) : 1;
     const P = from ? from.clone().lerp(want, k) : want;
     group.updateMatrixWorld();
-    const local = group.worldToLocal(P.clone()), H = hand.position;
+    const local = group.worldToLocal(P.clone());
+    const H = this.#holdAt(m, group, mouthHeld);
     const toward = new THREE.Vector2(local.x - H.x, local.y - H.y), reach = toward.length();
-    const dir = reach > 0.12 ? toward.normalize() : new THREE.Vector2(0.5, 0.86);
-    const L = Math.max(STICK[c.hold], reach + 0.22), tip = new THREE.Vector2(local.x, local.y).addScaledVector(dir, 0.035);
+    const dir = reach > 0.08 ? toward.normalize() : new THREE.Vector2(0.5, 0.86);
+    // the far hand is behind the body (draw/body/build.ts: its arm on layer -4, of LAYER each): the stick is just behind that
+    // hand, which closes over it, and comes out from behind the body. In the mouth it is in front of the face.
+    const z = mouthHeld ? 0.05 : -0.021;
+    const L = reach + (mouthHeld && this.#laidDown() ? 0.05 : 0.11), tip = new THREE.Vector2(local.x, local.y).addScaledVector(dir, 0.035);
     const s = this.stick.mesh;
     s.visible = true;
-    s.position.set(tip.x - dir.x * L, tip.y - dir.y * L, H.z + 0.004);
+    s.position.set(tip.x - dir.x * L, tip.y - dir.y * L, z);
     s.rotation.z = Math.atan2(dir.y, dir.x) - Math.PI / 2;
     s.scale.set(1, L, 1);
     // the marshmallow, on the end of it, or falling into the fire
@@ -200,9 +210,9 @@ export class Stick {
       }
       mm.visible = !this.#landed;
     } else {
-      if (mm.parent !== hand.parent) hand.parent?.add(mm);
+      if (mm.parent !== group) group.add(mm);
       const lean = Math.atan2(dir.y, dir.x);
-      mm.position.set(local.x, local.y - (TALL / 2) * size * (0.5 + 0.5 * left), H.z + 0.006);
+      mm.position.set(local.x, local.y - (TALL / 2) * size * (0.5 + 0.5 * left), 0.055);
       mm.rotation.z = (lean - Math.PI / 2) * 0.15;
       mm.scale.set(size * flip * (0.55 + 0.45 * left ** 0.6), size * (0.35 + 0.65 * (bitten < 1 ? 1 - (1 - left) * bitten : left)), size);
       mm.visible = this.#on && appear > 0;
@@ -246,10 +256,31 @@ export class Stick {
   }
 
   /** Where it is to be now, in the world, for the pose it is in. */
-  #target(m: Mover, fire: { x: number; z: number }): THREE.Vector3 {
+  /** Where the stick is held, in the creature's own frame: the far hand; or the mouth, or the floor where it is laid down. */
+  #holdAt(m: Mover, group: THREE.Object3D, mouthHeld: boolean): THREE.Vector3 {
+    if (mouthHeld) {
+      const f = m.bones.face, p = this.#laidDown() ? m.toWorld(-0.05, 0.01) : m.facePoint(f.eyeSpread * 0.4, f.mouthY);
+      return group.worldToLocal(new THREE.Vector3(p.x, p.y, p.z));
+    }
+    const far = m.bones.limbs.arms.find((a) => a.side > 0) ?? m.bones.limbs.arms[0];
+    if (far) return new THREE.Vector3(far.hand.x, far.hand.y, 0);
+    const h = m.holdPoint(0.1);
+    return new THREE.Vector3(h.x, h.y, 0);
+  }
+  /** One that holds it in its mouth has laid it down in front of it, to blow on it or eat it. */
+  #laidDown(): boolean {
+    return ['show', 'blow', 'mouth', 'rest'].includes(this.#pose.name);
+  }
+
+  #target(m: Mover, fire: { x: number; z: number }, mouthHeld = false): THREE.Vector3 {
     const c = this.choices, side = Math.sign(fire.x - m.root.x) || 1, f = m.bones.face;
     const mouth = m.facePoint(0, f.mouthY);
     const z = m.root.z + 0.05, t = this.#time;
+    if (mouthHeld && this.#laidDown()) {
+      // on the floor in front of it, the marshmallow by its chin (eating: right under its mouth, as it bends down)
+      const p = m.toWorld(m.bones.half + (this.#pose.name === 'mouth' ? 0.08 : 0.3), this.#pose.name === 'rest' ? 0.06 : this.#pose.name === 'mouth' ? 0.16 : 0.1);
+      return new THREE.Vector3(p.x, p.y, z);
+    }
     switch (this.#pose.name) {
       case 'over': {
         const [back, y] = c.hold === 'B' ? [0.4, 1.08] : c.hold === 'C' ? [0.6, 0.66] : [0.48, 0.78];

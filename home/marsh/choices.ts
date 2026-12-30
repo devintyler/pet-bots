@@ -1,7 +1,8 @@
 // The matters of taste on the sample page, two or three versions each, and how the owner's picks are kept and sent: kept in
 // this browser at once, sent with one tap to the little server (home/tools/choose-server.ts), as the earlier choosing pages
 // did. What is sent lands in choose-results/ beside the server.
-import type { Choices } from './story.ts';
+import { PICKED } from '../../shared/toasting.ts';
+import type { Choices } from '../../shared/toasting.ts';
 
 export type Topic = { id: keyof Choices; title: string; versions: { id: string; name: string; about: string }[] };
 
@@ -70,9 +71,9 @@ export class Marks {
     this.marks[id] = { ...this.marks[id], text };
     this.#keep();
   }
-  /** What is played: the pick, or the first version where nothing is picked. */
+  /** What is played: the pick, or where nothing is picked here, what the owner picked (the game's). */
   choices(): Choices {
-    return Object.fromEntries(TOPICS.map((t) => [t.id, t.versions.some((v) => v.id === this.marks[t.id]?.pick) ? this.marks[t.id].pick : 'A'])) as Choices;
+    return Object.fromEntries(TOPICS.map((t) => [t.id, t.versions.some((v) => v.id === this.marks[t.id]?.pick) ? this.marks[t.id].pick : PICKED[t.id]])) as Choices;
   }
   /** What goes to the server: with the names of the topics and versions, so that the file can be read without the page. */
   sending(): Record<string, Record<string, string>> {

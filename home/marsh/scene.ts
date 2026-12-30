@@ -9,7 +9,8 @@ import { CreatureNow, ThingNow } from '../../shared/messages.ts';
 import type { Act } from '../../shared/messages.ts';
 import type { Place } from '../../shared/place.ts';
 import { FeelSettings } from '../../shared/settings.ts';
-import { TreeNow, fireAt, fireSeat, flamesFor } from '../../shared/tree.ts';
+import { TreeNow, fireAt, fireSeat, flamesFor, seatFor } from '../../shared/tree.ts';
+import { pairSeats } from '../../shared/toasting.ts';
 import type { Heard } from '../../shared/drawing.ts';
 import type { ItemRecord } from '../../shared/item.ts';
 import { createStage } from '../../draw/stage.ts';
@@ -21,8 +22,10 @@ import type { Hour } from '../tree/paint.ts';
 
 /** The three rooms of the example tree: two built, one being built. The fire is the size it has for three. */
 const ROOMS = 3;
-/** Which of the five seats round the fire (shared/tree.ts): the two in front, left and right, so both are seen whole. */
-export const SEATS = { toaster: 0, friend: 4 } as const;
+/** Which of the five seats round the fire the toaster has (shared/tree.ts): the front one on the left. With a friend both sit side by side in front (`pairSeats`), as in the game. */
+export const SEAT = 0;
+/** Who toasts: one with hands in front, or a four-legged one, which holds the stick in its mouth. */
+export const TOASTERS = ['steepwell', 'beware'] as const;
 export const TOASTER = 'toaster', FRIEND = 'friend';
 const FOV = 30;
 
@@ -39,6 +42,7 @@ export class Scene {
   readonly extra = new THREE.Group();
   readonly phone: boolean;
   records: Record<Who, CreatureRecord> | null = null;
+  toasters: Record<(typeof TOASTERS)[number], CreatureRecord> | null = null;
   #place: Place | null = null;
   #now = 0; // the stage's clock, in ms: it runs at the page's pace and can be started afresh
   #hour: Hour = 'day';
@@ -64,10 +68,11 @@ export class Scene {
 
   async load(): Promise<void> {
     const get = async (url: string) => (await fetch(url)).json();
-    const [place, tree, steepwell, selvedge] = await Promise.all([
+    const [place, tree, steepwell, beware, selvedge] = await Promise.all([
       get('/home/places/glade-deep.json'), get('/shared/examples/tree/three-rooms.json'),
-      get('/shared/examples/creatures/steepwell.json'), get('/shared/examples/creatures/selvedge.json'),
+      get('/shared/examples/creatures/steepwell.json'), get('/shared/examples/creatures/beware.json'), get('/shared/examples/creatures/selvedge.json'),
     ]);
+    this.toasters = { steepwell: must(CreatureFile, steepwell, 'steepwell').record, beware: must(CreatureFile, beware, 'beware').record };
     this.#place = place as Place;
     this.stage.place(this.#place);
     this.home.set(must(TreeNow, tree, 'tree'));
@@ -81,7 +86,8 @@ export class Scene {
     return this.#hour;
   }
   seat(who: Who): { x: number; z: number } {
-    return fireSeat(SEATS[who === TOASTER ? 'toaster' : 'friend'], ROOMS);
+    const pair = pairSeats(this.fire, seatFor(ROOMS), true);
+    return who === TOASTER ? (this.#friend ? pair.toaster : fireSeat(SEAT, ROOMS)) : pair.friend;
   }
   /** Which way it faces to look at the fire. */
   facing(who: Who): 'left' | 'right' {
@@ -89,7 +95,8 @@ export class Scene {
   }
 
   /** Everybody afresh, sitting by the fire: the start of every play. */
-  begin(o: { hour: Hour; friend: boolean }): void {
+  begin(o: { hour: Hour; friend: boolean; toaster: (typeof TOASTERS)[number] }): void {
+    this.records!.toaster = this.toasters![o.toaster];
     this.#hour = o.hour;
     this.#friend = o.friend;
     this.stage.afresh();
@@ -144,16 +151,15 @@ export class Scene {
   /** Seen close: the toaster and its marshmallow fill the picture. */
   close = false;
   /**
-   * The view: from a little above, as the game looks into the tree, close on the fire. On a wide screen both seats are seen
-   * whole; upright (a phone) the toaster, the fire and the friend's face, leaning in. `close`: the toaster and the
-   * marshmallow, large.
+   * The view: from a little above, as the game looks into the tree, close on the fire: the toaster, the friend beside it and
+   * the fire. `close`: the toaster and the marshmallow, large.
    */
   #aim(): void {
     const { w, h } = this.#size, aspect = w / Math.max(1, h), upright = aspect < 1;
-    const left = this.seat(TOASTER).x, right = this.seat(FRIEND).x;
-    let [from, to] = upright ? [left - 0.08, right - 0.12] : [left - 0.75, right + 0.75];
-    if (!this.#friend && upright) [from, to] = [left - 0.15, this.fire.x + 0.55];
-    if (this.close) [from, to] = upright ? [left - 0.35, this.fire.x + 0.15] : [left - 0.5, this.fire.x + 0.55];
+    // the two sit close together on one side of the fire: both whole, the fire beside them
+    const left = Math.min(this.seat(TOASTER).x, this.#friend ? this.seat(FRIEND).x : Infinity);
+    let [from, to] = upright ? [left - 0.75, this.fire.x + 0.65] : [left - 1.1, this.fire.x + 1.6];
+    if (this.close) [from, to] = upright ? [this.seat(TOASTER).x - 0.4, this.fire.x + 0.1] : [left - 0.6, this.fire.x + 0.6];
     const halfWide = (to - from) / 2, tall = this.close ? 1.4 : 2.3;
     const slant = THREE.MathUtils.degToRad(upright ? 16 : 12);
     const vHalf = THREE.MathUtils.degToRad(FOV / 2), hHalf = Math.atan(Math.tan(vHalf) * aspect);
