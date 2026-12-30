@@ -44,8 +44,8 @@ much later play. They judge look, motion and sound themselves.
   `.claude/worktrees/hearts-tree` (branch `hearts-tree`, same as `main` in code). Old test world kept in `~/pets-test/`.
 - **Nightly copy:** crontab 04:40, `b2` and `gpg`; ran by itself on 12-30. Log `~/.config/pets-home/backup.log`
   (keys in that folder: never print).
-- **Next batch:** B30 (full settings page should count as looking away). B26 needs no change: the Opus id is on the
-  model list (its price and a real look call are not proven). Later improvements: the drum tapping (redesign), the card and settings redesign, less
+- B30 and I48 (settings on a phone and a playing album moment count as away) went into the real game 2026-12-30.
+  Marshmallow toasting is being built (`notes/marshmallow.md`). Later improvements: the drum tapping (redesign), the card and settings redesign, less
   repeating and new things in the world.
 - **Later:** the golden tenth, pairs; tree: giving presents away, the golden thing, look changes; heart 2 food from
   the hand and heart 4 "follows your finger" not built. After all hearts, the reset (new eggs are paid: ask).
