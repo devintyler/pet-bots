@@ -13,8 +13,13 @@ A small, cosy happening by the fire in the tree, and something new to watch (the
 - Mostly from the afternoon into the night. At most once a day each. The marshmallow just appears: nothing to buy, no
   hearts, no sharing yet, no model call.
 
+## Picked on the samples (2026-12-30)
+Stick held close and careful; browns evenly; a small flame; the two blow together; sounds soft and close. The builder's
+choices are kept: it catches fire because the toaster gets chatting; after the black one a face, then a giggle. The stick
+must sit in a hand (the far one if that reads better), not on the feet; dipping through the floor when brought close is fine.
+
 ## Where it stands
-Samples are up for the owner (branch `marsh-1`, unit `pets-marsh`, `http://100.78.201.111:8873/`); their picks land in
-`choose-results/marsh-*.json` in that branch's worktree (`.claude/worktrees/bridge-cse_01SC1RTDpHLypbRy8FYavY11`). Nothing
-goes in the game until they have chosen. Then: in the game the fire seats are wide apart (cut off on an upright phone), so
-helper and toaster may need to sit closer.
+Building into the game on `marsh-1`: the stick first, then the happening itself. It starts only while the owner is
+looking inside the tree, so it is seen. The test home needs a staged scene for it. Not in the real game without a yes.
+In the game the fire seats are wide apart, so the helper and toaster need to sit closer. Sample page: unit `pets-marsh`,
+`http://100.78.201.111:8873/`, picks in that worktree's `choose-results/`.
