@@ -11,11 +11,11 @@ import { Bubbles } from '../bubbles.ts';
 import { Sounds } from '../sounds.ts';
 import { TreeSound } from '../tree/sound.ts';
 import { Marks, TOPICS } from './choices.ts';
-import { install, wordsFor } from './moves.ts';
-import { Noises } from './noises.ts';
+import { install, wordsFor } from '../toasting/moves.ts';
+import { Noises } from '../toasting/noises.ts';
 import { Scene, TOASTER, TOASTERS } from './scene.ts';
 import type { Who } from './scene.ts';
-import { Stick } from './stick.ts';
+import { Stick } from '../toasting/stick.ts';
 import { ENDINGS, lengthOf, plan, rescue } from '../../shared/toasting.ts';
 import type { Ending, Pose, Step } from '../../shared/toasting.ts';
 
@@ -54,7 +54,7 @@ const bubbles = new Bubbles(bubbleLayer, () => null, (act, words) => {
 
 install({
   choices: () => stick.choices,
-  marsh: () => (stick.on || stick.dropped ? stick.point.clone() : stick.seen ? stick.point.clone() : null),
+  marsh: () => (stick.seen ? stick.point.clone() : null),
   tip: () => stick.point.clone(),
   toasted: () => stick.toasted,
   mouth: (m) => m.plan === 'quad',

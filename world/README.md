@@ -56,6 +56,7 @@ start and the same touches always give the same week.
 | `care.ts` | Dirt, washing, and what they think of food. Never a chore: dirt is only to be seen, and nobody gets hungry |
 | `enjoy.ts` | Being stroked or brushed: it holds still until your hand is gone, and then goes on where it was |
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
+| `toasting.ts` | **A marshmallow by the fire in the old tree:** from the afternoon into the night a sitting by the fire often becomes one (once a sitting); now and then one goes in to toast, alone or with a friend; the friend sits beside it; the ending; the owner's tap on the flame. Kept only while the world runs |
 | `moment.ts` | **The moment a heart with you fills** (told to the page as `heart`, and what the creature does: looks out at you, hops or dances). `AFTER_THE_MOMENT` is where what a heart brings beyond the moment hooks in (heart 3: the room) |
 | `shy.ts` | **Shy of you at 0 to 2 hearts:** how shy (`shyOf`), and what that changes: it keeps back from the front, peeks instead of waving, wriggles free of a grab, scurries off a stroke |
 | `looked.ts` | Somebody you have come close to notices, and looks back |

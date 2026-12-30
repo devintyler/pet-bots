@@ -22,16 +22,18 @@ choices are kept: it catches fire because the toaster gets chatting; after the b
 must sit in a hand (the far one if that reads better), not on the feet; dipping through the floor when brought close is fine.
 
 ## Where it stands
-Building into the game on `marsh-1`: the stick first, then the happening itself. The test home needs a staged scene for it. Not in the real game without a yes.
+Built into the game on `marsh-1` (not merged): the stick, the happening, and staged scenes for the test home. Not in the real game without a yes.
 In the game the fire seats are wide apart, so the helper and toaster need to sit closer. Sample page: unit `pets-marsh`,
 `http://100.78.201.111:8873/`, picks in that worktree's `choose-results/`.
 
+## Built into the game (marsh-1, not merged)
+- World `world/toasting.ts`, page `home/toasting/` (stick, moves, noises shared with the samples), timeline and format in
+  `shared/toasting.ts` (format 36). See `docs/decisions.md`, "Toasting a marshmallow, in the game", for what holds and the numbers.
+- Frequency knobs: `AT_THE_FIRE` (0.5 a sitting) and `GOES_IN` (0.025 a turn outside) in world/toasting.ts.
+- Known: one interrupted ends at once and its marshmallow just goes; the game's own labels ("Name it?", names over rooms) can
+  cover the flame on a phone; the view never moves by itself, so on a phone one zooms in to see it well.
+
 ## Samples (built)
-- Page `home/marsh/` (see `home/README.md`): the game's TreeHome (game mode), renderer, lens, stage, Sounds and TreeSound. Steepwell
-  toasts at fire seat 0 (Beware is four-legged and carries things on its back), Selvedge is the friend at seat 4.
-- The builder's choices: the toaster looks away to chat while it goes on browning, which is why it catches fire; the black one
-  is eaten in two bites and followed by a face and a giggle (carefree); the lost one ends with the friend sending a heart; a tap
-  is asked for only when it is alone ("Tap the flame to help!"), and the creature thanks the owner.
-- On an upright phone the seats are about three creature widths apart: both are cut at the edges; "Close" shows the toaster
-  large, and sideways both are whole.
-- Open: picks from the owner (choose-results/), then building it into the game (once a day each, afternoon to night).
+- Page `home/marsh/` (see `home/README.md`): Steepwell (hands) or Beware (mouth) toasts; Selvedge is the friend beside it.
+- The builder's choices kept: it catches fire because the toaster gets chatting; the black one in two bites, a face, a giggle;
+  the lost one ends with the friend sending a heart; the tap only when it is alone, and a thank you.

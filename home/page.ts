@@ -79,6 +79,7 @@ import { mixer } from './mixer.ts';
 import { readView } from './view.ts';
 import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
+import { Toasts } from './toasting/play.ts';
 import { bigEvent } from './tunes.ts';
 import { hides } from './covers.ts';
 import type { From } from './sounds.ts';
@@ -923,6 +924,10 @@ const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.re
 const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
+// Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.
+const toasts = new Toasts({ stage: living, toasting: () => room.toasting, now: () => clock.now(), bubbles, sounds, here: (id) => isNear(id), mayHelp: () => room.may === 'act' && eye.area === TREE.area, tell: (say) => void tell(say), rooms: () => visit?.home.rooms.length ?? 1, camera, canvas, layer: at('bubbles') });
+scene.add(toasts.group);
+Object.assign(window, { toasting: toasts }); // for scripts that try it in a browser (flames(), lastTap); nothing in the page uses it
 const drum = new Drum({ room, now: () => clock.now(), tell: (say) => void tell(say), sound: (heard) => sounds.noise(heard, { side: 0, near: 1 }), portrait: (id) => pictures.of(id, ''), here: (id) => { const c = room.creatures.get(id); return !!c && !!room.place && areaAt(room.place, c.at.x)?.id === eye.area; } });
 const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call(), out: (then) => (visit?.inside ? (visit.goOut(then), true) : false) });
 // "Hear it" is a tap, so it may wake the sound; whoever has it switched off hears just this once.
@@ -1035,7 +1040,7 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), first: (x, y) => toasts.tap(x, y), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
 // ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
 /** What the owner gave this one, kept in its room, in the order of the things (its shelf, then its chest). */
 const giftsOf = (who: string) => [...room.things.values()].filter((t) => t.in === who && t.room);
@@ -1362,6 +1367,7 @@ function frame(time: number): void {
     room.update(now);
     hand.update(short);
     stage.update(now);
+    toasts.update(short);
   }
 
   const watched = eye.following ? stage.where(eye.following) : null;

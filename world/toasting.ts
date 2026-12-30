@@ -70,11 +70,12 @@ function freeFriend(life: Life, c: Creature, inside: boolean): Creature | undefi
  * The toaster's plan: to its seat (beside the friend's, if one comes), a look at the fire, sitting down, then the toasting itself
  * (the step marked `main`: a sitting as long as the steps of shared/toasting.ts, decided as it begins), and a little while after.
  */
-function toastPlan(w: World, c: Creature, seat: { x: number; z: number }, about?: string): Plan {
+function toastPlan(w: World, c: Creature, seat: { x: number; z: number }, about?: string, holds = false): Plan {
   const at = whereNow(c, w.now).at, on = Math.hypot(at.x - seat.x, at.z - seat.z) < 0.3, roll = dice(`${c.id} ${w.now} toast`);
   return {
     idea: TOASTS, about: about ?? TREE_FIRE,
     steps: [
+      ...(holds ? [{ do: 'put' } as Step] : []), // what it has in its hands, first
       ...(on ? [] : [...roundTheFire(w, at, seat), { do: 'go', at: spot(seat), feel: 'happy' } as Step]),
       { do: 'look', to: TREE_FIRE, stay: 1, feel: 'happy' },
       { do: 'sit', stay: 1.5, feel: 'happy' },
@@ -219,7 +220,7 @@ export function stageToast(life: Life, c: Creature, friend: Creature | undefined
   if (friend) {
     const p = pairFor(w, c);
     Object.assign(friend, { plan: watchPlan(w, friend, p.friend, c), owed: null, freeAt: w.now + 300 });
-    Object.assign(c, { plan: toastPlan(w, c, p.toaster, friend.id), owed: null, freeAt: w.now + 300 });
-  } else Object.assign(c, { plan: toastPlan(w, c, byTheFire(w, c).steps.find((s) => s.do === 'go')?.at ?? whereNow(c, w.now).at), owed: null, freeAt: w.now + 300 });
+    Object.assign(c, { plan: toastPlan(w, c, p.toaster, friend.id, !!life.held(c)), owed: null, freeAt: w.now + 300 });
+  } else Object.assign(c, { plan: toastPlan(w, c, byTheFire(w, c).steps.find((s) => s.do === 'go')?.at ?? whereNow(c, w.now).at, undefined, !!life.held(c)), owed: null, freeAt: w.now + 300 });
   tell(life);
 }

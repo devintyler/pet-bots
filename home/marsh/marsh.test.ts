@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { acceptable } from '../tools/choose-server.ts';
 import { Marks, TOPICS } from './choices.ts';
-import { toastColour } from './stick.ts';
+import { toastColour } from '../toasting/stick.ts';
 import { ENDINGS, FIRST, MOVES, PICKED, lengthOf, plan, rescue } from '../../shared/toasting.ts';
 import type { Choices, Step } from '../../shared/toasting.ts';
 

@@ -268,24 +268,28 @@ are the real ones and everything done to them works there too.
   their shadows, signs and bubbles too.
 - `window.treeVisit` is a handle for scripts (`goIn`, `goOut`, `onScreen`, `where`, `home`).
 
-## Toasting a marshmallow, samples (`marsh/`)
+## Toasting a marshmallow (`toasting/`, and the samples in `marsh/`)
 
-A page of samples to judge by eye and ear before anything of it is in the game (`docs/notes/marshmallow.md`). Nothing of the game
-uses it. The inside of the old tree with its fire, the creatures (Steepwell toasts, at fire seat 0: the one example with hands in
-front; Selvedge is the friend, at seat 4), their acts, voices, bubbles and sounds are the game's own; the marshmallow is made here.
-Serve it with the little server that also takes the owner's picks: `node home/tools/choose-server.ts PORT ADDRESS`, then `/` there
-(it leads to `/home/marsh/`). What is sent lands in `choose-results/`, one file for each "Send". Address bits: `?ending=lost&alone&hour=night&auto`
-plays at once, `&close` starts close, `&quiet` without sound. `window.marsh.play(ending, { friend, hour, picks })` and
-`marsh.tapFlame()` are for scripts.
+**In the game** (`toasting/play.ts`): the world says what is being toasted (`toasting` news, world/toasting.ts) and keeps the toaster
+and its friend sitting; the page plays the steps of `shared/toasting.ts` with the owner's picks on the game's own stage. Their
+words are the game's bubbles, so one out of sight shows at the side of the screen like anybody who speaks. A page that comes in
+late joins in the middle. Alone and burning, "Tap the flame to help!" stands over the flame (owner's page, the tree shown); a tap
+on the flame or the marshmallow as drawn (`first` of hand.ts: before the creature under the finger) puffs at once and tells the
+world (`help-toast`), which decides. `window.toasting.flames()` is for scripts. Test home: the six "A marshmallow, …" scenes.
 
 | File | What it does |
 | --- | --- |
-| `story.ts` | What happens when, as plain steps: the start, the three endings with and without a friend, and `rescue` when the owner taps the flame (alone only) |
-| `scene.ts` | The tree in its game mode, the game's renderer, lens and stage, the two creatures by the fire, and the view (whole, or close) |
-| `stick.ts` | The stick and the marshmallow in the game's ink. The stage holds a small hidden stick so the hands close; the long one is drawn through them. The marshmallow's colours are rewritten every frame from how toasted it is; its flame is the tree fire's flame shader |
-| `moves.ts` | The creatures' marshmallow moves, written as the game's acts are. Only on this page: the act `wait` with words `marsh:<move>` plays them |
-| `noises.ts` | The marshmallow's own sounds (sizzle, catching, breath, the splash), into the game's sound |
-| `choices.ts` | The five matters of taste, two or three versions each, kept in the browser and sent |
+| `toasting/play.ts` | What the world says, played: the stick and marshmallow, the moves, the bubbles, the sounds, the tap |
+| `toasting/stick.ts` | The stick and the marshmallow in the game's ink. With hands in front the stick goes through the far hand (a small hidden stick held by the stage makes the hands close), with a short end beyond it; a four-legged one, which carries things on its back, holds the stick's end in its mouth and lays it down to blow on it and eat. The marshmallow's colours are rewritten every frame from how toasted it is; its flame is the tree fire's flame shader |
+| `toasting/moves.ts` | The creatures' marshmallow moves, written as the game's acts are: the act `wait` with words `marsh:<move>` plays them |
+| `toasting/noises.ts` | The marshmallow's own sounds (sizzle, catching, breath, the splash), into the game's sound |
+
+**The samples** (`marsh/`): one page to judge the versions by eye and ear, the game's tree, fire and creatures, nothing of the game
+uses it. Steepwell toasts with its hands, Beware ("Mouth") with the stick in its mouth; Selvedge is the friend, beside it. Serve it
+with the little server that also takes the owner's picks: `node home/tools/choose-server.ts PORT ADDRESS`, then `/` there (it leads
+to `/home/marsh/`). What is sent lands in `choose-results/`. It plays the owner's picks unless others are picked on the page. Address
+bits: `?ending=lost&alone&hour=night&toaster=beware&auto`, `&close`, `&quiet`. `window.marsh.play(ending, { friend, hour, picks, toaster })`
+and `marsh.tapFlame()` are for scripts. `marsh/choices.ts`: the five matters of taste.
 
 ## The tree home, a look (`tree/`)
 

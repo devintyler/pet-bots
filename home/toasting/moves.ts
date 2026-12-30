@@ -1,7 +1,7 @@
 // The creatures' little moves for the marshmallow, written as the game's acts are (draw/acts/): scripts that ask the soft
-// body for a pose and a face, and leave the moving to its springs. They are not part of the game. This page hands them to
-// its own stage as the act `wait` with words such as "marsh:blow" (`install`): only here, only for these words; every other
-// act is performed as the game performs it.
+// body for a pose and a face, and leave the moving to its springs. The world does not send them: it keeps the creatures
+// sitting while a marshmallow is toasted (world/toasting.ts), and the page plays these on its own stage as the act `wait`
+// with words such as "marsh:blow" (`install`): only for these words; every other act is performed as the game performs it.
 import { PERFORMANCES } from '../../draw/acts/index.ts';
 import type { Performance, Play } from '../../draw/acts/play.ts';
 import { HAPPY, SMUG, giggle, talk } from '../../draw/motion/moves.ts';
@@ -303,12 +303,20 @@ const SCRIPTS: Record<Move, (p: Play, c: Context) => Script> = {
   },
 };
 
-/** From now on, on this page only, the act `wait` with words "marsh:<move>" plays that move; any other act as before. */
-export function install(c: Context): void {
+/** What the page knows, for one creature: its marshmallow (as toaster or friend). */
+export type Sources = { [K in Exclude<keyof Context, 'mouth' | 'cue'>]: (m: Mover) => ReturnType<Context[K]> } & Pick<Context, 'mouth' | 'cue'>;
+/**
+ * From now on, on this page, the act `wait` with words "marsh:<move>" plays that move; any other act as before. A move that
+ * is through keeps its last pose and face until the next act comes.
+ */
+export function install(from: Sources): void {
   const plain = PERFORMANCES.wait;
-  const ours: Performance = (p) => {
+  const ours: Performance = function* (p) {
     const move = p.act.words?.startsWith('marsh:') ? (p.act.words.slice(6) as Move) : null;
-    return move && SCRIPTS[move] ? SCRIPTS[move](p, c) : plain(p);
+    if (!move || !SCRIPTS[move]) return yield* plain(p);
+    const m = p.m, c: Context = { choices: () => from.choices(m), marsh: () => from.marsh(m), tip: () => from.tip(m), toasted: () => from.toasted(m), mouth: from.mouth, cue: from.cue };
+    yield* SCRIPTS[move](p, c);
+    for (;;) yield 1;
   };
   PERFORMANCES.wait = ours;
 }

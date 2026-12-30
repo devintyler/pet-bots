@@ -1104,3 +1104,20 @@ game's own tree, fire, creatures, acts, voices and sounds. Alone, the owner may 
 three versions each: how the stick is held, how it browns and burns, the flame, how the friend helps, the sounds; a free line for
 each. Served by `node home/tools/choose-server.ts PORT ADDRESS`; what is sent lands in `choose-results/` of the checkout it runs from.
 Not tried on a real phone or heard by anybody.
+
+### Toasting a marshmallow, in the game (builder, 2026-12-30; branch `marsh-1`, not merged)
+No paid call was made; the running game, `data/` and the pets units were not touched. **Format 36** (messages: `toasting` news and
+welcome, the word `help-toast`); no saved-format change: what is being toasted is kept only while the world runs.
+- **The stick** (the owner's note on the samples): through the far hand, with only a short end beyond it, so nothing lies on the
+  feet. **Without hands in front:** four-legged creatures (plan `quad`) carry things on their back, so they hold the stick's end
+  in the mouth, as a dog holds a stick, and lay it down to blow on it and eat it, bending down. Both on the sample page ("Hands", "Mouth").
+- **When:** from 14:00 into the night (until 2), a sitting by the fire becomes a toasting one time in two; never two in a row
+  (a plain sitting or going out between); one outside with a built room now and then goes in to toast (alone, or bringing a
+  friend that may go in). No daily limit, nobody needs to watch. Simulated, three creatures with rooms, 13:00 to midnight:
+  about 22 an afternoon and evening, two thirds golden, a third with a friend (`world/toasting.test.ts` prints them).
+- **Where:** alone at the fire seat it chose; with a friend the two sit side by side in front of the fire, by the door's gap,
+  the friend the next place round (`pairSeats` in shared/toasting.ts), so they are seen together.
+- **Builder's choices:** golden 60 %, saved 25 %, lost 15 %; a friend in the tree comes over 7 times in 10, one is brought from
+  outside half the time; one interrupted (picked up, a scene, answering something) ends it at once.
+- Test home: six scenes, "A marshmallow, golden / catches fire, saved / catches fire, lost, with a friend / alone".
+- Not tried on a real phone or heard; the side marker was seen for words only.
