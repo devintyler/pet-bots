@@ -991,3 +991,8 @@ New things in the world, and less repetition, go with the bigger-world work (`ba
 ### Hearts up to 3 and the tree home are in the game (owner, 2026-12-29)
 Moved in before hearts 4 to 8: the owner does not mind the creatures being shy and roomless until they reach 3, as
 getting past 3 takes days.
+
+### Hearts 4 to 8 tried (owner, 2026-12-29)
+Liked so far. Agreed: the builder's choices on memory (heart 5 and 7) and a new look worn 2 days. Changed: at most one
+question a day for each creature, not necessarily daily. The throwing game fetches 3 times. Open: chance second eggs
+only after the heart 6 transformation (the owner asked to hear more).
