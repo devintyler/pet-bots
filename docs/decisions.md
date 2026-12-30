@@ -1000,3 +1000,6 @@ only after the heart 6 transformation (the owner asked to hear more).
 ### Jealousy at 2 hearts (owner, 2026-12-29)
 Changes the ladder: jealousy starts at 2 hearts, shyly and from a distance, and in full from 3. Shy ones still run off
 from long petting.
+
+### Heart 6 looks are paid by themselves (owner, 2026-12-29)
+At $0.12 to $0.30 a look, no asking before each one. Hearts 4 to 8 are to go into the game.
