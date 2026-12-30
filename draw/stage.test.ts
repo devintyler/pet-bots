@@ -890,3 +890,28 @@ test('set down elsewhere by the world in the middle of a walk, it is there, and 
   run(1000);
   assert.ok(actor().mover.root.x > -0.8, `still walking: ${actor().mover.root.x}`);
 });
+test('put away with nowhere to fly to, a thing is thrown up the same way and vanishes in sparkles at the top (I42)', () => {
+  const { stage, run, now } = inGlade(), record = must(ItemRecord, json('items/moon-biscuit'), 'biscuit');
+  stage.thing({ id: 'biscuit', record, heldBy: 'beware' });
+  run(500);
+  const start = now();
+  stage.act(must(Act, { act: 1, who: 'beware', do: 'put', path: [], starts: start, arrives: start, ends: start + 2400 }, 'put'));
+  run(600);
+  const from = stage.where('biscuit')!.middle.clone();
+  stage.awayTo = () => null;
+  stage.thing({ id: 'biscuit', record, in: 'beware' });
+  assert.ok(stage.flying('biscuit'), 'on its way');
+  const ys: number[] = [];
+  let goneAt = 0, signsBefore = 0, signsAfter = 0;
+  run(1200, () => {
+    const w = stage.where('biscuit');
+    if (w) (ys.push(w.middle.y), (signsBefore = stage.parts().signsShown));
+    else if (!goneAt) (goneAt = now()), (signsAfter = stage.parts().signsShown);
+  });
+  const top = Math.max(...ys);
+  assert.ok(top > from.y + 0.6, `up into the air: ${top} from ${from.y}`);
+  assert.ok(ys.every((y, i) => !i || y >= ys[i - 1] - 1e-6), 'it only rises: it is gone at the top, before it falls');
+  assert.ok(goneAt && goneAt - start - 600 < 800, `gone soon: ${goneAt - start - 600} ms`);
+  assert.ok(signsAfter >= signsBefore + 8, `a burst of sparkles: ${signsBefore} then ${signsAfter}`);
+  assert.equal(stage.where('biscuit'), null);
+});

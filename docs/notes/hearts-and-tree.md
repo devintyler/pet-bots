@@ -75,3 +75,13 @@ Format 35 in a commit of its own. No paid call, no prompt changed. To see: the t
 - Choices to confirm: an hour away before it brings something; it makes a new small thing each time (they can pile up: the others
   may tidy them after two hours); the drawing just appears at 8, with no moment of making it; front rooms in the whole tree do not
   show it; the game every 150 minutes at most for one, 45 between any two; the drum's place at the bottom middle.
+
+## hearts-13 (2026-12-30): I42, B29, B28 after the owner tried them
+- **I42:** out of its room a thing put away takes the shelf's throw and is gone at its top in a small burst of sparkles
+  (`Thing.putAway(null)`, the stage's burst); the page's `awayTo` only answers inside the tree now (no more door).
+- **B29:** the cause was the world, not the page: after some play no two things lay near it, so `right-at-last` (and
+  `forgets`, `remembers`, `tells`) were refused on every press. They now lay two little things down; others step aside;
+  a chase may not break into a heart moment (`acts.ts`). The page says when a press waits for another scene.
+- **B28:** the room owner is seen anywhere inside the tree while its room is opened (`TreeVisit.seen`).
+- Screenshots: headless Chromium needs the GPU (`--enable-gpu --ignore-gpu-blocklist --use-angle=gl-egl`) and about 25 s
+  to warm up; a recorded video, cut into frames with ffmpeg, catches fast motion that screenshots miss.

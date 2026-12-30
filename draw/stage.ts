@@ -136,8 +136,8 @@ export class LivingStage implements Stage {
   readonly group = new Group();
   onSound: ((sound: Heard) => void) | null = null;
   /**
-   * Where a thing that a creature puts away belongs, in the world (I42): its shelf in the tree, the tree's door, and so on.
-   * The page knows the tree; null (or no answer): it goes up and comes down on whoever kept it.
+   * Where a thing that a creature puts away belongs, in the world (I42): its shelf in the tree. The page knows the tree; null
+   * (or no answer): the same throw, and it vanishes in a burst of sparkles at the top of it.
    */
   awayTo: ((now: ThingNow, from: Vec) => Vec | null) | null = null;
   readonly #renderer: WebGLRenderer | undefined;
@@ -276,9 +276,9 @@ export class LivingStage implements Stage {
   #stow(now: ThingNow): void {
     const prop = this.#props.get(now.id), keeper = prop?.thing.holder;
     if (prop && keeper && !this.#muted && !prop.thing.away) {
-      // Put away by a creature: it throws it up and it flies to where it belongs, and is gone there (the frame takes it away).
+      // Put away by a creature: it throws it up and it flies to where it belongs, or vanishes at the top (the frame takes it away).
       prop.now = now;
-      prop.thing.putAway(this.awayTo?.(now, { ...prop.thing.at }) ?? keeper.topPoint());
+      prop.thing.putAway(this.awayTo?.(now, { ...prop.thing.at }) ?? null);
       this.#stowed.set(now.id, now);
       return;
     }
@@ -290,6 +290,15 @@ export class LivingStage implements Stage {
   }
   #twinkle({ x, y, z }: Vec): void {
     if (!this.#muted) for (let i = 0; i < 6; i++) this.#signs.add('star', { x, y, z: z + 0.05 }, { vx: Math.cos(i * 1.05) * 0.5, vy: 0.35 + Math.sin(i * 1.05) * 0.4, size: 0.05, life: 0.8 });
+  }
+  /** A small burst of sparkles, all round: a thing put away out of doors vanishes so (I42). */
+  #burst({ x, y, z }: Vec): void {
+    if (this.#muted) return;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.3, speed = i % 2 ? 0.55 : 0.85;
+      this.#signs.add('star', { x, y, z: z + 0.05 }, { vx: Math.cos(a) * speed, vy: Math.sin(a) * speed + 0.15, size: i % 2 ? 0.035 : 0.05, life: 0.7 });
+    }
+    this.#signs.add('star', { x, y, z: z + 0.06 }, { size: 0.08, life: 0.35 }); // a flash where it was
   }
   egg(now: EggNow): void {
     let egg = this.#eggs.get(now.id);
@@ -577,7 +586,8 @@ export class LivingStage implements Stage {
       }
       p.thing.tick(dt, time);
       if (p.thing.gone) {
-        this.#twinkle(p.thing.at); // it has got to where it belongs
+        if (p.thing.vanishes) this.#burst(p.thing.at); // at the top of its throw, into thin air
+        else this.#twinkle(p.thing.at); // it has got to where it belongs
         this.#removeProp(p);
       }
     }
