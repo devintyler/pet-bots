@@ -188,4 +188,22 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
 - **B25:** `onShow` (`world/room.ts`) covers transformations too (sitting down to wrap, the egg, a pair's meeting and whirl);
   `aside` (the hatching's seats, now shared, out to 5.5 m) places heart 6's gathering, which used a half ring in front of the
   egg; `clearTheView` at each part moves whoever is near and before it or more than a third behind others (`SHOWN`). At a
-  hatching being close no longer counts as being there. `world/aside.test.ts`, twelve creatures, failed on the old code.
+  hatching being close no longer counts as being there, and `NEAR` (eggs.ts) is 5.8 m so the outer seats count (they were
+  fetched again and again, and left as soon as it hatched). `world/aside.test.ts`, twelve creatures, failed on the old code
+  for all three kinds. The hatching measure (`world/tools/pace.ts`) counts going off from each one's seat: with ten at home
+  somebody stood before the egg or newcomer 3% of the time (was 12%).
+- **B24, measured in Firefox** (`requestAnimationFrame` timed from an init script; hidden simulated by holding frames back
+  and reporting `document.hidden`, since headless Firefox never hides a tab; a temporary probe in `frame()`, not kept):
+  visible, the first wrap had a frame of 120 to 145 ms in `forms.update` (the egg's portrait for its card: shaders made, then
+  thrown away with it) and one of 85 to 95 ms drawing (two new programs, the egg's ink with `creature` and its own). Now the
+  stage draws one egg in the first picture under the loading screen and keeps it hidden (`warmUp`, `warmed` in
+  `draw/stage.ts`): no frame over 60 ms at the wrap. Hidden 5 s and back: two frames of 60 to 300 ms each on the phone page
+  (`?lean`: it rebuilds the scenery and canvas it released when hidden) and one of 270 ms on desktop. Left as it is: the
+  release keeps phones from reloading the page (B4); spreading the rebuild would be a change of its own.
+- **For scripts** (test homes only): `window.scenes` in `home/scenes.ts` (`play`, `on`, `ask`, `glade`, `fling`, `tree`).
+- **Looked at** in headless Firefox at 1280x800 and 390x844 (frames in `/tmp/h5/shots/`, not kept): the throwing game by
+  real drags (mouse, and touch-type pointer events), the notice here, off screen, from the tree and the cave, giving up; heart
+  6 round the egg and coming out at desktop width; sitting down to wrap at phone width. **Not checked:** a real phone and
+  touch, sound, real speed; the egg and the hatching at phone width by eye (tests cover positions); a pair's whirl in the
+  browser (tests); the cave's fence: there the thing set down 0.6 m back lies just behind the fence, still visible above it.
+- No paid call, no model prompt changed. Format 29 (`invites` of a creature); `shared/staged.ts` may name a `thing`.
