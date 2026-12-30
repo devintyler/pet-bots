@@ -219,6 +219,12 @@ everything. Numbers: `docs/reviews/2026-12-27-phone-memory.md`.
 draws at most 60 times a second, and new portraits one at a time (`oneAtATime`). The pixels are what costs, not the triangles. First the fine smoothing of edges goes, then sharpness. The size is
 only changed just before drawing, so no frame is blank.
 
+## Talking at nine hearts (`talk.ts`)
+Where talking is on (`talks` of the welcome) and it has nine hearts, its card has a line to talk on instead of the line to say
+something: the lines of this visit above it (yours right, its left, made-up ones in italics), three dots while it thinks, and
+"Tired of words today" when there are no more answers. What it kept shows in "Knows about you" with a quotation mark. The answer is
+said over its head too. On a phone the keyboard lifts the card (page.css) and the line scrolls into view.
+
 ## Its thoughts at nine hearts (`minds.ts`, `minds-words.ts`)
 
 `room.minds` holds what each one at nine hearts has on its mind (`mind` news, owner pages only). `MindBubbles` draws one picture

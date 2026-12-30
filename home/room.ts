@@ -9,6 +9,7 @@ import type { FeelSettings } from '../shared/settings.ts';
 import type { Together } from '../shared/together.ts';
 import type { TreeNow } from '../shared/tree.ts';
 import type { OnMind } from '../shared/mind.ts';
+import type { TalkNow } from '../shared/talk.ts';
 import type { Ceremony, Wardrobe } from '../shared/forms.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Clock } from './clock.ts';
@@ -57,6 +58,7 @@ export class Room {
   names = new Map<string, string>(); // that you or they have given, to things, points and kinds of visitor. The owner's pages only
   saying: SayingNow | null = null; // lines left to say today
   minds = new Map<string, OnMind>(); // what those with nine hearts have on their minds (world/mind.ts). The owner's pages only
+  talks: Map<string, TalkNow> | null = null; // talking at nine hearts (world/talk.ts). null: nobody can talk in this home, or this page only looks
   nameWanted: { who: string; what: string } | null = null;
   dark = new Map<string, number>(); // lamps you have put out: the point, and until when
   #stage: Stage;
@@ -148,6 +150,7 @@ export class Room {
     this.names = new Map((news.names ?? []).map((n) => [n.what, n.name]));
     this.saying = news.saying ?? null;
     this.minds = new Map((news.minds ?? []).map((m) => [m.who, m.mind]));
+    this.talks = news.talks ? new Map(news.talks.map((t) => [t.who, t])) : null;
     this.nameWanted = news.nameWanted ?? null;
     this.dark = new Map((news.dark ?? []).map((d) => [d.point, d.until]));
     this.wardrobes = new Map((news.wardrobes ?? []).map((w) => [w.who, w]));
@@ -237,6 +240,9 @@ export class Room {
         if (news.mind) this.minds.set(news.who, news.mind);
         else this.minds.delete(news.who);
         return;
+      case 'talk':
+        (this.talks ??= new Map()).set(news.talk.who, news.talk);
+        return this.#events.together(); // what it keeps about you is on its card (the lines are drawn every frame: talk.ts)
       case 'saying':
         this.saying = { left: news.left, perDay: news.perDay };
         return this.#events.words?.();
@@ -264,6 +270,7 @@ export class Room {
         const who = this.creatures.get(news.id);
         if (news.what === 'spark') return this.takeSpark(news.id);
         for (const store of [this.creatures, this.things, this.eggs, this.visitors, this.minds]) store.delete(news.id);
+        this.talks?.delete(news.id); // a goodbye: what it kept of your talks goes with it
         this.#stage.gone(news.id);
         if (who && this.#time - news.when < 3000) this.#events.left(who);
         if (news.what === 'visitor') return;

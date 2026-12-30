@@ -195,6 +195,36 @@ const SCENES: Scene[] = [
       s.card(other!);
     },
   },
+  // Heart 9: talking, on its card (world/talk.ts, home/talk.ts). In a test home the pretend model answers.
+  {
+    title: 'Nine hearts: talking with it (types three lines)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'talk' });
+      await s.glade(who);
+      s.card(who);
+      for (const line of ['hello!', 'i went to the sea today', 'what did you dream?']) {
+        await s.type(line);
+        await wait(5200);
+      }
+    },
+  },
+  {
+    title: 'Nine hearts: what it kept from your talks (More)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'talk-told' });
+      await s.glade(who);
+      s.card(who, true);
+    },
+  },
+  {
+    title: 'Nine hearts: tired of words today (babbles)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'talk-tired' });
+      await s.glade(who);
+      s.card(who);
+      await s.type('are you still there?');
+    },
+  },
   {
     title: 'Carried out through the door',
     play: async (s) => {
@@ -213,9 +243,24 @@ class Player {
     this.#p = p;
     this.#tip = tip;
   }
-  /** Opens its card, as a tap on it does. */
-  card(who: string): void {
+  /** Opens its card, as a tap on it does; `more`: with "More" unfolded. */
+  card(who: string, more = false): void {
     this.#p.card(who);
+    const button = document.getElementById('card-more');
+    if (more && button?.getAttribute('aria-expanded') === 'false') button.click();
+  }
+  /** Types a line on the open card and sends it, letter by letter as a person would (talking at nine hearts: home/talk.ts). */
+  async type(words: string): Promise<void> {
+    const form = document.getElementById('card-talk-line') as HTMLFormElement | null, input = form?.querySelector('input');
+    // The news of its ninth heart may come a moment after the stage is set: the line shows then.
+    for (let tries = 0; form?.closest('[hidden]') && tries < 30; tries++) await wait(200);
+    if (!form || !input || form.closest('[hidden]')) throw new Error('there is no line to talk on: does it have nine hearts, and is talking on?');
+    input.value = '';
+    for (const letter of words) {
+      input.value += letter;
+      await wait(55);
+    }
+    form.requestSubmit();
   }
   /** The world sets the stage. A refusal ends the scene, and says why. */
   async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string }> {

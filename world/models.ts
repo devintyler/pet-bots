@@ -9,6 +9,8 @@ import { Mind } from '../mind/mind.ts';
 import { MODELS } from '../mind/models.ts';
 import { Ledger, carryOver } from '../mind/money.ts';
 import { pretend } from '../mind/pretend/model.ts';
+import { pretendTalk } from '../mind/pretend/talk.ts';
+import { Talker } from '../mind/talk.ts';
 import type { Incubator } from '../studio/incubator.ts';
 import type { Model } from '../studio/model.ts';
 import type { Studio } from '../studio/studio.ts';
@@ -22,8 +24,23 @@ import type { Store } from './store.ts';
 
 /** What the server may pay for. `scenes`: everyday scenes and the look back at night. `away`: what happens
  * while nobody watches; `wishes`: things to wish for, thought up by a model. Both go with `scenes`. `eggs`: new creatures by Opus.
- * `forms`: new forms by Opus for those who live here. */
-export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs', 'forms'] as const;
+ * `forms`: new forms by Opus for those who live here. `talk`: Haiku answers when you talk with one at nine hearts. */
+export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs', 'forms', 'talk'] as const;
+/**
+ * A test home (`--test-hearts`) may pay for talking and for nothing else, so that the owner can hear real answers there; with these
+ * limits of its own, in its own spending log, besides the day and the month of the settings. Dollars.
+ */
+export const TEST_TALK_MONEY = { perDay: 0.1, ever: 0.5 };
+/**
+ * Why a test home (`--test-hearts`) may not start so, or null. Hearts set by hand are for a home to try things in: never the running
+ * game, which has the default data and port 8802; and nothing paid but talking (with its own small limits, TEST_TALK_MONEY).
+ * (A folder called `data` is where the running game lives, in this checkout or in the main one.)
+ */
+export function testHomeRefused({ paid, data, home, port }: { paid: readonly string[]; data: string; home: string; port: number }): string | null {
+  const own = path.resolve(data) !== path.resolve(home) && path.basename(path.resolve(data)) !== 'data' && port !== 8802;
+  if (own && paid.every((p) => p === 'talk')) return null;
+  return '--test-hearts needs a --data FOLDER of its own (not one called data), another port than the running game, and nothing paid but --paid talk.';
+}
 export type Payable = (typeof PAYABLE)[number];
 
 export type Choice = {
@@ -36,10 +53,11 @@ export type Choice = {
   models?: Partial<Record<ModelName, Asker>>; // for tests: instead of the real ones
   practice?: boolean; // forms by a pretend model: free, and only for a home of its own, never the owner's (main.ts sees to that)
   drawing?: { model: Model; studio: Studio }; // for tests: who designs forms, and draws them
+  testHome?: boolean; // `--test-hearts`: the pretend model talks there for free, and real talking has its own small limits
 };
 export const wallOffset = (at: number) => -new Date(at).getTimezoneOffset();
 
-export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models, practice = false, drawing }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'wishes' | 'shelf' | 'incubator' | 'tailor' | 'spending'> & { purse: FilePurse }> {
+export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models, practice = false, drawing, testHome = false }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'wishes' | 'shelf' | 'incubator' | 'tailor' | 'spending' | 'talk'> & { purse: FilePurse }> {
   const settings = (): Settings => world.settings;
   const folder = path.join(store.folder, 'studio');
 
@@ -63,6 +81,18 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
     // in the spending log, when a real one takes over.
     const play = pretend(seed, { clock });
     mind = new Mind({ db: new DatabaseSync(':memory:'), settings, clock, offset, seed, models: { haiku: play, deepseek: play }, called: () => world.called });
+  }
+
+  // Talking at nine hearts: Haiku only with `--paid talk`; in a test home without it, the pretend model, for nothing. Elsewhere
+  // nobody talks (the card keeps its line to say something). The key is read only for this, and only Haiku is asked.
+  let talk: Talker | undefined;
+  if (paid.includes('talk')) {
+    const ask = models?.haiku ?? (await import('../mind/ask/claude.ts')).claude((await import('../mind/ask/key.ts')).readKey('PETS_CLAUDE_KEY', keys));
+    // A test home: its own small limits, also below the settings' day and month, so a slip there cannot spend much.
+    const own = testHome ? new Ledger(store.spending, () => ({ ...settings().money, perDay: Math.min(settings().money.perDay, TEST_TALK_MONEY.perDay) }), wall, TEST_TALK_MONEY.ever) : ledger;
+    talk = new Talker({ ask, ledger: own, clock });
+  } else if (testHome) {
+    talk = new Talker({ ask: pretendTalk(seed, { wait: 900 }), ledger: new Ledger(new DatabaseSync(':memory:'), () => settings().money, wall), clock });
   }
 
   let incubator: Incubator | undefined;
@@ -89,6 +119,7 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
   };
   return {
     mind,
+    talk,
     away: paid.includes('away') || !paid.includes('scenes'), // a real model needs a word of its own for this; the pretend one is free
     wishes: paid.includes('wishes'), // the pretend model has none: then they come from the list in making.ts
     purse,

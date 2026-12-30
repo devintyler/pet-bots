@@ -1058,3 +1058,29 @@ From `hearts-tree`. Format 32 (31 is left to the tree rooms on `hearts-8`), in a
 - **Talking:** prepared only, `reviews/2026-12-30-talking.md`: the prompt, what is sent, the cost (about half a hundredth of a cent
   a line, about 2 cents a day at a cap of 300 lines) and a trial of forty calls capped at five cents, for the owner's yes.
 - The builder's choices to confirm are in `notes/hearts-and-tree.md` ("Heart 9, the free half") and the report.
+
+### Heart 8, and the talking trial (owner, 2026-12-30)
+Heart 8: it tries to reach the owner first and brings them something, a little needy; no announcement. The talking trial
+(forty Haiku calls, capped at five cents, the prompt as shown) has the owner's yes. More for heart 8 is being talked over.
+
+### Talking, to be built (owner, 2026-12-30, after the trial)
+Built with these changes to the prompt: it may make things up (childlike), saying "i think" or "i tink" so one knows, and
+does not remember having said them; twelve words is the aim and a cute longer one (up to about 18) stays; only listed
+movements, no written actions such as *hums*. Thinking off. The revised prompt is shown before any paid use in the game.
+
+### Heart 8 (owner, 2026-12-30)
+A drawing of the owner on its room wall and a rhythm game it teaches (it hops, the owner taps it back), besides reaching
+the owner first and bringing something.
+
+### The try-it pass (owner, 2026-12-30)
+Everything on the list seen working. Left for later: the two sound mixes (I16) and automatic sign-in (I19).
+
+### Talking at nine hearts, built (builder, 2026-12-30; branch `hearts-11`, not merged)
+From `hearts-tree` with `main` merged. Format 34 (33 is left to `hearts-10`) in a commit of its own. **No paid call was made**, and the
+game asks nobody until it is started with `--paid talk` (the service file is unchanged). The revised prompt, for the owner to read
+first: `reviews/2026-12-30-talking.md`, "The revised prompt". Details and the builder's choices: `notes/hearts-and-tree.md`.
+- At nine hearts its card has a line to type on; it tilts its head and hums while it waits, then answers in bubbles and babble.
+- The owner's changes: made-up lines say "i tink", are marked and never remembered; about 12 words, cut only past 18; only the listed
+  movements, written actions stripped; thinking off, Haiku only, no backup.
+- Up to twelve kept facts under "Knows about you"; 300 lines a day; "Tired of words today" at the cap, when paused or out of money.
+- A test home answers with a pretend model; it may take `--paid talk` (and no other paid word) with $0.10 a day and $0.50 in all.

@@ -159,12 +159,13 @@ export class Card {
     const feel = feelingWords(who, act && act.ends > Date.now() - 4000 ? act : undefined, each, has, (x) => this.#room.creatures.get(x)?.record.name ?? this.#room.things.get(x)?.record.name);
     at('card-feel').textContent = feel;
     const others = (together?.pairs ?? []).filter((p) => p.b !== OWNER && (p.a === id || p.b === id));
-    const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name]), kept.map((t) => t.id), each?.asks, each?.knows, others]);
+    const told = this.#room.talks?.get(id)?.facts ?? []; // what it kept from talking, at nine hearts (world/talk.ts)
+    const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name]), kept.map((t) => t.id), each?.asks, each?.knows, told, others]);
     if (now === this.#shown) return;
     this.#shown = now;
     at('card-bond').replaceChildren(...(pair ? [ladder(pair.hearts), Object.assign(document.createElement('span'), { className: pair.text === 'would like to be stroked' ? 'text lonely' : 'text', textContent: pair.text })] : []));
     this.#asks(id, each?.asks, may === 'act');
-    this.#knows(has, each?.knows ?? []);
+    this.#knows(has, each?.knows ?? [], told);
     this.#others(id, others);
     at('card-dirt').textContent = mud;
     at('card-want').hidden = !want;
@@ -225,7 +226,7 @@ export class Card {
     }));
   }
   /** Before heart 5 nothing; at 5 and 6 that it tries; from 7 the list (world/questions.ts). Never what comes next. */
-  #knows(has: number, knows: Together['each'][number]['knows']): void {
+  #knows(has: number, knows: Together['each'][number]['knows'], told: readonly string[] = []): void {
     const whole = Math.floor(has);
     at('card-knows').hidden = whole < ASKS_FROM;
     at('card-knows-not').hidden = whole >= REMEMBERS_FROM;
@@ -236,7 +237,9 @@ export class Card {
       li.append(this.#choice({ id: k.about, sign: k.sign }), Object.assign(document.createElement('span'), { textContent: k.text }));
       return li;
     }));
-    if (whole >= REMEMBERS_FROM && !knows.length) at('card-knows-list').append(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing yet: answer its questions.' }));
+    // From nine hearts, what it kept from your talks, the newest first: a mark of a spoken line instead of a picture.
+    at('card-knows-list').append(...[...told].reverse().map((text) => Object.assign(document.createElement('li'), { className: 'told', title: 'You told it this', textContent: text })));
+    if (whole >= REMEMBERS_FROM && !knows.length && !told.length) at('card-knows-list').append(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing yet: answer its questions.' }));
   }
   /** Each of the others, with the hearts between the two (five, up and down) and how they stand. */
   #others(id: string, pairs: Together['pairs']): void {

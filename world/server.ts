@@ -15,6 +15,9 @@ import { changeSetting } from '../shared/settings.ts';
 import type { Settings } from '../shared/settings.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { Mind } from '../mind/mind.ts';
+import type { Talker } from '../mind/talk.ts';
+import { answered as talkAnswered, talk, talksNow } from './talk.ts';
+import type { TalkMoment } from '../mind/prompts/talk.ts';
 import { catchUp } from '../mind/ready.ts';
 import { answered, ponder, questionOut, tendKept } from './answers.ts';
 import { dreamsOf } from './dreams.ts';
@@ -83,6 +86,7 @@ export type ServerOptions = {
   offset?: (at: number) => number; // minutes that the clock on the wall is ahead of UTC
   onScene?: (life: Life) => Life['onScene'];
   mind?: Mind; // writes the scenes and looks back at night. Without one there are only habits
+  talk?: Talker; // answers when you talk with one at nine hearts (talk.ts). Without one nobody talks: `--paid talk`, or a test home
   away?: boolean; // it may also write what happens while nobody watches
   wishes?: boolean; // it may think up things to wish for
   shelf?: Shelf; // finished eggs for the nest
@@ -266,13 +270,41 @@ export class WorldServer {
     const tree = treeNow(this.life), rooms = JSON.stringify(tree ?? null);
     if (tree && rooms !== this.tree) this.life.tell({ kind: 'tree', tree });
     this.tree = rooms;
+    if (this.options.talk) this.tellTalks();
     const together = togetherNow(this.life), text = JSON.stringify(together);
     if (text === this.together) return;
     this.together = text;
     this.life.tell({ kind: 'together', together });
   }
 
+  private talks = new Map<string, string>();
+  /** Talking at nine hearts: the card of each one that can talk, whenever it has changed (also when a new day ends "tired"). */
+  private tellTalks(): void {
+    for (const t of talksNow(this.life)) {
+      const text = JSON.stringify(t);
+      if (this.talks.get(t.who) === text) continue;
+      this.talks.set(t.who, text);
+      this.life.tell({ kind: 'talk', talk: t });
+    }
+  }
+
   // ---- models and eggs: the world never waits for them ---------------------------------------------------------------
+
+  /** Your line to one at nine hearts: refused, babbled to at once, or on its way to the model while it thinks. */
+  private talkTo(who: string, words: string): Answer {
+    const { answer, asks } = talk(this.life, who, words);
+    if (asks) this.meanwhile(this.askTalk(who, asks, this.life.world.now));
+    return answer;
+  }
+  private async askTalk(who: string, asks: TalkMoment, asked: number): Promise<void> {
+    const talked = await this.options.talk!.answer(asks);
+    if ('none' in talked) console.log(`talking: no answer (${talked.why})`);
+    if (!this.http.listening) return;
+    this.tick();
+    talkAnswered(this.life, who, asked, talked);
+    this.tellTogether(this.clock());
+    this.send();
+  }
 
   private meanwhile(work: Promise<void>): void {
     const open = work.catch((error) => console.error('the world goes on without a model:', error)).finally(() => void this.thinking.delete(open));
@@ -465,7 +497,7 @@ export class WorldServer {
   }
   private greet(page: Page): void {
     page.waits = false;
-    page.line?.write(this.say(welcome(this.life, page.id, page.may, this.clock(), this.minds.now(this.life)), page));
+    page.line?.write(this.say(welcome(this.life, page.id, page.may, this.clock(), this.minds.now(this.life), this.options.talk && talksNow(this.life)), page));
   }
   /** Everything after this number, or null if we do not have all of it any more. */
   private missedSince(number: number): News[] | null {
@@ -693,6 +725,7 @@ export class WorldServer {
       case 'gust': return gust(life, word.from, word.to, word.up === undefined ? undefined : { up: word.up, slope: word.slope ?? 0 });
       case 'name': return giveName(life, word.what, word.name);
       case 'say': return say(life, word.words, word.to, word.seen);
+      case 'talk': return this.talkTo(word.who, word.words);
       case 'rename-creature': {
         const { answer, from, to } = rename(life, word.who, word.name);
         if (from !== undefined) this.options.mind?.renamed(from, to!); // what a model is told comes from there too

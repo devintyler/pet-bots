@@ -231,6 +231,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   const inMind = aimOf(life, c, planned, from, long);
   const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, asks: step.asks, how, works, path, walk, takes: verb === 'busy' ? (step.takes ?? TAKES.busy) : step.takes ?? scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
+  if (step.yours && act.words) hush(w, 'acts', act.act); // its answer to what you typed: a page that only looks gets no words (talk.ts)
   if (step.asks) asked(life, c, step, act.act, act.words ?? '');
   if (step.game) game(life, c, step.game);
   c.stirred = Math.min(1, c.stirred + (LIVELY[verb] ?? 0) + (how === 'hurried' || how === 'bouncy' ? 0.1 : 0));

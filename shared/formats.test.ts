@@ -523,3 +523,14 @@ test('a thought at nine hearts says what it is about, and needs the picture its 
   assert.deepEqual(told({ kind: 'wants', of: 'plum' }), []);
   assert.deepEqual(told(undefined), [], 'nothing on its mind any more');
 });
+test('talking at nine hearts: your line, its answer, what it keeps, thinking and tired; and the word you type', () => {
+  for (const name of ['talk-waiting', 'talk-answered', 'talk-tired']) assert.deepEqual(problems(News, read(`heart-moments/${name}`)), [], name);
+  const news = read('heart-moments/talk-answered');
+  refuses(News, { ...news, talk: { ...news.talk, lines: [{ you: true, words: 'i made this up', unsure: true }] } }, /made up/);
+  refuses(News, { ...news, talk: { ...news.talk, lines: Array(7).fill({ you: true, words: 'hi' }) } }, /lines/);
+  refuses(News, { ...news, talk: { ...news.talk, facts: Array(13).fill('likes plum') } }, /facts/);
+  refuses(News, { ...news, talk: { ...news.talk, facts: ['x'.repeat(61)] } }, /facts/);
+  assert.deepEqual(problems(Word, { kind: 'talk', page: 'p', who: 'selvedge', words: 'hello!' }), []);
+  refuses(Word, { kind: 'talk', page: 'p', who: 'selvedge', words: 'x'.repeat(121) }, /words/);
+  refuses(Word, { kind: 'talk', page: 'p', words: 'hello' }, /who/);
+});

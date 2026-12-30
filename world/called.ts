@@ -2,6 +2,8 @@
 // words hold a SIGN. Only when news are written to a page is it filled in, and only for the owner's own pages. So a page of
 // a visitor cannot get it, whatever has happened to the words on the way, and also not an old one after it was changed.
 import type { Act, News } from '../shared/messages.ts';
+import { FACT_LETTERS, TALK_SAID } from '../shared/talk.ts';
+import type { TalkNow } from '../shared/talk.ts';
 import type { Hush, World } from './state.ts';
 
 export const SIGN = '¤';
@@ -50,8 +52,14 @@ export function heard(words: string, name: string, most = MOST): string {
   const said = words.replaceAll(SIGN, name || 'you');
   return said.length <= most ? said : words.replaceAll(SIGN, 'you');
 }
+/** Talking, for the owner's page: your name where the sign stands, in what you typed, what it said and what it keeps. */
+const talkFor = (t: TalkNow, name: string): TalkNow => ({
+  ...t,
+  lines: t.lines.map((l) => ({ ...l, words: heard(l.words, name, TALK_SAID) })),
+  facts: t.facts.map((f) => heard(f, name, FACT_LETTERS)),
+});
 /** What only the owner's own pages may hear of: names, what is left of your lines, and a name that is wanted. */
-const YOURS: readonly News['kind'][] = ['named', 'saying', 'name-wanted', 'heard', 'mind']; // mind: its thoughts at nine hearts are for you alone
+const YOURS: readonly News['kind'][] = ['named', 'saying', 'name-wanted', 'heard', 'mind', 'talk']; // mind, talk: its thoughts and your talks at nine hearts are for you alone
 /**
  * The news as one page may have them, or null if this page is not to hear of them at all. `name`: what they call you, ''
  * for a visitor or if there is none. `names`: every name there has ever been. `given`: every name that you have given to
@@ -91,12 +99,13 @@ export function newsFor(news: News, name: string, names: readonly string[], give
   // What a creature knows about you, and the question it is asking you, are yours: a page that only looks does not get them.
   const ours = <T extends { each: { knows: unknown[]; asks?: unknown }[] }>(t: T): T => (owner ? t : { ...t, each: t.each.map(({ asks: _, ...e }) => ({ ...e, knows: [] })) });
   if (news.kind === 'together') return { ...news, together: ours(news.together) };
+  if (news.kind === 'talk') return { ...news, talk: talkFor(news.talk, name) };
   if (news.kind === 'act') return { ...news, act: say(news.act) };
   if (news.kind === 'scene') return line(news);
   if (news.kind === 'dream') return dream(news);
   if (news.kind === 'welcome') {
-    const { names: yours, saying, nameWanted, minds, ...shared } = news;
-    return { ...shared, ...(owner && { names: yours, saying, nameWanted, minds }), acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(secret && { things: news.things.map((t) => unnamed(t, secret)) }), ...(news.together && { together: ours(news.together) }) };
+    const { names: yours, saying, nameWanted, minds, talks, ...shared } = news;
+    return { ...shared, ...(owner && { names: yours, saying, nameWanted, minds, talks: talks?.map((t) => talkFor(t, name)) }), acts: news.acts.map(say), ...(news.scene && { scene: line(news.scene) }), ...(news.dreams && { dreams: news.dreams.map(dream) }), ...(secret && { things: news.things.map((t) => unnamed(t, secret)) }), ...(news.together && { together: ours(news.together) }) };
   }
   if (news.kind === 'thing' && secret) return { ...news, thing: unnamed(news.thing, secret) };
   return news;

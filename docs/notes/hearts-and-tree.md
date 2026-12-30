@@ -46,35 +46,12 @@ much later play. They judge look, motion and sound themselves.
 - **In the real game:** tree home round one with all feedback rounds, hearts 1 to 8, the card, fixes up to I38
   (format 29). Backup from just before hearts 4 to 8: `data/copies/replaced-before-hearts-8.sqlite`.
 - **In the real game since 2026-12-30:** I17, I39, I41, and the owl D as the night's call (the owner judges it by ear).
-- **In the test copy only, built overnight, waiting for the owner:** gifts on room shelves and sleeping in rooms
-  (format 31), heart 9's thoughts (format 32). Talking is only written up (`reviews/2026-12-30-talking.md` on
-  `hearts-tree`): no call without the owner's yes. Test home: unit `pets-hearts-test`, port 8840.
+- **In the test copy only, waiting for the owner:** gifts on shelves and sleeping (31), heart 9's thoughts (32), the
+  fix round I40, I42 to I45, B27, B28 (33), talking (34; `--paid talk` for real answers in the test home, the owner's
+  yes). Next: heart 8 (I46), a builder. Test home: unit `pets-hearts-test`, port 8840.
 - **To check before a first heart 6 look:** the Opus model id in `mind/models.ts` (B26).
 - **Backup:** on since 2026-12-29: a crontab line at 04:40, `b2` and `gpg`; first copy sent and read back. Log in
   `~/.config/pets-home/backup.log` (keys there: never print). The owner sets the bucket's lifecycle rule.
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
 - **Later:** talking (after the trial), the golden tenth, pairs; tree: giving presents away, the golden thing, look
   changes. The pass over everything "to try" has its checklist (`docs/to-try.md`). After all hearts, the reset.
-
-## Fix round hearts-10 (2026-12-30, branch `hearts-10` from `hearts-tree`, not merged)
-I40, I42 to I45, B27, B28 of `fixes.md`; I46 waits for the owner. No paid call. Format 33 (a thought `told`).
-- **I40:** `OWLS_IN_GAME` C and D, `nightOwl()` picks one per call (`home/owl.ts`).
-- **I42:** put away by a creature, a thing flies up in a high arc to where it belongs and is gone there (`Thing.putAway`,
-  stage `awayTo`/`flying`; page: its place on the room's shelf in the tree (`shelfSpot` in `hollow/inside.ts`), the tree's
-  door outdoors if near, else back onto the creature). The shelf shows it only once it has arrived. The creature springs
-  up from its bend and watches it go (`put` in `draw/acts/with-things.ts`).
-- **I43:** from 7, after getting one right (and at the end of its 7 moment), "right?" with the pictures and its answer
-  marked; a tap says yes ('right' reaction), not counted as a question (`rightStep` in `world/questions.ts`).
-- **B27:** cause: the page ignored a creature's new place from the world while an act was still playing (a scene's stage
-  setting), so the sad one stayed where an old walk left it. Fix in `stage.creature` (`MOVED`). The real consoling was
-  checked in the world: the friend reaches it.
-- **I44:** with nothing else on its mind, in 45 s spells, about a third are of an answer you gave (`musing` in
-  `world/mind.ts`); the "thoughts" scene gives it two answers.
-- **I45:** `life.staged` (not saved): for 3 minutes after a scene is set, real heart moments are put off and forms tend
-  nothing (not for the "sixth" scene).
-- **B28:** reproduced in the shelf scene: put on its cushion, it walked out of the tree before the room had opened, so the
-  room was empty; by night a sleeper was murky. Now the scene keeps it sitting 90 s, an opened room has a soft light of
-  its own (`lamps` in `home/tree/game.ts`), and its owner at home is always seen in it (`seen` in `tree/visit.ts`).
-- Not looked at: a room mid-zoom on this slow browser shows the creature full size over a small room (only a still
-  between frames, not judged); the "Scenes" button overlaps the gift icon at 390 wide (as before this round).
-- Headless Chromium here renders about one frame a second: motion could not be watched, only stills and numbers.

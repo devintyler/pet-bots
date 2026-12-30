@@ -8,6 +8,8 @@ import type { Job, Ledger } from '../money.ts';
 import { CallFailed, wholeText } from './question.ts';
 import type { Asker, Question } from './question.ts';
 
+/** The jobs that have a role in the settings. Talking never comes to the desk: it has one model and no backup (mind/talk.ts). */
+type Asked = Exclude<Job, 'talk'>;
 export type Read<T> = { ok: true; value: T } | { ok: false; problems: string[] };
 /** How a job has been going: for each of the last jobs, whether the backup had to do it. Saved, so a restart keeps it. */
 export type Spell = { last: boolean[]; restsUntil: number };
@@ -34,7 +36,7 @@ export class Desk {
 
   /** `most`: calls for this one job, whoever is asked. */
   async ask<T>(q: Question, read: (written: unknown) => Read<T>, most = Infinity): Promise<Answered<T> | null> {
-    const role = this.settings().models[q.job], spell = (this.spells[q.job] ??= { last: [], restsUntil: 0 });
+    const role = this.settings().models[q.job as Asked], spell = (this.spells[q.job] ??= { last: [], restsUntil: 0 });
     this.silent = null;
     const left = { calls: most };
     try {
@@ -56,7 +58,7 @@ export class Desk {
   /** Models that are in a bad spell now. */
   get resting(): ModelName[] {
     const { models } = this.settings();
-    return [...new Set((Object.keys(this.spells) as Job[]).filter((job) => this.spells[job]!.restsUntil > this.clock()).map((job) => models[job].use))];
+    return [...new Set((Object.keys(this.spells) as Job[]).filter((job) => this.spells[job]!.restsUntil > this.clock()).map((job) => models[job as Asked].use))];
   }
 
   private async tries<T>(who: ModelName, most: number, first: Question, read: (written: unknown) => Read<T>, left: { calls: number }): Promise<Answered<T> | null> {
