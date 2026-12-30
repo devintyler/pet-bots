@@ -1,0 +1,12 @@
+# After the home's own nightly copy (its day turns at four). Persistent: a night that the machine slept through is made up.
+
+[Unit]
+Description=pet-bots: every night, a copy of the home off this machine
+
+[Timer]
+OnCalendar=*-*-* 04:40:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

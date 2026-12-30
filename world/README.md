@@ -235,6 +235,8 @@ only by the owner's hand.
 - **If saving fails,** life goes on, it is tried again, and the status page says so.
 - **Copies** (`data/copies/`): `world-DAY` every night, the last 14; `before-…` whenever other code starts on the world, the last 5;
   `replaced-…` whenever a copy was put back, never removed by itself.
+- **Off the machine** (`backup.ts`, `tools/backup.ts`): the newest `world-DAY` and what goes with it, encrypted, to the owner's bucket,
+  each night. Off until they set it up (`deploy/README.md`). What `fetch` brings back is `copies/fetched-…`, for `restore.ts`.
 - **To put one back:** stop the home, `node world/tools/restore.ts` for the list, the same with a name, start the home. Never replace the file by
   hand: its companions (`-wal`, `-shm`) belong to the old one. Money spent, money limits and the owner's link stay as they are.
 
