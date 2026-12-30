@@ -31,8 +31,8 @@ much later play. They judge look, motion and sound themselves.
 ## Where it stands
 - **In the real game since 2026-12-29** (owner's yes): tree home round one, both feedback rounds, hearts steps 1, 2, 4,
   5. The four creatures had 1 or 2 hearts, so all are shy and no room is built yet.
-- **Being built:** hearts 4 to 8 and the card, branch `hearts-4` (format 28). Goes to `hearts-tree` and the test home
-  (unit `pets-hearts-test`, port 8840, world in `~/pets-test/combined`) first.
+- **In the test copy, waiting for the owner:** hearts 4 to 8 and the card (`hearts-tree`, format 28; unit
+  `pets-hearts-test`, port 8840, world in `~/pets-test/combined`). Not on `main`.
 - Later rounds of the tree: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes.
   Later steps of hearts: questions (5, 7), first transformation at 6, talking and thoughts (9), the golden tenth,
   the card, pairs. Then the world is reset.

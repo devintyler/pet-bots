@@ -58,6 +58,10 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 ## To try
 | What | Since |
 | --- | --- |
+| B24 | P2 | (Hearts, test copy) The first transformation at the egg froze the screen for about a second; perhaps it began when the owner looked away from the tab (a notification at the top of the screen). Afterwards it went on normally | taken |
+| B25 | P2 | During a transformation a creature stood in front of the egg: all the others should stand to the sides, and not in front of one another (partly built already) | taken |
+| I36 | P2 | (Hearts) The throwing game at heart 4 could not be tried: make sure there is a scene that works. It fetches 3 times and then stops asking | taken |
+| I37 | P2 | (Hearts) A creature asks at most one question a day; not necessarily every day | taken |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.

@@ -1001,3 +1001,8 @@ From `hearts-tree`. Format 28 (a question with pictures to tap, `answer`, what i
   gathered round the egg and dancing when it comes out (only with `--paid forms`; tried with the pretend model). **The wardrobe:** it changes
   when it likes, at most once a day; your choice holds a day. **The card** (section 5) and a hearts panel of one row each.
 - The builder's choices to confirm are in `notes/hearts-and-tree.md` ("The middle of the ladder").
+
+### Hearts 4 to 8 tried (owner, 2026-12-29)
+Liked so far. Agreed: the builder's choices on memory (heart 5 and 7) and a new look worn 2 days. Changed: at most one
+question a day for each creature, not necessarily daily. The throwing game fetches 3 times. Open: chance second eggs
+only after the heart 6 transformation (the owner asked to hear more).
