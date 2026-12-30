@@ -22,7 +22,7 @@ import { waitsForIt } from './forms.ts';
 import { bondOf, yourHearts } from './bonds.ts';
 import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
-import { roll } from './luck.ts';
+import { dice, roll } from './luck.ts';
 import { drop } from './owner.ts';
 import type { Creature, Plan, Step, World } from './state.ts';
 import { MINUTE, SECOND } from './state.ts';
@@ -50,20 +50,6 @@ export const CUSHIONS = ['#f4d27a', '#f2a0a8', '#a8d4f0', '#c8b4f0', '#b8e0a8', 
 /** Bare wood: how a room looks while it is being built (the page draws it dark anyway). */
 const WOOD = '#8a6a50';
 
-/**
- * Dice of the tree's own, from a word: so that going home, and the colours a room gets, leave the world's dice as they were,
- * and everything else happens as it would have without the tree.
- */
-function dice(word: string): () => number {
-  let h = 2166136261;
-  for (let i = 0; i < word.length; i++) h = Math.imul(h ^ word.charCodeAt(i), 16777619);
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    h ^= h >>> 16;
-    return (h >>> 0) / 4294967296;
-  };
-}
 const sitting = (roll: () => number) => 15 + roll() * 25;
 
 export const hasTree = (w: World): boolean => !!w.place.areas?.some((a) => a.id === TREE.area);

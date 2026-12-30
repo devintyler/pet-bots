@@ -4,6 +4,7 @@
 // Nothing here makes anything happen that could not happen by itself: it only sets the stage, through the world's own ways
 // (setting hearts, picking up and putting down, the tree's own plans).
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
+import { OWNER } from '../shared/together.ts';
 import { TREE, cushionAt, doorInside, fireAt } from '../shared/tree.ts';
 import { setHearts, yourHearts } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
@@ -15,7 +16,7 @@ import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
 import { drop, moveThing, ownerWatches, pickUp } from './owner.ts';
 import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
-import { firstGame } from './you.ts';
+import { firstGame, toThrow } from './you.ts';
 import { HOUR } from './state.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
@@ -116,17 +117,18 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     case 'throw-ask': {
       setHearts(life, c, 4);
       inFront(life, c, 1);
+      // Nothing lies about to play with (all in your basket, say): the stage sets one of yours down beside it.
+      const yours = w.things.find((t) => t.in === OWNER && !t.record.food && !t.wrapped && t.record.size < 0.3);
+      if (!toThrow(new View(life, c)) && yours) moveThing(life, yours.id, { ...whereNow(c, w.now).at, x: whereNow(c, w.now).at.x + 1.2 });
       const steps = firstGame(life, c);
-      return steps.length ? plays(life, c, 'throw it for me', steps) : no('there is nothing lying about to throw');
+      return steps.length ? plays(life, c, 'throw it for me', steps) : no('there is nothing lying about to throw, nor in your basket');
     }
-    // Your throw, as your hand would do it (moveThing): a couple of steps to the side of where it lies.
+    // Is it asking you to throw it now (not fetching or bringing it)? The page's fingertip then throws it, as your hand would.
     case 'throw': {
       const t = life.thing(c.invites?.thing);
       if (!t) return no('it has not asked you to throw anything');
-      if (!t.at || c.plan?.steps.some((s) => s.do === 'put' || s.do === 'say')) return no('not yet: it has not asked yet');
-      const side = t.at.x > 0 ? -1 : 1;
-      moveThing(life, t.id, { ...t.at, x: t.at.x + side * 2.2, z: t.at.z - 0.6 });
-      return { ok: true, who: c.id };
+      if (!t.at || c.plan?.steps.some((s) => s.do === 'put' || s.do === 'say' || s.do === 'take')) return no('not yet: it has not asked yet');
+      return { ok: true, who: c.id, thing: t.id };
     }
     // Heart 5: a question, now (not counted in its week).
     case 'ask': {

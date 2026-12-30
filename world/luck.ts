@@ -20,3 +20,18 @@ export function weighted<T>(luck: Luck, list: readonly (readonly [T, number])[])
   for (const [item, w] of able) if ((left -= w) <= 0) return item;
   return able.at(-1)?.[0];
 }
+
+/**
+ * Dice of their own, from a word: the same word always gives the same numbers, and the world's dice stay as they were. For
+ * what is decided once for a day or a thing (does it ask you something today?) without saving it.
+ */
+export function dice(word: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < word.length; i++) h = Math.imul(h ^ word.charCodeAt(i), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}

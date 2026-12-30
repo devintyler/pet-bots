@@ -9,7 +9,8 @@
 //
 // A question is the creature at the front with two or three pictures over its head to tap (`asks` of its act, shared/questions.ts):
 // things that are in the home, others who live here, or a place or a deed drawn as a sign. About thirty, written here by hand. No
-// typing and no model. A few a week from each (MOST_A_WEEK), and never while your hand is busy with somebody else.
+// typing and no model. One a day at most from each, and not every day (ASKS_ON), and never while your hand is busy with somebody
+// else.
 import type { Choice, Known, Open } from '../shared/questions.ts';
 import type { Answer } from '../shared/messages.ts';
 import { OWNER } from '../shared/together.ts';
@@ -20,8 +21,8 @@ import { SIGN } from './called.ts';
 import { grow, yourHearts } from './bonds.ts';
 import { asleep, hatching } from './life.ts';
 import type { Life } from './life.ts';
-import { chance, one, roll } from './luck.ts';
-import { DAY, HOUR } from './state.ts';
+import { chance, dice, one, roll } from './luck.ts';
+import { DAY, HOUR, dayOf } from './state.ts';
 import type { Creature, Step, World } from './state.ts';
 import { blur } from './words.ts';
 import { apart } from './walk.ts';
@@ -30,8 +31,11 @@ import { front } from './ideas/steps.ts';
 
 /** From this heart it asks; from this one it remembers (and, until then, it forgets). */
 export const ASKS_FROM = 5, REMEMBERS_FROM = 7;
-/** Questions from one creature in seven days, and at least so long between two. */
-const MOST_A_WEEK = 3, APART = 20 * HOUR;
+/**
+ * One question a day at most (a day of the home, from 4 in the morning), and on a day it may ask at all: so many days are
+ * like that. Which days is decided by dice of its own from its name and the day, so nothing has to be saved for it.
+ */
+const ASKS_ON = 0.6;
 /** Before heart 7 an answer is kept so long, and recalled wrong so often. */
 const KEPT = DAY, MIXED_UP = 0.5;
 /** From heart 7 it keeps so many answers, for good (the newest). */
@@ -143,10 +147,13 @@ function picturesFor(life: Life, c: Creature, kind: Kind): Choice[] | null {
 }
 /** May it ask now at all: its hearts, how many this week, and nobody else is asking or in your hand. */
 export function mayAsk(life: Life, c: Creature, any = false): boolean {
-  const w = life.world, lately = (c.asked ?? []).filter((at) => w.now - at < 7 * DAY);
-  if (!asks(c) || !w.owner.watching || (!any && (lately.length >= MOST_A_WEEK || w.now - (lately.at(-1) ?? -Infinity) < APART))) return false;
+  const w = life.world, today = dayOf(w.now, w.offset), last = c.asked?.at(-1);
+  if (!asks(c) || !w.owner.watching) return false;
+  if (!any && ((last !== undefined && dayOf(last, w.offset) === today) || !asksOn(c, today))) return false;
   return !handBusy(life, c);
 }
+/** Is this one of the days it may ask you something? */
+export const asksOn = (c: Creature, day: number) => dice(`${c.id} asks ${day}`)() < ASKS_ON;
 /** Your hand is busy with somebody else, or another one is asking you something: then it does not ask. */
 export function handBusy(life: Life, c: Creature): boolean {
   const w = life.world;

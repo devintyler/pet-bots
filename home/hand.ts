@@ -368,7 +368,7 @@ export class Hand {
       if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker, lend: true })).ok) room.putBack(h.id);
       return;
     }
-    const into = cancelled ? null : (this.#p.furniture?.(f.x, f.y) ?? null);
+    const into = cancelled || this.#invited(h) ? null : (this.#p.furniture?.(f.x, f.y) ?? null);
     if (into) {
       stage.carry(h.id, null);
       // Back to where it came from: then nothing has happened.
@@ -556,8 +556,17 @@ export class Hand {
     return z;
   }
   /** The creature that a thing is held in front of, measured on the screen: depth cannot be judged by eye. */
+  /**
+   * Somebody has asked you to throw it (heart 4): wherever it is let go of, it is thrown, never handed to whoever stands there
+   * nor put into the basket or onto the shelf that stand by the front. Only the basket button still keeps it.
+   */
+  #invited(h: Holding): boolean {
+    const now = this.#p.now();
+    return h.kind === 'thing' && [...this.#p.room.creatures.values()].some((c) => c.invites?.thing === h.id && c.invites.until > now);
+  }
   #near(h: Holding): string | null {
     const { stage, room, camera } = this.#p;
+    if (this.#invited(h)) return null;
     const look = (at: Vector3) => at.clone().project(camera);
     const thing = look(h.at);
     let best: string | null = null;

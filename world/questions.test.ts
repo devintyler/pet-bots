@@ -12,10 +12,10 @@ import { IDEAS, View } from './ideas.ts';
 import type { Life } from './life.ts';
 import { MOMENT, tryHeart } from './moment.ts';
 import { moveThing, ownerWatches } from './owner.ts';
-import { answer, askSteps, inMind, knowsNow, mayAsk, QUESTIONS, rightAtLast, tryingSteps } from './questions.ts';
+import { answer, askSteps, asksOn, inMind, knowsNow, mayAsk, QUESTIONS, rightAtLast, tryingSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
 import { advance } from './run.ts';
-import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
+import { DAY, HOUR, MINUTE, SECOND, dayOf } from './state.ts';
 import type { Creature } from './state.ts';
 import { FETCH, yourHour } from './you.ts';
 import { perform } from './acts.ts';
@@ -26,6 +26,10 @@ const make = (seed = 7) => makeLife({ now: MORNING, seed, place: GLADE, creature
 const run = (life: Life, ms: number) => advance(life, life.world.now + ms);
 const acts = (life: Life, who: string): Act[] => life.news.flatMap((n) => (n.kind === 'act' && n.act.who === who ? [n.act] : []));
 const asking = (life: Life, who: string) => acts(life, who).filter((a) => a.asks);
+/** On to the next day it may ask you something (at the same hour). */
+function toAskingDay(life: Life, c: Creature): void {
+  while (!asksOn(c, dayOf(life.world.now, life.world.offset))) life.world.now += DAY;
+}
 
 /** It asks this question now: the act with the pictures begins, as the world would play it. */
 function ask(life: Life, c: Creature, id = 'like'): Act {
@@ -41,6 +45,7 @@ test('at five hearts it asks you: pictures to tap over its head, and your tap is
   const life = make(), c = life.creature('steepwell')!;
   ownerWatches(life, true);
   setHearts(life, c, 4);
+  toAskingDay(life, c);
   assert.ok(!mayAsk(life, c), 'four hearts: no questions yet');
   setHearts(life, c, 5);
   assert.ok(mayAsk(life, c));
@@ -66,19 +71,28 @@ test('at five hearts it asks you: pictures to tap over its head, and your tap is
   must(Together, togetherNow(life), 'together');
 });
 
-test('a few questions a week from each, never two within a day, and none while your hand is busy with another one', () => {
+test('one question a day at most, not every day, and none while your hand is busy with another one', () => {
   const life = make(), c = life.creature('steepwell')!, o = life.creature('selvedge')!;
   ownerWatches(life, true);
   setHearts(life, c, 5);
+  toAskingDay(life, c);
   ask(life, c);
   assert.ok(!mayAsk(life, c), 'one today');
+  life.world.now += 10 * HOUR; // late in the evening, the same day
+  assert.ok(!mayAsk(life, c), 'still one today');
+  // Over two months: some days a question, some days none, never two.
+  let days = 0;
+  for (let d = 0; d < 60; d++) {
+    life.world.now = MORNING + (d + 1) * DAY;
+    if (!mayAsk(life, c)) continue;
+    days++;
+    ask(life, c);
+    assert.ok(!mayAsk(life, c), 'never two in a day');
+  }
+  assert.ok(days > 20 && days < 50, `asked on ${days} days of 60`);
+  toAskingDay(life, c);
   life.world.now += DAY;
-  ask(life, c);
-  life.world.now += DAY;
-  ask(life, c);
-  life.world.now += DAY;
-  assert.ok(!mayAsk(life, c), 'three this week');
-  life.world.now += 5 * DAY;
+  toAskingDay(life, c);
   assert.ok(mayAsk(life, c));
   o.enjoys = true;
   assert.ok(!mayAsk(life, c), 'you are stroking somebody else');
@@ -148,24 +162,30 @@ test('the moment of five ends with its first question, and the moment of four wi
   assert.ok(c.plan!.steps.some((s) => s.do === 'put') && c.invites, 'it drops something to throw');
 });
 
-test('at four it asks you to throw a thing; thrown, it fetches it and asks again, a few times', () => {
+test('at four it asks you to throw a thing; thrown, it fetches it three times and then stops asking', () => {
   const life = make(), c = life.creature('beware')!;
   ownerWatches(life, true);
   setHearts(life, c, 4);
+  life.news = [];
   const steps = IDEAS['throw it for me'].steps(new View(life, c))!;
   const thing = c.invites!.thing;
+  const told = () => life.news.flatMap((n) => (n.kind === 'creature' && n.creature.id === c.id ? [n.creature.invites?.thing] : []));
+  assert.deepEqual(told(), [thing], 'the page hears what it waits for: letting go of it is a throw');
   c.plan = { idea: 'throw it for me', steps };
   run(life, 30 * SECOND);
   const at = life.thing(thing)!.at!;
-  for (let round = 1; round <= 4; round++) {
+  for (let round = 1; round <= 3; round++) {
     const games = c.past[`${OWNER} play`] ?? 0;
     moveThing(life, thing, { ...at, x: at.x + (round % 2 ? 2 : -2) });
     assert.equal(c.plan?.idea, FETCH, `round ${round}: it runs after it`);
     assert.ok((c.past[`${OWNER} play`] ?? 0) > games, 'a game with you');
     run(life, 25 * SECOND);
     assert.ok(life.thing(thing)!.at, 'and sets it down again');
+    if (round < 3) assert.equal(c.invites?.thing, thing, 'and asks again');
   }
-  assert.equal(c.invites, undefined, 'four times is enough');
+  assert.equal(c.invites, undefined, 'three times is enough');
+  assert.equal(told().at(-1), undefined, 'and the page hears that it is over');
+  assert.notEqual(c.plan?.steps.some((s) => s.do === 'look' && (s.stay ?? 0) > 30), true, 'it does not wait for a fourth');
   setHearts(life, c, 3);
   assert.ok(!IDEAS['throw it for me'].only!(new View(life, c)), 'not before four');
 });

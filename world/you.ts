@@ -5,6 +5,7 @@
 //      with the first such game. It also shows you what it holds more often.
 //   8  not much changes: it is the first at the front when you come, and around the hour you usually come it is already
 //      sitting there, waiting.
+import { canStand } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
 import { grow, yourHearts } from './bonds.ts';
 import { asleep, hatching, whereNow } from './life.ts';
@@ -19,10 +20,17 @@ import { apart } from './walk.ts';
 
 /** From this heart it starts games with you; from this one it is first at the front. */
 export const STARTS_FROM = 4, FIRST_FROM = 8;
-/** How long it waits for your throw, and how often it brings it back at most. */
-const WAITS = 40 * SECOND, ROUNDS = 4;
+/** How long it waits for your throw (after asking), and how often it fetches it at most: after the last it stops asking. */
+const WAITS = 40 * SECOND, ROUNDS = 3;
+/** Time to fetch the thing and come to the front first, at most, before the wait begins. */
+const BRINGS = 30 * SECOND;
 /** It brings a thing from so near at most (metres), or one out of its basket. */
 const NEAR = 4;
+/**
+ * It plays this far back from the very front (metres): what it sets down at the very front can be hidden behind a snow bank
+ * or a tuft at the bottom of a phone's screen, and then there is nothing for your finger to take.
+ */
+const BACK = 0.6;
 /** The plan of the game, so that nothing else breaks into it while it fetches (habits.ts). */
 export const FETCH = 'fetches what you threw';
 
@@ -35,10 +43,11 @@ export function toThrow(v: View): Thing | undefined {
 }
 /** It brings it to the front, sets it down, looks at you and asks you to throw it. */
 export function offers(v: View, t: Thing, first = true): Step[] {
-  v.me.invites = { thing: t.id, until: v.w.now + WAITS + 15 * SECOND, rounds: v.me.invites?.thing === t.id && !first ? v.me.invites.rounds : 0 };
+  v.me.invites = { thing: t.id, until: v.w.now + WAITS + BRINGS, rounds: v.me.invites?.thing === t.id && !first ? v.me.invites.rounds : 0 };
+  v.life.tellCreature(v.me); // the page lets go of this thing only as a throw now (hand.ts)
   return [
     ...(v.hand?.id === t.id ? [] : [{ do: 'take', to: t.id } as Step]),
-    v.go(front(v, true), 'bouncy'),
+    v.go(playsAt(v), 'bouncy'),
     { do: 'put', ...v.feel('happy') },
     { do: 'look', stay: 0.5 },
     { do: 'say', words: v.mutter(first ? 'throwIt' : 'again', undefined, 0.4), about: t.id, main: true, ...v.feel('joy') },
@@ -47,6 +56,11 @@ export function offers(v: View, t: Thing, first = true): Step[] {
   ];
 }
 
+/** Where it plays: in front, a little back from the very front, if it can stand there. */
+function playsAt(v: View): Spot {
+  const at = front(v, true), back = { ...at, z: at.z - BACK };
+  return canStand(v.w.place, back) ? back : at;
+}
 /** Its moment at 4 ends with the first game. Empty if there is nothing to throw. */
 export function firstGame(life: Life, c: Creature): Step[] {
   const v = new View(life, c), t = toThrow(v);
@@ -61,6 +75,7 @@ export function thrown(life: Life, id: string): void {
     if (asked?.thing !== id) continue;
     if (w.now > asked.until || asleep(c) || c.carried || hatching(c, w.now) || c.upset || w.playing?.cast.includes(c.id)) {
       delete c.invites;
+      life.tellCreature(c);
       continue;
     }
     asked.rounds++;
@@ -68,8 +83,8 @@ export function thrown(life: Life, id: string): void {
     const t = life.thing(id), v = new View(life, c);
     if (!t?.at || !v.here(id)) continue;
     const far = apart(whereNow(c, w.now).at, t.at);
-    const back: Step[] = asked.rounds < ROUNDS ? offers(v, t, false).slice(1) : [v.go(front(v, true)), { do: 'put' }, { do: 'say', words: v.mutter('managed', undefined, 0.4), ...v.feel('proud') }, { do: 'dance', ...v.feel('joy') }];
-    if (asked.rounds >= ROUNDS) delete c.invites;
+    const back: Step[] = asked.rounds < ROUNDS ? offers(v, t, false).slice(1) : [v.go(playsAt(v)), { do: 'put' }, { do: 'say', words: v.mutter('managed', undefined, 0.4), ...v.feel('proud') }, { do: 'dance', ...v.feel('joy') }];
+    if (asked.rounds >= ROUNDS) (delete c.invites, life.tellCreature(c));
     c.plan = { idea: FETCH, steps: [{ do: 'look', to: id, stay: 0.2, ...v.feel('surprised') }, { do: 'take', to: id, how: far > 1 ? 'hurried' : 'bouncy', main: true, ...v.feel('joy') }, ...back] };
     Object.assign(c, { owed: null, noticed: null, freeAt: Math.min(c.freeAt, w.now + 250) });
   }

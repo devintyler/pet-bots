@@ -308,9 +308,9 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
   **From 3:** it can be carried, can be jealous, comes to the front and waves when you arrive (also after a short absence), and greets you when it has missed you.
   Not yet: food taken from your hand at 2, drifting nearer while you stroke somebody else, hiding for a minute after a grab; the brush does not make it shy.
 - **Hearts 4 to 8** (`you.ts`, `questions.ts`; the idea tables in `ideas/you.ts`, which only `ideas.ts` may import). **4:** it brings a thing
-  to the front, drops it, "throw it!"; throw it (drag it away) and it fetches it back, up to four times ('throw it for me', `thrown`); it shows
+  to the front, drops it, "throw it!"; throw it (drag it away, or fling it: wherever it is let go of, even by somebody, it is a throw) and it fetches it back, three times, and then stops asking ('throw it for me', `thrown`); it shows
   you what it holds more often. **5:** it makes you things more often, and asks you questions (29 written by hand: things, food, places and
-  deeds as signs, who is silly, who you like most), at most 3 in 7 days and 20 hours apart, never while your hand is on another or another
+  deeds as signs, who is silly, who you like most), at most one a day and on about 6 days in 10 (`ASKS_ON`), never while your hand is on another or another
   asks; the act carries `asks` and the page shows the pictures; your tap is the word `answer` (2 points, shares a day's count with opening a
   present). It keeps an answer a day and mixes it up half the time ('tries to remember': it is seen trying, says its guess, and asks "right?";
   being put right delights it). **7:** the last 8 answers for good, right ('remembers you', 'tells about you'); what it makes for you leans
