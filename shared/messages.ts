@@ -55,7 +55,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 32: what a creature at nine hearts has on its mind (`mind` news, `minds` of the welcome; mind.ts). The owner's pages only
 // 33: a thought may be of what you told it (`told`: your answer to one of its questions)
 // 34: talking at nine hearts (the word `talk`, `talk` news, `talks` of the welcome; talk.ts). The owner's pages only
-export const FORMAT = 34;
+// 35: a rhythm to tap back (heart 8): `beats` of a hop, `rhythm` of a creature that waits for your taps, and the word `rhythm`
+export const FORMAT = 35;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -65,6 +66,15 @@ export const FORMAT = 34;
  */
 export const UPSETS = ['jealous', 'fell out', 'left alone'] as const;
 export type Upset = (typeof UPSETS)[number];
+
+/** Two to eight moments in milliseconds, one after the other, within ten seconds. */
+const beatList = (first: 'zero' | 'any') =>
+  also(list(whole(0, 10_000), { least: 2, most: 8 }), (beats, problem) => {
+    if (first === 'zero' && beats[0] !== 0) problem('a rhythm begins with its first beat, at 0');
+    if (beats.some((b, i) => i && b <= beats[i - 1])) problem('the beats of a rhythm come one after the other');
+  });
+/** A rhythm (heart 8): the moments it lands, in milliseconds from the first landing, which is 0. */
+export const BEATS = beatList('zero');
 
 export const GUST_HITS = ['braces', 'pushed', 'lifted', 'stirs'] as const;
 export type GustHit = (typeof GUST_HITS)[number];
@@ -86,6 +96,9 @@ export const CreatureNow = object({
   // It has asked you to throw this thing for it (heart 4), until then: the page lets go of it only as a throw, never as a
   // hand-over to whoever stands near. Left out: it is not waiting for a throw
   invites: maybe(object({ thing: id(), until: moment() })),
+  // It has hopped you a rhythm (heart 8) and waits until then for you to tap it back: the page shows a drum to tap. `beats` as
+  // of the hop that showed it. Left out: it is not waiting for your taps
+  rhythm: maybe(object({ beats: BEATS, until: moment() })),
 });
 export type CreatureNow = Typed<typeof CreatureNow>;
 
@@ -168,8 +181,13 @@ export const Act = also(
     works: yesNo(true), // false: it tries and fails, such as a tug of war that is lost
     because: maybe(whole(1, Number.MAX_SAFE_INTEGER)),
     asks: maybe(Asks), // a question to you, with two or three pictures to tap (questions.ts). The answer is the word `answer`
+    // `hop` to a rhythm (heart 8, you.ts): it lands once on each beat, so many milliseconds after `arrives` (the first a moment
+    // after, so that there is time to jump), and each landing is heard. Left out: it hops as it likes
+    beats: maybe(beatList('any')),
   }),
   (a, problem) => {
+    if (a.beats && a.do !== 'hop') problem('only a hop has beats');
+    if (a.beats && a.arrives + a.beats[a.beats.length - 1] > a.ends) problem('the last beat comes after the act has ended');
     if (a.starts > a.arrives || a.arrives > a.ends) problem('starts, arrives and ends are not in that order');
     if (a.path.length === 1) problem('a path needs at least two spots, or none');
     if (!a.path.length && a.arrives !== a.starts) problem('without a path it arrives at once');
@@ -377,6 +395,8 @@ export const Word = kinds({
   // every one of them that is awake hears it. Left out: everybody in the part of the place that you look at.
   say: { ...from, to: maybe(id()), words: text(80), seen: maybe(list(id(), { most: 12 })) },
   talk: { ...from, who: id(), words: text(TALK_TYPED) }, // a line typed on the card of one at nine hearts (talk.ts): it answers. Only where talking is on
+  // Its rhythm (`rhythm` of the creature), tapped back: the moment of each tap in milliseconds after your first one, which is 0
+  rhythm: { ...from, who: id(), taps: list(whole(0, 20_000), { least: 1, most: 12 }) },
   'rename-creature': { ...from, who: id(), name: text(40) }, // longer than a name may be, so that the answer can say why not
   // so far from how its voice was before the first change; 0 and 1 give it back
   'tune-voice': { ...from, who: id(), pitch: number(-OWN_VOICE.pitch.most, OWN_VOICE.pitch.most), speed: number(OWN_VOICE.speed.least, OWN_VOICE.speed.most) },

@@ -726,6 +726,7 @@ export class WorldServer {
       case 'name': return giveName(life, word.what, word.name);
       case 'say': return say(life, word.words, word.to, word.seen);
       case 'talk': return this.talkTo(word.who, word.words);
+      case 'rhythm': return no('nobody is waiting for a rhythm');
       case 'rename-creature': {
         const { answer, from, to } = rename(life, word.who, word.name);
         if (from !== undefined) this.options.mind?.renamed(from, to!); // what a model is told comes from there too

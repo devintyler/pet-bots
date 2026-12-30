@@ -361,6 +361,20 @@ test('a creature waiting for you to throw a thing (heart 4)', () => {
   assert.deepEqual(problems(News, news), []);
   refuses(News, { ...news, creature: { ...news.creature, invites: { until: 1700000155000 } } }, /thing/);
 });
+test('a rhythm to tap back (heart 8)', () => {
+  const waits = read('heart-moments/rhythm'), hops = read('heart-moments/rhythm-hops');
+  assert.deepEqual(problems(News, waits), []);
+  assert.deepEqual(problems(News, hops), []);
+  const rhythm = (beats: number[]) => ({ ...waits, creature: { ...waits.creature, rhythm: { ...waits.creature.rhythm, beats } } });
+  refuses(News, rhythm([300, 600]), /begins with its first beat/);
+  refuses(News, rhythm([0, 600, 500]), /one after the other/);
+  refuses(News, rhythm([0]), /at least 2/);
+  const act = (a: object) => ({ ...hops, act: { ...hops.act, ...a } });
+  refuses(News, act({ do: 'wave' }), /only a hop/);
+  refuses(News, act({ beats: [700, 5000] }), /after the act has ended/);
+  assert.deepEqual(problems(Word, { kind: 'rhythm', page: 'p', who: 'beware', taps: [0, 430, 910, 1650] }), []);
+  refuses(Word, { kind: 'rhythm', page: 'p', who: 'beware', taps: [] }, /at least 1/);
+});
 test('one that is jealous shyly (two hearts)', () => {
   const news = read('heart-moments/jealous-shy');
   assert.deepEqual(problems(News, news), []);
