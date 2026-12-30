@@ -34,6 +34,9 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
   boring: space them out more.
 - Bring in new happenings. They need not be complicated: they can come with new items, or with big new features.
 
+**The drum tapping at heart 8, revisited (P3, asked 2026-12-30)**
+- Heart 8 works well; the design and the way the tapping is built want another look later.
+
 **The settings, redesigned (P2; to be discussed when we get to it)**
 - The settings page is overwhelming: proper sections, the important things on top.
 - The small settings panel on the home is rewritten along with it.
