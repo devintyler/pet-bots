@@ -9,7 +9,7 @@ much later play. They judge look, motion and sound themselves.
 - What holds is written in full at the end of `docs/decisions.md` and in `docs/reviews/2026-12-28-hearts.md` and
   `-tree-home.md`. How the parts work: the READMEs of `world/` and `home/`. The builders' round-by-round detail is in
   this file's history before 2026-12-29 22:45.
-- For look work give the task to Opus and say the bar is the game itself (a first flat tree page looked cheap).
+- Look work goes to Opus, the game itself as the bar.
 - Where things are: shyness `world/shy.ts`, `home/hand.ts`; the moment `world/moment.ts`, `home/heart-moment.ts`;
   hearts 4 to 8 `world/you.ts`, `world/questions.ts`, `world/ideas/you.ts` (idea tables only there, or a circular
   import loads IDEAS half-way); heart 6 and wardrobe `world/forms.ts`, `wardrobe.ts`; card `home/card.ts`,
