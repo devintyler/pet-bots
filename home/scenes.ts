@@ -126,6 +126,7 @@ const SCENES: Scene[] = [
     play: async (s) => {
       const { who } = await s.ask({ name: 'gift-home' });
       await s.glade(who);
+      await s.ask({ name: 'gift-give', who }); // as your hand would give it
       await s.inside(who, 40_000); // it walks to the door and in
       await s.tree(s.roomOf(who)); // and the view goes after it, to its room, to see it put it on the shelf
     },

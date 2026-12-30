@@ -242,18 +242,18 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       sitsWithIt(life, c, other);
       return { ok: true, who: c.id, other: other.id };
     }
-    // You hand it a little thing at the front; it carries it home through the door and puts it on its shelf.
-    case 'gift-home': {
+    // It waits at the front (a room of its own, and a little thing in your basket) ...
+    case 'gift-home':
       inTree(life, c);
       inFront(life, c, 1);
+      return plays(life, c, 'waits for a present', [{ do: 'look', stay: 20, feel: 'curious' }]);
+    // ... you hand it the thing; it carries it home through the door and puts it on its shelf.
+    case 'gift-give': {
       const t = aLittleThing(life, c, OWNER);
       const given = giveThing(life, t.id, c.id);
       if (!given.ok) return no(given.why ?? 'it would not take it');
       const home = carriesHome(life, c, t, true);
       if (!home) return no('it cannot carry it home now');
-      // Its taking it is not played where it stands: the page may not have it out in the glade yet, and would play it in the tree.
-      Object.assign(c, whereNow(c, w.now), { act: null, freeAt: w.now + 300 });
-      life.tellCreature(c);
       Object.assign(c, { plan: { idea: 'carries it home', steps: [{ do: 'look', to: t.id, stay: 1, feel: 'love' }, { do: 'hop', feel: 'joy' }, ...home] }, owed: null });
       return { ok: true, who: c.id, thing: t.id };
     }
