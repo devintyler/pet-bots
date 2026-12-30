@@ -12,6 +12,8 @@ export type Link = {
   shows(area: string): void;
   /** Somebody is really here, or has not touched anything for some minutes. */
   there(active: boolean): void;
+  /** Something of the page itself hides the home, though the tab is in front: then it counts as a tab that was left. */
+  covered(covered: boolean): void;
   /** Asks for a new welcome: how everything is now, without what was missed. */
   afresh(): void;
   close(): void;
@@ -36,7 +38,8 @@ export function live(listener: Listener, { watches = true } = {}): Link {
   let opened = -Infinity;
   let area: string | undefined;
   let active = true;
-  const watching = () => tell({ kind: 'watching', visible: !document.hidden, area, active });
+  let covered = false;
+  const watching = () => tell({ kind: 'watching', visible: !document.hidden && !covered, area, active });
 
   const open = () => {
     clearTimeout(again);
@@ -102,6 +105,11 @@ export function live(listener: Listener, { watches = true } = {}): Link {
     there(now) {
       if (now === active) return;
       active = now;
+      if (watches) watching();
+    },
+    covered(now) {
+      if (now === covered) return;
+      covered = now;
       if (watches) watching();
     },
     afresh() {
