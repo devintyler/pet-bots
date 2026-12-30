@@ -22,18 +22,9 @@ choices are kept: it catches fire because the toaster gets chatting; after the b
 must sit in a hand (the far one if that reads better), not on the feet; dipping through the floor when brought close is fine.
 
 ## Where it stands
-Built into the game on `marsh-1` (not merged): the stick, the happening, and staged scenes for the test home. Not in the real game without a yes.
-In the game the fire seats are wide apart, so the helper and toaster need to sit closer. Sample page: unit `pets-marsh`,
-`http://100.78.201.111:8873/`, picks in that worktree's `choose-results/`.
-
-## Built into the game (marsh-1, not merged)
-- World `world/toasting.ts`, page `home/toasting/` (stick, moves, noises shared with the samples), timeline and format in
-  `shared/toasting.ts` (format 36). See `docs/decisions.md`, "Toasting a marshmallow, in the game", for what holds and the numbers.
-- Frequency knobs: `AT_THE_FIRE` (0.5 a sitting) and `GOES_IN` (0.025 a turn outside) in world/toasting.ts.
-- Known: one interrupted ends at once and its marshmallow just goes; the game's own labels ("Name it?", names over rooms) can
-  cover the flame on a phone; the view never moves by itself, so on a phone one zooms in to see it well.
-
-## Samples (built)
-- Page `home/marsh/` (see `home/README.md`): Steepwell (hands) or Beware (mouth) toasts; Selvedge is the friend beside it.
-- The builder's choices kept: it catches fire because the toaster gets chatting; the black one in two bites, a face, a giggle;
-  the lost one ends with the friend sending a heart; the tap only when it is alone, and a thank you.
+Built (`world/toasting.ts`, `home/toasting/`, timeline in `shared/toasting.ts`; samples `home/marsh/`); the owner tried
+it over two rounds and said to put it in the game (2026-12-30). The saved format does not change. The builder's numbers,
+for the owner to overrule: from 14:00 to 2:00 about one fireside sitting in two becomes a toast, never two in a row;
+golden 60%, saved 25%, lost 15%. Knobs `AT_THE_FIRE`, `GOES_IN`. Two seats across the fire; four-legged ones hold the
+stick in the mouth. Weak spots, not asked for: an interrupted toast just vanishes; on a phone labels can cover the flame.
+Unit `pets-marsh` (port 8873) serves the sample page from the builder's worktree.
