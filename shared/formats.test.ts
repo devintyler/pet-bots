@@ -359,6 +359,14 @@ test('a creature waiting for you to throw a thing (heart 4)', () => {
   assert.deepEqual(problems(News, news), []);
   refuses(News, { ...news, creature: { ...news.creature, invites: { until: 1700000155000 } } }, /thing/);
 });
+test('one that is jealous shyly (two hearts)', () => {
+  const news = read('heart-moments/jealous-shy');
+  assert.deepEqual(problems(News, news), []);
+  assert.equal(news.creature.upset.shy, true);
+  refuses(News, { ...news, creature: { ...news.creature, upset: { ...news.creature.upset, shy: 'a little' } } }, /shy/);
+  const { shy: _, ...bold } = news.creature.upset;
+  assert.deepEqual(problems(News, { ...news, creature: { ...news.creature, upset: bold } }), [], 'left out: as before');
+});
 test('a question with pictures to tap, its answer, and what it knows about you', () => {
   const asks = read('heart-moments/asks'), guess = read('heart-moments/guess');
   assert.deepEqual(problems(News, guess), []);

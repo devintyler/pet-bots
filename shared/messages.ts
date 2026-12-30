@@ -48,7 +48,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 27: the homes in the old tree (`tree`, tree.ts), and `go-home`
 // 28: a creature may ask you a question with pictures to tap (`asks` of an act, the word `answer`), and what it knows about you (`together`)
 // 29: a creature may be waiting for you to throw a thing (`invites` of a creature, heart 4)
-export const FORMAT = 29;
+// 30: one that is jealous may be so shyly (`shy` of `upset`, two hearts): it peeks and sulks, and does not try to be seen
+export const FORMAT = 30;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -71,9 +72,10 @@ export const CreatureNow = object({
   stance: oneOf(['stand', 'sit', 'nap', 'sleep'], 'stand'), // nap: its own choice, wakes easily. sleep: night or absence
   carried: yesNo(false), // the owner is holding it up
   dirt: maybe(number(0, 1)), // how dirty it is: only to be seen, it changes nothing else. Left out: clean
-  // Upset, and it wants your attention since `since`. `of`: the one your hand was on, or whom it fell out with.
+  // Upset, and it wants your attention since `since`. `of`: the one your hand was on, or whom it fell out with. `shy`:
+  // still shy of you (two hearts), it is jealous from where it is: the page has it peek and sulk, never hop to be seen.
   // Left out: it is not (told again with `creature` news when it is over)
-  upset: maybe(object({ why: oneOf(UPSETS), of: maybe(id()), since: moment() })),
+  upset: maybe(object({ why: oneOf(UPSETS), of: maybe(id()), since: moment(), shy: maybe(yesNo()) })),
   voiceWas: maybe(Tuned), // how its voice was before the owner changed it (own-voice.ts). Left out: not changed
   // It has asked you to throw this thing for it (heart 4), until then: the page lets go of it only as a throw, never as a
   // hand-over to whoever stands near. Left out: it is not waiting for a throw
