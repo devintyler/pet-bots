@@ -26,6 +26,7 @@ import { PREFIX as AFTER, afterOn, afterPlan } from './after.ts';
 import { comingOn, planIsThrough, waitsForIt } from './forms.ts';
 import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
 import { MOMENT } from './moment.ts';
+import { BABBLES, TALKS, speaksUp } from './talk.ts';
 import { onlyWatches } from './shy.ts';
 import { CONSOLES, TOGETHER } from './ideas/together.ts';
 import { IDEAS, REPLIES, View, itsPresent, itsWanted, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
@@ -43,8 +44,15 @@ const SAID = `${ANSWERS}said`;
 /** You are looking closely at it, and it has noticed (looked.ts): nothing else gets an answer until that moment is over. */
 export const LOOKED = `${ANSWERS}looked at`;
 
+/** Plans that are seen through: nothing but you, or something that landed on it, gets an answer meanwhile. Your words come first (talk.ts). */
+// A function, not a list: the modules these names come from may not have loaded yet when this one does.
+const seenThrough = (): readonly string[] => [BROUGHT, LOW, CONSOLES, SAID, LOOKED, MOMENT, HEARD, FETCH, RHYTHM, BROUGHT_YOU, GOT, TALKS, BABBLES];
+export const seesThrough = (c: Creature): boolean =>
+  !!c.plan?.steps.length && (!!c.upset || seenThrough().includes(c.plan.idea) || unpacks(c) || waitsForIt(c) || hasBath(c));
+
 export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
+  speaksUp(life, c); // an answer to you that it could not say yet (talk.ts)
   timePasses(life, c);
   tendWant(life, c);
   gameGoesOn(life, c);
@@ -68,7 +76,7 @@ export function takeTurn(life: Life, c: Creature): void {
   // What was just done to it comes before what it had in mind.
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
   // Whoever is upset waits for you, and nothing else gets an answer from it. One sitting sad, and the friend on its way to it, see it through too (console.ts).
-  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === LOW || c.plan?.idea === CONSOLES || c.plan?.idea === SAID || c.plan?.idea === LOOKED || c.plan?.idea === MOMENT || c.plan?.idea === HEARD || c.plan?.idea === FETCH || c.plan?.idea === RHYTHM || c.plan?.idea === BROUGHT_YOU || c.plan?.idea === GOT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
+  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || (seesThrough(c) && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : (itsPresent(life, c) ?? itsWanted(life, c))) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {

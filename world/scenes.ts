@@ -25,6 +25,7 @@ import { hasMadeEnough, wishComesTrue } from './baskets.ts';
 import { wanted } from './wants.ts';
 import { CLOSE, NEW, bondOf, closeness, isLonely } from './bonds.ts';
 import { missing } from './habits.ts';
+import { answering } from './talk.ts';
 import { linesFor } from './tell.ts';
 import { DAY, MINUTE, SECOND } from './state.ts';
 import type { Creature, Playing, Step } from './state.ts';
@@ -322,6 +323,12 @@ export function playBeat(life: Life): void {
     if (w.now < p.begins) return again(p.begins);
     delete p.begins;
     takesOver(life, p.cast);
+  }
+  // Somebody in it answers what you typed (talk.ts): the scene waits, and the others look at it, until it has said it.
+  const aside = p.cast.map((id) => life.creature(id)).find((c) => c && answering(c));
+  if (aside) {
+    for (const id of p.cast) lookOn(life, life.creature(id)!, aside, w.now + 2 * SECOND);
+    return again(w.now + 400);
   }
   const scared = fright(life, p);
   if (scared !== null) return again(scared);

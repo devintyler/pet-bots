@@ -169,9 +169,9 @@ export type Creature = {
 /**
  * Talking at nine hearts (talk.ts). `facts`: what it keeps about you from talking, the oldest first, at most TALK_FACTS; your name
  * is a SIGN in them (called.ts). `lines`: this visit, at most TALK_LINES, gone after ten quiet minutes. `waits`: your line is with
- * the model since then. `at`: the last line, yours or its.
+ * the model since then. `at`: the last line, yours or its. `owes`: an answer it could not say yet, and says once it can, until then.
  */
-export type Talk = { facts: string[]; lines: TalkLine[]; at: number; waits?: number };
+export type Talk = { facts: string[]; lines: TalkLine[]; at: number; waits?: number; owes?: { steps: Step[]; until: number; idea: string } };
 /** Somebody is gone for good. It is sad about that for a day or three, less and less. */
 export type Missed = { who: string; since: number; until: number; share: number; point: string }; // share: how much, 0 to 1. point: the other one's favourite spot
 /** `in`: whose basket (OWNER, a creature), or DREAM. `record` is what it is, also while it is `wrapped`. See baskets.ts. */
