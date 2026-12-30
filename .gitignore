@@ -17,3 +17,5 @@ build-asan/
 /voice-tune/
 # What the owner marked on the listening page for sounds: theirs, never committed.
 /sound-choices/
+# What the owner sent from a page for choosing (home/tools/choose-server.ts): theirs, never committed.
+/choose-results/

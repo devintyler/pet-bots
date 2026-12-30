@@ -77,7 +77,7 @@ export class Stick {
       length: h, color: STOPS[0][1], surface: 'fuzz', big: false,
       lines: [{ points: openCurve([[-w * 0.82, h * 0.8], [0, h * 0.74], [w * 0.82, h * 0.8]]), width: 0.45 }],
     }], { ink: WARM_INK, line: 0.9 });
-    this.bit = sketch([{ outline: oval(0, 0.016, 0.026, 0.018, 0.006), length: 0.03, color: colourOf('#fff3dc'), surface: 'fuzz' }], { ink: WARM_INK, line: 0.7 });
+    this.bit = sketch([{ outline: oval(0, 0.018, 0.032, 0.022, 0.006), length: 0.03, color: colourOf('#fff3dc'), surface: 'fuzz' }], { ink: WARM_INK, line: 0.7 });
     const pos = this.marsh.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
     this.#colours = this.marsh.mesh.geometry.getAttribute('aColor') as THREE.BufferAttribute;
     this.#rest = new Float32Array(pos.count * 2);
@@ -262,14 +262,14 @@ export class Stick {
       }
       case 'blow':
         return new THREE.Vector3(mouth.x + side * 0.24, mouth.y + 0.05, z);
-      case 'mouth':
-        return new THREE.Vector3(mouth.x + side * 0.05, mouth.y + 0.01, z);
+      case 'mouth': // at the side of the mouth, so that the face is still seen
+        return new THREE.Vector3(mouth.x + side * 0.11, mouth.y - 0.01, z);
       case 'shake': {
         const p = m.toWorld(m.bones.half + 0.42, m.tall * 0.85);
         return new THREE.Vector3(p.x + Math.sin(t * 17) * 0.09, p.y + Math.cos(t * 13) * 0.07, z);
       }
-      default: {
-        const p = m.toWorld(m.bones.half + 0.22, m.tall * 0.95);
+      default: { // held low and forward, away from the face
+        const p = m.toWorld(m.bones.half + 0.42, m.tall * 0.36);
         return new THREE.Vector3(p.x, p.y, z);
       }
     }

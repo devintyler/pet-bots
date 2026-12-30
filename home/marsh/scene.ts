@@ -151,8 +151,8 @@ export class Scene {
   #aim(): void {
     const { w, h } = this.#size, aspect = w / Math.max(1, h), upright = aspect < 1;
     const left = this.seat(TOASTER).x, right = this.seat(FRIEND).x;
-    let [from, to] = upright ? [left - 0.5, right - 0.1] : [left - 0.75, right + 0.75];
-    if (!this.#friend && upright) to = this.fire.x + 0.85;
+    let [from, to] = upright ? [left - 0.08, right - 0.12] : [left - 0.75, right + 0.75];
+    if (!this.#friend && upright) [from, to] = [left - 0.15, this.fire.x + 0.55];
     if (this.close) [from, to] = upright ? [left - 0.35, this.fire.x + 0.15] : [left - 0.5, this.fire.x + 0.55];
     const halfWide = (to - from) / 2, tall = this.close ? 1.4 : 2.3;
     const slant = THREE.MathUtils.degToRad(upright ? 16 : 12);

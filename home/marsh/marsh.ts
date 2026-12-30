@@ -295,7 +295,7 @@ if (!ask.has('auto')) {
   // a calm start: everybody by the fire, nothing on the stick until an ending is chosen
   steps = [];
   playing = false;
-  say('Choose an ending to play');
+  say(innerWidth < innerHeight ? 'Choose an ending to play. Sideways, both are seen whole' : 'Choose an ending to play');
 }
 let before = performance.now();
 function frame(t: number): void {
@@ -323,8 +323,9 @@ $('loading').hidden = true;
 /** For scripts and pictures: play an ending, or tap the flame as the owner would. */
 Object.assign(window, {
   marsh: {
-    play: (e: Ending, o: { friend?: boolean; hour?: 'day' | 'night' } = {}) => {
+    play: (e: Ending, o: { friend?: boolean; hour?: 'day' | 'night'; picks?: Record<string, string> } = {}) => {
       if (o.friend !== undefined) friend = o.friend;
+      for (const [id, v] of Object.entries(o.picks ?? {})) marks.pick(id, v);
       if (o.hour) hour = o.hour;
       showFriend();
       showHour();

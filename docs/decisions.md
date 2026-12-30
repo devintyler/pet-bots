@@ -1096,3 +1096,11 @@ this round needs.
 ### Moving the next version in (owner, 2026-12-30)
 Once I47 is fixed: merge it, turn talking on in the real game (`--paid talk`), back up the world and move it over. Then
 start the test home afresh: its scenes stay, its creatures and items are reset (a new copy of the real world).
+
+### Marshmallow samples (builder, 2026-12-30; branch `marsh-1`, not merged)
+No paid call was made, the running game and `data/` were not touched, and nothing in the game behaves differently. A page,
+`home/marsh/` (`home/README.md`), plays the three endings with and without a friend, by afternoon light and by night, with the
+game's own tree, fire, creatures, acts, voices and sounds. Alone, the owner may tap the flame to put it out. **To choose**, two or
+three versions each: how the stick is held, how it browns and burns, the flame, how the friend helps, the sounds; a free line for
+each. Served by `node home/tools/choose-server.ts PORT ADDRESS`; what is sent lands in `choose-results/` of the checkout it runs from.
+Not tried on a real phone or heard by anybody.

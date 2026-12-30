@@ -16,15 +16,12 @@ A small, cosy happening by the fire in the tree, and something new to watch (the
 ## Where it stands
 Samples first, on a page the owner can play and choose from; nothing in the game until they have chosen.
 
-## Samples (branch `marsh-1`, being built)
-- Page `home/marsh/`: the game's TreeHome (game mode), renderer, lens, stage, Sounds and TreeSound; Steepwell toasts at fire seat 0
-  (the only example with hands in front: Beware is four-legged and carries on its back), Selvedge is the friend at seat 4.
-- `story.ts` plain steps for the three endings, with and without a friend; `rescue` for the owner's tap (alone only).
-- `stick.ts`: the stage holds a small hidden "grip" stick so the hands close; a long ink stick is drawn from the hands to
-  the marshmallow; the marshmallow is one ink drawing whose `aColor` is rewritten each frame (browning A even, B from below and
-  turned with a card flip, C puffs up); its flame is `flames()` from the tree; smoke and breath are stage signs.
-- `moves.ts`: the page's own scripts, plugged in only on this page as the act `wait` with words `marsh:<move>`.
-- `noises.ts`: sizzle, whistle (B), catch, blow, splash; the rest is the game's sound. `choices.ts`: five topics, kept in
-  localStorage, sent to `home/tools/choose-server.ts` (page `marsh`) into `choose-results/`.
-- Checking: `/tmp/marsh-tools/film.mjs` (headless Chromium from ~/.cache/ms-playwright, GPU flags, 25 s warm-up). Served on
-  127.0.0.1:8871 while working. Phone framing is the hard part: the seats are about 2.9 apart.
+## Samples (branch `marsh-1`, built, not merged)
+- Page `home/marsh/` (see `home/README.md`): the game's TreeHome (game mode), renderer, lens, stage, Sounds and TreeSound. Steepwell
+  toasts at fire seat 0 (Beware is four-legged and carries things on its back), Selvedge is the friend at seat 4.
+- The builder's choices: the toaster looks away to chat while it goes on browning, which is why it catches fire; the black one
+  is eaten in two bites and followed by a face and a giggle (carefree); the lost one ends with the friend sending a heart; a tap
+  is asked for only when it is alone ("Tap the flame to help!"), and the creature thanks the owner.
+- On an upright phone the seats are about three creature widths apart: both are cut at the edges; "Close" shows the toaster
+  large, and sideways both are whole.
+- Open: picks from the owner (choose-results/), then building it into the game (once a day each, afternoon to night).

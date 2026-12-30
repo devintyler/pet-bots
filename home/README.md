@@ -268,6 +268,25 @@ are the real ones and everything done to them works there too.
   their shadows, signs and bubbles too.
 - `window.treeVisit` is a handle for scripts (`goIn`, `goOut`, `onScreen`, `where`, `home`).
 
+## Toasting a marshmallow, samples (`marsh/`)
+
+A page of samples to judge by eye and ear before anything of it is in the game (`docs/notes/marshmallow.md`). Nothing of the game
+uses it. The inside of the old tree with its fire, the creatures (Steepwell toasts, at fire seat 0: the one example with hands in
+front; Selvedge is the friend, at seat 4), their acts, voices, bubbles and sounds are the game's own; the marshmallow is made here.
+Serve it with the little server that also takes the owner's picks: `node home/tools/choose-server.ts PORT ADDRESS`, then `/` there
+(it leads to `/home/marsh/`). What is sent lands in `choose-results/`, one file for each "Send". Address bits: `?ending=lost&alone&hour=night&auto`
+plays at once, `&close` starts close, `&quiet` without sound. `window.marsh.play(ending, { friend, hour, picks })` and
+`marsh.tapFlame()` are for scripts.
+
+| File | What it does |
+| --- | --- |
+| `story.ts` | What happens when, as plain steps: the start, the three endings with and without a friend, and `rescue` when the owner taps the flame (alone only) |
+| `scene.ts` | The tree in its game mode, the game's renderer, lens and stage, the two creatures by the fire, and the view (whole, or close) |
+| `stick.ts` | The stick and the marshmallow in the game's ink. The stage holds a small hidden stick so the hands close; the long one is drawn through them. The marshmallow's colours are rewritten every frame from how toasted it is; its flame is the tree fire's flame shader |
+| `moves.ts` | The creatures' marshmallow moves, written as the game's acts are. Only on this page: the act `wait` with words `marsh:<move>` plays them |
+| `noises.ts` | The marshmallow's own sounds (sizzle, catching, breath, the splash), into the game's sound |
+| `choices.ts` | The five matters of taste, two or three versions each, kept in the browser and sent |
+
 ## The tree home, a look (`tree/`)
 
 A page of its own for judging how homes in the old tree should look, before anything is built into the game (step 1 of

@@ -29,10 +29,12 @@ function breathe(m: Mover, to: Vec | null, much: number): void {
   const aim = to ?? m.toWorld(1, m.tall * 0.6);
   const dx = aim.x - from.x, dy = aim.y - from.y, far = Math.max(0.05, Math.hypot(dx, dy));
   for (let i = 0; i < Math.round(3 + 3 * much); i++) {
-    const speed = (0.9 + 0.5 * m.random()) * (0.8 + 0.6 * much);
+    // fast enough to get there (across the fire, from the friend) before it fades: a sign without weight slows down by
+    // itself, and goes about speed / 2.2 far in all (draw/motion/signs.ts)
+    const speed = Math.max((0.9 + 0.5 * m.random()) * (0.8 + 0.6 * much), far * 2.3 * (0.9 + 0.2 * m.random()));
     m.around.signs.add('puff', { x: from.x + (dx / far) * 0.04, y: from.y + (dy / far) * 0.04, z: from.z + 0.1 }, {
       vx: (dx / far) * speed + (m.random() - 0.5) * 0.2, vy: (dy / far) * speed + (m.random() - 0.5) * 0.2,
-      size: (0.03 + 0.025 * m.random()) * (0.8 + 0.7 * much), life: 0.45 + 0.2 * much, delay: i * 0.035, color: [0.97, 0.97, 1],
+      size: (0.03 + 0.025 * m.random()) * (0.8 + 0.7 * much), life: far > 0.8 ? 0.8 : 0.45 + 0.2 * much, delay: i * 0.035, color: [0.97, 0.97, 1],
     });
   }
 }
@@ -220,7 +222,7 @@ const SCRIPTS: Record<Move, (p: Play, c: Context) => Script> = {
   /** The friend leans in to watch: eyes on the marshmallow, curious and glad. */
   *watch({ m, layer, left }, c) {
     for (let i = 0; left() > 0.1; i++) {
-      layer.wants({ look: c.marsh, lean: 0.22, headX: 0.45, headY: -0.05, earUp: 0.45, stretch: 1.02 });
+      layer.wants({ look: c.marsh, lean: 0.34, headX: 0.6, headY: -0.05, earUp: 0.45, stretch: 1.04 });
       layer.looks({ pupil: 1.28, shine: 1.6, mouth: 1.05, open: 0.12, blush: 1.2, ...(c.toasted() > 0.4 && { mouth: 1.2, open: 0.3 }) });
       yield 1.3 + m.random() * 0.6;
       layer.wants({ stretch: 0.96 });
@@ -271,7 +273,7 @@ const SCRIPTS: Record<Move, (p: Play, c: Context) => Script> = {
         const to = c.marsh();
         if (to && i % 2) {
           const from = m.toWorld(m.bones.half + 0.15, m.tall * 0.5);
-          for (let k = 0; k < 3; k++) m.around.signs.add('puff', from, { vx: (to.x - from.x) * 1.6, vy: (to.y - from.y) * 1.6 + (m.random() - 0.5) * 0.3, size: 0.03 + 0.02 * m.random(), life: 0.5, delay: k * 0.04, color: [0.97, 0.97, 1] });
+          for (let k = 0; k < 3; k++) m.around.signs.add('puff', from, { vx: (to.x - from.x) * 1.9, vy: (to.y - from.y) * 1.9 + (m.random() - 0.5) * 0.3, size: 0.035 + 0.025 * m.random(), life: 0.6, delay: k * 0.04, color: [0.97, 0.97, 1] });
         }
         yield 0.16;
       }

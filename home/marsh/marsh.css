@@ -48,4 +48,5 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .bubble.leaving::before, .bubble.leaving::after { opacity: 0; }
 .bubble p { margin: 0; font-size: 13px; line-height: 1.25; max-width: 190px; text-align: center; overflow-wrap: anywhere; }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+@media (max-width: 430px) { #dock button { font-size: 14px; padding: 5px 9px; min-height: 42px; } #dock .row { gap: 5px; flex-wrap: nowrap; } }
 @media (max-height: 520px) { #dock { flex-direction: row; flex-wrap: wrap; justify-content: center; padding-top: 4px; } #hint { font-size: 13px; padding: 3px 10px; } }
