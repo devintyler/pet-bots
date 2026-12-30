@@ -51,10 +51,11 @@ much later play. They judge look, motion and sound themselves.
   `~/.config/pets-home/backup.log` (keys there: never print). The owner sets the bucket's lifecycle rule.
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
 - **Later:** heart 9 (thoughts, then talking: prompt shown before any paid call), the golden tenth, pairs; tree
-  rounds: gifts on shelves, sleeping there, giving presents away, the golden thing, look changes. Then one pass over
+  rounds: giving presents away, the golden thing, look changes (gifts on shelves and sleeping there: built on
+  `hearts-8`, below, waiting for the owner). Then one pass over
   everything "to try" (the owner wants this now the tree is in), and after all hearts the reset.
 
-## Tree round: gifts in a room, sleeping there (builder, branch `hearts-8`, 2026-12-30 night; in progress)
+## Tree round: gifts in a room, sleeping there (builder, branch `hearts-8`, 2026-12-30 night; done, not merged)
 From `hearts-tree`. No paid call. Format 31 (`room` of a thing) in a commit of its own.
 - **Gifts, world:** a thing `in` a creature with `room: true` is in its room, not its basket (`baskets.ts`: `basketOf` is
   the four-place basket only, `roomThings`, `ownThings`, `belongsInRoom` = from you, for it, not food, room built). `keep`
@@ -68,8 +69,19 @@ From `hearts-tree`. No paid call. Format 31 (`room` of a thing) in a commit of i
   radii) with each gift as its glade `ItemDrawing` (half-height 0.16 world, smaller kept); the 9th on are in the chest, a
   "+N" tag over it in an opened room (`.tree-chest`). Tap a gift in an opened room → its thing card, "Take it back". The
   creature's card has "In its room" (tap or drag to your basket). Look page keeps the made-up shelf.
-- **Scenes added:** gift-home, gifts-shelf, gift-out (world/staged.ts) and "Taking a present back" (page taps a gift, then
-  presses the button). `glade()` now goes out again if the page still had the creature in the tree.
-- **Trying it:** test home on 8872 with `TZ=Asia/Tokyo` for daylight; scratch scripts in `/tmp/h8-tools` (`film.ts`).
-- **Still to do:** sleeping (6 nights in 10 at home, sleepy ones outside, night walk inside, morning out, cosy look from
-  the whole tree and the opened room, wake as outside), its scenes and tests; phone 390 pictures; docs; `npm test`.
+- **Sleep, world:** `tree.ts` `sleepsAtHome` (one roll a night, noon to noon, HOME_NIGHTS 0.65), `bedAtHome` (from
+  habits.ts `toBed`; a present in its hands is carried home), `nightInside` (woken at night: fire or window, back to bed),
+  `morningOut` (habits.ts `nightTurn`). `treeIdea` keeps one that sleeps at home in at night. Energy is near 0 for
+  everybody by night, so "a sleepy one sleeps outside" is the dice plus those that nodded off outside (habits.ts).
+- **Sleep, page:** asleep = last act a nap, or stance nap/sleep (page.ts `names`); room wall dimmer (`uLit` 0.62); HTML
+  Zs (`.tree-zz`, `TreeHome.sleepers`, `Inside3D.overSleeper`), bigger in an opened room (`body.room-open`). A quilt was
+  tried and dropped: sleepers lie low and it covered their faces.
+- **Opened room:** `stage.dim` (draw/stage.ts, shared/drawing.ts) and `TreeVisit.seen`: creatures of other rooms fade
+  with their rooms, with shadows, signs and bubbles. It was a fault already: they floated in the black.
+- **Scenes added:** gift-home + gift-give, gifts-shelf, gift-out, "Taking a present back" (page taps a gift, presses the
+  button), bed-home, asleep-home, "a tap wakes it". `glade()` goes out again if the page still had the creature inside. A
+  scene started while the page is still going into the tree on load can fail once: "Again" works.
+- **Trying it:** test home on its own port and data folder; `TZ=Asia/Tokyo` before `node world/main.ts` gives daylight
+  at night here (the page takes the server's clock). Scratch scripts were in `/tmp/h8-tools` (`film.ts`), not kept.
+- **Not checked:** a real phone (only Firefox at 390 x 844), sound, a full night in real time, many gifts in a 12-room
+  ring, the look page (unchanged).

@@ -1033,3 +1033,18 @@ worth more than what that tool gives for a few megabytes. The bucket and key sta
 (downloads the newest and opens it), `fetch`; `init` is gone. The bucket is `PETS_BACKUP_BUCKET`, or taken from the old
 `PETS_BACKUP_REPOSITORY` line. Old files: a bucket lifecycle rule (hide after 60 days, delete a day later), set by the owner;
 the code never deletes. The nightly timer is still off until the owner has done the README steps.
+
+### The tree home, round two: gifts in a room, and sleeping there (builder, 2026-12-30; branch `hearts-8`, not merged)
+From `hearts-tree`. No paid call, no model prompt changed. Format 31 (`room` of a thing) in a commit of its own. Details:
+`notes/hearts-and-tree.md`, the READMEs of `world/` and `home/`. To see it: the test home's Scenes list.
+- **Gifts:** what you give a creature with a room is kept there, on a shelf of two boards (the real things, as in the glade),
+  the ninth on in the chest with "+N"; only it takes them out, anywhere; often it carries a present home at once; you take
+  one back from its card or by tapping it on the shelf ("Take it back"), and it says a small "oh" only if it is at home.
+- **Sleep:** each night it rolls once, 0.65 at home (with those that nod off outside, a little over six in ten); at bedtime
+  it walks home and lies down on its cushion; woken in the night it stays in; in the morning it walks out. Asleep at home:
+  the room dimmer and Zs rising over it, readable from the whole tree on a phone; a tap wakes it as outside.
+- **Decided by the builder, to confirm:** gifts from before the room go in at once when it is built (not carried in by
+  hand); in its room it plays with its shelf's things too; a present is carried home about half the time, never at night;
+  a goodbye sends room things to your basket (the owner's earlier decision), its own things are left lying; the quilt over
+  a sleeper was tried and dropped (it covered their faces); an opened room now hides the creatures of the other rooms (they
+  floated in the black before, a fault already in the game).

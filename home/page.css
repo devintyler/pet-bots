@@ -550,3 +550,5 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 .tree-zz::after { left: .7em; top: -.8em; font-size: 1.25em; content: 'Z'; animation-delay: -.85s; }
 body.room-open .tree-zz { font-size: 20px; }
 @keyframes zz-rise { 0% { opacity: 0; translate: 0 6px; } 25% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; translate: 6px -14px; } }
+/* A creature's or a thing's card lies over the picture: the tags of the tree that are drawn over it step aside. */
+body:has(#card:not([hidden]), #thing:not([hidden])) :is(.tree-chest, .tree-zz) { visibility: hidden; }
