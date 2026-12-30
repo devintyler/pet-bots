@@ -20,11 +20,16 @@ import type { TalkMoment } from '../mind/prompts/talk.ts';
 import type { TalkAnswer, Talked } from '../mind/talk.ts';
 import { APPROVED } from '../mind/prompts/approved.ts';
 import { begin } from './acts.ts';
+import { unpacks } from './baskets.ts';
 import { grow, yourHearts } from './bonds.ts';
-import { SIGN, hide, hush } from './called.ts';
-import { asleep, hatching, hourAt, whereNow } from './life.ts';
+import { SIGN, hide } from './called.ts';
+import { asleep, hatching, hourAt, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
+import { hasBath } from './care.ts';
+import { waitsForIt } from './forms.ts';
+import { seesThrough } from './habits.ts';
 import { mindOf } from './mind.ts';
+import { restOf } from './pace.ts';
 import { knowsNow } from './questions.ts';
 import { MINUTE, SECOND } from './state.ts';
 import type { Creature, Step } from './state.ts';
@@ -33,6 +38,10 @@ import { roomOf } from './tree.ts';
 import { blur, mutter } from './words.ts';
 import { apart } from './walk.ts';
 
+/** The plan of its answer to you, which nothing but you breaks into (habits.ts). */
+export const TALKS = 'answers: talk';
+/** The same when no words came, or none are left today: it babbles. */
+export const BABBLES = 'answers: babble';
 /** Lines for the whole home in a day of the wall clock. */
 export const TALK_PER_DAY = 1000;
 /** After so long without a line the visit is over: its lines are gone, and are not sent again. */
@@ -105,7 +114,6 @@ export function answered(life: Life, who: string, asked: number, talked: Talked)
   if (!c?.talk || c.talk.waits !== asked) return; // it has said goodbye meanwhile, or this is an old answer
   delete c.talk.waits;
   c.talk.at = w.now;
-  if (c.act?.do === 'think' && c.act.ends > w.now && !w.playing?.cast.includes(c.id)) c.freeAt = w.now; // the thinking look ends
   if ('none' in talked) {
     if (talked.none === 'money') w.talked = { ...(w.talked?.day === dayOf(life) ? w.talked : { day: dayOf(life), lines: 0 }), tired: true };
     return babbles(life, c);
@@ -117,11 +125,10 @@ export function answered(life: Life, who: string, asked: number, talked: Talked)
   const fact = unsure ? null : factOf(talked.answer.keep, typed, [...c.talk.facts, ...knowsNow(life, c).map((k) => k.text)], w.called);
   if (fact) c.talk.facts = [...c.talk.facts, fact].slice(-TALK_FACTS);
   const holds = !!life.held(c), move = does === 'show' && !holds ? 'nothing' : does;
-  const steps: Step[] = [
+  owes(life, c, [
     ...(move !== 'nothing' ? [{ do: move, feel: talked.answer.feel } as Step] : []),
     ...bubbles(said).map((words, i): Step => ({ do: 'say', words, yours: true, ...(i === 0 && { main: true, feel: talked.answer.feel }), ...(i > 0 && { takes: Math.max(1.4, words.length * 0.075) }) })),
-  ];
-  perform(life, c, steps, 'answers: talk');
+  ]);
 }
 
 /** What it says, as code lets it: actions in stars taken out (a movement where one fits), made-up lines marked, cut past 18 words. */
@@ -167,32 +174,73 @@ export function bubbles(said: string): string[] {
 
 // ---- what it does -------------------------------------------------------------------------------------------------
 
-/** It tilts its head and hums ("hmm" in a thought bubble) while it waits for the answer. Busy, held or in a scene: it only waits. */
+/** It tilts its head and hums ("hmm" in a thought bubble) while it waits for the answer. Busy, held or in a scene: it thinks when it answers. */
 function thinks(life: Life, c: Creature): void {
-  if (!free(life, c)) return;
-  begin(life, c, { do: 'think', words: 'hmm…', feel: 'curious', takes: THINKS / SECOND });
+  if (!free(life, c) || midway(life, c)) return;
+  begin(life, c, { do: 'think', words: HMM, feel: 'curious', takes: THINKS / SECOND });
   Object.assign(c, { plan: null, owed: null });
 }
 /** No words today, or none came: it babbles a little, and shows what it is thinking of. */
 function babbles(life: Life, c: Creature): void {
   const w = life.world, mind = mindOf(life, c), about = mind?.of && (life.creature(mind.of) || life.thing(mind.of)) ? mind.of : undefined;
-  perform(life, c, [
+  owes(life, c, [
     ...(about ? [{ do: 'think', about, mark: mind?.mark ?? 'love', feel: 'curious', takes: 2.4 } as Step] : []),
     { do: 'say', words: mutter(w.luck, 'heard', undefined, 0.2), feel: 'happy', yours: true, main: true },
-  ], 'answers: babble');
+  ], BABBLES);
 }
-/**
- * As it can: free, it drops what it was doing for this; in your hand or being stroked it only says its first bubble; in a scene,
- * at a goodbye or while it is changing, the card alone shows the answer.
- */
-function perform(life: Life, c: Creature, steps: Step[], idea: string): void {
-  const w = life.world;
-  if (free(life, c)) return void Object.assign(c, { plan: { idea, steps }, owed: null, freeAt: w.now });
-  if (asleep(c) || hatching(c, w.now) || w.playing?.cast.includes(c.id) || w.farewell || w.opening) return;
-  const first = steps.find((s) => s.do === 'say' && s.words);
-  if (!first) return;
-  const act = begin(life, c, { do: 'say', words: first.words, feel: first.feel, takes: Math.max(1.6, (first.words?.length ?? 10) * 0.08) });
-  hush(w, 'acts', act.act);
+
+// ---- saying it out loud (I47) -------------------------------------------------------------------------------------
+// The answer is said whatever it was doing: it stops, turns to you, and if you did not see it think, it thinks a moment first.
+//   - doing something of its own (a walk, carrying a thing home, playing in its room): that is dropped, as when you speak to
+//     it (saying.ts). A thing that is just changing hands lands first, or it would stay in the air;
+//   - something that is seen through (its heart moment, a game with you, being upset, a friend consoling it): the answer comes
+//     first, and then it goes on with that;
+//   - in a scene: the scene waits while it turns to you and says it, the others look at it, and then the scene goes on; a beat
+//     it was walking in is played again;
+//   - in your hand: it says it there, without moving about;
+//   - asleep: it is let sleep. Changing, coming out of its egg, at a goodbye, at an egg's opening, in the bath or unpacking a
+//     wish: it waits until that is over. Either way, it says it then, if that is within three minutes (`OWES_FOR`); the card
+//     has the answer in any case.
+
+/** An answer it could not say yet is said when it can, within so long; later than that only the card has it. */
+export const OWES_FOR = 3 * MINUTE;
+/** The thought bubble while it thinks about your words. */
+const HMM = 'hmm…';
+/** Moves that are left out in your hand. */
+const IN_HAND: readonly string[] = ['think', 'say', 'nod', 'laugh', 'shy'];
+
+/** It is in the middle of an act after which something comes (a thing changing hands): that is let finish first. */
+const midway = (life: Life, c: Creature): boolean =>
+  !!c.act && c.act.ends > life.world.now && life.world.later.some((l) => l.by?.who === c.id && l.by.act === c.act!.act);
+/** Its answer to you is still to be said: the run lets it act in your hand or in a scene for this (run.ts, scenes.ts). */
+export const answering = (c: Creature): boolean => !!c.plan?.steps.some((s) => s.yours);
+
+function owes(life: Life, c: Creature, steps: Step[], idea = TALKS): void {
+  const w = life.world, thinking = c.act?.do === 'think' && c.act.words === HMM && c.act.ends > w.now;
+  c.talk!.owes = {
+    steps: [
+      ...(thinking ? [] : [{ do: 'look', takes: 0.7, feel: 'curious' } as Step, { do: 'think', words: HMM, feel: 'curious', takes: 1.6 } as Step]),
+      ...steps,
+    ],
+    until: w.now + OWES_FOR,
+    idea,
+  };
+  speaksUp(life, c);
+}
+/** If it owes you an answer and can say it now, it begins to. Called as the answer comes, and on each of its turns (habits.ts). */
+export function speaksUp(life: Life, c: Creature): void {
+  const w = life.world, o = c.talk?.owes;
+  if (!o) return;
+  if (w.now > o.until) return void delete c.talk!.owes;
+  if (asleep(c) || hatching(c, w.now) || w.farewell || w.opening || hasBath(c) || unpacks(c) || waitsForIt(c)) return;
+  delete c.talk!.owes;
+  const p = w.playing, steps = c.carried ? o.steps.filter((s) => IN_HAND.includes(s.do)) : o.steps;
+  if (p?.cast.includes(c.id) && walking(c, w.now) && p.last !== undefined && p.scene.beats.slice(p.last, p.next).some((b) => b.who === c.id)) p.next = p.last;
+  if (c.plan?.steps.length && (c.plan.idea === TALKS || c.plan.idea === BABBLES)) return void c.plan.steps.push(...steps); // after the last answer
+  if (seesThrough(c)) c.plan!.steps.unshift(...steps, ...restOf(c, w.now));
+  else c.plan = { idea: o.idea, steps };
+  c.owed = null;
+  c.freeAt = midway(life, c) ? c.act!.ends : w.now;
 }
 
 // ---- what the model is told ---------------------------------------------------------------------------------------

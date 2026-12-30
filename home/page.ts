@@ -1009,7 +1009,7 @@ function gust(from: number, to: number, line: Line): void {
   blowAll(from, to, line);
   tell({ kind: 'gust', from, to, ...line });
 }
-const talking = new TalkLine({ room, tell, who: () => card.who }); // heart 9: talking, on its card
+const talking = new TalkLine({ room, tell, who: () => card.who, follow: (id) => void (eye.following !== id && eye.follow(id)) }); // heart 9: talking, on its card
 const words: Words = new Words({
   room, tell, stage, pictures,
   sign: (point) => dreamPicture(point, 'calm'),

@@ -149,7 +149,7 @@ test('1000 lines a day for the whole home; then, paused, or with no money: it ba
   life.world.talked = { day: '2027-01-01', lines: TALK_PER_DAY - 1 };
   assert.ok(talk(life, 'selvedge', 'one more').asks, 'the last line is asked');
   answered(life, 'selvedge', c.talk!.waits!, { answer: answer({}) });
-  life.world.now += 30 * SECOND;
+  advance(life, life.world.now + 30 * SECOND); // it says that answer
   const tired = talk(life, 'selvedge', 'and another');
   assert.ok(tired.answer.ok && !tired.asks, 'no model is asked');
   assert.ok(talkNow(life, c).tired);

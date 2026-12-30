@@ -85,3 +85,16 @@ Format 35 in a commit of its own. No paid call, no prompt changed. To see: the t
 - **B28:** the room owner is seen anywhere inside the tree while its room is opened (`TreeVisit.seen`).
 - Screenshots: headless Chromium needs the GPU (`--enable-gpu --ignore-gpu-blocklist --use-angle=gl-egl`) and about 25 s
   to warm up; a recorded video, cut into frames with ffmpeg, catches fast motion that screenshots miss.
+
+## hearts-14 (2026-12-30): I47, the answer said out loud
+- **Reproduced** (`world/talk-busy.test.ts`): free, walking, carrying a thing home and inside the tree it already spoke. In a
+  scene it said nothing (the card alone had it), and the page did not follow it, so one that walked off while you typed spoke
+  off screen. Held in your hand it said only its first bubble.
+- **Now** an answer is something it owes (`talk.owes`, `speaksUp` in `talk.ts`): it turns to you, thinks "hmm…" a moment if
+  you did not see it think, and says it. Its own doings are dropped; what is seen through (its heart moment, a game, being
+  upset) goes on after the answer; a thing changing hands lands first. In a scene the scene waits, the others look at it,
+  a beat it was walking in is played again, and the scene goes on to its end. In your hand it says all of it, without moving.
+- **Where it cannot:** asleep it is let sleep; changing, hatching, at a goodbye or an egg's opening, in the bath or unpacking
+  a wish it waits. In each it says it once that is over, if within 3 minutes (`OWES_FOR`); the card has it in any case.
+- A newer answer while it is still saying the last follows it. The page now follows whom you talk with once a line is sent.
+- Choices to confirm: the 3 minutes; that it drops its own doings rather than going on with them; following on each line.

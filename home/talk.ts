@@ -29,16 +29,18 @@ export class TalkLine {
   #room: Room;
   #tell: Link['tell'];
   #who: () => string | null;
+  #follow: (who: string) => void;
   #drawn = '';
   #for: string | null = null; // whose card the line was typed for
   #busy = false;
   readonly form = at<HTMLFormElement>('card-talk-line');
   readonly input = this.form.querySelector('input')!;
 
-  constructor({ room, tell, who }: { room: Room; tell: Link['tell']; who: () => string | null }) {
+  constructor({ room, tell, who, follow }: { room: Room; tell: Link['tell']; who: () => string | null; follow: (who: string) => void }) {
     this.#room = room;
     this.#tell = tell;
     this.#who = who;
+    this.#follow = follow;
     this.input.maxLength = TALK_TYPED;
     this.form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -61,6 +63,8 @@ export class TalkLine {
     this.#busy = false;
     if (!answer.ok) return void (why.textContent = answer.why ?? 'That did not work.');
     this.input.value = '';
+    // The view goes along with it, so that its answer is never said where you cannot see it (I47): it may walk off while you type.
+    this.#follow(who);
     // The keyboard stays up on a phone, so that one can go on talking; the answer comes over its head and here, above the line.
   }
   /** Every frame; only what has changed is drawn. */

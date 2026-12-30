@@ -230,7 +230,7 @@ export function perform(life: Life, c: Creature, step: Step, from: 'habit' | 'sc
   if (verb === 'make' && words && from === 'scene' && w.playing?.mine) hushName(w, tidyName(words));
   // It has flown away meanwhile, or it is you: then there is no picture of it.
   const about = (visitorKind(step.about) && !life.visitor(step.about)) || step.about === OWNER || (verb === 'make' && step.about === VIEW) ? undefined : step.about;
-  if (verb === 'think' && !about) return 'cannot';
+  if (verb === 'think' && !about && !words) return 'cannot'; // a thought bubble needs a picture, or words ("hmm…", talk.ts)
   const inMind = aimOf(life, c, planned, from, long);
   const act = begin(life, c, { do: verb, to, about, aim: inMind, mark, words: verb === 'make' ? undefined : words, asks: step.asks, ...(verb === 'hop' && step.beats && { beats: step.beats }), how, works, path, walk, takes: verb === 'busy' ? (step.takes ?? TAKES.busy) : step.takes ?? scale(life, verb === 'look' && how === 'hard' ? 3.2 : TAKES[verb]), faces });
   c.freeAt = act.ends + Math.round((step.stay ?? 0) * SECOND);
