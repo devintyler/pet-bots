@@ -207,3 +207,44 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
   touch, sound, real speed; the egg and the hatching at phone width by eye (tests cover positions); a pair's whirl in the
   browser (tests); the cave's fence: there the thing set down 0.6 m back lies just behind the fence, still visible above it.
 - No paid call, no model prompt changed. Format 29 (`invites` of a creature); `shared/staged.ts` may name a `thing`.
+
+## Sixth round: I17, I39, I40, I41 (builder, 2026-12-29; branch `hearts-6` from `hearts-tree`, not merged)
+- **I17, reproduced by real clicks** (headless Firefox, own test home with four creatures, `/tmp/h6/scripts/i17.cjs`): Album,
+  a moment, then "Album" left the Album shut. Failed before on desktop and phone, in the glade, the cave and the tree, during a
+  replay and after it ended. Cause: a kept moment comes with its own welcome, which says `may: 'look'`; after the replay the room
+  still says so until the home's next welcome, and `Album.ask()` (called by `open()`) closes the panel for a visitor. Now the
+  Album remembers whether the room said `act` before the replay (`#was`), forgotten once the room says `act` again. All 12 cases
+  (2 widths x 3 places x during/after) open the Album. The view still comes back to the glade after a replay from the tree (as before).
+- **I41:** at 2 hearts `sees` (upset.ts) makes it jealous `shyly`: it stops where it is, peeks (secret look) at the one under the
+  hand, sulks, peeks again, now and then glances at you; never a hop, wave, push, trick or present. `JEALOUS_FROM` 2; from 3 as before;
+  at 1 nobody. Format 30 (own commit): `shy` of `upset`, so the page only ever sulks (with its peeks over the shoulder) or shows the
+  secret look, never the "here! here!" moves (they showed in the gaps between acts). Found: two in a transformation were made jealous
+  of each other by your hand at 2 hearts, which delayed the change (a forms test): those taking part in a transformation are never jealous now.
+- **I39** (`world/console.ts`): newly sad (`Life.feels` asks for a `low` 1.5 s later) and free, it sits with it 20 to 30 s in three
+  parts with a sad look between (a landing leaf wakes it from one part only; `occupy` leaves the plan alone), at most once in 6
+  minutes. In 6 of 10 times one friend within 9 m who is free and idle (not giving or playing, not at 0 hearts, not the one it fell out
+  with) stops, looks over and comes (`comfortSteps`, plan `comes to console`); with no room to reach it, a word from where it stands.
+  Once the friend is with it and gentle (hug, pat, word, gift) it brightens ('cheered up': a loving look, a line `comforted`, a hug,
+  nod or hop, a glad sit). Never a crowd (`consoledBy` keeps the ordinary `comfort` idea off one that has somebody coming). The sad one
+  and the friend see it through (habits.ts), so an invitation does not carry the sad one off. Nothing lasting; bonds as before.
+- **I40** (`home/owl.ts`): the old call was three pure tones that each started at once and died away like a blown note. Kinds to compare:
+  A `two` (two hoots, 0.42 s and 0.56 s, 0.32 s apart), B `close` (hoo-hoo 0.26 s and 0.34 s, throatier), C `long` (short, pause, long
+  wavering one), and `pipe` (the old one). Each hoot swells in, scoops up a little and sags at the end, has a little of the octave
+  above filtered soft, and a faint throat flutter. **The night still plays the old one** (`OWL_IN_GAME = 'pipe'`) until the owner
+  chooses: a one-word change. Test home: Scenes, the row "Owl: A B C old" plays one call each, at any hour.
+- **Scenes** (test home): "Two hearts: jealous, shyly" (the fingertip strokes one, the jealous one is a step to its right) and "Sad,
+  and a friend comes over to console it" (`jealous-shy`, `console` in shared/staged.ts).
+- **Tests:** the shelf test (things.test.ts) chose seed 9 by hand as one where the dice let them show something within three days;
+  the new laters shift the dice, and seed 1 does it now (seeds 2 and 4 do not). Chance, not a cause.
+- **Owl, measured, not heard** (each kind rendered offline in Firefox with the page's own `owl.ts`, `/tmp/h6/scripts/owl.cjs`;
+  "heard" means over a tenth of the top loudness): A two hoots, 0.37 s and 0.48 s heard, 0.38 s apart, top pitch 361 and 353 Hz
+  sagging to 350 and 339, loudest about 40 % in, octave above at 11 % of the tone. B 0.22 s and 0.29 s, 0.18 s apart, 368 and 361 Hz,
+  octave 16 to 18 %. C 0.20 s, then 0.62 s later 0.71 s, 364 and 350 Hz sagging to 332. The old one: three tones of 0.25, 0.13 and
+  0.34 s, all at 361 Hz, no octave at all (a pure tone). The start pitch could not be measured (autocorrelation reads an octave
+  low while the swell is still very quiet). Same peak loudness as the old one; how loud it seems was not judged.
+- **Looked at** in headless Firefox at 1280x800 and 390x844 (frames in `/tmp/h6/shots/`, not kept): both new scenes at both widths;
+  the Album case by case. Changes after looking: the shy one's "here! here!" moves in the gaps between acts (now `shy`); the jealous
+  one was placed behind a bush and then hidden behind the stroked one's ears on a phone (now beside it on open ground, others sent a
+  few steps off, and the view goes to it after the stroke). **Not checked:** a real phone and touch, sound by ear, real speed (the
+  frames were slowed by screenshots), the consoling arising by itself in a long-running home (tests cover it), the old `comfort`
+  idea's own visits (unchanged, apart from never making a crowd).
