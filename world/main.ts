@@ -49,8 +49,9 @@ if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || !ask.also!.every(mayLi
   process.exit(2);
 }
 // What a pretend model draws is not fit for the real home, and would hang in the wardrobes there for good.
-if (ask['practice-forms'] && (ask.paid!.length || path.resolve(ask.data!) === HOME)) {
-  console.error('--practice-forms needs a --data FOLDER of its own, and nothing that is paid for.');
+// Talking may be paid beside it: it draws nothing and keeps its own limits.
+if (ask['practice-forms'] && (ask.paid!.some((p) => p !== 'talk') || path.resolve(ask.data!) === HOME)) {
+  console.error('--practice-forms needs a --data FOLDER of its own, and nothing paid but --paid talk.');
   process.exit(2);
 }
 // Hearts set by hand are for a home to try things in: never the running game, and nothing paid there but talking (models.ts).
