@@ -53,6 +53,12 @@ export class Album {
   /** New since the panel was opened the last time: kept while it is open, so that one can see which they are. */
   #fresh = new Set<string>();
   #told = 0; // how many new ones have been spoken of
+  /**
+   * Whether the page was the owner's before a kept moment was played (I17). A kept moment comes with its own welcome, which
+   * says "only look"; until the home's next welcome the room still says so, and the Album, opened from the moment, closed
+   * itself again. Forgotten once the room says "act" again.
+   */
+  #was: Room['may'] | null = null;
 
   constructor(host: AlbumHost) {
     this.#host = host;
@@ -78,7 +84,8 @@ export class Album {
   async ask(): Promise<void> {
     if (this.watching) return;
     const button = at('album-open');
-    if (this.#host.room.may !== 'act') {
+    if (this.#host.room.may === 'act') this.#was = null;
+    if ((this.#was ?? this.#host.room.may) !== 'act') {
       this.#now = null;
       button.hidden = true;
       this.close();
@@ -220,6 +227,7 @@ export class Album {
       else why = 'This one cannot be played any more.';
     } catch {}
     if (news[0]?.kind !== 'welcome') return this.#cannot(m, why);
+    if (!this.watching) this.#was = this.#host.room.may; // "Once more" plays it again from within: the room says "look" by then
     this.#end();
     this.close();
     this.#one = m;
