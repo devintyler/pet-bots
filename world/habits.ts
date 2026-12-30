@@ -17,6 +17,7 @@ import { longSleep, showsYou } from './away.ts';
 import { begins } from './enjoy.ts';
 import { atTheNest } from './eggs.ts';
 import { UPSET, calmed, leftAlone } from './upset.ts';
+import { LOW } from './console.ts';
 import { asksForName } from './names.ts';
 import { GOT, tendWant } from './wants.ts';
 import { aboutOf, besideTheCentre, busy, calmness, glance, glances, oftener, occupy, restOf, roundsFor, stirs, staysWith, unhurried } from './pace.ts';
@@ -25,7 +26,7 @@ import { comingOn, planIsThrough, waitsForIt } from './forms.ts';
 import { dressesAgain, dressesInTheMorning, matchingLook } from './wardrobe.ts';
 import { MOMENT } from './moment.ts';
 import { onlyWatches } from './shy.ts';
-import { TOGETHER } from './ideas/together.ts';
+import { CONSOLES, TOGETHER } from './ideas/together.ts';
 import { IDEAS, REPLIES, View, itsPresent, itsWanted, outOfHiding, outOfWater, somethingMoved, welcomeBack } from './ideas.ts';
 import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
@@ -63,8 +64,8 @@ export function takeTurn(life: Life, c: Creature): void {
 
   // What was just done to it comes before what it had in mind.
   // You have brought it to somebody or put it into the tub, or it unpacks what it has wished for: it sees that through, and does not answer every little thing on the way.
-  // Whoever is upset waits for you, and nothing else gets an answer from it.
-  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === SAID || c.plan?.idea === LOOKED || c.plan?.idea === MOMENT || c.plan?.idea === HEARD || c.plan?.idea === FETCH || c.plan?.idea === GOT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
+  // Whoever is upset waits for you, and nothing else gets an answer from it. One sitting sad, and the friend on its way to it, see it through too (console.ts).
+  const seesItThrough = (!!c.upset && !!c.plan?.steps.length) || ((c.plan?.idea === BROUGHT || c.plan?.idea === LOW || c.plan?.idea === CONSOLES || c.plan?.idea === SAID || c.plan?.idea === LOOKED || c.plan?.idea === MOMENT || c.plan?.idea === HEARD || c.plan?.idea === FETCH || c.plan?.idea === GOT || unpacks(c) || waitsForIt(c) || hasBath(c)) && c.plan!.steps.length > 0 && (!c.owed || !!c.owed.by || c.owed.to === 'something landed'));
   if (seesItThrough) c.owed = null;
   const urgent = seesItThrough ? null : (c.plan?.steps.length ? null : (itsPresent(life, c) ?? itsWanted(life, c))) ?? answerTo(life, c) ?? greeting(life, c) ?? (c.plan?.steps.length ? null : (asksForName(life, c) ?? atTheNest(life, c) ?? comingOn(life, c) ?? dressesAgain(life, c)));
   if (urgent && urgent.idea.startsWith(ANSWERS) && busy(life, c) && glances(c, urgent.idea.slice(ANSWERS.length))) {
@@ -128,6 +129,14 @@ function nextStep(life: Life, c: Creature): void {
   if (plan.idea === UPSET || (plan.idea === SAID && step.do === 'go')) {
     // No room for its step towards you, or nothing to do it with: the rest comes all the same.
     plan.steps.shift();
+    c.freeAt = life.world.now + 50;
+    return;
+  }
+  if (plan.idea === CONSOLES && step.do !== 'say') {
+    // No room to get right up to the sad one (console.ts): the next step walks by itself, and a hug that cannot be becomes a
+    // soft word from where it stands, which the sad one hears all the same.
+    plan.steps.shift();
+    if (step.main) plan.steps.unshift(...new View(life, c).say('soothe', undefined, 2, { to: step.to, main: true }));
     c.freeAt = life.world.now + 50;
     return;
   }

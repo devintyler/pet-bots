@@ -145,6 +145,9 @@ export type Creature = {
   strokedSince?: number;
   upset?: { why: Upset; of?: string; since: number; way?: Jealousy };
   lastJealous?: number;
+  // Sad, and sitting with it a while (console.ts): `until` it gets over it by itself, `by` the friend who comes over, `last` its last such time.
+  low?: { until: number; by?: string };
+  lastLow?: number;
   lastHurt?: number; // when it was last upset over a quarrel or over being left alone
   owedBy?: string; // who it was that the last answer was owed to: whom a glance goes to
   today?: Record<string, number>; // how often it had to do with whom or what, since the morning: what it may dream of
@@ -201,6 +204,7 @@ export type Later = { when: number; by?: { who: string; act: number } } & (
   | { kind: 'dream' } // somebody asleep may be dreaming
   | { kind: 'relight'; point: string } // a lamp that you have put out lights itself
   | { kind: 'over-it'; who: string } // it is not upset any more
+  | { kind: 'low'; who: string } // it has just turned sad: it sits with it, and a friend may come over (console.ts)
   | { kind: 'envy'; who: string } // you have been stroking this one for a while: who can tell?
   | { kind: 'hurt'; who: string; until: number } // a friend was rough with it: it may come to you about that
   | { kind: 'hear-said' } // your line waits for a chance to be asked about

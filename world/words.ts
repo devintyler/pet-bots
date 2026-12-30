@@ -98,6 +98,8 @@ export const LINES = {
   closeFriend: ['you! you!', 'there you are', 'I looked for you', 'my favourite', 'sit here. it is warm'],
   soothe: ['I am here', 'it is over now', 'you can have half of my spot', 'shh. shh', 'do you want my stone'],
   shyComfort: ['um. hello', 'are you all right', 'I sit here. all right?'],
+  // one that was sad, when a friend has come to it (console.ts)
+  comforted: ['better now', 'thank you', 'you came', 'ok. ok. better'],
   // Shy of you (fewer than three hearts): picked up, it wriggles free and says why (owner.ts). Childlike and a little wrong.
   wriggled: ['I not know you yet!', 'eep! too high', 'down please. down!', 'you are big. I am little', 'who are you?', 'not yet! not yet!', 'my feet want ground'],
   // Stroked for a moment, and then it is too much for it (owner.ts).

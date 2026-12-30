@@ -215,9 +215,10 @@ const NEAR = { thing: 1.5, somebody: 4 };
 /** The first step of the plan has a long stay: it is cut short, and something to do takes its place. */
 export function occupy(life: Life, c: Creature): void {
   const plan = c.plan!, step = plan.steps[0], stay = step.stay ?? 0;
-  // In the old tree sitting a long while is itself what one does there (I32: sits and thinks), so it is left as it is.
+  // In the old tree sitting a long while is itself what one does there (I32: sits and thinks), so it is left as it is; so is
+  // sitting with a sadness (console.ts), which is the point of it.
   const sitsInside = step.do === 'sit' && inTree(whereNow(c, life.world.now).at.x);
-  if (!calmness(life.world) || stay <= BRIEF || sitsInside || SEEN.includes(step.do) || plan.idea === 'bed' || plan.idea === 'upset' || plan.idea === 'wants a name' || plan.idea.startsWith('night')) return;
+  if (!calmness(life.world) || stay <= BRIEF || sitsInside || SEEN.includes(step.do) || plan.idea === 'bed' || plan.idea === 'upset' || plan.idea === 'feels low' || plan.idea === 'wants a name' || plan.idea.startsWith('night')) return;
   // A wait or a look is itself only waiting, so it is left out altogether. Anything else is done first.
   const only = (step.do === 'wait' || step.do === 'look') && !step.main && !step.how && !step.feel;
   const busy = pastime(life, c, [step.to, step.about, plan.about], stay);

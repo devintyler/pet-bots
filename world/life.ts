@@ -130,6 +130,8 @@ export class Life {
     const wasSame = c.feel.is === is && c.feel.until > now;
     c.feel = { is, until: now + LASTS[is] * between(luck, 0.7, 1.4) * SECOND, because };
     if (!wasSame && is !== 'calm') c.feel.because = this.note({ kind: 'felt', from, who: c.id, feel: is, because });
+    // Newly sad: in a moment it sits with it, and a friend may come over (console.ts says whether, and who).
+    if (!wasSame && is === 'sad') this.later({ when: now + LOW_AFTER, kind: 'low', who: c.id });
   }
 }
 
@@ -139,6 +141,8 @@ export function below(w: World, { x, y, z }: { x: number; y: number; z: number }
   return { patch: (able[0] ?? groundAt(w.place, x)).id, x, z };
 }
 
+/** Newly sad, so long before it sits down with it (console.ts): what it was at ends first. */
+const LOW_AFTER = 1500;
 /** How many seconds a feeling lasts, about. */
 const LASTS: Record<Feel, number> = { calm: 0, happy: 40, joy: 45, love: 40, curious: 14, surprised: 7, proud: 25, shy: 14, sad: 90, scared: 18, cross: 28, sleepy: 40 };
 
@@ -165,7 +169,7 @@ export const hatching = (c: Creature, now: number) => Math.max(c.hatches ?? 0, c
 export const asleep = (c: Creature) => c.stance === 'nap' || c.stance === 'sleep';
 export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act && !c.carried && (w.now < c.act.ends || HOLDS.includes(c.act.do)) ? [c.act] : []));
 export const asNow = (c: Creature, now: number): CreatureNow => ({
-  id: c.id, record: c.record, ...(dirtSeen(c) > 0 && { dirt: dirtSeen(c) }), ...(c.upset && { upset: { why: c.upset.why, ...(c.upset.of && { of: c.upset.of }), since: c.upset.since } }), ...(c.voiceWas && { voiceWas: c.voiceWas }), ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
+  id: c.id, record: c.record, ...(dirtSeen(c) > 0 && { dirt: dirtSeen(c) }), ...(c.upset && { upset: { why: c.upset.why, ...(c.upset.of && { of: c.upset.of }), since: c.upset.since, ...(c.upset.way === 'peeks' && { shy: true }) } }), ...(c.voiceWas && { voiceWas: c.voiceWas }), ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
   ...(c.invites?.asking && c.invites.until > now && { invites: { thing: c.invites.thing, until: c.invites.until } }),
 });
 /** What the page may know of a thing: not what is in a present. */

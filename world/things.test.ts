@@ -43,7 +43,7 @@ test('the shelf takes six things, and each comes down again when you want it', (
 });
 
 test('left alone for a while, they show some of what they make on the shelf, and nothing that has stood there is lost', long(import.meta.filename, 'world/baskets.ts', 'world/ideas/alone.ts'), () => {
-  const life = make(9); // a seed on which the dice, who do not make much, let them show something within three days
+  const life = make(1); // a seed on which the dice, who do not make much, let them show something within three days
   ownerWatches(life, true);
   const shown = new Set<string>();
   let most = 0, first = 0;

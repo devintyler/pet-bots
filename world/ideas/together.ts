@@ -2,7 +2,7 @@
 import { asleep, walking } from '../life.ts';
 import { OWNER } from '../../shared/together.ts';
 import { bondOf, isClose, isNew } from '../bonds.ts';
-import type { Step } from '../state.ts';
+import type { Creature, Step, World } from '../state.ts';
 import { View } from './view.ts';
 import type { Idea } from './view.ts';
 import { goTogether, mayLeave } from './steps.ts';
@@ -165,29 +165,7 @@ export const TOGETHER: Record<string, Idea> = {
   },
   comfort: {
     calm: true, rest: 4, wants: (v) => (unhappy(v) ? 2.5 * (0.3 + v.mind.cheer) * (0.5 + 1.2 * bondOf(v.w, v.me, unhappy(v)!.id)) : 0),
-    steps: (v) => {
-      const o = unhappy(v)!, own = v.basket.filter((x) => x.from !== OWNER)[0];
-      // Somebody it hardly knows: it sits down not too near, and that has to do.
-      if (isNew(v.w, v.me, o)) return [
-        { do: 'look', to: o.id, how: 'secretly', ...v.feel('shy') },
-        v.go(o.id, 'sneaky'),
-        ...v.say('shyComfort', undefined, 1.6, { to: o.id, main: true }),
-        { do: 'sit', stay: 8 },
-        { do: 'look', to: o.id, stay: 3 },
-      ];
-      if (!isClose(v.w, v.me, o)) return [{ do: 'look', to: o.id }, { do: v.one('comfort', 'comfort', 'hug'), to: o.id, main: true }, { do: 'sit', stay: 6 }];
-      const present: Step[] = own && !v.life.held(o) ? [{ do: 'take', to: own.id }, { do: 'give', to: o.id }] : [];
-      return [
-        { do: 'look', to: o.id, ...v.feel('surprised') },
-        { do: 'go', to: o.id, how: 'hurried' },
-        { do: 'hug', to: o.id, main: true, ...v.feel('love') },
-        ...v.say('soothe', undefined, 1.8, { to: o.id }),
-        ...v.maybe(0.6, ...present),
-        { do: 'sit', stay: 12 },
-        { do: 'look', to: o.id, stay: 3 },
-        ...v.maybe(0.5, { do: 'comfort', to: o.id }),
-      ];
-    },
+    steps: (v) => comfortSteps(v, unhappy(v)!),
   },
   'keep away': {
     calm: true, rest: 5, wants: (v) => (v.me.sore ? 2 : 0),
@@ -208,4 +186,35 @@ export const TOGETHER: Record<string, Idea> = {
     },
   },
 };
-const unhappy = (v: View) => v.others.find((o) => !asleep(o) && ['sad', 'scared'].includes(o.feel.is) && o.feel.until > v.w.now);
+// Never a crowd: whoever already has somebody coming over to it is left to that one (console.ts).
+const unhappy = (v: View) => v.others.find((o) => !asleep(o) && ['sad', 'scared'].includes(o.feel.is) && o.feel.until > v.w.now && !consoledBy(v.w, o, v.me));
+/** The plan of a friend that has seen one sitting sad and comes over to it (console.ts). */
+export const CONSOLES = 'comes to console';
+/** Somebody other than `me` is already on its way to comfort `o`, or with it. */
+export const consoledBy = (w: World, o: Creature, me?: Creature): boolean =>
+  (!!o.low?.by && o.low.by !== me?.id) || w.creatures.some((x) => x !== me && x !== o && (x.plan?.idea === 'comfort' || x.plan?.idea === CONSOLES) && x.plan.steps.some((s) => s.to === o.id));
+/** Going over to `o`, who is sad or scared, and what it does there: by how well the two know each other. */
+export function comfortSteps(v: View, o: Creature): Step[] {
+  const own = v.basket.filter((x) => x.from !== OWNER)[0];
+  // Somebody it hardly knows: it sits down not too near, and that has to do.
+  if (isNew(v.w, v.me, o)) return [
+    { do: 'look', to: o.id, how: 'secretly', ...v.feel('shy') },
+    v.go(o.id, 'sneaky'),
+    ...v.say('shyComfort', undefined, 1.6, { to: o.id, main: true }),
+    { do: 'sit', stay: 8 },
+    { do: 'look', to: o.id, stay: 3 },
+  ];
+  if (!isClose(v.w, v.me, o)) return [{ do: 'look', to: o.id }, { do: v.one('comfort', 'comfort', 'hug'), to: o.id, main: true }, { do: 'sit', stay: 6 }];
+  const present: Step[] = own && !v.life.held(o) ? [{ do: 'take', to: own.id }, { do: 'give', to: o.id }] : [];
+  return [
+    { do: 'look', to: o.id, ...v.feel('surprised') },
+    { do: 'go', to: o.id, how: 'hurried' },
+    { do: 'hug', to: o.id, main: true, ...v.feel('love') },
+    ...v.say('soothe', undefined, 1.8, { to: o.id }),
+    ...v.maybe(0.6, ...present),
+    { do: 'sit', stay: 12 },
+    { do: 'look', to: o.id, stay: 3 },
+    ...v.maybe(0.5, { do: 'comfort', to: o.id }),
+  ];
+}
+
