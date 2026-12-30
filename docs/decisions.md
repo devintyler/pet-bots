@@ -1025,3 +1025,7 @@ No paid call was made, Backblaze was not contacted, and nothing left the machine
 - Nothing tells the owner when it stops working: they look with `backup.ts list`.
 
 (Merged 2026-12-29; the owner began setting it up.)
+
+### The copy to Backblaze goes by `b2` and `gpg` (owner, 2026-12-29)
+Not restic: the owner's other two backups use Backblaze's own command-line tool and `gpg`, and one way of restoring is
+worth more than what restic gives for a few megabytes. The bucket and key stay; no endpoint is needed.
