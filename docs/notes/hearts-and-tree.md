@@ -46,9 +46,10 @@ much later play. They judge look, motion and sound themselves.
 - **In the real game:** tree home round one with all feedback rounds, hearts 1 to 8, the card, fixes up to I38
   (format 29). Backup from just before hearts 4 to 8: `data/copies/replaced-before-hearts-8.sqlite`.
 - **In the real game since 2026-12-30:** I17, I39, I41, and the owl D as the night's call (the owner judges it by ear).
-- **In the test copy only, waiting for the owner:** gifts on shelves and sleeping (31), heart 9's thoughts (32), the
-  fix round I40, I42 to I45, B27, B28 (33), talking (34; `--paid talk` for real answers in the test home, the owner's
-  yes). Next: heart 8 (I46), a builder. Test home: unit `pets-hearts-test`, port 8840.
+- **In the real game since 2026-12-30 afternoon:** gifts and sleeping, thoughts at 9, the fix round, heart 8, the
+  sparkle throw, talking (on, `--paid talk`) and answers said aloud (format 35). Test home: unit `pets-hearts-test`,
+  port 8840, reset to a fresh copy of the real world.
+- **Unconfirmed by the owner:** I40, I43, I44, I47, B29 (in the checklist). To revisit: the drum tapping.
 - **To check before a first heart 6 look:** the Opus model id in `mind/models.ts` (B26).
 - **Backup:** on since 2026-12-29: a crontab line at 04:40, `b2` and `gpg`; first copy sent and read back. Log in
   `~/.config/pets-home/backup.log` (keys there: never print). The owner sets the bucket's lifecycle rule.

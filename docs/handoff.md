@@ -77,13 +77,13 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
 
 **As of 2026-12-28, about 09:45:**
 - The running game holds everything built up to the overnight round (I14 to I16, "to try"). Nothing is building.
-- **Now (2026-12-30): hearts, in steps.** Read `notes/hearts-and-tree.md` first. In the real game: the tree home's first
-  round, hearts up to 8, the card, consoling, shy jealousy (backup before the last move:
-  `data/copies/replaced-before-console.sqlite`). A builder has one more owl copying the owner's sample (I40, branch
-  `hearts-7`): merge into `hearts-tree`, restart `pets-hearts-test` (port 8840), the owner picks by ear. Then one pass
-  over everything "to try". Unbuilt: heart 9, the golden tenth, pairs, the tree's later rounds; then the reset.
-- **Waiting for the owner:** the Backblaze lifecycle rule (nightly copy by crontab, restore tried), the push to GitHub,
-  B15 and B16 to verify, their sound mix lines.
+- **Now (2026-12-30, afternoon): all of hearts 1 to 9 and the tree home so far are in the real game, with talking on**
+  (`--paid talk`; backup before: `data/copies/replaced-before-talk.sqlite`; format 35). The test home (port 8840) was
+  reset to a fresh copy of the real world (old one: `~/pets-test/combined-before-reset-2026-12-30`). Read
+  `notes/hearts-and-tree.md`. Next batch: B30 (settings page counts as looking away), B26 (check the Opus model id
+  before a paid heart 6 look). Unbuilt: the golden tenth, pairs, the tree's later rounds; then the reset.
+- **Waiting for the owner:** the checklist's "New to confirm" (artifact "Pet bots try-it list"), the push to GitHub,
+  the Backblaze lifecycle rule, sound mixes and auto sign-in (I16, I19).
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
   `npm run check`, `npm test`, `npm run test:merge`; **the owner pushes**
   (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also refuse messages to sessions, so give a
