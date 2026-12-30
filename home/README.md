@@ -106,6 +106,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `furniture.ts` | Where the basket and the shelf of the home are on the screen: to let go there, and to tap the basket |
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
 | `notices.ts`, `notices-words.ts` | The sign at the top: what is about to happen, counting down, and the way there. The picture never goes there by itself |
+| `drum.ts` | The drum of the rhythm game at heart 8: up while one in the part on the screen hops a rhythm or waits for your taps; its landings light the dots, your taps tik and go to the world, which judges them |
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `heart-moment.ts`, `heart-notes.ts` | **The moment a heart fills:** a heart rises over the creature and bursts into small ones (bigger for 3, 6, 9, 10, golden for 10); the notes, a step higher for each heart, made by code. `AFTER_BURST` is where heart 3's room hooks in |
 | `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text. A question (`asks` of an act) is a bubble with two or three pictures to tap, the owner's page only. The card: face, name, one feeling with its reason (`feelingWords`), its ladder of hearts, Follow / Brush / Its room / More; More holds its note, wants and wishes, its open question, what it knows about you, the others, basket, wardrobe and the rest |

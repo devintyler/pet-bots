@@ -64,6 +64,24 @@ test('at eight, back after hours, it runs to you first with something in its han
   assert.equal(b.owed?.to, 'opened');
 });
 
+test('back from the long sleep of a whole day away, it wakes first and brings you something; the others wake later', () => {
+  const life = make(), [a, b] = ['steepwell', 'selvedge'].map((id) => life.creature(id)!);
+  setHearts(life, a, 5);
+  setHearts(life, b, 8);
+  ownerWatches(life, true);
+  run(life, 5 * MINUTE);
+  ownerWatches(life, false);
+  run(life, 26 * HOUR); // through a night and a day
+  for (const c of life.world.creatures) Object.assign(c, { stance: 'sleep', plan: null, freeAt: life.world.now + 100 * HOUR }); // asleep, as when nobody comes (habits.ts)
+  life.news = [];
+  ownerWatches(life, true);
+  assert.equal(b.plan?.idea, BROUGHT_YOU);
+  run(life, 25 * SECOND);
+  const goes = (c: Creature) => acts(life, c.id).find((x) => x.do === 'go' && x.path.length)?.starts ?? Infinity;
+  assert.ok(goes(b) + 2 * SECOND < goes(a), 'it is on its way well before the other');
+  assert.ok(acts(life, b.id).some((x) => x.do === 'put'), 'and sets it down before you');
+});
+
 test('back after a short while it is only first; not at night, and not with fewer than eight hearts', () => {
   const life = make(), b = life.creature('selvedge')!;
   setHearts(life, b, 8);

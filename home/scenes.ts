@@ -110,7 +110,15 @@ const SCENES: Scene[] = [
   { title: 'Seven hearts: brings you the thing you like', play: async (s) => s.glade((await s.ask({ name: 'remembers' })).who) },
   { title: 'Seven hearts: tells a friend what you like', play: async (s) => s.glade((await s.ask({ name: 'tells' })).who) },
   { title: 'Six hearts: the first transformation (tap the egg when it glows)', play: async (s) => s.glade((await s.ask({ name: 'sixth' })).who) },
-  { title: 'Eight hearts: first to you when you come, with something it brought (tap it to take it)', play: async (s) => s.glade((await s.ask({ name: 'first' })).who) },
+  {
+    title: 'Eight hearts: first to you when you come, with something it brought (tap it to take it)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'first-before' });
+      await s.glade(who);
+      await wait(2500);
+      await s.ask({ name: 'first', who }); // you were away five hours, and come back now
+    },
+  },
   { title: 'Eight hearts: its moment, and the rhythm game it teaches (tap the drum)', play: async (s) => s.glade((await s.ask({ name: 'heart', hearts: 8 })).who) },
   { title: 'Eight hearts: it starts the rhythm game (tap the drum)', play: async (s) => s.glade((await s.ask({ name: 'rhythm' })).who) },
   {

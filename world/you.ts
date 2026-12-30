@@ -153,11 +153,14 @@ export const YOURS_FOR = 2 * 60 * MINUTE;
 /** You have just come, after `away` hours: whoever has eight hearts is at the front first, the others a good moment later. */
 export function firstAtTheFront(life: Life, away = 0): void {
   // Back after a while (a plan to greet you now), or after hours (`missed`: it greets you on its next turn, habits.ts).
-  const w = life.world, greets = (c: Creature) => !asleep(c) && c.stance !== 'sleep' && (c.plan?.idea === 'you are back' || !!c.missed);
+  // After hours away they are mostly in their long sleep, and wake as you come (owner.ts): the one at eight wakes first.
+  const w = life.world, greets = (c: Creature) => (life.night ? !asleep(c) && c.stance !== 'sleep' : true) && (c.plan?.idea === 'you are back' || !!c.missed);
   const first = w.creatures.filter((c) => whole(c) >= FIRST_FROM && greets(c) && !c.carried && !c.upset && !w.playing?.cast.includes(c.id));
   if (!first.length) return;
   for (const c of w.creatures) {
     if (first.includes(c)) {
+      // Asleep, it springs up at once, as if it had only half slept, waiting: no slow waking for this one.
+      if (asleep(c)) (Object.assign(c, { stance: 'stand', act: null }), life.tellCreature(c));
       c.freeAt = Math.min(c.freeAt, w.now + 150);
       if (away >= BRINGS_AFTER && !life.night && !w.opening && !w.farewell) {
         c.missed = null; // this is its greeting
@@ -168,7 +171,7 @@ export function firstAtTheFront(life: Life, away = 0): void {
       // Right in the middle of the front, where you look first.
       const go = c.plan?.idea === 'you are back' ? c.plan.steps.find((s) => s.do === 'go') : undefined;
       if (go) Object.assign(go, { at: middleFront(life, c), how: 'hurried' });
-    } else if (greets(c)) c.freeAt = Math.max(c.freeAt, w.now + between(w.luck, 2.6, 3.6) * SECOND); // so that one sees who was first
+    } else if (greets(c)) c.freeAt = Math.max(c.freeAt, w.now + between(w.luck, 3.4, 4.4) * SECOND); // so that one sees who was first
   }
 }
 /**
@@ -181,8 +184,7 @@ function bringsYou(life: Life, c: Creature): Step[] {
   Object.assign(t, { for: OWNER, from: c.id, made: w.now }); // yours from now: nobody else takes it for a while (acts.ts)
   life.tellThing(t);
   return [
-    { do: 'look', stay: 0.2, ...v.feel('joy') },
-    { ...v.go(middleFront(life, c), 'hurried'), main: true },
+    { ...v.go(middleFront(life, c), 'hurried'), main: true, ...v.feel('joy') },
     { do: 'say', words: v.mutter('waitedFor', undefined, 0.5), about: t.id, mark: 'love', ...v.feel('love') },
     { do: 'hop', takes: 1.6, ...v.feel('joy') },
     { do: 'put', ...v.feel('shy') },

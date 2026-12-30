@@ -55,3 +55,23 @@ much later play. They judge look, motion and sound themselves.
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
 - **Later:** talking (after the trial), the golden tenth, pairs; tree: giving presents away, the golden thing, look
   changes. The pass over everything "to try" has its checklist (`docs/to-try.md`). After all hearts, the reset.
+
+## Heart 8, built (builder, 2026-12-30; branch `hearts-12` from `hearts-tree`, not merged)
+Format 35 in a commit of its own. No paid call, no prompt changed. To see: the test home's Scenes, the "Eight hearts" lines.
+- **First to you with something:** back after an hour or more, one at 8 springs up (also out of its long sleep: before, it
+  only counted when awake, which after hours away it never is) and runs to the middle of the front with something it holds, or a
+  small thing it makes on the spot; says "I waited for you. I brought you this" (one of five, made imperfect), with the thing's
+  picture; sets it down before you and looks up, shy and loving. The others set off 3.4 to 4.4 s later. Nobody takes it for two
+  hours; taking it into your basket makes it proud. Under an hour away: only first, as before.
+- **A drawing of you** on the high part of its room wall, clear of the shelf, from 8 hearts (page only, `home/tree/hollow/
+  drawing-of-you.ts`): crayon and pencil on a tilted paper, you and it holding hands; pose, hair, clothes, colours, corner
+  doodle, hearts, tilt and tape or pin come from its id and colours. In the whole tree it shows on the back rooms only (the front
+  rooms' walls are too low, like the shelf).
+- **The rhythm game** (`world/rhythm.ts`, `home/drum.ts`): it says "copy me!", hops 3 or 4 even beats (then one with a gap, then a
+  longer one), each landing a wooden tok and a note; a drum in its colours comes up with dots spaced like the rhythm. Your taps
+  tik a fifth higher; any pace counts, each tap may be off by about a third of the shortest gap. Right: delight and the next one
+  (three a game, then a dance). Wrong: "almost!", it hops it again. Untapped for about a minute, or four misses: "later", no harm.
+  Every game counts once as playing with you. A notice "X wants you to copy its hops!" from its first hop.
+- Choices to confirm: an hour away before it brings something; it makes a new small thing each time (they can pile up: the others
+  may tidy them after two hours); the drawing just appears at 8, with no moment of making it; front rooms in the whole tree do not
+  show it; the game every 150 minutes at most for one, 45 between any two; the drum's place at the bottom middle.

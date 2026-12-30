@@ -197,10 +197,18 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       return plays(life, c, RHYTHM, teaches(new View(life, c)));
     }
     // Heart 8: you were away for hours and come back; it runs to you first with something it brought, the others a moment later.
+    // `first-before` sets the stage, so that the view can be there before you come back with `first`.
+    case 'first-before':
     case 'first': {
-      setHearts(life, c, 8);
-      for (const o of w.creatures) if (o !== c) (free(life, o), setHearts(life, o, Math.min(5, Math.floor(yourHearts(o)) || 3)));
-      inFront(life, c, 2.5);
+      if (ask.name === 'first-before' || Math.floor(yourHearts(c)) !== 8) {
+        setHearts(life, c, 8);
+        for (const o of w.creatures) if (o !== c) (free(life, o), setHearts(life, o, Math.min(5, Math.floor(yourHearts(o)) || 3)));
+        inFront(life, c, 2.5);
+        const back = whereNow(c, w.now).at;
+        c.at = { ...back, x: back.x + 2.2 }; // a little off to the side: it has a way to run to you
+        life.tellCreature(c);
+      }
+      if (ask.name === 'first-before') return plays(life, c, 'waits for you', [{ do: 'busy', how: 'build', takes: 30 }]);
       ownerWatches(life, false);
       w.owner.since = w.now - 5 * HOUR;
       ownerWatches(life, true);
