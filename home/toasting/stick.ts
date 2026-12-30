@@ -16,7 +16,9 @@ import type { Choices, Pose } from '../../shared/toasting.ts';
 /** Its size: half its width and its height, in the world's measure (a middling creature is about 1 tall). */
 const HALF = 0.095, TALL = 0.15;
 /** How long the stick is, by how it is held (choices.ts). */
-const STICK = { A: 1.02, B: 1.12, C: 0.84 } as const;
+const STICK = { A: 1.12, B: 1.22, C: 1.0 } as const;
+/** How long it takes to come out, pulled from behind the creature along its own length (I51: never stretched). */
+const OUT = 0.4;
 const ease = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mixC = (a: Colour, b: Colour, k: number): Colour => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -38,7 +40,12 @@ type Anim = { from: number; to: number; start: number; seconds: number };
 const at = (a: Anim, now: number) => a.from + (a.to - a.from) * ease(clamp((now - a.start) / Math.max(0.001, a.seconds)));
 
 export class Stick {
-  readonly stick: Drawing;
+  /** One stick for each way of holding it, each drawn at its own length: a stick is never stretched (I51). */
+  readonly #sticks: Record<keyof typeof STICK, Drawing>;
+  get stick(): Drawing {
+    return this.#sticks[this.choices.hold];
+  }
+  #shown = false; // from when the marshmallow appears until it is over (`away`)
   readonly marsh: Drawing;
   readonly bit: Drawing; // the bit left on its face
   readonly flame: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -73,7 +80,8 @@ export class Stick {
   constructor(choices: Choices) {
     this.choices = choices;
     const wood = colourOf('#8a5a34');
-    this.stick = sketch([{ outline: strip([0.016, 0.014, 0.011], 1, { base: 'round' }), length: 1, color: wood, tip: colourOf('#5b3a24'), surface: 'wood', lines: [{ points: openCurve([[-0.004, 0.2], [-0.003, 0.5]]), width: 0.4 }] }], { ink: WARM_INK });
+    const stick = (long: number) => sketch([{ outline: strip([0.016, 0.014, 0.011], long, { base: 'round' }), length: long, color: wood, tip: colourOf('#5b3a24'), surface: 'wood', lines: [{ points: openCurve([[-0.004, long * 0.2], [-0.003, long * 0.5]]), width: 0.4 }] }], { ink: WARM_INK });
+    this.#sticks = { A: stick(STICK.A), B: stick(STICK.B), C: stick(STICK.C) };
     // a soft cylinder seen from the side: straight sides, round shoulders, a hint of its top
     const w = HALF, h = TALL;
     this.marsh = sketch([{
@@ -90,7 +98,7 @@ export class Stick {
     this.#colours = this.marsh.mesh.geometry.getAttribute('aColor') as THREE.BufferAttribute;
     this.#rest = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) (this.#rest[i * 2] = pos.getX(i) / (2 * w) + 0.5, this.#rest[i * 2 + 1] = pos.getY(i) / h);
-    for (const d of [this.stick, this.marsh, this.bit, this.tongue]) (d.mesh.frustumCulled = false, (d.mesh.visible = false));
+    for (const d of [...Object.values(this.#sticks), this.marsh, this.bit, this.tongue]) (d.mesh.frustumCulled = false, (d.mesh.visible = false));
     const fw = 0.26, fh = 0.4;
     this.flame = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh).translate(0, fh / 2, 0), flames());
     const u = this.flame.material.uniforms, look = FLAMES.licking;
@@ -102,6 +110,7 @@ export class Stick {
 
   // ---- what the story says (story.ts) ----
   reset(): void {
+    this.away();
     this.#on = false;
     this.#appeared = this.#bitAt = this.#out = -9;
     this.#toast = { from: 0, to: 0, start: 0, seconds: 0 };
@@ -118,8 +127,18 @@ export class Stick {
     this.bit.mesh.visible = false;
   }
   appear(): void {
-    this.#on = true;
+    this.#on = this.#shown = true;
     this.#appeared = this.#time;
+  }
+  /** It is over: the stick is put away, and nothing of it is drawn any more. */
+  away(): void {
+    this.#shown = this.#on = false;
+    for (const d of Object.values(this.#sticks)) d.mesh.visible = false;
+    this.marsh.mesh.visible = this.flame.visible = false;
+  }
+  /** Everything it draws, to take out of the picture. */
+  meshes(): THREE.Object3D[] {
+    return [...Object.values(this.#sticks).map((d) => d.mesh), this.marsh.mesh, this.bit.mesh, this.tongue.mesh, this.flame];
   }
   pose(name: Pose, seconds: number): void {
     this.#pose = { name, from: this.seen ? this.point.clone() : null, start: this.#time, seconds };
@@ -183,6 +202,7 @@ export class Stick {
     this.#camera = o.camera;
     const t = this.#time, { m, group, grip, extra } = o, c = this.choices, mouthHeld = !grip;
     if (grip) grip.visible = false;
+    for (const d of Object.values(this.#sticks)) if (d !== this.stick) d.mesh.visible = false;
     if (this.stick.mesh.parent !== group) group.add(this.stick.mesh);
     const want = this.#target(m, o.fire, mouthHeld), from = this.#pose.from, k = from ? ease(clamp((t - this.#pose.start) / Math.max(0.01, this.#pose.seconds))) : 1;
     const P = from ? from.clone().lerp(want, k) : want;
@@ -194,12 +214,17 @@ export class Stick {
     // the far hand is behind the body (draw/body/build.ts: its arm on layer -4, of LAYER each): the stick is just behind that
     // hand, which closes over it, and comes out from behind the body. In the mouth it is in front of the face.
     const z = mouthHeld ? 0.05 : -0.021;
-    const L = reach + (mouthHeld && this.#laidDown() ? 0.05 : 0.11), tip = new THREE.Vector2(local.x, local.y).addScaledVector(dir, 0.035);
+    // always its own length: through the hand to the marshmallow, the rest of it beyond the hand. Coming out, it slides along
+    // its own line from behind the creature, as one pulls a stick out.
+    const L = STICK[c.hold], slide = (1 - ease(clamp((t - this.#appeared) / OUT))) * L * 0.55;
+    const tip = new THREE.Vector2(local.x, local.y).addScaledVector(dir, 0.035 - slide);
     const s = this.stick.mesh;
-    s.visible = true;
+    s.visible = this.#shown;
     s.position.set(tip.x - dir.x * L, tip.y - dir.y * L, z);
     s.rotation.z = Math.atan2(dir.y, dir.x) - Math.PI / 2;
-    s.scale.set(1, L, 1);
+    s.scale.set(1, 1, 1);
+    local.x -= dir.x * slide;
+    local.y -= dir.y * slide;
     // the marshmallow, on the end of it, or falling into the fire
     const mm = this.marsh.mesh;
     const appear = clamp((t - this.#appeared) / 0.35), pop = appear < 1 ? Math.sin(appear * Math.PI) * 0.25 + appear : 1;
@@ -230,7 +255,7 @@ export class Stick {
       mm.position.set(local.x, local.y - (TALL / 2) * size * (0.5 + 0.5 * left), 0.055);
       mm.rotation.z = (lean - Math.PI / 2) * 0.15;
       mm.scale.set(size * flip * (0.55 + 0.45 * left ** 0.6), size * (0.35 + 0.65 * (bitten < 1 ? 1 - (1 - left) * bitten : left)), size);
-      mm.visible = this.#on && appear > 0;
+      mm.visible = this.#on && this.#shown && appear > 0;
       this.point.copy(P);
     }
     this.seen = true;
@@ -322,7 +347,7 @@ export class Stick {
         // never nearer to it than this, nor farther than its arms and the stick reach
         const reach = Math.abs(on.x - m.root.x), least = c.hold === 'C' ? 0.6 : 0.72;
         if (reach < least) on.x = m.root.x + side * least;
-        if (reach > 1.4) on.x = m.root.x + side * 1.4;
+        if (reach > STICK[c.hold] + 0.15) on.x = m.root.x + side * (STICK[c.hold] + 0.15); // the stick is only so long
         return new THREE.Vector3(on.x, Math.min(Math.max(on.y, 0.4), 1.2), z);
       }
       case 'show': {

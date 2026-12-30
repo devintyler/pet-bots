@@ -1132,3 +1132,7 @@ welcome, the word `help-toast`); no saved-format change: what is being toasted i
 - **I50:** the bit on its face is a toasted dab (cream with a golden crust and a drip) on the cheek beside the mouth, drawn in
   front of the hand that holds the stick; three seconds after the last bite it looks at it, a pink tongue licks it off, a heart.
 - Simulated again (three creatures, 13:00 to midnight): about 31 an afternoon and evening, two thirds golden.
+- **I51:** the stick was drawn from the start of a toasting, before the marshmallow, stretched to the distance from the hand to
+  where the marshmallow would be, so it looked long and stretched while the hand moved into place. Now each hold has one stick
+  drawn at its own length (never stretched), shown only from the moment the marshmallow appears, sliding out along itself from
+  behind the creature, and put away at the end or the moment a toast is broken off. The bit on the face stays as built (I50).

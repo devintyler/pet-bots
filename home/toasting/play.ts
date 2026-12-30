@@ -157,7 +157,8 @@ export class Toasts {
   #end(key: string, p: Toast): void {
     this.#playing.delete(key);
     this.#d.stage.gone(p.grip);
-    for (const mesh of [p.stick.stick.mesh, p.stick.marsh.mesh, p.stick.bit.mesh, p.stick.tongue.mesh, p.stick.flame]) mesh.removeFromParent();
+    p.stick.away();
+    for (const mesh of p.stick.meshes()) mesh.removeFromParent(); // over, or broken off: nothing of it is left (I51)
   }
   /** The owner's tap was taken: from now on it ends as a rescue. */
   #rescued(p: Toast, t: ToastNow): void {
@@ -225,6 +226,9 @@ export class Toasts {
         d.bubbles.act({ act: ++this.#acts, who, do: 'say', words: s.words, feel: s.feel, path: [], starts: now, arrives: now, ends: now + 1600, works: true } as Act);
         break;
       }
+      case 'end':
+        p.stick.away();
+        break;
       default:
         break;
     }
