@@ -17,7 +17,8 @@ their work, merge, and keep the game running. Do not build large things yourself
 - **Paid calls need their explicit yes, with the prompts shown.** Approved: scenes, away stories, wishes, transformations,
   new eggs, within $30 a month; each trial of the plan just before its round.
 - At most two sessions building at once (memory). Creating a session asks the owner each time.
-- Fable is used for reviews, planning and hard problems; Sonnet builds. Fable counts against the normal weekly limit (up to
+- Fable is used for reviews, planning and hard problems; Sonnet builds. Never 5.5: name `claude-sonnet-5-6` or `claude-opus-5-6`
+  exactly. Fable counts against the normal weekly limit (up to
   half of it).
 - On their phone (iPhone 17) they use the Tailscale address; at home also the home network. Their notes and words are never
   copied into files or commit messages: write them in your own words.
