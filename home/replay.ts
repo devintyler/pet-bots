@@ -154,5 +154,5 @@ export function replay(recording: Recording, listener: Listener, { may, timer = 
     rate = to;
     plan();
   };
-  return { tell: async (say) => answer(say), shows: () => {}, there: () => {}, afresh, speed, close: () => { waits = null; timer.stop(next); } };
+  return { tell: async (say) => answer(say), shows: () => {}, there: () => {}, covered: () => {}, afresh, speed, close: () => { waits = null; timer.stop(next); } };
 }
