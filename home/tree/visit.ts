@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import type { Stage, Touch } from '../../shared/drawing.ts';
 import type { Place, Spot } from '../../shared/place.ts';
-import { CUSHION, TREE, cushionAt, doorInside, fireAt, flamesFor, roomAt } from '../../shared/tree.ts';
+import { CUSHION, TREE, cushionAt, doorInside, fireAt, flamesFor, inTree, roomAt } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { TreeDoor } from './door.ts';
 import { NameTags } from './names.ts';
@@ -154,9 +154,10 @@ export class TreeVisit {
   seen(id: string): number {
     const open = this.inside ? this.home.opened : null, at = open && this.#p.where(id)?.middle;
     if (!open || !at) return 1;
-    // Whose room it is, while it is at home, is always seen (B28), even at the very edge of its room; the others only inside it.
+    // Whose room it is is always seen (B28), wherever it is inside the tree: on its way to the room or out of it, by the
+    // fire, at the door, in the dark round the room. Only once it is out in the glade is it not. The others only in the room.
     const room = this.home.rooms[open.k], m = roomAt(open.k, this.home.rooms.length);
-    if (room?.who === id && room.home && Math.hypot(at.x - m.x, at.z - m.z) < TREE.room * 1.6) return 1;
+    if (room?.who === id && inTree(at.x)) return 1;
     return Math.hypot(at.x - m.x, at.z - m.z) < TREE.room * 1.05 ? 1 : 1 - open.part;
   }
   /** The world's news. */
