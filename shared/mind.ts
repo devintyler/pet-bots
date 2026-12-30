@@ -23,8 +23,9 @@ export const THOUGHTS_FROM = EARNED_HEARTS;
  *   with       whom or what it is busy with right now: `of`, perhaps with `sign` for the deed
  *   low        it is sad; `of` is the friend who is coming to sit with it, if one is
  *   sleepy     it would like to sleep
+ *   told       what you told it: your answer to one of its questions, as `of` (a thing, somebody, a place) or `sign` (a deed)
  */
-export const ON_MIND = ['you', 'missed you', 'jealous', 'cross', 'throw', 'wish', 'wants', 'make', 'go', 'with', 'low', 'sleepy'] as const;
+export const ON_MIND = ['you', 'missed you', 'jealous', 'cross', 'throw', 'wish', 'wants', 'make', 'go', 'with', 'low', 'sleepy', 'told'] as const;
 export type OnMindKind = (typeof ON_MIND)[number];
 const NEEDS_OF: readonly OnMindKind[] = ['jealous', 'cross', 'throw', 'wish', 'wants'];
 
@@ -39,7 +40,7 @@ export const OnMind = also(
   }),
   (m, problem) => {
     if (NEEDS_OF.includes(m.kind) && !m.of) problem(`a thought of the kind "${m.kind}" needs \`of\``);
-    if (m.kind === 'go' && !m.of && !m.sign) problem('a thought of where it goes needs `of` or `sign`');
+    if ((m.kind === 'go' || m.kind === 'told') && !m.of && !m.sign) problem(`a thought of the kind "${m.kind}" needs \`of\` or \`sign\``);
     if (m.cross && m.cross === m.of) problem('`cross` is besides the thought, not the same one');
   },
 );

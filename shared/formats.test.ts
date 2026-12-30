@@ -512,6 +512,9 @@ test('the trunk grows backwards from the door, and every room and cushion stays 
 test('a thought at nine hearts says what it is about, and needs the picture its kind is about', () => {
   must(OnMind, { kind: 'you', moment: true }, 'its first thought');
   must(OnMind, { kind: 'go', sign: 'water' }, 'to the water');
+  must(OnMind, { kind: 'told', of: 'very-good-rock', mark: 'love' }, 'what you told it: a thing');
+  must(OnMind, { kind: 'told', sign: 'dance' }, 'what you told it: a deed');
+  refuses(OnMind, { kind: 'told' }, /`of` or `sign`/);
   refuses(OnMind, { kind: 'wish' }, /needs `of`/);
   refuses(OnMind, { kind: 'go' }, /`of` or `sign`/);
   refuses(OnMind, { kind: 'cross', of: 'beware', cross: 'beware' }, /besides/);

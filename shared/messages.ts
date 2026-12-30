@@ -52,7 +52,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 30: one that is jealous may be so shyly (`shy` of `upset`, two hearts): it peeks and sulks, and does not try to be seen
 // 31: what you gave a creature is kept in its room in the old tree (`room` of a thing), not in its basket
 // 32: what a creature at nine hearts has on its mind (`mind` news, `minds` of the welcome; mind.ts). The owner's pages only
-export const FORMAT = 32;
+// 33: a thought may be of what you told it (`told`: your answer to one of its questions)
+export const FORMAT = 33;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

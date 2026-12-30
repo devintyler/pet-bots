@@ -34,6 +34,7 @@ export function mindWords(m: OnMind, nameOf: (id: string) => string | undefined)
       case 'with': return `${both()}.`;
       case 'low': return m.of ? `something sad. ${name(m.of)} comes to sit with it.` : 'something sad.';
       case 'sleepy': return 'sleep.';
+      case 'told': return `what you told it: ${both()}.`;
     }
   })();
   return `On its mind: ${main}${m.cross ? ` Cross with ${name(m.cross)}.` : ''}`;
