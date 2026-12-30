@@ -205,3 +205,25 @@ test('an old or a damaged newest copy is said, and the best one still goes', () 
   assert.equal(sent.world, 'world-2026-12-26.sqlite');
   assert.match(sent.worries.join(), /world-2026-12-27.sqlite/);
 });
+
+test('a file that was not encrypted with the password, or holds a link, is not trusted', () => {
+  const { setup, bucket } = pretend();
+  const stage = temp();
+  fs.mkdirSync(path.join(stage, 'copies'));
+  fs.writeFileSync(path.join(stage, 'copies/world-2026-12-26.sqlite'), 'planted');
+  const packed = execFileSync('tar', ['-C', stage, '-czf', '-', '.']);
+  // Not encrypted at all, only wrapped as gpg wraps a plain message.
+  const wrapped = path.join(temp(), 'p.gpg');
+  fs.writeFileSync(path.join(stage, '..', 'x'), packed);
+  execFileSync('gpg', ['--batch', '--quiet', '--store', '-o', wrapped, path.join(stage, '..', 'x')]);
+  fs.copyFileSync(wrapped, path.join(bucket, 'home/pets-home-2099-01-01_000000.tar.gz.gpg'));
+  assert.throws(() => checkNewest(setup), /not encrypted with the password/);
+  assert.throws(() => fetchBack(setup, temp()), /not encrypted with the password/);
+  // Encrypted properly, but with a link in it.
+  fs.rmSync(path.join(bucket, 'home/pets-home-2099-01-01_000000.tar.gz.gpg'));
+  fs.symlinkSync('/etc', path.join(stage, 'copies/link'));
+  const linked = execFileSync('tar', ['-C', stage, '-czf', '-', '.']);
+  const out = path.join(bucket, 'home/pets-home-2099-01-01_000000.tar.gz.gpg');
+  execFileSync('gpg', ['--batch', '--quiet', '--pinentry-mode', 'loopback', '--passphrase-file', setup.passwordFile, '--symmetric', '--cipher-algo', 'AES256', '-o', out], { input: linked });
+  assert.throws(() => checkNewest(setup), /not a file or a folder/);
+});

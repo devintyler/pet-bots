@@ -84,6 +84,19 @@ function gpg(setup: Setup, args: string[], input?: Buffer): Buffer {
   throw new Refused(`gpg did not work (is the password in the password file the one of these copies?): ${done.error?.message ?? done.stderr.toString().trim().slice(-300)}`);
 }
 
+/**
+ * Decrypts a file, and only if it really was encrypted with the password: gpg alone also "decrypts" a file that was never
+ * encrypted, which someone who can write to the bucket could plant. Its own status says what it did.
+ */
+function decrypt(setup: Setup, file: string): Buffer {
+  const status = path.join(path.dirname(file), 'gpg-status');
+  const plain = gpg(setup, ['--status-file', status, '--decrypt', file]);
+  const said = fs.readFileSync(status, 'utf8');
+  if (!/^\[GNUPG:\] DECRYPTION_OKAY/m.test(said) || !/^\[GNUPG:\] (GOODMDC|BEGIN_DECRYPTION)/m.test(said) || !/^\[GNUPG:\] NEED_PASSPHRASE_SYM/m.test(said))
+    throw new Refused(`${path.basename(file)} was not encrypted with the password: it is not trusted.`);
+  return plain;
+}
+
 const tar = (args: string[], input?: Buffer) => {
   const done = spawnSync('tar', args, { input, maxBuffer: 1 << 30 });
   if (done.status !== 0) throw new Refused(`tar did not work: ${done.error?.message ?? done.stderr.toString().trim().slice(-300)}`);
@@ -104,7 +117,10 @@ export function nights(setup: Setup): Night[] {
 function open(setup: Setup, scratch: string, name: string): string {
   const file = path.join(scratch, 'night.gpg');
   b2(setup, scratch, ['file', 'download', '--no-progress', `b2://${setup.bucket}/${FOLDER}${name}`, file]);
-  const plain = gpg(setup, ['--decrypt', file]);
+  const plain = decrypt(setup, file);
+  // Only plain files and folders: a link in it could point out of the folder it is unpacked into.
+  const long = tar(['-tvzf', '-'], plain).toString().split('\n').filter(Boolean);
+  if (long.some((l) => !/^[-d]/.test(l))) throw new Refused(`${name} holds something that is not a file or a folder: it is not trusted.`);
   const listing = tar(['-tzf', '-'], plain).toString();
   if (!/^(\.\/)?copies\/world-[^/]+\.sqlite$/m.test(listing)) throw new Refused(`${name} has no world in it.`);
   const into = path.join(scratch, 'plain');
