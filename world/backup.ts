@@ -92,7 +92,8 @@ function decrypt(setup: Setup, file: string): Buffer {
   const status = path.join(path.dirname(file), 'gpg-status');
   const plain = gpg(setup, ['--status-file', status, '--decrypt', file]);
   const said = fs.readFileSync(status, 'utf8');
-  if (!/^\[GNUPG:\] DECRYPTION_OKAY/m.test(said) || !/^\[GNUPG:\] (GOODMDC|BEGIN_DECRYPTION)/m.test(said) || !/^\[GNUPG:\] NEED_PASSPHRASE_SYM/m.test(said))
+  // Also not one that a key could open: only the password may.
+  if (/^\[GNUPG:\] (ENC_TO|PUBKEY_ENC|DECRYPTION_KEY)/m.test(said) || !/^\[GNUPG:\] DECRYPTION_OKAY/m.test(said) || !/^\[GNUPG:\] (GOODMDC|BEGIN_DECRYPTION)/m.test(said) || !/^\[GNUPG:\] NEED_PASSPHRASE_SYM/m.test(said))
     throw new Refused(`${path.basename(file)} was not encrypted with the password: it is not trusted.`);
   return plain;
 }

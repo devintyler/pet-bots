@@ -227,3 +227,18 @@ test('a file that was not encrypted with the password, or holds a link, is not t
   execFileSync('gpg', ['--batch', '--quiet', '--pinentry-mode', 'loopback', '--passphrase-file', setup.passwordFile, '--symmetric', '--cipher-algo', 'AES256', '-o', out], { input: linked });
   assert.throws(() => checkNewest(setup), /not a file or a folder/);
 });
+
+test('a file that a public key could also open is not trusted', () => {
+  const { setup, bucket } = pretend();
+  const stage = temp(), ring = temp();
+  fs.chmodSync(ring, 0o700);
+  fs.mkdirSync(path.join(stage, 'copies'));
+  fs.writeFileSync(path.join(stage, 'copies/world-2026-12-26.sqlite'), 'planted');
+  const packed = execFileSync('tar', ['-C', stage, '-czf', '-', '.']);
+  const g = (args: string[], input?: Buffer) => execFileSync('gpg', ['--homedir', ring, '--batch', '--quiet', '--pinentry-mode', 'loopback', ...args], { input });
+  g(['--passphrase', '', '--quick-gen-key', 'someone@example.invalid', 'default', 'default', 'never']);
+  const out = path.join(bucket, 'home/pets-home-2099-01-01_000000.tar.gz.gpg');
+  g(['--trust-model', 'always', '-r', 'someone@example.invalid', '--passphrase-file', setup.passwordFile, '--symmetric', '--encrypt', '-o', out], packed);
+  try { execFileSync('gpgconf', ['--homedir', ring, '--kill', 'all']); } catch { /* no agent to stop */ }
+  assert.throws(() => checkNewest(setup), /not encrypted with the password/);
+});
