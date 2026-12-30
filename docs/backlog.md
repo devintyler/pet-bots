@@ -36,7 +36,12 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
 **The drum tapping at heart 8, revisited (P3, asked 2026-12-30)**
 - Heart 8 works well; the design and the way the tapping is built want another look later.
 
-**The settings, redesigned (P2; to be discussed when we get to it)**
+**All of the interface, redesigned (P2, asked 2026-12-30; next; `notes/card-settings.md`)**
+- Creature card, shop, hearts, basket, album, settings, subtitles and every other text that pops up: cosy but looks
+  early-stage, not as polished as the game. Each gets its own treatment and talk, on one shared design system. Fable
+  makes the samples and the plan.
+
+**The settings, redesigned (part of the above)**
 - The settings page is overwhelming: proper sections, the important things on top.
 - The small settings panel on the home is rewritten along with it.
 - The creature's card too (asked 2026-12-30): the thoughts at heart 9 work, but the card's design makes them feel thin.
