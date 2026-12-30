@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interface ideas: five directions</title>
+<!-- A brainstorm, 2026-12-30 (docs/notes/card-settings.md). Rough sketches only: nothing here is in the game, and nothing
+     is a finished sample. One file, no outside fonts or pictures. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #142b29; color: #f2ecdb; font: 16px/1.5 ui-rounded, "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 460px; margin: 0 auto; padding: 22px 16px 60px; }
+  h1 { font-size: 27px; line-height: 1.15; margin: 0 0 6px; }
+  h2 { font-size: 24px; line-height: 1.15; margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; }
+  h2 i { font-style: normal; font-size: 14px; background: #f3bf4b; color: #142b29; border-radius: 50%; width: 26px; height: 26px; display: inline-grid; place-items: center; flex: none; translate: 0 -3px; }
+  h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #9fc5b4; margin: 18px 0 4px; }
+  p { margin: 0 0 10px; }
+  .lead { color: #b9d2c6; }
+  ul { margin: 0 0 10px; padding-left: 20px; } li { margin-bottom: 6px; }
+  section { margin-top: 44px; padding-top: 26px; border-top: 2px dotted #3d5f58; }
+  dl { margin: 12px 0 0; } dt { font-weight: 700; color: #f3bf4b; font-size: 14px; margin-top: 9px; } dd { margin: 0; }
+  .watch { color: #f0a8a0; }
+  .hint { font-size: 13px; color: #9fc5b4; text-align: center; margin: 6px 0 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+  nav a { color: #142b29; background: #cfe3d6; text-decoration: none; border-radius: 99px; padding: 5px 12px; font-size: 14px; font-weight: 700; }
+
+  /* ---- the three places, as rough backdrops with a few colours each ---- */
+  .glade { --lo: #2f6b4f; --mid: #7fc79a; --hi: #effbe9; --glow: #ffd76a; --warm: #f3a94b; --txt: #17372d;
+    background: radial-gradient(120% 60% at 20% 108%, #3f8a5a 0 58%, transparent 59%), radial-gradient(90% 50% at 85% 104%, #57a56a 0 58%, transparent 59%), linear-gradient(#cdeedd, #9ad6ad 70%); }
+  .cave { --lo: #1f1d4a; --mid: #6a5fd0; --hi: #dfe6ff; --glow: #7fe3ff; --warm: #c79af0; --txt: #15133a;
+    background: radial-gradient(30% 40% at 78% 40%, #59b8e855, transparent), radial-gradient(26% 34% at 18% 60%, #c79af044, transparent), radial-gradient(120% 50% at 50% 110%, #131230 0 58%, transparent 59%), linear-gradient(#262457, #1a1838); }
+  .tree { --lo: #5a3420; --mid: #c98a4e; --hi: #fff1d8; --glow: #ffb765; --warm: #e9704f; --txt: #3a2012;
+    background: radial-gradient(40% 50% at 50% 100%, #ffb76566, transparent), repeating-linear-gradient(92deg, #0000 0 17px, #0001 17px 19px), linear-gradient(#7a4a2c, #5b3521); }
+  .scene { position: relative; height: 384px; border-radius: 22px; overflow: hidden; margin: 14px 0 0; -webkit-user-select: none; user-select: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pet { position: absolute; left: 50%; top: 82px; width: 84px; translate: -50% 0; animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes breathe { 50% { transform: scale(1.04, .96); } }
+  .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .places > div { height: 74px; border-radius: 16px; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .places small { position: absolute; left: 8px; top: 4px; font-size: 11px; color: #fff; opacity: .8; }
+  .sub, .card, .shop { position: absolute; }
+  .sub { left: 50%; top: 184px; translate: -50% 0; width: max-content; max-width: 88%; text-align: center; font-size: 14px; line-height: 1.3; }
+  .card { left: 10px; right: 10px; bottom: 10px; padding: 12px 14px; }
+  .shop { right: 10px; top: 10px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .name { font-size: 20px; line-height: 1.1; } .feel { font-size: 12px; opacity: .8; }
+  .hearts { display: flex; gap: 3px; margin-left: auto; }
+  .btns { display: flex; gap: 10px; margin-top: 10px; }
+  .hit { animation: hit .45s cubic-bezier(.3, 1.7, .5, 1); }
+  @keyframes hit { 0% { scale: 1; } 30% { scale: 1.07 .9; } 60% { scale: .96 1.05; } 100% { scale: 1; } }
+
+  /* ---- 1 jelly: soft, wet, see-through; no outlines at all ---- */
+  .j { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 800; color: var(--txt); }
+  .j .gel, .chip.j { background: linear-gradient(color-mix(in srgb, var(--hi) 82%, transparent), color-mix(in srgb, var(--mid) 70%, transparent)); box-shadow: inset 0 7px 8px #fff9, inset 0 -12px 16px color-mix(in srgb, var(--lo) 40%, transparent), 0 8px 18px #0004; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  .j .card { border-radius: 40px 46px 36px 42px / 42px 38px 46px 36px; }
+  .j .sub { padding: 8px 20px 10px; border-radius: 30px 34px 28px 36px / 32px 26px 34px 28px; }
+  .j .shop { padding: 8px; border-radius: 30px 26px 32px 28px; display: flex; gap: 6px; }
+  .j .drop { width: 46px; height: 42px; border-radius: 50% 50% 46% 54% / 58% 58% 42% 42%; background: radial-gradient(circle at 34% 26%, #fff 0 9%, var(--glow) 34%, var(--warm)); box-shadow: inset 0 -6px 8px #0002, 0 3px 6px #0003; display: grid; place-items: center; font-size: 11px; }
+  .j .bubble { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 8%, #fff6 9% 40%, #fff2); box-shadow: inset 0 0 0 1.5px #fff9; display: grid; place-items: center; font-size: 17px; }
+  .j .bean { width: 14px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 12%, #ff8fa8 40%, #d8506a); } .j .bean.no { background: #fff5; box-shadow: inset 0 0 0 1.5px #fff8; }
+  .chip.j { padding: 7px 16px 9px; border-radius: 26px 30px 24px 28px / 28px 24px 30px 26px; color: var(--txt); font-weight: 800; }
+
+  /* ---- 2 grown: found things of the place, not panels ---- */
+  .g { font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #23401f; }
+  .g .card { border-radius: 14px 130px 14px 130px / 14px 80px 14px 80px; padding: 14px 30px 14px 20px; background: linear-gradient(8deg, #0000 49.2%, #3d7a3566 49.6% 50.4%, #0000 50.8%), repeating-linear-gradient(118deg, #0000 0 21px, #3d7a3526 21px 22.5px), linear-gradient(170deg, #b9e08a, #7fbf5c 60%, #5da04a); box-shadow: inset 0 2px 0 #e2f7b8, 0 8px 14px #0005; rotate: -1.2deg; }
+  .g .name { text-shadow: 0 1px 0 #dff5b5; }
+  .g .twig { height: 3px; width: 86px; background: #6b4a2c; border-radius: 2px; position: relative; margin-left: auto; }
+  .g .twig b { position: absolute; top: -9px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb0a0, #d8443c 55%); } .g .twig b.no { background: none; box-shadow: inset 0 0 0 1.5px #6b4a2c; }
+  .g .pebble, .chip.g { background: linear-gradient(#f1ece0, #c9c0ae); box-shadow: inset 0 2px 0 #fff, 0 4px 0 #8f8674, 0 6px 8px #0004; color: #4a4336; font-size: 12px; }
+  .g .pebble { width: 52px; height: 40px; border-radius: 48% 52% 46% 54% / 58% 54% 46% 42%; display: grid; place-items: center; }
+  .g .pebble:nth-child(2) { rotate: 5deg; border-radius: 54% 46% 52% 48% / 48% 60% 40% 52%; } .g .pebble:nth-child(3) { rotate: -4deg; }
+  .g .sub { padding: 7px 18px; background: linear-gradient(90deg, #0000 12%, #5a4a3a77 12% 19%, #0000 19% 61%, #5a4a3a66 61% 70%, #0000 70%) 0 4px / 100% 2px no-repeat, linear-gradient(90deg, #0000 34%, #5a4a3a66 34% 45%, #0000 45% 84%, #5a4a3a77 84% 90%, #0000 90%) 0 calc(100% - 4px) / 100% 2px no-repeat, linear-gradient(#fbf6ea, #ece2cd); border-radius: 4px 9px 5px 8px; box-shadow: 0 3px 0 #b9a888, 0 6px 10px #0004; color: #4a3a28; rotate: .8deg; }
+  .g .shop { width: 132px; height: 70px; }
+  .g .plank { position: absolute; left: 0; right: 0; bottom: 14px; height: 13px; border-radius: 4px; background: repeating-linear-gradient(90deg, #0000 0 22px, #0002 22px 23px), linear-gradient(#c9945e, #96683c); box-shadow: 0 4px 6px #0004; }
+  .g .good { position: absolute; bottom: 27px; font-size: 24px; line-height: 1; }
+  .g .tag { position: absolute; bottom: -6px; font-size: 10px; background: #fbf0dc; color: #5a4a3a; padding: 1px 6px; border-radius: 3px; rotate: -6deg; box-shadow: 0 1px 2px #0005; }
+  .chip.g { padding: 7px 16px; border-radius: 48% 52% 46% 54% / 58% 54% 46% 42%; font-family: Georgia, serif; font-weight: 700; }
+  .cave .chip.g { background: linear-gradient(135deg, #dff6ff, #7fb8ff 45%, #6a5fd0); clip-path: polygon(12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%, 0 50%); border-radius: 0; color: #15133a; box-shadow: none; filter: drop-shadow(0 0 8px #7fe3ff); padding: 8px 22px; }
+  .tree .chip.g { background: radial-gradient(closest-side, #5b3521 0 46%, #7a4a2c 48% 62%, #b9824e 64%); color: #fff1d8; box-shadow: 0 4px 0 #3a2012; }
+
+  /* ---- 3 glow: light with no surface under it ---- */
+  .l { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-weight: 500; letter-spacing: .03em; color: #fff6d2; text-shadow: 0 0 6px var(--glow), 0 0 16px var(--warm), 0 1px 2px #000a; }
+  .l.scene::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 46% at 50% 30%, #0000, #0c1f2399 90%), linear-gradient(#0000 55%, #0a1a1ecc); pointer-events: none; }
+  .l .sub, .l .card, .l .shop, .l .fly { z-index: 1; }
+  .l .card { text-align: center; padding: 0 0 6px; }
+  .l .name { font-size: 22px; letter-spacing: .12em; }
+  .l .hearts { justify-content: center; margin: 7px 0 0; gap: 7px; }
+  .l .lamp { width: 9px; height: 9px; border-radius: 50%; background: #fff6d2; box-shadow: 0 0 6px 2px var(--glow), 0 0 14px 4px var(--warm); } .l .lamp.no { background: #fff3; box-shadow: none; }
+  .l .btns { justify-content: center; gap: 30px; margin-top: 14px; }
+  .l .orb { font-size: 11px; display: grid; justify-items: center; gap: 6px; }
+  .l .orb::before, .chip.l::before { content: ''; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(#fff 0 22%, var(--glow) 40%, #0000 70%); box-shadow: 0 0 14px 3px var(--glow); animation: float 3.4s ease-in-out infinite; }
+  .l .orb:nth-child(2)::before { animation-delay: -1.1s; } .l .orb:nth-child(3)::before { animation-delay: -2.3s; }
+  @keyframes float { 50% { translate: 0 -5px; } }
+  .l .sub b { font-weight: 500; opacity: .35; }
+  .l .shop { display: flex; gap: 10px; }
+  .l .ring { width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 8px var(--glow), 0 0 10px var(--glow); display: grid; place-items: center; font-size: 17px; text-shadow: none; animation: float 4s ease-in-out infinite; } .l .ring + .ring { animation-delay: -2s; }
+  .l .fly { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff6d2; box-shadow: 0 0 6px 2px var(--glow); animation: float 2.6s ease-in-out infinite; }
+  .chip.l { display: grid; justify-items: center; gap: 4px; color: #fff; font-size: 12px; letter-spacing: .08em; text-shadow: 0 0 6px var(--glow), 0 0 14px var(--glow); }
+  .places .dim::after { content: ''; position: absolute; inset: 0; background: #0a1a1e77; } .places .dim > * { z-index: 1; }
+
+  /* ---- 4 stitched: felt, thread, buttons, pockets ---- */
+  .s { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 700; color: #fbf3e2; }
+  .s .felt, .chip.s { background: radial-gradient(#fff1 1px, #0000 1.5px) 0 0 / 5px 5px, var(--lo); outline: 2px dashed color-mix(in srgb, var(--hi) 85%, transparent); outline-offset: -7px; box-shadow: 0 4px 0 color-mix(in srgb, var(--lo) 70%, #000), 0 9px 14px #0005; }
+  .s .card { border-radius: 20px; padding: 16px 18px 14px; }
+  .s .card::before { content: ''; position: absolute; right: 26px; top: -9px; width: 30px; height: 22px; background: var(--warm); border-radius: 3px 3px 0 0; box-shadow: inset 0 -3px 0 #0002; } /* a ribbon tab to pull */
+  .s .sub { padding: 6px 26px; background: #fbf3e2; color: #5a3a3a; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%); border-block: 0; background-image: linear-gradient(90deg, #d8506a 50%, #0000 0), linear-gradient(90deg, #d8506a 50%, #0000 0); background-size: 9px 1.5px; background-repeat: repeat-x; background-position: 0 3px, 0 calc(100% - 3px); }
+  .s .knob { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 38% 38%, #3a2a1a 0 2.5px, #0000 3px), radial-gradient(circle at 62% 38%, #3a2a1a 0 2.5px, #0000 3px), radial-gradient(circle at 38% 62%, #3a2a1a 0 2.5px, #0000 3px), radial-gradient(circle at 62% 62%, #3a2a1a 0 2.5px, #0000 3px), radial-gradient(#0000 0 54%, #0002 56% 60%, #0000 62%), var(--warm); box-shadow: inset 0 2px 0 #fff5, 0 3px 0 #0004; }
+  .s .knob:nth-child(2) { background-color: var(--glow); } .s .knob:nth-child(3) { background-color: #f6efe0; }
+  .s .kn { display: grid; justify-items: center; gap: 3px; font-size: 11px; }
+  .s .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 0 #0003, 0 8px 12px #0004; rotate: 2deg; }
+  .s .shop span { width: 46px; height: 42px; display: grid; place-items: center; font-size: 19px; outline: 1.5px dashed #fff9; outline-offset: -4px; }
+  .s .shop span:nth-child(1), .s .shop span:nth-child(4) { background: #f6d9c8; } .s .shop span:nth-child(2), .s .shop span:nth-child(3) { background: #e9b9a0; }
+  .chip.s { padding: 9px 18px; border-radius: 14px; color: var(--hi); font-weight: 700; }
+
+  /* ---- 5 pocket toy: hard, glossy, clicky ---- */
+  .t { font-family: "Arial Black", "Helvetica Neue", system-ui, sans-serif; font-weight: 900; color: #fff; }
+  .t .shell, .chip.t { background: linear-gradient(#fff6 0 12%, #0000 30%), linear-gradient(color-mix(in srgb, var(--mid) 80%, #fff), var(--mid)); box-shadow: inset 0 0 0 2px #fff5, 0 6px 0 var(--lo), 0 12px 14px #0005; }
+  .t .card { border-radius: 26px; padding: 10px 12px 12px; }
+  .t .lcd { background: #d7e8b4; color: #2c3a20; border-radius: 10px; padding: 6px 10px; box-shadow: inset 0 3px 6px #0005, 0 1px 0 #fff8; font-family: ui-monospace, "Courier New", monospace; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background-image: radial-gradient(#0000 0 .9px, #0001 1px); background-size: 3px 3px; }
+  .t .lcd .name { font-size: 17px; } .t .lcd .feel { letter-spacing: .06em; }
+  .t .led { width: 9px; height: 9px; border-radius: 2px; background: #2c3a20; } .t .led.no { background: #2c3a2030; }
+  .t .key { flex: 1; height: 38px; border-radius: 14px; display: grid; place-items: center; font-size: 11px; letter-spacing: .08em; background: #fff7e6; color: #3a2a1a; box-shadow: inset 0 -3px 0 #0002, 0 5px 0 #b99a6a; transition: translate .05s, box-shadow .05s; }
+  .t .key:nth-child(1) { background: var(--glow); } .t .key:nth-child(3) { background: #ff8fa3; box-shadow: inset 0 -3px 0 #0002, 0 5px 0 #b84a62; }
+  .t .scene:active .key, .t.scene:active .key { translate: 0 4px; box-shadow: inset 0 -3px 0 #0002, 0 1px 0 #b99a6a; }
+  .t .sub { padding: 5px; border-radius: 12px; background: #2a3a36; box-shadow: 0 4px 0 #0005; } .t .sub .lcd { padding: 4px 12px; font-size: 12px; }
+  .t .shop { width: 86px; }
+  .t .dome { height: 62px; border-radius: 40px 40px 6px 6px; background: radial-gradient(circle at 30% 24%, #fffb 0 6%, #0000 7%), radial-gradient(circle at 30% 70%, #ff8fa3 0 9px, #0000 10px), radial-gradient(circle at 60% 76%, #ffd76a 0 9px, #0000 10px), radial-gradient(circle at 48% 48%, #8fd0ff 0 9px, #0000 10px), radial-gradient(circle at 76% 52%, #c79af0 0 9px, #0000 10px), #ffffff55; box-shadow: inset 0 0 0 2px #fff9; }
+  .t .base { height: 28px; border-radius: 4px 4px 12px 12px; background: #e9704f; box-shadow: 0 5px 0 #9a3f28; display: grid; place-items: center; }
+  .t .base i { width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(90deg, #0000 42%, #9a3f28 42% 58%, #0000 58%), #fff7e6; box-shadow: 0 2px 0 #0004; }
+  .chip.t { padding: 8px 16px; border-radius: 14px; color: #fff; font-size: 12px; letter-spacing: .08em; text-shadow: 0 1px 0 #0005; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pet" viewBox="0 0 84 80">
+    <ellipse cx="42" cy="76" rx="26" ry="4" fill="#0003"/>
+    <path d="M42 6c20 0 34 14 34 36S64 74 42 74 8 64 8 42 22 6 42 6z" fill="#f6c6b0" stroke="#3a2a2a" stroke-width="2.2"/>
+    <path d="M24 12c-4-9 4-12 8-5M60 12c4-9-4-12-8-5" fill="#f6c6b0" stroke="#3a2a2a" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="31" cy="38" r="4.5" fill="#3a2a2a"/><circle cx="53" cy="38" r="4.5" fill="#3a2a2a"/>
+    <circle cx="32.500" cy="36.500" r="1.500" fill="#fff"/><circle cx="54.500" cy="36.500" r="1.500" fill="#fff"/>
+    <path d="M38 47q4 4 8 0" fill="none" stroke="#3a2a2a" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="23" cy="47" rx="5" ry="3" fill="#f08f8f" opacity=".6"/><ellipse cx="61" cy="47" rx="5" ry="3" fill="#f08f8f" opacity=".6"/>
+  </symbol>
+</svg>
+<main>
+  <h1>The interface: five directions</h1>
+  <p class="lead">A brainstorm before any real samples. The sketches are rough on purpose: enough to picture each idea, not how it would finally look. Tap a sketch to feel a hint of how it moves and sounds.</p>
+  <nav><a href="#d1">1 Jelly</a><a href="#d2">2 Grown</a><a href="#d3">3 Glow</a><a href="#d4">4 Stitched</a><a href="#d5">5 Pocket toy</a><a href="#plan">After</a></nav>
+
+  <h3>Why today's interface reads as early</h3>
+  <ul>
+    <li><b>Everything is the same box.</b> Card, shop, button, subtitle: one thin outline, one pale fill, the same corners. Nothing shows what it is.</li>
+    <li><b>It ignores the world.</b> The place has depth, light, hours and seasons. The interface is flat and looks the same at noon in the glade and at night in the cave, like a form laid on top.</li>
+    <li><b>Nothing is more important than anything else.</b> Name, feeling, hearts, buttons and text are one size and weight. The card is a list that grew.</li>
+    <li><b>Words and web parts do the work.</b> "More ▾", "×", a typing box with a "Say" button: these come from web pages, not from this world.</li>
+    <li><b>It does not answer the hand.</b> Things appear and vanish. No weight, no give, no sound, and the creature does not notice its own card.</li>
+  </ul>
+  <p class="lead">I could not get pictures of the running game here (the place does not load in a browser without a screen), so this comes from reading the page and its styles, not from screenshots.</p>
+
+  <section id="d1">
+    <h2><i>1</i> Jelly</h2>
+    <p>The interface is made of the same soft stuff as the creatures. Thick see-through blobs with a wet shine and no outlines. Fat round letters. Everything wobbles a little, always.</p>
+    <div class="scene glade j" data-snd="jelly">
+      <div class="shop gel"><span class="bubble">🍎</span><span class="bubble">🎀</span></div>
+      <svg class="pet"><use href="#pet"/></svg>
+      <p class="sub gel">Mm, the rain smells like stones.</p>
+      <div class="card gel">
+        <div class="row"><div><div class="name">Selvedge</div><div class="feel">sleepy, a bit proud</div></div>
+          <div class="hearts"><i class="bean"></i><i class="bean"></i><i class="bean"></i><i class="bean no"></i><i class="bean no"></i></div></div>
+        <div class="btns"><span class="drop">follow</span><span class="drop">brush</span><span class="drop">room</span></div>
+      </div>
+    </div>
+    <div class="places"><div class="glade"><small>glade</small><span class="chip j">Follow</span></div><div class="cave"><small>cave</small><span class="chip j">Follow</span></div><div class="tree"><small>tree</small><span class="chip j">Follow</span></div></div>
+    <p class="hint">tap the sketch</p>
+    <dl>
+      <dt>Creature card</dt><dd>A blob that buds off the creature and settles low on the screen. Hearts are jelly beans that fill up. Buttons are fat drops. More things sit in smaller blobs that merge in when wanted.</dd>
+      <dt>Shop</dt><dd>Each thing floats in its own bubble. Buying pops the bubble and the thing drops out.</dd>
+      <dt>Subtitle</dt><dd>One long drop at the bottom. Words plop in and the drop stretches to fit.</dd>
+      <dt>Glade, cave, tree</dt><dd>One look everywhere. The jelly takes the light of the place: leaf green, glowing blue from inside, honey by the fire.</dd>
+      <dt>Touch and sound</dt><dd>Pressing dents it, letting go makes it wobble back. Blobs pull towards the finger. Wet plops and low boings, higher for small things.</dd>
+      <dt class="watch">Watch out</dt><dd>Longer text on see-through jelly needs care to stay readable. The shine costs a little speed on a phone.</dd>
+    </dl>
+  </section>
+
+  <section id="d2">
+    <h2><i>2</i> Grown</h2>
+    <p>No panels at all: the interface is things found in the place. A leaf, pebbles, a twig with berries, a plank, birch bark. In the cave the same parts are cut crystal. Letters look carved or burnt in.</p>
+    <div class="scene glade g" data-snd="grown">
+      <div class="shop"><span class="good" style="left:10px">🍄</span><span class="good" style="left:52px">🧶</span><span class="good" style="left:94px">🔔</span><div class="plank"></div><span class="tag" style="left:14px">3 ✦</span><span class="tag" style="left:96px;rotate:5deg">8 ✦</span></div>
+      <svg class="pet"><use href="#pet"/></svg>
+      <p class="sub">Mm, the rain smells like stones.</p>
+      <div class="card">
+        <div class="row"><div><div class="name">Selvedge</div><div class="feel">sleepy, a bit proud</div></div>
+          <div class="twig"><b style="left:6px"></b><b style="left:24px"></b><b style="left:42px"></b><b class="no" style="left:60px"></b><b class="no" style="left:76px"></b></div></div>
+        <div class="btns"><span class="pebble">follow</span><span class="pebble">brush</span><span class="pebble">room</span></div>
+      </div>
+    </div>
+    <div class="places"><div class="glade"><small>glade</small><span class="chip g">Follow</span></div><div class="cave"><small>cave</small><span class="chip g">Follow</span></div><div class="tree"><small>tree</small><span class="chip g">Follow</span></div></div>
+    <p class="hint">tap the sketch</p>
+    <dl>
+      <dt>Creature card</dt><dd>A big leaf that drifts down and lies under the creature. Its hearts are berries ripening on a twig. Buttons are pebbles, each with its own shape. More is under the leaf: lift a corner.</dd>
+      <dt>Shop</dt><dd>The snail's own counter: things stand on a plank, prices hang on little tags. You take a thing off the shelf.</dd>
+      <dt>Subtitle</dt><dd>A strip of birch bark, slightly crooked, with the words on it.</dd>
+      <dt>Glade, cave, tree</dt><dd>Changes most of all five. Glade: leaf, pebble, bark. Cave: slabs and gems of crystal that glow, words in light. Tree: carved wood, knotholes, shelf mushrooms.</dd>
+      <dt>Touch and sound</dt><dd>Things have weight: pebbles tip and rock, the leaf sways and settles, gems ring. Knocks on wood, rustling, a drip and soft chimes in the cave.</dd>
+      <dt class="watch">Watch out</dt><dd>The most drawing work: three sets of parts. Settings with many rows are hard to make from leaves. It can turn into "themed" clutter if not kept simple.</dd>
+    </dl>
+  </section>
+
+  <section id="d3">
+    <h2><i>3</i> Glow</h2>
+    <p>The interface is light, with nothing under it. Words shine straight on the world, fireflies gather into buttons, and the place dims a little around them. Thin, airy letters. Slow and floating.</p>
+    <div class="scene glade l" data-snd="glow">
+      <div class="shop"><span class="ring">🍎</span><span class="ring">🎀</span></div>
+      <svg class="pet" style="z-index:1"><use href="#pet"/></svg>
+      <i class="fly" style="left:22%;top:130px"></i><i class="fly" style="left:74%;top:104px;animation-delay:-1s"></i><i class="fly" style="left:66%;top:170px;animation-delay:-1.7s"></i>
+      <p class="sub">Mm, the rain smells <b>like stones.</b></p>
+      <div class="card">
+        <div class="name">Selvedge</div><div class="feel">sleepy, a bit proud</div>
+        <div class="hearts"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><i class="lamp no"></i><i class="lamp no"></i></div>
+        <div class="btns"><span class="orb">follow</span><span class="orb">brush</span><span class="orb">room</span></div>
+      </div>
+    </div>
+    <div class="places"><div class="glade dim"><small>glade</small><span class="chip l">Follow</span></div><div class="cave dim"><small>cave</small><span class="chip l">Follow</span></div><div class="tree dim"><small>tree</small><span class="chip l">Follow</span></div></div>
+    <p class="hint">tap the sketch</p>
+    <dl>
+      <dt>Creature card</dt><dd>Not a card. The creature stays in the middle, uncovered. Its name lights up under it, its hearts are small lamps, and three or four lights hang near it to touch. Never hides the creature while talking.</dd>
+      <dt>Shop</dt><dd>Dusk falls over the stall and each thing hangs in a ring of light.</dd>
+      <dt>Subtitle</dt><dd>Words written in light, coming in one by one and fading out, with no box.</dd>
+      <dt>Glade, cave, tree</dt><dd>Only the colour of the light changes: firefly yellow, crystal blue, ember orange. It is at its best in the cave and at night.</dd>
+      <dt>Touch and sound</dt><dd>Lights drift, come to the finger, scatter when sent away, and bloom when pressed. Small bells, a glass hum, quiet.</dd>
+      <dt class="watch">Watch out</dt><dd>At noon in the bright glade light is hard to read, so the place must dim first. Long text (the talk, settings) needs some kind of dark veil behind it, which is a panel again.</dd>
+    </dl>
+  </section>
+
+  <section id="d4">
+    <h2><i>4</i> Stitched</h2>
+    <p>Felt, thread and buttons, as if someone sewed the interface by hand. Padded patches with stitched edges, real buttons with four holes, ribbons to pull, pockets to put things in. Soft and dry where Jelly is soft and wet.</p>
+    <div class="scene glade s" data-snd="stitch">
+      <div class="shop"><span>🍎</span><span>🎀</span><span>🧶</span><span>🔔</span></div>
+      <svg class="pet"><use href="#pet"/></svg>
+      <p class="sub">Mm, the rain smells like stones.</p>
+      <div class="card felt">
+        <div class="row"><div><div class="name">Selvedge</div><div class="feel">sleepy, a bit proud</div></div>
+          <div class="hearts">
+            <svg width="80" height="16" viewBox="0 0 80 16"><g fill="#f08fa0" stroke="#fbf3e2" stroke-width="1.300" stroke-dasharray="2.200 1.600"><path id="sh" d="M8 14C3 10 1.500 8 1.500 5.500a3.200 3.200 0 0 1 6.500-1 3.200 3.200 0 0 1 6.500 1C14.500 8 13 10 8 14z"/><use href="#sh" x="16"/><use href="#sh" x="32"/><use href="#sh" x="48" fill="none"/><use href="#sh" x="64" fill="none"/></g></svg>
+          </div></div>
+        <div class="btns"><span class="kn"><i class="knob"></i>follow</span><span class="kn"><i class="knob"></i>brush</span><span class="kn"><i class="knob"></i>room</span></div>
+      </div>
+    </div>
+    <div class="places"><div class="glade"><small>glade</small><span class="chip s">Follow</span></div><div class="cave"><small>cave</small><span class="chip s">Follow</span></div><div class="tree"><small>tree</small><span class="chip s">Follow</span></div></div>
+    <p class="hint">tap the sketch</p>
+    <dl>
+      <dt>Creature card</dt><dd>A padded patch with a ribbon tab: pull the tab and it unfolds for more. Hearts are sewn on, one stitch at a time as they fill. The basket is a real pocket with things poking out.</dd>
+      <dt>Shop</dt><dd>A little quilt with one thing pinned to each square and the price on a sewn label.</dd>
+      <dt>Subtitle</dt><dd>A ribbon with notched ends. The words are embroidered on as they are said.</dd>
+      <dt>Glade, cave, tree</dt><dd>The cloth changes: moss felt, then dark velvet with glowing thread and sequins, then warm wool with wooden toggles. The stitches stay the same.</dd>
+      <dt>Touch and sound</dt><dd>Padding sinks under the finger and puffs back. Flaps fold, threads pull tight. A soft thump, the snap of a press stud, a zip, a snip.</dd>
+      <dt class="watch">Watch out</dt><dd>The world is drawn in ink, not sewn, so this is a second material beside it. Cloth looks cheap unless the texture is done well.</dd>
+    </dl>
+  </section>
+
+  <section id="d5">
+    <h2><i>5</i> Pocket toy</h2>
+    <p>Hard, glossy and clicky: the interface is the shell of a well-made toy, the kind the pocket device will be. Chunky keys that go down, a small screen for words, switches and dials. Bold block letters outside, dot letters on the screens.</p>
+    <div class="scene glade t" data-snd="toy">
+      <div class="shop"><div class="dome"></div><div class="base"><i></i></div></div>
+      <svg class="pet"><use href="#pet"/></svg>
+      <div class="sub"><div class="lcd">the rain smells like stones</div></div>
+      <div class="card shell">
+        <div class="lcd row"><div><div class="name">Selvedge</div><div class="feel">sleepy, a bit proud</div></div>
+          <div class="hearts"><i class="led"></i><i class="led"></i><i class="led"></i><i class="led no"></i><i class="led no"></i></div></div>
+        <div class="btns"><span class="key">FOLLOW</span><span class="key">BRUSH</span><span class="key">ROOM</span></div>
+      </div>
+    </div>
+    <div class="places"><div class="glade"><small>glade</small><span class="chip t">FOLLOW</span></div><div class="cave"><small>cave</small><span class="chip t">FOLLOW</span></div><div class="tree"><small>tree</small><span class="chip t">FOLLOW</span></div></div>
+    <p class="hint">tap the sketch</p>
+    <dl>
+      <dt>Creature card</dt><dd>A small console that slides up from the bottom: a screen with name, feeling and hearts, and three big keys. More is a second screen you flip to with a switch.</dd>
+      <dt>Shop</dt><dd>A capsule machine. Turn the knob, a capsule rattles down and cracks open.</dd>
+      <dt>Subtitle</dt><dd>A narrow screen in a dark frame, the words ticking in letter by letter.</dd>
+      <dt>Glade, cave, tree</dt><dd>The shell changes colour like a toy sold in three versions: leaf green, see-through violet with glitter, amber. The shape never changes.</dd>
+      <dt>Touch and sound</dt><dd>Keys travel down and spring up, switches snap across, dials tick. Clicks, clacks and little chirps.</dd>
+      <dt class="watch">Watch out</dt><dd>The furthest from the fantasy and the closest to "made for children". A hard toy beside a soft drawn world may fight it. Its strength is that home and pocket device would match.</dd>
+    </dl>
+  </section>
+
+  <section id="plan">
+    <h2>After a style is chosen</h2>
+    <p>Mixing is welcome: for example the shapes of one with the sound of another, or Glow only for subtitles.</p>
+    <h3>First: the samples</h3>
+    <ul>
+      <li>Five real samples from what you liked here, then three more from your favourites. Each: the creature card, a corner of the shop, and a subtitle over a picture of the game, on a phone.</li>
+      <li>Before the card's own design, three questions for you: what you open it for, how much of the creature must stay in view, what to keep and what to drop.</li>
+    </ul>
+    <h3>Then: the design system, on one test page</h3>
+    <ul>
+      <li><b>Colours and light</b> for glade, cave and tree, by day and by night.</li>
+      <li><b>Letters</b>: three or four sizes with clear jobs (a name, a line someone says, a label, a number).</li>
+      <li><b>A small kit of parts</b>: surface, button, switch, slider, typing line, heart, tab, price, and one set of little pictures to replace words like "More" and "×".</li>
+      <li><b>How things move</b>: arrive, leave, press, fill up. A few rules used everywhere.</li>
+      <li><b>A small set of sounds</b>, made in code like the babble, with one volume setting.</li>
+    </ul>
+    <h3>Then: screen by screen</h3>
+    <ul>
+      <li>Order: creature card, subtitles and bubbles, shop, hearts and basket, album, settings with the small panel on the home, then the pop-ups (egg, grown, changed) and the tree home.</li>
+      <li>Each screen the same way: a sample on a test page, you look at it on your phone, then it goes into the game, then fixes. One screen at a time, so the game is never half one style and half another for long.</li>
+      <li>What things do stays as it is. Only how they look, move and sound changes, unless you ask for more.</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Very rough hints of sound, made in the browser. Not how the game would sound: only the character of each idea.
+let audio;
+function tone(type, from, to, seconds, loud, delay = 0) {
+  const start = audio.currentTime + delay, osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, start);
+  osc.frequency.exponentialRampToValueAtTime(to, start + seconds);
+  gain.gain.setValueAtTime(loud, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(start); osc.stop(start + seconds);
+}
+const SOUNDS = {
+  jelly: () => { tone('sine', 520, 180, 0.09, 0.3); tone('sine', 200, 460, 0.16, 0.25, 0.08); },   // a plop
+  grown: () => { tone('triangle', 190, 120, 0.06, 0.5); tone('triangle', 260, 170, 0.05, 0.3, 0.09); }, // two knocks on wood
+  glow: () => { tone('sine', 1320, 1318, 1.1, 0.12); tone('sine', 1980, 1976, 0.8, 0.06, 0.05); },   // a small bell
+  stitch: () => { tone('sine', 110, 55, 0.1, 0.5); tone('square', 900, 700, 0.015, 0.05, 0.13); },   // a soft thump and a press stud
+  toy: () => { tone('square', 1500, 900, 0.02, 0.12); tone('square', 880, 1320, 0.07, 0.07, 0.07); }, // a click and a chirp
+};
+for (const scene of document.querySelectorAll('.scene')) {
+  scene.addEventListener('click', () => {
+    for (const part of scene.querySelectorAll('.card, .sub, .shop')) { part.classList.remove('hit'); void part.offsetWidth; part.classList.add('hit'); }
+    try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); SOUNDS[scene.dataset.snd](); } catch { /* no sound here */ }
+  });
+}
+</script>
+</body>
+</html>
