@@ -1052,3 +1052,7 @@ Everything on the list seen working. Left for later: the two sound mixes (I16) a
 
 Real talking in the test home (owner, 2026-12-30): switch `--paid talk` on for `pets-hearts-test` once built, within its
 limits; show the revised prompt when doing so. Not yet for the real game.
+
+### Moving the next version in (owner, 2026-12-30)
+Once I47 is fixed: merge it, turn talking on in the real game (`--paid talk`), back up the world and move it over. Then
+start the test home afresh: its scenes stay, its creatures and items are reset (a new copy of the real world).
