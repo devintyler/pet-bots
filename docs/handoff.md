@@ -82,8 +82,12 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
   reset to a fresh copy of the real world (old one: `~/pets-test/combined-before-reset-2026-12-30`). Read
   `notes/hearts-and-tree.md`. Next batch: B30 (settings page counts as looking away), B26 (check the Opus model id
   before a paid heart 6 look). Unbuilt: the golden tenth, pairs, the tree's later rounds; then the reset.
-- **Waiting for the owner:** the checklist's "New to confirm" (artifact "Pet bots try-it list"), the push to GitHub,
-  the Backblaze lifecycle rule, sound mixes and auto sign-in (I16, I19).
+- **Waiting for the owner:** the push to GitHub, the Backblaze lifecycle rule, sound mixes and auto sign-in (I16,
+  I19). Everything else on the checklist is confirmed. Builders' worktrees under `.claude/worktrees/` for finished
+  rounds are merged and can be cleared by their own sessions; the look-back copy of the old test world is in
+  `~/pets-test/`.
+- **Paid, standing:** real game limits $6 a day, $30 a month, $2 a creature; talking 1000 lines a day; the test home
+  $2 a day, $20 in all. Before saying something paid is on, send one real call through it.
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
   `npm run check`, `npm test`, `npm run test:merge`; **the owner pushes**
   (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also refuse messages to sessions, so give a
