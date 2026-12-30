@@ -5,7 +5,7 @@
 import type { Season } from '../shared/season.ts';
 import type { Weather } from '../shared/sky.ts';
 import { shift, versions } from './vary.ts';
-import { OWL_IN_GAME, owlCall } from './owl.ts';
+import { nightOwl, owlCall } from './owl.ts';
 import type { Owl } from './owl.ts';
 
 export const LAYERS = ['birds', 'crickets', 'owl', 'water', 'wind', 'drips'] as const;
@@ -123,7 +123,7 @@ export class Ambience {
         return between(0.55, 1.3) + (Math.random() < 0.08 ? between(3, 7) : 0);
       }
       case 'owl':
-        owlCall(this.#audio, this.#out, OWL_IN_GAME, at, 0.035 * much, between(-0.6, 0.6)); // owl.ts
+        owlCall(this.#audio, this.#out, nightOwl(), at, 0.035 * much, between(-0.6, 0.6)); // owl.ts
         return between(30, 80);
       case 'water':
         if (Math.random() < 0.55) {

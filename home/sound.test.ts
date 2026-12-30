@@ -107,3 +107,12 @@ test('a sound comes from its side of the screen, clearly so half way to the edge
 test('a sound that iOS has interrupted is woken as a suspended one is', () => {
   assert.deepEqual(['running', 'suspended', 'interrupted', 'closed'].map(wantsWaking), [false, true, true, false]);
 });
+
+test('the night plays the owl C or D, one or the other at random (I40)', async () => {
+  const { nightOwl, OWLS_IN_GAME } = await import('./owl.ts');
+  assert.deepEqual([...OWLS_IN_GAME].sort(), ['copy', 'long']);
+  assert.equal(nightOwl(0), 'long');
+  assert.equal(nightOwl(0.99), 'copy');
+  const seen = new Set(Array.from({ length: 200 }, () => nightOwl()));
+  assert.deepEqual([...seen].sort(), ['copy', 'long']);
+});

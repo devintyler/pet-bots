@@ -2,7 +2,7 @@
 // pure tones that each started at once and died away like a blown note. A hoot is rather a "whoo": it swells in, its pitch
 // slides up a little at the start and sags at the end, it is hollow (a little of the octave above, filtered soft) and it
 // flutters faintly in the throat. D is copied from a recording the owner gave (at the end). Several kinds, for the owner to compare by ear in a test home (Scenes, "Owl"); the
-// night plays `OWL_IN_GAME`.
+// night plays one of `OWLS_IN_GAME` each time, at random (`nightOwl`).
 //
 // Each kind is a list of hoots; a hoot is plain numbers, so the shapes can be read and changed in one place.
 
@@ -37,8 +37,10 @@ export const OWLS = {
 } as const;
 export type Owl = keyof typeof OWLS;
 export const OWL_KINDS = Object.keys(OWLS) as Owl[];
-/** What the night plays: D, the copy (I40; the owner put it in to judge by ear). */
-export const OWL_IN_GAME: Owl = 'copy';
+/** What the night plays: C or D, one or the other at random each call (I40, decided by the owner on 2026-12-30). */
+export const OWLS_IN_GAME: readonly Owl[] = ['long', 'copy'];
+/** The kind of the night's next call. `chance` is 0 to 1 (Math.random by default), so a test can pick. */
+export const nightOwl = (chance = Math.random()): Owl => OWLS_IN_GAME[Math.min(OWLS_IN_GAME.length - 1, Math.floor(chance * OWLS_IN_GAME.length))];
 
 /** One call of this kind, at `at` (seconds on the audio's clock), as loud as `loud` at its top, to one side (-1 to 1). */
 export function owlCall(audio: BaseAudioContext, into: AudioNode, kind: Owl, at: number, loud: number, side: number): void {

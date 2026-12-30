@@ -7,7 +7,7 @@ import type { Camera, Vector3 } from 'three';
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
 import { TREE } from '../shared/tree.ts';
 import type { TreeVisit } from './tree/visit.ts';
-import { OWL_IN_GAME, OWL_KINDS } from './owl.ts';
+import { OWLS_IN_GAME, OWL_KINDS } from './owl.ts';
 import type { Owl } from './owl.ts';
 
 type Parts = {
@@ -498,7 +498,7 @@ export async function sceneButton(p: Parts): Promise<void> {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = OWL_NAMES[kind];
-    b.setAttribute('aria-label', `The owl, ${OWL_NAMES[kind]}${kind === OWL_IN_GAME ? ' (the one the night plays now)' : ''}`);
+    b.setAttribute('aria-label', `The owl, ${OWL_NAMES[kind]}${OWLS_IN_GAME.includes(kind) ? ' (one of the two the night plays now)' : ''}`);
     b.addEventListener('click', () => p.owl(kind));
     owls.append(b);
   }
