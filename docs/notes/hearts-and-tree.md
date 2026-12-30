@@ -168,3 +168,24 @@ friend who is in; nowhere else for long, never in the flames (`whereInTree` in `
 - **Paid run not made.** A real heart 6 look needs `--paid forms`: the same calls as a second egg today (`studio/PROMPTS-FORMS.md`): Opus
   (`claude-opus-5-6`, effort high), 2 to 4 calls, about $0.12 to $0.30 a look (my guess $0.22), never over the per-creature setting ($1).
 - **Not done:** heart 9, the golden tenth, pairs; "follows your finger" at 4; the question's words are blurred a little but stay readable.
+
+## Fifth round: B24, B25, I36, I37, I38 (builder, 2026-12-29; branch `hearts-5` from `hearts-tree`, not merged)
+- **I37:** one question a day at most (a day of the home, from 4 in the morning), and only on about 6 days in 10 (`ASKS_ON`,
+  `asksOn` in `world/questions.ts`, dice of its own from its name and the day: nothing saved). "Trying to remember" is not
+  counted: it is its own idea (rest 5 minutes while an answer is kept); the owner may want it limited too.
+- **I36, reproduced with real drags in Firefox:** three causes. Let go near another creature, the thing was lent to it
+  (`#near` in `home/hand.ts`); flung to the right, it fell into the basket by the front (`furniture`); on a phone it lay at
+  the very front, behind the snow bank, with nothing to take. Now the page knows what a creature waits for (`invites` of a
+  creature, format 29) and lets go of that thing only as a throw (not lent, not into the basket or shelf; the Basket button
+  still keeps it); it plays 0.6 m back from the front (`playsAt`); it fetches 3 times, then stops asking. The owner had
+  mainly not seen the Scenes entry (planner); the scene now lets you throw, and after 6 s the fingertip drags it on the page;
+  with nothing lying about here it sets one down (staging only). In the real game nothing to throw here means no game.
+- **I38:** the world marks where the asking begins and where it is over (`game` on a step, `game()` and `gameGoesOn()` in
+  `world/you.ts`); the page is told `invites` only while it asks. It asks 7 times (a line, a wave or a hop, a look of 6 to 8 s
+  as `takes`, since a long stay is turned into a pastime by `occupy`), then "ok. later", tosses the thing by itself and puts it
+  down; 'throw it for me' rests 90 minutes. The notice (`home/notices-words.ts`, `seen`: shown also while on screen) leads
+  there on a tap, out of the tree first (`goOut(then)`) or into the cave. Measured in the browser: asked from 27 s to 113 s.
+- **B25:** `onShow` (`world/room.ts`) covers transformations too (sitting down to wrap, the egg, a pair's meeting and whirl);
+  `aside` (the hatching's seats, now shared, out to 5.5 m) places heart 6's gathering, which used a half ring in front of the
+  egg; `clearTheView` at each part moves whoever is near and before it or more than a third behind others (`SHOWN`). At a
+  hatching being close no longer counts as being there. `world/aside.test.ts`, twelve creatures, failed on the old code.
