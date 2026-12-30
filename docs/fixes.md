@@ -22,6 +22,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | --- | --- |
 | B26 | P2 | (Noticed by a builder) The Opus model id the game names for new looks (`mind/models.ts`) is not one the API reference lists: check it before the first paid heart 6 look, which would otherwise fail | checked 2026-12-30: the free model list for the pets key includes the id, so nothing to change; its price and a real look call are not proven |
 | B30 | P2 | While the full settings page is open, things happen behind it unnoticed: the home should behave as when the tab is left (not counted as watching, moments wait) | to try (hearts-15): on a phone the Settings window fills the screen; while it is open the home now counts as left, as a hidden tab does, and what waited comes when it is closed. On a PC it stands at the side and still counts as watching; "All settings" was already counted as away. See it: on the phone, open Settings for a while: no scene begins behind it, and when it closes they come as after returning to the tab; a PC that shows the home meanwhile still counts |
+| I48 | P2 | Playing a kept moment ("See it again") covers the live home, so it should count as looking away, as the settings on a phone do (B30) | taken (hearts-15) |
 | B31 | P3 | (Noticed by a builder) The test about many guests and the owner getting in (`world/safety.test.ts`) failed once in a full run (33 let in, 30 expected) and passed alone 15 of 15 | open |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
