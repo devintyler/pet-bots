@@ -88,8 +88,9 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
   let talk: Talker | undefined;
   if (paid.includes('talk')) {
     const ask = models?.haiku ?? (await import('../mind/ask/claude.ts')).claude((await import('../mind/ask/key.ts')).readKey('PETS_CLAUDE_KEY', keys));
-    // A test home: its own small limits, also below the settings' day and month, so a slip there cannot spend much.
-    const own = testHome ? new Ledger(store.spending, () => ({ ...settings().money, perDay: Math.min(settings().money.perDay, TEST_TALK_MONEY.perDay) }), wall, TEST_TALK_MONEY.ever) : ledger;
+    // A test home: its own small limits, also below the settings' day and month, so a slip there cannot spend much. And its own
+    // log beside the world: a test home's world is often a copy, and what the real home spent must not count against it.
+    const own = testHome ? new Ledger(new DatabaseSync(path.join(store.folder, 'test-talk.sqlite')), () => ({ ...settings().money, perDay: Math.min(settings().money.perDay, TEST_TALK_MONEY.perDay) }), wall, TEST_TALK_MONEY.ever) : ledger;
     talk = new Talker({ ask, ledger: own, clock });
   } else if (testHome) {
     talk = new Talker({ ask: pretendTalk(seed, { wait: 900 }), ledger: new Ledger(new DatabaseSync(':memory:'), () => settings().money, wall), clock });
