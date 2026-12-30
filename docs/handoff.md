@@ -82,7 +82,7 @@ Next, when the owner wants it: a bigger world (round 6), first made to load only
   heart 6 looks are paid by themselves, agreed). A builder has I17, I39, I40, I41 (branch `hearts-6`): merge into
   `hearts-tree`, try on `pets-hearts-test` (port 8840), real game when the owner says. Then one pass over everything
   "to try". Heart 9, the golden tenth, pairs and the tree's later rounds are unbuilt; after all hearts, the reset.
-- **Waiting for the owner:** the Backblaze steps (merged, off until set up), the push to GitHub, B15 and B16 to verify,
+- **Waiting for the owner:** the Backblaze lifecycle rule (copy is by `b2` and `gpg`, a crontab line), the push to GitHub, B15 and B16 to verify,
   their sound mix lines.
 - How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
   `npm run check`, `npm test`, `npm run test:merge`; **the owner pushes**

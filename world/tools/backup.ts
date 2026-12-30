@@ -1,7 +1,7 @@
 // Copies of the home in the owner's Backblaze bucket, encrypted before they leave. Off until they set it up: deploy/README.md.
 //
 //   node world/tools/backup.ts                  says whether it is set up, and changes nothing
-//   node world/tools/backup.ts run              sends tonight's file (the timer does this)
+//   node world/tools/backup.ts run              sends tonight's file (cron does this every night)
 //   node world/tools/backup.ts list             the files that are in the bucket
 //   node world/tools/backup.ts check            downloads the newest and reads it back
 //   node world/tools/backup.ts fetch [NAME]     brings the newest (or that one) into data/, over nothing
@@ -19,7 +19,7 @@ try {
   const setup = readSetup(process.env);
   if (!setup) {
     console.log(`Copies off this machine are not set up (no ${configFile(process.env)}). Nothing was sent. See deploy/README.md.`);
-    // For the timer this is fine; somebody who asked for something did not get it.
+    // For the nightly run this is fine; somebody who asked for something did not get it.
     if (command && command !== 'run') process.exitCode = 1;
   } else if (!command) {
     console.log(`Set up, to the bucket ${setup.bucket}. To see what is there: node world/tools/backup.ts list`);
@@ -27,7 +27,7 @@ try {
     const { name, worries } = send(setup, data!, Date.now());
     console.log(`Sent ${name}.`);
     for (const worry of worries) console.error(`But: ${worry}.`);
-    if (worries.length) process.exitCode = 1; // so that systemd shows it as failed
+    if (worries.length) process.exitCode = 1;
   } else if (command === 'list') {
     const all = nights(setup);
     for (const n of all) console.log(`${n.name}  ${new Date(n.at).toString().slice(0, 21)}  ${(n.size / 1e6).toFixed(1)} MB`);

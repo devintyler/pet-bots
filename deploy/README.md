@@ -9,8 +9,7 @@ port 8802 on the home address and the Tailscale one, the deep glade, and all fiv
 | `pets-home.service` | The systemd user unit, with the options in it |
 | `before-start.sh` | Runs before every start: one server only, the right time, the network is there |
 | `install-autostart.sh` | Puts the unit in place and switches it on. It does not start or stop the game |
-| `pets-backup.service`, `.timer` | Every night, a copy of the home off this machine. **Off until you set it up** (below) |
-| `install-backup.sh` | Switches the nightly copying on |
+| `install-backup.sh` | Every night, a copy of the home off this machine (a crontab line). **Off until you set it up** (below) |
 
 ## Switching it on
 In the main checkout (`/home/devin/Friend/pet-bots`), after this is in `main`:
@@ -36,7 +35,7 @@ A second start by hand while it runs does no harm any more: it is refused. **To 
 `node world/tools/restore.ts` (`world/README.md`), then start it.
 
 ## Copies off this machine (Backblaze)
-Every night at about 04:40 the home's newest nightly copy goes to a bucket of yours as **one file**, encrypted on this machine
+Every night at 04:40 (a line in your crontab) the home's newest nightly copy goes to a bucket of yours as **one file**, encrypted on this machine
 (`gpg`, AES256) before it leaves, with Backblaze's `b2` tool: the same way as your other backups, and it uses the same `b2`
 (`~/.local/share/xfriend-offsite/venv/bin/b2`; `PETS_B2` names another). **Nothing is sent until you have done these steps.**
 
@@ -78,10 +77,9 @@ The file is opened again here before it is sent, and not sent if it does not rea
 | To | Do |
 | --- | --- |
 | see the files in the bucket | `node world/tools/backup.ts list` |
-| see that the last run went well, and when the next is | `systemctl --user status pets-backup; systemctl --user list-timers pets-backup.timer` |
-| read its errors | `journalctl --user -u pets-backup -e` |
+| see that the last runs went well | `tail ~/.config/pets-home/backup.log`: each run has its date, then `Sent …` |
 | download the newest and read it back | `node world/tools/backup.ts check` |
-| switch it off | `systemctl --user disable --now pets-backup.timer` |
+| switch it off | `crontab -e`, and remove the line that ends in `# pets-home backup` |
 
 **Getting a home back.** With only the bucket name, a key for it and the password:
 1. Put `backup.env` and `backup-password` back as in steps 3 and 4, the password **from your password manager** (do not make a
