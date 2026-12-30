@@ -37,6 +37,7 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
 **The settings, redesigned (P2; to be discussed when we get to it)**
 - The settings page is overwhelming: proper sections, the important things on top.
 - The small settings panel on the home is rewritten along with it.
+- The creature's card too (asked 2026-12-30): the thoughts at heart 9 work, but the card's design makes them feel thin.
 
 ## Later and ideas (P3, not scheduled)
 - The pocket device: a core part of the game; first a trial on the phone. Wants a planning talk of its own.
