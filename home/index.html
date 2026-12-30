@@ -44,13 +44,14 @@
 
     <section id="card" hidden aria-label="About this creature">
       <!-- The short card (docs/reviews/2026-12-28-hearts.md, section 5): its face, name and feeling; its hearts with you; the
-           buttons. "More" unfolds the rest. What heart 9 brings (on its mind, the line to type in) is as it was. -->
+           buttons. "More" unfolds the rest. "On its mind" comes with heart 9 (home/minds.ts); the line to type in, later. -->
       <div id="card-head">
         <span id="card-face" class="portrait" aria-hidden="true"></span>
         <div><h2 id="card-name"></h2><p id="card-feel"></p></div>
         <button type="button" id="close" aria-label="Close">×</button>
       </div>
       <div id="card-bond"></div>
+      <p id="card-mind" hidden></p>
       <div class="buttons" id="card-buttons">
         <button type="button" id="follow" aria-pressed="false">Follow</button>
         <button type="button" id="brush" hidden>Brush</button>

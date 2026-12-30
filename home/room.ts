@@ -8,6 +8,7 @@ import type { ShopNow, SparkNow } from '../shared/shop.ts';
 import type { FeelSettings } from '../shared/settings.ts';
 import type { Together } from '../shared/together.ts';
 import type { TreeNow } from '../shared/tree.ts';
+import type { OnMind } from '../shared/mind.ts';
 import type { Ceremony, Wardrobe } from '../shared/forms.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
 import type { Clock } from './clock.ts';
@@ -55,6 +56,7 @@ export class Room {
   shop: ShopNow | null = null; // null: there is none here
   names = new Map<string, string>(); // that you or they have given, to things, points and kinds of visitor. The owner's pages only
   saying: SayingNow | null = null; // lines left to say today
+  minds = new Map<string, OnMind>(); // what those with nine hearts have on their minds (world/mind.ts). The owner's pages only
   nameWanted: { who: string; what: string } | null = null;
   dark = new Map<string, number>(); // lamps you have put out: the point, and until when
   #stage: Stage;
@@ -145,6 +147,7 @@ export class Room {
     this.tree = news.tree;
     this.names = new Map((news.names ?? []).map((n) => [n.what, n.name]));
     this.saying = news.saying ?? null;
+    this.minds = new Map((news.minds ?? []).map((m) => [m.who, m.mind]));
     this.nameWanted = news.nameWanted ?? null;
     this.dark = new Map((news.dark ?? []).map((d) => [d.point, d.until]));
     this.wardrobes = new Map((news.wardrobes ?? []).map((w) => [w.who, w]));
@@ -230,6 +233,10 @@ export class Room {
         // late news: that moment has passed (it waits for you, and is told when you are there)
         if (this.#time - news.when < 4000 && this.creatures.has(news.who)) this.#events.heart?.(news.who, news.hearts);
         return;
+      case 'mind':
+        if (news.mind) this.minds.set(news.who, news.mind);
+        else this.minds.delete(news.who);
+        return;
       case 'saying':
         this.saying = { left: news.left, perDay: news.perDay };
         return this.#events.words?.();
@@ -256,7 +263,7 @@ export class Room {
       case 'gone': {
         const who = this.creatures.get(news.id);
         if (news.what === 'spark') return this.takeSpark(news.id);
-        for (const store of [this.creatures, this.things, this.eggs, this.visitors]) store.delete(news.id);
+        for (const store of [this.creatures, this.things, this.eggs, this.visitors, this.minds]) store.delete(news.id);
         this.#stage.gone(news.id);
         if (who && this.#time - news.when < 3000) this.#events.left(who);
         if (news.what === 'visitor') return;

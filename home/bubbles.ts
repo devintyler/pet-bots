@@ -49,6 +49,11 @@ export class Bubbles {
     const s = this.#now.get(who);
     return !!s?.act.words && now >= s.act.arrives && now < s.ends;
   }
+  /** Has it a bubble over its head at this moment: words, a question, a thought of its own, or where it sets off to? */
+  showing(who: string, now: number): boolean {
+    const s = this.#now.get(who);
+    return !!s && (!!s.aims || (now >= s.act.arrives && now < s.ends && !!(s.act.about || s.act.words)));
+  }
   /** Everything that is being said aloud at this moment, wherever its speaker is. */
   said(now: number): { who: string; words: string; arrives: number; ends: number }[] {
     return [...this.#now].flatMap(([who, { act, ends }]) => (act.words && act.do !== 'think' && now >= act.arrives && now < ends ? [{ who, words: act.words, arrives: act.arrives, ends }] : []));

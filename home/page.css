@@ -66,6 +66,14 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .aims .pair img { width: 34px; height: 34px; }
 .aims .deed { display: block; width: 39px; height: 34px; padding-left: 4px; border-left: 1.6px dotted var(--ink); }
 .aims .place svg, .aims .deed svg { display: block; width: 100%; height: 100%; }
+/* Heart 9: what the one you look at has on its mind (minds.ts). It floats a little, as a thought does, and shows only once its
+   pictures are drawn. The first one, at the end of the ninth heart's moment, rises slowly out of its head. */
+.mind > div { animation: pop .26s cubic-bezier(.3, 1.6, .5, 1), float 3.4s ease-in-out .3s infinite; }
+.mind.waiting { visibility: hidden; }
+.mind .pair .place { width: 36px; height: 36px; }
+.mind.first > div { animation: rise 1.2s cubic-bezier(.2, .9, .3, 1.15) both, float 3.4s ease-in-out 1.2s infinite; }
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes rise { from { transform: translateY(30px) scale(.3); opacity: 0; } 55% { opacity: 1; } }
 .bubble.leaving > div { opacity: 0; }
 .bubble.leaving::before, .bubble.leaving::after { opacity: 0; }
 .bubble p { margin: 0; font-size: 13px; line-height: 1.25; max-width: 190px; text-align: center; overflow-wrap: anywhere; }
@@ -349,7 +357,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
   #notices { top: calc(max(12px, env(safe-area-inset-top)) + 110px); }
 }
 @media (max-width: 1100px) and (min-width: 561px) { #notices { top: calc(max(12px, env(safe-area-inset-top)) + 56px); } }
-@media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #grown, #who .in-egg.ready, .dream .cloud, .dream .dreamt { animation: none; } #loading i, #loading-faces img, #loading-leaf, #loading-bar { animation: none; } .bubble > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #grown, #who .in-egg.ready, .dream .cloud, .dream .dreamt { animation: none; } #loading i, #loading-faces img, #loading-leaf, #loading-bar { animation: none; } .bubble > div, .mind > div, .mind.first > div { animation: none; } }
 
 /* ---- your finger and your word (words.ts) ---- */
 .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
@@ -481,6 +489,8 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #card-bond { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
 #card-bond .text { font-size: 14px; }
 #card-bond .lonely { color: var(--berry); }
+#card #card-mind { margin: -6px 0 12px; font-size: 14px; line-height: 1.3; }
+#card #card-mind::before { content: '◦ ∘ '; color: var(--soft); letter-spacing: -1px; } /* the little bubbles of a thought */
 #card-more span { display: inline-block; margin-left: 5px; transition: transform .2s; }
 #card-more[aria-expanded="true"] span { transform: rotate(180deg); }
 #card-extra { border-top: 1.6px dashed var(--soft); margin-top: 12px; padding-top: 10px; }

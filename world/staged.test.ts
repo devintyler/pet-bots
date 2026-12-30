@@ -70,3 +70,17 @@ test('heart 6 in a test home: the look is ordered from the pretend model first, 
   assert.equal(c.plan?.idea, 'its heart filled');
   assert.equal(w.forms!.turning?.who, c.id);
 });
+
+test('the thought scenes at nine hearts: going to the water, a wish with a quarrel', async () => {
+  const { mindOf } = await import('./mind.ts');
+  const life = make(), w = life.world, c = w.creatures[0];
+  assert.ok(stage(life, { name: 'thought-going' }).ok);
+  advance(life, w.now + SECOND);
+  assert.deepEqual([mindOf(life, c)?.kind, mindOf(life, c)?.sign], ['go', 'water']);
+  assert.ok(stage(life, { name: 'thought-wish' }).ok);
+  advance(life, w.now + 2 * SECOND);
+  const m = mindOf(life, c);
+  assert.equal(m?.kind, 'wish');
+  assert.equal(m?.of, c.wish?.thing);
+  assert.equal(m?.cross, w.creatures[1].id);
+});

@@ -11,7 +11,9 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // heart 6: its first transformation (needs a home started with --practice-forms: the look is drawn by the pretend model first)
   'sixth',
   // with the others: jealous shyly at two hearts (the page strokes the other one), and a friend that comes to console a sad one
-  'jealous-shy', 'console'] as const;
+  'jealous-shy', 'console',
+  // heart 9: its thoughts while you look at it (world/mind.ts): going about, going somewhere far, a wish and a quarrel, jealous
+  'thoughts', 'thought-going', 'thought-wish', 'thought-jealous'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 
