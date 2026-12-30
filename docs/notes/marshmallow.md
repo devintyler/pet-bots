@@ -22,6 +22,9 @@ choices are kept: it catches fire because the toaster gets chatting; after the b
 must sit in a hand (the far one if that reads better), not on the feet; dipping through the floor when brought close is fine.
 
 ## Where it stands
-Building into the game on `marsh-1`: the stick first, then the happening itself. The test home needs a staged scene for it. Not in the real game without a yes.
-In the game the fire seats are wide apart, so the helper and toaster need to sit closer. Sample page: unit `pets-marsh`,
-`http://100.78.201.111:8873/`, picks in that worktree's `choose-results/`.
+In the test home for the owner to try (branch `marsh-1` merged into `hearts-tree`, 2026-12-30; six staged scenes).
+Not in the real game without a yes; the saved format does not change. How it is built (the builder's numbers, for the
+owner to overrule): from 14:00 to 2:00 about one fireside sitting in two becomes a toast, never two in a row; golden 60%,
+saved 25%, lost 15%; about 7 a creature over an afternoon and evening. Four-legged ones hold the stick in the mouth.
+Numbers in `world/toasting.ts` (`AT_THE_FIRE`, `GOES_IN`). Weak spots, not yet asked for: an interrupted toast just
+vanishes (about 1 in 11); on a phone labels can cover the flame; the friend overlaps the toaster a little.
