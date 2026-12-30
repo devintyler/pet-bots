@@ -31,12 +31,16 @@ import { apart, together } from './walk.ts';
 import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
+/** How long after a scene is set the world's own big moments wait: the longest scenes are over by then. */
+export const STAGE_HOLDS = 3 * 60 * 1000;
 
 /** `draws`: this home has a tailor (in a test home only the pretend one, `--practice-forms`). */
 export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
   const w = life.world, c = ask.who ? life.creature(ask.who) : w.creatures[0];
   if (!c) return no('nobody here is called that');
   const other = w.creatures.find((o) => o !== c);
+  // The world's own big moments wait while it plays (I45); the scene of the sixth heart is about one of them, so it lets go.
+  life.staged = ask.name === 'sixth' ? null : { until: w.now + STAGE_HOLDS };
   if (ask.name !== 'throw') free(life, c); // your throw is for one that is waiting for it
   switch (ask.name) {
     // Hearts 0: it hides behind something and watches you, and the others, from there.

@@ -22,6 +22,7 @@ import { takeTurn } from './habits.ts';
 import { tendTree } from './tree.ts';
 import { growAtNight, nextGrowing } from './growth.ts';
 import type { Life } from './life.ts';
+import { staging } from './life.ts';
 import { farewellGoesOn } from './farewell.ts';
 import { makeRoom } from './room.ts';
 import { drop, letGoOf } from './owner.ts';
@@ -170,7 +171,7 @@ function happen(life: Life, l: Later): void {
       return c?.enjoys ? sees(life, c) : undefined;
     }
     case 'room': return makeRoom(life);
-    case 'heart': return heartFilled(life, l.who, l.hearts);
+    case 'heart': return staging(life) ? life.later({ ...l, when: life.staged!.until }) : heartFilled(life, l.who, l.hearts); // after the scene (I45)
     case 'hurt': return fellOut(life, l.who, l.until);
     case 'hear-said': return hearSaid(life);
     case 'name-itself': return nameItself(life);

@@ -142,3 +142,15 @@ test('a heart 6 look that came to nothing is ordered again only days later, thre
   assert.equal(w.forms!.sixthTries!.selvedge.n, 3);
   assert.equal(ids.size, 3, 'three orders in twenty days');
 });
+
+test('a scene in a test home goes first: raised to nine hearts by it, it does not go off to its transformation until the scene is over (I45)', async () => {
+  const { stage, STAGE_HOLDS } = await import('./staged.ts');
+  const life = make(), w = life.world, tailor = new Quick(), c = life.creature('selvedge')!;
+  tailor.ready = true;
+  stage(life, { name: 'thoughts', who: c.id });
+  go(life, 90 * SECOND, tailor);
+  assert.equal(tailor.orders.length, 0, 'nothing is ordered meanwhile');
+  assert.equal(w.forms?.turning ?? null, null, 'it does not go off to wrap itself up');
+  go(life, STAGE_HOLDS, tailor);
+  assert.ok(w.forms!.turning?.sixth || w.forms!.wrapped?.sixth, 'afterwards it goes on as it would');
+});

@@ -36,6 +36,11 @@ export class Life {
   question: { who: string; next: number } | null = null;
   /** An answer that came when it could not be played, kept for a little while (answers.ts). Not saved. */
   kept: Kept | null = null;
+  /**
+   * A scene to watch in a test home has just set its stage (staged.ts): until then the world's own big moments wait (a heart
+   * filling, a transformation), so that they do not overtake the scene (I45). Not saved; never set in the real game.
+   */
+  staged: { until: number } | null = null;
   /** Called when somebody has come out of an egg, so that its record can be kept. */
   onHatched: ((c: Creature) => void) | null = null;
 
@@ -166,6 +171,8 @@ export const whereTo = (c: Creature): Spot => c.act?.path.at(-1) ?? c.at;
 export const walking = (c: Creature, now: number) => !!c.act?.path.length && now < c.act.arrives;
 /** Still coming out of its egg, or whirling round with a friend: it is left alone. */
 export const hatching = (c: Creature, now: number) => Math.max(c.hatches ?? 0, c.whirls ?? 0) > now;
+/** Is a scene in a test home still holding the world's own big moments back (`staged`)? */
+export const staging = (life: Life): boolean => !!life.staged && life.world.now < life.staged.until;
 export const asleep = (c: Creature) => c.stance === 'nap' || c.stance === 'sleep';
 export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act && !c.carried && (w.now < c.act.ends || HOLDS.includes(c.act.do)) ? [c.act] : []));
 export const asNow = (c: Creature, now: number): CreatureNow => ({

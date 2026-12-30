@@ -28,7 +28,7 @@ import type { FormOrder, Made } from '../studio/tailor.ts';
 import { begin } from './acts.ts';
 import { bondOf, closeness, hearts, yourHearts } from './bonds.ts';
 import { tellEgg } from './eggs.ts';
-import { asleep, half, hatching, hourAt, isNight, walking, whereNow } from './life.ts';
+import { asleep, half, hatching, hourAt, isNight, staging, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { lifeOf } from './lives.ts';
 import { keepsItsOwn } from './own.ts';
@@ -92,6 +92,7 @@ export type Drawer = { tend(order: FormOrder): Made };
 
 /** Call it with every tick, after `advance`. The only door through which new forms come in. */
 export function tendForms(life: Life, tailor: Drawer | undefined): void {
+  if (staging(life)) return; // a scene in a test home goes first: nothing new begins meanwhile (I45)
   const w = life.world, f = w.forms;
   sixthGoesOn(life); // a look that was drawn earlier goes on to its end, also without a tailor now
   if (!tailor) return;
