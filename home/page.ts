@@ -758,6 +758,7 @@ const album = new Album({
     sounds.hush();
     room.startAfresh();
     edge.clear();
+    homeCovered(); // the live home is hidden while it plays
   },
   look(cast) {
     const where = cast.map((id) => room.creatures.get(id)?.at).filter((x) => x !== undefined);
@@ -787,7 +788,7 @@ const album = new Album({
     link?.close();
     link = live(listener);
     link.shows(eye.area);
-    settingsCover();
+    homeCovered(); // the moment is over: the new connection says it is watching, unless the settings hide it
   },
 });
 
@@ -1160,11 +1161,12 @@ at('look').addEventListener('click', () => {
   sheet.hidden = !sheet.hidden;
   at('look').setAttribute('aria-expanded', String(!sheet.hidden));
 });
-// While the settings fill the screen (a phone), the home counts as left, as when the tab is: what waits for you waits, and
-// comes when they are closed. It is closed in several places, so it is watched here rather than told by each.
-const settingsCover = () => link?.covered(hides(at('sheet').getBoundingClientRect(), innerWidth, innerHeight));
-new MutationObserver(settingsCover).observe(at('sheet'), { attributes: true, attributeFilter: ['hidden'] });
-addEventListener('resize', settingsCover);
+// While the live home cannot be seen, it counts as left, as when the tab is: what waits for you waits, and comes when it is
+// seen again. That is while the settings fill the screen (a phone; B30) and while a kept moment plays instead (I48). The
+// settings are closed in several places, so they are watched here rather than told by each.
+const homeCovered = () => link?.covered(album.watching || hides(at('sheet').getBoundingClientRect(), innerWidth, innerHeight));
+new MutationObserver(homeCovered).observe(at('sheet'), { attributes: true, attributeFilter: ['hidden'] });
+addEventListener('resize', homeCovered);
 
 /**
  * The home is drawn below every panel. So what is dragged over one is shown a second time, as a picture on top of it. For a
