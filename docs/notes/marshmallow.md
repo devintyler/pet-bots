@@ -14,4 +14,7 @@ A small, cosy happening by the fire in the tree, and something new to watch (the
   hearts, no sharing yet, no model call.
 
 ## Where it stands
-Samples first, on a page the owner can play and choose from; nothing in the game until they have chosen.
+Samples are up for the owner (branch `marsh-1`, unit `pets-marsh`, `http://100.78.201.111:8873/`); their picks land in
+`choose-results/marsh-*.json` in that branch's worktree (`.claude/worktrees/bridge-cse_01SC1RTDpHLypbRy8FYavY11`). Nothing
+goes in the game until they have chosen. Then: in the game the fire seats are wide apart (cut off on an upright phone), so
+helper and toaster may need to sit closer.
