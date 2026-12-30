@@ -1084,3 +1084,6 @@ first: `reviews/2026-12-30-talking.md`, "The revised prompt". Details and the bu
   movements, written actions stripped; thinking off, Haiku only, no backup.
 - Up to twelve kept facts under "Knows about you"; 300 lines a day; "Tired of words today" at the cap, when paused or out of money.
 - A test home answers with a pretend model; it may take `--paid talk` (and no other paid word) with $0.10 a day and $0.50 in all.
+
+Real talking in the test home (owner, 2026-12-30): switch `--paid talk` on for `pets-hearts-test` once built, within its
+limits; show the revised prompt when doing so. Not yet for the real game.

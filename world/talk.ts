@@ -243,6 +243,7 @@ function mindLine(m: OnMind, thing: (id: string) => string, you: string): string
       case 'with': return `${m.of ? of : (m.sign ?? 'what you are doing')}.`;
       case 'low': return 'something sad.';
       case 'sleepy': return 'sleep.';
+      case 'told': return `what they told you: ${m.of ? of : (m.sign ?? 'something')}.`;
     }
   })();
   return `${main}${m.cross ? ` You are cross with ${thing(m.cross)}.` : ''}`;
