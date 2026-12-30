@@ -83,6 +83,10 @@ export class HeartMoments {
       s.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
   }
+  /** Is a heart rising or bursting over its head just now? */
+  showing(who: string): boolean {
+    return this.#shown.some((s) => s.who === who && s.until > performance.now());
+  }
   clear(): void {
     for (const s of this.#shown) s.box.remove();
     this.#shown = [];

@@ -28,6 +28,7 @@ import { DREAM, OWNER, Together, YOUR_HEARTS } from './together.ts';
 import { TREE, TREE_FIRE, TreeNow } from './tree.ts';
 import { AIMS, ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { Asks } from './questions.ts';
+import { MindNow, OnMind } from './mind.ts';
 import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
@@ -50,7 +51,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 29: a creature may be waiting for you to throw a thing (`invites` of a creature, heart 4)
 // 30: one that is jealous may be so shyly (`shy` of `upset`, two hearts): it peeks and sulks, and does not try to be seen
 // 31: what you gave a creature is kept in its room in the old tree (`room` of a thing), not in its basket
-export const FORMAT = 31;
+// 32: what a creature at nine hearts has on its mind (`mind` news, `minds` of the welcome; mind.ts). The owner's pages only
+export const FORMAT = 32;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -248,6 +250,7 @@ export const News = kinds({
     saying: maybe(SayingNow),
     nameWanted: maybe(object({ who: id(), what: id() })), // somebody has brought this to the front and wants a name for it
     tree: maybe(TreeNow), // the rooms in the old tree. Left out: the place has no tree home
+    minds: maybe(list(MindNow, { most: 12 })), // what those with nine hearts have on their minds (mind.ts)
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -318,6 +321,11 @@ export const News = kinds({
   together: { ...head, together: Together },
   /** The rooms in the old tree. Always the whole of it, whenever something in it has changed. */
   tree: { ...head, tree: TreeNow },
+  /**
+   * What `who` (nine hearts) has on its mind now, whenever that changes. Left out: nothing to show (it sleeps, or is gone). The page
+   * shows it only while you look at that one (mind.ts). The owner's pages only.
+   */
+  mind: { ...head, who: id(), mind: maybe(OnMind) },
 });
 export type News = Typed<typeof News>;
 
@@ -429,6 +437,7 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
     if (n.kind === 'scene') n.cast.forEach((who) => know(i, who));
     if (n.kind === 'dream') [n.who, ...n.pictures].forEach((what) => know(i, what));
     if (n.kind === 'touched') know(i, n.point);
+    if (n.kind === 'mind') [n.who, n.mind?.of, n.mind?.cross].forEach((what) => know(i, what));
     const nameable = (what: string) => (VISITOR_KINDS as readonly string[]).includes(what) || know(i, what);
     if (n.kind === 'named') nameable(n.what);
     if (n.kind === 'name-wanted') [nameable(n.what), know(i, n.who)];

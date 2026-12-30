@@ -10,6 +10,7 @@ import { Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Act, Answer, Health, LeftHome, News, Recording, ThingNow, Word } from './messages.ts';
 import { MomentsNow } from './moments.ts';
+import { OnMind } from './mind.ts';
 import { Place, TOUCHES, areaAt, canStand, groundAt, isWater, onlyArea, stepLength } from './place.ts';
 import { seasonNow } from './season.ts';
 import { Moment, Scene, Situation, readScene } from './scene.ts';
@@ -507,4 +508,15 @@ test('the trunk grows backwards from the door, and every room and cushion stays 
     }
   }
   assert.ok(doorInside.z < TREE.door);
+});
+test('a thought at nine hearts says what it is about, and needs the picture its kind is about', () => {
+  must(OnMind, { kind: 'you', moment: true }, 'its first thought');
+  must(OnMind, { kind: 'go', sign: 'water' }, 'to the water');
+  refuses(OnMind, { kind: 'wish' }, /needs `of`/);
+  refuses(OnMind, { kind: 'go' }, /`of` or `sign`/);
+  refuses(OnMind, { kind: 'cross', of: 'beware', cross: 'beware' }, /besides/);
+  refuses(OnMind, { kind: 'dreams of cake' }, /kind/);
+  const told = (mind: unknown) => problems(News, { kind: 'mind', number: 1, when: 1, who: 'pip', ...(mind !== undefined && { mind }) });
+  assert.deepEqual(told({ kind: 'wants', of: 'plum' }), []);
+  assert.deepEqual(told(undefined), [], 'nothing on its mind any more');
 });

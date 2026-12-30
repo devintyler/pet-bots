@@ -85,3 +85,18 @@ From `hearts-tree`. No paid call. Format 31 (`room` of a thing) in a commit of i
   at night here (the page takes the server's clock). Scratch scripts were in `/tmp/h8-tools` (`film.ts`), not kept.
 - **Not checked:** a real phone (only Firefox at 390 x 844), sound, a full night in real time, many gifts in a 12-room
   ring, the look page (unchanged).
+
+## Heart 9, the free half (builder, 2026-12-30 night; branch `hearts-9` from `hearts-tree`, not merged)
+- **Thoughts built.** Format 32 (`shared/mind.ts`: `mind` news, `minds` of the welcome; 31 left to `hearts-8`). The world
+  (`world/mind.ts`) reads one thought per creature at nine hearts from its real state, most pressing first: the end of its
+  ninth moment (you), held or stroked (you), jealous, cross, missed you, the thing to throw, low, what it is doing or setting
+  out for, its wish, a shop want, longing, sleepy, and otherwise you. Told only when it changes, held at least 4 s (not for
+  you, a quarrel or jealousy). Owner pages only (`called.ts` YOURS; album skips it). Asleep: none (dreams show).
+- **Page:** `home/minds.ts` draws the bubble (portraits, the aim signs, and "you" as an open hand with a heart);
+  `home/minds-words.ts` says when it shows (card open or followed, view not farther than 13, no other bubble over it; the
+  first one shows anywhere) and writes the card's "On its mind: …" line. The ninth moment's last look is 3.5 s now.
+- **Scenes:** four "Nine hearts" entries in the test home's list. A test home needs `--with steepwell --with selvedge`
+  (one creature alone refuses the quarrel and jealousy scenes).
+- **Talking, prepared only:** `docs/reviews/2026-12-30-talking.md`, for the owner's yes. No model call made.
+- **Not checked:** sound (none added); the inside of the tree; real phones (software rendering only, slow at 1280 wide);
+  how often "you" as the idle thought feels right over days.

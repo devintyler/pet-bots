@@ -10,6 +10,8 @@ import { setHearts, yourHearts } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
 import { front, juggle } from './ideas/steps.ts';
 import { asleep, whereNow } from './life.ts';
+import { startWish } from './baskets.ts';
+import { THOUGHTS_FROM } from '../shared/mind.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
 import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
@@ -297,6 +299,43 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       return { ok: true, who: c.id };
     }
     // It sits on its cushion in the tree, for your hand to carry it out through the door.
+    // Heart 9: its thoughts. It has nine hearts and goes about its day at the front; the page follows it, so they show.
+    case 'thoughts':
+      setHearts(life, c, THOUGHTS_FROM);
+      inFront(life, c);
+      return { ok: true, who: c.id };
+    // It sets off for the water at the far side: on the way its thought is where it goes (after the small sign of setting off).
+    case 'thought-going': {
+      setHearts(life, c, THOUGHTS_FROM);
+      inFront(life, c);
+      const here = c.at, water = w.place.points.filter((p) => p.kind === 'water' && together(w.place, p.at, here)).sort((a, b) => apart(b.at, here) - apart(a.at, here))[0];
+      if (!water) return no('there is no water here to go to');
+      return plays(life, c, 'goes to the water', [{ do: 'go', to: water.id, how: 'bouncy' }, { do: 'look', stay: 4, feel: 'happy' }]);
+    }
+    // A wish of its own, and a quarrel with the other that it has not forgotten: the card says both ("On its mind").
+    case 'thought-wish': {
+      if (!other) return no('a quarrel needs two');
+      setHearts(life, c, THOUGHTS_FROM);
+      inFront(life, c);
+      startWish(life, c);
+      c.sore = { who: other.id, until: w.now + HOUR / 4 };
+      return plays(life, c, 'thinks of its wish', [{ do: 'sit', stay: 25, feel: 'curious' }]);
+    }
+    // Nine hearts, and your hand (the page's fingertip) strokes the other one: it is jealous, in full, and thinks of your hand on it.
+    case 'thought-jealous': {
+      if (!other) return no('jealousy needs two');
+      free(life, other);
+      setHearts(life, c, THOUGHTS_FROM);
+      setHearts(life, other, 4);
+      inFront(life, other, 0.3);
+      const beside = [1.3, -1.3, 1.8, -1.8].map((dx) => ({ ...other.at, x: other.at.x + dx })).find((at) => canStand(w.place, at) && !behindCover(w.place, at));
+      c.at = beside ?? { ...other.at, x: other.at.x + 1.3 };
+      life.tellCreature(c);
+      for (const o of w.creatures) o.lastJealous = o === c ? undefined : w.now;
+      clearAround(life, [c, other]);
+      for (const x of [c, other]) Object.assign(x, { plan: null, owed: null, freeAt: w.now + 40_000 });
+      return { ok: true, who: other.id, other: c.id };
+    }
     case 'carry-out': {
       inTree(life, c);
       const n = w.tree!.rooms.length, at = cushionAt(w.tree!.rooms.indexOf(roomOf(w, c.id)!), n);

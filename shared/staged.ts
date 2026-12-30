@@ -16,7 +16,9 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // taken out to play with in the glade
   'gift-home', 'gift-give', 'gifts-shelf', 'gift-out',
   // sleeping in its room: bedtime, walking home to its cushion; everybody with a room asleep on its cushion
-  'bed-home', 'asleep-home'] as const;
+  'bed-home', 'asleep-home',
+  // heart 9: its thoughts while you look at it (world/mind.ts): going about, going somewhere far, a wish and a quarrel, jealous
+  'thoughts', 'thought-going', 'thought-wish', 'thought-jealous'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 

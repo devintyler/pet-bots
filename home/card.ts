@@ -14,6 +14,7 @@ import { SHOP } from '../shared/shop.ts';
 import { hearts, ladder } from './together.ts';
 import type { Pictures } from './together.ts';
 import { drawn, signNow } from './aim-signs.ts';
+import { mindWords } from './minds-words.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -325,8 +326,18 @@ export class Card {
     }
     this.together();
   }
+  /** Heart 9: what it has on its mind, in words, under its hearts (world/mind.ts). Nothing before nine, nor for a page that only looks. */
+  #mind(): void {
+    const m = this.#id ? this.#room.minds.get(this.#id) : undefined, line = at('card-mind');
+    const thing = (x: string) => this.#room.names.get(x) ?? ((name) => name && `the ${name.toLowerCase()}`)(this.#room.things.get(x)?.record.name); // a name you gave it is said as it is
+    const nameOf = (x: string) => this.#room.creatures.get(x)?.record.name ?? thing(x);
+    const words = m && at('goodbye').hidden ? mindWords(m, nameOf) : '';
+    if (line.textContent !== words) line.textContent = words;
+    line.hidden = !words;
+  }
   /** Every frame: which button is pressed, and portraits that have been drawn by now. */
   update(): void {
+    this.#mind();
     const { following } = this.#eye;
     if (this.#id && !at('card-face').firstElementChild) {
       const picture = this.#stage.portrait(this.#id, 128);

@@ -36,7 +36,7 @@ import { asTold } from './visitors.ts';
 import { wardrobeNow } from './wardrobe.ts';
 
 /** News that replaying needs nothing of. Among them everything that holds your own words or what you named. */
-const SKIPPED = new Set<News['kind']>(['welcome', 'together', 'shop', 'saying', 'named', 'name-wanted', 'heard']);
+const SKIPPED = new Set<News['kind']>(['welcome', 'together', 'shop', 'saying', 'named', 'name-wanted', 'heard', 'mind']); // mind: thoughts at nine hearts are for that moment and the owner only
 export { dayOf };
 
 const PICTURE_EVERY = 20 * SECOND; // of the tape

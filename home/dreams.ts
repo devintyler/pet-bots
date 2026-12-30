@@ -37,6 +37,10 @@ export class Dreams {
   pop(who: string): void {
     this.#sleepers.pop(who);
   }
+  /** Is a dream over its head just now? */
+  showing(who: string): boolean {
+    return this.#shown.has(who);
+  }
   clear(): void {
     this.#sleepers.clear();
     for (const who of [...this.#shown.keys()]) this.#drop(who);

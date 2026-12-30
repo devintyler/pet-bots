@@ -18,6 +18,7 @@ Then the README of the folder you work in (`world/`, `home/`, `draw/`, `mind/`, 
 | [plan-2026-12-26.md](plan-2026-12-26.md) | The plan for building what the owner chose from the ideas: six rounds, a design for each item, prompts and trials to approve, questions |
 | [reviews/2026-12-26-ideas.md](reviews/2026-12-26-ideas.md) | Ideas for the whole experience, to choose from: being told the story, being answered, a home that changes, guests, the pocket. With mock-up pictures |
 | [reviews/2026-12-28-hearts.md](reviews/2026-12-28-hearts.md) | The proposal for hearts and feelings: the ladder heart by heart, the rules, questions and talking, transformations, the golden tenth, pairs, the card, an order of building |
+| [reviews/2026-12-30-talking.md](reviews/2026-12-30-talking.md) | Talking at nine hearts: the exact prompt for Claude Haiku, what is sent and never sent, the cost per line and per day, a small trial. For the owner to approve; nothing built, no call made |
 | [reviews/2026-12-28-tree-home.md](reviews/2026-12-28-tree-home.md) | A design for homes in the old tree: the door, the tight ring of rooms round a fire seen at a slant, a room and what it keeps, being inside, what it costs a phone. With mock-up pictures in `img/tree-home/` |
 | [reviews/2026-12-27-phone-memory.md](reviews/2026-12-27-phone-memory.md) | What the page holds on a phone, why another app loses it, and what was done |
 | [reviews/2026-12-25-fable.md](reviews/2026-12-25-fable.md) | The review of the whole game: speed, prompts and memory, what keeps it fun, variety, and an order |

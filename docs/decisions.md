@@ -1048,3 +1048,13 @@ From `hearts-tree`. No paid call, no model prompt changed. Format 31 (`room` of 
   a goodbye sends room things to your basket (the owner's earlier decision), its own things are left lying; the quilt over
   a sleeper was tried and dropped (it covered their faces); an opened room now hides the creatures of the other rooms (they
   floated in the black before, a fault already in the game).
+
+### Heart 9, the free half: its thoughts (builder, 2026-12-30; branch `hearts-9`, not merged)
+From `hearts-tree`. Format 32 (31 is left to the tree rooms on `hearts-8`), in a commit of its own. No paid call, no model prompt changed.
+- **Thoughts:** while you look at a creature with nine hearts (its card open, or following it, and not from afar) a small picture
+  bubble over its head shows what it is really about, read by code from the game (its plan, wish, quarrel, feeling); the card says it
+  in words ("On its mind: the plum, its wish. Cross with Beware."). Nobody else's, never over another bubble, owner pages only. Its
+  ninth heart's moment ends with its first thought: you, drawn as your hand with a heart. Four "Nine hearts" scenes in a test home.
+- **Talking:** prepared only, `reviews/2026-12-30-talking.md`: the prompt, what is sent, the cost (about half a hundredth of a cent
+  a line, about 2 cents a day at a cap of 300 lines) and a trial of forty calls capped at five cents, for the owner's yes.
+- The builder's choices to confirm are in `notes/hearts-and-tree.md` ("Heart 9, the free half") and the report.

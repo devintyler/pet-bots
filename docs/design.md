@@ -67,7 +67,7 @@ The limit is on lasting harm: no death and no permanent side effects.
 2. **Pocket.** Pick one pet; it is "teleported" to the handheld for a one-at-a-time interaction that is still unpredictable.
    Swap which pet you carry over the internet without booting a PC. The handheld is a core part of the experience: efficient
    and just as nice, not a cut-down toy. ⬜ Not built.
-3. **Later:** talking with a pet, it seeing you, it calling you (when allowed), a physical pet button. ⬜ Not built.
+3. **Later:** talking with a pet (at heart 9: its thoughts ✅ built on `hearts-9`, talking ⬜ prompt waiting for the owner, `reviews/2026-12-30-talking.md`), it seeing you, it calling you (when allowed), a physical pet button. ⬜ Not built.
 
 **Starting alone.** The game starts with **one** creature. A single creature must be fun to watch on its own (using the
 world: splashing, looking at things, napping, making things); life between creatures builds as more arrive. ✅ Built, and the owner

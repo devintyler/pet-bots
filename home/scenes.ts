@@ -19,6 +19,8 @@ type Parts = {
   visit(): TreeVisit | null;
   /** One owl's call of this kind, now (owl.ts): to compare them by ear. */
   owl(kind: Owl): void;
+  /** Opens this one's card (null: closes it). */
+  card(id: string | null): void;
 };
 /** A scene: its name in the list, and what happens, step by step. */
 type Scene = { title: string; play: (s: Player) => Promise<void> };
@@ -172,6 +174,27 @@ const SCENES: Scene[] = [
       await s.tap(who);
     },
   },
+  // Heart 9: its thoughts, over its head while you follow it or have its card open (world/mind.ts, home/minds.ts).
+  { title: 'Nine hearts: the moment, and its first thought: you', play: async (s) => s.glade((await s.ask({ name: 'heart', hearts: 9 })).who) },
+  { title: 'Nine hearts: its thoughts as it goes about (followed)', play: async (s) => s.glade((await s.ask({ name: 'thoughts' })).who) },
+  { title: 'Nine hearts: off to the water, thinking of it', play: async (s) => s.glade((await s.ask({ name: 'thought-going' })).who) },
+  {
+    title: 'Nine hearts: a wish, and a quarrel (its card says both)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'thought-wish' });
+      await s.glade(who);
+      s.card(who);
+    },
+  },
+  {
+    title: 'Nine hearts: jealous of your hand on another',
+    play: async (s) => {
+      const { who, other } = await s.ask({ name: 'thought-jealous' });
+      await s.glade(other!); // the jealous one; the one under your hand is beside it
+      await s.pet(who, 9000);
+      s.card(other!);
+    },
+  },
   {
     title: 'Carried out through the door',
     play: async (s) => {
@@ -189,6 +212,10 @@ class Player {
   constructor(p: Parts, tip: HTMLDivElement) {
     this.#p = p;
     this.#tip = tip;
+  }
+  /** Opens its card, as a tap on it does. */
+  card(who: string): void {
+    this.#p.card(who);
   }
   /** The world sets the stage. A refusal ends the scene, and says why. */
   async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string }> {

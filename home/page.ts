@@ -79,6 +79,7 @@ import { ECHOES, Sounds } from './sounds.ts';
 import { bigEvent } from './tunes.ts';
 import type { From } from './sounds.ts';
 import { HeartMoments } from './heart-moment.ts';
+import { MindBubbles } from './minds.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = at<HTMLCanvasElement>('picture');
@@ -143,6 +144,7 @@ const caption = new Caption();
 const director = new Director();
 const dreams = new Dreams({ layer: at('bubbles'), picture: dreamPicture, murmur });
 const heartMoments = new HeartMoments(at('bubbles'));
+const minds = new MindBubbles(at('bubbles'), (id) => stage.portrait(id, 128), () => room.eggs.size > 0); // heart 9: its thoughts
 const room = new Room(stage, clock, {
   welcome(news, first) {
     answered();
@@ -151,6 +153,7 @@ const room = new Room(stage, clock, {
     caption.clear();
     dreams.clear();
     heartMoments.clear();
+    minds.clear();
     director.forget();
     seenPresents = Math.max(0, ...(news.together?.found.map((f) => f.number) ?? []));
     if (waiting) isBack();
@@ -1042,7 +1045,7 @@ addArea(TREE.area, () => visit!.home.built());
 (globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id), camera }); // for scripts that look at the tree (as the look page's `window.tree`)
 scene.add(visit.door.group);
 // Scenes to watch, in a test home only (scenes.ts): the button stays away in the running game.
-void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)) });
+void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id) });
 eye.inner = visit.home;
 eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {
@@ -1387,6 +1390,11 @@ function frame(time: number): void {
   }, canvas.clientWidth);
   dreams.update(now, headOf, canvas.clientWidth);
   heartMoments.update(headOf, canvas.clientWidth);
+  // Its thoughts: over the one whose card is open or whom you follow, never over another bubble. Inside the tree the view is near.
+  minds.update(now, room.minds, [eye.following, card.who], eye.area === eye.insideArea ? 0 : eye.is.far, (who) => bubbles.showing(who, now) || heartMoments.showing(who) || dreams.showing(who), (who) => {
+    const head = headOf(who);
+    return head && whereabouts(who)?.off ? { ...head, seen: false } : head;
+  }, canvas.clientWidth);
   tellLine(now);
   edge.update(now, bubbles.said(now), bubbles.thoughts(), [...room.eggs.values()].filter((e) => e.ready || e.called).map((e) => e.id), panelOpen() || !!hand.carrying);
   sayEgg();
