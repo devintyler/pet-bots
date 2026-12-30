@@ -12,6 +12,11 @@ export const ROOM_PATTERNS = ['plain', 'stripes', 'dots', 'diamonds', 'waves', '
 export const CUSHION_KINDS = ['round', 'square', 'cloud'] as const;
 /** As many rooms as there can be creatures. */
 export const MOST_ROOMS = 12;
+/**
+ * So many of the things you gave it stand on its shelf, two rows of four, in the order of the things; the rest are in the
+ * chest in the corner, which shows how many (a thing's `room`, in messages.ts).
+ */
+export const ROOM_SHELF = 8;
 
 /**
  * One room, in the order of the ring (the first next to the door, on its left as you look in). `built`: false while it is

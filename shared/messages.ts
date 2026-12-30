@@ -21,10 +21,10 @@ import { Ceremony, Wardrobe } from './forms.ts';
 import { ItemRecord } from './item.ts';
 import { Place, Spot, TOUCHES, canStand } from './place.ts';
 import { FeelSettings, MODELS } from './settings.ts';
-import { SHELF_SLOTS } from './furniture.ts';
+import { SHELF, SHELF_SLOTS } from './furniture.ts';
 import { SkyNow } from './sky.ts';
-import { SLOTS, ShopNow, SparkNow } from './shop.ts';
-import { Together, YOUR_HEARTS } from './together.ts';
+import { SHOP, SLOTS, ShopNow, SparkNow } from './shop.ts';
+import { DREAM, OWNER, Together, YOUR_HEARTS } from './together.ts';
 import { TREE, TREE_FIRE, TreeNow } from './tree.ts';
 import { AIMS, ANSWERS, FEELS, HOWS, MARK_NAMES, VERB_NAMES } from './verbs.ts';
 import { Asks } from './questions.ts';
@@ -49,7 +49,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 28: a creature may ask you a question with pictures to tap (`asks` of an act, the word `answer`), and what it knows about you (`together`)
 // 29: a creature may be waiting for you to throw a thing (`invites` of a creature, heart 4)
 // 30: one that is jealous may be so shyly (`shy` of `upset`, two hearts): it peeks and sulks, and does not try to be seen
-export const FORMAT = 30;
+// 31: what you gave a creature is kept in its room in the old tree (`room` of a thing), not in its basket
+export const FORMAT = 31;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -96,9 +97,14 @@ export const ThingNow = also(
     for: maybe(id()), // whom it is meant for; OWNER is possible
     wrapped: maybe(yesNo()),
     slot: maybe(whole(0, Math.max(SLOTS, SHELF_SLOTS) - 1)), // `in` the SHOP: its place on the counter. `in` the SHELF: on the shelf
+    // `in` a creature: in its room in the old tree, not in its basket. What you gave it is kept there, on its shelf (the
+    // first ROOM_SHELF (tree.ts) in the order of the things) and then in its chest; only that creature takes it out. Left out: its basket
+    room: maybe(yesNo()),
   }),
   (t, problem) => {
     if ([t.at, t.heldBy, t.in].filter(Boolean).length !== 1) problem('a thing lies somewhere, is held by somebody or is in a basket: exactly one of the three');
+    if (t.room && (!t.in || [OWNER, SHOP, SHELF, DREAM].includes(t.in))) problem('only a creature has a room to keep a thing in');
+    if (t.room && t.slot !== undefined) problem('a thing in a room has no slot: its place on the shelf is its order among the things');
   },
 );
 export type ThingNow = Typed<typeof ThingNow>;

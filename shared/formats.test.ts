@@ -51,6 +51,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   wardrobes: Wardrobe,
   moments: MomentsNow,
   todo: TodoNow,
+  things: ThingNow,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');
@@ -385,6 +386,14 @@ test('a thing is in exactly one place: on the ground, in somebody\'s hands, or i
   const thing = { id: 'made-1', record: read('items/paper-boat') };
   for (const where of [{ at: { patch: 'path', x: 0, z: 0 } }, { heldBy: 'beware' }, { in: 'owner', by: 'beware', from: 'beware' }]) assert.deepEqual(problems(ThingNow, { ...thing, ...where }), []);
   for (const where of [{}, { heldBy: 'beware', in: 'beware' }]) refuses(ThingNow, { ...thing, ...where }, /exactly one/);
+});
+test('what you gave a creature may be kept in its room: only a creature has one, and the order is the place on the shelf', () => {
+  const kept = read('things/in-its-room');
+  assert.deepEqual(problems(ThingNow, kept), []);
+  assert.equal(must(ThingNow, read('things/in-its-basket'), 'basket').room, undefined);
+  for (const in_ of ['owner', 'shop', 'shelf']) refuses(ThingNow, { ...kept, in: in_ }, /only a creature has a room/);
+  refuses(ThingNow, { ...kept, in: undefined, heldBy: 'beware' }, /only a creature has a room/);
+  refuses(ThingNow, { ...kept, slot: 2 }, /no slot/);
 });
 test('whoever makes something needs free hands, and can give it away afterwards', () => {
   const make = { who: 'beware', do: 'make', about: 'selvedge' }, put = { who: 'beware', do: 'put', to: 'nest' };
