@@ -45,9 +45,8 @@ much later play. They judge look, motion and sound themselves.
 ## Where it stands (2026-12-29, about 22:45)
 - **In the real game:** tree home round one with all feedback rounds, hearts 1 to 8, the card, fixes up to I38
   (format 29). Backup from just before hearts 4 to 8: `data/copies/replaced-before-hearts-8.sqlite`.
-- **In the test copy:** I17, I39, I41 seen working by the owner; `hearts-tree` (`.claude/worktrees/hearts-tree`,
-  format 30), unit `pets-hearts-test` (port 8840, world in `~/pets-test/combined`, `--practice-forms`). Not on `main`
-  until the owner says. I40: one more owl, copying a sample of theirs, with a builder.
+- **Moved in 2026-12-30:** I17, I39, I41 and the owl variants A, B, C (the night keeps the old call). I40: a builder
+  (`hearts-7`) is copying the owner's sample as variant D. Test home: unit `pets-hearts-test`, port 8840.
 - **Backup:** on since 2026-12-29: a crontab line at 04:40, `b2` and `gpg`; first copy sent and read back. Log in
   `~/.config/pets-home/backup.log` (keys there: never print). The owner sets the bucket's lifecycle rule.
 - **Not noted done:** food from the hand at 2, "follows your finger" at 4.
