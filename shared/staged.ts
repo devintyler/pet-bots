@@ -15,5 +15,5 @@ export const isStaged = (name: unknown): name is Staged => (STAGED as readonly u
 
 /** What the page asks: a part, for whom (the first creature if not said), and for `heart` which one. */
 export type StageAsk = { name: Staged; who?: string; hearts?: number };
-/** What the world answers: who plays it, and the other one if there is one. */
-export type StageAnswer = { ok: true; who: string; other?: string } | { ok: false; why: string };
+/** What the world answers: who plays it, the other one if there is one, and the thing it is about if there is one. */
+export type StageAnswer = { ok: true; who: string; other?: string; thing?: string } | { ok: false; why: string };
