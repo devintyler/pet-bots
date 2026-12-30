@@ -301,9 +301,14 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     }
     // It sits on its cushion in the tree, for your hand to carry it out through the door.
     // Heart 9: its thoughts. It has nine hearts and goes about its day at the front; the page follows it, so they show.
+    // With nothing else on its mind it thinks of you, and now and then of something you told it (I44): two answers to think of.
     case 'thoughts':
       setHearts(life, c, THOUGHTS_FROM);
       inFront(life, c);
+      if (!c.answers?.length) {
+        toldAnHourAgo(life, c);
+        c.answers = [...(c.answers ?? []), { q: 'do', pick: { sign: 'dance' }, of: [{ sign: 'dance' }, { sign: 'bath' }], at: w.now - HOUR, wrong: 0 }];
+      }
       return { ok: true, who: c.id };
     // It sets off for the water at the far side: on the way its thought is where it goes (after the small sign of setting off).
     case 'thought-going': {

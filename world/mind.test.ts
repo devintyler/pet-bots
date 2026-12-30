@@ -114,3 +114,25 @@ test('a busy one does not flicker: a new thought waits until the last has been t
   const kinds = new Set(told.map((n) => n.mind?.kind ?? 'nothing'));
   assert.ok(kinds.size >= 3, `more than one kind of thought: ${[...kinds].join(', ')}`);
 });
+
+test('with nothing else on its mind, now and then it thinks of what you told it, a spell at a time (I44)', () => {
+  const life = make(), c = life.creature('selvedge')!, w = life.world;
+  ownerWatches(life, true);
+  setHearts(life, c, 9);
+  const rock = w.things.find((t) => t.at)!;
+  c.answers = [{ q: 'like', pick: { id: rock.id }, of: [{ id: rock.id }, { id: 'selvedge' }], at: w.now, wrong: 0 }, { q: 'do', pick: { sign: 'dance' }, of: [{ sign: 'dance' }, { sign: 'bath' }], at: w.now, wrong: 0 }];
+  const seen: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    Object.assign(c, { plan: null, act: null, wish: undefined, low: undefined });
+    c.mood.energy = 1;
+    const m = mindOf(life, c)!, again = mindOf(life, c)!;
+    assert.deepEqual(m, again, 'the same all through a spell');
+    seen.push(m.kind === 'told' ? (m.of ?? m.sign)! : m.kind);
+    w.now += 45 * SECOND;
+  }
+  assert.ok(seen.includes('you') && seen.includes(rock.id) && seen.includes('dance'), seen.join(' '));
+  assert.ok(seen.filter((x) => x === 'you').length > seen.length / 2, 'you most of all');
+  // Nothing told yet: only you.
+  c.answers = [];
+  assert.deepEqual(mindOf(life, c), { kind: 'you', mark: 'love' });
+});

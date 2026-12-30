@@ -6,7 +6,8 @@
 //   jealous of the one your hand was on; cross with whom it fell out with; you were away so long (with a tear)
 //   the thing it asked you to throw; you are back and it has not greeted you yet; it is sad
 //   what it is doing or setting out to do: making something, going somewhere, busy with somebody or something
-//   its wish, the thing out of the shop it would love; it longs to be stroked; sleepy; and otherwise, fond of you: you
+//   its wish, the thing out of the shop it would love; it longs to be stroked; sleepy; and otherwise, fond of you: you, or now
+//   and then one of the answers you gave to its questions (I44)
 //
 // The page is told only when it changes (`Minds`), and a thought stays at least HOLD so that it can be seen at all.
 import type { OnMind, MindNow } from '../shared/mind.ts';
@@ -20,9 +21,15 @@ import { aimFrom } from './aims.ts';
 import { wantShown } from './wants.ts';
 import { DREAM } from '../shared/together.ts';
 import { MOMENT } from './moment.ts';
+import { inMind } from './questions.ts';
+import { dice } from './luck.ts';
 
 /** A thought is shown at least this long before another takes its place, unless it is about you or its quarrel. */
 export const HOLD = 4 * SECOND;
+/** With nothing else on its mind it thinks of you, or of something you told it, for spells of this long (I44): never a flicker. */
+const MUSING = 45 * SECOND;
+/** About so many of those spells are of something you told it. */
+const TOLD = 0.35;
 /** Below this its energy reads as sleepy. */
 const SLEEPY = 0.18;
 /** These are said to you, not about anything: they tell nothing of what it has in mind. */
@@ -56,7 +63,17 @@ export function mindOf(life: Life, c: Creature): OnMind | undefined {
   if (isLonely(c)) return plus({ kind: 'missed you', mark: 'sad' });
   if (c.mood.energy < SLEEPY) return plus({ kind: 'sleepy' });
   if (besides) return { kind: 'cross', of: besides, mark: 'no' };
-  return { kind: 'you', mark: 'love' }; // nine hearts: when nothing else is on its mind, you are
+  return musing(life, c); // nine hearts: when nothing else is on its mind, you are, or what you told it
+}
+
+/** Nothing else on its mind: you; or, for a spell now and then, one of your answers to its questions (I44). */
+function musing(life: Life, c: Creature): OnMind {
+  const w = life.world, there = (id: string) => !!life.creature(id) || !!life.thing(id) || w.place.points.some((p) => p.id === id);
+  const told = inMind(c, w.now).filter((a) => (a.pick.id ? there(a.pick.id) : !!a.pick.sign));
+  const roll = dice(`${c.id} musing ${Math.floor(w.now / MUSING)}`); // the same all through a spell, whenever it is asked
+  if (!told.length || roll() >= TOLD) return { kind: 'you', mark: 'love' };
+  const { pick } = told[Math.floor(roll() * told.length)];
+  return { kind: 'told', ...(pick.id ? { of: pick.id } : { sign: pick.sign }), mark: 'love' };
 }
 
 /** What it is doing, or about to do: the act under way, or else the next step of its plan. */
