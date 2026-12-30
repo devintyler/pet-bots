@@ -75,7 +75,7 @@ export function ownerWatches(life: Life, watching: boolean, area?: string): void
     }
   }
   if (away > 3) cameAt(life);
-  firstAtTheFront(life);
+  firstAtTheFront(life, away);
   if (away * HOUR >= LEFT_ALONE) missedMuch(life);
 }
 

@@ -6,6 +6,8 @@ import type { Idea } from './view.ts';
 import { asks, askSteps, handBusy, inMind, mayAsk, pickQuestion, questionOf, remembers, tryingSteps, usesSteps, you, nameOf, fill, isPoint } from '../questions.ts';
 import { blur } from '../words.ts';
 import { FIRST_FROM, STARTS_FROM, nearYourHour, offers, toThrow, whole } from '../you.ts';
+import { RHYTHM, playsRhythm, teaches } from '../rhythm.ts';
+import { MINUTE } from '../state.ts';
 
 /** Its ideas about you. habits.ts goes through them with the others (ideas.ts). */
 export const ABOUT_YOU: Record<string, Idea> = {
@@ -44,6 +46,11 @@ export const WITH_YOU: Record<string, Idea> = {
       const t = toThrow(v);
       return t ? offers(v, t) : null;
     },
+  },
+  // Heart 8: its rhythm game, now and then while you watch: not often (rest, in minutes), and never on top of another game.
+  [RHYTHM]: {
+    only: (v) => v.watched && playsRhythm(v.me) && !v.life.night && !v.me.invites && !v.w.creatures.some((o) => o.carried || o.enjoys || o.rhythm || v.w.now - (o.lastTime[RHYTHM] ?? -Infinity) < 45 * MINUTE), rest: 150, wants: (v) => 0.25 + 0.3 * v.mood.energy,
+    steps: (v) => teaches(v),
   },
   // Heart 8: around the hour you usually come, it is already at the front, waiting.
   'waits for you': {

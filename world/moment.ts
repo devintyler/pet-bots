@@ -5,7 +5,7 @@
 // A small one for every heart, a bigger one for 3, 6, 9 and 10 (BIG_HEARTS). What each does, in a word:
 //   1  shy: a look, secretly, and a small heart. It does not come closer.        2  it stays close for the first time, a few seconds
 //   3  no longer shy: waves, hops, comes to the front.  THE ROOM IS HOOKED IN HERE (`AFTER_THE_MOMENT[3]`, below)
-//   4, 5, 7, 8  a look and a hop         6, 9  it dances; 9 comes close and looks at you for a long moment        10  golden, the longest
+//   4, 5, 7, 8  a look and a hop (8 then teaches you its rhythm game)         6, 9  it dances; 9 comes close and looks at you for a long moment        10  golden, the longest
 import { BIG_HEARTS } from '../shared/together.ts';
 import type { Answer } from '../shared/messages.ts';
 import type { Step } from './state.ts';
@@ -19,6 +19,7 @@ import { NO_LONGER_SHY } from './shy.ts';
 import { firstQuestion, rightAtLast } from './questions.ts';
 import { firstGame } from './you.ts';
 import { sixthHeart } from './forms.ts';
+import { firstRhythm } from './rhythm.ts';
 
 /** The idea of the plan, so that nothing else breaks into it (habits.ts). */
 export const MOMENT = 'its heart filled';
@@ -34,6 +35,7 @@ export const AFTER_THE_MOMENT: Partial<Record<number, (life: Life, c: Creature, 
   5: (life, c) => andThen(c, firstQuestion(life, c)), // its first question (questions.ts)
   6: (life, c) => void sixthHeart(life, c), // its first transformation, if its look is ready: it wraps itself up after its dance (forms.ts)
   7: (life, c) => andThen(c, rightAtLast(life, c)), // an old answer, right at last, by itself
+  8: (life, c) => andThen(c, firstRhythm(life, c)), // it teaches you its rhythm game: it hops, you tap it back (rhythm.ts)
 };
 /** After the moment's own steps, as part of it: nothing breaks into it. Only if it is free to celebrate at all. */
 function andThen(c: Creature, steps: Step[]): void {

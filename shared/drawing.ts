@@ -81,7 +81,7 @@ export type Touch = 'pet' | 'poke' | 'brush' | 'struggle' | 'scorch';
 export const MOVEMENTS = ['flap', 'flutter', 'dance', 'shake', 'stomp', 'tap', 'tiptoe', 'thud', 'slide', 'drift', 'sit', 'flop', 'roll', 'huff', 'sigh', 'yawn', 'sneeze', 'sniff', 'giggle', 'clap', 'purr', 'squish', 'bump', 'squeeze', 'heart', 'sparkle', 'ask', 'bang', 'jiggle', 'wriggle', 'pop', 'sizzle'] as const;
 export type Movement = (typeof MOVEMENTS)[number];
 export type Heard = {
-  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark' | 'clean' | Movement;
+  what: 'step' | 'hop' | 'land' | 'turn' | 'thing-hits' | 'thing-taken' | 'egg-moves' | 'egg-cracks' | 'egg-opens' | 'newcomer' | 'splash' | 'leaves' | 'croak' | 'portal' | 'chime' | 'munch' | 'foam' | 'brush' | 'spark' | 'clean' | 'beat' | Movement; // beat: a landing on a beat of a rhythm (heart 8); `id` 'finger' is your tap on the drum
   id: string;
   strength: number; // 0 to 1
 };

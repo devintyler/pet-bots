@@ -1,6 +1,7 @@
 // What a creature does by itself, or says to somebody without touching them.
 import { aboutOf, content } from '../motion/content.ts';
-import { bob, giggle, hop, sitDown, slumber, talk, turnTo, turnToSee, yawn, HAPPY } from '../motion/moves.ts';
+import { bob, giggle, hop, sitDown, slumber, standUp, talk, turnTo, turnToSee, yawn, HAPPY } from '../motion/moves.ts';
+import { clamp } from '../ink/maths.ts';
 import type { Season } from '../../shared/season.ts';
 import type { Performance, Play } from './play.ts';
 import type { Script } from '../motion/script.ts';
@@ -117,7 +118,9 @@ export const dance = (beat: 0 | 1): Performance =>
     yield* hop(m, layer, 1, 0.6);
   };
 /** Up and down for as long as there is time: at a butterfly, or for fun. On something springy each jump goes higher. */
-export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
+export const hops: Performance = function* (p) {
+  if (p.act.beats) return yield* beatHops(p);
+  const { m, layer, act, cast, to, left } = p;
   const gives = cast.gives(m),
     { signs } = m.around,
     r = m.random;
@@ -172,6 +175,37 @@ export const hops: Performance = function* ({ m, layer, act, cast, to, left }) {
   layer.looks({ ...HAPPY, open: 0.4 });
   yield left();
 };
+/**
+ * A rhythm to tap back (heart 8): one small hop for each beat, timed so that it lands right on it, with a thump (`beat`) and a
+ * note that rises from its feet. Quick beats get low hops, so that it is down again in time. A page that comes late skips what
+ * has passed. Its face says: listen!
+ */
+function* beatHops({ m, layer, act, cast, left }: Play): Script {
+  const beats = act.beats!, r = m.random;
+  yield* standUp(m);
+  layer.looks({ open: 1, wide: 1.25, browUp: 0.3 });
+  for (let i = 0; i < beats.length; i++) {
+    const gap = i ? beats[i] - beats[i - 1] : 900, power = clamp(gap / 1100, 0.28, 0.7), crouch = 0.09;
+    const air = (2 * Math.sqrt(2 * m.gravity * m.hopHeight * power)) / m.gravity, lands = act.arrives + beats[i];
+    if (cast.now() > lands - 60) continue; // passed while the page was away
+    while (cast.now() < lands - (air + crouch) * 1000) yield;
+    layer.wants({ stretch: 0.8, leg: 0.55, armOut: -0.1 });
+    yield crouch;
+    layer.drop('stretch', 'leg', 'armOut');
+    layer.wants({ hands: 'up', armOut: 0.9, earUp: 0.35 });
+    m.jump(power);
+    while (m.inAir) yield;
+    m.around.sound('beat', i === 0 ? 1 : 0.7);
+    m.around.signs.add('note', m.toWorld((r() - 0.5) * 0.5, 0.25), { vx: (r() - 0.5) * 0.4, vy: 0.9, size: 0.085, life: 1.1, color: [1, 0.86, 0.5] });
+    layer.drop('hands', 'armOut', 'earUp');
+    layer.wants({ stretch: 0.82, leg: 0.7 });
+    yield 0.07;
+    layer.drop('stretch', 'leg');
+  }
+  layer.plain();
+  layer.looks({ ...HAPPY, open: 0.5 });
+  yield left();
+}
 const CRYSTAL: [number, number, number][] = [[0.45, 0.8, 1], [0.72, 0.6, 1], [1, 0.72, 0.4], [1, 0.62, 0.82], [0.55, 0.95, 0.8]];
 /** What flies up: petals, cut grass, leaves or snow. */
 const LEAVES: Record<Season, [number, number, number][]> = {

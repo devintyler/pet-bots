@@ -24,6 +24,7 @@ import { seasonNow } from '../shared/season.ts';
 import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
 import { firstGame, toThrow } from './you.ts';
+import { RHYTHM, teaches } from './rhythm.ts';
 import { HOUR, behindCover } from './state.ts';
 import { canStand } from '../shared/place.ts';
 import { sitsWithIt } from './console.ts';
@@ -189,7 +190,13 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       plays(life, c, 'tells about you', steps);
       return { ok: true, who: c.id, other: other.id };
     }
-    // Heart 8: you were away for hours and come back; it is at the front first, the others a moment later.
+    // Heart 8: the rhythm game, started by itself: it comes to the front, hops a rhythm and waits for your taps on the drum.
+    case 'rhythm': {
+      setHearts(life, c, 8);
+      inFront(life, c, 1.2);
+      return plays(life, c, RHYTHM, teaches(new View(life, c)));
+    }
+    // Heart 8: you were away for hours and come back; it runs to you first with something it brought, the others a moment later.
     case 'first': {
       setHearts(life, c, 8);
       for (const o of w.creatures) if (o !== c) (free(life, o), setHearts(life, o, Math.min(5, Math.floor(yourHearts(o)) || 3)));

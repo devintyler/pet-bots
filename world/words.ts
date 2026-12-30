@@ -155,6 +155,17 @@ export const LINES = {
   again: ['again!', 'again again', 'one more!', 'I got it! again?'],
   waiting: ['throw! throw!', 'here! here!', 'it is ready', 'I am ready', 'go on!', 'pleease', 'you throw?'],
   giveUp: ['ok. later', 'you are busy. ok', 'I throw it myself then', 'later then', 'hm. not now'],
+  // the rhythm game at heart 8 (rhythm.ts)
+  copyMe: ['copy me!', 'listen! hop hop', 'you do it too!', 'like this!'],
+  tapTap: ['now you! tap tap', 'your turn! tap it', 'tap like I hop!'],
+  yourTurn: ['your turn!', 'tap tap?', 'now you', 'like me!', 'pleease tap'],
+  rhythmYes: ['yes! like that!', 'you did it!', 'same same!', 'we hop the same!'],
+  rhythmMore: ['now a harder one', 'one more!', 'listen. new one'],
+  rhythmBand: ['we are a band now', 'you are so good', 'again tomorrow!'],
+  rhythmAlmost: ['almost!', 'listen again', 'nearly! once more', 'like this. look'],
+  rhythmLater: ['ok. we hop later', 'you are busy. ok', 'I hop alone then', 'later then'],
+  // heart 8: first to you when you come, with something it brought (you.ts)
+  waitedFor: ['I waited for you. I brought you this', 'I waited and waited. this is for you', 'you came! I made you this', 'for you! I waited so long', 'here. I kept it for you'],
 } as const;
 export type Topic = keyof typeof LINES;
 

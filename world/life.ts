@@ -178,6 +178,7 @@ export const actsNow = (w: World): Act[] => w.creatures.flatMap((c) => (c.act &&
 export const asNow = (c: Creature, now: number): CreatureNow => ({
   id: c.id, record: c.record, ...(dirtSeen(c) > 0 && { dirt: dirtSeen(c) }), ...(c.upset && { upset: { why: c.upset.why, ...(c.upset.of && { of: c.upset.of }), since: c.upset.since, ...(c.upset.way === 'peeks' && { shy: true }) } }), ...(c.voiceWas && { voiceWas: c.voiceWas }), ...whereNow(c, now), feel: c.feel.until > now ? c.feel.is : 'calm', stance: c.stance, carried: c.carried,
   ...(c.invites?.asking && c.invites.until > now && { invites: { thing: c.invites.thing, until: c.invites.until } }),
+  ...(c.rhythm?.listening && c.rhythm.until > now && { rhythm: { beats: c.rhythm.beats, until: c.rhythm.until } }),
 });
 /** What the page may know of a thing: not what is in a present. */
 export function thingNow(life: Pick<Life, 'creature'>, { made, hand, theirs, record, room, ...t }: Thing): ThingNow {

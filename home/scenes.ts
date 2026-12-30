@@ -110,7 +110,26 @@ const SCENES: Scene[] = [
   { title: 'Seven hearts: brings you the thing you like', play: async (s) => s.glade((await s.ask({ name: 'remembers' })).who) },
   { title: 'Seven hearts: tells a friend what you like', play: async (s) => s.glade((await s.ask({ name: 'tells' })).who) },
   { title: 'Six hearts: the first transformation (tap the egg when it glows)', play: async (s) => s.glade((await s.ask({ name: 'sixth' })).who) },
-  { title: 'Eight hearts: first at the front when you come', play: async (s) => s.glade((await s.ask({ name: 'first' })).who) },
+  { title: 'Eight hearts: first to you when you come, with something it brought (tap it to take it)', play: async (s) => s.glade((await s.ask({ name: 'first' })).who) },
+  { title: 'Eight hearts: its moment, and the rhythm game it teaches (tap the drum)', play: async (s) => s.glade((await s.ask({ name: 'heart', hearts: 8 })).who) },
+  { title: 'Eight hearts: it starts the rhythm game (tap the drum)', play: async (s) => s.glade((await s.ask({ name: 'rhythm' })).who) },
+  {
+    title: 'Eight hearts: the rhythm game, tapped back right three times (the fingertip taps)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'rhythm' });
+      await s.glade(who);
+      for (let round = 0; round < 3; round++) await s.drum(true, 40_000);
+    },
+  },
+  {
+    title: 'Eight hearts: the rhythm game, tapped wrong once (it shows it again)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'rhythm' });
+      await s.glade(who);
+      await s.drum(false, 40_000);
+      await s.drum(true, 40_000);
+    },
+  },
   // With the others.
   {
     title: 'Two hearts: jealous, shyly (sulks and peeks while another is stroked)',
@@ -354,6 +373,33 @@ class Player {
     b.click();
     tip.classList.remove('down');
     setTimeout(() => tip.classList.remove('shown'), 350);
+  }
+  /**
+   * The drum of the rhythm game (drum.ts): waits until it is your turn, then taps it back with the fingertip, `right` or with a
+   * tap too few. The dots on the drum are spaced as the rhythm is, so the taps follow them, at a pace of their own (any pace is fine).
+   */
+  async drum(right: boolean, ms: number): Promise<void> {
+    const box = document.getElementById('drum'), end = performance.now() + ms;
+    while (!box?.classList.contains('yours') || box.hidden) {
+      if (performance.now() > end) throw new Error('nobody waited for a rhythm');
+      await wait(200);
+    }
+    await wait(900);
+    const pad = box.querySelector<HTMLElement>('.pad')!, at = pad.getBoundingClientRect(), tip = this.#tip;
+    const spots = [...box.querySelectorAll<HTMLElement>('.dots i')].map((i) => parseFloat(i.style.left) / 100), long = 450 * (spots.length - 1);
+    const taps = right ? spots : spots.slice(0, -1).map((_, i, all) => i / Math.max(1, all.length - 1));
+    tip.style.transform = `translate(${at.left + at.width / 2}px, ${at.top + at.height / 2}px)`;
+    tip.classList.add('shown');
+    const start = performance.now();
+    for (const t of taps) {
+      while (performance.now() - start < t * long) await wait(5);
+      tip.classList.add('down');
+      pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: FINGER, isPrimary: true }));
+      setTimeout(() => tip.classList.remove('down'), 90);
+    }
+    setTimeout(() => tip.classList.remove('shown'), 600);
+    while (box.classList.contains('yours') && !box.hidden && performance.now() < end) await wait(200); // it has heard them
+    await wait(1500);
   }
   roomOf(who: string): number | null {
     return this.#p.visit()?.home.roomOf(who) ?? null;

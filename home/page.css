@@ -578,3 +578,29 @@ body.room-open .tree-zz { font-size: 20px; }
 @keyframes zz-rise { 0% { opacity: 0; translate: 0 6px; } 25% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; translate: 6px -14px; } }
 /* A creature's or a thing's card lies over the picture: the tags of the tree that are drawn over it step aside. */
 body:has(#card:not([hidden]), #thing:not([hidden])) :is(.tree-chest, .tree-zz) { visibility: hidden; }
+
+/* ---- the drum of the rhythm game at heart 8 (drum.ts): it comes up while one hops you a rhythm ---- */
+#drum { --main: #c77d4a; --second: #f2d3a0; position: fixed; z-index: 2; left: 50%; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 70px); translate: -50% 0; display: grid; grid-template-columns: auto auto; grid-template-areas: 'face say' 'pad pad' 'dots dots'; align-items: center; justify-items: center; gap: 2px 8px; padding: 8px 18px 14px; background: rgb(237 244 234 / .93); border: var(--line); border-radius: var(--blob); box-shadow: 0 3px 14px #0003; animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#drum[hidden] { display: none; }
+#drum .face { grid-area: face; justify-self: end; }
+#drum .face .portrait { width: 34px; height: 34px; display: block; }
+#drum .say { grid-area: say; justify-self: start; font-size: 15px; white-space: nowrap; }
+#drum.yours .say { color: var(--berry, #a83a5b); }
+/* The drum itself: a skin seen from a little above, a body in its colours with a zigzag of string. The whole of it is the target. */
+#drum .pad { grid-area: pad; position: relative; width: 118px; height: 92px; margin: 4px 0 2px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#drum .pad::before { content: ''; position: absolute; left: 9px; right: 9px; top: 26px; bottom: 4px; border: var(--line); border-top: 0; border-radius: 0 0 46% 46% / 0 0 34% 34%; background: repeating-linear-gradient(115deg, transparent 0 9px, #fffdf5aa 9px 11px, transparent 11px 20px), linear-gradient(var(--main), color-mix(in srgb, var(--main) 72%, #1e3b3a)); }
+#drum .skin { position: absolute; left: 5px; right: 5px; top: 6px; height: 44px; border: var(--line); border-radius: 50%; background: radial-gradient(60% 55% at 45% 40%, #fffdf5, color-mix(in srgb, var(--second) 55%, #fffdf5)); box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--second) 70%, #c9b48d); transition: background .2s; }
+#drum.yours .skin { animation: drum-calls 1.4s ease-in-out infinite; }
+#drum .pad.thump { animation: drum-thump .26s cubic-bezier(.3, 1.6, .5, 1); }
+#drum .pad.tik { animation: drum-tik .2s cubic-bezier(.3, 1.6, .5, 1); }
+#drum .pad.tik .skin, #drum .pad.thump .skin { background: radial-gradient(60% 55% at 45% 40%, #fffdf5, var(--yolk)); }
+#drum .pad:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 40%; }
+@keyframes drum-thump { 0% { transform: scale(1.1, .86); } 100% { transform: scale(1); } }
+@keyframes drum-tik { 0% { transform: scale(1.06, .9) translateY(2px); } 100% { transform: scale(1); } }
+@keyframes drum-calls { 0%, 100% { box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--second) 70%, #c9b48d), 0 0 0 0 #f3bf4b00; } 50% { box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--second) 70%, #c9b48d), 0 0 0 7px #f3bf4b88; } }
+/* The rhythm as dots, spaced as it is: each lights as it lands (yolk) or as you tap (berry). */
+#drum .dots { grid-area: dots; position: relative; width: 150px; height: 16px; }
+#drum .dots i { position: absolute; top: 50%; width: 12px; height: 12px; translate: 0 0; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid var(--ink); background: #fffdf5; box-sizing: border-box; }
+#drum .dots i.its { background: var(--yolk); }
+#drum .dots i.yours { background: var(--berry, #a83a5b); }
+@media (prefers-reduced-motion: reduce) { #drum, #drum .pad.thump, #drum .pad.tik, #drum.yours .skin { animation: none; } }

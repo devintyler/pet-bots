@@ -27,6 +27,7 @@ import type { Nest } from '../studio/nest.ts';
 import type { Tree } from './tree.ts';
 import type { Asks } from '../shared/questions.ts';
 import type { Asking, Kept } from './questions.ts';
+import type { Rhythm } from './rhythm.ts';
 
 export const SECOND = 1000,
   MINUTE = 60 * SECOND,
@@ -45,6 +46,8 @@ export type Step = Partial<Omit<Beat, 'do' | 'who' | 'with'>> & {
   fails?: true; // it tries, and it goes wrong
   main?: true; // what the idea is about: this step is written in the log
   game?: 'asks' | 'over'; // the throwing game at heart 4: here it begins to ask you, or it is over (you.ts)
+  beats?: number[]; // `hop`: it lands on each of these, ms after it has begun (the rhythm game at heart 8, rhythm.ts)
+  rhythm?: 'listens' | 'over'; // the rhythm game: here it begins to listen for your taps, or it is over (rhythm.ts)
   keep?: true; // `put`: into its own basket. `take` gets it out again
   builds?: true; // it pats the next piece onto the snowman
   away?: true; // `toss`: it lets go of it for good
@@ -159,6 +162,7 @@ export type Creature = {
   answers?: Kept[];
   asking?: Asking;
   asked?: number[];
+  rhythm?: Rhythm; // it plays the rhythm game with you (rhythm.ts)
   invites?: { thing: string; until: number; rounds: number; asking?: boolean }; // it has asked you to throw this (you.ts); `asking`: it is asking now, not bringing or fetching
   talk?: Talk; // talking with you at nine hearts (talk.ts). PRIVATE: what you typed, and what it keeps about you
 };

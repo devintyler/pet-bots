@@ -20,7 +20,9 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // heart 9: its thoughts while you look at it (world/mind.ts): going about, going somewhere far, a wish and a quarrel, jealous
   'thoughts', 'thought-going', 'thought-wish', 'thought-jealous',
   // heart 9: talking (world/talk.ts): a first talk; one that has talked a while and kept a few things; tired of words for today
-  'talk', 'talk-told', 'talk-tired'] as const;
+  'talk', 'talk-told', 'talk-tired',
+  // heart 8: the rhythm game it starts (world/rhythm.ts); the page's fingertip may tap it back on the drum
+  'rhythm'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 

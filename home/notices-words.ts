@@ -5,7 +5,7 @@ import type { Room } from './room.ts';
 export type Notice = { key: string; text: string; at: { x: number }; pictures: string[]; urgent: boolean; soon?: number; seen?: boolean };
 const LATELY = 12_000; // ms after a hatching in which one may still come and see
 
-export function noticesNow(room: Pick<Room, 'ceremony' | 'creatures' | 'eggs' | 'opened' | 'place'>, now: number, owner: boolean): Notice[] {
+export function noticesNow(room: Pick<Room, 'ceremony' | 'creatures' | 'eggs' | 'opened' | 'place'> & Partial<Pick<Room, 'acts'>>, now: number, owner: boolean): Notice[] {
   const { ceremony: c, creatures, eggs, opened } = room, list: Notice[] = [];
   const name = (id: string) => creatures.get(id)?.record.name ?? [...eggs.values()].find((e) => e.of?.who === id)?.of?.name ?? 'Somebody';
   if (c && now < c.until) {
@@ -22,6 +22,12 @@ export function noticesNow(room: Pick<Room, 'ceremony' | 'creatures' | 'eggs' | 
   if (owner)
     for (const k of creatures.values())
       if (k.invites && now < k.invites.until) list.push({ key: `throw ${k.id}`, at: k.at, pictures: [k.id], urgent: false, seen: true, text: `${k.record.name} wants you to throw!` });
+  // Heart 8: somebody hops you a rhythm, or waits for you to tap it back (the drum, drum.ts). From its first hop, so that you get there in time.
+  if (owner)
+    for (const k of creatures.values()) {
+      const hops = room.acts?.get(k.id), playing = (k.rhythm && now < k.rhythm.until) || (hops?.beats && now < hops.ends + 2000);
+      if (playing) list.push({ key: `rhythm ${k.id}`, at: k.at, pictures: [k.id], urgent: false, seen: true, text: `${k.record.name} wants you to copy its hops!` });
+    }
   // The same sign as before, or it would ring twice.
   if (opened && now < opened.when + LATELY) list.push({ key: `opens ${opened.egg}`, at: opened.at, pictures: [], urgent: true, text: opened.again ? `${name(opened.who)} is coming out!` : 'An egg is hatching!' });
   return list;
