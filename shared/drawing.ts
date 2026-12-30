@@ -50,6 +50,11 @@ export type Stage = {
   release(id: string, speed: Vector3, at: Spot): void;
   /** Answers a touch at once, before the server has heard of it. */
   touch(id: string, how: Touch, point: Vector3): void;
+  /**
+   * How much of a creature is seen, besides its own fading at a portal (1 all of it, 0 none): for a page that shows only a
+   * part of a place, such as one room of the old tree opened, the rest black (home/tree/visit.ts). 1 by default.
+   */
+  dim(id: string, seen: number): void;
   /** Points of light, such as lanterns, and the hour of the day, 0 to 24. */
   light(hour: number, lamps: { at: Vector3; color: string; strength: number }[]): void;
   /** A small picture for a bubble or a list. It may be null for a moment, until it has been drawn. */

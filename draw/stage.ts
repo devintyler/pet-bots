@@ -135,6 +135,7 @@ export class LivingStage implements Stage {
   onSound: ((sound: Heard) => void) | null = null;
   readonly #renderer: WebGLRenderer | undefined;
   readonly #actors = new Map<string, Actor>();
+  readonly #dims = new Map<string, number>(); // how much of each is seen, if not all (`dim`)
   readonly #props = new Map<string, Prop>();
   /** Put away in a basket: not to be seen, but there is a picture of it. */
   readonly #stowed = new Map<string, ThingNow>();
@@ -524,7 +525,7 @@ export class LivingStage implements Stage {
       mover.tick(dt, time);
       this.#dirt(actor, dt);
       // in the portal: fainter and fainter among small lights, and on the other side the same backwards
-      if (!actor.egg) actor.view.look.uFade.value = clamp(1.25 * (1 - mover.gone), 0, 1);
+      if (!actor.egg) actor.view.look.uFade.value = clamp(1.25 * (1 - mover.gone), 0, 1) * (this.#dims.get(actor.id) ?? 1);
       if (mover.gone > 0.1 && mover.random() < dt * 14) this.#signs.add('star', mover.toWorld((mover.random() - 0.5) * 0.9, mover.tall * mover.random()), { vx: (mover.random() - 0.5) * 0.5, vy: 0.3, size: 0.05, life: 0.9 });
     }
     for (const { actor, since, into } of this.#leaving) {
@@ -826,9 +827,11 @@ export class LivingStage implements Stage {
     this.#leaving = this.#leaving.filter((l) => l.actor.id !== now.id);
     const built = build(now.record),
       facing = now.facing === 'left' ? -1 : 1;
+    // What it makes rise round it (Zs, hearts, puffs) is not shown while it is dimmed away (`dim`).
+    const all = this.#signs, dims = this.#dims, signs = { get list() { return all.list; }, add: (...a: Parameters<Signs['add']>) => void ((dims.get(now.id) ?? 1) >= 0.5 && all.add(...a)) } as Signs;
     const mover = new Mover(
       built.bones,
-      { signs: this.#signs, settings: this.#settings, sound: (what, strength) => this.#sound({ what, id: now.id, strength }) },
+      { signs, settings: this.#settings, sound: (what, strength) => this.#sound({ what, id: now.id, strength }) },
       this.#ground(now.at, built),
       facing,
     );
@@ -952,6 +955,10 @@ export class LivingStage implements Stage {
 
   // ---- for the camera, bubbles and touch ---------------------------------------------------------------------------------
 
+  dim(id: string, seen: number): void {
+    if (seen >= 1) this.#dims.delete(id);
+    else this.#dims.set(id, Math.max(0, seen));
+  }
   where(id: string): { middle: Vector3; height: number; half?: number } | null {
     const actor = this.#actors.get(id),
       prop = this.#props.get(id),
@@ -1223,8 +1230,10 @@ export class LivingStage implements Stage {
       }
       if (m.spot.ground < 0) continue; // over the water: rings instead of a shadow
       const { half, head } = m.bones,
-        p = view.group.position;
-      shadows.push({ x: p.x, z: p.z, ground: m.spot.ground, half: Math.max(half, (head?.half ?? 0) * 0.8) * m.growth * (1 - m.gone) * (1.15 + m.asleep * 0.25), tall: m.tall * (1 - m.gone), up: p.y - m.spot.ground });
+        p = view.group.position,
+        seen = this.#dims.get(actor.id) ?? 1;
+      if (seen < 0.05) continue;
+      shadows.push({ x: p.x, z: p.z, ground: m.spot.ground, half: Math.max(half, (head?.half ?? 0) * 0.8) * m.growth * (1 - m.gone) * (1.15 + m.asleep * 0.25) * seen, tall: m.tall * (1 - m.gone) * seen, up: p.y - m.spot.ground });
     }
     for (const { thing, view, over } of this.#props.values()) {
       this.#drawProp(thing, view, part);
