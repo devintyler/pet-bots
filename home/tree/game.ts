@@ -165,8 +165,15 @@ export class TreeHome {
   }
   /** The fire's light on the creatures, for the stage. */
   lamps(): { at: THREE.Vector3; color: string; strength: number }[] {
-    const f = this.inside.fireLight;
-    return f ? [f] : [];
+    const f = this.inside.fireLight, lamps = f ? [f] : [];
+    // An opened room has a soft light of its own over the front of its floor, so that whoever lives there is clearly seen
+    // in it, asleep or at night too (B28); the fire alone hardly reaches a room on the far side. By day it is hardly needed.
+    const open = this.opened, room = open && this.#tree.rooms[open.k];
+    if (open && room?.built) {
+      const at = this.inside.root.localToWorld(this.inside.middle({ angle: slotAngle(open.k, this.#tree.rooms.length) }).add(new THREE.Vector3(0, 0.85, 0.55)));
+      lamps.push({ at, color: '#ffe6c4', strength: open.part * { day: 0.3, dusk: 0.75, night: 1 }[this.#hour] });
+    }
+    return lamps;
   }
 
   // ---- what a finger touched (points on the screen, from its top left) ----

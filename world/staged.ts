@@ -269,7 +269,8 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       giftsInRoom(life, c, 10);
       const n = w.tree!.rooms.length, at = cushionAt(w.tree!.rooms.indexOf(roomOf(w, c.id)!), n);
       putDown(life, c, at.x, at.z);
-      return { ok: true, who: c.id };
+      // It stays on its cushion while you look (B28: it had walked out before the room was open).
+      return plays(life, c, 'at home with its things', [{ do: 'look', stay: 1.5, feel: 'happy' }, { do: 'sit', stay: 90, feel: 'calm' }, { do: 'look', stay: 3, feel: 'happy' }]);
     }
     // Out at the front it takes one of your presents out of its room (from wherever it is) and plays with it, and puts it back.
     case 'gift-out': {
