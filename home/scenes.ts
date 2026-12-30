@@ -144,6 +144,34 @@ const SCENES: Scene[] = [
       await s.press('thing-keep'); // "Take it back": into your basket; it says a small "oh"
     },
   },
+  // Sleeping in its room.
+  {
+    title: 'Bedtime: it walks home and lies down on its cushion',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'bed-home' });
+      await s.glade(who);
+      await s.inside(who, 40_000);
+      await s.tree(s.roomOf(who));
+    },
+  },
+  {
+    title: 'Asleep in their rooms: the whole tree, then one room',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'asleep-home' });
+      await s.tree(null);
+      await wait(5000);
+      await s.tree(s.roomOf(who));
+    },
+  },
+  {
+    title: 'Asleep at home: a tap wakes it (it goes back to sleep)',
+    play: async (s) => {
+      const { who } = await s.ask({ name: 'asleep-home' });
+      await s.tree(s.roomOf(who));
+      await wait(2500);
+      await s.tap(who);
+    },
+  },
   {
     title: 'Carried out through the door',
     play: async (s) => {
@@ -227,6 +255,13 @@ class Player {
       await wait(300);
     }
     throw new Error('it did not go in');
+  }
+  /** The finger taps it, once. */
+  async tap(who: string): Promise<void> {
+    const at = this.#on(who);
+    this.#press('pointerdown', at.x, at.y);
+    await wait(120);
+    this.#press('pointerup', at.x, at.y);
   }
   /** The finger taps the first thing on the opened room's shelf. */
   async tapGift(): Promise<void> {

@@ -26,7 +26,7 @@ import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { apart, together } from './walk.ts';
-import { BUILT_AT, HOME, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
+import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
 
@@ -272,6 +272,29 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       inFront(life, c, 1);
       const t = roomThings(w, c.id)[0], v = new View(life, c);
       return plays(life, c, 'plays with a present', [{ do: 'take', to: t.id }, { do: 'look', to: t.id, stay: 1.5, feel: 'love' }, ...juggle(v, t, 2), { do: 'dance', feel: 'happy' }, { do: 'look', to: t.id, stay: 2, feel: 'love' }, { do: 'put', keep: true }]);
+    }
+    // Bedtime (whatever the hour): from the front of the glade it walks home, sleepy, and lies down on its cushion. By day it
+    // naps there a few minutes; at night it sleeps till morning, as on any night it chose to sleep at home.
+    case 'bed-home': {
+      inTree(life, c);
+      inFront(life, c, 1);
+      const steps = bedAtHome(life, c, true);
+      if (!steps) return no('it has no room to sleep in');
+      return plays(life, c, life.night ? 'bed' : 'bedtime, by day', [{ do: 'look', stay: 1.2, feel: 'sleepy' }, ...steps, ...(life.night ? [] : [{ do: 'nap', stay: 240 } as Step])]);
+    }
+    // Everybody asleep on its cushion (each given a room, four hearts, if it had none): a few minutes by day, then it is morning for them; at night
+    // till they stir.
+    case 'asleep-home': {
+      for (const o of w.creatures) {
+        free(life, o);
+        inTree(life, o);
+        const n = w.tree!.rooms.length, at = cushionAt(w.tree!.rooms.indexOf(roomOf(w, o.id)!), n);
+        putDown(life, o, at.x, at.z);
+        // Lying down as it does at bedtime (a nap that the night turns into sleep: habits.ts), so the page shows its Zs.
+        plays(life, o, 'asleep at home', [{ do: 'nap', stay: life.night ? 2 * 3600 : 240 }]);
+        o.freeAt = w.now;
+      }
+      return { ok: true, who: c.id };
     }
     // It sits on its cushion in the tree, for your hand to carry it out through the door.
     case 'carry-out': {

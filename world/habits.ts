@@ -32,7 +32,8 @@ import { between, chance, one, weighted } from './luck.ts';
 import { DAY, HOUR, MINUTE, SECOND, behindCover } from './state.ts';
 import type { Creature, Plan, Project, Step } from './state.ts';
 import { apart, around } from './walk.ts';
-import { treeIdea } from './tree.ts';
+import { bedAtHome, morningOut, nightInside, treeIdea } from './tree.ts';
+import { belongsInRoom } from './baskets.ts';
 
 const OUT = 'climbs out';
 const ANSWERS = 'answers: ';
@@ -261,13 +262,18 @@ function untilItStirs(life: Life, c: Creature): number {
   const { luck, now } = life.world;
   return Math.min(morning(life), c.strolls < 2 && chance(luck, 0.6) ? now + between(luck, 40, 200) * MINUTE : Infinity);
 }
-/** The way to bed: put things away, one last look, lie down. */
+/** The way to bed: put things away, one last look, lie down. Most nights one with a room goes home to sleep (tree.ts). */
 function toBed(life: Life, c: Creature): void {
   const { luck, place } = life.world;
   if (c.plan?.idea === 'bed') return sleepOn(life, c, 0); // lies down first; the next turn is the one above
+  const v = new View(life, c), home = bedAtHome(life, c);
+  if (home) {
+    c.plan = { idea: 'bed', steps: [...v.say('evening', c.dear.thing, 0.6), ...home] };
+    return nextStep(life, c);
+  }
   const beds = around(place, whereNow(c, life.world.now).at.x).points.filter((p) => p.kind === 'sleep'); // on this side of the portal
-  const bed = beds.length ? one(luck, beds).id : c.dear.point, v = new View(life, c);
-  const steps: Step[] = [...(life.held(c) ? [{ do: 'put' } as Step] : []), ...v.say('evening', c.dear.thing, 0.8), { do: 'go', to: bed, how: 'heavy', feel: 'sleepy' }, { do: 'look', stay: 1 }, { do: 'sit', stay: 4 }];
+  const bed = beds.length ? one(luck, beds).id : c.dear.point, held = life.held(c);
+  const steps: Step[] = [...(held ? [{ do: 'put', ...(belongsInRoom(life.world, c, held) && { keep: true }) } as Step] : []), ...v.say('evening', c.dear.thing, 0.8), { do: 'go', to: bed, how: 'heavy', feel: 'sleepy' }, { do: 'look', stay: 1 }, { do: 'sit', stay: 4 }];
   c.plan = { idea: 'bed', steps };
   nextStep(life, c);
 }
@@ -280,11 +286,13 @@ function nightTurn(life: Life, c: Creature): void {
     delete c.today; // a new day: the dreams are through
     c.mood.energy = 1;
     c.mood.curiosity = Math.max(c.mood.curiosity, 0.7);
-    const dressed = dressesInTheMorning(life, c, matchingLook(life, c));
-    c.plan = { idea: 'morning', steps: [{ do: 'wait', stay: 1.5 }, ...dressed, { do: 'look', to: v.point() }, ...(w.owner.watching ? [{ do: 'look' } as Step, { do: 'wave', feel: 'happy' } as Step] : []), v.go(v.point()!, 'heavy')] };
+    const dressed = dressesInTheMorning(life, c, matchingLook(life, c)), out = morningOut(life, c); // at home in the tree: out of the door
+    c.plan = { idea: 'morning', steps: [{ do: 'wait', stay: 1.5 }, ...dressed, { do: 'look', to: out ? undefined : v.point() }, ...(w.owner.watching ? [{ do: 'look' } as Step, { do: 'wave', feel: 'happy' } as Step] : []), ...(out ?? [v.go(v.point()!, 'heavy')])] };
     return;
   }
   c.strolls++;
+  const inside = nightInside(life, c);
+  if (inside) return void (c.plan = inside);
   const lamp = v.visitor('firefly') ?? v.loose.find((t) => t.record.light);
   c.plan = { idea: 'night walk', steps: [{ do: 'wait' }, v.go(v.point('view', 'open', 'water')!, 'heavy'), { do: 'sit', stay: 8 }, { do: 'look', to: lamp?.id ?? v.point(), stay: v.between(4, 10), feel: 'calm', main: true }, { do: 'sit', stay: 10 }] };
 }

@@ -147,6 +147,16 @@ export class TreeVisit {
   get inside(): boolean {
     return this.#p.area() === TREE.area;
   }
+  /**
+   * How much of a creature is seen: all, unless a room is opened (the rest of the tree goes black), when only whoever is in
+   * that room stays; the others fade with their rooms, their bubbles too (page.ts).
+   */
+  seen(id: string): number {
+    const open = this.inside ? this.home.opened : null, at = open && this.#p.where(id)?.middle;
+    if (!open || !at) return 1;
+    const m = roomAt(open.k, this.home.rooms.length);
+    return Math.hypot(at.x - m.x, at.z - m.z) < TREE.room * 1.05 ? 1 : 1 - open.part;
+  }
   /** The world's news. */
   news(tree: TreeNow | undefined): void {
     this.home.set(tree);
@@ -268,7 +278,7 @@ export class TreeVisit {
       this.sound.fire(0, 1);
     }
     this.#was = this.inside;
-    if (!this.inside) return void (this.#names.hide(), this.#chest.hide()); // the names are the tree's: out of it, by whatever way, they go
+    if (!this.inside) return void (this.#names.hide(), this.#chest.hide(), this.#zz.hide(), document.body.classList.remove('room-open')); // the names are the tree's: out of it, by whatever way, they go
     this.#flames();
     void this.sound.wake(); // the game's sound may only now have had its first touch
     const { canvas } = this.#p;
@@ -281,7 +291,15 @@ export class TreeVisit {
   #names = new NameTags(() => this.#p.canvas.parentElement!);
   /** In an opened room whose shelf is full: how many more are in the chest, on a small tag over it. */
   #chest = new NameTags(() => this.#p.canvas.parentElement!, () => Object.assign(document.createElement('span'), { className: 'tree-name tree-chest' }));
+  /** Zs rising over whoever sleeps at home, so that a sleeper reads from the whole tree on a phone too (page.css `.tree-zz`). */
+  #zz = new NameTags(() => this.#p.canvas.parentElement!, () => Object.assign(document.createElement('span'), { className: 'tree-zz' }));
   #label(): void {
+    const close = this.home.focus !== null && this.home.zoom > 0.5, zz = this.home.sleepers();
+    if (document.body.classList.contains('room-open') !== close) document.body.classList.toggle('room-open', close);
+    this.#zz.show(this.home.rooms.map((_, k) => {
+      const z = zz.find((s) => s.k === k);
+      return { text: z ? 'z' : '', at: z ? { x: z.x, y: z.y, above: true } : null };
+    }));
     const chest = this.home.chest(this.#p.camera); // in the canvas's own pixels, as the names are
     this.#chest.show([{ text: chest ? `+${chest.more}` : '', at: chest && { x: chest.x, y: chest.y - 4, above: true } }]);
     const { rooms } = this.home;

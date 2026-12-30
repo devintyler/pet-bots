@@ -97,6 +97,11 @@ export class TreeHome {
   get zoom(): number {
     return this.#zoom;
   }
+  /** The room that is opened, or still closing, and how far (0 to 1, eased as the picture is): null when none is. */
+  get opened(): { k: number; part: number } | null {
+    const k = this.focus ?? this.#closing;
+    return k === null || this.#zoom === 0 ? null : { k, part: ease(this.#zoom) };
+  }
   /** Coming in through the door: the whole tree, at once. */
   whole(): void {
     this.focus = this.#closing = null;
@@ -189,6 +194,11 @@ export class TreeHome {
   }
   onDoor(x: number, y: number): boolean {
     return !!this.#frame && this.focus === null && this.inside.onDoor(x, y, this.#frame);
+  }
+  /** Whoever is asleep at home, and where over its head on the screen its Zs rise: in the whole tree, or its room opened. */
+  sleepers(): { k: number; x: number; y: number }[] {
+    const z = ease(this.#zoom);
+    return this.#rooms.filter((r) => r.state === 'asleep' && r.grow > 0.9 && (this.focus === null ? z < 0.3 : this.focus === r.k && z > 0.7)).map((r) => ({ k: r.k, ...this.inside.overSleeper(r, this.#size.width, this.#size.height) }));
   }
   /** Where to write a room's name on the screen. */
   nameAt(k: number): { x: number; y: number; above: boolean } | null {

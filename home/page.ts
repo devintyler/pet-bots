@@ -1021,7 +1021,11 @@ const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gu
 const giftsOf = (who: string) => [...room.things.values()].filter((t) => t.in === who && t.room);
 visit = new TreeVisit({
   canvas, camera, travel, area: () => eye.area,
-  names: (who) => { const c = room.creatures.get(who); return c ? { name: c.record.name, asleep: c.stance === 'sleep' || c.stance === 'nap' } : null; },
+  names: (who) => {
+    // A nap goes on after its act is over, until the next act (waking is one): so its last act says so, or else its stance.
+    const c = room.creatures.get(who), act = room.acts.get(who);
+    return c ? { name: c.record.name, asleep: act?.do === 'nap' || c.stance === 'sleep' || c.stance === 'nap' } : null;
+  },
   gifts: (who) => giftsOf(who),
   showThing: (id) => (card.show(null), belongings.show(id)),
   game: () => sounds.forTree,
@@ -1367,9 +1371,10 @@ function frame(time: number): void {
     requestAnimationFrame(() => requestAnimationFrame(ready)); // when it can really be seen
   }
 
+  for (const id of room.creatures.keys()) stage.dim(id, visit?.seen(id) ?? 1); // one room of the old tree opened: only whoever is in it
   const headOf = (who: string) => {
     const w = stage.where(who);
-    if (!w) return null;
+    if (!w || (visit?.seen(who) ?? 1) < 0.5) return null;
     above.copy(w.middle);
     above.y += w.height * 0.5 + 0.06;
     above.project(camera);

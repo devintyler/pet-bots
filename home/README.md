@@ -243,6 +243,13 @@ are the real ones and everything done to them works there too.
 - **Light**: the rooms' and the door's light is worked out in a box of its own (`bakeLamps(…, deep)`), again only when a
   room's light changes, and only the newest is kept. On a phone the glade is kept while the tree is shown (`addArea`), so
   going in and out never waits.
+- **Its shelf**: in the game a shelf of two boards (`pieces.shelves`) with what the owner gave it standing on it, each the
+  drawing it is in the glade, made to fit (`GIFT_SIZE`); more than eight: the chest has a "+N" tag in an opened room
+  (`.tree-chest`). A tap on one in an opened room opens its card, with "Take it back". The creature's card has "In its room".
+- **Asleep at home**: the room is dimmer, and Zs rise over the sleeper (`.tree-zz`, HTML over the picture, so they read on
+  a phone from the whole tree); a sleeper is one whose last act is a nap, or whose stance is nap or sleep.
+- **An opened room is all there is**: the creatures elsewhere in the tree fade with their rooms (`stage.dim`, `visit.seen`),
+  their shadows, signs and bubbles too.
 - `window.treeVisit` is a handle for scripts (`goIn`, `goOut`, `onScreen`, `where`, `home`).
 
 ## The tree home, a look (`tree/`)

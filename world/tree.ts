@@ -13,7 +13,12 @@
 //   little, jumps out of the way, and goes on.
 // - What you gave it is kept in its room (baskets.ts, `room` of a thing): what was in its basket goes in the moment the room
 //   is built, and a present you hand it later is often carried home at once and put on the shelf (`carriesHome`).
-// Sleeping there comes later.
+// - At night (owner, 2026-12-28: they choose; about six nights in ten at home; a sleepy one may sleep outside): each night
+//   it rolls once whether it sleeps at home (`sleepsAtHome`, HOME_NIGHTS). If so it goes in at bedtime, carrying home a
+//   present it still has in its hands, and lies down on its cushion (`bedAtHome`, from habits.ts `toBed`). One that has
+//   nodded off outside before bedtime sleeps on where it is (habits.ts), and so do the nights it rolls "outside". Woken in
+//   the night it sits by the fire a little, or looks out of its window, and goes back to its cushion (`nightInside`); in
+//   the morning it walks out of the door (`morningOut`).
 import type { Answer } from '../shared/messages.ts';
 import { isDoorway } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
@@ -27,7 +32,7 @@ import type { Life } from './life.ts';
 import { dice, roll } from './luck.ts';
 import { drop } from './owner.ts';
 import type { Creature, Plan, Step, Thing, World } from './state.ts';
-import { MINUTE, SECOND } from './state.ts';
+import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import { freeSpot } from './walk.ts';
 import { mutter } from './words.ts';
 import { belongsInRoom, ownThings } from './baskets.ts';
@@ -42,6 +47,10 @@ export const BUILT_AT = 3;
 export const HOME = 'goes home', OUT = 'comes out of its room', AT_HOME = 'at home', FIRESIDE = 'by the fire', VISIT = 'visits a friend', SCORCHED = 'too near the fire';
 /** How long somebody may stand about in the tree, not at home, by the fire or visiting, before it picks one or goes out. */
 const HANGS = 10 * SECOND;
+/** About so many nights it sleeps in its room. One that nodded off outside sleeps on there too, so a little more than six in ten. */
+export const HOME_NIGHTS = 0.65;
+/** Which night it is: from noon to noon, so that the evening and the morning after are the same night. */
+const nightOf = (w: World) => Math.floor((w.now + w.offset * MINUTE - 12 * HOUR) / DAY);
 /** How long it stays in, and how seldom it goes. */
 const STAYS = { least: 2 * MINUTE, most: 6 * MINUTE }, AGAIN = 25 * MINUTE, GOES = 0.08;
 
@@ -235,6 +244,7 @@ export function treeIdea(life: Life, c: Creature): Plan | null {
   const room = roomOf(w, c.id), home = cushionOf(w, c.id);
   if (isInside(w, c)) {
     const went = c.lastTime[HOME] ?? 0, stays = STAYS.least + ((went / 1000) % 1) * (STAYS.most - STAYS.least);
+    if (life.night && sleepsAtHome(life, c)) return { idea: 'bed', steps: bedAtHome(life, c) ?? [] }; // it is at home for the night
     if (!room?.built || !home || life.night || now - went > stays) {
       c.lastTime[OUT] = now;
       return { idea: OUT, steps: [...roundTheFire(w, whereNow(c, now).at, doorInside), { do: 'go', at: foot(w) }, { do: 'look' }] };
@@ -248,6 +258,51 @@ export function treeIdea(life: Life, c: Creature): Plan | null {
   if (!room?.built || !home || life.night || c.carried || now - (c.lastTime[HOME] ?? -Infinity) < AGAIN || dice(`${c.id} ${now}`)() >= GOES) return null;
   c.lastTime[HOME] = now;
   return somewhereInside(w, c, home, HOME);
+}
+
+// ---- the night ---------------------------------------------------------------------------------------------------------
+
+/** Does it sleep in its room tonight? Rolled once a night for each, so it is the same all night, after a restart too. */
+export function sleepsAtHome(life: Life, c: Creature): boolean {
+  const w = life.world;
+  return hasTree(w) && mayGoIn(w, c) && !!cushionOf(w, c.id) && dice(`${c.id} night ${nightOf(w)}`)() < HOME_NIGHTS;
+}
+/**
+ * The way to bed at home: in through the door if it is out (slowly, sleepy), carrying a present of yours home if it still
+ * has it in its hands (anything else is set down first), onto its cushion, one last look, and it sits; habits.ts has it lie
+ * down when this is through. Null: it sleeps outside tonight. `tonight`: whatever the dice said (a test home's scene).
+ */
+export function bedAtHome(life: Life, c: Creature, tonight = false): Step[] | null {
+  if (!(tonight ? mayGoIn(life.world, c) && !!cushionOf(life.world, c.id) : sleepsAtHome(life, c))) return null;
+  const w = life.world, home = cushionOf(w, c.id)!, held = life.held(c), keepsIt = !!held && belongsInRoom(w, c, held);
+  const there = whereInTree(w, c) === 'home';
+  return [
+    ...(held && !keepsIt ? [{ do: 'put' } as Step] : []),
+    ...(there ? [] : homeward(w, whereNow(c, w.now).at, home).map((s): Step => ({ ...s, how: 'heavy', feel: 'sleepy' }))),
+    ...(keepsIt ? [{ do: 'put', keep: true } as Step] : []),
+    { do: 'look', stay: 1, feel: 'sleepy' },
+    { do: 'sit', stay: 4, feel: 'sleepy' },
+  ];
+}
+/**
+ * Up in the middle of the night, at home: a little while by the fire, or a look out of its window from its cushion, and
+ * back to bed. Null: it is not in the tree (then the night walk outside, habits.ts).
+ */
+export function nightInside(life: Life, c: Creature): Plan | null {
+  const w = life.world, home = cushionOf(w, c.id);
+  if (!hasTree(w) || !isInside(w, c) || !home) return null;
+  const roll = dice(`${c.id} ${w.now} night`);
+  if (roll() < 0.5) {
+    const fire = byTheFire(w, c);
+    return { idea: 'night walk', about: TREE_FIRE, steps: [{ do: 'wait' }, ...fire.steps.map((s): Step => (s.do === 'go' ? { ...s, how: 'heavy' } : s.do === 'sit' ? { ...s, stay: 15 + roll() * 20, feel: 'calm' } : s)), ...homeward(w, whereNow(c, w.now).at, home).map((s): Step => ({ ...s, how: 'heavy', feel: 'sleepy' }))] };
+  }
+  return { idea: 'night walk', steps: [{ do: 'wait' }, { do: 'sit', stay: 3 }, { do: 'look', stay: 6 + roll() * 6, feel: 'calm', main: true }, { do: 'sit', stay: 8 }] };
+}
+/** The morning, at home: out of the door and into the day. Null: it is not in the tree. */
+export function morningOut(life: Life, c: Creature): Step[] | null {
+  const w = life.world;
+  if (!hasTree(w) || !isInside(w, c)) return null;
+  return [...roundTheFire(w, whereNow(c, w.now).at, doorInside).map((s): Step => ({ ...s, how: 'heavy' })), { do: 'go', at: foot(w), how: 'heavy' }];
 }
 
 /** In the tree: mostly home, sometimes by the fire, now and then to a friend who is in its room. The tree's own dice. */

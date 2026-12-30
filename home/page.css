@@ -541,3 +541,12 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #card-buttons + #card-say { margin-top: 12px; }
 /* How many more of its presents are in the chest than fit on its shelf, in an opened room (tree/visit.ts). */
 .tree-chest { font-size: 12px; padding: 0 6px; background: rgba(90, 56, 28, 0.78); }
+/* Zs over whoever sleeps at home in the old tree (tree/visit.ts): three, rising and fading one after another, bigger in an
+   opened room. The tag's own letter is the middle one; the two others are drawn round it. */
+.tree-zz { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2; font: 700 13px/1 var(--round, inherit); color: #fff3d6;
+  text-shadow: 0 0 2px rgba(40, 24, 14, .9), 0 1px 2px rgba(40, 24, 14, .7); animation: zz-rise 2.6s ease-out infinite; }
+.tree-zz::before, .tree-zz::after { position: absolute; content: 'z'; animation: zz-rise 2.6s ease-out infinite; }
+.tree-zz::before { left: -.7em; top: .6em; font-size: .78em; animation-delay: -1.7s; }
+.tree-zz::after { left: .7em; top: -.8em; font-size: 1.25em; content: 'Z'; animation-delay: -.85s; }
+body.room-open .tree-zz { font-size: 20px; }
+@keyframes zz-rise { 0% { opacity: 0; translate: 0 6px; } 25% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; translate: 6px -14px; } }

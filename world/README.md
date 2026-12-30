@@ -200,7 +200,19 @@ things in one spot, taking a rock for walks, learning to juggle, looking for the
 - Who has a built room goes home now and then by day (`treeIdea`), round the fire to its cushion, sits a few minutes and
   comes out. Nobody else gets a way in (`wayTo` refuses it), nothing flies in, and no scene is played inside.
 - `go-home`: the owner held it over the door. In it goes, or it is set down outside and looks at the door.
-- Later: sleeping there, the shelf and taking back, giving away, the golden stand.
+- **What you gave it** (`baskets.ts`): once its room is built, a present from you (not food) is kept in its room, not its
+  basket of four: `in` the creature with `room` (format 31). The first eight stand on its shelf in the order of the things,
+  the rest are in its chest. `tendTree` sweeps such things in (`carriesIn`: from before the room, given while it slept, old
+  saves). Only it takes one out, from wherever it is ('look into its basket', and in its room); others never take anything
+  out of a basket. A present handed over is often carried home at once and put on the shelf (`carriesHome`, reply `gift`).
+  You take one back with `keep-thing` (a small "oh" if it is in the tree to see it, nothing otherwise); a goodbye sends
+  them all to your basket. A thing earns its present points once in its life (`fond.given` in bonds.ts).
+- **Sleeping there** (owner: they choose; about six nights in ten; a sleepy one may sleep outside): each night it rolls once
+  (`sleepsAtHome`, HOME_NIGHTS 0.65, so with those that nod off outside a little over six in ten). At bedtime `toBed`
+  (habits.ts) takes `bedAtHome`: in through the door, a present in its hands carried home, onto its cushion, asleep. Woken
+  in the night at home it sits by the fire or looks out of its window and goes back (`nightInside`); in the morning it
+  walks out of the door (`morningOut`). It can be woken by a tap as anywhere.
+- Later: giving presents away, the golden stand, the room's look changing.
 
 ## Trying it
 

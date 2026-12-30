@@ -456,7 +456,7 @@ export class Inside3D {
     p.uWas.value = room.was ? PATTERNS.indexOf(room.was) : p.uPattern.value;
     p.uMix.value = room.mixing;
     p.uBuilt.value = room.state === 'building' ? 0 : 1;
-    p.uLit.value = room.state === 'building' ? 0.35 : 0.55 + 0.45 * room.lit * (room.state === 'out' ? 0.8 : 1);
+    p.uLit.value = room.state === 'building' ? 0.35 : 0.55 + 0.45 * room.lit * (room.state === 'out' ? 0.8 : room.state === 'asleep' ? 0.62 : 1); // dimmer while it sleeps
     p.uGold.value = room.gold ? 1 : 0;
     p.uWinSky.value.copy(WINDOW_SKY[hour]);
     p.uFade.value = fade;
@@ -1009,6 +1009,11 @@ export class Inside3D {
       if (p.y > low.y) low = p;
     }
     return { x: low.x, y: low.y + 3, above: false };
+  }
+  /** Just over the head of whoever sleeps on this room's cushion, on the screen in CSS pixels: where its Zs rise (tree/visit.ts). */
+  overSleeper(room: RoomIn, width: number, height: number): { x: number; y: number } {
+    const C = this.middle(room);
+    return this.screen(C.add(new THREE.Vector3(CUSHION.x * ROOM + 0.16, PILLOW + 0.26, (CUSHION.z + 0.04) * ROOM)), width, height); // a sleeper lies low, its head near the cushion
   }
   /**
    * Which room is under this point: only what is really drawn there counts, the nearest of it. The ray from the eye is
