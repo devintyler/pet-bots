@@ -29,11 +29,27 @@ settings are overwhelming (sections, important things on top, the small panel on
   three more drawn from their favourites. The creature card is the main example, with a corner of the shop and a
   subtitle over the game. Then screen by screen, the card first. Behaviour stays; look, motion and sound change.
 
+## Reaction to both rounds (2026-12-30)
+- Neither yet. Fable's: too formal, not polished (they read it as a proof of concept). Opus's: too childish and kitschy,
+  the look of a cheap phone game.
+- Liked in Opus's: quick actions near the hand on a phone (crucial there); much better animation and sound (so Opus
+  builds whatever is chosen); the quilt (coziest and most interesting); it sits better in the world.
+- Missing: far more of the game's fantasy (growing vines, magic, crystals, flowers, weather, glow), between the two in
+  tone.
+- **They play mostly on the PC.** The phone-first pictures came from the design session's brief, not their wish: show
+  PC first, phone second.
+- Pages: Fable `docs/reviews/2026-12-30-interface-ideas.html`; Opus on branch `ui-ideas-opus` (2 MB, unmerged), served
+  by unit `pets-ideas` on port 8874.
+
+## The aim for round two (2026-12-30)
+- A blend: Ori (the right kind of magic), Spiritfarer (how text is organised), Ghibli (coziness and natural elements,
+  but not its paper flatness or less cute side). Inspiration only, nothing copied.
+- Childish means: candy colours, thick outlines, big letters and large solid shapes; text too big; items like a kids'
+  game that is not polished (Toadstools and Crystal stone most: an early-2000s pet-site feel).
+- PC: a **left side panel**, as much room as its contents need and blocking nothing (open to other ideas; a bottom
+  pop-up would likely feel strange).
+- Things like vines grow and then settle; touching the panel's parts then gives further animation.
+
 ## Where it stands
-Fable's brainstorm (`docs/reviews/2026-12-30-interface-ideas.html`, artifact
-https://claude.ai/artifact/VpYCreuodQ7RAocaqvatkd): the owner picked **Grown** and **Stitched**, judging by looks alone
-(they did not read the text: future pages show, not explain). Pocket toy is liked for the handheld talk later.
-Opus 5.6 is now doing its own brainstorm for comparison (branch `ui-ideas-opus`), not told of the picks. After the
-owner has seen it: three fuller samples drawn from the favourites.
-Still to ask before the card's own design: what they open it for, how much of the creature to see meanwhile (suggested:
-a short panel at the bottom, the view moving the creature above it), what to keep and drop.
+Opus 5.6 is making five versions of the creature card as a left panel on PC (branch `ui-ideas-opus`). Then: phone,
+shop and the rest. Still to ask before the card's own design: what they open it for, what to keep and drop.
