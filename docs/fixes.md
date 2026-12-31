@@ -24,18 +24,18 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B31 | P3 | (Noticed by a builder) The test about many guests and the owner getting in (`world/safety.test.ts`) failed once in a full run (33 let in, 30 expected) and passed alone 15 of 15 | open |
 | B33 | P2 | (New card) A second or two after the card opens everything shifts up: the text starts out of place, then snaps. The same with its menu and lower tabs | to try (ui-build-1) |
 | I52 | P2 | (New card) It sits too high on the left, crowding the icons there: lower it a little | to try (ui-build-1) |
-| B34 | P2 | (Test world, maybe the real one; since before the new interface) After the home starts there is no sound for a while | open |
-| B35 | P2 | (New shop and basket) Closing them shows a white outline of the old panels for a moment as they fade; perhaps only panels on the right | open |
-| B36 | P2 | (Once, not reproduced) After tapping a thing in the basket and closing everything with Esc, the outline of the thing stayed in the world though its pane was gone: check how what is shown is kept track of | open |
-| B37 | P2 | (Tree card) A thing tapped in its basket cannot be closed again | open |
-| B38 | P2 | (In the tree) Choosing a creature that is not inside shows the old card and does not take the view to it | open |
-| B39 | P2 | (New shop) A click on its background closes it | open |
-| B40 | P2 | (All new cards) On closing, the drawn parts fade fast and the words slower, so words stand alone for a moment | open |
-| I53 | P2 | While a creature still thinks about your last message, show that it is thinking and do not let another be sent | open |
-| I54 | P2 | The cards open a little slowly, the tree card most: speed them all up a little, that one more | open |
-| I55 | P2 | Volume sliders for the interface's own sounds: the main ones and the secondary ones | open |
-| I56 | P2 | The tone on hovering over things may clash with the other sounds and the music and become much: talk about another kind before changing | open |
-| I57 | P2 | The rustle in the cave sounds like dripping water and is not liked: another idea | open |
+| B34 | P2 | (Test world, maybe the real one; since before the new interface) After the home starts there is no sound for a while | taken (ui-fix-1) |
+| B35 | P2 | (New shop and basket) Closing them shows a white outline of the old panels for a moment as they fade; perhaps only panels on the right | taken (ui-fix-1) |
+| B36 | P2 | (Once, not reproduced) After tapping a thing in the basket and closing everything with Esc, the outline of the thing stayed in the world though its pane was gone: check how what is shown is kept track of | taken (ui-fix-1) |
+| B37 | P2 | (Tree card) A thing tapped in its basket cannot be closed again | taken (ui-fix-1) |
+| B38 | P2 | (In the tree) Choosing a creature that is not inside shows the old card and does not take the view to it | taken (ui-fix-1) |
+| B39 | P2 | (New shop) A click on its background closes it | taken (ui-fix-1) |
+| B40 | P2 | (All new cards) On closing, the drawn parts fade fast and the words slower, so words stand alone for a moment | taken (ui-fix-1) |
+| I53 | P2 | While a creature still thinks about your last message, show that it is thinking and do not let another be sent | taken (ui-fix-1) |
+| I54 | P2 | The cards open a little slowly, the tree card most: speed them all up a little, that one more | taken (ui-fix-1) |
+| I55 | P2 | Volume sliders for the interface's own sounds: the main ones and the secondary ones | taken (ui-fix-1) |
+| I56 | P2 | The tone on hovering over things may clash with the other sounds and the music and become much: talk about another kind before changing | taken (ui-fix-1) |
+| I57 | P2 | The rustle in the cave sounds like dripping water and is not liked: another idea | taken (ui-fix-1) |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
