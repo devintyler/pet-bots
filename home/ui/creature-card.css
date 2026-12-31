@@ -16,6 +16,7 @@
 .v-head { padding: 6px 6px 0; }
 .v-head h2 { padding-right: 96px; }
 .v-head #card-feel { margin-top: 3px; padding-right: 92px; font-size: 18px; line-height: 1.35; color: var(--soft); }
+.v-head #card-feel.long { font-size: 15px; line-height: 24.3px; } /* so that it stays on one line */
 .v-hearts { display: flex; margin: 9px 0 0 -4px; }
 .vine .v-hearts button { width: 34px; height: 38px; }
 .v-frame > .v-top { position: absolute; right: 0; top: 0; margin: 0; display: flex; gap: 7px; }
@@ -23,10 +24,11 @@
 .v-acts { display: flex; gap: 12px; align-items: center; }
 .vine #follow { flex: 1; }
 
-.v-mind { display: flex; align-items: center; gap: 14px; padding: 13px 16px; }
+/* As high for one line as for two, and its picture's place as large before the picture is there: what it thinks of changes while you
+   look, and nothing below may move for it. */
+.v-mind { display: flex; align-items: center; gap: 14px; min-height: 86px; padding: 10px 16px; }
 .v-mind p { line-height: 1.32; }
-.v-picture { flex: none; }
-.v-picture:empty { display: none; }
+.v-picture { flex: none; display: grid; width: 50px; height: 50px; }
 .v-picture .portrait { width: 50px; height: 50px; }
 
 /* the line to talk, and the talk above it */
@@ -133,8 +135,10 @@
 .vine .v-menu { position: absolute; left: calc(100% + 18px); top: 0; margin: 0; padding: 14px; display: grid; gap: 8px; }
 .vine .v-menu button { width: 190px; }
 
-/* On a low screen what is new gives way to the card, and comes back when it closes. */
-@media (max-height: 850px) { body:has(#card.vine:not([hidden])) #found:not(.all) { left: 600px; max-width: calc(100vw - 1130px); } }
+/* On a low screen what is new steps to the right of the card, below the notices, and goes back when the card closes. */
+body:has(#card.vine.low:not([hidden])) #found:not(.all) { left: 530px; top: 70px; }
+body:has(#card.vine.low:not([hidden])) #scenes-open { left: 530px; top: 132px; }
+@media (max-width: 1100px) { body:has(#card.vine.low:not([hidden])) #found:not(.all) { top: 126px; } body:has(#card.vine.low:not([hidden])) #scenes-open { top: 188px; } } /* the notices are lower there */
 
 /* ---- the row of faces ---- */
 body.mist { --row: 120px; }

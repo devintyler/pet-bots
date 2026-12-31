@@ -95,9 +95,10 @@ export class Card {
   #row: FaceRow;
   #wide = matchMedia(WIDE);
   #hour: () => number;
+  #fill: () => void;
   #looked = -1e9; // when it was last looked up which look the card and the row should have
 
-  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, hour }: { sounds: UiSounds; hour: () => number; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, hour, fill }: { /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; hour: () => number; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
@@ -110,6 +111,7 @@ export class Card {
     this.#stage = stage;
     this.#tell = tell;
     this.#hour = hour;
+    this.#fill = fill;
     this.#row = new FaceRow(at('who'), sounds);
     this.#grown = new CreatureCard({ sounds, follows: () => !!this.#id && eye.following === this.#id, rowHeight: () => this.#row.height, left: (part) => this.#left(part) });
     const fits = () => {
@@ -171,6 +173,7 @@ export class Card {
     this.#forms.forCard(id);
     if (!this.#grown.arranged) return;
     this.#mind();
+    this.#fill(); // before it opens, or it would grow a line a moment later
     this.#grown.open(this.#lookOf(id!));
   }
   /** The grown card is for a wide screen, and not inside the old tree: neither for whoever is in there, nor while you look in. */

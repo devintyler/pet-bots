@@ -140,17 +140,17 @@ export class Panel {
     this.#wear(look);
     this.#feels = new WeakMap();
     this.#vines = [];
+    this.#glass.replaceChildren();
     this.#sparks.clear();
     this.#fit();
     this.relay();
     this.#begun = performance.now() - (calm.matches ? 20_000 : 0);
     this.#partBegun = this.#begun;
     if (!calm.matches) {
-      const come = [...this.#p.content.children].map((e, i) => e.animate(
-        [{ opacity: 0, filter: 'blur(5px)', translate: '0 9px' }, { opacity: 1, filter: 'blur(0)', translate: '0 0' }],
-        { duration: 700, delay: 750 + i * 110, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' }));
+      // The words come out of a blur, in their place from the start: glass and buttons are painted where the words are measured, so
+      // words that slid in would drag those along, and all of it would jump when they arrive (B33).
+      [...this.#p.content.children].forEach((e, i) => e.animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 700, delay: 750 + i * 110, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' }));
       this.#glassComes();
-      this.#relayAfter(come);
     }
     if (!quiet) this.#p.sounds.open(look);
   }
@@ -196,13 +196,9 @@ export class Panel {
     this.#partBegun = performance.now() - (calm.matches ? 20_000 : 0);
     this.relay();
     if (calm.matches) return;
-    const come = [e.animate([{ opacity: 0, filter: 'blur(4px)', translate: '0 10px' }, { opacity: 1, filter: 'blur(0)', translate: '0 0' }], { duration: 480, delay: 120, fill: 'backwards', easing: 'ease-out' })];
-    this.#seen(e).forEach((b, i) => come.push(b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140 + Math.min(i, 8) * GAP * 1000, fill: 'backwards' })));
+    e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 480, delay: 120, fill: 'backwards', easing: 'ease-out' });
+    this.#seen(e).forEach((b, i) => void b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140 + Math.min(i, 8) * GAP * 1000, fill: 'backwards' }));
     this.#glass.lastElementChild?.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
-    this.#relayAfter(come);
-  }
-  #relayAfter(come: Animation[]): void {
-    void Promise.allSettled(come.map((a) => a.finished)).then(() => this.relay()); // what moved while it was measured is measured again
   }
 
   // ---- where everything is ----
@@ -218,7 +214,11 @@ export class Panel {
     const { content, shape } = this.#p, middle = boxOf(content);
     const panes = [...content.querySelectorAll<HTMLElement>('[data-pane]')].filter((e) => e.offsetWidth > 0).map((e) => ({ box: boxOf(e), kind: e.dataset.pane === 'soft' ? 'soft' : '' }));
     if (shape.veil) panes.unshift({ box: shape.veil(middle), kind: 'veil' });
-    while (this.#glass.children.length < panes.length) this.#glass.append(document.createElement('div'));
+    const more = this.#glass.childElementCount > 0 && !calm.matches; // a pane that is added to an open panel comes softly
+    while (this.#glass.children.length < panes.length) {
+      const e = this.#glass.appendChild(document.createElement('div'));
+      if (more) e.animate([{ opacity: 0 }, { opacity: 1 }], 300);
+    }
     while (this.#glass.children.length > panes.length) this.#glass.lastElementChild!.remove();
     panes.forEach(({ box, kind }, i) => {
       const e = this.#glass.children[i] as HTMLElement;

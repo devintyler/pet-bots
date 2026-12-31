@@ -79,6 +79,7 @@ import { mixer } from './mixer.ts';
 import { readView } from './view.ts';
 import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
+import { letters } from './ui/creature-card.ts';
 import { UiSounds } from './ui/sound.ts';
 import { Toasts } from './toasting/play.ts';
 import { bigEvent } from './tunes.ts';
@@ -362,6 +363,7 @@ async function buildAll(season: Season): Promise<void> {
     await warm();
     touches.warm(false);
     building(0.9);
+    await Promise.race([letters(), new Promise((ok) => setTimeout(ok, 4000))]); // the card's, if they come at all
     for (const id of room.creatures.keys()) {
       portrait(id, 128);
       await breathe();
@@ -938,7 +940,7 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   sounds.say(SAMPLE, voice, 'happy', { side: 0, near: 1 }, who);
   if (!soundOn) setTimeout(() => !soundOn && sounds.sleep(), 5000);
 } });
-const card: Card = new Card({ sounds: new UiSounds(() => sounds.forUi), hour: () => (wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour()), own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+const card: Card = new Card({ fill: () => (talking.update(), words.update()), sounds: new UiSounds(() => sounds.forUi), hour: () => (wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour()), own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;

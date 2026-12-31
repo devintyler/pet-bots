@@ -52,6 +52,9 @@ Then Morning mist (album), the other surfaces and the phone, which are still to 
 - No blur behind the low mist (always on screen, costs a pass every frame); behind the card it stays.
 - Fonts: Literata 400/500, Fraunces 300 taken out of the sample page, licences beside them.
 
+- Words only fade in, in their place; they do not rise as in the sample: glass and buttons are painted where the words are
+  measured, so sliding words dragged them along and all jumped at the end (B33). The letters are loaded before the home shows.
+- The card stands below the row of what is new and "Scenes" (`#place`); on a low screen (768 and less) those step to its right.
 - In "Name and voice" and goodbye the rows "on its mind" and talk step aside, for room.
 - Behind the card the blur costs about a tenth of the frames on the small server machine; kept, because the sample has it.
 
@@ -61,7 +64,5 @@ Test home (free): `node world/main.ts 8851 --data <own folder> --place home/plac
 page anew: talking does not come back by itself (test homes only, older than this work).
 
 ## Where it stands
-Step 1 is built on `ui-build-1` (from `main`), tried in a test home, not merged or pushed. Next: the owner tries it; then step 2,
-the thing pane, on the same shared parts.
-
-Step 1 is in the test home (2026-12-31), waiting for the owner. Step 2 starts when they say.
+Step 1 is built on `ui-build-1` (from `main`), not merged or pushed. The owner tried it (2026-12-31): sounds good, looks okay;
+B33 and I52 are fixed and wait to be tried. Then step 2, the thing pane, on the same shared parts, when they say.

@@ -14,6 +14,9 @@ import { opens, paintBloom, paintHeart } from './pieces.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
 
+/** The letters of the card: there before the home is shown (page.ts), so that no word changes its width under your eyes. */
+export const letters = (): Promise<unknown> => Promise.all(['400 17px Literata', '500 22px Literata', '300 43px Fraunces', '500 38px "Kiwi Maru"'].map((f) => document.fonts.load(f))).catch(() => {});
+
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** So wide and high a page has room for it (the same numbers as in creature-card.css). Below it is a phone, or like one. */
 export const WIDE = '(min-width: 1000px) and (min-height: 600px)';
@@ -83,6 +86,7 @@ const CLEARINGS: Shape = {
 };
 const HANGS = [1, -2, 1, -2, 0, 2, -2, 1, -1, 1]; // its hearts do not hang in a straight row
 const HIGH = 660; // of the card with a part open, as it was drawn
+const LEAVES = 66, FOOT = 30; // how far the vine reaches above the card, and below it
 
 type Parts = {
   sounds: UiSounds;
@@ -128,7 +132,7 @@ export class CreatureCard {
       else if (this.#chat) this.#fold(true);
     });
     addEventListener('resize', () => this.on && this.#place());
-    for (const font of ['400 17px Literata', '500 22px Literata', '300 43px Fraunces']) void document.fonts.load(font); // ready before the first card
+    void letters();
   }
   /** The card is in this form just now (open or not). */
   get arranged(): boolean {
@@ -204,10 +208,17 @@ export class CreatureCard {
   look(look: LookName): void {
     this.#panel.change(look);
   }
-  /** As large as it was drawn, if there is room for that between the top and the row of faces; otherwise a little smaller. */
+  /**
+   * Below what stands at the top left (what is new, and in a test home "Scenes") and above the row of faces; a little smaller if
+   * there is not the room for it. On a low screen that would be too small to read: there the others step aside (`low`).
+   */
   #place(): void {
-    const room = innerHeight - this.#p.rowHeight(), zoom = clamp((room - 20) / 720, 0.7, 1);
-    const top = Math.max(38 * zoom, (room - HIGH * zoom) / 2 + 18 * smooth(0.88, 1, zoom)), { style } = this.#card;
+    const room = innerHeight - this.#p.rowHeight(), scenes = document.getElementById('scenes-open'), NEW = 66; // the foot of the row of what is new, there or not: the card never moves for it
+    const over = Math.max(NEW, scenes?.offsetWidth ? scenes.offsetTop + scenes.offsetHeight : 0) + 8;
+    const fits = (from: number) => (room - FOOT - from) / (HIGH + LEAVES), low = fits(over) < 0.8;
+    const from = low ? 8 : over, zoom = clamp(fits(from), 0.7, 1), least = from + LEAVES * zoom, lowest = room - FOOT - HIGH * zoom;
+    const top = Math.max(least, Math.min(lowest, (room - HIGH * zoom) / 2 + 48)), { style } = this.#card;
+    this.#card.classList.toggle('low', low);
     style.setProperty('--zoom', zoom.toFixed(3));
     style.setProperty('--left', `${(92 * zoom).toFixed(1)}px`);
     style.setProperty('--top', `${top.toFixed(1)}px`);
@@ -218,7 +229,8 @@ export class CreatureCard {
     const drawer = this.#frame.querySelector<HTMLElement>('.v-drawer')!;
     if (drawer.hidden) return;
     const left = innerHeight - this.#p.rowHeight() - 30 - boxOf(drawer).y;
-    this.#card.style.setProperty('--drawer', `${Math.max(120, left / zoom - 32).toFixed(0)}px`);
+    const high = `${Math.max(120, left / zoom - 32).toFixed(0)}px`, { style } = this.#card;
+    if (style.getPropertyValue('--drawer') !== high) style.setProperty('--drawer', high);
   }
 
   // ---- its parts ----
@@ -281,6 +293,8 @@ export class CreatureCard {
     says(bud, asks ? 'It asks' : wish ? 'It wishes' : 'It wants');
     set(bud, !(asks || wish || want));
     if (bud.hidden && this.#part === 'ask') this.show(null, true);
+    const feel = at('card-feel'), long = (feel.textContent ?? '').length > 34;
+    if (feel.classList.contains('long') !== long) feel.classList.toggle('long', long);
     const alone = this.#part === 'own' || this.#part === 'goodbye'; // these need the room, and one's whole mind
     set(q('.v-mind'), alone || gone('card-mind'));
     set(q('.v-talk'), alone || (gone('card-talk') && gone('card-say')));
@@ -366,6 +380,7 @@ export class CreatureCard {
 
   // ---- its hearts and its bud ----
   #laid(): void {
+    this.#fitDrawer(); // what stands above it may have grown
     const hearts = [...this.#frame.querySelectorAll('[data-heart]')].map((e) => boxOf(e)), bud = this.#frame.querySelector<HTMLElement>('.v-bud')!, b = boxOf(bud), c = boxOf(this.#frame);
     if (!hearts[0]?.w) return void (this.#where = null);
     const spots = hearts.map((h) => ({ x: h.x + h.w / 2, y: h.y + h.h / 2 })), y = spots[0].y;
