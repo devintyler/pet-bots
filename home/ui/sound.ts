@@ -26,7 +26,7 @@ const TRIM: Record<LookName, Partial<Record<What, number>>> = {
   night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 0.5, leaves: 12.8, grow: 2, gone: -1.7 },
   day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 0.5, leaves: 12.8, grow: 4, sure: 2.4, gone: 0.6 },
   nook: NOOK, 'nook-day': NOOK,
-  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: -1, grow: 3, sure: 4, gone: 1.2 },
+  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: -1, leaves: -1, grow: 3, sure: 4, gone: 1.2 },
 };
 /** The same for the shop and the basket, which sound of wood, and of a small music box, wherever they are opened. */
 type Wood = 'open shop' | 'open basket' | 'shut' | 'pick' | 'bought' | 'refused' | 'stir' | 'over';
@@ -43,7 +43,7 @@ export class UiSounds {
   #way = versions(); // of the leaves, never the same one twice running
   #lastRustle = 3300;
   #quietTill = 0;
-  #rustlesFrom = 0; // the leaves and the sand have a rest of their own besides, in which a button may still sound
+  #rustlesFrom = 0; // after a button: the leaves around it rest longer than the next button does
 
   /** `outlet` gives nothing while the sound is off, or before the first touch. */
   constructor(outlet: () => Outlet | null) {
@@ -210,24 +210,20 @@ export class UiSounds {
     this.#as(look, 'wakes', () => [0, 4, 2, 7].forEach((step, i) => this.#note(look, i * 0.11, step, 0.09)));
   }
   // ---- what passes by: never more than one in a short while ----
-  /** A hand comes over a button. `face`: over one of the little faces, which sing a little longer. */
+  /** A hand comes over a button: wood, a leaf or sand, never a note. Only the little faces in the row (`face`) sing. */
   hover(look: LookName, step: number, face = false): void {
-    if (!this.#now(140)) return;
+    if (!this.#now(!face && look === 'cave' ? 200 : 140)) return; // 200: as long as the sand sounds, so that it is never heard over itself
     if (!face && wooden(look)) return this.#as(look, 'hover', () => this.#knuckle());
-    if (!face && look !== 'cave') {
+    if (!face) {
       this.#rustlesFrom = performance.now() + 420; // the same hand moves the leaves around the button: one of the two is enough
-      return this.#as(look, 'hover', () => this.#leaf());
+      return this.#as(look, 'hover', () => (look === 'cave' ? this.#sand() : this.#leaf()));
     }
-    const loud = face ? 0.075 : 0.013;
-    this.#as(look, face ? 'face' : 'hover', () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494, nook: 494, 'nook-day': 494 }[look], step), 0.22 + loud * 3, loud, { rise: 0.02, room: 1.3 }));
+    this.#as(look, 'face', () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494, nook: 494, 'nook-day': 494 }[look], step), 0.445, 0.075, { rise: 0.02, room: 1.3 }));
   }
   /** A hand brushes through the leaves, or the crystals. */
   leaves(look: LookName): void {
-    const now = performance.now(), sand = look === 'cave';
-    if (now < this.#rustlesFrom || !this.#now(sand ? 200 : 420)) return; // 200: as long as the sand sounds
-    // Sand is so short and sudden that an even beat of it sounds like little footsteps: a long rest, never the same twice (I62).
-    if (sand) this.#rustlesFrom = now + between(1000, 1700);
-    this.#as(look, 'leaves', () => (sand ? this.#sand() : this.#rustle(0, 0.045)));
+    if (performance.now() < this.#rustlesFrom || !this.#now(420)) return;
+    this.#as(look, 'leaves', () => (look === 'cave' ? this.#sand() : this.#rustle(0, 0.045)));
   }
   #now(ms: number): boolean {
     const now = performance.now();

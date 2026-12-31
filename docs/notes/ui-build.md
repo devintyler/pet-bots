@@ -147,7 +147,11 @@ sound, the owner to choose), one hedge edge seen in the glade when dragged far l
 ## Fix round `ui-fix-2` (2026-12-31; B46, I62, I63)
 - `#tree-signs` (`index.html`) holds what the old tree writes and lights over its rooms. It stands before `#bubbles` and nothing in it has a
   z-index, so every bubble, edge tab and panel lies over it.
-- The leaves and the sand have a rest of their own (`#rustlesFrom` in `sound.ts`) beside the short one that all passing sounds share. So the
-  sand can rest long, and unevenly (an even beat sounds like steps), without hushing the buttons.
-- "One leaf" is for the vine (day and night) only. In the cave the card has crystals and keeps the soft note: another short noise there
-  could bring the little footsteps back. The owner has not been asked about that.
+
+## Fix round `ui-fix-3` (2026-12-31; B47, I64, I65, I66)
+- The leaves and the sand rest equally long (420 ms). For a while the sand rested 1 to 1.7 seconds: too rare for the owner. It is soft now.
+- On hover a button sounds of what its card is made of: a leaf (vine), sand (cave), a knuckle (wood). Only the faces in the row sing. After a
+  button the leaves around it stay silent for a moment (`#rustlesFrom` in `sound.ts`).
+- In the row of faces the leaves and crystals move without a sound.
+- A click on a face never ends following (B47); the card's "Follow", moving the view, or choosing somebody or something else does (`chosen` in `page.ts`).
+- A better sand is for the owner to choose by ear: `docs/reviews/2026-12-31-sand.html` (five ideas, three echoes, at the game's level and rest).
