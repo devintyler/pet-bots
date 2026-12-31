@@ -126,8 +126,8 @@ under them, through one level setting. Vary repeats; each slot or button its own
 - Kept for later: the thing pane's **Arbour** version (they like swinging it with the mouse).
 
 ## Where it stands
-With the owner: `8874/tree.html` (One hollow, Knothole, Two rooms; `ui-thing` `36fbb47`) and `8874/settings.html`
-(A chest of drawers, Shelves that fold, The long board; `ui-settings` `a38970f`, its own note `notes/ui-settings.md`
-there). Chosen already: card, shop, basket, thing pane (`round3`, `nook`, `thing`; branches `ui-ideas-opus`,
-`ui-thing`). None merged: keep the branches. Then Morning mist (album), the other surfaces, the phone, then into the
-game. Any served sample page must take only known values from its address.
+Chosen: card, shop, basket, thing pane, tree card (**One hollow**; its basket things to be choosable), settings (**A
+chest of drawers**, "How things are" group on top; good enough to build, they will tune after use). Branches
+`ui-ideas-opus`, `ui-thing`, `ui-settings`, none merged: keep them; pages on `http://100.78.201.111:8874/`.
+Next: Morning mist (album), the other surfaces, the phone; or start building what is chosen (asked). Any served sample
+page must take only known values from its address.
