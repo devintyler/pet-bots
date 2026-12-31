@@ -130,6 +130,7 @@ Then: Morning mist (album), the other surfaces and the phone, still to be design
 - The interface's two volumes are not gains but numbers that `UiSounds` multiplies with (`forUi`: `main`, `soft`).
 - `ownWay` (`page.ts`): every way in which the owner goes somewhere calls it, and it ends Sit back (B41). A new way has to call it too.
 - `takesHold` (`hand.ts`, `tree/visit.ts`): what a resting finger is meant for makes no wind; asked once, when the finger comes down.
+- An open card changes its form or look only while you follow (`#dress` in `card.ts`, B45); otherwise when it is opened anew.
 - **Beside a panel** (I61): `home/beside.ts` has the sums, `slideBeside` in `page.ts` the measuring. The finished picture is shifted
   (`setViewOffset`), not the place, so it is one way for glade, cave, tree and rooms, and fingers meet what is drawn. `Eye.slides` is where it
   goes, `past` how far one may look over the edge, `settle` makes it the view's own place once the hand has moved it. Whoever is out of

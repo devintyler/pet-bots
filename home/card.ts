@@ -135,7 +135,11 @@ export class Card {
       this.#more = !this.#more;
       this.#unfold();
     });
-    at('follow').addEventListener('click', () => eye.follow(eye.following === this.#id ? null : this.#id));
+    at('follow').addEventListener('click', () => {
+      const id = this.#id;
+      if (id && eye.area === TREE.area && !inTree(this.#x(id))) return this.show(null), goOut(id); // it has left the tree meanwhile: after it
+      eye.follow(eye.following === id ? null : id);
+    });
     at('brush').addEventListener('click', () => this.#id && brush(this.#id));
     at('what').addEventListener('click', () => this.#ask());
     at('own-open').addEventListener('click', () => this.#id && own.open(this.#id));
@@ -160,10 +164,10 @@ export class Card {
   get who(): string | null {
     return at('card').hidden ? null : this.#id;
   }
-  /** `stays`: it has only gone out of the tree by itself, and your view does not go after it. */
+  /** `stays`: the same card in its other form, and the view is left where it is. */
   show(id: string | null, stays = false): void {
     const who = id ? this.#room.creatures.get(id) : undefined;
-    if (who && !stays && id !== this.who && this.#eye.area === TREE.area && !inTree(this.#x(id!))) return void (this.show(null), this.#goOut(id!)); // you look into the tree, and it is outside: go there first (B38)
+    if (who && !stays && (id !== this.who || !this.#fits(id!)) && this.#eye.area === TREE.area && !inTree(this.#x(id!))) return void (this.show(null), this.#goOut(id!)); // you look into the tree, and it is outside: go there first (B38)
     if (who && this.#grown.on && id === this.#id && this.#fits(id!)) return this.#opens(); // a tap on whoever has it open already: it stays as it is
     this.#grown.close();
     this.#id = who ? id : null;
@@ -525,7 +529,10 @@ export class Card {
     this.#row.look(this.#lookIn(this.#eye.is.x));
     this.#row.chosen = this.who ?? this.#eye.following;
     if (!this.who) return;
-    if (!this.#fits(this.who)) return this.#again(); // it went into the old tree, or came out
+    // It went into the old tree, or came out, or into the cave. If your view goes along (you follow it), its card changes with the place.
+    // If not, you are in the middle of something: the open card stays as it is, and is another one only when it is opened anew (B45).
+    if (this.#eye.following !== this.who) return;
+    if (!this.#fits(this.who)) return this.#again();
     if (this.#grown.on) this.#grown.look(this.#lookOf(this.who));
   }
   /** Asks once more, because it cannot be taken back. */
