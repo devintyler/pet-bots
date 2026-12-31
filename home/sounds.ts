@@ -25,6 +25,8 @@ import { puff, speak } from './voices.ts';
 export const ECHOES = [{ wait: 1, loud: 0.62, lower: 4 }, { wait: 2.1, loud: 0.42, lower: 6 }, { wait: 3.1, loud: 0.25, lower: 8 }] as const;
 /** The cave answers everybody softly: so much of their sound goes into its room, which dies away in so many seconds. */
 export const CAVE = { much: 0.55, seconds: 1.5 } as const;
+/** How loud the interface is beside everything else: a press about as loud as a soft bell of the shop. */
+const UI = 0.35;
 /** From where it sounds: -1 is the left edge of the screen, 1 the right one; `near` is 1 close by and 0 far away. */
 export type From = { side: number; near: number };
 /**
@@ -50,6 +52,7 @@ export class Sounds {
   bubbles = true;
   #sky: Weather = 'clear';
   #cave = false;
+  #ui: GainNode | null = null; // the interface (ui/sound.ts): as loud as "Movement and things", but it has a room of its own, not the cave's
   #room: GainNode | null = null; // what goes into the cave's reverb; silent outside
   #outdoors: { of: Weather; stop: () => void } | null = null;
   #music: Music | null = null;
@@ -63,6 +66,8 @@ export class Sounds {
       overall.connect(outputOf(audio));
       this.#buses = { overall, music: gain(), around: gain(), voices: gain(), things: gain() };
       for (const [channel, bus] of Object.entries(this.#buses)) if (channel !== 'overall') bus.connect(overall);
+      this.#ui = gain();
+      this.#ui.connect(overall);
       this.#room = gain();
       this.#room.gain.value = this.#cave ? CAVE.much : 0;
       this.#room.connect(roomOf(audio)).connect(overall);
@@ -94,6 +99,7 @@ export class Sounds {
   level(channel: Channel, level: number): void {
     this.#levels[channel] = level;
     this.#buses?.[channel].gain.setTargetAtTime(level ** 2, this.#audio!.currentTime, 0.05);
+    if (channel === 'things') this.#ui?.gain.setTargetAtTime(level ** 2 * UI, this.#audio!.currentTime, 0.05);
   }
   /**
    * Where the view is and what time it is there: for the sound of the place and for which tune is played. Inside the old
@@ -111,6 +117,10 @@ export class Sounds {
   /** For the tree's own sounds: the same sound, into the slider for the place's sounds. After the first touch. */
   get forTree(): { audio: AudioContext; out: AudioNode } | null {
     return this.#audio && this.#buses ? { audio: this.#audio, out: this.#buses.around } : null;
+  }
+  /** For the sounds of the interface; nothing while it is muted or before the first touch. */
+  get forUi(): { audio: AudioContext; out: AudioNode } | null {
+    return this.awake && this.#ui ? { audio: this.#audio!, out: this.#ui } : null;
   }
   /** Rain patters and a storm howls, softly and for as long as it lasts. Snow that only falls is not heard. */
   weather(sky: Weather): void {

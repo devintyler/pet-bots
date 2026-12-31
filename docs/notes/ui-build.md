@@ -31,5 +31,32 @@ Then Morning mist (album), the other surfaces and the phone, which are still to 
 - Names and words come from the model and the owner: put them in as text, never as markup.
 - No paid call is needed for any of this.
 
+## How step 1 is built (decisions, with why)
+- **One card in the page, two arrangements.** `#card` stays; on a wide screen (at least 1000 x 600) and with the creature
+  not in the tree it gets the class `vine`, a frame is put into it, and today's parts (`#follow`, `#card-talk`, `#own`,
+  `#card-forms`...) are *moved* into the frame, and back again for a phone or the tree. So everything that is wired to
+  those ids keeps working. Today's `#card...` rules in `page.css` get `:where(#card:not(.vine))` in front, which adds no
+  weight; `#who` rules the same with `:where(body:not(.mist))`.
+- Shared files in `home/ui/`: `paint.ts` (light, leaves, stems, springs, sparks), `themes.ts` (day, night, cave),
+  `pieces.ts` (button by `data-b`, heart, bud that opens), `sound.ts` (one level for secondary sounds), `panel.ts` (glass
+  and canvas under a panel, vines, frame loop that stops when nothing moves), `ui.css`. Then `creature-card.ts`,
+  `face-row.ts`, `creature-card.css`.
+- Panel follows its contents with a ResizeObserver and a MutationObserver that ignores writes that change nothing
+  (`talk.ts` and `page.ts` set `hidden` again and again).
+- Theme: cave if the creature stands under a roof, else by the hour (night from 19.5 to 6); the row by where the view is.
+- Closing: `#card` is hidden at once (other code reads `.hidden`), a copy of it fades for 240 ms. The closing sound waits a
+  moment, so that going from one card to the next gives only the opening sound.
+- Portrait, bond text and dirt have no place in the sample: bond text and dirt go to About, the portrait is left out. A
+  wanted shop thing uses the bud too ("It wants"). Name and voice, wardrobe, what happened and goodbye open in the drawer.
+- Hearts: part-filled from below; the tenth golden, dashed until given.
+- No blur behind the low mist (always on screen, costs a pass every frame); behind the card: measure first.
+- Fonts: Literata 400/500, Fraunces 300 taken out of the sample page, licences beside them.
+
+## Trying it
+Test home: `node world/main.ts 8851 --data /tmp/uib1/world --place home/places/glade-deep.json --test-hearts --with ...`
+(free); the button "Scenes" sets nine hearts, a wish, talking. Scripts and sample pictures: `/tmp/uib1/scripts`, `shots`.
+
 ## Where it stands
-Step 1 with a builder (branch `ui-build-1`).
+Step 1 being built (branch `ui-build-1`, from `main`). Written: fonts, `paint.ts`, `themes.ts`, `pieces.ts`. Next: `sound.ts`,
+`panel.ts`, card, row, css, wiring in `card.ts` / `page.ts` / `sounds.ts`; compare with the sample at 1920x1080 and
+1366x768, film the opening, measure frames, `home/README.md`, `npm test` once, report. Not merged or pushed.

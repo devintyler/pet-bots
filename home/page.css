@@ -35,7 +35,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #hush.falls { opacity: 1; }
 #last-words { position: fixed; left: 0; right: 0; top: 16vh; margin: 0; padding: 0 24px; text-align: center; color: #fffdf5; font-size: 23px; text-shadow: 0 2px 10px #000a; opacity: 0; pointer-events: none; transition: opacity 2.2s ease-in-out; overflow-wrap: anywhere; }
 #last-words.shown { opacity: 1; }
-#who button.leaves { opacity: 0; filter: grayscale(1); pointer-events: none; transition: opacity 6s ease-in, filter 2s; }
+:where(body:not(.mist)) #who button.leaves { opacity: 0; filter: grayscale(1); pointer-events: none; transition: opacity 6s ease-in, filter 2s; }
 
 /* ---- to the other side of the portal ---- */
 #veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease-out; background: radial-gradient(60% 60% at 50% 50%, #fff6ea 0%, #b9a9ee 55%, #51478a 100%); }
@@ -44,8 +44,8 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #through[hidden] { display: none; }
 #through svg { width: 24px; height: 24px; }
 /* whoever is over there */
-#who .elsewhere img { opacity: .55; }
-#who .elsewhere::before { content: ''; position: absolute; left: -4px; top: -5px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #8f7fe0 32%, #fffdf5 36% 44%, transparent 45%), #fffdf5; border: 3px dotted var(--ink); box-sizing: border-box; }
+:where(body:not(.mist)) #who .elsewhere img { opacity: .55; }
+:where(body:not(.mist)) #who .elsewhere::before { content: ''; position: absolute; left: -4px; top: -5px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #8f7fe0 32%, #fffdf5 36% 44%, transparent 45%), #fffdf5; border: 3px dotted var(--ink); box-sizing: border-box; }
 
 /* ---- bubbles ---- */
 #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
@@ -126,32 +126,32 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 @keyframes dreamt { 0% { opacity: 0; transform: scale(.9) rotate(-5deg); } 25%, 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.04) rotate(5deg); } }
 
 /* sitting back, the buttons step out of the picture until there is a touch */
-#corner, #who, #found, #through, #looker { transition: opacity .5s; }
+#corner, :where(body:not(.mist)) #who, #found, #through, #looker { transition: opacity .5s; }
 .sat-back :is(#corner, #who, #found, #through, #looker) { opacity: 0; pointer-events: none; transition: opacity 1.6s; }
 
 /* ---- who is here ---- */
-#who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }
-#who button { width: 54px; height: 54px; padding: 3px; border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: rgb(237 244 234 / .86); justify-content: center; overflow: hidden; font-size: 13px; }
-#who img { width: 100%; height: 100%; object-fit: contain; }
-#who [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
+:where(body:not(.mist)) #who { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; gap: 8px; max-width: calc(100vw - 140px); }
+:where(body:not(.mist)) #who button { width: 54px; height: 54px; padding: 3px; border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%; background: rgb(237 244 234 / .86); justify-content: center; overflow: hidden; font-size: 13px; }
+:where(body:not(.mist)) #who img { width: 100%; height: 100%; object-fit: contain; }
+:where(body:not(.mist)) #who [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
 
 /* ---- about one creature ---- */
-#card { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); max-height: min(72dvh, calc(100dvh - 150px)); overflow: auto; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
-#card h2 { font-size: 21px; overflow-wrap: anywhere; }
-#card p { margin: 4px 0 12px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-#card ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.4; }
-#card ul li { margin-bottom: 5px; }
-#card [hidden] { display: none; }
+#card:where(:not(.vine)) { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); max-height: min(72dvh, calc(100dvh - 150px)); overflow: auto; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
+#card:where(:not(.vine)) h2 { font-size: 21px; overflow-wrap: anywhere; }
+#card:where(:not(.vine)) p { margin: 4px 0 12px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+#card:where(:not(.vine)) ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.4; }
+#card:where(:not(.vine)) ul li { margin-bottom: 5px; }
+#card:where(:not(.vine)) [hidden] { display: none; }
 /* its name and voice (own-sheet.ts): while that is open, the card shows nothing else */
-#card.own > :not(#own) { display: none; }
-#own .line input { flex-basis: 100px; }
-#own .row { font-size: 14px; }
-#own .buttons { margin-top: 12px; }
-#own button:disabled { opacity: .5; }
-#own-says:empty { display: none; }
-#own-naming { margin-top: 8px; }
-#own .why.done { color: var(--soft); }
-#card ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+#card.own:where(:not(.vine)) > :not(#own) { display: none; }
+:where(#card:not(.vine)) #own .line input { flex-basis: 100px; }
+:where(#card:not(.vine)) #own .row { font-size: 14px; }
+:where(#card:not(.vine)) #own .buttons { margin-top: 12px; }
+:where(#card:not(.vine)) #own button:disabled { opacity: .5; }
+:where(#card:not(.vine)) #own-says:empty { display: none; }
+:where(#card:not(.vine)) #own-naming { margin-top: 8px; }
+:where(#card:not(.vine)) #own .why.done { color: var(--soft); }
+#card:where(:not(.vine)) ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---- pictures of somebody or something ---- */
@@ -159,10 +159,10 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .portrait img, .portrait svg { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 /* signs on the round portraits: a tear for whoever feels left alone, a small cloud for whoever has a wish */
-#who button { position: relative; overflow: visible; }
-#who button::after { content: none; position: absolute; right: -4px; top: -5px; width: 22px; height: 22px; background: center / contain no-repeat; }
-#who .wishes::after { content: ''; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 17a4.5 4.5 0 0 1-.6-8.9A5.5 5.5 0 0 1 17 8.2a4.5 4.5 0 0 1 .2 8.8z' fill='%23fffdf5' stroke='%231e3b3a' stroke-width='1.8'/%3E%3Cpath d='M12 9.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z' fill='%23f3bf4b'/%3E%3Ccircle cx='6' cy='20.5' r='1.5' fill='%23fffdf5' stroke='%231e3b3a' stroke-width='1.3'/%3E%3C/svg%3E"); }
-#who .lonely::after { content: ''; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c4.5 6 6.5 9 6.5 12.5a6.5 6.5 0 0 1-13 0C5.5 11.5 7.5 8.5 12 2.5z' fill='%236aa9e0' stroke='%231e3b3a' stroke-width='1.8'/%3E%3C/svg%3E"); }
+:where(body:not(.mist)) #who button { position: relative; overflow: visible; }
+:where(body:not(.mist)) #who button::after { content: none; position: absolute; right: -4px; top: -5px; width: 22px; height: 22px; background: center / contain no-repeat; }
+:where(body:not(.mist)) #who .wishes::after { content: ''; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 17a4.5 4.5 0 0 1-.6-8.9A5.5 5.5 0 0 1 17 8.2a4.5 4.5 0 0 1 .2 8.8z' fill='%23fffdf5' stroke='%231e3b3a' stroke-width='1.8'/%3E%3Cpath d='M12 9.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z' fill='%23f3bf4b'/%3E%3Ccircle cx='6' cy='20.5' r='1.5' fill='%23fffdf5' stroke='%231e3b3a' stroke-width='1.3'/%3E%3C/svg%3E"); }
+:where(body:not(.mist)) #who .lonely::after { content: ''; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c4.5 6 6.5 9 6.5 12.5a6.5 6.5 0 0 1-13 0C5.5 11.5 7.5 8.5 12 2.5z' fill='%236aa9e0' stroke='%231e3b3a' stroke-width='1.8'/%3E%3C/svg%3E"); }
 
 /* ---- hearts ---- */
 .hearts { display: inline-flex; gap: 1px; }
@@ -188,37 +188,37 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .says .lonely, .cross .text { color: var(--berry); }
 .cross .filled { fill: #b98a92; }
 
-#card-bond { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
-#card-basket { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
-#card-basket button { min-height: 0; padding: 3px; touch-action: none; -webkit-user-select: none; user-select: none; }
-#card-basket .out .portrait { opacity: .25; }
-#card-basket img { -webkit-user-drag: none; pointer-events: none; }
-#card-basket .portrait { width: 36px; height: 36px; }
-#card-room-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
-#card-room-row button { min-height: 0; padding: 3px; touch-action: none; -webkit-user-select: none; user-select: none; }
-#card-room-row .out .portrait { opacity: .25; }
-#card-room-row img { -webkit-user-drag: none; pointer-events: none; }
-#card-room-row .portrait { width: 36px; height: 36px; }
-#card-wish { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
-#card-wish p, #card-want p { margin: 0; }
-#card-want { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
-#card-want button, #card-wish-picture { min-height: 0; padding: 3px; }
-#card-wish-buttons { grid-column: 1 / -1; }
+:where(#card:not(.vine)) #card-bond { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
+:where(#card:not(.vine)) #card-basket { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
+:where(#card:not(.vine)) #card-basket button { min-height: 0; padding: 3px; touch-action: none; -webkit-user-select: none; user-select: none; }
+:where(#card:not(.vine)) #card-basket .out .portrait { opacity: .25; }
+:where(#card:not(.vine)) #card-basket img { -webkit-user-drag: none; pointer-events: none; }
+:where(#card:not(.vine)) #card-basket .portrait { width: 36px; height: 36px; }
+:where(#card:not(.vine)) #card-room-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
+:where(#card:not(.vine)) #card-room-row button { min-height: 0; padding: 3px; touch-action: none; -webkit-user-select: none; user-select: none; }
+:where(#card:not(.vine)) #card-room-row .out .portrait { opacity: .25; }
+:where(#card:not(.vine)) #card-room-row img { -webkit-user-drag: none; pointer-events: none; }
+:where(#card:not(.vine)) #card-room-row .portrait { width: 36px; height: 36px; }
+:where(#card:not(.vine)) #card-wish { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
+:where(#card:not(.vine)) #card-wish p, :where(#card:not(.vine)) #card-want p { margin: 0; }
+:where(#card:not(.vine)) #card-want { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; border: 1.6px dashed var(--soft); border-radius: var(--blob); padding: 8px 10px; margin: 0 0 12px; }
+:where(#card:not(.vine)) #card-want button, :where(#card:not(.vine)) #card-wish-picture { min-height: 0; padding: 3px; }
+:where(#card:not(.vine)) #card-wish-buttons { grid-column: 1 / -1; }
 
 /* ---- forms: the wardrobe on the card, somebody in its second egg, and the question when it comes out (forms.ts) ---- */
 .figure { display: grid; place-items: center; width: 100%; height: 100%; }
 .figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
-#card-forms { border-top: 1.6px dashed var(--soft); margin: 0 0 12px; padding-top: 10px; }
-#card-forms h3 { font-size: 16px; margin-bottom: 6px; }
-#forms-row { display: flex; flex-wrap: wrap; gap: 6px; }
-#forms-row button { position: relative; width: 66px; height: 66px; padding: 3px; background: var(--paper); }
-#forms-row [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
-#forms-row .worn::after { content: ''; position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; border-radius: 50%; border: var(--line); background: radial-gradient(circle, #fff 26%, var(--berry) 32%); } /* a button, on what it wears */
-#card #form-name { margin: 8px 0 0; font-weight: 700; }
-#card #form-note, #card #form-says { margin: 2px 0 8px; }
-#card #form-says { color: var(--soft); }
-#card #form-says:empty, #card #form-note:empty { display: none; }
-#who .in-egg.ready { background: var(--yolk); animation: egg-ready 1.6s ease-in-out infinite; }
+:where(#card:not(.vine)) #card-forms { border-top: 1.6px dashed var(--soft); margin: 0 0 12px; padding-top: 10px; }
+:where(#card:not(.vine)) #card-forms h3 { font-size: 16px; margin-bottom: 6px; }
+:where(#card:not(.vine)) #forms-row { display: flex; flex-wrap: wrap; gap: 6px; }
+:where(#card:not(.vine)) #forms-row button { position: relative; width: 66px; height: 66px; padding: 3px; background: var(--paper); }
+:where(#card:not(.vine)) #forms-row [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
+:where(#card:not(.vine)) #forms-row .worn::after { content: ''; position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; border-radius: 50%; border: var(--line); background: radial-gradient(circle, #fff 26%, var(--berry) 32%); } /* a button, on what it wears */
+#card:where(:not(.vine)) #form-name { margin: 8px 0 0; font-weight: 700; }
+#card:where(:not(.vine)) #form-note, #card:where(:not(.vine)) #form-says { margin: 2px 0 8px; }
+#card:where(:not(.vine)) #form-says { color: var(--soft); }
+#card:where(:not(.vine)) #form-says:empty, #card:where(:not(.vine)) #form-note:empty { display: none; }
+:where(body:not(.mist)) #who .in-egg.ready { background: var(--yolk); animation: egg-ready 1.6s ease-in-out infinite; }
 @keyframes egg-ready { 0%, 100%, 60% { transform: rotate(0); } 15%, 45% { transform: rotate(-5deg); } 30% { transform: rotate(5deg); } }
 #egg { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: min(330px, calc(100vw - 24px)); background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); padding: 13px 16px 15px; }
 #egg h2 { font-size: 21px; overflow-wrap: anywhere; }
@@ -301,8 +301,8 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #shop-about { margin: 8px 0 0 !important; color: var(--soft); font-size: 13px !important; }
 
 /* ---- the brush ---- */
-#card-dirt { color: var(--soft); }
-#card-dirt:empty { display: none; }
+:where(#card:not(.vine)) #card-dirt { color: var(--soft); }
+:where(#card:not(.vine)) #card-dirt:empty { display: none; }
 .brushes #picture { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg stroke='%231e3b3a' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M24 18L37 5a3.500 3.500 0 0 1 4 4L28 22z' fill='%23c98a48'/%3E%3Cpath d='M12 18l16 12-4 5L7 23z' fill='%23dca45c'/%3E%3Cpath d='M7 23l17 12-5 6L2 30z' fill='%23fbf0dc'/%3E%3C/g%3E%3Cpath d='M8 27l-3 4M12 30l-3 4M16 33l-3 4' stroke='%231e3b3a' stroke-width='1.500'/%3E%3C/svg%3E") 12 32, grab; }
 #brushing { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); padding: 7px 8px 7px 16px; background: rgb(237 244 234 / .95); border: var(--line); border-radius: var(--blob); font-size: 14px; }
 #brushing button { background: var(--yolk); }
@@ -362,7 +362,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
   #notices { top: calc(max(12px, env(safe-area-inset-top)) + 110px); }
 }
 @media (max-width: 1100px) and (min-width: 561px) { #notices { top: calc(max(12px, env(safe-area-inset-top)) + 56px); } }
-@media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #grown, #who .in-egg.ready, .dream .cloud, .dream .dreamt { animation: none; } #loading i, #loading-faces img, #loading-leaf, #loading-bar { animation: none; } .bubble > div, .mind > div, .mind.first > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #found button, #shop-open.more, .notice, #changed, #grown, :where(body:not(.mist)) #who .in-egg.ready, .dream .cloud, .dream .dreamt { animation: none; } #loading i, #loading-faces img, #loading-leaf, #loading-bar { animation: none; } .bubble > div, .mind > div, .mind.first > div { animation: none; } }
 
 /* ---- your finger and your word (words.ts) ---- */
 .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
@@ -381,9 +381,9 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #spot-picture .portrait { width: 48px; height: 48px; }
 #spot-naming { clear: both; }
 #thing-naming input { flex-basis: 100%; } /* who asks for a name is told in it, and that needs the room */
-#who #say-open { width: 64px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 54px; padding: 2px; border-radius: 22px 20px 23px 21px; font-size: 11px; line-height: 1.1; font-weight: 700; white-space: nowrap; }
-#who #say-open[hidden] { display: none; }
-#who #say-open svg { width: 27px; height: 27px; }
+:where(body:not(.mist)) #who #say-open { width: 64px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 54px; padding: 2px; border-radius: 22px 20px 23px 21px; font-size: 11px; line-height: 1.1; font-weight: 700; white-space: nowrap; }
+:where(body:not(.mist)) #who #say-open[hidden] { display: none; }
+:where(body:not(.mist)) #who #say-open svg { width: 27px; height: 27px; }
 /* on a phone the keyboard lies over the page: what one types in goes up above it (page.ts) */
 body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); max-height: calc(100dvh - var(--keyboard) - 60px); overflow: auto; z-index: 3; }
 /* your own words, for a moment, at the edge of the screen */
@@ -391,8 +391,8 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #said.shown { opacity: 1; translate: 0 0; }
 #said b { display: block; font-size: 12px; }
 #said small { display: block; margin-top: 3px; font-size: 12px; }
-#card-say-who { width: 100%; grid-column: 1 / -1; margin: 0 0 4px; font-size: 13px; font-weight: 700; }
-#card #card-say-who { margin: 0 0 4px; }
+:where(#card:not(.vine)) #card-say-who { width: 100%; grid-column: 1 / -1; margin: 0 0 4px; font-size: 13px; font-weight: 700; }
+#card:where(:not(.vine)) #card-say-who { margin: 0 0 4px; }
 #say-hear { margin: 4px 0 8px; font-size: 14px; }
 /* somebody speaking out of sight, or an egg that is ready there (edge.ts). Half the screen less a gap each, so that the two sides never meet */
 .edge { position: fixed; z-index: 1; gap: 6px; align-items: center; min-height: 46px; padding: 4px; border: var(--line); background: rgb(255 253 245 / .95); box-shadow: 0 3px 10px #0004; text-align: left; }
@@ -419,7 +419,7 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 @media (prefers-reduced-motion: reduce) { .egg-off { animation: none; box-shadow: 0 0 14px 6px #ffe9a6; } }
 /* what a sleeping egg says when it is tapped */
 #egg-says { position: fixed; z-index: 1; left: 0; top: 0; max-width: min(250px, calc(100vw - 16px)); margin: 0; padding: 7px 14px 8px; background: rgb(255 253 245 / .96); border: var(--line); border-radius: 18px 21px 17px 22px; font-size: 14px; line-height: 1.3; text-align: center; box-shadow: 0 3px 10px #0004; pointer-events: none; }
-#who .jealous::after { content: ''; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23fffdf5' stroke='%231e3b3a' stroke-width='1.6'/%3E%3Cpath d='M12 19C6.500 15 5 12.500 5 10a3.600 3.600 0 0 1 7-1.200A3.600 3.600 0 0 1 19 10c0 2.500-1.500 5-7 9z' fill='%2359d133' stroke='%231e3b3a' stroke-width='1.4'/%3E%3Cpath d='M12.500 8.500l-2.400 3 3 2.200-2 4' fill='none' stroke='%231e3b3a' stroke-width='1.5'/%3E%3C/svg%3E"); }
+:where(body:not(.mist)) #who .jealous::after { content: ''; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23fffdf5' stroke='%231e3b3a' stroke-width='1.6'/%3E%3Cpath d='M12 19C6.500 15 5 12.500 5 10a3.600 3.600 0 0 1 7-1.200A3.600 3.600 0 0 1 19 10c0 2.500-1.500 5-7 9z' fill='%2359d133' stroke='%231e3b3a' stroke-width='1.4'/%3E%3Cpath d='M12.500 8.500l-2.400 3 3 2.200-2 4' fill='none' stroke='%231e3b3a' stroke-width='1.5'/%3E%3C/svg%3E"); }
 #name-tag { position: fixed; left: 0; top: 0; z-index: 1; gap: 5px; min-height: 40px; padding: 4px 14px 4px 11px; background: rgb(237 244 234 / .94); box-shadow: 0 3px 10px #0003; white-space: nowrap; }
 #name-tag svg { width: 18px; height: 18px; }
 #name-tag.asks { background: var(--yolk); }
@@ -485,42 +485,42 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 
 /* ---- the card, reworked (card.ts; docs/reviews/2026-12-28-hearts.md, section 5) ----
    Short: its face, name and feeling, its hearts as a ladder, the buttons. "More" unfolds the rest below a dashed line. */
-#card-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: -2px 0 8px; }
-#card-face { width: 54px; height: 54px; border-radius: 50%; border: var(--line); background: radial-gradient(circle at 50% 40%, #fffdf5 0 55%, #f7e7bd 100%); overflow: hidden; }
-#card-face img { transform: scale(1.12) translateY(3%); }
-#card-head h2 { line-height: 1.1; }
-#card #card-feel { margin: 2px 0 0; font-size: 13.5px; color: var(--soft); line-height: 1.25; }
-#card #close { min-height: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; display: grid; place-items: center; align-self: start; }
-#card-bond { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
-#card-bond .text { font-size: 14px; }
-#card-bond .lonely { color: var(--berry); }
-#card #card-mind { margin: -6px 0 12px; font-size: 14px; line-height: 1.3; }
-#card #card-mind::before { content: '◦ ∘ '; color: var(--soft); letter-spacing: -1px; } /* the little bubbles of a thought */
-#card-more span { display: inline-block; margin-left: 5px; transition: transform .2s; }
-#card-more[aria-expanded="true"] span { transform: rotate(180deg); }
-#card-extra { border-top: 1.6px dashed var(--soft); margin-top: 12px; padding-top: 10px; }
-#card #card-note { font-style: italic; margin-top: 0; }
-#card-extra h3 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
-#card-asks, #card-knows, #card-others { margin: 0 0 14px; }
-#card #card-asks-words, #card #card-knows-not { margin: 0 0 6px; }
-#card-asks-row { display: flex; gap: 8px; }
-#card-asks-row button { min-height: 0; width: 50px; height: 50px; padding: 3px; border-radius: 50%; background: #fff7e6; display: grid; place-items: center; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
-#card-asks-row button:hover { transform: scale(1.08); }
-#card-asks-row button.chosen { transform: scale(1.15); background: #ffeec4; }
-#card-asks-row .portrait { width: 100%; height: 100%; }
+:where(#card:not(.vine)) #card-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: -2px 0 8px; }
+:where(#card:not(.vine)) #card-face { width: 54px; height: 54px; border-radius: 50%; border: var(--line); background: radial-gradient(circle at 50% 40%, #fffdf5 0 55%, #f7e7bd 100%); overflow: hidden; }
+:where(#card:not(.vine)) #card-face img { transform: scale(1.12) translateY(3%); }
+:where(#card:not(.vine)) #card-head h2 { line-height: 1.1; }
+#card:where(:not(.vine)) #card-feel { margin: 2px 0 0; font-size: 13.5px; color: var(--soft); line-height: 1.25; }
+#card:where(:not(.vine)) #close { min-height: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; display: grid; place-items: center; align-self: start; }
+:where(#card:not(.vine)) #card-bond { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; }
+:where(#card:not(.vine)) #card-bond .text { font-size: 14px; }
+:where(#card:not(.vine)) #card-bond .lonely { color: var(--berry); }
+#card:where(:not(.vine)) #card-mind { margin: -6px 0 12px; font-size: 14px; line-height: 1.3; }
+#card:where(:not(.vine)) #card-mind::before { content: '◦ ∘ '; color: var(--soft); letter-spacing: -1px; } /* the little bubbles of a thought */
+:where(#card:not(.vine)) #card-more span { display: inline-block; margin-left: 5px; transition: transform .2s; }
+:where(#card:not(.vine)) #card-more[aria-expanded="true"] span { transform: rotate(180deg); }
+:where(#card:not(.vine)) #card-extra { border-top: 1.6px dashed var(--soft); margin-top: 12px; padding-top: 10px; }
+#card:where(:not(.vine)) #card-note { font-style: italic; margin-top: 0; }
+:where(#card:not(.vine)) #card-extra h3 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
+:where(#card:not(.vine)) #card-asks, :where(#card:not(.vine)) #card-knows, :where(#card:not(.vine)) #card-others { margin: 0 0 14px; }
+#card:where(:not(.vine)) #card-asks-words, #card:where(:not(.vine)) #card-knows-not { margin: 0 0 6px; }
+:where(#card:not(.vine)) #card-asks-row { display: flex; gap: 8px; }
+:where(#card:not(.vine)) #card-asks-row button { min-height: 0; width: 50px; height: 50px; padding: 3px; border-radius: 50%; background: #fff7e6; display: grid; place-items: center; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+:where(#card:not(.vine)) #card-asks-row button:hover { transform: scale(1.08); }
+:where(#card:not(.vine)) #card-asks-row button.chosen { transform: scale(1.15); background: #ffeec4; }
+:where(#card:not(.vine)) #card-asks-row .portrait { width: 100%; height: 100%; }
 .sign-picture svg { width: 78%; height: 78%; margin: auto; }
-#card-knows-list, #card-others-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-#card-knows-list li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
-#card-knows-list li.none { color: var(--soft); }
-#card-knows-list .portrait { width: 30px; height: 30px; border-radius: 50%; background: #fff7e6; border: 1.4px solid var(--ink); overflow: hidden; }
-#card-others-list li { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--soft); }
-#card-others-list .face { min-height: 0; padding: 0; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--paper); }
-#card-others-list .face .portrait { width: 100%; height: 100%; }
-#card-others-list .hearts svg { width: 13px; height: 13px; }
-#card-others-list .cross span:last-child { color: var(--berry); }
-#card-more-buttons { margin-top: 4px; }
-#card-more-buttons .quiet { margin-left: auto; color: var(--soft); background: transparent; border-style: dashed; }
-#card-extra #card-basket { margin-bottom: 14px; }
+:where(#card:not(.vine)) #card-knows-list, :where(#card:not(.vine)) #card-others-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+:where(#card:not(.vine)) #card-knows-list li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+:where(#card:not(.vine)) #card-knows-list li.none { color: var(--soft); }
+:where(#card:not(.vine)) #card-knows-list .portrait { width: 30px; height: 30px; border-radius: 50%; background: #fff7e6; border: 1.4px solid var(--ink); overflow: hidden; }
+:where(#card:not(.vine)) #card-others-list li { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--soft); }
+:where(#card:not(.vine)) #card-others-list .face { min-height: 0; padding: 0; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--paper); }
+:where(#card:not(.vine)) #card-others-list .face .portrait { width: 100%; height: 100%; }
+:where(#card:not(.vine)) #card-others-list .hearts svg { width: 13px; height: 13px; }
+:where(#card:not(.vine)) #card-others-list .cross span:last-child { color: var(--berry); }
+:where(#card:not(.vine)) #card-more-buttons { margin-top: 4px; }
+:where(#card:not(.vine)) #card-more-buttons .quiet { margin-left: auto; color: var(--soft); background: transparent; border-style: dashed; }
+:where(#card:not(.vine)) #card-extra #card-basket { margin-bottom: 14px; }
 
 /* The ladder of hearts with you: three rows of three, each row ending in a big heart, the golden tenth beside the last row. */
 .ladder { display: inline-grid; gap: 1px; flex: none; }
@@ -546,25 +546,25 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #hearts-you .portrait { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--paper); border: 1.4px solid var(--ink); }
 #hearts .hint { margin: 10px 4px 0; font-size: 12.5px; color: var(--soft); }
 /* Follow, Brush, Its room and More in one row, also on a narrow phone. */
-#card-buttons { gap: 6px; flex-wrap: nowrap; }
-#card-buttons button { padding-left: 11px; padding-right: 11px; white-space: nowrap; }
-#card-buttons + #card-say { margin-top: 12px; }
+:where(#card:not(.vine)) #card-buttons { gap: 6px; flex-wrap: nowrap; }
+:where(#card:not(.vine)) #card-buttons button { padding-left: 11px; padding-right: 11px; white-space: nowrap; }
+:where(#card:not(.vine)) #card-buttons + #card-say { margin-top: 12px; }
 /* Heart 9: talking (talk.ts). Yours on the right, its on the left, the newest next to the line; three dots while it thinks. */
-#card-talk { margin: 12px 0 0; }
-#card-talk-lines { list-style: none; margin: 0 0 8px; padding: 0 2px; display: grid; gap: 5px; max-height: 9.6em; overflow: auto; }
-#card #card-talk-lines li { margin: 0; max-width: 86%; padding: 4px 10px 5px; border: 1.4px solid var(--ink); border-radius: 14px; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
-#card-talk-lines li.you { justify-self: end; background: #fffdf5; border-bottom-right-radius: 4px; }
-#card-talk-lines li.it, #card-talk-lines li.thinking { justify-self: start; background: #fff7e6; border-bottom-left-radius: 4px; }
-#card-talk-lines li.unsure { font-style: italic; border-style: dashed; } /* made up ("i tink…"): it will not remember it */
-#card-talk-lines li.thinking { display: flex; gap: 4px; padding: 8px 12px; }
-#card-talk-lines li.thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: thinking 1.2s infinite ease-in-out; }
-#card-talk-lines li.thinking i:nth-child(2) { animation-delay: .2s; }
-#card-talk-lines li.thinking i:nth-child(3) { animation-delay: .4s; }
+:where(#card:not(.vine)) #card-talk { margin: 12px 0 0; }
+:where(#card:not(.vine)) #card-talk-lines { list-style: none; margin: 0 0 8px; padding: 0 2px; display: grid; gap: 5px; max-height: 9.6em; overflow: auto; }
+#card:where(:not(.vine)) #card-talk-lines li { margin: 0; max-width: 86%; padding: 4px 10px 5px; border: 1.4px solid var(--ink); border-radius: 14px; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+:where(#card:not(.vine)) #card-talk-lines li.you { justify-self: end; background: #fffdf5; border-bottom-right-radius: 4px; }
+:where(#card:not(.vine)) #card-talk-lines li.it, :where(#card:not(.vine)) #card-talk-lines li.thinking { justify-self: start; background: #fff7e6; border-bottom-left-radius: 4px; }
+:where(#card:not(.vine)) #card-talk-lines li.unsure { font-style: italic; border-style: dashed; } /* made up ("i tink…"): it will not remember it */
+:where(#card:not(.vine)) #card-talk-lines li.thinking { display: flex; gap: 4px; padding: 8px 12px; }
+:where(#card:not(.vine)) #card-talk-lines li.thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: thinking 1.2s infinite ease-in-out; }
+:where(#card:not(.vine)) #card-talk-lines li.thinking i:nth-child(2) { animation-delay: .2s; }
+:where(#card:not(.vine)) #card-talk-lines li.thinking i:nth-child(3) { animation-delay: .4s; }
 @keyframes thinking { 0%, 70%, 100% { opacity: .25; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { #card-talk-lines li.thinking i { animation: none; opacity: .6; } }
-#card #card-talk-tired { margin: 0 0 8px; font-size: 13px; color: var(--soft); }
-#card-talk .line { margin-bottom: 4px; }
-#card-knows-list li.told::before { content: '“'; font: 700 20px/1 Georgia, serif; width: 30px; text-align: center; color: var(--soft); flex: none; } /* kept from talking */
+@media (prefers-reduced-motion: reduce) { :where(#card:not(.vine)) #card-talk-lines li.thinking i { animation: none; opacity: .6; } }
+#card:where(:not(.vine)) #card-talk-tired { margin: 0 0 8px; font-size: 13px; color: var(--soft); }
+:where(#card:not(.vine)) #card-talk .line { margin-bottom: 4px; }
+:where(#card:not(.vine)) #card-knows-list li.told::before { content: '“'; font: 700 20px/1 Georgia, serif; width: 30px; text-align: center; color: var(--soft); flex: none; } /* kept from talking */
 /* How many more of its presents are in the chest than fit on its shelf, in an opened room (tree/visit.ts). */
 .tree-chest { font-size: 12px; padding: 0 6px; background: rgba(90, 56, 28, 0.78); }
 /* Zs over whoever sleeps at home in the old tree (tree/visit.ts): three, rising and fading one after another, bigger in an

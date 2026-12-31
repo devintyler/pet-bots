@@ -1,6 +1,10 @@
 // The row of small portraits, and the card about whoever was tapped. Names, notes and answers come from a model or the
 // server, so they are only ever set as plain text.
-import { isLeap } from '../shared/place.ts';
+//
+// The card has two forms with the same parts: the small one for a phone and inside the old tree, and the grown one for a wide
+// screen (ui/creature-card.ts). What is said here goes into both; `this.#grown.arranged` says which one is up.
+import { areaAt, isLeap } from '../shared/place.ts';
+import { TREE, inTree } from '../shared/tree.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
@@ -15,6 +19,14 @@ import { hearts, ladder } from './together.ts';
 import type { Pictures } from './together.ts';
 import { drawn, signNow } from './aim-signs.ts';
 import { mindWords } from './minds-words.ts';
+import { YOU, piecesOf } from './minds.ts';
+import type { OnMind } from '../shared/mind.ts';
+import { CreatureCard, WIDE } from './ui/creature-card.ts';
+import type { Part } from './ui/creature-card.ts';
+import { FaceRow, face } from './ui/face-row.ts';
+import type { UiSounds } from './ui/sound.ts';
+import { lookAt } from './ui/themes.ts';
+import type { LookName } from './ui/themes.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -79,8 +91,13 @@ export class Card {
   #wanted = ''; // the thing out of the shop that whoever the card is about would love to have
   #more = false; // "More" is unfolded: it stays so for the next card too, until it is folded again
   #shown = ''; // what the lower part of the card was drawn from
+  #grown: CreatureCard;
+  #row: FaceRow;
+  #wide = matchMedia(WIDE);
+  #hour: () => number;
+  #looked = -1e9; // when it was last looked up which look the card and the row should have
 
-  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush }: { buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, hour }: { sounds: UiSounds; hour: () => number; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
@@ -92,8 +109,18 @@ export class Card {
     this.#eye = eye;
     this.#stage = stage;
     this.#tell = tell;
+    this.#hour = hour;
+    this.#row = new FaceRow(at('who'), sounds);
+    this.#grown = new CreatureCard({ sounds, follows: () => !!this.#id && eye.following === this.#id, rowHeight: () => this.#row.height, left: (part) => this.#left(part) });
+    const fits = () => {
+      this.#row.arrange(this.#wide.matches);
+      if (this.#id && this.#grown.arranged !== this.#mayGrow(this.#id)) this.#again(); // the window was made narrow, or wide
+    };
+    this.#wide.addEventListener('change', fits);
+    fits();
     at('close').addEventListener('click', () => this.show(null));
     at('card-more').addEventListener('click', () => {
+      if (this.#grown.arranged) return this.#grown.show('about'); // only a scene presses it there (scenes.ts)
       this.#more = !this.#more;
       this.#unfold();
     });
@@ -114,7 +141,8 @@ export class Card {
     at('card-wish-picture').addEventListener('click', () => {
       const name = this.#room.creatures.get(this.#id ?? '')?.record.name ?? 'It';
       at('card-wish-text').textContent = this.#room.may === 'act' ? `${name}'s wish is not in the shop. Answer it below: yes, and it comes true for nothing.` : `${name}'s wish is not in the shop. Only its owner can make it come true.`;
-    });    at('wish-yes').addEventListener('click', () => this.#wish(true));
+    });
+    at('wish-yes').addEventListener('click', () => this.#wish(true));
     at('wish-no').addEventListener('click', () => this.#wish(false));
   }
   /** Whose card is open. */
@@ -123,7 +151,10 @@ export class Card {
   }
   show(id: string | null): void {
     const who = id ? this.#room.creatures.get(id) : undefined;
+    if (who && this.#grown.on && id === this.#id && this.#mayGrow(id!)) return this.#opens(); // a tap on whoever has it open already: it stays as it is
+    this.#grown.close();
     this.#id = who ? id : null;
+    if (who) this.#grown.arrange(this.#mayGrow(id!));
     at('card').hidden = !who;
     at('card-lines').hidden = true;
     this.#goodbye(false);
@@ -138,6 +169,37 @@ export class Card {
     this.together();
     at('what').hidden = at('brush').hidden = at('own-open').hidden = at('goodbye-ask').hidden = this.#room.may !== 'act';
     this.#forms.forCard(id);
+    if (!this.#grown.arranged) return;
+    this.#mind();
+    this.#grown.open(this.#lookOf(id!));
+  }
+  /** The grown card is for a wide screen, and not inside the old tree: neither for whoever is in there, nor while you look in. */
+  #mayGrow(id: string): boolean {
+    const stays = this.#eye.area === TREE.area && this.#eye.following !== id; // following somebody outside, the view is on its way out
+    return this.#wide.matches && !inTree(this.#x(id)) && !stays;
+  }
+  #x(id: string): number {
+    return this.#stage.where(id)?.middle.x ?? this.#room.creatures.get(id)?.at.x ?? 0;
+  }
+  /** Still water while it stands under a roof, otherwise Moonvine by the hour. */
+  #lookOf(id: string): LookName {
+    return this.#lookIn(this.#x(id));
+  }
+  #lookIn(x: number): LookName {
+    const { place } = this.#room;
+    if (inTree(x)) return 'night'; // it is dark in there, whatever the hour
+    return lookAt(this.#hour(), !!place && !!areaAt(place, x)?.roof);
+  }
+  /** The same card once more, in its other form. */
+  #again(): void {
+    const id = this.#id;
+    this.show(null);
+    this.show(id);
+  }
+  /** A part of the grown card was closed: what was open in it is not open any more. */
+  #left(part: Part): void {
+    if (part === 'own') this.#own.close();
+    if (part === 'goodbye') this.#goodbye(false);
   }
   #unfold(): void {
     at('card-extra').hidden = !this.#more;
@@ -151,6 +213,7 @@ export class Card {
       const e = together?.each.find((x) => x.who === id);
       button.classList.toggle('lonely', !!e?.lonely);
       button.classList.toggle('wishes', !!(e?.wish ?? e?.wants) && !e.lonely);
+      button.classList.toggle('asks', !!e?.asks); // the grown row has a bud for it; the small one shows only wishes
     }
     const id = this.#id, who = id && creatures.get(id);
     if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
@@ -160,6 +223,7 @@ export class Card {
     at('card-feel').textContent = feel;
     const others = (together?.pairs ?? []).filter((p) => p.b !== OWNER && (p.a === id || p.b === id));
     const told = this.#room.talks?.get(id)?.facts ?? []; // what it kept from talking, at nine hearts (world/talk.ts)
+    if (this.#grown.arranged) this.#grown.bond(has, pair?.text ?? '');
     const now = JSON.stringify([id, mud, pair, wish?.id, want?.id, want?.in, may, inside.map((t) => [t.id, t.record.name]), kept.map((t) => t.id), each?.asks, each?.knows, told, others]);
     if (now === this.#shown) return;
     this.#shown = now;
@@ -168,14 +232,14 @@ export class Card {
     this.#knows(has, each?.knows ?? [], told);
     this.#others(id, others);
     at('card-dirt').textContent = mud;
-    at('card-want').hidden = !want;
+    this.#asking('card-want', !!want);
     this.#wanted = want?.id ?? '';
     if (want) {
       at('card-want-picture').replaceChildren(this.#pictures.of(want.id, '?'));
       at('card-want-picture').setAttribute('aria-label', `Look at the ${want.record.name}`);
       at('card-want-text').textContent = wantWords(want.record.name, want.in, who.record.name);
     }
-    at('card-wish').hidden = !wish;
+    this.#asking('card-wish', !!wish);
     if (wish) {
       at('card-wish-picture').replaceChildren(this.#pictures.of(wish.id, '?'));
       at('card-wish-text').textContent = `It wishes for this: ${wish.record.name}.`;
@@ -185,6 +249,7 @@ export class Card {
     at('card-basket').replaceChildren(...inside.map((t) => {
       const button = document.createElement('button');
       button.type = 'button';
+      button.dataset.b = 'item'; // how the grown card paints it (ui/pieces.ts)
       button.title = t.record.name;
       button.setAttribute('aria-label', `In its basket: ${t.record.name}`);
       button.append(this.#pictures.of(t.id, t.record.name));
@@ -197,6 +262,7 @@ export class Card {
     at('card-room-row').replaceChildren(...kept.map((t) => {
       const button = document.createElement('button');
       button.type = 'button';
+      button.dataset.b = 'item'; // how the grown card paints it (ui/pieces.ts)
       button.title = t.record.name;
       button.setAttribute('aria-label', `In its room: ${t.record.name}`);
       button.append(this.#pictures.of(t.id, t.record.name));
@@ -205,15 +271,20 @@ export class Card {
       return button;
     }));
   }
+  /** The grown card lets what was answered stay for a moment. */
+  #asking(id: string, open: boolean): void {
+    this.#grown.arranged ? this.#grown.asks(at(id), open) : (at(id).hidden = !open);
+  }
   /** Its question that waits for your answer: the same pictures as over its head, to tap here. */
   #asks(id: string, open: Together['each'][number]['asks'], may: boolean): void {
-    at('card-asks').hidden = !open;
+    this.#asking('card-asks', !!open);
     if (!open) return;
     at('card-asks-words').textContent = `“${open.words}”`;
     at('card-asks-row').replaceChildren(...open.options.map((choice, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.disabled = !may;
+      b.dataset.b = 'item';
       b.append(this.#choice(choice));
       b.setAttribute('aria-label', `Answer: ${this.#choiceName(choice)}`);
       b.title = this.#choiceName(choice);
@@ -245,7 +316,12 @@ export class Card {
   #others(id: string, pairs: Together['pairs']): void {
     at('card-others').hidden = !pairs.length;
     at('card-others-list').replaceChildren(...pairs.sort((a, b) => b.hearts - a.hearts).map((p) => {
-      const other = p.a === id ? p.b : p.a, li = document.createElement('li');
+      const other = p.a === id ? p.b : p.a;
+      if (this.#grown.arranged) {
+        const name = this.#room.creatures.get(other)?.record.name ?? 'Somebody';
+        return this.#grown.friend(this.#pictures.of(other, name), name, p.hearts, p.text, p.cross, () => this.show(other));
+      }
+      const li = document.createElement('li');
       li.className = p.cross ? 'cross' : '';
       const face = document.createElement('button');
       face.type = 'button';
@@ -283,11 +359,12 @@ export class Card {
   #looks = new Map<string, string>();
   #sameLook(id: string, button: HTMLButtonElement): void {
     const { record } = this.#room.creatures.get(id)!, look = JSON.stringify(record);
-    if (this.#looks.get(id) !== look && button.firstElementChild) {
-      button.replaceChildren(record.name.slice(0, 1));
+    if (this.#looks.get(id) !== look && button.querySelector('img')) {
+      face(button, record.name);
       button.title = `Go to ${record.name}`; // it may have a new name
       button.setAttribute('aria-label', button.title);
       if (this.#id === id) {
+        this.#shown = '';
         at('card-name').textContent = record.name;
         at('card-note').textContent = record.note;
         at('card-face').replaceChildren(record.name.slice(0, 1)); // its new look is drawn again
@@ -316,10 +393,11 @@ export class Card {
       if (known) continue;
       const button = row.appendChild(document.createElement('button'));
       button.type = 'button';
+      button.dataset.who = id;
       button.hidden = this.#room.hatched.has(id); // it would give the name away while the egg still cracks
       button.title = `Go to ${record.name}`;
       button.setAttribute('aria-label', button.title);
-      button.textContent = record.name.slice(0, 1); // until its picture is drawn
+      face(button, record.name);
       button.addEventListener('click', () => {
         const stop = this.#eye.following === id;
         this.#eye.follow(stop ? null : id);
@@ -335,13 +413,25 @@ export class Card {
     const thing = (x: string) => this.#room.names.get(x) ?? ((name) => name && `the ${name.toLowerCase()}`)(this.#room.things.get(x)?.record.name); // a name you gave it is said as it is
     const nameOf = (x: string) => this.#room.creatures.get(x)?.record.name ?? thing(x);
     const words = m && at('goodbye').hidden ? mindWords(m, nameOf) : '';
-    if (line.textContent !== words) line.textContent = words;
-    line.hidden = !words;
+    const says = this.#grown.arranged ? words.replace(/^On its mind: ./, (x) => x.at(-1)!.toUpperCase()) : words; // there it has a heading
+    if (line.textContent !== says) line.textContent = says;
+    if (line.hidden !== !words) line.hidden = !words;
+    if (words && this.#grown.arranged) this.#grown.mind(m!, (x) => this.#mindPicture(x));
+  }
+  /** The first of the pictures that its bubble shows (minds.ts). */
+  #mindPicture(m: OnMind): Node | null {
+    const p = piecesOf(m).find((x) => !('sign' in x)) ?? piecesOf(m)[0];
+    if (!p) return null;
+    if ('of' in p) return this.#pictures.of(p.of, '');
+    const box = Object.assign(document.createElement('span'), { className: 'portrait' });
+    box.innerHTML = 'you' in p ? YOU : drawn(signNow(p.sign, this.#room.eggs.size > 0)); // our own drawings
+    return box;
   }
   /** Every frame: which button is pressed, and portraits that have been drawn by now. */
   update(): void {
     this.#mind();
     const { following } = this.#eye;
+    if (performance.now() - this.#looked > 500) this.#dress();
     if (this.#id && !at('card-face').firstElementChild) {
       const picture = this.#stage.portrait(this.#id, 128);
       if (picture) at('card-face').replaceChildren(Object.assign(new Image(), { src: picture, alt: '' }));
@@ -356,16 +446,27 @@ export class Card {
       const at = this.#stage.where(id)?.middle;
       if (at) button.classList.toggle('elsewhere', isLeap(at, this.#eye.is));
       button.classList.toggle('jealous', this.#room.creatures.get(id)?.upset?.why === 'jealous');
-      if (!ask || button.firstElementChild) continue;
+      if (!ask || button.querySelector('img')) continue;
       const picture = this.#stage.portrait(id, 128);
       if (!picture) continue; // for instance, it is still in its egg
       button.hidden = false;
-      button.replaceChildren(Object.assign(new Image(), { src: picture, alt: '' }));
+      face(button, this.#room.creatures.get(id)?.record.name ?? '', picture);
     }
+  }
+  /** Now and then: the look of the card and of the row, which change with the hour and with who goes where. */
+  #dress(): void {
+    this.#looked = performance.now();
+    if (!this.#room.place) return;
+    this.#row.look(this.#lookIn(this.#eye.is.x));
+    this.#row.chosen = this.who ?? this.#eye.following;
+    if (!this.who) return;
+    if (this.#grown.arranged !== this.#mayGrow(this.who)) return this.#again(); // it went into the old tree, or came out
+    if (this.#grown.on) this.#grown.look(this.#lookOf(this.who));
   }
   /** Asks once more, because it cannot be taken back. */
   #goodbye(asking: boolean): void {
     const name = (this.#id && this.#room.creatures.get(this.#id)?.record.name) ?? '';
+    if (asking === !at('goodbye').hidden) return;
     at('goodbye').hidden = !asking;
     at('card-buttons').hidden = at('card-bond').hidden = asking;
     if (asking) at('card-extra').hidden = true;
@@ -373,13 +474,15 @@ export class Card {
       this.#unfold();
       this.#shown = '';
       this.together();
+      if (this.#grown.part === 'goodbye') this.#grown.show(null);
     }
     if (!asking) return;
     at('card-lines').hidden = true;
     at('goodbye-text').textContent = `Say goodbye to ${name}? This is what will happen:`;
     at('goodbye-list').hidden = at('goodbye-end').hidden = false;
     at('goodbye-list').replaceChildren(...whatGoodbyeMeans(name).map((line) => Object.assign(document.createElement('li'), { textContent: line })));
-    at('goodbye-no').focus();
+    if (this.#grown.arranged) this.#grown.show('goodbye');
+    at('goodbye-no').focus({ preventScroll: this.#grown.arranged }); // there it may lie below what has to be read first
   }
   async #sayGoodbye(): Promise<void> {
     const who = this.#id;
@@ -399,5 +502,6 @@ export class Card {
     const said = ok ? (lines.length ? lines : ['Nothing much. It has been a quiet time.']) : [why ?? 'Nobody can say at the moment.'];
     at('card-lines').replaceChildren(...said.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
     at('card-lines').hidden = false;
+    if (this.#grown.arranged) this.#grown.show('lines');
   }
 }

@@ -11,7 +11,7 @@ import type { Screen } from './bubbles.ts';
 import { mindShows } from './minds-words.ts';
 
 /** You, as the open hand that strokes and carries it, with a heart in the palm. Our own drawing, in the ink of the page. */
-const YOU = '<svg viewBox="0 0 24 24" fill="none" stroke="#1e3b3a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.200 21.500C5.700 19.800 3.600 16.600 3 14.200c-.4-1.500 1.300-2.300 2.300-1.100L7 15.200V6a1.300 1.300 0 0 1 2.600 0v5.500V3.900a1.300 1.300 0 0 1 2.600 0v7.600V4.700a1.300 1.300 0 0 1 2.600 0v6.900V6.700a1.300 1.300 0 0 1 2.600 0v8.300c0 3.500-1.600 6.500-4.700 6.500z" fill="#f4cfa8"/><path d="M12.300 18.600c-2.100-1.500-2.700-2.600-2.700-3.400a1.300 1.300 0 0 1 2.700-.6 1.300 1.300 0 0 1 2.700.6c0 .8-.6 1.900-2.700 3.400z" fill="#e0506c" stroke-width="1"/></svg>';
+export const YOU = '<svg viewBox="0 0 24 24" fill="none" stroke="#1e3b3a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.200 21.500C5.700 19.800 3.600 16.600 3 14.200c-.4-1.500 1.300-2.300 2.300-1.100L7 15.200V6a1.300 1.300 0 0 1 2.600 0v5.500V3.900a1.300 1.300 0 0 1 2.600 0v7.600V4.700a1.300 1.300 0 0 1 2.600 0v6.900V6.700a1.300 1.300 0 0 1 2.600 0v8.300c0 3.500-1.600 6.500-4.700 6.500z" fill="#f4cfa8"/><path d="M12.300 18.600c-2.100-1.500-2.700-2.600-2.700-3.400a1.300 1.300 0 0 1 2.700-.6 1.300 1.300 0 0 1 2.700.6c0 .8-.6 1.900-2.700 3.400z" fill="#e0506c" stroke-width="1"/></svg>';
 
 type Piece = { you: true } | { of: string } | { sign: (typeof AIMS)[number] };
 /** What is drawn for a thought: one or two pictures side by side. */

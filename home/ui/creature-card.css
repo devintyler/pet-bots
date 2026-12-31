@@ -1,0 +1,172 @@
+/* The creature's card and the row of faces on a wide screen (creature-card.ts, face-row.ts). For a phone, and inside the old
+   tree, the card is the one of page.css. The size from which a screen is wide is WIDE in creature-card.ts. */
+
+/* ---- the card ---- */
+.vine { position: fixed; left: calc(var(--left) / var(--zoom)); top: calc(var(--top) / var(--zoom)); zoom: var(--zoom); width: 432px; color: var(--ink); font: 400 17px/1.45 'Literata', Georgia, serif; }
+.vine > :not(.v-frame), .vine [data-for] { display: none !important; } /* what is left of the old card, and the marks where its parts were put */
+.vine :is(p, h2, h3, ul, ol) { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.vine h2 { font: 300 43px/1.05 'Fraunces', Georgia, serif; }
+.vine.night h2 { text-shadow: 0 0 24px #a8d8ff80; }
+.vine.cave h2 { font: 500 38px/1.05 'Kiwi Maru', Georgia, serif; }
+.vine h3 { font: 400 15px/1.2 'Literata', Georgia, serif; color: var(--soft); }
+.vine .portrait { color: var(--soft); font-weight: 500; }
+.v-frame > * + * { margin-top: 13px; }
+.v-head { padding: 6px 6px 0; }
+.v-head h2 { padding-right: 96px; }
+.v-head #card-feel { margin-top: 3px; padding-right: 92px; font-size: 18px; line-height: 1.35; color: var(--soft); }
+.v-hearts { display: flex; margin: 9px 0 0 -4px; }
+.vine .v-hearts button { width: 34px; height: 38px; }
+.v-frame > .v-top { position: absolute; right: 0; top: 0; margin: 0; display: flex; gap: 7px; }
+.vine .v-bud { position: absolute; right: -4px; top: 31px; width: 88px; height: 88px; margin: 0; display: flex; align-items: flex-end; justify-content: center; font-size: 15px; text-shadow: 0 0 8px var(--shade), 0 0 3px var(--shade); }
+.v-acts { display: flex; gap: 12px; align-items: center; }
+.vine #follow { flex: 1; }
+
+.v-mind { display: flex; align-items: center; gap: 14px; padding: 13px 16px; }
+.v-mind p { line-height: 1.32; }
+.v-picture { flex: none; }
+.v-picture:empty { display: none; }
+.v-picture .portrait { width: 50px; height: 50px; }
+
+/* the line to talk, and the talk above it */
+.v-talk { padding: 6px 8px 6px 18px; }
+.vine .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; }
+.vine input[type='text'] { flex: 1; min-width: 0; width: auto; height: 46px; min-height: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; border-radius: 0; outline: none; user-select: text; -webkit-user-select: text; }
+.vine input::placeholder { color: var(--soft); opacity: 1; }
+.vine .line .why { flex: 1 0 100%; margin: 0 0 6px; font-size: 15px; color: var(--berry); }
+.vine .line .why:empty { display: none; }
+.vine .line .left { flex: 1 0 100%; margin: -7px 0 5px; font-size: 14px; color: var(--soft); }
+.vine #card-say-who { display: none; } /* its placeholder says the same */
+.vine #card-talk-tired { padding: 6px 0 0; font-size: 15px; color: var(--soft); }
+.v-chat { height: 0; overflow: hidden; visibility: hidden; transition: height .42s cubic-bezier(.3, .8, .3, 1); }
+.v-chat.on { height: 206px; visibility: visible; }
+.v-bar { display: flex; align-items: center; justify-content: space-between; height: 44px; font-size: 15px; color: var(--soft); }
+.vine #card-talk-lines { height: 158px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 7px; padding: 8px 8px 0 0; -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); user-select: text; -webkit-user-select: text; }
+.vine #card-talk-lines li { max-width: 84%; line-height: 1.35; }
+.vine #card-talk-lines .you { align-self: flex-end; text-align: right; color: var(--soft); }
+.vine #card-talk-lines .unsure { font-style: italic; } /* made up: it will not remember it */
+.vine #card-talk-lines .thinking i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: currentColor; animation: v-dot 1s infinite; }
+.vine #card-talk-lines .thinking i:nth-child(2) { animation-delay: .15s; }
+.vine #card-talk-lines .thinking i:nth-child(3) { animation-delay: .3s; }
+@keyframes v-dot { 50% { opacity: .2; } }
+
+.v-tabs { display: flex; gap: 10px; }
+.vine .v-tabs button { flex: 1; padding: 0 12px; }
+
+/* ---- what opens under the tabs ---- */
+.v-drawer { padding: 15px 6px 15px 16px; }
+.v-scroll { max-height: var(--drawer, 300px); overflow-y: auto; padding: 2px 10px 2px 0; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+.v-none { font-size: 16px; color: var(--soft); }
+.vine .v-things { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vine .v-things h3 { margin-bottom: 9px; }
+.vine .v-things #card-room h3, .vine #card-others h3 { display: none; } /* said above it already */
+.vine :is(#card-basket, #card-room-row, #forms-row, #card-asks-row) { display: flex; flex-wrap: wrap; gap: 9px; }
+.vine :is(#card-basket, #card-room):not([hidden]) + .v-none, .vine #card-others:not([hidden]) + .v-none { display: none; }
+.vine :is(#card-basket, #card-room-row) button { touch-action: none; }
+.vine :is(#card-basket, #card-room-row) img { -webkit-user-drag: none; pointer-events: none; }
+.vine .out .portrait { opacity: .25; }
+
+.vine #card-others-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.vine #card-others-list .portrait { width: 54px; height: 54px; transition: transform .25s; }
+.vine #card-others-list small { font-size: 14px; color: var(--soft); white-space: normal; text-align: center; min-height: 16px; }
+.vine #card-others-list .cross small { color: var(--berry); }
+.vine #card-others-list .v-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.v-bonds { display: flex; gap: 3px; margin-top: 3px; }
+.vine .v-bonds svg { width: 15px; height: 14px; fill: none; stroke: var(--heart); stroke-width: 1.7; opacity: .75; }
+.vine .v-bonds svg.on { fill: var(--heart); opacity: 1; }
+
+.vine [data-is='about'] { font-size: 16px; line-height: 1.42; }
+.vine [data-is='about'] > :not([data-for], [hidden]) ~ * { margin-top: 9px; }
+.vine .v-bond:empty, .vine #card-dirt:empty { display: none; }
+.vine :is(.v-bond, #card-dirt) { color: var(--soft); }
+.vine :is(#card-knows-list, #card-lines, #goodbye-list) li { position: relative; padding-left: 17px; margin-top: 4px; }
+.vine :is(#card-knows-list, #card-lines, #goodbye-list) li::before { content: ''; position: absolute; left: 2px; top: .56em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+.vine #card-knows-list li .portrait { width: 26px; height: 26px; margin-right: 8px; vertical-align: middle; }
+.vine #card-knows-list li:has(.portrait) { padding-left: 0; }
+.vine #card-knows-list li:has(.portrait)::before { content: none; }
+.vine #card-knows-list li.told::before { content: '“'; top: -.1em; left: 0; width: auto; height: auto; background: none; font-size: 24px; line-height: 1.2; } /* you told it this */
+.vine #card-lines { margin-top: 5px; font-size: 16px; line-height: 1.42; }
+
+.vine [data-is='ask'] > :not([data-for], [hidden]) ~ * { margin-top: 14px; }
+.vine #card-asks h3 { display: none; }
+.vine #card-asks-words { margin-bottom: 9px; }
+.vine #card-asks-row { gap: 14px; }
+.vine #card-asks-row [data-b='item'] { width: 70px; height: 70px; }
+.vine #card-asks-row [data-b='item'] > * { width: 50px; height: 50px; }
+.vine #card-asks-row .chosen > * { transform: scale(1.12); }
+.vine :is(#card-wish, #card-want) { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; align-items: center; }
+.vine :is(#card-wish-picture, #card-want-picture) { width: 78px; height: 78px; }
+.vine :is(#card-wish-picture, #card-want-picture) > * { width: 62px; height: 62px; }
+.vine #card-wish-buttons { grid-column: 1 / -1; }
+.vine .buttons { display: flex; flex-wrap: wrap; gap: 9px; margin: 0; }
+.vine .buttons button { height: 44px; padding: 0 17px; }
+
+/* name and voice */
+.vine #own > * + * { margin-top: 12px; }
+.vine #own #own-naming { margin-top: 0; }
+.vine #own-title { display: none; } /* its name stands above */
+.vine #own-naming input { padding: 0 2px; box-shadow: 0 1.4px 0 var(--soft); }
+.vine #own .why.done, .vine #own-says { font-size: 15px; color: var(--soft); }
+.vine #own .rows { gap: 8px; }
+.vine #own .row { font-size: 16px; }
+.vine #own .row output { font-weight: 500; }
+.vine #own input[type='range']::-webkit-slider-runnable-track { height: 2px; background: var(--soft); }
+.vine #own input[type='range']::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -9px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #fff, var(--heart) 62%); box-shadow: 0 0 10px var(--heart); }
+.vine #own input[type='range']::-moz-range-track { height: 2px; background: var(--soft); }
+.vine #own input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #fff, var(--heart) 62%); box-shadow: 0 0 10px var(--heart); }
+.vine #own-says:empty { display: none; }
+
+/* wardrobe */
+.vine #card-forms h3 { margin-bottom: 9px; }
+.vine #forms-row button { width: 70px; height: 70px; }
+.vine #forms-row button > * { width: 58px; height: 58px; }
+.vine #forms-row .worn::after { content: ''; position: absolute; right: 5px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--heart); box-shadow: 0 0 8px var(--heart); }
+.vine #form-name { margin-top: 9px; font-weight: 500; }
+.vine :is(#form-note, #form-says) { font-size: 16px; }
+.vine #form-says { color: var(--soft); }
+.vine #card-forms .buttons { margin-top: 9px; }
+
+.vine #goodbye { font-size: 16px; line-height: 1.42; }
+.vine #goodbye > * + * { margin-top: 9px; }
+
+.vine .v-menu { position: absolute; left: calc(100% + 18px); top: 0; margin: 0; padding: 14px; display: grid; gap: 8px; }
+.vine .v-menu button { width: 190px; }
+
+/* On a low screen what is new gives way to the card, and comes back when it closes. */
+@media (max-height: 850px) { body:has(#card.vine:not([hidden])) #found:not(.all) { left: 600px; max-width: calc(100vw - 1130px); } }
+
+/* ---- the row of faces ---- */
+body.mist { --row: 120px; }
+@media (max-height: 850px) { body.mist { --row: 108px; } }
+.ui-low { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; transition: opacity .5s; }
+/* No blur behind it: it is always there, and a blur has to be worked out again with every picture of the home. */
+.ui-low::before { content: ''; position: absolute; inset: 0; -webkit-mask-image: linear-gradient(transparent, #000 62%), linear-gradient(90deg, transparent var(--a, 0%), #000 calc(var(--a, 0%) + 13%), #000 calc(var(--b, 100%) - 13%), transparent var(--b, 100%)); mask-image: linear-gradient(transparent, #000 62%), linear-gradient(90deg, transparent var(--a, 0%), #000 calc(var(--a, 0%) + 13%), #000 calc(var(--b, 100%) - 13%), transparent var(--b, 100%)); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.ui-low.day::before { background: #f6f8ebd9; }
+.ui-low.night::before { background: #142f4bcc; }
+.ui-low.cave::before { background: #134257cc; }
+.ui-low canvas { position: absolute; bottom: 0; }
+.sat-back .ui-low { opacity: 0; transition: opacity 1.6s; }
+.watching .ui-low { display: none; }
+.mist #who { position: fixed; left: 0; right: 0; bottom: 0; height: var(--row); display: flex; justify-content: center; align-items: flex-end; padding: 0 130px 22px; pointer-events: none; color: var(--ink); font: 400 15px/1 'Literata', Georgia, serif; }
+.mist #who button { position: relative; flex: 0 1 122px; min-width: 62px; display: grid; justify-items: center; pointer-events: auto; line-height: 1; transition: translate .3s cubic-bezier(.3, 1.7, .5, 1), opacity .5s; }
+.mist #who button:hover { translate: 0 -7px; }
+.mist #who .pic { width: 76px; height: 70px; display: grid; place-items: center; font-size: 24px; -webkit-mask-image: radial-gradient(ellipse 52% 56% at 50% 46%, #000 78%, transparent 99%); mask-image: radial-gradient(ellipse 52% 56% at 50% 46%, #000 78%, transparent 99%); }
+.mist #who img { width: 76px; height: 70px; object-fit: contain; }
+.mist #who .name { max-width: 100%; margin-top: -6px; padding: 2px 4px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 7px var(--shade), 0 0 3px var(--shade); }
+.mist #who [aria-pressed='true'] .name { font-weight: 500; }
+.mist #who .elsewhere img { opacity: .55; }
+.mist #who button.leaves { opacity: 0; filter: grayscale(1); pointer-events: none; transition: opacity 6s ease-in, filter 2s; }
+.mist #who .in-egg.ready { animation: egg-ready 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mist #who .in-egg.ready { animation: none; } .mist #who button { transition: none; } }
+.mist #who #say-open { gap: 11px; padding-bottom: 6px; }
+.mist #who #say-open svg { width: 40px; height: 40px; }
+.mist #who #say-open path { fill: color-mix(in srgb, var(--shade) 60%, transparent); stroke: var(--ink); stroke-width: 1.1; }
+.mist #who #say-open circle { fill: var(--ink); }
+:where(body:not(.mist)) #who .pic { display: contents; }
+:where(body:not(.mist)) #who .name { display: none; }
+
+/* What stood at the bottom of the screen stands above the row now. */
+.mist #line { bottom: calc(var(--row) + 8px); }
+.mist :is(#egg, #thing, .small, #changed, #grown), .mist #card:not(.vine) { bottom: calc(var(--row) + 10px); }
+.mist #card:not(.vine) { max-height: calc(100dvh - var(--row) - 90px); }
+.mist #brushing { bottom: calc(var(--row) + 8px); }
+.mist #drum { bottom: calc(var(--row) + 14px); }

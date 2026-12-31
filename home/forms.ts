@@ -8,6 +8,7 @@ import type { Eye } from './eye.ts';
 import { aboutEgg, asksToKeep, formName, whoChose } from './forms-words.ts';
 import type { Link } from './link.ts';
 import type { Room } from './room.ts';
+import { face } from './ui/face-row.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const PIXELS = 256;
@@ -65,9 +66,9 @@ export class Forms {
     if (performance.now() - this.#asked < 300) return;
     this.#asked = performance.now();
     for (const [id, button] of this.#eggs) {
-      if (button.firstElementChild) continue;
+      if (button.querySelector('img')) continue;
       const src = this.#p.stage.portrait(id, 128);
-      if (src) button.replaceChildren(Object.assign(new Image(), { src, alt: '' }));
+      if (src) face(button, this.#p.room.eggs.get(id)?.of?.name ?? '', src);
     }
     if (this.#egg) this.#eggCard(); // the time goes on
   }
@@ -127,6 +128,7 @@ export class Forms {
       button.setAttribute('aria-label', `${button.title}${f.id === w.wears ? ', which it wears now' : ''}`);
       button.setAttribute('aria-pressed', String(f === chosen));
       button.classList.toggle('worn', f.id === w.wears);
+      button.dataset.b = 'item';
       button.append(this.#picture(f.record));
       button.addEventListener('click', () => {
         this.#chosen = f.id;
@@ -166,7 +168,8 @@ export class Forms {
       if (!egg.of) continue;
       let button = this.#eggs.get(id);
       if (!button) {
-        button = row.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'in-egg', textContent: egg.of.name.slice(0, 1) }));
+        button = row.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'in-egg' }));
+        face(button, egg.of.name);
         button.addEventListener('click', () => {
           const where = this.#p.stage.where(id);
           this.#p.eye.follow(null);
