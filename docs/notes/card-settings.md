@@ -75,5 +75,8 @@ Pages: branch `ui-ideas-opus` (`2026-12-30-interface-card-round2.html`), served 
   Morning mist along the bottom.
 
 ## Where it stands
-Round three with Opus (branch `ui-ideas-opus`, file `2026-12-30-interface-card-round3.html`): three layouts of the card
-to compare (Moonvine day and night, Still water) and three of the face row. Order after: the Nook, Morning mist, phone.
+Round three is with the owner: `http://100.78.201.111:8874/round3.html` (unit `pets-ideas`; branch `ui-ideas-opus`,
+`2026-12-30-interface-card-round3.html`, at `e639110` or later). Card layouts: Clearings, Branches, Wreath, each in
+day, night and cave; face rows: low mist, on a branch, where they are (a small map). Waiting for their choice. Order
+after: the Nook, Morning mist, phone. Then into the game a screen at a time.
+Any served sample page must take only known values from its address (it shares a host with the game).
