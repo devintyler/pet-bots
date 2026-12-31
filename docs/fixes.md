@@ -37,6 +37,10 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B46 | P2 | In the tree, a speech bubble and a name sign overlap with the sign in front: the bubble should be in front | to try (ui-fix-2): look into the tree while somebody in a room talks or thinks: the bubble covers the name |
 | I62 | P2 | The cave "sand" rustle is too loud and comes too often when the pointer crosses names and things on a creature card, running into itself like little footsteps (the glade rustle does not): quieter, never over itself, a longer rest; if still wrong, another idea | to try (ui-fix-2): a card and the face row in the cave: the sand is as soft as the leaves (about 7 dB down), rests 1 to 1.7 seconds and never sounds over itself |
 | I63 | P2 | Hovering over buttons on the vine cards: the chosen sound is "A · One leaf" from the listening page, not yet in the game | to try (ui-fix-2): a hand over the buttons of a card in the glade, by day and by night; the cave card, which has crystals, keeps its note |
+| B47 | P2 | (New card) After closing a card (the cross or a click outside) the creature stays chosen in the row and followed, which is fine; clicking its face again should open the card and leave following as it is. Only panning, or clicking something else or another creature, ends following | taken (ui-fix-3) |
+| I64 | P2 | The cave sand now comes less often than the other rustles: give it the same frequency as them again | taken (ui-fix-3) |
+| I65 | P2 | The buttons on the cave card still play musical notes on hover: give them the cave's chosen sound, no tune | taken (ui-fix-3) |
+| I66 | P2 | In the row of faces keep the flowers and crystals moving under the pointer but silent: only the faces' own hover sound | taken (ui-fix-3) |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
