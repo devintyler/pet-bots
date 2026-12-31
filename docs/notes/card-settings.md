@@ -33,7 +33,10 @@ settings are overwhelming (sections, important things on top, the small panel on
 Fable's brainstorm (`docs/reviews/2026-12-30-interface-ideas.html`, artifact
 https://claude.ai/artifact/VpYCreuodQ7RAocaqvatkd): the owner picked **Grown** and **Stitched**, judging by looks alone
 (they did not read the text: future pages show, not explain). Pocket toy is liked for the handheld talk later.
-Opus 5.6 is now doing its own brainstorm for comparison (branch `ui-ideas-opus`), not told of the picks. After the
-owner has seen it: three fuller samples drawn from the favourites.
+Opus 5.6's round is with the owner too (branch `ui-ideas-opus`, not merged: the page is 2 MB of pictures;
+`docs/reviews/2026-12-30-interface-ideas-opus.html` there): Toadstools, Lantern light, Under the quilt, Crystal stone,
+Jelly, over real screenshots, far more finished than Fable's sketches. Served for them by unit `pets-ideas`,
+`http://100.78.201.111:8874/` (scratchpad copy; stop it once picked). After the owner has seen it: three fuller samples
+drawn from the favourites of both rounds.
 Still to ask before the card's own design: what they open it for, how much of the creature to see meanwhile (suggested:
 a short panel at the bottom, the view moving the creature above it), what to keep and drop.
