@@ -1142,3 +1142,4 @@ I52. Each of the two gets something that is plainly the other's, in the other's 
 other colour. The `swirl` top reads as poop: the creature guide says to use it only where it truly fits. The first pair
 was drawn again (one paid draw, $0.22) into `/home/devin/pets-test/redraw-i52/`; it is not in the game until the owner
 likes it. A new look now gets up to three changes, not two. A second draw (one paid, $0.23) is in `redraw-i52b/`.
+A matching look got a fifth part of its own for what it borrows (format 37). A third draw (one paid, $0.21), in `redraw-i52c/`, gave Rustlewhirl the spout; the owner is fine with the nubs of `redraw-i52b/` as a fallback.
