@@ -83,6 +83,9 @@ Pages: branch `ui-ideas-opus` (`2026-12-30-interface-card-round2.html`), served 
   Follow/Brush/Room and Things/Friends/About need different pitches (use those of the hearts); a short closing sound.
 
 ## Where it stands
-The changes are made (`57f29da`) and with the owner to check: `http://100.78.201.111:8874/round3.html`. After the owner's yes: the Nook, then Morning mist, then phone;
-then into the game a screen at a time. Any served sample page must take only known values from its address (it shares a
-host with the game).
+**The card is chosen and as good as done** (2026-12-30): last four fixes with Opus (cave "asks" opening; bud that turns
+into the flower; corner menu bubbles top down, evenly; louder hover sounds on the faces).
+Next, step 2, the Nook: shop, basket, the card in the tree, main settings. To start after those fixes are in (one design
+session at work, so they share what was learned). Then Morning mist (creature list, album), then the phone with quick
+actions near the hand, then into the game a screen at a time.
+Any served sample page must take only known values from its address (it shares a host with the game).
