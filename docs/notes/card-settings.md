@@ -29,14 +29,19 @@ settings are overwhelming (sections, important things on top, the small panel on
   three more drawn from their favourites. The creature card is the main example, with a corner of the shop and a
   subtitle over the game. Then screen by screen, the card first. Behaviour stays; look, motion and sound change.
 
+## Reaction to both rounds (2026-12-30)
+- Neither yet. Fable's: too formal, not polished (they read it as a proof of concept). Opus's: too childish and kitschy,
+  the look of a cheap phone game.
+- Liked in Opus's: quick actions near the hand on a phone (crucial there); much better animation and sound (so Opus
+  builds whatever is chosen); the quilt (coziest and most interesting); it sits better in the world.
+- Missing: far more of the game's fantasy (growing vines, magic, crystals, flowers, weather, glow), between the two in
+  tone.
+- **They play mostly on the PC.** The phone-first pictures came from the design session's brief, not their wish: show
+  PC first, phone second.
+- Pages: Fable `docs/reviews/2026-12-30-interface-ideas.html`; Opus on branch `ui-ideas-opus` (2 MB, unmerged), served
+  by unit `pets-ideas` on port 8874.
+
 ## Where it stands
-Fable's brainstorm (`docs/reviews/2026-12-30-interface-ideas.html`, artifact
-https://claude.ai/artifact/VpYCreuodQ7RAocaqvatkd): the owner picked **Grown** and **Stitched**, judging by looks alone
-(they did not read the text: future pages show, not explain). Pocket toy is liked for the handheld talk later.
-Opus 5.6's round is with the owner too (branch `ui-ideas-opus`, not merged: the page is 2 MB of pictures;
-`docs/reviews/2026-12-30-interface-ideas-opus.html` there): Toadstools, Lantern light, Under the quilt, Crystal stone,
-Jelly, over real screenshots, far more finished than Fable's sketches. Served for them by unit `pets-ideas`,
-`http://100.78.201.111:8874/` (scratchpad copy; stop it once picked). After the owner has seen it: three fuller samples
-drawn from the favourites of both rounds.
-Still to ask before the card's own design: what they open it for, how much of the creature to see meanwhile (suggested:
-a short panel at the bottom, the view moving the creature above it), what to keep and drop.
+Asking them for references and what reads as childish before another pass (Opus 5.6). Proposed: one thing only (the
+card, on PC) in three strengths of the same magical style, before widening. Still to ask before the card's own design:
+what they open it for, how much of the creature to see meanwhile, what to keep and drop.
