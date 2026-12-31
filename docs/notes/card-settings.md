@@ -126,7 +126,8 @@ under them, through one level setting. Vary repeats; each slot or button its own
 - Kept for later: the thing pane's **Arbour** version (they like swinging it with the mouse).
 
 ## Where it stands
-Two Opus 5.6 sessions: tree card (the thing session, `ui-thing`, `2026-12-30-interface-tree.html`) and settings (fresh,
-`ui-settings`, `2026-12-30-interface-settings.html`). Chosen already: card, shop, basket, thing pane (`8874/round3`,
-`nook`, `thing`; branches `ui-ideas-opus`, `ui-thing`, unmerged: keep them). Then Morning mist (album), the other
-surfaces, the phone, then into the game. Any served sample page must take only known values from its address.
+With the owner: `8874/tree.html` (One hollow, Knothole, Two rooms; `ui-thing` `36fbb47`) and `8874/settings.html`
+(A chest of drawers, Shelves that fold, The long board; `ui-settings` `a38970f`, its own note `notes/ui-settings.md`
+there). Chosen already: card, shop, basket, thing pane (`round3`, `nook`, `thing`; branches `ui-ideas-opus`,
+`ui-thing`). None merged: keep the branches. Then Morning mist (album), the other surfaces, the phone, then into the
+game. Any served sample page must take only known values from its address.
