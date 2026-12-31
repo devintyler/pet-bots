@@ -117,3 +117,7 @@ In the glade no word or button moved after opening. Wood slides in, and things i
 
 ### Not checked
 By ear; how smooth it is on a real PC; Firefox, Safari; touch on a wide screen; the cave; a visitor's page after the merge.
+
+2026-12-31, morning: **all five steps are in the test home** (881 tests), for the owner to try. Not in the real game.
+Then: Morning mist (album), the other surfaces and the phone, still to be designed.
+
