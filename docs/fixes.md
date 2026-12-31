@@ -39,6 +39,9 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I58 | P2 | (New face row) The sign for a broken heart reads as a plain green heart: make it look broken | taken (ui-fix-1) |
 | B41 | P2 | In Sit back, while following somebody inside the tree, there is no way out of the tree | taken (ui-fix-1) |
 | B42 | P2 | Holding on the door, another way through, or anything that takes a hold shows the wind sign; it should not | taken (ui-fix-1) |
+| B43 | P2 | (New shop and basket) They cover some of the top buttons: lower each a bit; and on a screen that is not tall the whole interface should scale down | taken (ui-fix-1) |
+| B44 | P2 | (Tree card) With a creature there, tapping a thing in the basket shows the words "Leave it" and "More" before their bubbles are drawn: bubble first, words just after, as elsewhere | taken (ui-fix-1) |
+| I59 | P2 | The chosen hover sounds go into the game: wood "Knuckle" (a little lower, level with the others), cave "Sand" (starts at once, as quick as the others, a short tail so it is not like the leaves, may overlap like shifting sand); all at the loudness today's sounds have. The vine choice is still to be told | taken (ui-fix-1) |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
