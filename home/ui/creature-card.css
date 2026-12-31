@@ -3,7 +3,7 @@
 
 /* ---- the card ---- */
 .vine { position: fixed; left: calc(var(--left) / var(--zoom)); top: calc(var(--top) / var(--zoom)); zoom: var(--zoom); width: 432px; color: var(--ink); font: 400 17px/1.45 'Literata', Georgia, serif; }
-.vine > :not(.v-frame), .vine [data-for] { display: none !important; } /* what is left of the old card, and the marks where its parts were put */
+.vine > :not(.v-frame, .n-frame, .n-canvas), .vine [data-for] { display: none !important; } /* what is left of the old card, and the marks where its parts were put */
 .vine :is(p, h2, h3, ul, ol) { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .vine h2 { font: 300 43px/1.05 'Fraunces', Georgia, serif; }
 .vine.night h2 { text-shadow: 0 0 24px #a8d8ff80; }
@@ -167,7 +167,7 @@ body.mist { --row: 120px; }
 
 /* What stood at the bottom of the screen stands above the row now. */
 .mist #line { bottom: calc(var(--row) + 8px); }
-.mist :is(#egg, #thing, .small, #changed, #grown), .mist #card:not(.vine) { bottom: calc(var(--row) + 10px); }
+.mist :is(#egg, #thing:not(.vine), .small, #changed, #grown), .mist #card:not(.vine) { bottom: calc(var(--row) + 10px); }
 .mist #card:not(.vine) { max-height: calc(100dvh - var(--row) - 90px); }
 .mist #brushing { bottom: calc(var(--row) + 8px); }
 .mist #drum { bottom: calc(var(--row) + 14px); }

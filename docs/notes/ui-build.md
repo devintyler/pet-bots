@@ -58,6 +58,27 @@ Then Morning mist (album), the other surfaces and the phone, which are still to 
 - In "Name and voice" and goodbye the rows "on its mind" and talk step aside, for room.
 - Behind the card the blur costs about a tenth of the frames on the small server machine; kept, because the sample has it.
 
+## How step 2 is built
+- `Panel` learnt to *grow out of something* (`grows`): the vine sets off from the thing, the pieces open where it has come
+  to, the thing's shape is cut out of what passes behind it, and closing folds it all back. Canvas only as large as the vine.
+- In the home it goes along with the view exactly, and with a thing in somebody's hands only when it really moves. Inside the
+  old tree it is the same pane by night (only the *creature's* card there waits for step 4), where the finger tapped.
+- **Throw away** (`tossThing`, `world/baskets.ts`; `world/throw-away.test.ts`): from anywhere. Not: an egg, a wish, a wrapped
+  present (it is somebody's surprise), what is in the shop. The holder is surprised and pouts for a moment; a story that
+  still needs the thing ends. A kept moment of the album is a recording with its own copy and goes on showing it. No new
+  save or message format. On a phone still only out of the basket.
+
+## How step 3 is built
+- `Nook` (`home/ui/nook.ts`) is the wooden brother of `Panel`: wood and moss painted once per look on a sheet, in idle time.
+- Eight places: slots 0 to 3 as before (saved shops stay as they are; the new places fill at the next delivery), 4 to 7 on
+  the stall's shelf. The stall's roof is 17 cm higher for it, the painted jars are gone. **Message format 39**: an open page
+  of before would refuse more than four offers, so it has to load anew. All from `goods.ts`, no model.
+- A thing somebody would love shows that one's face, and is for that one ("Give it to"), or "Keep it".
+- "Pay with sparks" is gone from the wide shop; the phone's shop keeps it until the settings on a phone have it.
+- Shop or basket stay open beside the card; the thing pane goes between, and closes the card where there is no room.
+- Left out of the sample: dragging things straight off the shop's shelves (the game never had it), the small drawn basket
+  in the corner (the button is there).
+
 ## Trying it
 Test home (free): `node world/main.ts 8851 --data <own folder> --place home/places/glade-deep.json --test-hearts --with selvedge ...`;
 "Scenes" sets nine hearts, a wish, talking. `&hour=22` for night. After hearts are lowered and raised again there, load the
@@ -70,3 +91,5 @@ B33 and I52 are fixed and wait to be tried. Then step 2, the thing pane, on the 
 2026-12-31, night: step 1 accepted. The owner asked to bundle. Building at once, unseen by them: steps 2 and 3 (one builder,
 `ui-build-2`), steps 4 and 5 (another, `ui-build-3`). Nothing to the real game.
 
+Step 1: the owner likes it (branch `ui-build-1`). Steps 2 and 3 are built on `ui-build-2`, one commit each, not merged or
+pushed, waiting to be tried. Then step 4, the card in the tree, and 5, the settings (another builder has "Pay with sparks").

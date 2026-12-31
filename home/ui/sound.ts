@@ -15,14 +15,17 @@ const SCALE = [0, 2, 4, 7, 9]; // halftones
 export const pitch = (base: number, i: number): number => base * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves';
+type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves' | 'grow' | 'sure' | 'gone';
 const SOFT: readonly What[] = ['face', 'hover', 'leaves'];
 /** In decibels: evens them out. */
 const TRIM: Record<LookName, Partial<Record<What, number>>> = {
-  night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 15.8, leaves: 12.8 },
-  day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 15, leaves: 12.8 },
-  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 18.6 },
+  night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 15.8, leaves: 12.8, grow: 2, gone: -1.7 },
+  day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 15, leaves: 12.8, grow: 4, sure: 2.4, gone: 0.6 },
+  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 18.6, grow: 3, sure: 4, gone: 1.2 },
 };
+/** The same for the shop and the basket, which sound of wood, and of a small music box, wherever they are opened. */
+type Wood = 'open shop' | 'open basket' | 'shut' | 'pick' | 'bought' | 'refused' | 'stir' | 'over';
+const WOOD: Record<Wood, number> = { 'open shop': 5.1, 'open basket': 5.8, shut: 2.8, pick: 6.1, bought: 5.6, refused: 7.5, stir: 7.7, over: 9 };
 export const trimOf = (look: LookName, what: What): number => (TRIM[look][what] ?? 0) + (SOFT.includes(what) ? SECONDARY : 0);
 
 /** A note as it is written here: when, how high, how long, how loud; `to` and `within`: it slides there; `rise`: how slowly it comes. */
@@ -85,6 +88,34 @@ export class UiSounds {
   answer(look: LookName, yes: boolean): void {
     this.#as(look, yes ? 'yes' : 'no', () => (yes ? [1, 3, 5, 8] : [1, -1]).forEach((step, i) => this.#note(look, i * 0.1, step, 0.09)));
   }
+  /** A small vine grows out of a thing: a soft breath, three or four notes that climb, leaves. `far`: it has some way to go. */
+  grow(look: LookName, far: boolean): void {
+    const more = far ? 0.25 : 0, tune = [[0, 2, 4, 7], [1, 3, 5, 8], [0, 3, 4, 7], [2, 4, 5, 9]][this.#way('tune', 4)];
+    this.#as(look, 'grow', () => {
+      if (look === 'cave') {
+        this.#tone(0.03, 480, 0.26, 0.13, { to: 1050, within: 0.07, room: 1.2 });
+        this.#pad(0.15, [0, 2, 4], 196, 0.013);
+      } else {
+        this.#hush(0, 0.9 + more, 0.04, 600, 2200, 0.7, 0.7);
+        for (const wait of [0.12, ...(far ? [0.3] : []), 0.5 + more]) this.#rustle(wait, 0.045);
+      }
+      tune.forEach((step, i) => this.#note(look, 0.16 + more * 0.6 + i * 0.15, step, i === 3 ? 0.075 : 0.06));
+    });
+  }
+  /** "Throw it away?": two low notes. */
+  sure(look: LookName): void {
+    this.#as(look, 'sure', () => {
+      [-1, -4].forEach((step, i) => this.#note(look, i * 0.15, step, 0.07));
+      if (look !== 'cave') this.#rustle(0.02, 0.05);
+    });
+  }
+  /** And gone: four notes down, and a long breath that carries it off. */
+  gone(look: LookName): void {
+    this.#as(look, 'gone', () => {
+      [4, 1, -1, -4].forEach((step, i) => this.#note(look, i * 0.09, step, 0.07));
+      this.#hush(0.08, 0.6, 0.08, 2600, 300, 0.7, 0.7);
+    });
+  }
   /** Two quick notes down, and the leaves (or the water) falling shut. `small`: only a part of it closes. */
   close(look: LookName, small = false): void {
     this.#as(look, small ? 'fold' : 'close', () => {
@@ -112,6 +143,76 @@ export class UiSounds {
     if (now < this.#quietTill) return false;
     this.#quietTill = now + ms;
     return true;
+  }
+
+  // ---- the shop and the basket ----
+  woodOpen(is: 'shop' | 'basket'): void {
+    this.#wood(`open ${is}`, () => {
+      this.#hush(0, 0.34, 0.1, 260, 150, 4, 0.4);
+      this.#knock(0.05, 120, 0.16);
+      this.#tone(0.72, 1900, 0.05, 0.04, { type: 'triangle' });
+      if (is === 'shop') {
+        for (const [wait, hz, v] of [[0.3, 1568, 0.035], [0.42, 1976, 0.03]]) this.#tone(wait, hz, 1.35, v, { room: 1.2 }); // the bell on its door
+        [0, 2, 4, 7, 5].forEach((n, i) => this.#box(0.8 + i * 0.17, n, 0.05));
+        this.#chirp(1.9, true, 0.04);
+      } else {
+        this.#wicker(0.2, 9, 0.07);
+        [2, 4, 3, 6].forEach((n, i) => this.#box(0.7 + i * 0.17, n, 0.05));
+      }
+      for (const i of [0, 1, 2]) this.#rustle(0.7 + i * 0.4, 0.025);
+    });
+  }
+  woodClose(): void {
+    this.#wood('shut', () => {
+      this.#box(0, 4, 0.05);
+      this.#box(0.085, -1, 0.06);
+      this.#hush(0.05, 0.2, 0.08, 240, 140, 4, 0.3);
+      this.#knock(0.2, 130, 0.22);
+    });
+  }
+  /** A thing on a shelf is taken a look at; each place has its own step. */
+  pick(step: number): void {
+    this.#wood('pick', () => (this.#box(0, step, 0.09), this.#tone(0, 280, 0.12, 0.08, { to: 620, within: 0.09, room: 0.4 })));
+  }
+  /** Coins of light, and a glad snail. */
+  bought(): void {
+    this.#wood('bought', () => ([9, 11, 8, 12].forEach((n, i) => this.#tone(i * 0.07, pitch(1047, n - 5), 0.5, 0.045, { room: 1 })), this.#chirp(0.3, true, 0.055)));
+  }
+  refused(): void {
+    this.#wood('refused', () => (this.#chirp(0, false, 0.06), this.#box(0, -3, 0.07)));
+  }
+  /** The basket is wound on, or back. */
+  stir(on: boolean): void {
+    this.#wood('stir', () => (this.#wicker(0, 4, 0.06), this.#box(0, on ? 3 : 1, 0.035)));
+  }
+  /** A hand passes over a thing for sale. */
+  over(step: number): void {
+    if (this.#now(70)) this.#wood('over', () => this.#tone(0, pitch(784, step), 0.26, 0.062, { rise: 0.02, room: 1.2 }));
+  }
+  #wood(what: Wood, play: () => void): void {
+    if (!this.#outlet()) return;
+    this.#much = 10 ** ((WOOD[what] + (what === 'over' ? SECONDARY : 0)) / 20);
+    play();
+  }
+  /** One tooth of a music box. */
+  #box(wait: number, step: number, loud: number): void {
+    const hz = pitch(523, step);
+    this.#tone(wait, hz, 1.1, loud);
+    this.#tone(wait, hz * 4.02, 0.2, loud * 0.26, { room: 0.6 });
+    this.#tone(wait, hz * 2, 0.55, loud * 0.22);
+  }
+  #knock(wait: number, hz: number, loud: number): void {
+    this.#tone(wait, hz, 0.1, loud, { type: 'triangle', to: hz * 0.62, room: 0.3 });
+    this.#hush(wait, 0.05, loud * 0.5, 900, 400, 1.2, 0.2);
+  }
+  /** The snail: up when it is glad, down when it is sorry. */
+  #chirp(wait: number, glad: boolean, loud: number): void {
+    this.#tone(wait, glad ? 430 : 360, 0.17, loud, { to: glad ? 680 : 270, within: 0.12, rise: 0.02, room: 0.7 });
+    this.#tone(wait + 0.17, glad ? 560 : 300, 0.2, loud, { to: glad ? 820 : 220, within: 0.14, rise: 0.02, room: 0.7 });
+  }
+  /** Wicker that creaks. */
+  #wicker(wait: number, many: number, loud: number): void {
+    for (let i = 0; i < many; i++) this.#hush(wait + i * 0.055 + Math.random() * 0.02, 0.04, loud * between(0.6, 1.2), between(1500, 3300), 900, 3, 0.15);
   }
 
   // ---- how it is made ----

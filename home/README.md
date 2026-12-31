@@ -96,11 +96,17 @@ The plan for the other panels is `docs/notes/ui-build.md`.
 | `ui/sound.ts` | Every sound of the interface. `SECONDARY` is the one level for leaves and hovers. `UI` in `sounds.ts`: all of it beside the game; it follows the slider "Movement and things" and "Mute all" |
 | `ui/panel.ts` | What a panel stands on: glass and a canvas under it, opening and closing, the loop that stops when nothing moves. The top of the file says which `data-` marks it reads |
 | `ui/creature-card.ts` | The card "Clearings". It **moves** the parts of `#card` into its frame and back, so whatever fills them by id works in both forms |
+| `ui/arrange.ts` | Moves the parts of a panel into its grown frame, dresses its buttons, and puts all of it back |
+| `ui/thing-pane.ts`, `ui/fly.ts` | One thing, "Climbing": a vine round the thing (or round its picture in the basket or on a card) with what can be done hanging on it. It goes along when the view moves. `together.ts` still decides what can be done |
+| `ui/nook.ts`, `ui/wood.ts` | What the shop and the basket stand on: a hollow in an old tree, painted once per look, with moss, ivy, ferns and buttons |
+| `ui/hollow.ts`, `ui/keeper.ts` | The shop, "The hollow", and the snail in it, awake: its eyes follow your hand, it is glad or sorry. `shop.ts` still decides what is for sale and buys |
+| `ui/knothole.ts` | Your basket, "Knotholes": one shelf that winds inwards, so it holds any number of things. Wheel or two buttons |
 | `ui/face-row.ts` | The row "Low mist", around the same buttons as the small row |
-| `ui/ui.css`, `ui/creature-card.css` | Colours, letters, panes and buttons for all panels; and this card with its row |
+| `ui/ui.css`, `ui/creature-card.css`, `ui/thing-pane.css`, `ui/nook.css` | Colours, letters, panes and buttons for all panels; the card with its row; the thing; the shop and the basket |
 
 A new panel: put `data-b`, `data-pane` and `data-step` on its parts, give `Panel` a `Shape` (where its vines run), call `open` and `close`.
-The rules in `page.css` with `:where(#card:not(.vine))` or `:where(body:not(.mist))` in front are for the old forms only; `:where` adds no weight.
+The rules in `page.css` with `:where(#card:not(.vine))` or `:where(body:not(.mist))` in front are for the old forms only; `:where` adds no weight. The same with `:where(#shop:not(.nook))` and `:where(#basket:not(.nook))`.
+The shop and the basket are at the right and stay open beside a creature's card; on a phone everything closes everything else, as before.
 
 | File | What it does |
 | --- | --- |
@@ -193,6 +199,8 @@ Whoever heard a line looks up (`heard`), and your own words at the edge say who 
 Signs on the round portraits: a tear for whoever feels left alone, a small cloud with a star for whoever has a wish or wants a thing out of the shop.
 
 **The shelf and your basket** stand in the glade (`shelf` and `basket` in the place). The stage draws what is in them: up to six things on the shelf, and the newest five of your basket peeking out. A thing let go of on either goes there; a tap on the basket opens it.
+
+**The stall:** four things on the counter and four on the shelf behind it (`onCounter` in `shared/shop.ts`). The snail on its roof is awake (`scenery/snail.ts`).
 
 **The shop:** a tap on the stall, on something on it, or on the button with the star opens the panel. **A spark** is taken with a tap. **The brush** is on the
 card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoever is held in front of it and let go of sits in it (`#overTub` in `hand.ts`).

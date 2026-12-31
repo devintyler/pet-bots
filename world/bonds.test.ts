@@ -239,10 +239,9 @@ test('your basket: in, out, given away and thrown away', () => {
   assert.equal(life.thing('plum')!.in, OWNER);
   assert.ok(giveThing(life, 'plum', 'steepwell').ok);
   assert.ok(life.thing('plum')!.heldBy === 'steepwell' && !life.thing('plum')!.in);
-  assert.equal(tossThing(life, 'plum').ok, false); // not in the basket
   moveThing(life, 'rock', { patch: 'glade', x: 1, z: 0.4 });
   assert.ok(keepThing(life, 'rock').ok && tossThing(life, 'rock').ok && !life.thing('rock'));
-  assert.equal(life.nameOf('rock'), 'Very good rock'); // the log can still name it
+  assert.equal(life.nameOf('rock'), 'Very good rock'); // the log can still name it. From anywhere else: throw-away.test.ts
 });
 test('a creature puts things away, takes them out again, and throws away only what was made here', () => {
   const life = make(), w = life.world, c = life.creature('steepwell')!;

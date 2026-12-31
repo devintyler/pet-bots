@@ -11,6 +11,9 @@ import { groundAt } from '../shared/place.ts';
 import type { Eye } from './eye.ts';
 import type { Link } from './link.ts';
 import type { Room } from './room.ts';
+import { fly } from './ui/fly.ts';
+import type { ThingPane } from './ui/thing-pane.ts';
+import type { LookName } from './ui/themes.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
@@ -94,13 +97,16 @@ export class Pictures {
 /** The buttons in the corner, and the panel that each of them opens. One at a time. */
 const PANELS = [['friends', 'hearts'], ['basket-open', 'basket'], ['shop-open', 'shop']] as const;
 type Panel = (typeof PANELS)[number][1];
-type Parts = { shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void; /** Its card, from the hearts panel. */ openCard: (id: string) => void };
+/** The grown form of a panel at the side (ui/hollow.ts, ui/knothole.ts). */
+type Grown = { arrange(on: boolean): void; open(look: LookName): void; close(): void };
+type Parts = { grown: { shop: Grown; basket: Grown }; look: () => LookName; /** Its form on a wide screen (ui/thing-pane.ts). */ pane: ThingPane; wide: () => boolean; shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void; /** Its card, from the hearts panel. */ openCard: (id: string) => void };
 
 export class Belongings {
   #p: Parts;
   #thing: string | null = null; // whose card is open
   #wrapped = new Set<string>();
   #sure = false; // asked once whether it should really be thrown away
+  #tossed = ''; // this one is being thrown away just now
   #drawn = { hearts: '', basket: '', thing: '', found: '' };
   #allNew = false; // the row of what is new is unfolded
 
@@ -116,7 +122,7 @@ export class Belongings {
     at('thing-shelf').addEventListener('click', () => this.#act({ kind: 'shelve-thing', thing: this.#thing! }));
     at('thing-out').addEventListener('click', () => this.#putDown());
     at('thing-toss').addEventListener('click', () => {
-      if (this.#sure) return void this.#act({ kind: 'toss-thing', thing: this.#thing! });
+      if (this.#sure) return (this.#tossed = this.#thing!), void this.#act({ kind: 'toss-thing', thing: this.#thing! });
       this.#sure = true;
       this.refresh();
     });
@@ -172,7 +178,10 @@ export class Belongings {
   #toggle(panel: Panel): void {
     const open = at(panel).hidden;
     this.#foldNew(); // one thing open at a time
+    const grown = (p: Panel) => (p === 'hearts' ? null : this.#p.grown[p]);
     for (const [button, other] of PANELS) {
+      if (!at(other).hidden) grown(other)?.close(); // before it is hidden: a copy of it slides away
+      if (open && other === panel) grown(other)?.arrange(this.#p.wide());
       at(other).hidden = !(open && other === panel);
       at(button).setAttribute('aria-expanded', String(!at(other).hidden));
     }
@@ -180,6 +189,7 @@ export class Belongings {
     this.#drawn.hearts = this.#drawn.basket = '';
     if (open && panel === 'shop') this.#p.shop.opened();
     this.refresh();
+    if (open && this.#p.wide()) grown(panel)?.open(this.#p.look());
   }
   #foldNew(): void {
     if (!this.#allNew) return;
@@ -194,14 +204,14 @@ export class Belongings {
   /** The basket that stands in the home was tapped. */
   openBasket(): void {
     this.show(null);
-    this.#p.closeCard();
+    if (!this.#p.wide()) this.#p.closeCard(); // there is room for both on a wide screen
     if (at('basket').hidden) this.#toggle('basket');
   }
   /** What a creature wishes for was tapped: the shop's window on that thing, for it. False if there is no shop for you. */
   openShopFor(thing: string, who: string): boolean {
     if (at('shop-open').hidden) return false;
     this.show(null);
-    this.#p.closeCard();
+    if (!this.#p.wide()) this.#p.closeCard();
     if (at('shop').hidden) this.#toggle('shop');
     this.#p.shop.chooseFor(thing, who);
     return true;
@@ -308,7 +318,8 @@ export class Belongings {
       button.title = t.record.name;
       button.setAttribute('aria-label', t.record.name);
       button.append(this.#p.pictures.of(t.id, t.record.name));
-      button.addEventListener('click', () => this.show(t.id));
+      button.dataset.thing = t.id;
+      button.addEventListener('click', () => this.show(t.id, button));
       this.canBeDragged(button, t.id);
       return button;
     }));
@@ -341,14 +352,27 @@ export class Belongings {
     if (t?.wrapped && t.for === OWNER && this.#p.room.may === 'act') this.#p.tell({ kind: 'open-present', thing: id });
     this.show(id);
   }
-  show(id: string | null): void {
-    const t = id ? this.#p.room.things.get(id) : undefined;
-    this.#thing = t && t.in !== DREAM ? id : null;
+  /** `from`: its picture that was tapped, in your basket or on somebody's card. On a wide screen it then opens beside that. */
+  show(id: string | null, from: HTMLElement | null = null): void {
+    const { pane } = this.#p, t = id ? this.#p.room.things.get(id) : undefined, next = t && t.in !== DREAM ? id : null;
+    if (next && next === this.#thing && pane.on) return this.spare(); // the same one again: only a question is taken back
+    if (pane.on && this.#tossed && this.#tossed === this.#thing) pane.gone();
+    pane.close();
+    this.#thing = next;
     this.#sure = false;
+    this.#tossed = '';
     this.#drawn.thing = '';
-    at('thing').hidden = !this.#thing;
-    if (!this.#thing) return;
-    this.#p.closeCard();
+    if (next) pane.arrange(this.#p.wide());
+    at('thing').hidden = !next;
+    if (!next) return;
+    if (!pane.arranged || !from) this.#p.closeCard();
+    this.refresh();
+    if (pane.arranged) pane.open(next, from);
+  }
+  /** It is not thrown away after all. */
+  spare(): void {
+    if (!this.#sure) return;
+    this.#sure = false;
     this.refresh();
   }
   #card(t: ThingNow): void {
@@ -360,22 +384,36 @@ export class Belongings {
     const kept = !!t.room && !!t.in; // in its room in the old tree: you may take it back, for a mistake
     at('thing-from').textContent = [t.by ? `Made by ${this.#name(t.by)}${t.for === OWNER && t.from === t.by ? ', for you' : ''}.` : '', from, kept ? `It keeps it in its room.` : ''].filter(Boolean).join(' ');
     at('thing-why').textContent = '';
-    at('thing-keep').hidden = !owner || mine || !(t.at || t.in === SHELF || kept);
-    at('thing-keep').textContent = kept ? 'Take it back' : 'Into my basket';
-    at('thing-shelf').hidden = !owner || !room.place?.shelf || !(mine || t.at);
-    at('thing-out').hidden = at('thing-toss').hidden = !owner || !mine;
-    at('thing-toss').textContent = this.#sure ? 'Really? It is gone then' : 'Throw away';
-    const give = owner && (mine || !!t.at || t.in === SHELF);
+    const grown = this.#p.pane.arranged, sure = grown && this.#sure; // then nothing else is asked
+    at('thing-keep').hidden = sure || !owner || mine || !(t.at || t.in === SHELF || kept);
+    at('thing-shelf').hidden = sure || !owner || !room.place?.shelf || !(mine || t.at);
+    at('thing-out').hidden = sure || !owner || !mine;
+    // Thrown away for good: on a wide screen from wherever it is, on a phone only out of your basket (world/baskets.ts says what cannot be).
+    at('thing-toss').hidden = !owner || (grown ? t.in === SHOP : !mine);
+    if (!grown) {
+      at('thing-keep').textContent = kept ? 'Take it back' : 'Into my basket';
+      at('thing-toss').textContent = this.#sure ? 'Really? It is gone then' : 'Throw away';
+    }
+    if (sure) {
+      const name = at('thing-name').textContent;
+      at('thing-name').textContent = 'Throw it away?';
+      at('thing-note').textContent = `${name} is gone for good then. Nobody can bring it back.`;
+      at('thing-from').textContent = '';
+    }
+    const give = !sure && owner && (mine || !!t.at || t.in === SHELF);
     at('thing-give').hidden = !give;
-    at('thing-to').replaceChildren(...(give ? [...room.creatures.values()] : []).map((c) => {
+    at('thing-to').replaceChildren(...(give ? [...room.creatures.values()] : []).map((c, i) => {
       const button = make('button');
       button.type = 'button';
       button.dataset.who = c.id;
+      if (grown) this.#p.pane.face(button, c, i);
       button.title = `Give it to ${c.record.name}`;
       button.setAttribute('aria-label', button.title);
       button.append(pictures.of(c.id, c.record.name));
       return button;
     }));
+    if (!grown) return;
+    this.#p.pane.dress({ keep: kept ? 'Take it back' : 'My basket', give, sure });
   }
   /** Out of the basket, into the middle of what is being looked at. */
   #putDown(): void {
@@ -384,7 +422,9 @@ export class Belongings {
     this.#act({ kind: 'move-thing', thing: this.#thing, at: { patch: ground.id, x: Math.round(eye.is.x * 100) / 100, z: 0.7 } });
   }
   async #act(say: Parameters<Link['tell']>[0]): Promise<void> {
-    const id = this.#thing, { ok, why } = await this.#p.tell(say);
+    const id = this.#thing, { pane } = this.#p, { foot } = pane, grown = pane.on, { ok, why } = await this.#p.tell(say);
+    if (!ok) this.#tossed = '';
+    if (ok && grown && say.kind === 'keep-thing') fly(this.#p.stage.portrait(id!, 128), foot, at(at('basket').hidden ? 'basket-open' : 'basket'));
     if (this.#thing !== id) return;
     if (!ok) return void (at('thing-why').textContent = why ?? 'That did not work.');
     if (say.kind === 'give-thing') this.goTo(say.to);

@@ -1,5 +1,6 @@
-// The keeper of the shop. It lies on the roof of its stall in its apron, fast asleep, and is alive all the same: it breathes, its
-// head sinks and comes up again, a bubble grows at its nose and bursts. When something is bought, it opens one eye.
+// The keeper of the shop. It lies on the roof of its stall in its apron, awake, and minds its business: it breathes, blinks now and
+// then, and its eyes follow your hand (or whoever comes near). It is glad when something is bought, and sorry when it costs more
+// than you have.
 import * as THREE from 'three';
 import { closedCurve, colourOf, openCurve, oval, shade, sketch, strip } from '../../draw/ink/index.ts';
 import type { Point, Shape } from '../../draw/ink/index.ts';
@@ -11,10 +12,16 @@ const SKIN = colourOf('#e6cfa2'), SHELL = colourOf('#b887b8'), CLOTH = colourOf(
 const piece = (shapes: Shape[], line = 1) => sketch(shapes, { ink: WARM_INK, line }).mesh;
 const stroke = (width: number, ...points: Point[]) => ({ points: openCurve(points), width });
 
-/** Something was bought: it wants to see who that was. */
-let bought = false;
-export const peek = (): void => void (bought = true);
-const PEEKS = 2.6; // seconds, in the creatures' time
+type Mood = 'glad' | 'sorry';
+let news: Mood | null = null; // not shown yet
+/** Something was bought. */
+export const peek = (): void => void (news = 'glad');
+/** You have not enough sparks for it. */
+export const sorry = (): void => void (news = 'sorry');
+let watches: { x: number; y: number } | null = null;
+/** Where its eyes go, in the measure of the home; null: straight ahead. */
+export const keeperWatches = (at: { x: number; y: number } | null): void => void (watches = at);
+const LASTS: Record<Mood, number> = { glad: 1.8, sorry: 1.3 }; // seconds, in the creatures' time
 
 /** The foot, and in front of it the apron with a pocket. */
 const body = () => piece([
@@ -36,54 +43,59 @@ const head = () => piece([
   { outline: closedCurve([[-0.105, 0.285, 1], [-0.085, 0.4, 1], [0.005, 0.43], [0.095, 0.4, 1], [0.115, 0.285, 1], [0.005, 0.315]], 0.02), length: 0.42, color: shade(CLOTH, -0.05), tip: CLOTH, layer: 7 },
   { outline: closedCurve([[-0.112, 0.27, 1], [-0.105, 0.315, 1], [0.005, 0.348], [0.115, 0.315, 1], [0.122, 0.27, 1], [0.005, 0.302]], 0.02), color: RED, layer: 8 },
   ...[-0.125, 0.125].map((x): Shape => ({ outline: oval(x, 0.105, 0.032, 0.02, 0.01), color: CHEEK, layer: 6 })),
-  { outline: closedCurve([[-0.035, 0.088, 1], [-0.018, 0.07], [0, 0.064], [0.018, 0.07], [0.035, 0.088, 1], [0.018, 0.079], [0, 0.074], [-0.018, 0.079]], 0.008), color: INK, layer: 6.5 }, // it smiles in its sleep
 ]);
-/** Shut in sleep: a bow that hangs down. */
-const lid = (x: number) => piece([{ outline: closedCurve([[x - 0.048, 0.178, 1], [x - 0.026, 0.153], [x, 0.146], [x + 0.026, 0.153], [x + 0.048, 0.178, 1], [x + 0.028, 0.163], [x, 0.157], [x - 0.028, 0.163]], 0.01), color: INK }], 0.7);
-/** Open, but only just: it is not quite awake. */
-const open = (x: number) => piece([
-  { outline: oval(x, 0.165, 0.045, 0.047, 0.012), color: colourOf('#fffdf5') },
-  { outline: oval(x - 0.006, 0.16, 0.026, 0.031, 0.008), color: INK },
-  { outline: oval(x + 0.003, 0.174, 0.009, 0.01, 0.004), color: colourOf('#ffffff') },
-  { outline: closedCurve([[x - 0.052, 0.172, 1], [x - 0.04, 0.215], [x, 0.228], [x + 0.04, 0.215], [x + 0.052, 0.172, 1], [x, 0.19]], 0.01), color: shade(SKIN, -0.05) },
-], 0.8);
-function bubble(): THREE.Mesh {
-  return new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `precision highp float; varying vec2 q; void main(){ float r=length(q), rim=smoothstep(.72,.93,r), light=1.-smoothstep(.13,.2,length(q-vec2(-.36,.38)));
-      gl_FragColor=vec4(mix(mix(vec3(.72,.88,1.),vec3(.22,.36,.45),smoothstep(.86,.95,r)),vec3(1.05),light), max(.3+.55*rim,light)*(1.-smoothstep(.97,1.,r))); }`,
-  }));
-}
+const bow = (x: number, y: number, wide: number, deep: number, thick = 0.011): Shape => ({ outline: closedCurve([[x - wide, y, 1], [x - wide / 2, y - deep * 0.8], [x, y - deep], [x + wide / 2, y - deep * 0.8], [x + wide, y, 1], [x + wide / 2, y - deep * 0.8 + thick], [x, y - deep + thick], [x - wide / 2, y - deep * 0.8 + thick]], 0.008), color: INK, layer: 6.5 });
+/** Shut for a moment, and shut for joy: a bow that hangs down, and one that stands up. */
+const lid = (x: number) => piece([bow(x, 0.178, 0.048, 0.03)], 0.7);
+const joy = (x: number) => piece([bow(x, 0.15, 0.046, -0.042)], 0.7);
+const white = (x: number) => piece([{ outline: oval(x, 0.172, 0.05, 0.055, 0.012), color: colourOf('#fffdf5') }], 0.8);
+const pupil = (x: number) => piece([
+  { outline: oval(x, 0.17, 0.029, 0.035, 0.008), color: INK },
+  { outline: oval(x + 0.01, 0.184, 0.009, 0.01, 0.004), color: colourOf('#ffffff'), layer: 1 },
+], 0.6);
+const smile = () => piece([bow(0, 0.088, 0.036, 0.024)], 0.7);
+const laugh = () => piece([{ outline: closedCurve([[-0.036, 0.092, 1], [0, 0.086], [0.036, 0.092, 1], [0.02, 0.055], [0, 0.046], [-0.02, 0.055]], 0.008), color: colourOf('#8c3f45'), layer: 6.5 }], 0.8);
+const frown = () => piece([bow(0, 0.066, 0.036, -0.022)], 0.7);
 
 /** `y`: where it lies. */
 export function snail(x: number, y: number, z: number): Snail {
-  const group = new THREE.Group(), back = body(), house = shell(), face = new THREE.Group(), [left, right, eye] = [lid(-0.078), lid(0.082), open(0.082)], drop = bubble();
+  const group = new THREE.Group(), back = body(), house = shell(), face = new THREE.Group(), SIDES = [-0.079, 0.081];
+  const whites = SIDES.map(white), pupils = SIDES.map(pupil), lids = SIDES.map(lid), glad = SIDES.map(joy), mouth = { smile: smile(), laugh: laugh(), frown: frown() };
   house.position.set(-0.13, 0.05, 0.02);
-  left.position.z = right.position.z = eye.position.z = 0.03;
-  face.add(head(), left, right, eye);
-  drop.renderOrder = 4;
-  group.add(back, house, face, drop);
+  for (const m of [...whites, ...lids, ...glad, ...Object.values(mouth)]) m.position.z = 0.03;
+  for (const m of pupils) m.position.z = 0.036;
+  face.add(head(), ...whites, ...pupils, ...lids, ...glad, ...Object.values(mouth));
+  face.name = 'face';
+  group.add(back, house, face);
   group.position.set(x, y, z);
-  let since = -99;
+  let since = -99, mood: Mood = 'glad', before = 0;
+  const eyes = { x: 0, y: 0 };
   const soft = (from: number, to: number, t: number) => { const k = Math.min(1, Math.max(0, (t - from) / (to - from))); return k * k * (3 - 2 * k); };
   function move(time: number): void {
-    if (bought) [bought, since] = [false, time];
-    const t = time - since, awake = t >= 0 && t < PEEKS ? soft(0, 0.18, t) * (1 - soft(PEEKS - 0.5, PEEKS, t)) : 0;
-    const breath = Math.sin(time * 1.15);
+    if (news) [mood, news, since] = [news, null, time];
+    const t = time - since, much = t >= 0 && t < LASTS[mood] ? soft(0, 0.15, t) * (1 - soft(LASTS[mood] - 0.35, LASTS[mood], t)) : 0;
+    const happy = mood === 'glad' ? much : 0, sad = mood === 'sorry' ? much : 0, breath = Math.sin(time * 1.15);
     house.scale.set(1 + 0.012 * breath, 1 + 0.03 * breath, 1);
     back.scale.y = 1 + 0.018 * breath;
-    // Its head sinks lower and lower, and then comes up with a start.
-    const nod = (time / 9.5) % 1, sinks = nod < 0.86 ? soft(0, 0.86, nod) : 1 - soft(0.86, 0.91, nod), low = sinks * (1 - awake);
-    face.position.set(0.3 + 0.012 * low, 0.255 + 0.012 * breath - 0.05 * low + 0.025 * awake, 0.07);
-    face.rotation.z = -0.05 - 0.17 * low + 0.05 * awake;
-    eye.visible = awake > 0.35;
-    right.visible = !eye.visible;
-    // The bubble grows with every breath, and bursts when the head comes up or somebody buys something.
-    const air = nod < 0.86 ? 0.5 + 0.5 * Math.sin(time * 1.15 - 0.9) : 0, big = awake > 0 ? 0 : (0.018 + 0.05 * air) * soft(0.04, 0.16, nod);
-    drop.visible = big > 0.004;
-    drop.scale.setScalar(Math.max(0.001, big));
-    drop.position.set(face.position.x + 0.025 + big * 0.75, face.position.y + 0.105 - big * 0.55, 0.13);
+    // The eyes glide to what they follow; the head turns a little after them. `far`: beyond two metres it only looks that way.
+    const dx = watches ? watches.x - x - 0.3 : 0, dy = watches ? watches.y - y - 0.4 : 0, far = Math.max(1, Math.hypot(dx, dy) / 0.9), glides = 1 - Math.exp(-Math.min(0.1, Math.max(0, time - before)) * 7);
+    before = time;
+    eyes.x += (Math.max(-1, Math.min(1, dx / far)) - eyes.x) * glides;
+    eyes.y += (Math.max(-1, Math.min(1, dy / far)) - eyes.y) * glides;
+    const hop = Math.abs(Math.sin(t * 8.5)) * 0.07 * happy, no = Math.sin(t * 17) * sad;
+    face.position.set(0.3 + 0.022 * eyes.x + 0.03 * no, 0.255 + 0.012 * breath + hop - 0.015 * sad, 0.07);
+    face.rotation.z = -0.05 - 0.07 * eyes.x + Math.sin(t * 8.5) * 0.08 * happy;
+    group.scale.y = 1 + hop * 0.4;
+    for (const m of pupils) [m.position.x, m.position.y] = [0.018 * eyes.x, 0.018 * eyes.y];
+    // It blinks at uneven times, now and then twice.
+    const beat = time % 5.3, blinks = beat < 0.14 || (time % 15.9 < 5.3 && beat > 0.3 && beat < 0.42);
+    const laughs = happy > 0.3, shut = !laughs && blinks;
+    for (const m of [...whites, ...pupils]) m.visible = !laughs && !shut;
+    for (const m of lids) m.visible = shut;
+    for (const m of glad) m.visible = laughs;
+    mouth.laugh.visible = laughs;
+    mouth.frown.visible = !laughs && sad > 0.3;
+    mouth.smile.visible = !mouth.laugh.visible && !mouth.frown.visible;
   }
   move(0);
   return { group, move };

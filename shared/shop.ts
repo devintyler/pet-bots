@@ -10,7 +10,9 @@ import type { Place } from './place.ts';
 
 /** The counter, wherever a basket could stand too: a thing that is `in` this can be looked at, and has to be bought. */
 export const SHOP = 'shop';
-export const SLOTS = 4;
+/** Places for things: four on the counter, and four on the shelf behind it. */
+export const SLOTS = 8;
+const ON_COUNTER = 4;
 
 export const Offer = object({ thing: id(), kind: oneOf(['food', 'odd', 'egg'], 'odd'), price: whole(0, 999) });
 export type Offer = Typed<typeof Offer>;
@@ -26,8 +28,12 @@ export type ShopNow = Typed<typeof ShopNow>;
 export const SparkNow = object({ id: id(), at: Spot });
 export type SparkNow = Typed<typeof SparkNow>;
 
-/** Where on the counter something lies. The page draws the stall there, and the stage what is on it, so it exists once. */
+/** How high the shelf of the stall is, and how far behind the counter (home/scenery/stall.ts draws it there). */
+export const STALL_SHELF = { high: 1.0, back: 0.24 } as const;
+/** Where on the counter something lies, or from the fifth place on, on the shelf. The page draws the stall there, and the stage what is on it, so it exists once. */
 export function onCounter(place: Place, slot: number): { x: number; y: number; z: number } | null {
   const c = place.counter;
-  return c ? { x: c.x + ((slot + 0.5) / SLOTS - 0.5) * c.wide, y: c.height, z: c.z } : null;
+  if (!c) return null;
+  const x = c.x + (((slot % ON_COUNTER) + 0.5) / ON_COUNTER - 0.5) * c.wide;
+  return slot < ON_COUNTER ? { x, y: c.height, z: c.z } : { x, y: STALL_SHELF.high, z: c.z - STALL_SHELF.back };
 }

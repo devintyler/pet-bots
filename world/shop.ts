@@ -1,7 +1,7 @@
 // The shop in the glade, and the sparks that it costs.
 //
-//   the stall    has four places: two for food, one for something odd, and one for another odd thing or, now and then, an egg. All
-//                of it is new every morning, and in the afternoon the empty places are filled once more. What is sold is gone
+//   the stall    has eight places, four on the counter and four on the shelf behind it: half of each for food, the others for
+//                odd things or, now and then, an egg (on the counter). All of it is new every morning, and in the afternoon the empty places are filled once more. What is sold is gone
 //   the egg      is one of the finished ones that the incubator has. On the counter lies only a picture of it, in two colours. The
 //                nest comes first: if it needs that egg itself, it is not for sale any more. Buying one lays it into the nest
 //   the sparks   are left behind by happy creatures: more by those who like you, who are clean, and while you watch. A few lie
@@ -31,7 +31,7 @@ import type { Creature, Shop, World } from './state.ts';
 import { giveThing } from './owner.ts';
 import { dry, freeSpot } from './walk.ts';
 
-const FOOD_SLOTS = [0, 1], ODD_SLOTS = [2, 3], EGG_SLOT = 3;
+const FOOD_SLOTS = [0, 1, 4, 5], ODD_SLOTS = [2, 3, 6, 7], EGG_SLOT = 3; // the first four as they were when there were no more
 const EGG_PRICE = 30, DREAM_PRICE = 9;
 const EGG_CHANCE = 0.3, EGG_REST = 3 * DAY, EGG_STAYS = 1.6 * DAY; // on a morning; between two; how long it lies there
 const AFTERNOON = 15;
