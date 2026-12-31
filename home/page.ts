@@ -1012,6 +1012,7 @@ function chosen(id: string | null): void {
   words.close();
   const beside = wideScreen.matches && !!id && room.creatures.has(id); // somebody's card has room beside the shop or your basket
   if (!beside && (!id || room.things.get(id)?.in !== SHOP)) belongings.closePanels(); // a tap into the home is a tap elsewhere for the windows at the side too; the counter's own things open the shop
+  if (id && eye.following && id !== eye.following) eye.follow(null); // something else was chosen; a tap beside everything (null) leaves following as it is (B47)
   if (id && room.creatures.has(id)) {
     director.touched(id);
     dreams.pop(id);

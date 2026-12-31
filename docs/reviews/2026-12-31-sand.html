@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sand in the cave: choose one</title>
+<!-- Self-contained, made like 2026-12-31-sounds.html: every sound is made here by the same few lines as in the game (home/ui/sound.ts).
+     Each is as loud as today's sand is in the game (ear-weighted, the loudest twentieth of a second). -->
+<style>
+  :root { --night: #0f2130; --pane: #173143; --line: #38586a; --ink: #eef5f1; --soft: #b5ccca; --warm: #ffd08a; --wood: #4b2f20; --plank: #6a4630; --leaf: #274c3a; --ice: #234a63; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--night); color: var(--ink); font: 17px/1.5 Georgia, serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 44px 20px 150px; }
+  h1 { font-size: 32px; font-weight: 400; line-height: 1.15; margin: 0 0 10px; }
+  h2 { font-size: 24px; font-weight: 400; margin: 46px 0 4px; }
+  p { margin: 0 0 12px; max-width: 64ch; }
+  .dim { color: var(--soft); }
+  button { font: inherit; color: inherit; background: #ffffff14; border: 1px solid #ffffff3d; border-radius: 22px; min-height: 42px; padding: 0 17px; cursor: pointer; }
+  button:hover { background: #ffffff26; }
+  :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; padding: 14px 18px; margin: 10px 0; border-radius: 14px; background: var(--pane); border: 1px solid var(--line); }
+  .row { background: linear-gradient(#2c5a75, var(--ice)); border-color: #7fb8cf; }
+  .echo { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 18px 0; }
+  .echo button[aria-pressed='true'] { background: var(--warm); color: #3a2206; border-color: var(--warm); }
+  .row.now { background: none; border-style: dashed; }
+  .row b { font-weight: 400; font-size: 19px; }
+  .row small { display: block; font-size: 15px; color: #e6e9dc; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .pick[aria-pressed='true'] { background: var(--warm); color: #3a2206; border-color: var(--warm); }
+  .strip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .strip i { height: 40px; border-radius: 10px; background: #ffffff1c; transition: background .15s, transform .15s; }
+  .strip i:hover { background: #ffffff4a; transform: translateY(-3px); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #0a1824f2; border-top: 1px solid var(--line); }
+  .bar > div { max-width: 860px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; }
+  .bar output { flex: 1 1 260px; }
+  label { display: inline-flex; gap: 8px; align-items: center; }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr; } .acts { justify-content: flex-start; } }
+  @media (prefers-reduced-motion: reduce) { .strip i { transition: none; } }
+</style>
+
+<main>
+  <h1>Sand in the cave</h1>
+  <p>Press <em>Sound on</em> below first. Sweep your hand over the eight fields of a row: it sounds as often as it would in the game, a little different each time. If it patters like footsteps, you will hear it there. On a phone, tap the fields or use <em>Eight in a row</em>.</p>
+  <p class="dim">All are as loud as today's sand in the game. The echo is a second choice: it goes for every new idea, and today's sand stays as it is.</p>
+  <p><button type="button" id="press">Press a button in the cave (for comparison)</button></p>
+  <div class="echo" id="echo" role="group" aria-label="Echo"><span>Echo:</span></div>
+  <div id="all"></div>
+</main>
+<div class="bar"><div>
+  <button type="button" id="on">Sound on</button>
+  <output id="says"></output>
+</div></div>
+<script>
+// ---- how the game makes its sounds (home/ui/sound.ts), in plain script ----
+const SCALE = [0, 2, 4, 7, 9], pitch = (base, i) => base * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
+const R = (a, b) => a + Math.random() * (b - a);
+/** The game's way out at its starting volumes: the interface (0.35), its slider (90 %), "Everything" (115 %). */
+const OUT = 0.35 * 0.9 ** 2 * 1.15 ** 2;
+/** The game's rest after a rustle, in milliseconds. */
+const REST = 420;
+class Voice {
+  constructor(audio, out) {
+    this.audio = audio;
+    this.much = 1;
+    const dry = (this.dry = audio.createGain()), wet = (this.wet = audio.createGain()), echo = audio.createConvolver(), n = Math.floor(audio.sampleRate * 2.6);
+    echo.buffer = audio.createBuffer(2, n, audio.sampleRate);
+    for (const side of [0, 1]) {
+      const s = echo.buffer.getChannelData(side);
+      for (let i = 0, last = 0; i < n; i++) s[i] = (last += (Math.random() * 2 - 1 - last) * 0.32) * (1 - i / n) ** 3.2;
+    }
+    wet.gain.value = 0.5;
+    dry.connect(out);
+    wet.connect(echo).connect(out);
+  }
+  send(from, much) {
+    const part = this.audio.createGain();
+    part.gain.value = much;
+    from.connect(this.dry);
+    from.connect(part).connect(this.wet);
+  }
+  tone(wait, hz, long, loud, { type = 'sine', to, within = 0.1, rise = 0.008, room = 0.8 } = {}) {
+    const a = this.audio, start = a.currentTime + 0.02 + wait, osc = a.createOscillator(), gain = a.createGain(), end = start + Math.max(long, rise + 0.05);
+    osc.type = type;
+    osc.frequency.setValueAtTime(hz, start);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, start + within);
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(loud * this.much, start + rise);
+    gain.gain.exponentialRampToValueAtTime(0.0003, end);
+    osc.connect(gain);
+    this.send(gain, room);
+    osc.start(start);
+    osc.stop(end + 0.1);
+  }
+  hush(wait, long, loud, from, to, sharp, room, rise = 0.35) {
+    const a = this.audio, start = a.currentTime + 0.02 + wait, noise = a.createBufferSource(), band = a.createBiquadFilter(), gain = a.createGain();
+    noise.buffer = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * long)), a.sampleRate);
+    const s = noise.buffer.getChannelData(0);
+    for (let i = 0; i < s.length; i++) s[i] = Math.random() * 2 - 1;
+    band.type = 'bandpass';
+    band.Q.value = sharp;
+    band.frequency.setValueAtTime(from, start);
+    band.frequency.exponentialRampToValueAtTime(to, start + long);
+    gain.gain.setValueAtTime(0.0003, start);
+    gain.gain.linearRampToValueAtTime(loud * this.much, start + long * rise);
+    gain.gain.exponentialRampToValueAtTime(0.0003, start + long);
+    noise.connect(band).connect(gain);
+    this.send(gain, room);
+    noise.start(start);
+  }
+}
+// ---- the echo: a few answers from the walls, each softer and duller. All of it is over before the next sound may come ----
+const ECHOES = {
+  dry: { name: 'None', walls: [] },
+  small: { name: 'A small cave', walls: [[0.075, 0.34, 3600], [0.15, 0.16, 2600]] },
+  wide: { name: 'A wide cave', walls: [[0.11, 0.42, 3200], [0.2, 0.24, 2300], [0.29, 0.12, 1700]] }, // seconds later, how much, no higher than
+};
+function echoed(audio, out, which) {
+  const into = audio.createGain();
+  into.connect(out);
+  for (const [wait, much, high] of ECHOES[which].walls) {
+    const late = audio.createDelay(0.5), dull = audio.createBiquadFilter(), soft = audio.createGain();
+    late.delayTime.value = wait;
+    dull.type = 'lowpass';
+    dull.frequency.value = high;
+    soft.gain.value = much;
+    into.connect(late).connect(dull).connect(soft).connect(out);
+  }
+  return into;
+}
+// ---- the sounds: `by` is in decibels, measured so that each is as loud as today's ----
+/** One grain: a speck of noise. `ring`: how glassy, `hz`: how small. */
+const grain = (v, at, hz, loud, long = 0.01, ring = 2, room = 0.1) => v.hush(at, long, loud, hz, hz * 0.94, ring, room, 0.12);
+const SOUNDS = {
+  now: { by: -5, play: (v) => { const p = R(0.88, 1.14); v.hush(0, R(0.11, 0.15), 0.16, 3300 * p, 2100 * p, 0.7, 0.2, 0.06); for (let k = 0; k < 7; k++) v.hush(k ? R(0, 0.1) : 0, 0.01, 0.26 * R(0.3, 1), R(2600, 5200), 2400, 2, 0.2, 0.15); } },
+  glass: { by: 1, play: (v) => { let at = 0; for (let k = 0, n = 5 + Math.floor(R(0, 3)); k < n; k++, at += R(0.006, 0.026)) grain(v, at, R(4200, 7600), 0.5 * R(0.35, 1), 0.022, 14); } },
+  crystal: { by: -0.2, play: (v) => { let at = 0; for (let k = 0, n = 3 + Math.floor(R(0, 2)); k < n; k++, at += R(0.022, 0.045)) { const hz = R(2900, 5600); grain(v, at, hz, 0.4 * R(0.5, 1), 0.008, 2); grain(v, at, hz * 1.5, 0.5 * R(0.4, 0.8), 0.045, 24); } } },
+  slip: { by: -2.8, play: (v) => { const p = R(0.88, 1.14); for (let k = 0; k < 20; k++) { const part = k / 20; grain(v, 0.12 * part ** 1.4 + R(0, 0.005), (3900 - 1700 * part) * p * R(0.85, 1.15), 0.4 * (1 - part * 0.75) * R(0.4, 1), 0.007, 1.6); } } },
+  blown: { by: -2.6, play: (v) => { const p = R(0.88, 1.14); for (let k = 0; k < 16; k++) { const at = R(0, 0.11), swell = Math.sin(Math.PI * Math.min(1, (at + 0.02) / 0.13)); grain(v, at, R(4300, 7200) * p, 0.3 * swell * R(0.3, 1), 0.009, 1.2); } } },
+  pat: { by: -1.6, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.035, 0.4, 1250 * p, 800 * p, 1.1, 0.1, 0.1); for (let k = 0; k < 6; k++) grain(v, R(0.015, 0.09), R(2400, 4400), 0.22 * R(0.3, 1), 0.008, 2); } },
+};
+const ROWS = {
+  now: ["Today, in the game", 'a short hiss with grains in it'],
+  glass: ['A · A pinch on glass', 'five to seven tiny grains, clear and high'],
+  crystal: ['B · A few grains on crystal', 'three or four, and each rings for a moment'],
+  slip: ['C · Sand slipping', 'many fine grains, quick at first, then fewer and lower'],
+  blown: ['D · Blown gently', 'the finest dust, only grains and no hiss under them'],
+  pat: ['E · A pinch on sand', 'a small dull pat, and a few grains roll off'],
+};
+function sound(v, id) {
+  v.much = 10 ** (SOUNDS[id].by / 20);
+  SOUNDS[id].play(v);
+}
+/** The press of a button in the cave: a drop and a note of glass. */
+function pressed(v) {
+  v.much = 10 ** (3 / 20);
+  v.tone(0, pitch(300, 3), 0.2, 0.12, { to: pitch(300, 3) * 2.3, within: 0.055, room: 1 });
+  v.tone(0.02, pitch(784, 3), 2.4, 0.0675, { rise: 0.02, room: 1.2 });
+  v.tone(0.02, pitch(784, 3) * 2.76, 1.1, 0.01485, { room: 1.2 });
+}
+
+// ---- the page ----
+const chosen = { sand: null, echo: 'small' }, make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
+// From the address only what is known here: ?sand=slip&echo=wide
+const asked = new URLSearchParams(location.search);
+if (Object.hasOwn(ROWS, asked.get('sand') ?? '')) chosen.sand = asked.get('sand');
+if (Object.hasOwn(ECHOES, asked.get('echo') ?? '')) chosen.echo = asked.get('echo');
+
+let audio = null, voices = null;
+function wake() {
+  if (!audio) {
+    audio = new AudioContext();
+    const out = audio.createGain();
+    out.gain.value = OUT;
+    out.connect(audio.destination);
+    voices = Object.fromEntries(Object.keys(ECHOES).map((which) => [which, new Voice(audio, echoed(audio, out, which))]));
+  }
+  if (audio.state !== 'running') void audio.resume();
+  document.getElementById('on').textContent = 'Sound is on';
+}
+const heard = (id) => audio?.state === 'running' && sound(voices[id === 'now' ? 'dry' : chosen.echo], id);
+/** From a button: this touch may be the first. */
+async function play(id, times = 1) {
+  wake();
+  await audio.resume();
+  for (let i = 0; i < times; i++) setTimeout(() => heard(id), i * REST);
+}
+let quiet = 0; // one rest for all rows, as in the game
+for (const [id, [name, words]] of Object.entries(ROWS)) {
+  const once = make('button', { type: 'button', textContent: 'Once' }), many = make('button', { type: 'button', textContent: 'Eight in a row' });
+  const pick = make('button', { type: 'button', className: 'pick', textContent: id === 'now' ? 'Keep it' : 'This one' }), strip = make('div', { className: 'strip' });
+  once.addEventListener('click', () => play(id));
+  many.addEventListener('click', () => play(id, 8));
+  pick.dataset.value = id;
+  pick.addEventListener('click', () => ((chosen.sand = id), say()));
+  // As in the game: it sounds while the hand moves, not once for each field.
+  for (const sign of ['pointermove', 'pointerdown']) strip.addEventListener(sign, () => {
+    const now = performance.now();
+    if (now < quiet || audio?.state !== 'running') return;
+    quiet = now + REST;
+    heard(id);
+  });
+  for (let i = 0; i < 8; i++) strip.append(make('i'));
+  document.getElementById('all').append(make('div', { className: id === 'now' ? 'row now' : 'row' }, make('div', {}, make('b', { textContent: name }), make('small', { textContent: words })), make('div', { className: 'acts' }, once, many, pick), strip));
+}
+for (const [which, { name }] of Object.entries(ECHOES)) {
+  const b = make('button', { type: 'button', textContent: name });
+  b.dataset.echo = which;
+  b.addEventListener('click', () => ((chosen.echo = which), say(), void play(chosen.sand && chosen.sand !== 'now' ? chosen.sand : 'glass')));
+  document.getElementById('echo').append(b);
+}
+function say() {
+  for (const b of document.querySelectorAll('.pick')) b.setAttribute('aria-pressed', String(chosen.sand === b.dataset.value));
+  for (const b of document.querySelectorAll('[data-echo]')) b.setAttribute('aria-pressed', String(chosen.echo === b.dataset.echo));
+  const echo = chosen.sand === 'now' ? '' : `, echo: ${ECHOES[chosen.echo].name.toLowerCase()}`;
+  document.getElementById('says').textContent = `Your choice: ${chosen.sand ? ROWS[chosen.sand][0] : 'none yet'}${echo}`;
+  history.replaceState(null, '', `?${new URLSearchParams({ ...(chosen.sand && { sand: chosen.sand }), echo: chosen.echo })}`);
+}
+say();
+document.getElementById('press').addEventListener('click', async () => (wake(), await audio.resume(), pressed(voices.dry)));
+document.getElementById('on').addEventListener('click', wake);
+</script>
+</html>

@@ -142,8 +142,8 @@ export class FaceRow {
     const dx = e.clientX - this.#hand.x, far = Math.hypot(dx, e.clientY - this.#hand.y);
     if (far < 5) return;
     this.#hand = { x: e.clientX, y: e.clientY };
+    // They move and are not heard: here only the faces themselves sound (I66).
     const n = push(this.#blades, e.clientX - this.#left, TALL - (innerHeight - e.clientY) + 18, 48, Math.sign(dx) * Math.min(26, far) * 0.085);
-    if (n > 1) this.#sounds.leaves(this.#look);
     if (n) this.#loop.wake();
   }
 

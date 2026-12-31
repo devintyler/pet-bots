@@ -46,7 +46,7 @@ test('outlines in wood stay about as large as they are meant to be, and grow on 
     assert.ok(across(widened(outline, 20)) > w + 30);
   }
 });
-test('sand has a long, uneven rest, leaves a shorter one, and a leaf on a button does not sound with the leaves around it', () => {
+test('sand rests as long as leaves do, and what a button sounds like is not heard with the leaves around it', () => {
   let now = 10_000;
   const clock = mock.method(performance, 'now', () => now);
   /** When something sounds while a hand passes for so long: the way out is asked for only then. */
@@ -56,11 +56,12 @@ test('sand has a long, uneven rest, leaves a shorter one, and a leaf on a button
     return at;
   };
   const rests = (at: number[]) => at.slice(1).map((t, i) => t - at[i]);
-  const sand = rests(heard(60, (ui) => ui.leaves('cave'))), leaves = rests(heard(60, (ui) => ui.leaves('day')));
-  assert.ok(Math.min(...sand) >= 1000 && Math.max(...sand) <= 1720 && new Set(sand).size > 5, String(sand));
-  assert.ok(leaves.every((ms) => ms === 420), String(leaves));
-  assert.equal(heard(0.4, (ui) => (ui.leaves('day'), ui.hover('day', 1))).length, 1);
-  assert.equal(new Set(heard(0.4, (ui) => (ui.hover('night', 1), ui.leaves('night')))).size, 3); // the button again and again, never the leaves
-  assert.equal(heard(0.3, (ui) => (ui.leaves('cave'), ui.hover('cave', 1))).length, 2); // the sand's long rest does not hush the buttons
+  for (const look of ['day', 'night', 'cave'] as const) {
+    assert.ok(rests(heard(20, (ui) => ui.leaves(look))).every((ms) => ms === 420), look);
+    assert.equal(heard(0.4, (ui) => (ui.leaves(look), ui.hover(look, 1))).length, 1);
+    let first = true; // over the button once, then on through the leaves
+    assert.equal(heard(0.4, (ui) => (first && ui.hover(look, 1), (first = false), ui.leaves(look))).length, 1);
+  }
+  assert.ok(rests(heard(5, (ui) => ui.hover('cave', 1))).every((ms) => ms >= 200)); // the sand sounds for so long
   clock.mock.restore();
 });

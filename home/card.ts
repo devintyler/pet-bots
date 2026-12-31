@@ -468,9 +468,9 @@ export class Card {
       button.setAttribute('aria-label', button.title);
       face(button, record.name);
       button.addEventListener('click', () => {
-        const stop = this.#eye.following === id;
-        this.#eye.follow(stop ? null : id);
-        this.show(stop ? null : id);
+        // Never the end of following (B47): that is the card's own button, moving the view, or choosing something else.
+        if (this.#eye.following !== id) this.#eye.follow(id);
+        this.show(id);
       });
       this.#faces.set(id, button);
     }
