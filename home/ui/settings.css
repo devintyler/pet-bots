@@ -1,0 +1,153 @@
+/* The settings on a wide screen: a chest of drawers (settings.ts). The wood and everything that is touched are painted; here are the
+   words, the places, and the rows of settings-form.ts and of the pages' own boxes as they look on wood. */
+#sheet.chest { display: contents; }
+#sheet.chest > :not(.s-chest) { display: none; }
+.s-chest { --title: #ffeccb; --words: #fbeacb; --dim: #e2c79c; --value: #ffd998; --sorry: #ffc9b5; position: fixed; z-index: 3; color: var(--words); font: 400 17px/1.38 'Literata', Georgia, serif; }
+.s-chest.nook-day { --title: #fff1d6; --words: #fff3d9; --dim: #f0d9b0; }
+.carries-somebody .s-chest { opacity: .3; }
+.wood-pane { position: fixed; top: 72px; }
+.wood-pane.hollow { right: 34px; width: 476px; }
+.wood-pane.tray { right: 576px; width: min(520px, calc(100vw - 636px)); z-index: -1; }
+.wood-pane > canvas { position: absolute; left: -80px; top: -80px; pointer-events: none; }
+.wood-pane > .in { position: relative; display: flex; flex-direction: column; max-height: calc(100vh - var(--row, 120px) - 106px); padding: 38px 34px 26px 38px; }
+.wood-pane.tray > .in { padding: 32px 34px 32px 36px; }
+.wood-pane .scroll { flex: 0 1 auto; min-height: 0; margin: 0 -22px -20px; padding: 0 22px 26px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; --t: 0px; --e: 0px; -webkit-mask-image: linear-gradient(transparent, #000 var(--t), #000 calc(100% - var(--e)), transparent); mask-image: linear-gradient(transparent, #000 var(--t), #000 calc(100% - var(--e)), transparent); }
+.wood-pane.tray .scroll { margin: 14px -24px -18px; padding: 2px 24px 24px; }
+
+.s-chest :is(p, h2, h3, h4, ul, ol, dl, dd) { margin: 0; padding: 0; list-style: none; }
+.s-chest p { text-shadow: 0 1px 2px #2a120680; overflow-wrap: anywhere; }
+.s-chest h2 { font: 500 31px/1.08 'Fraunces', Georgia, serif; color: var(--title); text-shadow: 0 1px 16px #ff9d4a66, 0 1px 2px #2a120699; }
+.s-chest h3 { font: 500 22px/1.15 'Fraunces', Georgia, serif; color: var(--title); }
+.s-chest h4, .s-chest .rows .group > h2 { font: 400 15.5px/1.2 'Literata', Georgia, serif; color: var(--dim); text-shadow: none; }
+.s-chest .head { flex: none; display: flex; align-items: center; gap: 12px; }
+.s-chest .head :is(h2, h3) { flex: 1; }
+.s-chest .head h2 { padding-left: 18px; }
+.s-chest .head h3 { font-size: 25px; }
+.s-chest .ic { flex: none; width: 24px; height: 24px; fill: none; stroke: #ffe2b0; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px #1a0a04cc); }
+.s-chest .head .ic { width: 30px; height: 30px; }
+.s-chest .hint { color: var(--dim); font-size: 15.5px; line-height: 1.35; }
+.s-chest .hint:empty { display: none; }
+.s-chest .why { color: var(--sorry); font-size: 15.5px; line-height: 1.35; }
+.s-chest .scroll > .why { padding-left: 76px; }
+.s-chest .gone { margin-top: 4px; padding-left: 18px; }
+
+/* ---- what is touched ---- */
+.s-chest button { font: inherit; color: #fff0d2; background: none; border: 0; border-radius: 16px; min-height: 0; margin: 0; padding: 0 17px; height: 42px; justify-content: center; gap: 8px; white-space: nowrap; cursor: pointer; }
+.s-chest button:hover, .s-chest [aria-pressed='true'], .s-chest [aria-pressed='true']:hover { background: none; }
+.s-chest .touch { position: relative; isolation: isolate; }
+.s-chest .touch > canvas.painted { position: absolute; z-index: -1; max-width: none; pointer-events: none; }
+.s-chest button.touch:not(.dr) { transition: translate .18s; }
+.s-chest button.touch:not(.dr, .switch):active { translate: 0 2px; }
+.s-chest :is(.go, [type='submit'], [aria-pressed='true'], [aria-pressed='true']:hover) { color: #3d1f08; }
+.s-chest .bad { color: #fff1ea; }
+.s-chest button:disabled { opacity: .55; cursor: default; }
+.s-chest .tiny { width: 40px; height: 40px; padding: 0; flex: none; }
+.s-chest .tiny svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.s-chest :focus-visible { outline: 2px solid #ffe2b0; outline-offset: 3px; border-radius: 16px; }
+.s-chest .switch { width: 100%; height: auto; min-height: 40px; padding: 0 72px 0 0; justify-content: flex-start; text-align: left; white-space: normal; line-height: 1.3; color: inherit; }
+.s-chest .switch::after { content: none; }
+.s-chest .switch small { display: block; margin-top: 1px; font-size: 15.5px; line-height: 1.32; color: var(--dim); }
+.s-chest .row > .switch { display: block; }
+.s-chest .switch.big { min-height: 72px; padding-left: 76px; font-size: 19px; }
+.s-chest .under { margin: 0 0 6px 76px; }
+
+.s-chest .set { margin-top: 9px; }
+.s-chest .set h4 { margin: 0 0 5px 3px; }
+.s-chest .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.s-chest .dr { flex-direction: column; gap: 2px; height: 86px; padding: 5px 6px 17px; font-size: 15.5px; line-height: 1.12; white-space: normal; text-align: center; transition: translate .3s cubic-bezier(.3, 1.6, .5, 1); }
+.s-chest .dr:hover { translate: 0 2px; }
+.s-chest .dr[aria-expanded='true'] { translate: 0 6px; }
+.s-chest .mark { position: absolute; right: -4px; top: -6px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: linear-gradient(#f7e3ba, #e3bf86); color: #4a2910; font: 500 15px/24px 'Literata', Georgia, serif; text-align: center; box-shadow: 0 1px 4px #1a0a0480; }
+.s-chest .mark.sad { background: linear-gradient(#ffb59d, #d9604a); color: #3c0d06; }
+
+/* ---- rows ---- */
+.s-chest .rows { gap: 15px; }
+.s-chest .row { gap: 0 12px; }
+.s-chest .row > * { min-width: 0; }
+.s-chest .row :is(label, .label) { line-height: 1.3; }
+.s-chest .row output { color: var(--value); font-weight: 500; white-space: nowrap; }
+.s-chest .row > :is(.sl, .ends, .hint, .choices, .why, input) { grid-column: 1 / -1; }
+.s-chest .sl { display: block; height: 32px; margin-top: 3px; border-radius: 16px; }
+.s-chest .sl input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.s-chest .sl:has(:focus-visible) { outline: 2px solid #ffe2b0aa; outline-offset: 1px; }
+.s-chest .ends { display: flex; justify-content: space-between; margin-top: -3px; font-size: 14.5px; color: var(--dim); }
+.s-chest .choices { gap: 7px; margin-top: 7px; }
+.s-chest .choices button { height: 38px; padding: 0 13px; font-size: 16px; }
+.s-chest .choices + .hint { margin-top: 6px; }
+.s-chest :is(input[type='text'], input[type='password'], textarea, select) { display: block; width: 100%; min-height: 40px; margin-top: 5px; padding: 0 14px; border: 0; border-radius: 13px 11px 14px 10px; background: #1c0d06a6; box-shadow: inset 0 2px 7px #0d0502cc, inset 0 -1px 0 #ffdca833, 0 1px 0 #ffdca82e; color: var(--words); font: inherit; outline: none; user-select: text; -webkit-user-select: text; }
+.s-chest :is(input, textarea, select):focus { box-shadow: inset 0 2px 7px #0d0502cc, 0 0 0 1.5px #ffd998; }
+.s-chest select option { background: #3a2012; color: #fbeacb; }
+.s-chest ::placeholder { color: #cdb288; opacity: 1; }
+.s-chest textarea { padding: 9px 14px; resize: none; line-height: 1.4; }
+.s-chest .sky { position: relative; height: 34px; overflow: hidden; border-radius: 14px 17px 15px 18px; box-shadow: inset 0 2px 7px #0d0502b0, 0 1px 0 #ffdca833; }
+.s-chest .sky span { position: absolute; bottom: 4px; transform: translateX(-50%); font-size: 13.5px; line-height: 1; color: #fffbe9; text-shadow: 0 0 5px #17244a, 0 0 2px #17244a; }
+
+/* ---- what folds open ---- */
+.s-chest details + details { margin-top: -6px; }
+.s-chest summary { display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 6px 44px 6px 15px; line-height: 1.2; list-style: none; cursor: pointer; }
+.s-chest summary::-webkit-details-marker { display: none; }
+.s-chest summary > span { flex: 1; }
+.s-chest summary small { max-width: 62%; font-size: 15px; line-height: 1.2; text-align: right; color: var(--dim); }
+.s-chest summary::after { content: ''; position: absolute; right: 19px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid #ffe2b0; border-width: 0 1.7px 1.7px 0; rotate: 45deg; transition: rotate .3s, margin .3s; }
+.s-chest details[open] > summary::after { rotate: 225deg; margin-top: -2px; }
+.s-chest details > :not(summary) { padding: 13px 4px 10px; }
+.s-chest details[open] > :not(summary) { animation: s-unfold .32s ease-out; }
+@keyframes s-unfold { from { opacity: 0; } }
+
+/* ---- the boxes of the pages ---- */
+.s-chest .group { break-inside: auto; background: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+.s-chest :is(#signing, #set-hearts, #try-forms) > h2 { display: none; } /* the drawer says it already */
+.s-chest .group p { margin: 0; }
+.s-chest :is(#signing, #signing form, #set-hearts > div, #try-forms > div) { display: grid; gap: 12px; }
+.s-chest details > #try-forms { padding: 13px 4px 10px; }
+.s-chest #signing .choices { margin: 0; }
+.s-chest #signing > p:not(.why, :first-of-type), .s-chest #try-forms p:not(.why), .s-chest #set-hearts p:not(.why) { font-size: 15.5px; line-height: 1.35; color: var(--dim); }
+.s-chest #signing > button { justify-self: start; }
+.s-chest #mixer > button:not(.switch) { justify-self: start; }
+.s-chest .word { margin: 0; }
+.s-chest .word:has([type='checkbox']) { display: block; min-height: 40px; padding: 8px 72px 0 0; cursor: pointer; }
+.s-chest .word [type='checkbox'] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; }
+.s-chest .try { flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.s-chest .try > span { flex: 1 0 100%; margin-bottom: -4px; }
+.s-chest .try select { flex: 1; width: auto; min-width: 90px; margin: 0; }
+.s-chest .role { display: grid; gap: 15px; }
+.s-chest .role details { margin: 0; }
+.s-chest .role summary { min-height: 42px; margin: 0; }
+.s-chest .facts { display: grid; grid-template-columns: 1fr auto; gap: 7px 18px; }
+.s-chest .facts dt { color: inherit; }
+.s-chest .facts dd { color: var(--value); font-weight: 500; }
+.s-chest .todo-lists { display: grid; gap: 15px; }
+.s-chest .todo-lists .group > h2 { margin-bottom: 7px; }
+.s-chest .todo-lists .choices { margin: 0 0 8px; }
+.s-chest .todo-lists li .choices { margin: 8px 0 0; }
+.s-chest .todo-lists .go { margin-top: 9px; }
+.s-chest .todo-lists li form { margin-top: 9px; display: flex; gap: 9px; align-items: center; }
+.s-chest .todo-lists li form input { margin: 0; flex: 1; width: auto; }
+.s-chest .todo-lists :is(ul, ol) { display: grid; gap: 11px; }
+.s-chest .todo-lists li { position: relative; padding-left: 15px; line-height: 1.36; overflow-wrap: anywhere; white-space: pre-line; }
+.s-chest .todo-lists li::before { content: ''; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: #ffcf8a; }
+.s-chest .todo-lists .about { display: block; font-size: 15px; color: var(--dim); }
+.s-chest .todo-lists details + details { margin-top: -6px; }
+.s-chest .left-list { display: grid; gap: 18px; }
+.s-chest .left-list .group { display: grid; grid-template-columns: 74px 1fr; gap: 3px 14px; align-items: start; }
+.s-chest .left-list h2 { font: 500 20px/1.15 'Fraunces', Georgia, serif; color: var(--title); }
+.s-chest .left-list .when { font-size: 15.5px; color: var(--dim); }
+.s-chest .pic { grid-row: 1 / 9; width: 74px; height: 74px; border-radius: 50%; overflow: hidden; background: #f0cf9626; }
+.s-chest .pic img { width: 100%; height: 100%; object-fit: contain; }
+
+/* a low window: the same size of words, less air */
+@media (max-height: 850px) {
+  .wood-pane { top: 60px; }
+  .wood-pane > .in { max-height: calc(100vh - var(--row, 108px) - 78px); padding: 30px 32px 22px 36px; }
+  .wood-pane.tray > .in { padding: 26px 32px 24px 34px; }
+  .s-chest h2 { font-size: 27px; }
+  .s-chest .switch.big { min-height: 52px; padding-left: 64px; font-size: 18px; }
+  .s-chest .switch.big small { margin-top: 0; font-size: 15px; }
+  .s-chest .under { margin-left: 64px; }
+  .s-chest .set { margin-top: 5px; }
+  .s-chest .set h4 { margin-bottom: 3px; font-size: 15px; }
+  .s-chest .three { gap: 7px; }
+  .s-chest .dr { flex-direction: row; gap: 6px; height: 49px; padding: 2px 7px 9px; font-size: 15px; text-align: left; }
+  .s-chest .dr .ic { width: 20px; height: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .s-chest * { transition: none !important; animation: none !important; } }

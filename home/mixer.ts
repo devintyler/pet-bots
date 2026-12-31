@@ -56,6 +56,7 @@ export function mixer(box: HTMLElement, set: (channel: Channel, level: number) =
     const row = element('div', 'row'), label = element('label', '', NAMES[channel]), shown = element('output');
     const slider = Object.assign(element('input'), { type: 'range', id: `mix-${channel}`, min: '0', max: String(MOST), step: '1' });
     label.htmlFor = slider.id;
+    slider.dataset.start = String(DEFAULTS[kind][channel] / MOST); // where it began, for whoever shows it
     const show = (level: number) => {
       slider.value = String(Math.round(level * 100));
       shown.textContent = `${slider.value} %`;

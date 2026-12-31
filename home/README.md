@@ -86,7 +86,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 ## The interface that grows (`ui/`)
 On a wide screen (`WIDE` in `ui/creature-card.ts`: 1000 x 600 and more) a creature's card and the row of faces are drawn as living
 things: Moonvine by day and by night, Still water in the cave, and carved wood for whoever is in the old tree. A phone keeps the card of
-`page.css`.
+`page.css`, the small sheet and the admin page. `kept-settings.ts` reads and changes the settings for all of them.
 The plan for the other panels is `docs/notes/ui-build.md`.
 
 | File | What it does |
@@ -99,6 +99,9 @@ The plan for the other panels is `docs/notes/ui-build.md`.
 | `ui/creature-card.ts` | The card "Clearings". It **moves** the parts of `#card` into its frame and back, so whatever fills them by id works in both forms |
 | `ui/tree-card.ts`, `ui/tree-card.css` | The other form of that card, for whoever is in the old tree: "One hollow". Its wood, its room with its things, the boards that come down. Both forms have the same parts (`Form`) |
 | `ui/wood.ts` | Wood, boards, shelves, moss, ropes, a basket, for everything in the Nook manner |
+| `ui/settings.ts`, `ui/settings.css` | The settings, "A chest of drawers": built anew each time it opens, inside `#sheet`. Rows from `settings-form.ts`; "To do", "Who has left", the status, signing in, set hearts and "see a change" from the same boxes as the pages (`todo/todo-box.ts`, `left/left-box.ts`, `status/status-box.ts`, `admin/`) |
+| `ui/settings-words.ts` | In which drawer every setting is, and what it is called there. **A new setting needs a place here** (a test says so) |
+| `ui/wood-controls.ts` | Switches, sliders, drawers, planks, the bell and the jar: a small canvas under an ordinary button or slider |
 | `ui/face-row.ts` | The row "Low mist", around the same buttons as the small row |
 | `ui/ui.css`, `ui/creature-card.css` | Colours, letters, panes and buttons for all panels; and this card with its row |
 

@@ -1,34 +1,19 @@
-// The page about everybody who was said goodbye to: a picture, the name, how long it lived here and its last words. The
-// drawing comes from the same record as ever, so it looks exactly as it did.
+// The page about everybody who was said goodbye to. The drawing comes from the same record as ever, so it looks exactly as it did.
 import * as THREE from 'three';
 import { createStage } from '../../draw/stage.ts';
-import { must } from '../../shared/check.ts';
-import { LeftHome } from '../../shared/messages.ts';
+import type { LeftHome } from '../../shared/messages.ts';
 import { element } from '../settings-form.ts';
+import { showLeft } from './left-box.ts';
 
-const DAY = 86_400_000;
 const note = document.getElementById('note')!;
 const pictures = new Map<string, HTMLImageElement>();
 
-const date = (at: number) => new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
-function stayed(came: number | undefined, left: number): string {
-  if (came === undefined) return `Left on ${date(left)}.`;
-  const days = Math.max(1, Math.round((left - came) / DAY));
-  return `Lived here for ${days} day${days > 1 ? 's' : ''}, and left on ${date(left)}.`;
-}
-
 async function show(): Promise<void> {
-  const reply = await fetch('/left');
-  if (!reply.ok) return void (note.textContent = reply.status === 403 ? 'Only the owner can see this.' : 'The home cannot be reached at the moment.');
-  const { who } = must(LeftHome, await reply.json(), 'who has left');
-  note.textContent = who.length ? 'They are not forgotten.' : 'Nobody has left. Everybody who ever lived here is at home.';
-  for (const { id, record, came, left, words } of [...who].reverse()) {
-    const box = element('section', 'group');
+  const who = await showLeft(note, document.getElementById('who')!, ({ id }) => {
     const picture = Object.assign(element('img'), { width: 128, height: 128, alt: '' });
     pictures.set(id, picture);
-    box.append(picture, element('h2', '', record.name), element('p', '', record.note), element('p', '', stayed(came, left)), ...(words ? [element('p', '', `“${words}”`)] : []));
-    document.getElementById('who')!.append(box);
-  }
+    return picture;
+  });
   if (who.length) draw(who);
 }
 /** A stage that nobody sees, only to have the portraits drawn. */

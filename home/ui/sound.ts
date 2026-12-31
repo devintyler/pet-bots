@@ -16,9 +16,9 @@ const SCALE = [0, 2, 4, 7, 9]; // halftones
 export const pitch = (base: number, i: number): number => base * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves' | 'board' | 'thing' | 'view';
-const SOFT: readonly What[] = ['face', 'hover', 'leaves'];
-const NOOK: Partial<Record<What, number>> = { open: 4, press: 7.5, on: 1, off: 1, heart: 4, ask: 4, yes: 1, no: 5, close: 2.8, fold: 3.5, face: 4.4, hover: 15.4, leaves: 9.3, board: 5, thing: 6, view: 4 };
+type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves' | 'board' | 'thing' | 'view' | 'drawer' | 'turn' | 'off-turn' | 'unfold' | 'set' | 'tick' | 'good' | 'sorry' | 'sure' | 'hushed' | 'wakes';
+const SOFT: readonly What[] = ['face', 'hover', 'leaves', 'tick'];
+const NOOK: Partial<Record<What, number>> = { open: 4, press: 7.5, on: 1, off: 1, heart: 4, ask: 4, yes: 1, no: 5, close: 2.8, fold: 3.5, face: 4.4, hover: 15.4, leaves: 9.3, board: 5, thing: 6, view: 4, drawer: 3.4, turn: 3.4, 'off-turn': 5.7, unfold: 7.7, set: 6.6, tick: 12.4, good: -0.9, sorry: 11.8, sure: 5.8, hushed: 7.1, wakes: -3.5 };
 const wooden = (look: LookName): boolean => look === 'nook' || look === 'nook-day';
 /** In decibels: evens them out. */
 const TRIM: Record<LookName, Partial<Record<What, number>>> = {
@@ -131,6 +131,54 @@ export class UiSounds {
       (into ? [-2, 1, 4] : [4, 1, -2]).forEach((step, i) => this.#note(look, 0.06 + i * 0.12, step, 0.06));
     });
   }
+  // ---- the chest of drawers (settings.ts) ----
+  drawer(look: LookName, step: number): void {
+    this.#as(look, 'drawer', () => {
+      this.#slides(0, 0.3, 0.13, true);
+      this.#knock(0.3, 175 + (step % 5) * 14, 0.13);
+      this.#note(look, 0.12, step, 0.06);
+      this.#note(look, 0.24, step + 2, 0.045);
+    });
+  }
+  /** A switch. */
+  turn(look: LookName, on: boolean): void {
+    this.#as(look, on ? 'turn' : 'off-turn', () => {
+      this.#knock(0.05, on ? 260 : 200, 0.11);
+      this.#note(look, 0, on ? 2 : 3, 0.05);
+      this.#note(look, 0.09, on ? 5 : 0, on ? 0.06 : 0.05);
+    });
+  }
+  unfold(look: LookName, open: boolean, step: number): void {
+    this.#as(look, 'unfold', () => (this.#slides(0, 0.18, 0.06, open), this.#note(look, 0.05, step + (open ? 0 : -2), 0.055)));
+  }
+  /** A slider is let go, and while it moves: `part` of its way. */
+  set(look: LookName, part: number): void {
+    this.#as(look, 'set', () => (this.#note(look, 0, Math.round(part * 9) - 2, 0.07), this.#knock(0, 220, 0.06)));
+  }
+  tick(look: LookName, part: number): void {
+    if (this.#now(48)) this.#as(look, 'tick', () => this.#tone(0, pitch(587, Math.round(part * 10) - 1), 0.12, 0.03, { rise: 0.006, room: 0.6 }));
+  }
+  good(look: LookName): void {
+    this.#as(look, 'good', () => [1, 3, 5, 8].forEach((step, i) => this.#note(look, i * 0.09, step, 0.07)));
+  }
+  /** It cannot be. */
+  sorry(look: LookName): void {
+    this.#as(look, 'sorry', () => {
+      this.#tone(0, 360, 0.17, 0.06, { to: 270, within: 0.12, rise: 0.02, room: 0.7 });
+      this.#tone(0.17, 300, 0.2, 0.06, { to: 220, within: 0.14, rise: 0.02, room: 0.7 });
+    });
+  }
+  /** It asks once more, because it cannot be taken back. */
+  sure(look: LookName): void {
+    this.#as(look, 'sure', () => (this.#note(look, 0, -2, 0.09), this.#note(look, 0.16, -5, 0.09)));
+  }
+  /** The last thing one hears before all is muted, and the first after it. */
+  hushed(look: LookName): void {
+    this.#as(look, 'hushed', () => (this.#note(look, 0, 1, 0.06), this.#note(look, 0.12, -2, 0.05), this.#hush(0, 0.3, 0.05, 1800, 300, 0.8, 0.3)));
+  }
+  wakes(look: LookName): void {
+    this.#as(look, 'wakes', () => [0, 4, 2, 7].forEach((step, i) => this.#note(look, i * 0.11, step, 0.09)));
+  }
   // ---- what passes by: never more than one in a short while ----
   /** A hand comes over a button. `face`: over one of the little faces, which sing a little longer. */
   hover(look: LookName, step: number, face = false): void {
@@ -179,6 +227,11 @@ export class UiSounds {
   #knock(wait: number, hz: number, loud: number): void {
     this.#tone(wait, hz, 0.1, loud, { type: 'triangle', to: hz * 0.62, room: 0.3 });
     this.#hush(wait, 0.05, loud * 0.5, 900, 400, 1.2, 0.2);
+  }
+  /** Wood slides on wood. */
+  #slides(wait: number, long: number, loud: number, out: boolean): void {
+    this.#hush(wait, long, loud, out ? 210 : 330, out ? 390 : 200, 3.5, 0.35);
+    this.#hush(wait, long * 0.9, loud * 0.35, 900, out ? 1500 : 700, 1.6, 0.2);
   }
   /** Long soft tones under everything while it opens. */
   #pad(wait: number, steps: readonly number[], base: number, loud: number): void {

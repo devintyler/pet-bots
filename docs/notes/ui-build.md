@@ -65,4 +65,4 @@ page anew: talking does not come back by itself (test homes only, older than thi
 
 ## Where it stands
 Step 1 is built on `ui-build-1` (from `main`), not merged or pushed. The owner tried it (2026-12-31): sounds good, looks okay;
-B33 and I52 are fixed and wait to be tried. Steps 4 and 5 are being built on `ui-build-3` (`ui-tree-settings.md`). Step 2, the thing pane, on the same shared parts, when they say.
+B33 and I52 are fixed and wait to be tried. Steps 4 and 5 are built on `ui-build-3` and wait to be tried (`ui-tree-settings.md`). Step 2, the thing pane, on the same shared parts, when they say.

@@ -37,19 +37,26 @@ Steps 4 and 5 of `ui-build.md` (read it first: what holds for every step stands 
   words here still appears, with its `about`. A test holds that every setting has a place.
 - Owner-only places are not made for a looker, and the server goes on refusing by itself.
 
-## What must still be reachable (tick with how it was checked)
-- [ ] Panel: mute; sound held back by the browser; 5 volumes; little body sounds; play in the background; copy the volumes
-- [ ] Panel: feel: speed, turn, follow, softness, springiness, blur, season, near, story line, view, see-through (tried out while sliding)
-- [ ] Admin: money 4; models 3 jobs x 6 and the rule in words; world 12 (calls you, saying, creatures, away days, night from and to,
-      egg days and hours, weather, sparks, growing); forms 7; pace 3; a refusal says why, in words
-- [ ] Admin: see a change now (only with `--paid forms`; asks once more; busy and last); set hearts, quick ones, try a heart (test home)
-- [ ] Signing in: set, change, remove; own devices; sign out others; and the "Only looking" note for a looker
-- [ ] Who has left: picture, name, note, how long, last words
-- [ ] To do: tell a bug or idea; sent; works, still broken with a note; bugs, improvements, next, later, upkeep; problems
-- [ ] Status: words, 6 facts, asks again twice a minute while open
-- [ ] A looker: sees settings but cannot change them; sound is theirs; no signing in, to do, who has left, hearts, forms
+- The chest is built anew at each opening inside `#sheet` (`display: contents`), and goes when anybody hides `#sheet`: so closing resets by
+  itself. The volumes (`#mixer`) are lent to it and given back. The pages' boxes became functions that page and chest share.
+- A visitor sees only mute and volumes, as today: the server refuses them the settings and the status (the sample showed them).
+
+## What must still be reachable, and how it was checked (2026-12-31, in a real browser against a test home)
+- [x] Panel: mute, held back in words, 5 volumes, body sounds, background, copy: pressed, and read back from the browser's store
+- [x] Every setting but `feel.volume` (nothing uses it): changed with its control, read back from `/settings`; refusals in words (day over
+      month, a bad name, home out of reach); swapping a model with its backup
+- [x] See a change now: off, and on with a made-up answer, up to "Really? This costs money". **The second press was not made**
+- [x] Set hearts, quickly, try a heart: read back from `/hearts`
+- [x] Signing in: two that differ, set, remove, own devices, sign out others. "Only looking" was not changed, but for one sentence
+- [x] Who has left: with the example record (nobody said goodbye in the test home)
+- [x] To do: idea, works, still broken with a note: read back from the test home's own inbox; the number on the drawer goes down
+- [x] Status: well, and in trouble with a made-up answer
+- [x] A visitor: mute and volumes only, asks the server for nothing else, and gets 403 for all of it
+- [x] Phone: the small sheet as before; the four old pages open and work
+
+## Not checked, open
+How it sounds and how smoothly it moves on a real PC (headless only); Firefox, Safari; touch on a wide screen; ferns do not sway, boards
+do not swing after they land. The look of the wood is chosen when the chest opens and stays until it is closed.
 
 ## Where it stands
-2026-12-31: the tree card is built and tried (night, day, 1366 x 768, phone as before; every part, take back, Escape, closing, no
-painting while idle). Next: the settings, commit; `npm test` once at the end; a short report. Tools: `/tmp/uib3` (`serve.sh` port 8861,
-`browser.cjs` stays open on 9461, `go.sh steps.cjs`).
+2026-12-31: both steps are built and committed on `ui-build-3`, not pushed, not merged. Next: the owner tries them.
