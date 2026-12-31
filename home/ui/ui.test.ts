@@ -1,7 +1,7 @@
 // What can be said of the interface without a page: which look it wears, how things grow, and that secondary sounds go by one level.
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
-import { pop, push, sprigs, swing, way } from './paint.ts';
+import { Passing, pop, push, sprigs, swing, way } from './paint.ts';
 import { opens } from './pieces.ts';
 import { SECONDARY, UiSounds, pitch, trimOf } from './sound.ts';
 import { LOOKS, lookAt } from './themes.ts';
@@ -46,22 +46,29 @@ test('outlines in wood stay about as large as they are meant to be, and grow on 
     assert.ok(across(widened(outline, 20)) > w + 30);
   }
 });
-test('sand rests as long as leaves do, and what a button sounds like is not heard with the leaves around it', () => {
-  let now = 10_000;
-  const clock = mock.method(performance, 'now', () => now);
-  /** When something sounds while a hand passes for so long: the way out is asked for only then. */
-  const heard = (seconds: number, passes: (ui: UiSounds) => void): number[] => {
-    const at: number[] = [], ui = new UiSounds(() => (at.push(now), null));
-    for (const end = now + seconds * 1000; now < end; now += 20) passes(ui);
-    return at;
-  };
-  const rests = (at: number[]) => at.slice(1).map((t, i) => t - at[i]);
-  for (const look of ['day', 'night', 'cave'] as const) {
-    assert.ok(rests(heard(20, (ui) => ui.leaves(look))).every((ms) => ms === 420), look);
-    assert.equal(heard(0.4, (ui) => (ui.leaves(look), ui.hover(look, 1))).length, 1);
-    let first = true; // over the button once, then on through the leaves
-    assert.equal(heard(0.4, (ui) => (first && ui.hover(look, 1), (first = false), ui.leaves(look))).length, 1);
+test('a quick hand comes to every leaf once, also between two moves, and to one again only after it has left it', () => {
+  let now = 0;
+  const clock = mock.method(performance, 'now', () => now), row = () => Array.from({ length: 20 }, (_, i) => ({ x: 100 + i * 30, y: 50, ang: 0, vel: 0 }));
+  for (const step of [5, 40, 200]) {
+    const hand = new Passing(), leaves = row();
+    let n = 0;
+    for (let x = 0; x <= 800; x += step, now += 16) n += step > 14 ? Number(hand.over(leaves, x, 50) > 0) : hand.over(leaves, x, 50);
+    if (step < 14) assert.equal(n, 20);
+    assert.equal(leaves.filter((s) => 'under' in s).length, 20, `steps of ${step}`);
+    now += 1000;
   }
-  assert.ok(rests(heard(5, (ui) => ui.hover('cave', 1))).every((ms) => ms >= 200)); // the sand sounds for so long
+  const hand = new Passing(), leaves = row();
+  assert.equal(hand.over(leaves, 100, 50), 1);
+  let again = 0;
+  for (let i = 0; i < 50; i++, now += 16) again += hand.over(leaves, 100 + (i % 2) * 14, 50); // it trembles on the edge of one
+  assert.equal(again, 0);
+  hand.over(leaves, 100, 90);
+  assert.equal(hand.over(leaves, 100, 50), 1);
   clock.mock.restore();
+});
+test('what passes by sounds every time, at once', () => {
+  let asked = 0;
+  const ui = new UiSounds(() => (asked++, null));
+  for (const look of LOOKS) for (let i = 0; i < 5; i++) ui.leaves(look), ui.hover(look, i), ui.hover(look, i, true), ui.over();
+  assert.equal(asked, LOOKS.length * 20);
 });

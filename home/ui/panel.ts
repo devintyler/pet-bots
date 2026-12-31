@@ -9,7 +9,7 @@
 //                         data-clip            it scrolls, or is folded: nothing in it is painted outside it
 //
 // Nothing is drawn while nothing moves: the loop stops by itself, and `wake` starts it again.
-import { Sparks, clamp, glow, lay, lerp, lit, plant, pop, push, smooth, sprigs, stem, swing, thread, way } from './paint.ts';
+import { Passing, Sparks, clamp, glow, lay, lerp, lit, plant, pop, push, smooth, sprigs, stem, swing, thread, way } from './paint.ts';
 import type { Brush, Spot, Sprig, Step, Sway } from './paint.ts';
 import { paintButton } from './pieces.ts';
 import type { Box, Feel, Kind } from './pieces.ts';
@@ -140,6 +140,7 @@ export class Panel {
   #area: Box = { x: 0, y: 0, w: 0, h: 0 }; // what the canvas covers
   #falls: { x: number; y: number; vx: number; vy: number; turn: number; kind: number; age: number; size: number }[] = [];
   #hand = { x: 0, y: 0 };
+  #passing = new Passing();
 
   constructor(parts: Parts) {
     this.#p = parts;
@@ -332,7 +333,7 @@ export class Panel {
       if (v.round) grown.forEach((s, k) => s.at * steps.length < v.round!.steps + 4 && (s.size *= k % 3 ? 0 : 0.42)); // so that what it goes round can be seen
       grown.forEach((s, k) => {
         const old = before[i]?.sprigs[k];
-        if (old) [s.ang, s.vel] = [old.ang, old.vel]; // it goes on swaying
+        if (old) [s.ang, s.vel, s.under] = [old.ang, old.vel, old.under]; // it goes on swaying, under the same hand
       });
       return { ...v, steps, sprigs: grown };
     });
@@ -366,7 +367,7 @@ export class Panel {
     this.#sparks.add(x, y, many, fast, this.theme.sparks);
     this.wake();
   }
-  *#sways(): Iterable<Sway> {
+  *#sways(): Iterable<Sprig> {
     for (const v of this.#vines) yield* v.sprigs;
   }
   /** The mouse goes by: only leaves that are really near feel it, so moving it about the home costs nothing here. */
@@ -376,7 +377,7 @@ export class Panel {
     this.#hand = { x: e.clientX, y: e.clientY };
     if ((e.clientX > this.#p.reach && !this.#p.grows) || performance.now() - this.#begun < 2600) return;
     const n = push(this.#sways(), e.clientX, e.clientY, 48, Math.sign(dx) * Math.min(26, far) * 0.085);
-    if (n > 1) this.#p.sounds.leaves(this.#look);
+    if (this.#passing.over([...this.#sways()].filter((s) => s.size), e.clientX, e.clientY)) this.#p.sounds.leaves(this.#look);
     if (n) this.wake();
   }
 

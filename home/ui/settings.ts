@@ -18,7 +18,7 @@ import { element, settingsForm, wordFor } from '../settings-form.ts';
 import type { Change } from '../settings-form.ts';
 import { askHealth, inTrouble, showHealth } from '../status/status-box.ts';
 import { askTodo, todoBox, waiting } from '../todo/todo-box.ts';
-import { Sparks, glow, plant, pop, push, smooth, sprigs, stem, swing, way } from './paint.ts';
+import { Passing, Sparks, glow, plant, pop, push, smooth, sprigs, stem, swing, way } from './paint.ts';
 import type { Brush, Spot, Sprig, Step } from './paint.ts';
 import { Loop, calm, fineness } from './panel.ts';
 import { DRAWERS, DRESS } from './settings-words.ts';
@@ -505,6 +505,7 @@ class WoodPane {
   #size = { w: 0, h: 0 };
   #begun = 0;
   #ivy: { steps: Step[]; sprigs: Sprig[]; from: number }[] = [];
+  #passing = new Passing();
   #ferns: readonly (readonly [x: number, y: number, turn: number, size: number, from: number])[] = [];
   #sparks = new Sparks();
   #loop = new Loop((now, seconds) => this.#frame(now, seconds));
@@ -644,11 +645,11 @@ class WoodPane {
   #passes(e: PointerEvent): void {
     if (performance.now() - this.#begun < 2600 || Math.hypot(e.movementX, e.movementY) < 3) return;
     const r = this.root.getBoundingClientRect(), k = r.width / this.root.offsetWidth || 1;
+    const x = (e.clientX - r.x) / k, y = (e.clientY - r.y) / k;
     let n = 0;
-    for (const v of this.#ivy) n += push(v.sprigs, (e.clientX - r.x) / k, (e.clientY - r.y) / k, 40, Math.sign(e.movementX) * Math.min(26, Math.abs(e.movementX)) * 0.085);
-    if (!n) return;
-    this.#loop.wake();
-    if (n > 1) this.#sounds.leaves(this.#look);
+    for (const v of this.#ivy) n += push(v.sprigs, x, y, 40, Math.sign(e.movementX) * Math.min(26, Math.abs(e.movementX)) * 0.085);
+    if (this.#passing.over(this.#ivy.flatMap((v) => v.sprigs), x, y)) this.#sounds.leaves(this.#look);
+    if (n) this.#loop.wake();
   }
 }
 const ROUND = 80;

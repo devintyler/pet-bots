@@ -200,8 +200,8 @@ export function thread(g: Brush, steps: readonly Step[], part: number, thick = 1
   if (part < 1) glow(g, steps[n - 1][0], steps[n - 1][1], 16, '#dffcff', 0.9);
 }
 
-/** Something that swings back when it was pushed: `ang` is how far it is turned now, `vel` how fast it turns. */
-export type Sway = { x: number; y: number; ang: number; vel: number };
+/** Something that swings back when it was pushed: `ang` is how far it is turned now, `vel` how fast it turns. `under`: the hand is on it (`Passing`). */
+export type Sway = { x: number; y: number; ang: number; vel: number; under?: boolean };
 /** Lets it swing on. False once it hangs still, so that nothing has to be drawn any more. */
 export function swing(s: Sway, seconds: number): boolean {
   if (!s.ang && !s.vel) return false;
@@ -222,6 +222,28 @@ export function push(all: Iterable<Sway>, x: number, y: number, reach: number, m
   }
   return n;
 }
+/**
+ * A hand that passes over leaves: which ones it comes to anew. Every one counts, also those between two moves of a quick hand, and none
+ * counts again before the hand has left it: it has to go a little farther away than it had to come.
+ */
+export class Passing {
+  #x = 0;
+  #y = 0;
+  #at = -Infinity;
+  over(all: Iterable<Sway>, x: number, y: number): number {
+    const now = performance.now(), known = now - this.#at < 150, [dx, dy] = known ? [x - this.#x, y - this.#y] : [0, 0], long = dx * dx + dy * dy;
+    let n = 0;
+    for (const s of all) {
+      const part = long ? Math.max(0, Math.min(1, ((s.x - this.#x) * dx + (s.y - this.#y) * dy) / long)) : 1; // of the way there: the nearest to it
+      if (!s.under && Math.hypot(x - dx * (1 - part) - s.x, y - dy * (1 - part) - s.y) < REACHED) (s.under = true), n++;
+      if (s.under && Math.hypot(x - s.x, y - s.y) > LEFT) s.under = false;
+    }
+    [this.#x, this.#y, this.#at] = [x, y, now];
+    return n;
+  }
+}
+/** In pixels from where the leaf grows. */
+const REACHED = 14, LEFT = 22;
 /** A leaf on a stem: which of the three kinds, on which side, how far along the stem, and how large. */
 export type Sprig = Sway & { turn: number; at: number; size: number; side: number; kind: number };
 /** Leaves along a way, one about every `every` steps, left and right by turns. */

@@ -155,3 +155,14 @@ sound, the owner to choose), one hedge edge seen in the glade when dragged far l
 - In the row of faces the leaves and crystals move without a sound.
 - A click on a face never ends following (B47); the card's "Follow", moving the view, or choosing somebody or something else does (`chosen` in `page.ts`).
 - A better sand is for the owner to choose by ear: `docs/reviews/2026-12-31-sand.html` (five ideas, three echoes, at the game's level and rest).
+
+## Fix round `ui-fix-4` (2026-12-31; I68)
+- **What passes by has one voice** (`#passes` in `sound.ts`): no rest; the next one shuts the one before, with its echo, in 4 ms. This replaces the
+  420 ms. Pressing, opening and the slider's tick do not go through it.
+- Many in a row would still be louder than one, for the ear adds up. So each is made softer by what the ear still holds of those before
+  (`EAR`, set by measuring): on its own it is as loud as ever, at one every 80 ms about 6 dB softer.
+- `Passing` (`paint.ts`) says which leaves a hand comes to: each once, also those between two moves of a quick hand. Two in one move are one sound.
+- The sand is "a pinch on sand" with the echo of a small cave.
+- **Found, not changed:** the room of the interface's sounds is silent in Chrome. `#roomIn` hands the buffer over before it is filled, and it is
+  copied at that moment. The listening pages do the same, so all was chosen without a room. Mending it changes every sound: for the owner to
+  decide. If it is mended, measure the fast sweeps again.

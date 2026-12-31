@@ -26,7 +26,7 @@ const TRIM: Record<LookName, Partial<Record<What, number>>> = {
   night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 0.5, leaves: 12.8, grow: 2, gone: -1.7 },
   day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 0.5, leaves: 12.8, grow: 4, sure: 2.4, gone: 0.6 },
   nook: NOOK, 'nook-day': NOOK,
-  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: -1, leaves: -1, grow: 3, sure: 4, gone: 1.2 },
+  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 2.4, leaves: 2.4, grow: 3, sure: 4, gone: 1.2 },
 };
 /** The same for the shop and the basket, which sound of wood, and of a small music box, wherever they are opened. */
 type Wood = 'open shop' | 'open basket' | 'shut' | 'pick' | 'bought' | 'refused' | 'stir' | 'over';
@@ -36,14 +36,24 @@ export const trimOf = (look: LookName, what: What): number => (TRIM[look][what] 
 /** A note as it is written here: when, how high, how long, how loud; `to` and `within`: it slides there; `rise`: how slowly it comes. */
 type Tone = { type?: OscillatorType; to?: number; within?: number; rise?: number; room?: number };
 
+/** The way out of one sound that passes by: `dry` straight, `wet` into the room. Both are shut when the next one begins. */
+type Voice = { dry: GainNode; wet: GainNode; at: number; walls?: GainNode };
+/** How far ahead a passing sound is set, and how long the one before takes to fall silent under it: too short to hear, too long to click. */
+const AHEAD = 0.01, SHUT = 0.004;
+/** Many in a row are no louder than one: what the ear still holds of those before is taken off the next. Measured; in seconds. */
+const EAR = 0.25;
+/** The echo of a small cave: how much later, how much of it, and nothing higher than. */
+const CAVE = [[0.075, 0.34, 3600], [0.15, 0.16, 2600]] as const;
+
 export class UiSounds {
   #outlet: () => Outlet | null;
   #room: { for: AudioContext; dry: GainNode; wet: GainNode } | null = null;
   #much = 1;
   #way = versions(); // of the leaves, never the same one twice running
   #lastRustle = 3300;
-  #quietTill = 0;
-  #rustlesFrom = 0; // after a button: the leaves around it rest longer than the next button does
+  #tickFrom = 0;
+  #voice: Voice | null = null; // what passes by, while it is being made: all of it goes through this
+  #last: Voice | null = null; // the one before, which the next one cuts off
 
   /** `outlet` gives nothing while the sound is off, or before the first touch. */
   constructor(outlet: () => Outlet | null) {
@@ -190,7 +200,10 @@ export class UiSounds {
     this.#as(look, 'set', () => (this.#note(look, 0, Math.round(part * 9) - 2, 0.07), this.#knock(0, 220, 0.06)));
   }
   tick(look: LookName, part: number): void {
-    if (this.#now(48)) this.#as(look, 'tick', () => this.#tone(0, pitch(587, Math.round(part * 10) - 1), 0.12, 0.03, { rise: 0.006, room: 0.6 }));
+    const now = performance.now();
+    if (now < this.#tickFrom) return;
+    this.#tickFrom = now + 48;
+    this.#as(look, 'tick', () => this.#tone(0, pitch(587, Math.round(part * 10) - 1), 0.12, 0.03, { rise: 0.006, room: 0.6 }));
   }
   good(look: LookName): void {
     this.#as(look, 'good', () => [1, 3, 5, 8].forEach((step, i) => this.#note(look, i * 0.09, step, 0.07)));
@@ -209,27 +222,35 @@ export class UiSounds {
   wakes(look: LookName): void {
     this.#as(look, 'wakes', () => [0, 4, 2, 7].forEach((step, i) => this.#note(look, i * 0.11, step, 0.09)));
   }
-  // ---- what passes by: never more than one in a short while ----
+  // ---- what passes by: each at once, and it cuts off the one before (I68) ----
   /** A hand comes over a button: wood, a leaf or sand, never a note. Only the little faces in the row (`face`) sing. */
   hover(look: LookName, step: number, face = false): void {
-    if (!this.#now(!face && look === 'cave' ? 200 : 140)) return; // 200: as long as the sand sounds, so that it is never heard over itself
-    if (!face && wooden(look)) return this.#as(look, 'hover', () => this.#knuckle());
-    if (!face) {
-      this.#rustlesFrom = performance.now() + 420; // the same hand moves the leaves around the button: one of the two is enough
-      return this.#as(look, 'hover', () => (look === 'cave' ? this.#sand() : this.#leaf()));
-    }
-    this.#as(look, 'face', () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494, nook: 494, 'nook-day': 494 }[look], step), 0.445, 0.075, { rise: 0.02, room: 1.3 }));
+    if (face) return this.#passes(trimOf(look, 'face'), () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494, nook: 494, 'nook-day': 494 }[look], step), 0.445, 0.075, { rise: 0.02, room: 1.3 }));
+    this.#passes(trimOf(look, 'hover'), () => (wooden(look) ? this.#knuckle() : look === 'cave' ? this.#sand() : this.#leaf()));
   }
-  /** A hand brushes through the leaves, or the crystals. */
+  /** A hand comes to another leaf, or crystal (`Passing` in paint.ts). */
   leaves(look: LookName): void {
-    if (performance.now() < this.#rustlesFrom || !this.#now(420)) return;
-    this.#as(look, 'leaves', () => (look === 'cave' ? this.#sand() : this.#rustle(0, 0.045)));
+    this.#passes(trimOf(look, 'leaves'), () => (look === 'cave' ? this.#sand() : this.#rustle(0, 0.045)));
   }
-  #now(ms: number): boolean {
-    const now = performance.now();
-    if (now < this.#quietTill) return false;
-    this.#quietTill = now + ms;
-    return true;
+  /** One voice for all of them: a hand that runs over many things plays every one, and they never add up. */
+  #passes(by: number, play: () => void): void {
+    const o = this.#outlet();
+    if (!o?.soft) return;
+    const { audio } = o, room = this.#roomIn(o), at = audio.currentTime + AHEAD, last = this.#last, since = last ? at - last.at : Infinity;
+    const dry = audio.createGain(), wet = audio.createGain();
+    // As energies: what is left of those before, and this one, are together as much as a single one.
+    dry.gain.value = wet.gain.value = Math.sqrt(1 - Math.exp(-since / EAR));
+    dry.connect(room.dry);
+    wet.connect(room.wet);
+    if (last)
+      for (const { gain } of [last.dry, last.wet]) {
+        gain.setValueAtTime(gain.value, at);
+        gain.linearRampToValueAtTime(0, at + SHUT);
+      }
+    this.#last = this.#voice = { dry, wet, at };
+    this.#much = 10 ** (by / 20) * o.soft;
+    play();
+    this.#voice = null;
   }
 
   // ---- the shop and the basket ----
@@ -274,10 +295,10 @@ export class UiSounds {
   }
   /** A hand passes over a thing for sale. */
   over(): void {
-    if (this.#now(70)) this.#wood('over', () => this.#knuckle());
+    this.#passes(WOOD.over + SECONDARY, () => this.#knuckle());
   }
   #wood(what: Wood, play: () => void): void {
-    this.#sound(WOOD[what] + (what === 'over' ? SECONDARY : 0), what === 'over', play);
+    this.#sound(WOOD[what], false, play);
   }
   /** `by`: in decibels. What passes by (`soft`) has its own slider. */
   #sound(by: number, soft: boolean, play: () => void): void {
@@ -342,11 +363,30 @@ export class UiSounds {
     const p = between(0.85, 1.2);
     this.#hush(0, between(0.09, 0.13), 0.2, 2600 * p, 3900 * p, 0.8, 0.25);
   }
-  /** Sand that shifts, in the cave: there at once, quick, and grains that settle in it (I59). */
+  /** A pinch of sand falls on sand, in a small cave: a dull pat, and a few grains that roll off (I68). */
   #sand(): void {
     const p = between(0.88, 1.14);
-    this.#hush(0, between(0.11, 0.15), 0.16, 3300 * p, 2100 * p, 0.7, 0.2, 0.06);
-    for (let k = 0; k < 7; k++) this.#hush(k ? between(0, 0.1) : 0, 0.01, 0.26 * between(0.3, 1), between(2600, 5200), 2400, 2, 0.2, 0.15);
+    this.#echo();
+    this.#hush(0, 0.035, 0.4, 1250 * p, 800 * p, 1.1, 0.1, 0.1);
+    for (let k = 0; k < 6; k++) {
+      const hz = between(2400, 4400);
+      this.#hush(between(0.015, 0.09), 0.008, 0.22 * between(0.3, 1), hz, hz * 0.94, 2, 0.1, 0.12);
+    }
+  }
+  /** The walls answer what passes by just now. It hangs behind the same voice, so it is cut off with it. */
+  #echo(): void {
+    const v = this.#voice;
+    if (!v) return;
+    const { audio } = this.#outlet()!, into = audio.createGain();
+    for (const [wait, much, high] of CAVE) {
+      const late = audio.createDelay(0.2), dull = audio.createBiquadFilter(), soft = audio.createGain();
+      late.delayTime.value = wait;
+      dull.type = 'lowpass';
+      dull.frequency.value = high;
+      soft.gain.value = much;
+      into.connect(late).connect(dull).connect(soft).connect(v.dry);
+    }
+    v.walls = into;
   }
   /** Wood slides on wood. */
   #slides(wait: number, long: number, loud: number, out: boolean): void {
@@ -388,7 +428,7 @@ export class UiSounds {
   #tone(wait: number, hz: number, long: number, loud: number, { type = 'sine', to, within = 0.1, rise = 0.008, room = 0.8 }: Tone = {}): void {
     const o = this.#outlet();
     if (!o) return;
-    const { audio } = o, start = audio.currentTime + 0.02 + wait, osc = audio.createOscillator(), gain = audio.createGain();
+    const { audio } = o, start = audio.currentTime + (this.#voice ? AHEAD : 0.02) + wait, osc = audio.createOscillator(), gain = audio.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(hz, start);
     if (to) osc.frequency.exponentialRampToValueAtTime(to, start + within);
@@ -404,7 +444,7 @@ export class UiSounds {
   #hush(wait: number, long: number, loud: number, from: number, to: number, sharp: number, room: number, rise = 0.35): void {
     const o = this.#outlet();
     if (!o) return;
-    const { audio } = o, start = audio.currentTime + 0.02 + wait, noise = audio.createBufferSource(), band = audio.createBiquadFilter(), gain = audio.createGain();
+    const { audio } = o, start = audio.currentTime + (this.#voice ? AHEAD : 0.02) + wait, noise = audio.createBufferSource(), band = audio.createBiquadFilter(), gain = audio.createGain();
     noise.buffer = audio.createBuffer(1, Math.max(1, Math.floor(audio.sampleRate * long)), audio.sampleRate);
     const samples = noise.buffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -421,9 +461,10 @@ export class UiSounds {
   }
   /** Straight out, and so much of it into the room. */
   #send(o: Outlet, from: AudioNode, much: number): void {
-    const { dry, wet } = this.#roomIn(o), part = o.audio.createGain();
+    const { dry, wet } = this.#voice ?? this.#roomIn(o), part = o.audio.createGain();
     part.gain.value = much;
     from.connect(dry);
+    if (this.#voice?.walls) from.connect(this.#voice.walls);
     from.connect(part).connect(wet);
   }
   #roomIn({ audio, out }: Outlet): { dry: GainNode; wet: GainNode } {

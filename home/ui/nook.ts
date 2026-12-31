@@ -3,7 +3,7 @@
 // of the page, as in panel.ts, and marked the same way (`data-b`, `data-step`).
 //
 // Everything is measured in the panel's own pixels, `size`; on a low screen all of it is made smaller together.
-import { Sparks, clamp, plant, pop, push, sheet, smooth, sprigs, stem, swing, way } from './paint.ts';
+import { Passing, Sparks, clamp, plant, pop, push, sheet, smooth, sprigs, stem, swing, way } from './paint.ts';
 import type { Brush, Sheet, Spot, Sprig, Step, Sway } from './paint.ts';
 import { Loop, WATCHED, boxOf, calm, fineness, really, stepOf } from './panel.ts';
 import { paintButton } from './pieces.ts';
@@ -64,6 +64,7 @@ export class Nook {
   #sparks = new Sparks();
   #loop = new Loop((now, seconds) => this.#frame(now, seconds));
   #hand = { x: 0, y: 0 };
+  #passing = { ivy: new Passing(), ferns: new Passing() };
   #ghost: HTMLElement | null = null;
   #solid: HTMLElement[] = [];
 
@@ -184,7 +185,7 @@ export class Nook {
     const much = Math.sign(dx) * Math.min(26, far) * 0.085;
     let n = push(this.#ferns.map((f) => f), x, y + 40, 44, much);
     for (const v of this.#ivy) n += push(v.sprigs, x, y, 44, much);
-    if (n > 1) this.#p.sounds.leaves('night');
+    if (this.#passing.ferns.over(this.#ferns, x, y + 40) + this.#passing.ivy.over(this.#ivy.flatMap((v) => v.sprigs), x, y)) this.#p.sounds.leaves('night');
     if (n) this.wake();
   }
 
