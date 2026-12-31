@@ -92,7 +92,10 @@ test('alone, a tap on the flame puts it out, but only while it burns', () => {
   assert.ok(t && !t.friend);
   assert.ok(!helpToast(life, c.id).ok || w.now - t.starts >= window.from * 1000, 'not before it burns');
   advance(life, t.starts + (window.from + 0.5) * 1000);
+  ownerWatches(life, true);
+  const points = c.fond.points;
   assert.ok(helpToast(life, c.id).ok);
+  assert.equal(c.fond.points, points + 2, 'putting it out counts toward a heart');
   assert.equal(toastingNow(w)[0].rescued, w.now);
   assert.ok(!helpToast(life, c.id).ok, 'once is enough');
 });

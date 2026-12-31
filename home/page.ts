@@ -1299,11 +1299,12 @@ function bodies(now: number): Body[] {
 }
 
 // ---- you have come close ----
-const gaze = new Gaze();
-/** Whom the view is on, if it has been brought close by hand and is left there: the world hears of it (gaze.ts). */
+const gaze = new Gaze(), trail = new Gaze(); // close by, and followed from further off
+/** Whom the view is on: brought close and left there, or followed (by you, or by the view once you have pressed Sit back). */
 function look(now: number): void {
-  const watching = !waiting && !album.watching && !hand.busy && !hand.brush && room.may === 'act' && eye.is.far <= CLOSE_BY && Date.now() - touchedAt < THERE;
-  const on = watching ? inTheMiddle([...room.creatures.keys()].flatMap((id) => {
+  const there = !waiting && !album.watching && !hand.busy && !hand.brush && room.may === 'act' && Date.now() - touchedAt < THERE;
+  const close = there && eye.is.far <= CLOSE_BY;
+  const on = close ? inTheMiddle([...room.creatures.keys()].flatMap((id) => {
     const w = stage.where(id);
     if (!w || !eye.sees(w.middle.x)) return [];
     const { x, y } = above.copy(w.middle).project(camera);
@@ -1311,6 +1312,10 @@ function look(now: number): void {
   })) : null;
   const who = gaze.update(now, on);
   if (who) void tell({ kind: 'look-at', who });
+  // Sitting back counts only if you asked for it: an upright phone starts that way, and an open page earns nothing.
+  const sat = satBack && director.subject && director.subject !== 'drift' && 'cast' in director.subject ? director.subject.cast[0] : null;
+  const followed = trail.update(now, there && !close ? (eye.following ?? sat) : null);
+  if (followed) void tell({ kind: 'look-at', who: followed, quiet: true });
 }
 
 // ---- every frame ----

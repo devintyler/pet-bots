@@ -43,7 +43,7 @@ test('stroking brings you closer three times a day, and it never falls because y
   const life = make(['steepwell']), [c] = life.world.creatures;
   ownerWatches(life, true);
   const steps = Array.from({ length: 30 }, () => { const was = c.fond.points; pet(life, c.id); return c.fond.points - was; });
-  assert.deepEqual(steps.slice(0, 5), [1, 1, 1, 0, 0], 'a point for each of the first three');
+  assert.deepEqual(steps.slice(0, 5), [2, 2, 2, 0, 0], 'two points for each of the first three');
   assert.ok(steps.slice(3).every((s) => s === 0), 'and then only that it likes it');
   assert.ok(bondOf(life.world, c, OWNER) < 0.14, 'nobody loves you after a minute of stroking');
   const was = c.fond.points;
@@ -341,7 +341,7 @@ test('with everything they make, give and keep, all that is told can be understo
   for (let seed = 1; seed <= 3; seed++) {
     const life = make(['steepwell', 'selvedge', 'beware'], seed), w = life.world;
     ownerWatches(life, true);
-    for (const c of w.creatures) setBond(w, c, OWNER, 0.3); // a few days in: they make presents for you from the first heart
+    for (const c of w.creatures) setBond(w, c, OWNER, 0.34); // a few days in: they make presents for you from the first heart
     const news: News[] = [{ ...welcome(life, 'page-1', 'act'), number: ++w.count.news }];
     life.news = [];
     for (let i = 0; i < 48; i++) { // eight hours: they do one thing for a good while

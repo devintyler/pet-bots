@@ -84,10 +84,9 @@ export type Fond = {
   today: number; // points earned that day: at most 12
   done: Record<string, number>; // how often each kind of deed counted that day
   given: string[]; // things whose giving has counted already: a thing counts once in its life
-  watched: number; // hours of watching that have not made a point yet
 };
-export const newFond = (): Fond => ({ points: 0, golden: false, day: -1, today: 0, done: {}, given: [], watched: 0 });
-/** How close two creatures are, one number for both. Up to 6 points a day, and down by rough things, one heart a day at most. `done`: how often each deed counted today. */
+export const newFond = (): Fond => ({ points: 0, golden: false, day: -1, today: 0, done: {}, given: [] });
+/** How close two creatures are, one number for both. Up to 4 points a day, and down by rough things, one heart a day at most. `done`: how often each deed counted today. */
 export type Pair = { points: number; day: number; gained: number; floor: number; done: Record<string, number> };
 
 export type Creature = {
@@ -180,6 +179,7 @@ export type Thing = { id: string; record: ItemRecord; at?: Spot; heldBy?: string
   // put away. Otherwise it is a present: wherever `who` would set it down, it goes into its basket instead.
   hand?: { who: string; lent?: true };
   theirs?: true; // it has stood on the shelf: from then on it is theirs to move about too, and none of them ever throws it away
+  bought?: true; // you bought it in the shop: given, it counts a little more (bonds.ts)
   room?: true; // `in` a creature: kept in its room in the old tree (what you gave it), not in its basket. See baskets.ts
 };
 

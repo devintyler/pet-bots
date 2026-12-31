@@ -181,8 +181,8 @@ export const asNow = (c: Creature, now: number): CreatureNow => ({
   ...(c.rhythm?.listening && c.rhythm.until > now && { rhythm: { beats: c.rhythm.beats, until: c.rhythm.until } }),
 });
 /** What the page may know of a thing: not what is in a present. */
-export function thingNow(life: Pick<Life, 'creature'>, { made, hand, theirs, record, room, ...t }: Thing): ThingNow {
-  void made, hand, theirs;
+export function thingNow(life: Pick<Life, 'creature'>, { made, hand, theirs, bought, record, room, ...t }: Thing): ThingNow {
+  void made, hand, theirs, bought;
   const maker = life.creature(t.from ?? t.by), whose = t.for === OWNER ? undefined : life.creature(t.for)?.record.name;
   return { ...t, ...(room && t.in && { room }), record: t.wrapped ? paper(maker && modelOf(maker.record), whose) : record };
 }

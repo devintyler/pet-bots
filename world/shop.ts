@@ -162,6 +162,7 @@ export function buy(life: Life, id: string, to?: string): Answer {
     if (!c && full(w, OWNER)) return no('your basket is full');
     shop.goods = shop.goods.filter((g) => g !== good);
     t.in = OWNER;
+    t.bought = true;
     delete t.slot;
     life.note({ kind: 'owner-bought', from: 'owner', thing: id });
     life.tellThing(t);

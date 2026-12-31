@@ -25,7 +25,7 @@ test('a heart that fills while you are there is told to the page, and the creatu
   const life = make(), c = life.creature('steepwell')!;
   ownerWatches(life, true);
   grow(life, c, OWNER, 'feast', 'plum');
-  grow(life, c, OWNER, 'gift', 'plum');
+  grow(life, c, OWNER, 'bought', 'kite');
   assert.equal(heartsOf(c), 1);
   run(life, 5);
   assert.deepEqual(told(life).map((n) => n.kind === 'heart' && [n.who, n.hearts]), [['steepwell', 1]]);

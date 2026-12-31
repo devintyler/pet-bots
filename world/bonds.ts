@@ -3,8 +3,9 @@
 //
 //   with you    nine hearts are earned (the cost of each is in YOUR_COSTS) and a tenth, golden, is not: it is given, with a ceremony
 //               that is not built yet, so for now only `setHearts` (a test home) can give it. A deed counts so many times a day, and a
-//               day holds 12 points, and turns at four in the morning. They NEVER fall. They only come while you are there.
-//   between     two creatures have one number of five hearts (PAIR_COSTS). It goes up by 6 points a day at most, and down by rough
+//               day holds 10 points, and turns at four in the morning. They NEVER fall. They only come while you are there, and only
+//               for something you do: being there earns nothing.
+//   between     two creatures have one number of five hearts (PAIR_COSTS). It goes up by 4 points a day at most, and down by rough
 //               things, but never by more than one heart in a day.
 //   the rest    of the game reads closeness as a share of the top (`bondOf`: 0 to 1), as it always did.
 //
@@ -32,54 +33,54 @@ export const ONE_HEART = 1 / EARNED_HEARTS;
 
 export type Deed =
   // yours:
-  | 'visit' | 'watch' | 'touch' | 'pet' | 'lift' | 'brush' | 'bathe' | 'play' | 'gift' | 'feast' | 'snack' | 'wish' | 'want' | 'turned' | 'opened' | 'named' | 'answered' | 'spoke' | 'looked' | 'witness' | 'pester'
+  | 'touch' | 'tap' | 'pet' | 'lift' | 'brush' | 'bathe' | 'play' | 'lend' | 'toast' | 'gift' | 'bought' | 'feast' | 'snack' | 'wish' | 'want' | 'turned' | 'opened' | 'named' | 'answered' | 'spoke' | 'looked' | 'witness' | 'pester'
   // among them:
   | 'give' | 'hug' | 'comfort' | 'dance' | 'chase' | 'show' | 'wave' | 'say' | 'sorry' | 'meet' | 'sit' | 'rob' | 'shove' | 'scare';
 
 // ---- the table ---------------------------------------------------------------------------------------------------------
 
-/** What it costs to earn each heart with you, in points: about seven weeks at 8 points a day. */
+/** What it costs to earn each heart with you, in points: 31 days of being there at the very least. */
 export const YOUR_COSTS = [6, 10, 16, 24, 32, 40, 50, 60, 70] as const;
 /** The same between two creatures. */
 export const PAIR_COSTS = [8, 16, 28, 44, 60] as const;
 /** A day holds this much for each creature, however busy it is. */
-export const A_DAY = 12;
+export const A_DAY = 10;
 /** What a pair can win in a day, before the roll of how well they get on (`gettingOn`). */
-const PAIR_A_DAY = 6;
+const PAIR_A_DAY = 4;
 /** And how often the same deed counts between the same two in a day (my own addition: the table has only the 6 points). */
 const PAIR_TIMES = 2;
 /**
- * What you do. `points` for each time it counts, `times` a day, and `same`: deeds that share one count (a stroke or a carry are
- * three a day together). After that the creature still enjoys it; it just is not worth more. No `points` at all: it only
- * cheers it up. Pestering gives nothing and a heart never falls.
+ * What you do. `points` for each time it counts, `times` a day, and `same`: deeds that share one count. After that the creature
+ * still enjoys it; it just is not worth more. A deed that is not here earns nothing: a tap, pestering, and being at its
+ * hatching or transformation (those only happen while you are there). A heart never falls.
  */
 const POINTS_FROM_YOU: Partial<Record<Deed, { points: number; times: number; same?: string }>> = {
-  visit: { points: 2, times: 1 }, // the first time of the day that it is awake and you are there
-  watch: { points: 1, times: 2 }, // for each half hour, while it is awake
-  pet: { points: 1, times: 3, same: 'stroke' },
-  lift: { points: 1, times: 3, same: 'stroke' },
+  pet: { points: 2, times: 3 },
+  lift: { points: 1, times: 2 }, // dragged about
   brush: { points: 2, times: 1, same: 'wash' },
   bathe: { points: 2, times: 1, same: 'wash' },
-  play: { points: 2, times: 3 },
-  gift: { points: 3, times: 1 }, // and the same thing counts only once in its life
-  feast: { points: 4, times: 1, same: 'food' }, // food to its taste
+  play: { points: 2, times: 2 }, // a game it asked for: you throw, or tap its rhythm back
+  lend: { points: 1, times: 2 }, // something of yours to hold for a while
+  toast: { points: 2, times: 1 }, // you put out its burning marshmallow
+  gift: { points: 2, times: 1 }, // and the same thing counts only once in its life
+  bought: { points: 3, times: 1 }, // a thing you bought in the shop
+  feast: { points: 3, times: 1, same: 'food' }, // food to its taste
   snack: { points: 2, times: 1, same: 'food' },
-  wish: { points: 6, times: 1, same: 'asked' }, // what it asked for in the shop, or its wish granted
-  want: { points: 6, times: 1, same: 'asked' },
-  turned: { points: 2, times: 1 }, // you came when it was lonely, upset or had missed you
-  opened: { points: 2, times: 1, same: 'moved' }, // a present it made for you, or the name of a thing it made
-  named: { points: 2, times: 1, same: 'moved' },
-  answered: { points: 2, times: 1, same: 'moved' }, // its question (questions.ts)
+  wish: { points: 4, times: 1, same: 'asked' }, // what it asked for in the shop, or its wish granted
+  want: { points: 4, times: 1, same: 'asked' },
+  turned: { points: 2, times: 1 }, // you came when it was lonely
+  opened: { points: 2, times: 1 }, // a present it made for you, or what it brought you
+  answered: { points: 2, times: 1 }, // its question (questions.ts)
+  named: { points: 1, times: 1 }, // you named a thing it made
   spoke: { points: 1, times: 1 }, // you said something to it
-  looked: { points: 1, times: 1 }, // you looked at it close until it looked back
-  witness: { points: 5, times: Infinity }, // you were there at its hatching or its transformation
+  looked: { points: 1, times: 2 }, // you zoomed in on it, or followed it, also sitting back
 };
 /** Between two of them. A taking and a shove lower it. (Trades, a thing given back and a quarrel that is not mended come with `what things mean`.) */
 const BETWEEN_THEM: Partial<Record<Deed, number>> = { play: 2, chase: 2, dance: 2, give: 3, hug: 2, comfort: 2, sorry: 4, sit: 1, meet: 1, rob: -3, shove: -2 };
 /** How often one of them counts between the same two in a day, if not twice: being near each other happens all day, so once. */
 const PAIR_ONCE: Deed[] = ['sit', 'meet'];
 /** What helps against feeling alone, and how much of it: a few strokes, or one present. */
-const CHEERS: Partial<Record<Deed, number>> = { touch: 0.07, pet: 0.14, brush: 0.14, bathe: 0.14, gift: 0.5, opened: 0.25, feast: 0.5, snack: 0.5, play: 0.25, lift: 0.08, wish: 0.8, want: 0.8 };
+const CHEERS: Partial<Record<Deed, number>> = { lend: 0.25, toast: 0.25, bought: 0.5, touch: 0.07, pet: 0.14, brush: 0.14, bathe: 0.14, gift: 0.5, opened: 0.25, feast: 0.5, snack: 0.5, play: 0.25, lift: 0.08, wish: 0.8, want: 0.8 };
 export const DEED_OF: Partial<Record<Verb, Deed>> = { give: 'give', hug: 'hug', comfort: 'comfort', dance: 'dance', chase: 'chase', show: 'show', wave: 'wave', say: 'say', bow: 'sorry', scare: 'scare' };
 
 // ---- hearts from points ------------------------------------------------------------------------------------------------
@@ -141,13 +142,13 @@ export function grow(life: Life, c: Creature, by: string, deed: Deed, what?: str
 /** The points of a day that has not turned yet. */
 function today(life: Life, c: Creature): Creature['fond'] {
   const f = c.fond, day = dayOf(life.world.now, life.world.offset);
-  if (f.day !== day) Object.assign(f, { day, today: 0, done: {}, watched: Math.min(f.watched, 0.5) });
+  if (f.day !== day) Object.assign(f, { day, today: 0, done: {} });
   return f;
 }
 function earn(life: Life, c: Creature, deed: Deed, what?: string): void {
   const rule = POINTS_FROM_YOU[deed];
   if (!rule || !life.world.owner.watching) return; // it only fills while you are there to see it
-  const f = today(life, c), group = rule.same ?? deed, once = deed === 'gift' || deed === 'want' || deed === 'wish';
+  const f = today(life, c), group = rule.same ?? deed, once = deed === 'gift' || deed === 'bought' || deed === 'want' || deed === 'wish';
   if ((f.done[group] ?? 0) >= rule.times || f.today >= A_DAY || (once && what !== undefined && f.given.includes(what))) return;
   f.done[group] = (f.done[group] ?? 0) + 1;
   if (once && what !== undefined) f.given = [...f.given, what].slice(-200);
@@ -175,19 +176,16 @@ function change(life: Life, c: Creature, o: Creature, points: number, deed: Deed
   p.points += more;
 }
 
-/** You were there, and it was awake: the first time today is a visit, and each half hour of watching is a point (two a day). */
+/**
+ * You were there, and it was awake. That earns nothing by itself; it is kept in mind (growing up reads it), and a heart that
+ * waited for you fills now.
+ */
 export function beingWatched(life: Life, c: Creature, hours: number): void {
   c.past.watched = (c.past.watched ?? 0) + hours;
-  earn(life, c, 'visit');
-  const f = today(life, c);
-  f.watched += hours;
-  while (f.watched >= 0.5) {
-    f.watched -= 0.5;
-    earn(life, c, 'watch');
-  }
-  if ((f.done.watch ?? 0) >= POINTS_FROM_YOU.watch!.times) f.watched = 0; // what is left over is not saved up for tomorrow
   newHeart(life, c, OWNER);
 }
+/** How often you have played with it, one way or another: growing up and its life story go by this. */
+export const gamesWith = (c: Creature) => (['play', 'lend', 'tap'] as const).reduce((n, deed) => n + (c.past[`${OWNER} ${deed}`] ?? 0), 0);
 
 // ---- feeling alone ---------------------------------------------------------------------------------------------------
 

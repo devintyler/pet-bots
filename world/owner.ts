@@ -234,7 +234,7 @@ export function poke(life: Life, who: string): Answer {
   }
   c.pokes.push(w.now);
   const tooMuch = c.pokes.length > 3;
-  grow(life, c, OWNER, tooMuch ? 'pester' : 'play');
+  grow(life, c, OWNER, tooMuch ? 'pester' : 'tap'); // a tap earns nothing
   if (asleep(c)) wake(life, c, because);
   else begin(life, c, { do: 'startled', takes: 1.1, feel: tooMuch ? 'cross' : 'surprised' });
   makeWay(life, c);
@@ -262,7 +262,7 @@ export function moveThing(life: Life, id: string, at: Spot): Answer {
     .filter((c) => !asleep(c) && c.id !== had && !c.carried && inSight(w.place, whereNow(c, w.now).at, t.at!))
     .map((c) => ({ c, far: apart(whereNow(c, w.now).at, t.at!) }))
     .sort((a, b) => a.far - b.far);
-  for (const { c, far } of seeing) if (far < 2.5) grow(life, c, OWNER, 'play'); // thrown to it, more or less
+  for (const { c, far } of seeing) if (far < 2.5) grow(life, c, OWNER, 'tap'); // thrown to it, more or less: points only for a game it asked for (you.ts)
   // Now and then somebody notices, and then at once: the nearest, often, and a second one sometimes. Not everybody, and not as each
   // one finishes what it was doing, minutes later (B18): whoever does not turn to it now has not noticed.
   let turned = 0;
@@ -303,10 +303,10 @@ export function giveThing(life: Life, id: string, to: string, lend = false): Ans
     life.tellThing(has);
   }
   const because = life.note({ kind: borrows ? 'owner-lent' : 'owner-gave', from: 'owner', whom: to, thing: id });
-  if (borrows) grow(life, c, OWNER, 'play'); // something to play with, from you
+  if (borrows) grow(life, c, OWNER, 'lend'); // something to play with, from you
   else {
     // Its own present back is no present, and the same thing twice is only half of one.
-    if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, hoped ? 'want' : c.fancies === id ? 'wish' : t.record.food ? (t.record.food === tasteOf(w, c).loves ? 'feast' : 'snack') : 'gift', id); // `fancies`: what it had looked at in the shop
+    if (t.by !== to && t.from !== OWNER) grow(life, c, OWNER, hoped ? 'want' : c.fancies === id ? 'wish' : t.record.food ? (t.record.food === tasteOf(w, c).loves ? 'feast' : 'snack') : t.bought ? 'bought' : 'gift', id); // `fancies`: what it had looked at in the shop
     if (c.fancies === id) delete c.fancies;
     Object.assign(t, { from: OWNER, for: to });
   }

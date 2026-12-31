@@ -1148,3 +1148,9 @@ A matching look got a fifth part of its own for what it borrows (format 37). A t
 For this once the nubs (the spout looked like a hand); the extra slot stays, as it worked better. Merged (format 37) and
 restarted; the two looks were replaced in the saved world by a one-off script. The world from before is
 `data/copies/replaced-before-match-2026-12-31T00-46-22.sqlite`.
+
+### The pace of the hearts (owner, 2026-12-30)
+With you: a day holds 10 points, only for what you do (stroking, brushing, gifts, things bought, marshmallows and so on); a tap,
+an open page and being there give nothing. Between creatures: 4 points a day instead of 6, still moving while you are away.
+Later: feelings below zero between creatures (`backlog.md`). Built; the table is in `world/README.md`, the why in
+`notes/hearts-pace.md`.

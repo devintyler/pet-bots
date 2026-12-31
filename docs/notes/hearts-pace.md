@@ -50,11 +50,10 @@ moving while the owner is away: coming back to changes is part of the fun.
 - Points for being there at a hatching or transformation: they could not be missed.
 
 ## Where it stands
-Agreed in talk on 2026-12-30; **nothing built**. Waiting for the owner's go.
-
-To build (no paid call, no model prompt, no saved format expected):
-- The table, the daily 10 and the pair 4; `world/README.md`; `world/hearts.test.ts` (days per heart).
-- Check before building: that follow and sit back reach the world as a zoom does (`look` in `home/page.ts`, `look-at`);
-  how a bought thing is told from any other (`buy`, `giveThing`); that putting out a marshmallow is `help-toast`.
+**Built** on 2026-12-30 (format 38: `quiet` of `look-at`), not yet in the running game. No paid call, no model prompt changed.
+- The builder's choices: food bought in the shop counts as food, not as a bought thing; things bought before this count as
+  gifts; "Sit back" counts only once pressed, since an upright phone starts that way; a tap no longer lifts loneliness;
+  growing up and the life story still count taps and lending as games, so creatures develop as before.
+- Seen in a browser (PC and upright phone sizes): "Sit back" reaches the world, a page left alone sends nothing.
 
 Later, in `backlog.md`: five hearts below zero between creatures, with more things that lower them.
