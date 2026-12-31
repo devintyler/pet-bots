@@ -46,6 +46,9 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
   makes the samples and the plan.
 - With the shop's turn (game changes, not only looks): the snail awake; up to 8 things on its shelves; "Pay with
   sparks" moved to settings. With the thing pane: delete a thing for good.
+- Still to restyle (asked 2026-12-31): the hearts panel top left, "say to all", the buttons along the top, all thought
+  bubbles, all notices and alerts, the bubbles of creatures out of view.
+- Settings stays open on a click outside (good for trying sounds).
 - With it: the little map of where each creature is ("Where they are"), as an option to switch on.
 
 **The settings, redesigned (part of the above)**
@@ -62,6 +65,10 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
   they grow.
 - A better long memory and personality (from the review of 2026-12-25).
 - A reset of the world to the first egg, at the very end (how: `archive/backlog-2026-12-24.md`).
+
+**Understanding what you say (P2, asked 2026-12-31)**
+- A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
+  tells nothing. To be improved.
 
 ## Upkeep
 | P | What |
