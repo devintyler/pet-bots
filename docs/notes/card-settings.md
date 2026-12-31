@@ -50,8 +50,28 @@ settings are overwhelming (sections, important things on top, the small panel on
   pop-up would likely feel strange).
 - Things like vines grow and then settle; touching the panel's parts then gives further animation.
 
+## Chosen from round two (2026-12-30, the owner's first take)
+"Much better"; the animation and sound are right ("nailed it"). One family, by what is being shown:
+| What | Style |
+| --- | --- |
+| A creature's card | **Moonvine**, with a day version and a night version |
+| The same, in the cave | **Still water** (whether the creature's place or the viewer's decides: open) |
+| Shop; basket in a like way; card in the tree; maybe the main settings | **The nook** |
+| Along the bottom: list of creatures, album, maybe hearts | **Morning mist** (kept, places still being found) |
+
+Quilt is out. Still to fix: text a little too small now; the panel is still cluttered and poorly organised. Show only
+what is needed and let more be opened; give every kind of thing its place before drawing more.
+Pages: branch `ui-ideas-opus` (`2026-12-30-interface-card-round2.html`), served by unit `pets-ideas`, port 8874.
+
+## The card (2026-12-30)
+- Opened mainly to **follow or find** a creature; then its status, what it is thinking, and whether it asks for something.
+- Moonvine is only a little crowded; the trouble is that it reads as a block of text with nothing set apart.
+- Everything that can be touched is a magical button, never a text link (also yes/no on a wish, and the bottom row).
+- Proposed and generally agreed: always shown: name, feeling, hearts, on its mind, talk (one line that opens to the chat),
+  Follow, Brush, Room; a glowing bud only while it asks or wishes; tabs Things, Friends, About; a corner menu for name
+  and voice, wardrobe, what happened, goodbye.
+
 ## Where it stands
-Round two is with the owner: `http://100.78.201.111:8874/round2.html` (unit `pets-ideas`; on branch `ui-ideas-opus`,
-`docs/reviews/2026-12-30-interface-card-round2.html`). Five cards on PC, keys 1 to 5: Moonvine, Quilt by lamplight,
-Still water, The nook, Morning mist (along the bottom). "More" is gone: everything at most one click away. Waiting for
-their reaction. Then: phone, shop and the rest. Still to ask: what they open the card for, what to keep and drop.
+All chosen styles are to be tried where the table says. Proposed order: the card first (Moonvine day and night, Still
+water; this layout), then the Nook (shop, basket, tree card, settings), then Morning mist (the bottom), then the phone
+with quick actions near the hand. Waiting for the owner's go.
