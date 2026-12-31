@@ -83,6 +83,6 @@ Pages: branch `ui-ideas-opus` (`2026-12-30-interface-card-round2.html`), served 
   Follow/Brush/Room and Things/Friends/About need different pitches (use those of the hearts); a short closing sound.
 
 ## Where it stands
-Opus is making those changes on the round three page. After the owner's yes: the Nook, then Morning mist, then phone;
+The changes are made (`57f29da`) and with the owner to check: `http://100.78.201.111:8874/round3.html`. After the owner's yes: the Nook, then Morning mist, then phone;
 then into the game a screen at a time. Any served sample page must take only known values from its address (it shares a
 host with the game).
