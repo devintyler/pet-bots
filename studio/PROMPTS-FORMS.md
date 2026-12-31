@@ -100,8 +100,9 @@ Give each of the two something that is plainly the other's, so that anybody who 
 
 - **Only add.** Nothing they have is changed or taken away, and their skin stays as it is.
 - One or two additions for each are plenty. Nothing may cover a face, or a light in a chest.
-- Steepwell: Free places: ears, top, back, tail, neck, heart, and room for 1 more part of its own.
-- Selvedge: Free places: top, back, tail, neck, and room for 2 more parts of its own.
+- Steepwell: Free places: ears, top, back, tail, neck, heart, and room for 2 more parts of its own.
+- Selvedge: Free places: top, back, tail, neck, and room for 3 more parts of its own.
+- A matching look may have one part of its own more than the guide says, for what it borrows.
 - In `own` write only the new parts. In `colors` you can set hands and paws, and nothing else.
 - Write a new note for each: one or two short sentences.
 

@@ -2,7 +2,7 @@
 // owner reads is what is sent. The creature guide goes in front of it, the same as for an egg.
 import type Anthropic from '@anthropic-ai/sdk';
 import type { CreatureRecord } from '../shared/creature.ts';
-import { KEPT, MAY_GO, MOST_OWN, PLACES } from './forms.ts';
+import { KEPT, MAY_GO, MOST_OWN, MOST_OWN_PAIR, PLACES } from './forms.ts';
 import type { FormKind } from './forms.ts';
 import type { Turn } from './prompts.ts';
 
@@ -13,9 +13,8 @@ export type Wanted = { kind: FormKind; records: readonly CreatureRecord[]; lives
 const written = ({ voice: { tuned: _, ...voice }, ...record }: CreatureRecord) => JSON.stringify({ ...record, voice });
 const lines = (list: readonly string[]) => list.map((l) => `- ${l}`).join('\n');
 const freePlaces = (r: CreatureRecord) => PLACES.filter((p) => !r[p]);
-const ownRoom = (r: CreatureRecord) => MOST_OWN - r.own.length;
-const room = (r: CreatureRecord) => {
-  const free = freePlaces(r), own = ownRoom(r);
+const room = (r: CreatureRecord, most = MOST_OWN) => {
+  const free = freePlaces(r), own = Math.max(0, most - r.own.length);
   return `Free places: ${free.join(', ') || 'none'}, and room for ${own || 'no'} more ${own === 1 ? 'part' : 'parts'} of its own.`;
 };
 
@@ -60,8 +59,9 @@ Give each of the two something that is plainly the other's, so that anybody who 
 
 - **Only add.** Nothing they have is changed or taken away, and their skin stays as it is.
 - One or two additions for each are plenty. Nothing may cover a face, or a light in a chest.
-- ${a.name}: ${room(a)}
-- ${b.name}: ${room(b)}
+- ${a.name}: ${room(a, MOST_OWN_PAIR)}
+- ${b.name}: ${room(b, MOST_OWN_PAIR)}
+- A matching look may have one part of its own more than the guide says, for what it borrows.
 - In \`own\` write only the new parts. In \`colors\` you can set hands and paws, and nothing else.
 - Write a new note for each: one or two short sentences.
 

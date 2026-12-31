@@ -4,13 +4,15 @@
 //   second-egg   the colours, and what grows on it. One part may go at most, and something has to be added
 //   pair         nothing is changed or taken away: only free places are filled, and the ends of arms and legs may be coloured.
 //                What is added comes in the friend's colours, so that one sees whom it matches
-import { mendCreature } from '../shared/creature.ts';
+import { MOST_OWN, mendCreature } from '../shared/creature.ts';
 import type { CreatureRecord } from '../shared/creature.ts';
 
 export type FormKind = 'second-egg' | 'pair';
 /** The places for parts from a list. Each holds one. */
 export const PLACES = ['ears', 'top', 'back', 'tail', 'neck', 'heart'] as const;
-export const MOST_OWN = 4; // own parts: the record holds no more (shared/creature.ts)
+export { MOST_OWN };
+/** A matching look has one part more, so that a creature with four can still borrow one. */
+export const MOST_OWN_PAIR = MOST_OWN + 1;
 export const MAY_GO = 1; // so many old parts may be gone after a second egg
 
 /** What Opus may write for a second egg. Everything else comes from the old record. */
@@ -53,6 +55,10 @@ export function change(old: CreatureRecord, changes: unknown, kind: FormKind, fr
       if (wanted[key] === null || wanted[key] === 'none') delete next[key];
       else next[key] = wanted[key];
     }
+    if (Array.isArray(next.own) && next.own.length > MOST_OWN) {
+      repairs.push(`own: there is room for ${MOST_OWN}, so the rest was left out.`);
+      next.own = next.own.slice(0, MOST_OWN);
+    }
   } else {
     const colors = (wanted.colors ?? {}) as Record<string, unknown>;
     next.colors = { ...old.colors, ...Object.fromEntries(ENDS.filter((k) => colors[k]).map((k) => [k, colors[k]])) };
@@ -64,7 +70,7 @@ export function change(old: CreatureRecord, changes: unknown, kind: FormKind, fr
       else next[key] = wanted[key];
     }
     if (wanted.pattern) repairs.push('pattern: the skin stays as it is.');
-    const own = Array.isArray(wanted.own) ? wanted.own : [], room = MOST_OWN - old.own.length;
+    const own = Array.isArray(wanted.own) ? wanted.own : [], room = MOST_OWN_PAIR - old.own.length;
     if (own.length > room) repairs.push(`own: there is room for ${room} more, so the rest was left out.`);
     next.own = [...old.own, ...own.slice(0, room)];
   }

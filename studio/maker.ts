@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { must } from '../shared/check.ts';
-import { CreatureFile, mendCreature } from '../shared/creature.ts';
+import { CreatureFile, MOST_OWN, mendCreature } from '../shared/creature.ts';
 import type { CreatureRecord } from '../shared/creature.ts';
 import { tooAlike } from './alike.ts';
 import type { Start } from './dice.ts';
@@ -170,5 +170,8 @@ export class Maker {
 /** What is drawn, looked at and saved is the repaired record: one and the same. */
 function readRecord(data: unknown): Version | null {
   const r = mendCreature(data);
-  return r.ok ? { record: r.value, repairs: r.repairs.slice(0, 8) } : null;
+  if (!r.ok) return null;
+  // The format holds one part more, for a matching look: a new creature does not get it.
+  const { own } = r.value, over = own.length > MOST_OWN ? [`own: there is room for ${MOST_OWN}, so the rest was left out.`] : [];
+  return { record: { ...r.value, own: own.slice(0, MOST_OWN) }, repairs: [...over, ...r.repairs].slice(0, 8) };
 }

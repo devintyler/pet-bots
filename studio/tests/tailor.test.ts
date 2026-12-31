@@ -68,7 +68,8 @@ test('a pair only adds: whatever is there already stays exactly as it was', () =
   assert.ok(r.repairs.length >= 4, 'and Opus is told');
   assert.match(change(moth, { ears: 'cat' }, 'pair')!.problems.join(), /Nothing was added/);
   const many = Array.from({ length: 4 }, (_, i) => ({ on: 'body', at: i * 40, widths: [0.1, 0.1] }));
-  assert.equal(change(teapot, { own: many }, 'pair')!.record.own.length, 4, 'no more than there is room for');
+  assert.equal(change(teapot, { own: many }, 'pair')!.record.own.length, 5, 'one more than a creature is made with');
+  assert.equal(change(teapot, { own: many }, 'second-egg')!.record.own.length, 4, 'and only a matching look');
 });
 
 test('it is drawn as it is now, changed, looked at, and only then fit to wear', async (t) => {
