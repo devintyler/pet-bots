@@ -78,7 +78,7 @@ test('the mixer keeps only levels that make sense', () => {
   assert.deepEqual(readLevels(null), {});
 });
 test('the copied text has the form of the defaults, and says which kind of device it is from', () => {
-  assert.equal(asText('iPhone', { overall: 1, music: 0.4, around: 0.85, voices: 1, things: 0 }), 'iPhone: { overall: 100, music: 40, around: 85, voices: 100, things: 0 },');
+  assert.equal(asText('iPhone', { overall: 1, music: 0.4, around: 0.85, voices: 1, things: 0, ui: 0.9, hints: 0.5 }), 'iPhone: { overall: 100, music: 40, around: 85, voices: 100, things: 0, ui: 90, hints: 50 },');
   for (const [kind, mix] of Object.entries(DEFAULTS)) { // whatever they are just now
     const levels = Object.fromEntries(Object.entries(mix).map(([k, v]) => [k, v / 100])) as typeof mix;
     assert.equal(asText(kind as keyof typeof DEFAULTS, levels), `${kind}: { ${Object.entries(mix).map(([k, v]) => `${k}: ${v}`).join(', ')} },`);

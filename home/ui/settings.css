@@ -4,6 +4,7 @@
 #sheet.chest > :not(.s-chest) { display: none; }
 .s-chest { --title: #ffeccb; --words: #fbeacb; --dim: #e2c79c; --value: #ffd998; --sorry: #ffc9b5; position: fixed; z-index: 3; color: var(--words); font: 400 17px/1.38 'Literata', Georgia, serif; }
 .s-chest.nook-day { --title: #fff1d6; --words: #fff3d9; --dim: #f0d9b0; }
+#sheet:not(.chest) .grown-only { display: none; } /* a phone's small panels make no sound */
 .carries-somebody .s-chest { opacity: .3; }
 .wood-pane { position: fixed; top: 72px; }
 .wood-pane.hollow { right: 34px; width: 476px; }

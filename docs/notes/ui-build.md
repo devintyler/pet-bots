@@ -121,3 +121,11 @@ By ear; how smooth it is on a real PC; Firefox, Safari; touch on a wide screen; 
 2026-12-31, morning: **all five steps are in the test home** (881 tests), for the owner to try. Not in the real game.
 Then: Morning mist (album), the other surfaces and the phone, still to be designed.
 
+## Fix round `ui-fix-1` (2026-12-31; rows B34-B40, I53-I57 in `docs/fixes.md`)
+- **One way out for all panels**, `home/ui/leave.ts`: the panel is hidden at once, a copy fades. The copy keeps its id (its look hangs on
+  it) and is `inert`: a selector that looks for something open leaves out `[inert]`.
+- How quickly a panel comes is one number, `quick` (`panel.ts`, `nook.ts`; the tree card has its own, and its own beat for the words).
+- Shop and basket have a piece of the shape of their wood under the words (`n-solid`), which takes the taps.
+- While you look into the tree, choosing somebody outside leads out (`Card.show`); the small card is only for narrow screens now.
+- The interface's two volumes are not gains but numbers that `UiSounds` multiplies with (`forUi`: `main`, `soft`).
+- B36 is open. I56 and I57 wait for the owner's choice.

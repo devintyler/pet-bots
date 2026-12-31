@@ -3,7 +3,7 @@
 
 /* ---- the card ---- */
 .vine { position: fixed; left: calc(var(--left) / var(--zoom)); top: calc(var(--top) / var(--zoom)); zoom: var(--zoom); width: 432px; color: var(--ink); font: 400 17px/1.45 'Literata', Georgia, serif; }
-.vine > :not(.v-frame, .n-frame, .n-canvas), .vine [data-for] { display: none !important; } /* what is left of the old card, and the marks where its parts were put */
+.vine > :not(.v-frame, .n-frame, .n-canvas, .n-solid), .vine [data-for] { display: none !important; } /* what is left of the old card, and the marks where its parts were put */
 .vine :is(p, h2, h3, ul, ol) { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .vine h2 { font: 300 43px/1.05 'Fraunces', Georgia, serif; }
 .vine.night h2 { text-shadow: 0 0 24px #a8d8ff80; }
@@ -171,3 +171,8 @@ body.mist { --row: 120px; }
 .mist #card:not(.vine) { max-height: calc(100dvh - var(--row) - 90px); }
 .mist #brushing { bottom: calc(var(--row) + 8px); }
 .mist #drum { bottom: calc(var(--row) + 14px); }
+
+/* It is thinking about your last line: three dots in the place of the arrow (talk.ts). */
+.vine .thinks button svg { opacity: 0; }
+.vine .thinks button { position: relative; cursor: default; }
+.vine .thinks button::before { content: ''; position: absolute; inset: 0; margin: auto; width: 22px; height: 6px; background: radial-gradient(circle, currentColor 2.6px, #0000 3px) 0 0 / 8px 6px; animation: v-dot 1s infinite; }

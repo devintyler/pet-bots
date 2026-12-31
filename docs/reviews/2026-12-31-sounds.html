@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Two sounds to choose: hovering, and the cave's rustle</title>
+<!-- Self-contained. Every sound is made here by the same few lines as in the game (home/ui/sound.ts: tone, hush, send, the room), and is
+     as loud beside "press a button" as it would be there. Nothing in the game has been changed. -->
+<style>
+  :root { --night: #0f2130; --pane: #173143; --line: #38586a; --ink: #eef5f1; --soft: #b5ccca; --warm: #ffd08a; --wood: #4b2f20; --plank: #6a4630; --leaf: #274c3a; --ice: #234a63; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--night); color: var(--ink); font: 17px/1.5 Georgia, serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 44px 20px 150px; }
+  h1 { font-size: 32px; font-weight: 400; line-height: 1.15; margin: 0 0 10px; }
+  h2 { font-size: 24px; font-weight: 400; margin: 46px 0 4px; }
+  p { margin: 0 0 12px; max-width: 64ch; }
+  .dim { color: var(--soft); }
+  button { font: inherit; color: inherit; background: #ffffff14; border: 1px solid #ffffff3d; border-radius: 22px; min-height: 42px; padding: 0 17px; cursor: pointer; }
+  button:hover { background: #ffffff26; }
+  :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; padding: 14px 18px; margin: 10px 0; border-radius: 14px; background: var(--pane); border: 1px solid var(--line); }
+  .wood .row { background: linear-gradient(var(--plank), var(--wood)); border-color: #a87c4c; }
+  .vine .row { background: linear-gradient(#2f5a45, var(--leaf)); border-color: #6f9d74; }
+  .cave .row { background: linear-gradient(#2c5a75, var(--ice)); border-color: #7fb8cf; }
+  .row.now { background: none; border-style: dashed; }
+  .row b { font-weight: 400; font-size: 19px; }
+  .row small { display: block; font-size: 15px; color: #e6e9dc; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .pick[aria-pressed='true'] { background: var(--warm); color: #3a2206; border-color: var(--warm); }
+  .strip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .strip i { height: 40px; border-radius: 10px; background: #ffffff1c; transition: background .15s, transform .15s; }
+  .strip i:hover { background: #ffffff4a; transform: translateY(-3px); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #0a1824f2; border-top: 1px solid var(--line); }
+  .bar > div { max-width: 860px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; }
+  .bar output { flex: 1 1 260px; }
+  label { display: inline-flex; gap: 8px; align-items: center; }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr; } .acts { justify-content: flex-start; } }
+  @media (prefers-reduced-motion: reduce) { .strip i { transition: none; } }
+</style>
+<main>
+  <h1>Two sounds to choose</h1>
+  <p>Press <em>Sound on</em> below first. Move your hand over the eight fields of a row to hear it as in the game: a little different each time. On a phone, tap them or use <em>Eight in a row</em>.</p>
+  <p class="dim">Every idea is as loud as the sound it would replace. To judge that, compare with the press of a button.</p>
+  <p><button type="button" data-play="press">Press a button (for comparison)</button></p>
+  <div id="all"></div>
+</main>
+<div class="bar"><div>
+  <button type="button" id="on">Sound on</button>
+  <label><input type="checkbox" id="notes" /> soft notes underneath</label>
+  <output id="says"></output>
+</div></div>
+<script>
+// ---- how the game makes its sounds (home/ui/sound.ts), in plain script ----
+const SCALE = [0, 2, 4, 7, 9], pitch = (base, i) => base * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
+const R = (a, b) => a + Math.random() * (b - a);
+/** The game's way out at its starting volumes: the interface (0.35), its slider (90 %), "Everything" (115 %). */
+const OUT = 0.35 * 0.9 ** 2 * 1.15 ** 2;
+class Voice {
+  constructor(audio, out) {
+    this.audio = audio;
+    this.much = 1;
+    const dry = (this.dry = audio.createGain()), wet = (this.wet = audio.createGain()), echo = audio.createConvolver(), n = Math.floor(audio.sampleRate * 2.6);
+    echo.buffer = audio.createBuffer(2, n, audio.sampleRate);
+    for (const side of [0, 1]) {
+      const s = echo.buffer.getChannelData(side);
+      for (let i = 0, last = 0; i < n; i++) s[i] = (last += (Math.random() * 2 - 1 - last) * 0.32) * (1 - i / n) ** 3.2;
+    }
+    wet.gain.value = 0.5;
+    dry.connect(out);
+    wet.connect(echo).connect(out);
+  }
+  send(from, much) {
+    const part = this.audio.createGain();
+    part.gain.value = much;
+    from.connect(this.dry);
+    from.connect(part).connect(this.wet);
+  }
+  tone(wait, hz, long, loud, { type = 'sine', to, within = 0.1, rise = 0.008, room = 0.8 } = {}) {
+    const a = this.audio, start = a.currentTime + 0.02 + wait, osc = a.createOscillator(), gain = a.createGain(), end = start + Math.max(long, rise + 0.05);
+    osc.type = type;
+    osc.frequency.setValueAtTime(hz, start);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, start + within);
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(loud * this.much, start + rise);
+    gain.gain.exponentialRampToValueAtTime(0.0003, end);
+    osc.connect(gain);
+    this.send(gain, room);
+    osc.start(start);
+    osc.stop(end + 0.1);
+  }
+  hush(wait, long, loud, from, to, sharp, room, rise = 0.35) {
+    const a = this.audio, start = a.currentTime + 0.02 + wait, noise = a.createBufferSource(), band = a.createBiquadFilter(), gain = a.createGain();
+    noise.buffer = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * long)), a.sampleRate);
+    const s = noise.buffer.getChannelData(0);
+    for (let i = 0; i < s.length; i++) s[i] = Math.random() * 2 - 1;
+    band.type = 'bandpass';
+    band.Q.value = sharp;
+    band.frequency.setValueAtTime(from, start);
+    band.frequency.exponentialRampToValueAtTime(to, start + long);
+    gain.gain.setValueAtTime(0.0003, start);
+    gain.gain.linearRampToValueAtTime(loud * this.much, start + long * rise);
+    gain.gain.exponentialRampToValueAtTime(0.0003, start + long);
+    noise.connect(band).connect(gain);
+    this.send(gain, room);
+    noise.start(start);
+  }
+}
+// ---- the sounds: `by` is in decibels, measured so that each is as loud as what it would replace ----
+const SOUNDS = {
+  press: { by: 0.9, play: (v) => (v.hush(0, 0.1, 0.05, 3200, 4200, 1, 0.3), note(v, 0.02, 3, 0.09)) },
+  'wood-now': { by: 5, play: (v, i) => v.tone(0, pitch(784, i), 0.26, 0.062, { rise: 0.02, room: 1.2 }) },
+  'wood-a': { by: 16.6, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.022, 0.5, 1500 * p, 950 * p, 3, 0.12, 0.08); v.hush(0, 0.05, 0.3, 420 * p, 330 * p, 5, 0.15, 0.06); } },
+  'wood-b': { by: 15.6, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.014, 0.42, 2700 * p, 1900 * p, 4, 0.1, 0.08); v.hush(R(0.016, 0.026), 0.03, 0.5, 980 * p, 760 * p, 5, 0.12, 0.08); } },
+  'wood-c': { by: 9.5, play: (v) => { const p = R(0.85, 1.18); v.hush(0, R(0.06, 0.09), 0.34, 620 * p, 900 * p, 1.4, 0.15, 0.5); v.hush(R(0.05, 0.07), 0.024, 0.34, 1150 * p, 800 * p, 4, 0.1, 0.08); } },
+  'vine-now': { by: 11.8, play: (v, i) => v.tone(0, pitch(494, i), 0.26, 0.013, { rise: 0.02, room: 1.3 }) },
+  'vine-a': { by: -1.5, play: (v) => { const p = R(0.85, 1.2); v.hush(0, R(0.09, 0.13), 0.2, 2600 * p, 3900 * p, 0.8, 0.25); } },
+  'vine-b': { by: 1.5, play: (v) => { const p = R(0.85, 1.2); let at = 0; for (let k = 0, n = 2 + Math.floor(R(0, 2)); k < n; k++, at += R(0.03, 0.055)) v.hush(at, R(0.025, 0.045), 0.24 * R(0.6, 1), 4300 * p * R(0.85, 1.15), 3300 * p, 2, 0.2); } },
+  'vine-c': { by: -4.7, play: (v) => { const p = R(0.88, 1.15); v.hush(0, R(0.17, 0.23), 0.2, 1300 * p, 2300 * p, 0.6, 0.4, 0.55); } },
+  'cave-now': { by: 14.6, play: (v) => v.tone(0, R(900, 1300), 0.1, 0.018, { to: 1600, within: 0.05, room: 1 }) },
+  'cave-1a': { by: 7.3, play: (v) => { let at = 0; for (let k = 0, n = 6 + Math.floor(R(0, 4)); k < n; k++, at += R(0.018, 0.055)) v.tone(at, R(3600, 8200), R(0.1, 0.26), 0.02 * R(0.4, 1), { rise: 0.003, room: 1.3 }); } },
+  'cave-1b': { by: -1.0, play: (v) => { const p = R(0.9, 1.1); [4700, 6100, 7900].forEach((hz, k) => v.hush(k * R(0.03, 0.06), R(0.28, 0.42), 0.4, hz * p, hz * p * R(1.02, 1.08), 26, 1, 0.3)); } },
+  'cave-2a': { by: 6.3, play: (v) => { let at = 0; for (let k = 0, n = 7 + Math.floor(R(0, 5)); k < n; k++, at += R(0.012, 0.045)) v.hush(at, R(0.012, 0.03), 0.3 * R(0.35, 1), R(1300, 3900), R(1000, 2600), R(1.6, 3.2), 0.35, 0.12); } },
+  'cave-2b': { by: -1.0, play: (v) => { const p = R(0.88, 1.14); v.hush(0, R(0.24, 0.34), 0.16, 3100 * p, 1900 * p, 0.7, 0.35, 0.3); for (let k = 0; k < 9; k++) v.hush(R(0, 0.24), 0.01, 0.26 * R(0.3, 1), R(2600, 5200), 2400, 2, 0.3, 0.15); } },
+  'cave-3a': { by: -1.4, play: (v) => { const p = R(0.88, 1.14); v.hush(0, R(0.45, 0.6), 0.2, 700 * p, 1500 * p, 0.8, 1, 0.5); } },
+  'cave-3b': { by: 2.2, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.26, 0.2, 1000 * p, 1700 * p, 1.6, 1.1, 0.6); v.hush(0.2, 0.36, 0.16, 1600 * p, 620 * p, 1.6, 1.2, 0.3); } },
+};
+/** A note of the harp by night: what a button sounds like. */
+function note(v, wait, step, loud) {
+  const hz = pitch(330, step);
+  v.tone(wait, hz, 1.5, loud, { type: 'triangle', room: 1 });
+  v.tone(wait, hz * 2, 0.7, loud * 0.3);
+  v.tone(wait, hz * 1.003, 1.9, loud * 0.5, { room: 1 });
+}
+function sound(v, id, i = 0) {
+  v.much = 10 ** (SOUNDS[id].by / 20);
+  SOUNDS[id].play(v, i);
+}
+
+// ---- the page ----
+const GROUPS = {
+  wood: { title: 'Hovering over things in the shop (wood)', about: 'A dry little tick without a note, so that it cannot clash with the music.', rows: { now: ['Today', 'a note of a music box, another for each thing'], a: ['A · Knuckle', 'one soft tap on a board'], b: ['B · Fingernail', 'a light double tick'], c: ['C · Along the grain', 'a fingertip slides and stops'] } },
+  vine: { title: 'Hovering over buttons on the vine cards', about: 'A leaf is brushed, and no note is played.', rows: { now: ['Today', 'a very soft note, another for each button'], a: ['A · One leaf', 'a single light brush'], b: ['B · Leaf tips', 'two or three small flicks'], c: ['C · A petal', 'softer, lower and slower'] } },
+  cave: { title: 'The rustle in the cave', about: 'What you hear when your hand passes over the crystals. Today it sounds like dripping water.', rows: { now: ['Today', 'the drop'], '1a': ['1a · Crystal, sprinkled', 'tiny glass splinters touch'], '1b': ['1b · Crystal, breathed on', 'a glassy shimmer without single notes'], '2a': ['2a · Gravel', 'a few small stones crunch'], '2b': ['2b · Sand', 'finer: it runs and settles'], '3a': ['3a · Whisper, rising', 'air that moves past'], '3b': ['3b · Whisper, there and back', 'the cave breathes out'] } },
+};
+const chosen = {}, all = document.getElementById('all'), make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
+// From the address only what is known here: ?wood=a&vine=b&cave=1a
+for (const [key, value] of new URLSearchParams(location.search)) if (Object.hasOwn(GROUPS, key) && Object.hasOwn(GROUPS[key].rows, value)) chosen[key] = value;
+
+let audio = null, voice = null;
+function wake() {
+  if (!audio) {
+    audio = new AudioContext();
+    const out = audio.createGain();
+    out.gain.value = OUT;
+    out.connect(audio.destination);
+    voice = new Voice(audio, out);
+  }
+  if (audio.state !== 'running') void audio.resume();
+  document.getElementById('on').textContent = 'Sound is on';
+}
+const heard = (id, i) => audio?.state === 'running' && sound(voice, id, i);
+/** From a button: this touch may be the first. */
+async function press(id, times = 1) {
+  wake();
+  await audio.resume();
+  for (let i = 0; i < times; i++) setTimeout(() => heard(id, i), i * (id.startsWith('cave') ? 480 : 170));
+}
+for (const [key, { title, about, rows }] of Object.entries(GROUPS)) {
+  const section = make('section', { className: key }, make('h2', { textContent: title }), make('p', { className: 'dim', textContent: about }));
+  for (const [value, [name, words]] of Object.entries(rows)) {
+    const id = `${key}-${value}`, once = make('button', { type: 'button', textContent: 'Once' }), many = make('button', { type: 'button', textContent: 'Eight in a row' });
+    const pick = make('button', { type: 'button', className: 'pick', textContent: value === 'now' ? 'Keep it' : 'This one' }), strip = make('div', { className: 'strip' });
+    once.addEventListener('click', () => press(id));
+    many.addEventListener('click', () => press(id, 8));
+    pick.dataset.of = key;
+    pick.dataset.value = value;
+    pick.addEventListener('click', () => ((chosen[key] = value), say()));
+    let quiet = 0; // in the game too, the leaves are never heard twice in a short while
+    for (let i = 0; i < 8; i++) {
+      const field = strip.appendChild(make('i'));
+      field.addEventListener('pointerenter', () => {
+        const now = performance.now();
+        if (now < quiet) return;
+        quiet = now + { wood: 70, vine: 140, cave: 420 }[key];
+        heard(id, i);
+      });
+    }
+    section.append(make('div', { className: value === 'now' ? 'row now' : 'row' }, make('div', {}, make('b', { textContent: name }), make('small', { textContent: words })), make('div', { className: 'acts' }, once, many, pick), strip));
+  }
+  all.append(section);
+}
+function say() {
+  for (const b of document.querySelectorAll('.pick')) b.setAttribute('aria-pressed', String(chosen[b.dataset.of] === b.dataset.value));
+  const words = Object.entries(GROUPS).map(([key]) => `${{ wood: 'shop', vine: 'vine cards', cave: 'cave' }[key]}: ${chosen[key] ? (chosen[key] === 'now' ? 'as today' : chosen[key].toUpperCase()) : '–'}`);
+  document.getElementById('says').textContent = `Your choice: ${words.join(', ')}`;
+  if (Object.keys(chosen).length) history.replaceState(null, '', `?${new URLSearchParams(chosen)}`);
+}
+say();
+document.querySelector('[data-play="press"]').addEventListener('click', () => press('press'));
+document.getElementById('on').addEventListener('click', wake);
+// A few slow notes, not one of the game's tunes: to hear whether something clashes.
+let step = 0;
+setInterval(() => {
+  if (!document.getElementById('notes').checked || audio?.state !== 'running') return;
+  voice.much = 0.5;
+  note(voice, 0, [-5, -2, 0, 2, -3, 1, 3, 0][step++ % 8], 0.09);
+}, 900);
+document.getElementById('notes').addEventListener('change', wake);
+</script>
+</html>

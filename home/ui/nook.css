@@ -1,8 +1,10 @@
 /* The shop and your basket on a wide screen (nook.ts, hollow.ts, knothole.ts): words and things in a hollow of an old tree. */
 :is(#shop, #basket).on-wood.vine { --ink: #fbeacb; --soft: #e2c79c; --on: #3d1f08; --berry: #ffc9a8; --zoom: 1; z-index: 3; position: fixed; left: auto; bottom: auto; max-width: none; max-height: none; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; transform-origin: 100% 0; color: var(--ink); font: 400 17.5px/1.42 'Literata', Georgia, serif; pointer-events: none; }
 :is(#shop, #basket).on-wood.vine.day { --ink: #fff3d9; --soft: #f0d9b0; }
-.on-wood.vine > :not(.n-frame, .n-canvas), .on-wood.vine [data-for] { display: none !important; }
+.on-wood.vine > :not(.n-frame, .n-canvas, .n-solid), .on-wood.vine [data-for] { display: none !important; }
 .on-wood > .n-canvas { position: absolute; pointer-events: none; }
+.on-wood > .n-solid { position: absolute; inset: 0; pointer-events: auto; }
+[inert] > .n-solid { pointer-events: none; }
 .n-frame { position: absolute; inset: 0; }
 .n-frame > *, .n-frame button { pointer-events: auto; }
 .on-wood.vine :is(h2, h3) { margin: 0; font: 500 31px/1.08 'Fraunces', Georgia, serif; color: #ffeccb; text-shadow: 0 1px 16px #ff9d4a66, 0 1px 2px #2a120699; }

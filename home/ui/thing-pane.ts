@@ -127,7 +127,7 @@ export class ThingPane {
     }
   }
   #card(): Element | null {
-    return document.querySelector('#card.vine:not([hidden]) .v-frame');
+    return document.querySelector('#card.vine:not([hidden], [inert]) .v-frame');
   }
   close(): void {
     if (!this.on) return;
@@ -236,7 +236,7 @@ export class ThingPane {
   }
   #find(): Foot | null {
     this.#picture = null;
-    const button = this.#inside ? [...document.querySelectorAll<HTMLElement>(`:is(#card, #basket, #shop) [data-thing="${CSS.escape(this.#id)}"]`)].find((e) => e.offsetWidth > 0) : null;
+    const button = this.#inside ? [...document.querySelectorAll<HTMLElement>(`:is(#card, #basket, #shop) [data-thing="${CSS.escape(this.#id)}"]`)].find((e) => e.offsetWidth > 0 && !e.closest('[inert]')) : null;
     if (!button) return this.#inside ? null : this.#p.foot(this.#id);
     const b = boxOf(button), size = Math.min(b.w, b.h) * 0.8, x = b.x + b.w / 2, clip = button.closest('[data-clip], .panel');
     let y = b.y + b.h / 2;
@@ -282,7 +282,7 @@ export class ThingPane {
       x = this.#side < 0 ? around.x - w - 78 * u : around.x + around.w + 84 * u;
       y = f.y - h * 0.62;
     } else {
-      const gap = f.wide / 2 + 64 * u, left = f.x - gap - w, right = f.x + gap, panels = [...document.querySelectorAll<HTMLElement>('.panel, .wood-pane')].filter((e) => e.offsetWidth > 0); // also the settings, and their drawer
+      const gap = f.wide / 2 + 64 * u, left = f.x - gap - w, right = f.x + gap, panels = [...document.querySelectorAll<HTMLElement>('.panel, .wood-pane')].filter((e) => e.offsetWidth > 0 && !e.closest('[inert]')); // also the settings, and their drawer
       const end = Math.min(innerWidth, ...panels.map((e) => boxOf(e).x)) - 20;
       if (!this.#side || (this.#side < 0 ? left < 20 : right + w > end)) this.#side = left > 54 ? -1 : 1; // it changes sides only if it has to
       x = this.#side < 0 ? left : Math.min(end - w, right);

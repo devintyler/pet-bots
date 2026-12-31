@@ -342,7 +342,7 @@ export function playNote(audio: BaseAudioContext, into: AudioNode, when: number,
 /** An undercurrent: beneath the voices and the sounds of the place. */
 export const MUSIC_LEVEL = 0.075;
 const AHEAD = 1.5; // seconds: only so far are notes handed to the sound, so that it can fall silent quickly
-const FIRST = 4; // after the first touch
+const FIRST = 1; // after the sound begins: soon, for a home that stays silent seems broken (B34)
 const PAUSE = [15, 30]; // between two tunes
 
 /** What the page knows of things that should not have music under them. Times in milliseconds of the server's clock. */

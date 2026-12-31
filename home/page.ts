@@ -991,7 +991,7 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   sounds.say(SAMPLE, voice, 'happy', { side: 0, near: 1 }, who);
   if (!soundOn) setTimeout(() => !soundOn && sounds.sleep(), 5000);
 } });
-const card: Card = new Card({ fill: () => (talking.update(), words.update()), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+const card: Card = new Card({ fill: () => (talking.update(), words.update()), goOut: (id) => visit!.goOut(() => (eye.follow(id), card.show(id))), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;
@@ -1487,6 +1487,9 @@ function frame(time: number): void {
     living.warmed();
     shown = true;
     requestAnimationFrame(() => requestAnimationFrame(ready)); // when it can really be seen
+    // Where the browser lets a page sound by itself (it often does for one that is visited much) it begins now. Where not, it is
+    // built and waits, and the first touch only has to let it go (B34).
+    if (soundOn && (playsBehind || !document.hidden)) void sounds.wake();
   }
 
   for (const id of room.creatures.keys()) stage.dim(id, visit?.seen(id) ?? 1); // one room of the old tree opened: only whoever is in it

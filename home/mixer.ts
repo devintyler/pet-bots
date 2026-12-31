@@ -3,9 +3,11 @@
 // that mutes everything, which page.ts looks after.
 import { element } from './settings-form.ts';
 
-export const CHANNELS = ['overall', 'music', 'around', 'voices', 'things'] as const;
+export const CHANNELS = ['overall', 'music', 'around', 'voices', 'things', 'ui', 'hints'] as const;
 export type Channel = (typeof CHANNELS)[number];
-const NAMES: Record<Channel, string> = { overall: 'Everything', music: 'Music', around: 'Surroundings', voices: 'Voices', things: 'Movement and things' };
+const NAMES: Record<Channel, string> = { overall: 'Everything', music: 'Music', around: 'Surroundings', voices: 'Voices', things: 'Movement and things', ui: 'Buttons and panels', hints: 'Hovering and leaves' };
+/** Of the interface that grows on a wide screen: the small panels of a phone make no sound, so there these are not shown. */
+const GROWN: readonly Channel[] = ['ui', 'hints'];
 const KEPT = 'mixer';
 const BEHIND = 'background';
 const BUBBLES = 'bubbles';
@@ -25,8 +27,8 @@ export const kindOf = (agent: string, touches: number): Kind => (/iPhone|iPad|iP
  * of device it was mixed on: to make a mix the new default, put the line here. A device keeps the sliders it has moved itself.
  */
 export const DEFAULTS: Record<Kind, Record<Channel, number>> = {
-  iPhone: { overall: 115, music: 60, around: 100, voices: 100, things: 90 },
-  desktop: { overall: 115, music: 60, around: 100, voices: 100, things: 90 },
+  iPhone: { overall: 115, music: 60, around: 100, voices: 100, things: 90, ui: 90, hints: 90 },
+  desktop: { overall: 115, music: 60, around: 100, voices: 100, things: 90, ui: 90, hints: 90 },
 };
 
 /** All the levels (1 is 100 %) as one short line that can be pasted above. */
@@ -53,7 +55,7 @@ export function mixer(box: HTMLElement, set: (channel: Channel, level: number) =
   const levels = {} as Record<Channel, number>;
   const kind = kindOf(navigator.userAgent, navigator.maxTouchPoints);
   for (const channel of CHANNELS) {
-    const row = element('div', 'row'), label = element('label', '', NAMES[channel]), shown = element('output');
+    const row = element('div', GROWN.includes(channel) ? 'row grown-only' : 'row'), label = element('label', '', NAMES[channel]), shown = element('output');
     const slider = Object.assign(element('input'), { type: 'range', id: `mix-${channel}`, min: '0', max: String(MOST), step: '1' });
     label.htmlFor = slider.id;
     slider.dataset.start = String(DEFAULTS[kind][channel] / MOST); // where it began, for whoever shows it
@@ -71,7 +73,8 @@ export function mixer(box: HTMLElement, set: (channel: Channel, level: number) =
     });
     row.append(label, shown, slider);
     box.append(row);
-    show(kept[channel] ?? DEFAULTS[kind][channel] / 100);
+    // The interface went by "Movement and things" before it had sliders of its own: whoever moved that one hears no difference.
+    show(kept[channel] ?? (GROWN.includes(channel) ? kept.things : undefined) ?? DEFAULTS[kind][channel] / 100);
   }
   onOff(box, 'Little body sounds', BUBBLES, true, bubbles);
   onOff(box, 'Keep playing in the background', BEHIND, false, behind);

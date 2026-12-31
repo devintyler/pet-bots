@@ -71,6 +71,9 @@ export interface Form {
   /** How far to the left of its first heart the twig begins that they hang on. */
   readonly twig: number;
   readonly wood?: HTMLElement;
+  /** How quickly it comes, and when its words do (panel.ts). */
+  readonly quick?: number;
+  readonly words?: readonly [first: number, each: number];
   /** Seconds until a part that opens has come to its place. */
   readonly wait?: number;
   /** Below `over`, and above the row of faces. */
@@ -166,7 +169,7 @@ export class CreatureCard {
     this.#form = form;
     this.#parts = new Arrangement(this.#card, form.frame, DRESS);
     this.#frame = this.#parts.frame;
-    this.#panel = new Panel({ host: this.#card, content: this.#frame, shape: form.shape, wood: form.wood, sounds: parts.sounds, reach: 900, laid: () => this.#laid(), changed: () => this.#tidy(), paint: (g, th, t, s) => this.#paint(g, th, t, s) });
+    this.#panel = new Panel({ host: this.#card, content: this.#frame, shape: form.shape, wood: form.wood, quick: form.quick, words: form.words, sounds: parts.sounds, reach: 900, laid: () => this.#laid(), changed: () => this.#tidy(), paint: (g, th, t, s) => this.#paint(g, th, t, s) });
     this.#card.addEventListener('click', (e) => this.#clicked(e));
     this.#card.addEventListener('submit', () => this.#parts.on && !at('card-talk').hidden && this.#fold(false));
     this.#frame.addEventListener('focusin', (e) => (e.target as Element).matches('#card-talk-line input') && this.#fold(false));

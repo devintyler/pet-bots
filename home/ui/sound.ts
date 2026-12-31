@@ -7,7 +7,8 @@
 import type { LookName } from './themes.ts';
 import { versions } from '../vary.ts';
 
-export type Outlet = { audio: AudioContext; out: AudioNode };
+/** Where it goes, and its two sliders: what one does, and what passes by. */
+export type Outlet = { audio: AudioContext; out: AudioNode; main: number; soft: number };
 /** The one level for all secondary sounds together, in decibels. */
 export const SECONDARY = -4;
 
@@ -271,8 +272,13 @@ export class UiSounds {
     if (this.#now(70)) this.#wood('over', () => this.#tone(0, pitch(784, step), 0.26, 0.062, { rise: 0.02, room: 1.2 }));
   }
   #wood(what: Wood, play: () => void): void {
-    if (!this.#outlet()) return;
-    this.#much = 10 ** ((WOOD[what] + (what === 'over' ? SECONDARY : 0)) / 20);
+    this.#sound(WOOD[what] + (what === 'over' ? SECONDARY : 0), what === 'over', play);
+  }
+  /** `by`: in decibels. What passes by (`soft`) has its own slider. */
+  #sound(by: number, soft: boolean, play: () => void): void {
+    const o = this.#outlet(), level = o && (soft ? o.soft : o.main);
+    if (!level) return;
+    this.#much = 10 ** (by / 20) * level;
     play();
   }
   /** One tooth of a music box. */
@@ -294,9 +300,7 @@ export class UiSounds {
 
   // ---- how it is made ----
   #as(look: LookName, what: What, play: () => void): void {
-    if (!this.#outlet()) return;
-    this.#much = 10 ** (trimOf(look, what) / 20);
-    play();
+    this.#sound(trimOf(look, what), SOFT.includes(what), play);
   }
   /** A harp in the glade, with a small bell above it by day; in the cave glass. */
   #note(look: LookName, wait: number, step: number, loud: number): void {

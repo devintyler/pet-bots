@@ -38,6 +38,7 @@ export class HollowShop {
     this.#p = parts;
     this.#nook = new Nook({
       host: this.#host, content: this.#parts.frame, sounds: parts.sounds, is: 'shop', rowHeight: parts.rowHeight, close: parts.close,
+      solid: { outline: HOLE },
       shape: {
         size: { w: W, h: H },
         wood: (g, tone) => {
