@@ -15,13 +15,13 @@ const SCALE = [0, 2, 4, 7, 9]; // halftones
 export const pitch = (base: number, i: number): number => base * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves';
+type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves' | 'grow' | 'sure' | 'gone';
 const SOFT: readonly What[] = ['face', 'hover', 'leaves'];
 /** In decibels: evens them out. */
 const TRIM: Record<LookName, Partial<Record<What, number>>> = {
-  night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 15.8, leaves: 12.8 },
-  day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 15, leaves: 12.8 },
-  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 18.6 },
+  night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 15.8, leaves: 12.8, grow: 2, gone: -1.7 },
+  day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 15, leaves: 12.8, grow: 4, sure: 2.4, gone: 0.6 },
+  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 18.6, grow: 3, sure: 4, gone: 1.2 },
 };
 export const trimOf = (look: LookName, what: What): number => (TRIM[look][what] ?? 0) + (SOFT.includes(what) ? SECONDARY : 0);
 
@@ -84,6 +84,34 @@ export class UiSounds {
   }
   answer(look: LookName, yes: boolean): void {
     this.#as(look, yes ? 'yes' : 'no', () => (yes ? [1, 3, 5, 8] : [1, -1]).forEach((step, i) => this.#note(look, i * 0.1, step, 0.09)));
+  }
+  /** A small vine grows out of a thing: a soft breath, three or four notes that climb, leaves. `far`: it has some way to go. */
+  grow(look: LookName, far: boolean): void {
+    const more = far ? 0.25 : 0, tune = [[0, 2, 4, 7], [1, 3, 5, 8], [0, 3, 4, 7], [2, 4, 5, 9]][this.#way('tune', 4)];
+    this.#as(look, 'grow', () => {
+      if (look === 'cave') {
+        this.#tone(0.03, 480, 0.26, 0.13, { to: 1050, within: 0.07, room: 1.2 });
+        this.#pad(0.15, [0, 2, 4], 196, 0.013);
+      } else {
+        this.#hush(0, 0.9 + more, 0.04, 600, 2200, 0.7, 0.7);
+        for (const wait of [0.12, ...(far ? [0.3] : []), 0.5 + more]) this.#rustle(wait, 0.045);
+      }
+      tune.forEach((step, i) => this.#note(look, 0.16 + more * 0.6 + i * 0.15, step, i === 3 ? 0.075 : 0.06));
+    });
+  }
+  /** "Throw it away?": two low notes. */
+  sure(look: LookName): void {
+    this.#as(look, 'sure', () => {
+      [-1, -4].forEach((step, i) => this.#note(look, i * 0.15, step, 0.07));
+      if (look !== 'cave') this.#rustle(0.02, 0.05);
+    });
+  }
+  /** And gone: four notes down, and a long breath that carries it off. */
+  gone(look: LookName): void {
+    this.#as(look, 'gone', () => {
+      [4, 1, -1, -4].forEach((step, i) => this.#note(look, i * 0.09, step, 0.07));
+      this.#hush(0.08, 0.6, 0.08, 2600, 300, 0.7, 0.7);
+    });
   }
   /** Two quick notes down, and the leaves (or the water) falling shut. `small`: only a part of it closes. */
   close(look: LookName, small = false): void {

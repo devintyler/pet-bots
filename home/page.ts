@@ -79,8 +79,11 @@ import { mixer } from './mixer.ts';
 import { readView } from './view.ts';
 import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
-import { letters } from './ui/creature-card.ts';
+import { WIDE, letters } from './ui/creature-card.ts';
 import { UiSounds } from './ui/sound.ts';
+import { ThingPane } from './ui/thing-pane.ts';
+import { lookAt } from './ui/themes.ts';
+import type { LookName } from './ui/themes.ts';
 import { Toasts } from './toasting/play.ts';
 import { bigEvent } from './tunes.ts';
 import { hides } from './covers.ts';
@@ -925,7 +928,25 @@ function takeBrush(on: boolean, who?: string): void {
 at('brush-done').addEventListener('click', () => takeBrush(false));
 addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
 const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
-const belongings: Belongings = new Belongings({ grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
+// ---- the grown interface of a wide screen (ui/) ----
+const uiSounds = new UiSounds(() => sounds.forUi), wideScreen = matchMedia(WIDE);
+/** Still water under a roof, otherwise Moonvine by the hour. In the old tree it is dark, whatever the hour. */
+const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour(), !!room.place && !!areaAt(room.place, x)?.roof));
+const pane = new ThingPane({
+  sounds: uiSounds, rowHeight: () => at('who').offsetHeight,
+  foot: (id) => {
+    const w = stage.where(id);
+    if (!w || isLeap(w.middle, eye.is)) return null;
+    const foot = w.middle.clone().setY(w.middle.y - w.height / 2).project(camera), top = w.middle.clone().setY(w.middle.y + w.height / 2).project(camera), { left, top: up, width, height } = canvas.getBoundingClientRect();
+    return Math.abs(foot.x) > 1.02 || Math.abs(foot.y) > 1.02 ? null : { x: left + (foot.x * 0.5 + 0.5) * width, y: up + (0.5 - foot.y * 0.5) * height, wide: Math.max(34, ((top.y - foot.y) / 2) * height) };
+  },
+  view: () => [camera.position.x, camera.position.y, camera.position.z],
+  look: (id) => lookIn(stage.where(id)?.middle.x ?? eye.is.x),
+  picture: (id) => stage.portrait(id, 128),
+  closeCard: () => card.show(null), close: () => belongings.show(null), spare: () => belongings.spare(),
+});
+wideScreen.addEventListener('change', () => belongings.show(null)); // the next one opens in the other form
+const belongings: Belongings = new Belongings({ pane, wide: () => wideScreen.matches, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
 // Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.
@@ -940,7 +961,7 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   sounds.say(SAMPLE, voice, 'happy', { side: 0, near: 1 }, who);
   if (!soundOn) setTimeout(() => !soundOn && sounds.sleep(), 5000);
 } });
-const card: Card = new Card({ fill: () => (talking.update(), words.update()), sounds: new UiSounds(() => sounds.forUi), hour: () => (wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour()), own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id) => (forms.showEgg(null), belongings.show(id)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+const card: Card = new Card({ fill: () => (talking.update(), words.update()), sounds: uiSounds, look: lookIn, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;
@@ -1447,6 +1468,7 @@ function frame(time: number): void {
   words.update();
   if (hand.brush) sayBrush();
   card.update();
+  pane.follow();
   pictures.update();
   forms.update();
   grown.update();

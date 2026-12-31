@@ -6,6 +6,8 @@
 // as on a phone. They are only moved: into this frame, and back into the old card for a phone or inside the old tree.
 import type { OnMind } from '../../shared/mind.ts';
 import { EARNED_HEARTS, PAIR_HEARTS, YOUR_HEARTS } from '../../shared/together.ts';
+import { Arrangement, SIGNS, here, line, setHidden, setText } from './arrange.ts';
+import type { Dress } from './arrange.ts';
 import { clamp, glow, lerp, lit, pop, smooth, stem, way } from './paint.ts';
 import type { Brush, Step } from './paint.ts';
 import { Panel, boxOf, calm, stepOf } from './panel.ts';
@@ -26,22 +28,16 @@ const PARTS = ['things', 'friends', 'about', 'ask', 'own', 'forms', 'lines', 'go
 export type Part = (typeof PARTS)[number];
 
 // ---- its markup: our own, with places for the parts that are moved in ----
-const SIGNS = {
-  brush: 'M4 16l6-6M9 9l3 3c2.6-.5 4-3 4-8-5 0-7.500 1.400-8 4z', room: 'M4 17V9.500a6 6 0 0 1 12 0V17zM2.500 17h15M13 12v.01', fold: 'M5 8l5 5 5-5',
-  send: 'M3 10h13M11 5l5 5-5 5', more: 'M5 10h.01M10 10h.01M15 10h.01', close: 'M5 5l10 10M15 5L5 15',
-};
-const sign = (name: keyof typeof SIGNS): string => `<svg viewBox="0 0 20 20" aria-hidden="true"${name === 'more' ? ' style="stroke-width:3"' : ''}><path d="${SIGNS[name]}"/></svg>`;
+const BRUSH = line('M4 16l6-6M9 9l3 3c2.6-.5 4-3 4-8-5 0-7.500 1.400-8 4z'), ROOM = line('M4 17V9.500a6 6 0 0 1 12 0V17zM2.500 17h15M13 12v.01');
 const HEART = 'M10 5C12 .5 18.500 1.200 18.500 7c0 5-5.500 7.500-8.500 10.500C7 14.500 1.500 12 1.500 7 1.500 1.200 8 .5 10 5z';
 const opener = (part: Part, words: string, step: number): string => `<button type="button" data-b="tab" data-part="${part}" data-step="${step}" aria-expanded="false">${words}</button>`;
-/** `<i data-for="follow">`: the element with that id comes here. */
-const here = (...ids: string[]): string => ids.map((id) => `<i data-for="${id}"></i>`).join('');
 const FRAME = `
   <div class="v-head">${here('card-name', 'card-feel')}<div class="v-hearts" role="group">${Array.from({ length: YOUR_HEARTS }, (_, i) => `<button type="button" tabindex="-1" data-heart="${i}" aria-hidden="true"></button>`).join('')}</div></div>
-  <div class="v-top"><button type="button" data-b="tiny" data-part="menu" data-step="1" aria-expanded="false" aria-label="More about it" title="More about it">${sign('more')}</button>${here('close')}</div>
+  <div class="v-top"><button type="button" data-b="tiny" data-part="menu" data-step="1" aria-expanded="false" aria-label="More about it" title="More about it">${SIGNS.more}</button>${here('close')}</div>
   <button type="button" class="v-bud" data-part="ask" aria-expanded="false" hidden></button>
   <div class="v-acts">${here('follow', 'brush', 'its-room')}</div>
   <div class="v-mind" data-pane="soft" hidden><span class="v-picture"></span><div><h3>On its mind</h3>${here('card-mind')}</div></div>
-  <div class="v-talk" data-pane="soft"><div class="v-chat" data-clip><div class="v-bar"><span></span><button type="button" data-b="tiny" data-fold data-step="2" aria-label="Fold the talk up" title="Fold the talk up">${sign('fold')}</button></div>${here('card-talk-lines')}</div>${here('card-talk', 'card-say')}</div>
+  <div class="v-talk" data-pane="soft"><div class="v-chat" data-clip><div class="v-bar"><span></span><button type="button" data-b="tiny" data-fold data-step="2" aria-label="Fold the talk up" title="Fold the talk up">${SIGNS.fold}</button></div>${here('card-talk-lines')}</div>${here('card-talk', 'card-say')}</div>
   <div class="v-tabs">${opener('things', 'Things', 3)}${opener('friends', 'Friends', 5)}${opener('about', 'About', 8)}</div>
   <div class="v-drawer" data-pane="soft" data-late hidden><div class="v-scroll" data-clip>
     <div class="v-part v-things" data-is="things"><div><h3>In its basket</h3>${here('card-basket')}<p class="v-none">Nothing just now.</p></div><div><h3>In its room</h3>${here('card-room')}<p class="v-none">Nothing from you yet.</p></div></div>
@@ -55,12 +51,12 @@ const FRAME = `
   </div></div>
   <div class="v-menu" data-pane="glass" data-late hidden>${here('own-open')}<button type="button" data-b="plain" data-part="forms" data-step="6">Wardrobe</button>${here('what', 'goodbye-ask')}</div>`;
 
-/** The buttons of the old card, as they are dressed here: which kind, which note, and what they say if it is something else. */
-const DRESS: Record<string, { kind: string; step?: number; says?: string; label?: string; part?: Part }> = {
-  close: { kind: 'tiny', step: 3, says: sign('close') },
+/** The buttons of the old card, as they are dressed here. */
+const DRESS: Record<string, Dress> = {
+  close: { kind: 'tiny', step: 3, says: SIGNS.close },
   follow: { kind: 'main', step: -5 },
-  brush: { kind: 'round', step: -4, says: `${sign('brush')}Brush` },
-  'its-room': { kind: 'round', step: -2, says: `${sign('room')}Room`, label: 'Its room' },
+  brush: { kind: 'round', step: -4, says: `${BRUSH}Brush` },
+  'its-room': { kind: 'round', step: -2, says: `${ROOM}Room`, label: 'Its room' },
   'own-open': { kind: 'plain', step: 4, says: 'Name and voice', part: 'own' },
   what: { kind: 'plain', step: 7 },
   'goodbye-ask': { kind: 'bad', step: -7 },
@@ -68,9 +64,8 @@ const DRESS: Record<string, { kind: string; step?: number; says?: string; label?
   'wish-yes': { kind: 'yes', step: 5 }, 'wish-no': { kind: 'plain', step: 1 }, 'card-wish-picture': { kind: 'item' }, 'card-want-picture': { kind: 'item' },
   'own-hear': { kind: 'plain', step: 5 }, 'own-keep': { kind: 'yes', step: 7 }, 'own-back': { kind: 'plain', step: 2 }, 'own-done': { kind: 'plain', step: 0 },
   'form-wear': { kind: 'yes', step: 6 }, 'form-itself': { kind: 'plain', step: 2 }, 'form-ask': { kind: 'plain', step: 4 },
+  '#card-talk-line button': { kind: 'tiny', says: SIGNS.send, label: 'Say it' }, '#card-say button': { kind: 'tiny', says: SIGNS.send, label: 'Say it' }, '#own-naming button': { kind: 'plain' },
 };
-/** And those without an id. */
-const DRESS_IN: readonly (readonly [string, string, string?])[] = [['#card-talk-line button', 'tiny', sign('send')], ['#card-say button', 'tiny', sign('send')], ['#own-naming button', 'plain']];
 
 /** One vine up the left side and over the top, and one along the foot: as they grow round the card's outline. */
 const CLEARINGS: Shape = {
@@ -101,11 +96,9 @@ type Parts = {
 export class CreatureCard {
   #p: Parts;
   #card = at('card');
-  #frame = Object.assign(document.createElement('div'), { className: 'v-frame', innerHTML: FRAME }); // our own markup
+  #parts = new Arrangement(this.#card, FRAME, DRESS);
+  #frame = this.#parts.frame;
   #panel: Panel;
-  #places = new Map<HTMLElement, Comment>(); // where in the old card each part belongs
-  #plain = new Map<HTMLElement, string>(); // what its buttons say there
-  #arranged = false;
   #part: Part | null = null;
   #chat = false;
   #hearts = 0;
@@ -117,14 +110,9 @@ export class CreatureCard {
 
   constructor(parts: Parts) {
     this.#p = parts;
-    for (const gap of this.#frame.querySelectorAll<HTMLElement>('[data-for]')) {
-      const e = at(gap.dataset.for!), place = document.createComment(e.id);
-      e.before(place);
-      this.#places.set(e, place);
-    }
     this.#panel = new Panel({ host: this.#card, content: this.#frame, shape: CLEARINGS, sounds: parts.sounds, reach: 900, laid: () => this.#laid(), changed: () => this.#tidy(), paint: (g, th, t, s) => this.#paint(g, th, t, s) });
     this.#card.addEventListener('click', (e) => this.#clicked(e));
-    this.#card.addEventListener('submit', () => this.#arranged && !at('card-talk').hidden && this.#fold(false));
+    this.#card.addEventListener('submit', () => this.#parts.on && !at('card-talk').hidden && this.#fold(false));
     this.#frame.addEventListener('focusin', (e) => (e.target as Element).matches('#card-talk-line input') && this.#fold(false));
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !this.on) return;
@@ -136,10 +124,10 @@ export class CreatureCard {
   }
   /** The card is in this form just now (open or not). */
   get arranged(): boolean {
-    return this.#arranged;
+    return this.#parts.on;
   }
   get on(): boolean {
-    return this.#arranged && this.#panel.isOpen;
+    return this.#parts.on && this.#panel.isOpen;
   }
   get part(): Part | null {
     return this.#part;
@@ -147,35 +135,10 @@ export class CreatureCard {
 
   /** Moves the parts of the card into the frame, or back. */
   arrange(on: boolean): void {
-    if (on === this.#arranged) return;
-    this.#arranged = on;
-    this.#card.classList.toggle('vine', on);
-    if (on) {
-      for (const gap of this.#frame.querySelectorAll<HTMLElement>('[data-for]')) gap.after(at(gap.dataset.for!));
-      this.#card.prepend(this.#frame);
-      const dress = (e: HTMLElement, kind: string, says?: string) => {
-        e.dataset.b = kind;
-        if (says === undefined) return;
-        this.#plain.set(e, e.innerHTML);
-        e.innerHTML = says; // our own words and drawings
-      };
-      for (const [id, { kind, step, says, label, part }] of Object.entries(DRESS)) {
-        const e = at(id);
-        dress(e, kind, says);
-        if (step !== undefined) e.dataset.step = String(step);
-        if (label) e.setAttribute('aria-label', label);
-        if (part) e.dataset.part = part;
-      }
-      for (const [which, kind, says] of DRESS_IN) dress(this.#card.querySelector<HTMLElement>(which)!, kind, says);
-      for (const e of this.#card.querySelectorAll('#card-talk-line button, #card-say button')) e.setAttribute('aria-label', 'Say it');
-      return;
-    }
-    this.#panel.close();
-    for (const [e, place] of this.#places) place.after(e);
-    for (const [e, was] of this.#plain) e.innerHTML = was; // as index.html has it
-    this.#plain.clear();
-    this.#frame.remove();
-    at('follow').textContent = 'Follow';
+    if (on === this.#parts.on) return;
+    if (!on) this.#panel.close();
+    this.#parts.set(on);
+    if (!on) at('follow').textContent = 'Follow';
   }
 
   // ---- opening and closing ----
@@ -287,21 +250,20 @@ export class CreatureCard {
   /** Follows what the others have written into the card: the bud, what is empty, and who the talk is with. */
   #tidy(): void {
     const q = <T extends HTMLElement>(s: string) => this.#frame.querySelector<T>(s)!, name = at('card-name').textContent ?? '';
-    const set = (e: HTMLElement, hidden: boolean) => e.hidden !== hidden && (e.hidden = hidden), gone = (id: string) => !!at(id).hidden;
-    const says = (e: HTMLElement, words: string) => e.textContent !== words && (e.textContent = words);
+    const gone = (id: string) => !!at(id).hidden;
     const [asks, wish, want] = ['card-asks', 'card-wish', 'card-want'].map((id) => !gone(id)), bud = q('.v-bud');
-    says(bud, asks ? 'It asks' : wish ? 'It wishes' : 'It wants');
-    set(bud, !(asks || wish || want));
+    setText(bud, asks ? 'It asks' : wish ? 'It wishes' : 'It wants');
+    setHidden(bud, !(asks || wish || want));
     if (bud.hidden && this.#part === 'ask') this.show(null, true);
     const feel = at('card-feel'), long = (feel.textContent ?? '').length > 34;
     if (feel.classList.contains('long') !== long) feel.classList.toggle('long', long);
     const alone = this.#part === 'own' || this.#part === 'goodbye'; // these need the room, and one's whole mind
-    set(q('.v-mind'), alone || gone('card-mind'));
-    set(q('.v-talk'), alone || (gone('card-talk') && gone('card-say')));
-    set(q('.v-menu [data-part="forms"]'), gone('card-forms'));
-    set(q('.v-top [data-part="menu"]'), gone('own-open') && gone('card-forms')); // a visitor has nothing there
-    says(q('.v-bar span'), `You and ${name}`);
-    says(at('follow'), at('follow').getAttribute('aria-pressed') === 'true' ? 'Following' : 'Follow');
+    setHidden(q('.v-mind'), alone || gone('card-mind'));
+    setHidden(q('.v-talk'), alone || (gone('card-talk') && gone('card-say')));
+    setHidden(q('.v-menu [data-part="forms"]'), gone('card-forms'));
+    setHidden(q('.v-top [data-part="menu"]'), gone('own-open') && gone('card-forms')); // a visitor has nothing there
+    setText(q('.v-bar span'), `You and ${name}`);
+    setText(at('follow'), at('follow').getAttribute('aria-pressed') === 'true' ? 'Following' : 'Follow');
     if (this.#chat && gone('card-talk')) this.#fold(true, true);
     if (this.#part === 'own' && gone('own')) this.show(null);
     if (this.#part === 'forms' && gone('card-forms')) this.show(null, true);

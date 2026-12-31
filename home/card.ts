@@ -3,7 +3,7 @@
 //
 // The card has two forms with the same parts: the small one for a phone and inside the old tree, and the grown one for a wide
 // screen (ui/creature-card.ts). What is said here goes into both; `this.#grown.arranged` says which one is up.
-import { areaAt, isLeap } from '../shared/place.ts';
+import { isLeap } from '../shared/place.ts';
 import { TREE, inTree } from '../shared/tree.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Eye } from './eye.ts';
@@ -25,7 +25,6 @@ import { CreatureCard, WIDE } from './ui/creature-card.ts';
 import type { Part } from './ui/creature-card.ts';
 import { FaceRow, face } from './ui/face-row.ts';
 import type { UiSounds } from './ui/sound.ts';
-import { lookAt } from './ui/themes.ts';
 import type { LookName } from './ui/themes.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -82,7 +81,7 @@ export class Card {
   #asked = 0;
 
   #pictures: Pictures;
-  #showThing: (id: string) => void;
+  #showThing: (id: string, from?: HTMLElement) => void;
   #buyFor: (thing: string, who: string) => boolean; // the shop's window on that thing, for that creature; false if you have no shop
   #forms: { forCard(id: string | null): void };
   #own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>;
@@ -94,11 +93,11 @@ export class Card {
   #grown: CreatureCard;
   #row: FaceRow;
   #wide = matchMedia(WIDE);
-  #hour: () => number;
+  #lookIn: (x: number) => LookName;
   #fill: () => void;
   #looked = -1e9; // when it was last looked up which look the card and the row should have
 
-  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, hour, fill }: { /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; hour: () => number; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, look, fill }: { /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; /** Which look the interface has at this place of the home. */ look: (x: number) => LookName; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string, from?: HTMLElement) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
@@ -110,7 +109,7 @@ export class Card {
     this.#eye = eye;
     this.#stage = stage;
     this.#tell = tell;
-    this.#hour = hour;
+    this.#lookIn = look;
     this.#fill = fill;
     this.#row = new FaceRow(at('who'), sounds);
     this.#grown = new CreatureCard({ sounds, follows: () => !!this.#id && eye.following === this.#id, rowHeight: () => this.#row.height, left: (part) => this.#left(part) });
@@ -184,14 +183,8 @@ export class Card {
   #x(id: string): number {
     return this.#stage.where(id)?.middle.x ?? this.#room.creatures.get(id)?.at.x ?? 0;
   }
-  /** Still water while it stands under a roof, otherwise Moonvine by the hour. */
   #lookOf(id: string): LookName {
     return this.#lookIn(this.#x(id));
-  }
-  #lookIn(x: number): LookName {
-    const { place } = this.#room;
-    if (inTree(x)) return 'night'; // it is dark in there, whatever the hour
-    return lookAt(this.#hour(), !!place && !!areaAt(place, x)?.roof);
   }
   /** The same card once more, in its other form. */
   #again(): void {
@@ -256,7 +249,8 @@ export class Card {
       button.title = t.record.name;
       button.setAttribute('aria-label', `In its basket: ${t.record.name}`);
       button.append(this.#pictures.of(t.id, t.record.name));
-      button.addEventListener('click', () => this.#showThing(t.id));
+      button.dataset.thing = t.id;
+      button.addEventListener('click', () => this.#showThing(t.id, this.#grown.on ? button : undefined));
       if (may === 'act') this.#drag(button, t.id); // out of its basket: to somebody else, into the home, or into yours
       return button;
     }));
@@ -269,7 +263,8 @@ export class Card {
       button.title = t.record.name;
       button.setAttribute('aria-label', `In its room: ${t.record.name}`);
       button.append(this.#pictures.of(t.id, t.record.name));
-      button.addEventListener('click', () => this.#showThing(t.id));
+      button.dataset.thing = t.id;
+      button.addEventListener('click', () => this.#showThing(t.id, this.#grown.on ? button : undefined));
       if (may === 'act') this.#drag(button, t.id);
       return button;
     }));

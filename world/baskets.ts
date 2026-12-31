@@ -2,7 +2,7 @@
 // for. The owner's part answers a word from the page; the creatures' part is called by their habits and scenes.
 //
 // Nothing that you gave, nothing that was here from the beginning, and nothing that has stood on the shelf is ever thrown
-// away by a creature.
+// away by a creature. You may throw away anything that is yours or lies about (`tossThing`).
 //
 // A creature with a room in the old tree (three hearts) keeps what you gave it there, not in its basket: on its shelf, and
 // in its chest when the shelf is full (`room` of a thing). It is still `in` that creature, so it can take one out wherever
@@ -266,13 +266,73 @@ export function takeFrom(life: Life, t: Thing): void {
   c.owed = { to: 'taken away', because, until: w.now + 10 * SECOND };
   soon(life, c);
 }
-/** Only out of your own basket, so that it cannot happen by a slip of the finger. */
+/**
+ * You throw a thing away, from wherever it is, and it is gone for good. The page has asked you twice. Not everything can go:
+ * a wish is no thing yet, what is in the shop is not yours, and a wrapped thing is a present that somebody waits for (or that
+ * waits for you, and what is in it is not known yet). An egg is no thing at all: nothing can throw away whoever is in it.
+ */
 export function tossThing(life: Life, id: string): Answer {
-  const t = life.thing(id);
-  if (t?.in !== OWNER) return no('that is not in your basket');
-  life.note({ kind: 'owner-tossed', from: 'owner', thing: id });
+  const w = life.world, t = life.thing(id);
+  if (w.eggs.some((e) => e.id === id)) return no('somebody is in there');
+  if (!t || t.in === DREAM) return no('there is no such thing here');
+  if (t.in === SHOP) return no('that is not yours: it is in the shop');
+  if (t.wrapped) return no(isYours(t) ? 'open it first' : `that one is for ${life.nameOf(t.for)}`);
+  const had = t.heldBy ?? t.in, because = life.note({ kind: 'owner-tossed', from: 'owner', thing: id });
+  // A story that still needs it is over. One that does not goes on.
+  if (w.playing?.scene.beats.slice(w.playing.last ?? w.playing.next).some((b) => about(b, id))) endScene(life, false, because);
+  takeFrom(life, t); // whoever has it is surprised, and may pout for a moment
+  delete t.at; // from here on nobody finds it
+  for (const c of w.creatures) letsGoOf(life, c, id, c.id === had);
+  forget(life, id);
   takeAway(life, t);
   return yes;
+}
+/** Is this step, beat or act about that thing? */
+const about = (x: { to?: string; about?: string; swap?: string }, id: string): boolean => x.to === id || x.about === id || x.swap === id;
+/** It was on its way to that thing, playing with it or thinking of it: it stops, blinks, and does something else. */
+function letsGoOf(life: Life, c: Creature, id: string, had: boolean): void {
+  const w = life.world, { plan } = c;
+  const busy = !!c.act && c.act.ends > w.now && about(c.act, id);
+  if (plan) {
+    // Only what has to do with it is left out of its plan; nothing is left of one that is all about it.
+    plan.steps = plan.steps.filter((s) => !about(s, id));
+    if (plan.about === id || !plan.steps.length) c.plan = null;
+  }
+  if (c.invites?.thing === id) {
+    delete c.invites; // it does not wait any more for you to throw it
+    life.tellCreature(c);
+  }
+  if (!busy || had || asleep(c) || c.carried || hatching(c, w.now) || w.playing?.cast.includes(c.id)) return;
+  begin(life, c, { do: 'startled', takes: 1.1, feel: 'surprised' });
+  makeWay(life, c);
+  soon(life, c);
+}
+/** Nothing in the world points to it any more. (A kept moment of the album is a recording with its own copy: it shows what was.) */
+function forget(life: Life, id: string): void {
+  const w = life.world;
+  w.later = w.later.filter((l) => !('thing' in l && l.thing === id) && !('swap' in l && l.swap === id));
+  w.found = w.found.filter((f) => f.thing !== id);
+  for (const s of w.stories) s.left = s.left.filter((x) => x.thing !== id);
+  if (w.toName?.thing === id) delete w.toName;
+  if (w.wanted?.what === id) {
+    delete w.wanted;
+    life.tell({ kind: 'name-wanted', what: id });
+  }
+  if (w.given?.[id]) {
+    delete w.given[id]; // the name itself is still kept from whoever only looks (`everGiven`, names.ts)
+    life.tell({ kind: 'named', what: id, name: '' });
+  }
+  for (const c of w.creatures) {
+    if (c.project?.thing === id) c.project = null;
+    if (c.fancies === id) delete c.fancies;
+    if (c.want?.thing === id) delete c.want;
+    if (c.got === id) delete c.got;
+    if (c.today) delete c.today[id];
+    if (c.asking?.options.some((o) => o.id === id)) delete c.asking;
+    // That you like it is no use to anybody now. And it is no picture to guess at either: a memory needs two at least.
+    if (c.answers) c.answers = c.answers.filter((a) => a.pick.id !== id).map((a) => ({ ...a, of: a.of.filter((o) => o.id !== id) })).filter((a) => a.of.length > 1);
+    c.fond.given = c.fond.given.filter((x) => x !== id);
+  }
 }
 /**
  * You have said yes: it falls from above, wrapped, a few steps from whoever wished for it. That one runs there and opens it

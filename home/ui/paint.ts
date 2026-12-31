@@ -167,14 +167,15 @@ export function way(points: readonly Spot[], step = 3): Step[] {
     return [x, y, Math.atan2(next[1] - before[1], next[0] - before[0])];
   });
 }
-/** A stem, grown to `part` of its way: thick at the root, thin at the tip, lit from one side. */
-export function stem(g: Brush, steps: readonly Step[], part: number, wide: number, [dark, light]: readonly [string, string]): void {
+/** A stem, grown to `part` of its way: thick at the root, thin at the tip, lit from one side. `only`: just the pieces that begin at such a step. */
+export function stem(g: Brush, steps: readonly Step[], part: number, wide: number, [dark, light]: readonly [string, string], only?: (i: number) => boolean): void {
   const n = Math.floor(steps.length * clamp(part));
   if (n < 2) return;
   g.lineCap = 'round';
   for (const [colour, thick, aside] of [[dark, 1, 0], [light, 0.42, -0.22]] as const) {
     g.strokeStyle = colour;
     for (let i = 0; i < n - 1; i += 4) {
+      if (only && !only(i)) continue;
       const here = wide * lerp(1, 0.25, i / steps.length) * (0.35 + 0.65 * clamp((n - i) / 40));
       g.lineWidth = Math.max(0.5, here * thick);
       g.beginPath();
@@ -185,15 +186,15 @@ export function stem(g: Brush, steps: readonly Step[], part: number, wide: numbe
   }
 }
 /** In the cave: a thread of light instead of a stem, with a spark at its tip while it grows. */
-export function thread(g: Brush, steps: readonly Step[], part: number): void {
+export function thread(g: Brush, steps: readonly Step[], part: number, thick = 1, only?: (i: number) => boolean): void {
   const n = Math.floor(steps.length * clamp(part));
   if (n < 2) return;
   g.lineCap = 'round';
   for (const [wide, colour] of [[7, 'rgba(140,230,245,.13)'], [3, 'rgba(170,240,250,.3)'], [1.2, 'rgba(240,255,255,.85)']] as const) {
     g.strokeStyle = colour;
-    g.lineWidth = wide;
+    g.lineWidth = wide * thick;
     g.beginPath();
-    for (let i = 0; i < n; i += 3) g.lineTo(steps[i][0], steps[i][1]);
+    for (let i = 0; i < n; i += 3) only && !only(i) ? g.moveTo(steps[Math.min(i + 3, n - 1)][0], steps[Math.min(i + 3, n - 1)][1]) : g.lineTo(steps[i][0], steps[i][1]);
     g.stroke();
   }
   if (part < 1) glow(g, steps[n - 1][0], steps[n - 1][1], 16, '#dffcff', 0.9);

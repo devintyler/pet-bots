@@ -58,6 +58,16 @@ Then Morning mist (album), the other surfaces and the phone, which are still to 
 - In "Name and voice" and goodbye the rows "on its mind" and talk step aside, for room.
 - Behind the card the blur costs about a tenth of the frames on the small server machine; kept, because the sample has it.
 
+## How step 2 is built
+- `Panel` learnt to *grow out of something* (`grows`): the vine sets off from the thing, the pieces open where it has come
+  to, the thing's shape is cut out of what passes behind it, and closing folds it all back. Canvas only as large as the vine.
+- In the home it goes along with the view exactly, and with a thing in somebody's hands only when it really moves. Inside the
+  old tree it is the same pane by night (only the *creature's* card there waits for step 4), where the finger tapped.
+- **Throw away** (`tossThing`, `world/baskets.ts`; `world/throw-away.test.ts`): from anywhere. Not: an egg, a wish, a wrapped
+  present (it is somebody's surprise), what is in the shop. The holder is surprised and pouts for a moment; a story that
+  still needs the thing ends. A kept moment of the album is a recording with its own copy and goes on showing it. No new
+  save or message format. On a phone still only out of the basket.
+
 ## Trying it
 Test home (free): `node world/main.ts 8851 --data <own folder> --place home/places/glade-deep.json --test-hearts --with selvedge ...`;
 "Scenes" sets nine hearts, a wish, talking. `&hour=22` for night. After hearts are lowered and raised again there, load the

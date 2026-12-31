@@ -1,0 +1,35 @@
+/* One thing on a wide screen (thing-pane.ts): pieces that hang on a vine, which grows out of the thing itself. */
+#thing.vine { left: calc(var(--left) / var(--zoom)); top: calc(var(--top) / var(--zoom)); bottom: auto; z-index: 5; width: 338px; max-height: none; overflow: visible; background: none; border: 0; border-radius: 0; padding: 0; }
+#thing.vine > :not(.v-frame), #thing.vine [data-for] { display: none !important; }
+.ui-under:has(+ #thing) { position: relative; z-index: 5; } /* over your basket too: the vine may grow out of it */
+#thing.vine .t-frame > * + * { margin-top: 22px; }
+.t-head { position: relative; padding: 15px 20px 14px 22px; }
+.t-tools { position: absolute; right: 12px; top: 11px; display: flex; gap: 6px; }
+.t-tools button[data-b] { width: 38px; height: 38px; }
+#thing.vine h2 { padding-right: 92px; font-size: 29px; line-height: 1.1; }
+#thing.vine.cave h2 { font-size: 26px; }
+#thing.vine p { margin: 5px 0 0; font-size: 17px; line-height: 1.36; text-wrap: pretty; }
+#thing.vine p:empty { display: none; }
+#thing.vine #thing-from { font-size: 16px; color: var(--soft); }
+#thing.vine #thing-why { font-size: 16px; color: var(--berry); }
+.t-naming { padding-right: 92px; }
+.t-naming .line input { height: 34px !important; font: 300 25px/1.1 'Fraunces', Georgia, serif !important; box-shadow: 0 1.5px 0 currentColor; }
+.vine.cave .t-naming .line input { font: 500 22px/1.1 'Kiwi Maru', Georgia, serif !important; }
+#thing.vine .t-naming input::placeholder { font: 400 17px/1.1 'Literata', Georgia, serif; }
+.t-naming .line button { position: absolute; right: 56px; top: 11px; } /* the tick takes the pen's place */
+.t-naming .line .why { margin: 4px 0 0; }
+.t-give { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 11px 12px 11px 18px; }
+.vine .t-give .t-to { flex: 1; min-width: 74px; margin: 0; font-size: 15px; line-height: 1.2; }
+.vine .t-to b { display: block; min-height: 17px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--soft); }
+#thing.vine #thing-to { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 224px; }
+#thing.vine #thing-to button { width: 52px; height: 52px; border-radius: 50%; }
+#thing.vine #thing-to .portrait { width: 44px; height: 44px; border: 0; background: none; border-radius: 0; overflow: visible; }
+.t-acts { display: flex; gap: 10px; align-items: center; }
+.t-acts > [data-b='yes'] { flex: 1; height: 58px; padding: 0 12px; gap: 8px; font-size: 18.5px; font-weight: 500; }
+.vine.cave .t-acts > [data-b='yes'] { font-weight: 400; }
+.t-acts > [data-b='yes'] svg { width: 21px; height: 21px; }
+.t-acts > [data-b^='round'] { width: 78px !important; height: 78px !important; line-height: 1.05 !important; gap: 2px !important; }
+.t-acts > [data-b^='round'] svg { width: 19px !important; height: 19px !important; }
+.t-acts > [data-b='bad'] { flex: 1; height: 54px; padding: 0 10px; }
+.vine [data-b='round-bad'] { flex-direction: column; justify-content: center; padding: 0; font-size: 14.5px; }
+.vine [data-b='round-bad'], .vine [data-b='round-bad']:hover { color: #fff1ea; }

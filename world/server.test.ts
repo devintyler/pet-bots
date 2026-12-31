@@ -119,7 +119,7 @@ test('a looker may only watch, and is no attention', async (t) => {
   const nobody = { cookie: 'pets-owner=wrong' };
   assert.ok((await tell({ kind: 'watching', page: name, visible: true }, nobody)).answer.ok);
   assert.equal(server.life.world.owner.watching, false);
-  for (const word of [{ kind: 'poke', who: 'steepwell' }, { kind: 'what-happened' }, { kind: 'change-setting', path: 'feel.speed', to: 1 }]) assert.equal((await tell({ page: name, ...word }, nobody)).status, 403);
+  for (const word of [{ kind: 'poke', who: 'steepwell' }, { kind: 'toss-thing', thing: 'rock' }, { kind: 'what-happened' }, { kind: 'change-setting', path: 'feel.speed', to: 1 }]) assert.equal((await tell({ page: name, ...word }, nobody)).status, 403);
   for (const address of ['/settings', '/health', '/left']) assert.equal((await fetch(at + address)).status, 403);
   page.close();
 });
