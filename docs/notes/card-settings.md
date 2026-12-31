@@ -41,7 +41,15 @@ settings are overwhelming (sections, important things on top, the small panel on
 - Pages: Fable `docs/reviews/2026-12-30-interface-ideas.html`; Opus on branch `ui-ideas-opus` (2 MB, unmerged), served
   by unit `pets-ideas` on port 8874.
 
+## The aim for round two (2026-12-30)
+- A blend: Ori (the right kind of magic), Spiritfarer (how text is organised), Ghibli (coziness and natural elements,
+  but not its paper flatness or less cute side). Inspiration only, nothing copied.
+- Childish means: candy colours, thick outlines, big letters and large solid shapes; text too big; items like a kids'
+  game that is not polished (Toadstools and Crystal stone most: an early-2000s pet-site feel).
+- PC: a **left side panel**, as much room as its contents need and blocking nothing (open to other ideas; a bottom
+  pop-up would likely feel strange).
+- Things like vines grow and then settle; touching the panel's parts then gives further animation.
+
 ## Where it stands
-Asking them for references and what reads as childish before another pass (Opus 5.6). Proposed: one thing only (the
-card, on PC) in three strengths of the same magical style, before widening. Still to ask before the card's own design:
-what they open it for, how much of the creature to see meanwhile, what to keep and drop.
+Opus 5.6 is making five versions of the creature card as a left panel on PC (branch `ui-ideas-opus`). Then: phone,
+shop and the rest. Still to ask before the card's own design: what they open it for, what to keep and drop.
