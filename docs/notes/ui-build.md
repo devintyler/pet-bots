@@ -93,3 +93,8 @@ B33 and I52 are fixed and wait to be tried. Then step 2, the thing pane, on the 
 
 Step 1: the owner likes it (branch `ui-build-1`). Steps 2 and 3 are built on `ui-build-2`, one commit each, not merged or
 pushed, waiting to be tried. Then step 4, the card in the tree, and 5, the settings (another builder has "Pay with sparks").
+
+2026-12-31 2:30 am: steps 2 and 3 are in the test home (877 tests). Steps 4 and 5 are built (`ui-build-3`, `abc8722`)
+but conflict with them (two `home/ui/wood.ts`, the card, the page, pieces, sound): a builder is combining them on
+`ui-build-4`. Not in the real game.
+
