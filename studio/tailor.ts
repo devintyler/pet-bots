@@ -154,7 +154,7 @@ export class Tailor {
   #read({ order }: FormJob, answer: Record<string, unknown>): Changed[] | null {
     const all = order.kind === 'pair' ? answer.changes : [answer.changes];
     if (!Array.isArray(all) || all.length !== order.records.length) return null;
-    const made = order.records.map((old, i) => change(old, all[i], order.kind));
+    const made = order.records.map((old, i) => change(old, all[i], order.kind, order.records[1 - i]));
     return made.every((m) => m !== null) ? made : null;
   }
   async #draw(job: FormJob, look: Look): Promise<void> {

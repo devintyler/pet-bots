@@ -85,6 +85,8 @@ a starting point, take it seriously: build on it, and do not go back to an idea 
 
 `ears`, `top`, `back`, `tail` and `neck` take a name, or `{kind, size 0.5–1.5, color}`.
 
+The `swirl` top is a stack of soft rings with a point, and reads as a little heap of poop. Use it only where it truly fits the creature.
+
 Body and head shapes: pear, egg, round, gumdrop, drop, loaf, bell, onion, pumpkin, triangle, topheavy, peanut, cheeky, wide, square, peach.
 
 **Parts of your own.** `own` holds up to four parts that are in no list. Each is a tapering strip that bends and swings.

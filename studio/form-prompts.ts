@@ -2,7 +2,7 @@
 // owner reads is what is sent. The creature guide goes in front of it, the same as for an egg.
 import type Anthropic from '@anthropic-ai/sdk';
 import type { CreatureRecord } from '../shared/creature.ts';
-import { KEPT, MAY_GO, MOST_OWN, PLACES } from './forms.ts';
+import { KEPT, MAY_GO, MOST_OWN, MOST_OWN_PAIR, PLACES } from './forms.ts';
 import type { FormKind } from './forms.ts';
 import type { Turn } from './prompts.ts';
 
@@ -13,9 +13,8 @@ export type Wanted = { kind: FormKind; records: readonly CreatureRecord[]; lives
 const written = ({ voice: { tuned: _, ...voice }, ...record }: CreatureRecord) => JSON.stringify({ ...record, voice });
 const lines = (list: readonly string[]) => list.map((l) => `- ${l}`).join('\n');
 const freePlaces = (r: CreatureRecord) => PLACES.filter((p) => !r[p]);
-const ownRoom = (r: CreatureRecord) => MOST_OWN - r.own.length;
-const room = (r: CreatureRecord) => {
-  const free = freePlaces(r), own = ownRoom(r);
+const room = (r: CreatureRecord, most = MOST_OWN) => {
+  const free = freePlaces(r), own = Math.max(0, most - r.own.length);
   return `Free places: ${free.join(', ') || 'none'}, and room for ${own || 'no'} more ${own === 1 ? 'part' : 'parts'} of its own.`;
 };
 
@@ -56,16 +55,17 @@ ${written(b)}
 What it has lived through:
 ${lines(lives[1])}
 
-Think of ONE sign for the two, from what they are and what they do together, as a cup belongs to its saucer. Each wears it in its own way. It has to be seen from across a meadow, on both of them.
+Give each of the two something that is plainly the other's, so that anybody who knows them sees at once whom it is matching: a small copy of one of the friend's own parts, in the friend's colour and material. Hands and paws may take the friend's colour too. Invent no new colour and no new thing. Use the friend's colour values exactly as its record gives them. Each keeps everything it has, and it has to be seen from across a meadow, on both of them.
 
 - **Only add.** Nothing they have is changed or taken away, and their skin stays as it is.
 - One or two additions for each are plenty. Nothing may cover a face, or a light in a chest.
-- ${a.name}: ${room(a)}
-- ${b.name}: ${room(b)}
+- ${a.name}: ${room(a, MOST_OWN_PAIR)}
+- ${b.name}: ${room(b, MOST_OWN_PAIR)}
+- A matching look may have one part of its own more than the guide says, for what it borrows.
 - In \`own\` write only the new parts. In \`colors\` you can set hands and paws, and nothing else.
 - Write a new note for each: one or two short sentences.
 
-Answer with one JSON object and nothing else: {"looks": "the sign, and why it is theirs", "changes": [{only what is added to ${a.name}}, {only what is added to ${b.name}}]}.`;
+Answer with one JSON object and nothing else: {"looks": "what each takes from the other", "changes": [{only what is added to ${a.name}}, {only what is added to ${b.name}}]}.`;
 }
 export const firstMessage = (w: Wanted): string => (w.kind === 'pair' ? pair(w) : secondEgg(w));
 
@@ -79,7 +79,7 @@ const SHOWS = 'The large picture shows it standing. The small ones show it facin
 const shows = (kind: FormKind, look: number) => (kind === 'pair' ? `Look ${look}: this is how the two would look, drawn from your changes, in the same order. ${SHOWS}` : `Look ${look}: this is how it would come out, drawn from your changes. ${SHOWS}`);
 const JUDGE = {
   'second-egg': 'Compare it with the first picture. Is it plainly the same creature, at first sight? Is the change worth a big moment, or would somebody hardly notice? Can one see from the outline what was added? Is something hidden, broken, muddy, or in the way of the face?',
-  pair: 'Compare them with the first pictures. Is each of them plainly the same as before? Would somebody who sees only these two pictures say that they belong together, and see by what? Is something hidden, broken, muddy, or in the way of a face?',
+  pair: 'Compare them with the first pictures. Is each of them plainly the same as before? Would somebody who sees only these two pictures say that they belong together, and see by what? Can you tell from each one alone which friend it borrowed from? Is something hidden, broken, muddy, or in the way of a face?',
 };
 const FORM = { 'second-egg': '{only the fields that change, compared with the old record, all of them again}', pair: '[{everything that is added to the first}, {everything that is added to the second}]' };
 

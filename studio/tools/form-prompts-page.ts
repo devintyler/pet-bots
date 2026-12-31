@@ -72,7 +72,7 @@ Only then does the creature begin to wrap itself up. So nobody ever waits for a 
 | --- | --- | --- | --- |
 ${row('Happy with the first', 0, 2400, 900)}
 ${row('**My guess: one change**', 1, 3000, 2000)}
-${row('Two changes and a last look', 2, 3600, 2800)}
+${row('Three changes and a last look', 3, 4200, 3600)}
 
 - **Never more than "Dollars for one new creature or transformation"** in the settings (it starts at $1). Before each call the most it could cost is written
   down and has to fit under that, the day and the month, together with eggs and scenes. The pause switch stops it too.

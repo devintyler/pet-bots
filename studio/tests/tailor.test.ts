@@ -50,6 +50,13 @@ test('a second egg that takes too much away, or adds nothing, cannot be approved
   assert.equal(change(cloud, 'a story', 'second-egg'), null);
   assert.equal(change(cloud, undefined, 'second-egg'), null);
 });
+test('a matching look is in the colours of the friend: anything else cannot be approved', () => {
+  const theirs = teapot.colors.main, wrong = change(moth, { top: { kind: 'crown', color: '#8f5fd6' }, colors: { hands: theirs } }, 'pair', teapot)!;
+  assert.match(wrong.problems.join(), /Not in a colour of .*: top\./);
+  assert.deepEqual(change(moth, { top: { kind: 'crown', color: theirs.toUpperCase() }, colors: { hands: theirs } }, 'pair', teapot)!.problems, []);
+  assert.match(change(moth, { top: 'crown' }, 'pair', teapot)!.problems.join(), /: top\./, 'no colour of its own is not borrowed either');
+});
+
 test('a pair only adds: whatever is there already stays exactly as it was', () => {
   const r = change(moth, { colors: { main: '#000000', hands: '#6f8fd0' }, ears: 'cat', heart: 'orb', top: 'crown', own: [{ on: 'head', at: 0, widths: [0.3, 0.2] }], pattern: ['spots'] }, 'pair')!;
   assert.deepEqual(r.record.own.slice(0, moth.own.length), moth.own);
@@ -61,7 +68,8 @@ test('a pair only adds: whatever is there already stays exactly as it was', () =
   assert.ok(r.repairs.length >= 4, 'and Opus is told');
   assert.match(change(moth, { ears: 'cat' }, 'pair')!.problems.join(), /Nothing was added/);
   const many = Array.from({ length: 4 }, (_, i) => ({ on: 'body', at: i * 40, widths: [0.1, 0.1] }));
-  assert.equal(change(teapot, { own: many }, 'pair')!.record.own.length, 4, 'no more than there is room for');
+  assert.equal(change(teapot, { own: many }, 'pair')!.record.own.length, 5, 'one more than a creature is made with');
+  assert.equal(change(teapot, { own: many }, 'second-egg')!.record.own.length, 4, 'and only a matching look');
 });
 
 test('it is drawn as it is now, changed, looked at, and only then fit to wear', async (t) => {
@@ -98,7 +106,7 @@ test('whatever goes wrong, nothing is worn that has a problem', async (t) => {
     }
 });
 test('if none is good enough, everybody stays as they are', async (t) => {
-  const broken = await finish(setup(t, { faulty: [2, 3, 4] }).tailor, egg);
+  const broken = await finish(setup(t, { faulty: [2, 3, 4, 5] }).tailor, egg);
   assert.equal(broken.state, 'given-up');
   const refused = await finish(setup(t, { mishaps: ['never happy', 'none is good'] }).tailor, egg);
   assert.equal(refused.state, 'given-up');
