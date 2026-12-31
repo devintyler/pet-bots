@@ -62,7 +62,8 @@ export class ThingPane {
   #tap = { x: innerWidth / 2, y: innerHeight / 2 }; // the last finger: where a thing is that nobody can say the place of
   #view: readonly number[] = [];
   #catchesUp = false;
-  #lostAt = 0; // since when its picture is nowhere
+  #lostAt = 0; // since when it is nowhere
+  #seen = false; // it was found in the picture of the home; what stands in a room of the old tree never is
   #side = 0; // -1: the pane is to the left of the thing
   #vines: Vine[] = [];
   #twigs: number[] = []; // when the vine has come to each piece
@@ -219,8 +220,8 @@ export class ThingPane {
   /** Finds its foot. True if the pane has to go along. What only breathes in somebody's hands does not make it tremble. */
   #look(first: boolean): boolean {
     const now = this.#find();
-    if (now || first) this.#lostAt = 0;
-    else if (this.#inside && performance.now() - (this.#lostAt ||= performance.now()) > 250) this.#p.close(); // the basket or the card it grew from is shut
+    if (now || first) (this.#lostAt = 0), (this.#seen = !!now);
+    else if ((this.#inside || this.#seen) && performance.now() - (this.#lostAt ||= performance.now()) > 400) this.#p.close(); // the basket or the card it grew from is shut, or the view has left it
     if (!now) return false;
     const view = this.#p.view(), moves = view.some((v, i) => Math.abs(v - (this.#view[i] ?? v)) > 1e-3), was = this.#foot;
     this.#view = [...view];
@@ -299,12 +300,25 @@ export class ThingPane {
   }
 
   // ---- how the vine runs ----
+  /** Out of your basket: straight to the rim of the round hole, and along it to the left. */
+  #rim(f: Round, u: number): Spot[] | null {
+    const host = at('basket');
+    if (!host.classList.contains('nook') || !host.querySelector(`[data-thing="${CSS.escape(this.#id)}"]`)) return null;
+    const o = boxOf(host), s = o.w / 600 / u, cx = o.x / u + 300 * s, cy = o.y / u + 300 * s, r = 292 * s, dx = f.x - cx, dy = f.y - f.w * 0.45 - cy, far = Math.hypot(dx, dy);
+    const from = Math.atan2(dy, dx), to = from <= 0 ? -Math.PI + 0.12 : Math.PI - 0.12, n = Math.max(1, Math.round(Math.abs(to - from) / 0.34)), out: Spot[] = [];
+    if (r - far > 70 * s) out.push([cx + (Math.cos(from) * (far + r)) / 2, cy + (Math.sin(from) * (far + r)) / 2]);
+    for (let i = n > 2 ? 0.45 : 0; i <= n; i++) {
+      const a = lerp(from, to, i / n), wave = r + (Math.round(i) % 2 ? 5 : -4);
+      out.push([cx + Math.cos(a) * wave, cy + Math.sin(a) * wave]);
+    }
+    return out;
+  }
   /** Everything is worked out in one unit, a pixel of the page or a little less on a low screen, and made as large as that in the end. */
   #climb(c: Box): Vine[] {
     const u = Number(this.#host.style.getPropertyValue('--zoom')) || 1, x = c.x / u, y = c.y / u, w = c.w / u, h = c.h / u;
     const f = { x: this.#foot.x / u, y: this.#foot.y / u, w: this.#foot.wide / u }, s = this.#side || -1, around = this.#around();
     const edge = s < 0 ? x + w : x, X = edge - s * (around ? 36 : 33), round = coil(f, s);
-    const out: Spot[] = around ? wayOut(f, s, (s < 0 ? around.x : around.x + around.w) / u) : [[f.x + s * (f.w * 0.5 + 16), f.y - f.w * 0.5 - 6]];
+    const out: Spot[] = around ? (this.#rim(f, u) ?? wayOut(f, s, (s < 0 ? around.x : around.x + around.w) / u)) : [[f.x + s * (f.w * 0.5 + 16), f.y - f.w * 0.5 - 6]];
     const y0 = around ? out[out.length - 1][1] : f.y - f.w * 0.5, n = Math.max(2, Math.round(Math.abs(y0 - y) / 85)), up: Spot[] = [];
     for (let i = 1; i < n; i++) up.push([X + (i % 2 ? -7 : 7) * s, lerp(y0, y, i / n)]);
     const steps = joined(round.steps, [...out, ...up, [X - s * 3, y - 4], [X + s * 8, y - 26], [X + s * 46, y - 37], [X + s * 104, y - 24]]);

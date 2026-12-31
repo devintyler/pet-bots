@@ -60,7 +60,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 36: toasting a marshmallow by the fire in the old tree (`toasting` news, `toasting` of the welcome; toasting.ts), and the word `help-toast`
 // 37: a creature record may hold a fifth part of its own: what a matching look borrows from the friend
 // 38: `quiet` of `look-at`: you follow this one from further off; it counts, and it does not break off to look back
-export const FORMAT = 38;
+// 39: the shop has eight places (`offers`, `slot`), not four
+export const FORMAT = 39;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 

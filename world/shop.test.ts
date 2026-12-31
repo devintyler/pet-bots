@@ -58,7 +58,7 @@ test('a small stock that changes: new things every morning, and what is sold is 
   run(life, MINUTE);
   const first = onSale(w).map((t) => t.record.name);
   assert.equal(first.length, SLOTS);
-  assert.deepEqual(shopNow(w)!.offers.map((o) => o.kind), ['food', 'food', 'odd', 'odd']);
+  assert.deepEqual(shopNow(w)!.offers.map((o) => o.kind), ['food', 'food', 'odd', 'odd', 'food', 'food', 'odd', 'odd']);
   assert.deepEqual(new Set(onSale(w).map((t) => t.slot)).size, SLOTS);
   w.shop.has = 50;
   const [a] = shopNow(w)!.offers;

@@ -33,7 +33,7 @@ import type { Where } from './edge.ts';
 import { Belongings, Pictures } from './together.ts';
 import { Card, brushWords } from './card.ts';
 import { OwnSheet, SAMPLE } from './own-sheet.ts';
-import { peek } from './scenery/snail.ts';
+import { keeperWatches, peek } from './scenery/snail.ts';
 import { ShopPanel } from './shop.ts';
 import { SHOP } from '../shared/shop.ts';
 import { Clock } from './clock.ts';
@@ -82,6 +82,9 @@ import { ECHOES, Sounds } from './sounds.ts';
 import { WIDE, letters } from './ui/creature-card.ts';
 import { UiSounds } from './ui/sound.ts';
 import { ThingPane } from './ui/thing-pane.ts';
+import { HollowShop } from './ui/hollow.ts';
+import { KnotholeBasket } from './ui/knothole.ts';
+import { fly } from './ui/fly.ts';
 import { lookAt } from './ui/themes.ts';
 import type { LookName } from './ui/themes.ts';
 import { Toasts } from './toasting/play.ts';
@@ -874,11 +877,22 @@ function murmur(who: string, words: string): void {
 const pictures = new Pictures(stage);
 /** The stall, if it is in this part of the place: the middle of the picture, or where on the screen it is. */
 const stall = () => { const c = room.place?.counter; return c && !isLeap(c, eye.is) ? c : null; };
+const uiSounds = new UiSounds(() => sounds.forUi), wideScreen = matchMedia(WIDE);
+const rowHeight = () => at('who').offsetHeight;
+const hollow = new HollowShop({ sounds: uiSounds, rowHeight, close: () => belongings.closePanels(), mine: () => shop.forMe() });
+const knothole = new KnotholeBasket({ sounds: uiSounds, rowHeight, close: () => belongings.closePanels() });
 const shop = new ShopPanel({
+  grown: hollow,
   room, tell, pictures, now: () => clock.now(), bell: () => sounds.bell(),
-  look: () => { const c = stall(); if (c) (eye.follow(null), eye.show(c.x, 1.16, 8)); },
+  look: () => { const c = stall(); if (c && !(wideScreen.matches && card.who)) (eye.follow(null), eye.show(c.x, 1.16, 8)); },
   bought: ({ thing, kind }, to, note) => {
     peek(); // who was that?
+    if (wideScreen.matches && kind !== 'egg') {
+      // The shop stays open beside the rest: the thing flies out of it, to whom it is for or into your basket.
+      const from = document.querySelector('#shop .n-shown')!.getBoundingClientRect(), face = to && document.querySelector(`#who [data-who="${CSS.escape(to)}"]`);
+      fly(stage.portrait(thing, 128), { x: from.x + from.width / 2, y: from.y + from.height * 0.9, wide: from.width * 0.7 }, face || at('basket-open'));
+      return;
+    }
     if (to) {
       // Given at once: the view goes to it, also in the other part of the place, to see it. Whoever has to read a note keeps the window.
       eye.follow(to);
@@ -895,11 +909,19 @@ const shop = new ShopPanel({
     belongings.show(thing); // whom is it for?
   },
 });
+/** The snail on the stall looks after your hand. */
+addEventListener('pointermove', (e) => {
+  const c = stall();
+  if (!c) return keeperWatches(null);
+  const { left, top, width, height } = canvas.getBoundingClientRect(), to = new THREE.Vector3(((e.clientX - left) / width) * 2 - 1, 1 - ((e.clientY - top) / height) * 2, 0.5).unproject(camera).sub(camera.position);
+  const far = (c.z - camera.position.z) / to.z;
+  keeperWatches({ x: camera.position.x + to.x * far, y: camera.position.y + to.y * far });
+}, { passive: true });
 /** Was the stall itself tapped, and not something on it? */
 function onStall(x: number, y: number): boolean {
   const c = stall(), { left, top, width, height } = canvas.getBoundingClientRect();
   if (!c || room.may !== 'act') return false;
-  const [a, b] = [new THREE.Vector3(c.x - c.wide * 0.62, 0, c.z), new THREE.Vector3(c.x + c.wide * 0.62, 1.95, c.z)].map((p) => p.project(camera));
+  const [a, b] = [new THREE.Vector3(c.x - c.wide * 0.62, 0, c.z), new THREE.Vector3(c.x + c.wide * 0.62, 2.12, c.z)].map((p) => p.project(camera));
   const [px, py] = [((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2];
   return px > a.x && px < b.x && py > a.y && py < b.y;
 }
@@ -929,11 +951,10 @@ at('brush-done').addEventListener('click', () => takeBrush(false));
 addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
 const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
 // ---- the grown interface of a wide screen (ui/) ----
-const uiSounds = new UiSounds(() => sounds.forUi), wideScreen = matchMedia(WIDE);
 /** Still water under a roof, otherwise Moonvine by the hour. In the old tree it is dark, whatever the hour. */
 const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour(), !!room.place && !!areaAt(room.place, x)?.roof));
 const pane = new ThingPane({
-  sounds: uiSounds, rowHeight: () => at('who').offsetHeight,
+  sounds: uiSounds, rowHeight,
   foot: (id) => {
     const w = stage.where(id);
     if (!w || isLeap(w.middle, eye.is)) return null;
@@ -945,8 +966,10 @@ const pane = new ThingPane({
   picture: (id) => stage.portrait(id, 128),
   closeCard: () => card.show(null), close: () => belongings.show(null), spare: () => belongings.spare(),
 });
-wideScreen.addEventListener('change', () => belongings.show(null)); // the next one opens in the other form
-const belongings: Belongings = new Belongings({ pane, wide: () => wideScreen.matches, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
+/** The wood of the shop and the basket is painted ahead, one at a time, once the page has settled. */
+if (wideScreen.matches) [hollow, knothole].forEach((x, i) => setTimeout(() => requestIdleCallback?.(() => x.prepare(lookIn(eye.is.x)), { timeout: 4000 }), 6000 + i * 1500));
+wideScreen.addEventListener('change', () => (belongings.show(null), belongings.closePanels())); // the next one opens in the other form
+const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: () => lookIn(eye.is.x), pane, wide: () => wideScreen.matches, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
 // Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.
@@ -967,7 +990,8 @@ function chosen(id: string | null): void {
   if (album.watching) return;
   grown.show(null); // a tap on anything else
   words.close();
-  if (!id || room.things.get(id)?.in !== SHOP) belongings.closePanels(); // a tap into the home is a tap elsewhere for the windows at the side too; the counter's own things open the shop
+  const beside = wideScreen.matches && !!id && room.creatures.has(id); // somebody's card has room beside the shop or your basket
+  if (!beside && (!id || room.things.get(id)?.in !== SHOP)) belongings.closePanels(); // a tap into the home is a tap elsewhere for the windows at the side too; the counter's own things open the shop
   if (id && room.creatures.has(id)) {
     director.touched(id);
     dreams.pop(id);
@@ -1181,9 +1205,10 @@ at('mixer').addEventListener('pointerdown', () => soundOn && sounds.wake()); // 
 // this is for every button and panel. What belongs with a card is left alone.
 document.addEventListener('click', (e) => {
   const on = e.target as Element;
-  if (on !== canvas && !on.closest('#card, #thing, #egg, #who, #name-tag, #spot, #say')) (card.show(null), belongings.show(null));
+  const wide = wideScreen.matches, side = !!on.closest('#basket, #shop, #basket-open, #shop-open'); // on a wide screen these stand beside the card
+  if (on !== canvas && !on.closest('#card, #thing, #egg, #who, #name-tag, #spot, #say') && !(wide && side)) (card.show(null), belongings.show(null));
   // The windows at the side (friends, basket, shop) go the same way. Their own buttons are left alone: they open and close them.
-  if (on !== canvas && !on.closest('#hearts, #basket, #shop, #friends, #basket-open, #shop-open, #card, #thing')) belongings.closePanels();
+  if (on !== canvas && !on.closest(`#hearts, #basket, #shop, #friends, #basket-open, #shop-open, #card, #thing${wide ? ', #who' : ''}`)) belongings.closePanels();
 }, true);
 at('look').addEventListener('click', () => {
   const sheet = at('sheet');

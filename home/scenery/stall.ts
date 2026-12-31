@@ -3,6 +3,7 @@
 import { closedCurve, colourOf, openCurve, oval, roughen, shade, sketch, strip } from '../../draw/ink/index.ts';
 import type { Corner, Drawing, Point, Shape } from '../../draw/ink/index.ts';
 import type { Place } from '../../shared/place.ts';
+import { STALL_SHELF } from '../../shared/shop.ts';
 import type { Garden } from './garden.ts';
 import type { Kit } from './glade.ts';
 import { WARM_INK } from './plants.ts';
@@ -15,14 +16,14 @@ const warm = (shapes: Shape[], line = 1): Drawing => sketch(shapes, { ink: WARM_
 const stroke = (width: number, ...points: Point[]) => ({ points: openCurve(points), width });
 const box = (left: number, low: number, right: number, high: number, step = 0.05) => closedCurve([[left, low, 1], [right, low, 1], [right, high, 1], [left, high, 1]], step);
 
-/** Two posts and a wall of boards with a shelf, behind the counter. */
+/** The roof is so much higher than it was, so that what stands on the shelf can be seen under it. */
+const TALLER = 0.17;
+/** Two posts and a wall of boards with a shelf, behind the counter: what is for sale stands there too (shared/shop.ts, `onCounter`). */
 function back(wide: number, high: number): Drawing {
   const h = wide / 2, n = Math.round(wide / 0.2);
-  const jar = (x: number, color: string, tall: number): Shape => ({ outline: closedCurve([[x - 0.06, 1.0], [x - 0.065, 1.0 + tall * 0.8], [x - 0.03, 1.0 + tall], [x + 0.03, 1.0 + tall], [x + 0.065, 1.0 + tall * 0.8], [x + 0.06, 1.0]], 0.02), color: colourOf(color), surface: 'glaze', layer: 8 });
   return warm([
     ...Array.from({ length: n }, (_, i): Shape => ({ big: true, x: -h + ((i + 0.5) * wide) / n, length: high, outline: strip([wide / n / 1.95, wide / n / 1.95, wide / n / 2], high), color: shade(PLANK, -0.2 + 0.03 * ((i * 5) % 3)), tip: shade(PLANK, -0.13), surface: 'wood', layer: i * 0.1 })),
-    { outline: box(-h * 0.86, 0.96, h * 0.86, 1.0), color: shade(PLANK, 0.02), surface: 'wood', layer: 7 },
-    jar(-h * 0.6, '#8fa7d8', 0.17), jar(-h * 0.32, '#e3b04a', 0.13), jar(h * 0.1, '#8fbcae', 0.19), jar(h * 0.42, '#c97fa0', 0.14), jar(h * 0.66, '#e98f6e', 0.17),
+    { outline: box(-h * 0.94, STALL_SHELF.high - 0.045, h * 0.94, STALL_SHELF.high + 0.005), color: shade(PLANK, 0.02), surface: 'wood', layer: 7 },
     ...[-h, h].map((x): Shape => ({ x, big: true, length: high + 0.12, outline: strip([0.055, 0.045, 0.045], high + 0.12), color: shade(BARK, -0.04), tip: BARK, surface: 'wood', layer: 9 })),
   ], 1.1);
 }
@@ -88,14 +89,14 @@ function foam(balls: [x: number, y: number, r: number][], layer: number): Shape 
 /** Whose shop it is: it lies on the roof of the stall and is the only one of these pieces that moves. */
 export function keeperOf(place: Place): Snail[] {
   const c = place.counter;
-  return c ? [snail(c.x + 0.05, 1.7 + (now.season === 'winter' ? 0.06 : 0), c.z + 0.16)] : [];
+  return c ? [snail(c.x + 0.05, 1.7 + TALLER + (now.season === 'winter' ? 0.06 : 0), c.z + 0.16)] : [];
 }
 /** Stands whatever of it this place has. */
 export function putStallAndTub(g: Garden, place: Place, kit: Kit): void {
   const c = place.counter;
   if (c) {
     const wide = c.wide + 0.2;
-    g.put(back(wide, 1.32), c.x, c.z - 0.3, { large: true }).put(counter(wide, c.height), c.x, c.z, { large: true }).put(awning(wide), c.x, c.z + 0.1, { y: 1.28, large: true });
+    g.put(back(wide, 1.32 + TALLER), c.x, c.z - 0.3, { large: true }).put(counter(wide, c.height), c.x, c.z, { large: true }).put(awning(wide), c.x, c.z + 0.1, { y: 1.28 + TALLER, large: true });
     for (const [dx, k] of [[-0.78, 0], [0.8, 2]]) g.put(kit.mushroom[k], c.x + dx, c.z + 0.12, { size: 0.8 });
     for (const dx of [-0.6, -0.2, 0.3, 0.66]) g.put(g.pick(kit.tuft), c.x + dx, c.z + 0.06, { size: 0.62, loose: 0.4 });
   }

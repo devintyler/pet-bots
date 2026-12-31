@@ -17,6 +17,7 @@ export class Arrangement {
   #host: HTMLElement;
   #dress: Record<string, Dress>;
   #places = new Map<HTMLElement, Comment>(); // where each part belongs in the small panel
+  #gapOf = new Map<HTMLElement, HTMLElement>(); // and where in the frame. Kept, for one part may stand inside another
   #plain = new Map<HTMLElement, { html?: string; label: string | null }>(); // and what it says there
   on = false;
 
@@ -26,7 +27,9 @@ export class Arrangement {
     this.#dress = dress;
     this.frame = Object.assign(document.createElement('div'), { className, innerHTML: markup });
     for (const gap of this.#gaps()) {
-      const e = at(gap.dataset.for!), place = document.createComment(e.id);
+      const e = at(gap.dataset.for!);
+      this.#gapOf.set(gap, e);
+      const place = document.createComment(e.id);
       e.before(place);
       this.#places.set(e, place);
     }
@@ -52,7 +55,7 @@ export class Arrangement {
       this.frame.remove();
       return true;
     }
-    for (const gap of this.#gaps()) gap.after(at(gap.dataset.for!));
+    for (const [gap, e] of this.#gapOf) gap.after(e);
     this.#host.prepend(this.frame);
     for (const [which, { kind, step, says, label, part }] of Object.entries(this.#dress)) {
       const e = document.getElementById(which) ?? this.#host.querySelector<HTMLElement>(which)!;

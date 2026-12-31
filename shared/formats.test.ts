@@ -431,10 +431,11 @@ test('what can be done sitting down are known words', () => {
 
 // ---- the shop ----------------------------------------------------------------------------------------------------------
 
-test('what is for sale lies side by side on the counter, and without a counter there is none', () => {
+test('what is for sale lies side by side on the counter and on the shelf behind it, and without a counter there is none', () => {
   const place = must(Place, JSON.parse(fs.readFileSync(new URL('../home/places/glade-deep.json', import.meta.url), 'utf8')), 'the glade'), c = place.counter!;
   const at = Array.from({ length: SLOTS }, (_, i) => onCounter(place, i)!);
-  assert.ok(at.every((p, i) => p.y === c.height && Math.abs(p.x - c.x) < c.wide / 2 && (!i || p.x - at[i - 1].x > 0.25)));
+  assert.ok(at.every((p, i) => Math.abs(p.x - c.x) < c.wide / 2 && at.every((q, k) => k <= i || Math.abs(p.x - q.x) > 0.25 || Math.abs(p.y - q.y) > 0.36)));
+  assert.deepEqual(at.map((p) => p.y > c.height), [false, false, false, false, true, true, true, true]);
   assert.equal(onCounter({ ...place, counter: undefined }, 0), null);
 });
 test('no model can ask for what they only do by themselves, and a prompt says nothing of it', () => {

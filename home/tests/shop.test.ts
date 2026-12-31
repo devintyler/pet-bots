@@ -14,7 +14,7 @@ import { spotSeen } from '../ground.ts';
 import { Room } from '../room.ts';
 import { Garden } from '../scenery/garden.ts';
 import { plantsFor } from '../scenery/glade.ts';
-import { peek, snail } from '../scenery/snail.ts';
+import { keeperWatches, peek, snail, sorry } from '../scenery/snail.ts';
 import { putStallAndTub } from '../scenery/stall.ts';
 import { plural, whenNew } from '../shop.ts';
 
@@ -61,21 +61,36 @@ test('the stall and the tub can be built, and leave the counter and whoever bath
   const tub = place.points.find((p) => p.id === 'tub')!.at, spot = spotSeen(place, { x: tub.x, y: 1.4, z: 6 }, { x: tub.x, y: 0.17, z: tub.z }, true);
   assert.ok(spot && Math.hypot(spot.x - tub.x, spot.z - tub.z) < 0.6);
 });
-test('the bar of the brush says when somebody is clean, and the snail breathes in its sleep and peeks when something is bought', () => {
+test('the bar of the brush says when somebody is clean', () => {
   assert.match(brushWords('Pim', 0, 0.8), /Pim is clean and shining/);
   assert.match(brushWords('Pim', 0, 0), /already/);
   assert.match(brushWords(undefined, 0, 0), /Rub somebody/);
-  const { group, move } = snail(9, 1.7, -0.9), face = group.children[2], eye = face.children[3], heights = new Set<string>();
-  for (let t = 1; t < 30; t += 0.25) {
+});
+test('the snail is awake: it blinks, its eyes follow you, and it is glad or sorry for a moment', () => {
+  const { group, move } = snail(9, 1.7, -0.9), face = group.getObjectByName('face')!, [, white, , left, , lid, , joy, , smile, laugh, frown] = face.children;
+  let open = 0, shut = 0;
+  for (let t = 1; t < 30; t += 0.05) {
     move(t);
-    heights.add(face.position.y.toFixed(3));
-    assert.ok(!eye.visible && face.position.toArray().every(Number.isFinite));
+    assert.ok(white.visible !== lid.visible && !joy.visible && smile.visible && face.position.toArray().every(Number.isFinite));
+    white.visible ? open++ : shut++;
   }
-  assert.ok(heights.size > 10);
+  assert.ok(shut > 3 && open > shut * 15, `${open} open, ${shut} shut`);
+  const looks = (x: number, y: number, from: number) => {
+    keeperWatches({ x, y });
+    for (let t = from; t < from + 3; t += 0.05) move(t);
+    return [left.position.x, left.position.y];
+  };
+  const [a, b] = [looks(4, 1, 30), looks(14, 3, 33)];
+  assert.ok(a[0] < -0.01 && b[0] > 0.01 && a[1] < b[1]);
   peek();
-  move(30);
-  move(31);
-  assert.ok(eye.visible);
-  move(34);
-  assert.ok(!eye.visible, 'and it sleeps on');
+  move(36);
+  move(36.5);
+  assert.ok(joy.visible && laugh.visible && !white.visible);
+  move(39);
+  assert.ok(!joy.visible && smile.visible);
+  sorry();
+  move(40);
+  move(40.5);
+  assert.ok(frown.visible && !laugh.visible);
+  keeperWatches(null);
 });

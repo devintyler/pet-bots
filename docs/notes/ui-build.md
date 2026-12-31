@@ -68,11 +68,22 @@ Then Morning mist (album), the other surfaces and the phone, which are still to 
   still needs the thing ends. A kept moment of the album is a recording with its own copy and goes on showing it. No new
   save or message format. On a phone still only out of the basket.
 
+## How step 3 is built
+- `Nook` (`home/ui/nook.ts`) is the wooden brother of `Panel`: wood and moss painted once per look on a sheet, in idle time.
+- Eight places: slots 0 to 3 as before (saved shops stay as they are; the new places fill at the next delivery), 4 to 7 on
+  the stall's shelf. The stall's roof is 17 cm higher for it, the painted jars are gone. **Message format 39**: an open page
+  of before would refuse more than four offers, so it has to load anew. All from `goods.ts`, no model.
+- A thing somebody would love shows that one's face, and is for that one ("Give it to"), or "Keep it".
+- "Pay with sparks" is gone from the wide shop; the phone's shop keeps it until the settings on a phone have it.
+- Shop or basket stay open beside the card; the thing pane goes between, and closes the card where there is no room.
+- Left out of the sample: dragging things straight off the shop's shelves (the game never had it), the small drawn basket
+  in the corner (the button is there).
+
 ## Trying it
 Test home (free): `node world/main.ts 8851 --data <own folder> --place home/places/glade-deep.json --test-hearts --with selvedge ...`;
 "Scenes" sets nine hearts, a wish, talking. `&hour=22` for night. After hearts are lowered and raised again there, load the
 page anew: talking does not come back by itself (test homes only, older than this work).
 
 ## Where it stands
-Step 1 is built on `ui-build-1` (from `main`), not merged or pushed. The owner tried it (2026-12-31): sounds good, looks okay;
-B33 and I52 are fixed and wait to be tried. Then step 2, the thing pane, on the same shared parts, when they say.
+Step 1: the owner likes it (branch `ui-build-1`). Steps 2 and 3 are built on `ui-build-2`, one commit each, not merged or
+pushed, waiting to be tried. Then step 4, the card in the tree, and 5, the settings (another builder has "Pay with sparks").
