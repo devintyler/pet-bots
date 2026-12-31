@@ -119,8 +119,9 @@ Two groups: the sounds of pressing and opening, and **secondary sounds** (leaf r
 under them, through one level setting. Vary repeats; each slot or button its own pitch; a short closing sound.
 
 ## Where it stands
-All on `http://100.78.201.111:8874/` (unit `pets-ideas`): `round3.html` (card, done), `nook.html` (shop, basket,
-done), `thing.html` (thing pane, with the owner: Climbing, Arbour, Held up; branch `ui-thing`, `74c3e7b`). Secondary
-sounds 4 dB lower (`ui-ideas-opus` `1079715`). Then: tree card and settings (a fresh Opus 5.6 session), Morning mist
-(album), the rest listed above, the phone, into the game. Branches `ui-ideas-opus` and `ui-thing` are not merged.
-Any served sample page must take only known values from its address.
+**Chosen and done:** the creature card (`round3.html`: Clearings, Low mist), shop and basket (`nook.html`: The hollow,
+Knotholes), thing pane (`thing.html`: kept, taken as Climbing, the one it opens on). All on
+`http://100.78.201.111:8874/` (unit `pets-ideas`). Pages are on branches `ui-ideas-opus` (`1079715`) and `ui-thing`
+(`74c3e7b`), not merged: the pages are the reference for building, so keep the branches.
+**Next:** the tree card and settings (asking the owner about use first; a fresh Opus 5.6 session), Morning mist (album),
+the other surfaces listed above, the phone, then into the game.
