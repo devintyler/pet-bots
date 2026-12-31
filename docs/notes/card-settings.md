@@ -126,8 +126,6 @@ under them, through one level setting. Vary repeats; each slot or button its own
 - Kept for later: the thing pane's **Arbour** version (they like swinging it with the mouse).
 
 ## Where it stands
-Chosen: card, shop, basket, thing pane, tree card (**One hollow**; its basket things to be choosable), settings (**A
-chest of drawers**, "How things are" group on top; good enough to build, they will tune after use). Branches
-`ui-ideas-opus`, `ui-thing`, `ui-settings`, none merged: keep them; pages on `http://100.78.201.111:8874/`.
-Next: Morning mist (album), the other surfaces, the phone; or start building what is chosen (asked). Any served sample
-page must take only known values from its address.
+Card, shop, basket, thing pane, tree card and settings are chosen, built and in the real game (2026-12-31):
+`ui-build.md`. Still to design: `ui-build.md`, "Where it stands". Ask about use before each screen; a few options to
+compare, Opus 5.6; the sample pages are on the unmerged `ui-*` branches.

@@ -4,6 +4,16 @@ You are the **design partner**: you talk design with the owner, record decisions
 their work, merge, and keep the game running. Do not build large things yourself. Read `CLAUDE.md`, `docs/README.md`, then
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
+## Now (2026-12-31, evening) — read this first
+- The new interface (steps 1 to 5) is **in the real game** on wide screens; the phone keeps the old look. Notes:
+  `docs/notes/ui-build.md` (how it stands, what is left) and `docs/notes/card-settings.md` (what the owner wants).
+- No builders or reminders are pending. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree
+  (a transient unit: after `stop` start it again with `systemd-run`, options as in its last journal entry). Sample pages:
+  served when needed from the scratchpad by a user unit on port 8874 (stopped now).
+- Builders and design: **`claude-opus-5-6` or `claude-sonnet-5-6` by name**, never 5.5. Fixes go in rounds; merge the fix
+  list with care (never commit conflict marks).
+- The owner's things to try are on the "Pet bots try-it list" page (ticked rows move to "Completed" on the next open).
+
 ## How the owner likes to work
 - **Keep a working note** for each piece of work (`docs/notes/`, skill `notes`); to take work over, read its note first.
 - **Two lists: `docs/fixes.md` (bugs, small improvements) and `docs/backlog.md` (features).** Write every ask into one of them the moment it is said, before anything else (skill `fixes`); after every merge,

@@ -85,20 +85,18 @@ Test home (free): `node world/main.ts 8851 --data <own folder> --place home/plac
 page anew: talking does not come back by itself (test homes only, older than this work).
 
 ## Where it stands
-Step 1 is built on `ui-build-1` (from `main`), not merged or pushed. The owner tried it (2026-12-31): sounds good, looks okay;
-B33 and I52 are fixed and wait to be tried. Then step 2, the thing pane, on the same shared parts, when they say.
-
-2026-12-31, night: step 1 accepted. The owner asked to bundle. Building at once, unseen by them: steps 2 and 3 (one builder,
-`ui-build-2`), steps 4 and 5 (another, `ui-build-3`). Nothing to the real game.
-
-Step 1: the owner likes it (branch `ui-build-1`). Steps 2 and 3 are built on `ui-build-2`, one commit each, not merged or
-pushed, waiting to be tried. Then step 4, the card in the tree, and 5, the settings (another builder has "Pay with sparks").
-
-2026-12-31 2:30 am: steps 2 and 3 are in the test home (877 tests). Steps 4 and 5 are built (`ui-build-3`, `abc8722`)
-but conflict with them (two `home/ui/wood.ts`, the card, the page, pieces, sound): a builder is combining them on
-`ui-build-4`. Not in the real game.
-
-2026-12-31, morning: combined on `ui-build-4` (`hearts-tree` with `ui-build-3` merged in), not merged further, not pushed.
+**The new interface is in the real game since 2026-12-31 evening** (wide screens; backup before it:
+`data/copies/replaced-before-interface.sqlite`): creature card and face row, thing pane with Throw away, shop (awake
+snail, eight places) and basket, tree card, settings, the owner's chosen hover sounds. 891 tests. The owner tried most
+of it in the test home; the last rounds (B43 to B47, I58 to I68) they had not all tried when they said to ship.
+**The phone keeps the old look**: not designed yet.
+Still to design, then build: the album (Morning mist is the chosen style), the hearts panel top left, "say to all", the
+top row of buttons, thought and speech bubbles, notices and alerts, off-screen bubbles, the pop-ups (egg, grown,
+changed, name this, goodbye), sign-in and loading, and the phone (quick actions near the hand are crucial).
+Open: B48 (the panels' room echo has been silent; repairing it changes every sound, the owner decides); one hedge edge
+seen in the glade when dragged far left beside a card. Later: the Arbour thing pane, "Where they are" as an option.
+Builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,
+`ui-settings` (never merged: keep them, they are the references).
 
 ## How the two halves were joined
 - Two woods stay: `shop-wood.ts` (shop, basket) and `tree-wood.ts` (card in the tree, settings). Shelves, boards and lamps differ to the eye.
