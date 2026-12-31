@@ -10,6 +10,8 @@
 .vine.cave h2 { font: 500 38px/1.05 'Kiwi Maru', Georgia, serif; }
 .vine h3 { font: 400 15px/1.2 'Literata', Georgia, serif; color: var(--soft); }
 .vine .portrait { color: var(--soft); font-weight: 500; }
+/* The small drawn signs have dark ink: on dark glass they lie on a little moon. */
+.vine:not(.day) .sign-picture { padding: 6px; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #fffdf0 30%, #d9e8ee); box-shadow: 0 0 12px #cfe4ff66; }
 .v-frame > * + * { margin-top: 13px; }
 .v-head { padding: 6px 6px 0; }
 .v-head h2 { padding-right: 96px; }
@@ -137,12 +139,7 @@
 /* ---- the row of faces ---- */
 body.mist { --row: 120px; }
 @media (max-height: 850px) { body.mist { --row: 108px; } }
-.ui-low { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; transition: opacity .5s; }
-/* No blur behind it: it is always there, and a blur has to be worked out again with every picture of the home. */
-.ui-low::before { content: ''; position: absolute; inset: 0; -webkit-mask-image: linear-gradient(transparent, #000 62%), linear-gradient(90deg, transparent var(--a, 0%), #000 calc(var(--a, 0%) + 13%), #000 calc(var(--b, 100%) - 13%), transparent var(--b, 100%)); mask-image: linear-gradient(transparent, #000 62%), linear-gradient(90deg, transparent var(--a, 0%), #000 calc(var(--a, 0%) + 13%), #000 calc(var(--b, 100%) - 13%), transparent var(--b, 100%)); -webkit-mask-composite: source-in; mask-composite: intersect; }
-.ui-low.day::before { background: #f6f8ebd9; }
-.ui-low.night::before { background: #142f4bcc; }
-.ui-low.cave::before { background: #134257cc; }
+.ui-low { position: fixed; left: 0; right: 0; bottom: 0; transition: opacity .5s; }
 .ui-low canvas { position: absolute; bottom: 0; }
 .sat-back .ui-low { opacity: 0; transition: opacity 1.6s; }
 .watching .ui-low { display: none; }

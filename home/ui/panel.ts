@@ -197,7 +197,7 @@ export class Panel {
     this.relay();
     if (calm.matches) return;
     const come = [e.animate([{ opacity: 0, filter: 'blur(4px)', translate: '0 10px' }, { opacity: 1, filter: 'blur(0)', translate: '0 0' }], { duration: 480, delay: 120, fill: 'backwards', easing: 'ease-out' })];
-    this.#seen(e).forEach((b, i) => come.push(b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140 + i * GAP * 1000, fill: 'backwards' })));
+    this.#seen(e).forEach((b, i) => come.push(b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140 + Math.min(i, 8) * GAP * 1000, fill: 'backwards' })));
     this.#glass.lastElementChild?.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
     this.#relayAfter(come);
   }
@@ -308,7 +308,7 @@ export class Panel {
     this.#buttons.forEach((b, i) => {
       const { box, clip } = b;
       if (!box.w || (clip && (box.y + box.h < clip.y || box.y > clip.y + clip.h))) return;
-      const q = b.late >= 0 ? pop((late - 0.1 - b.late * GAP) / 0.7) : pop((t - 0.85 - Math.min(i, 12) * 0.07) / 0.8);
+      const q = b.late >= 0 ? pop((late - 0.1 - Math.min(b.late, 8) * GAP) / 0.7) : pop((t - 0.85 - Math.min(i, 12) * 0.07) / 0.8);
       if (q <= 0) return;
       g.save();
       if (clip) {

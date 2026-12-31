@@ -49,14 +49,17 @@ Then Morning mist (album), the other surfaces and the phone, which are still to 
 - Portrait, bond text and dirt have no place in the sample: bond text and dirt go to About, the portrait is left out. A
   wanted shop thing uses the bud too ("It wants"). Name and voice, wardrobe, what happened and goodbye open in the drawer.
 - Hearts: part-filled from below; the tenth golden, dashed until given.
-- No blur behind the low mist (always on screen, costs a pass every frame); behind the card: measure first.
+- No blur behind the low mist (always on screen, costs a pass every frame); behind the card it stays.
 - Fonts: Literata 400/500, Fraunces 300 taken out of the sample page, licences beside them.
 
+- In "Name and voice" and goodbye the rows "on its mind" and talk step aside, for room.
+- Behind the card the blur costs about a tenth of the frames on the small server machine; kept, because the sample has it.
+
 ## Trying it
-Test home: `node world/main.ts 8851 --data /tmp/uib1/world --place home/places/glade-deep.json --test-hearts --with ...`
-(free); the button "Scenes" sets nine hearts, a wish, talking. Scripts and sample pictures: `/tmp/uib1/scripts`, `shots`.
+Test home (free): `node world/main.ts 8851 --data <own folder> --place home/places/glade-deep.json --test-hearts --with selvedge ...`;
+"Scenes" sets nine hearts, a wish, talking. `&hour=22` for night. After hearts are lowered and raised again there, load the
+page anew: talking does not come back by itself (test homes only, older than this work).
 
 ## Where it stands
-Step 1 being built (branch `ui-build-1`, from `main`). Written: fonts, `paint.ts`, `themes.ts`, `pieces.ts`. Next: `sound.ts`,
-`panel.ts`, card, row, css, wiring in `card.ts` / `page.ts` / `sounds.ts`; compare with the sample at 1920x1080 and
-1366x768, film the opening, measure frames, `home/README.md`, `npm test` once, report. Not merged or pushed.
+Step 1 is built on `ui-build-1` (from `main`), tried in a test home, not merged or pushed. Next: the owner tries it; then step 2,
+the thing pane, on the same shared parts.

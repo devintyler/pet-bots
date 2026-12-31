@@ -1,7 +1,7 @@
 // The little faces along the bottom of a wide screen: "Low mist". Grasses and flowers (in the cave, crystals) grow out of a low
 // mist, with everybody who lives here among them. The buttons are those of the small row (card.ts, forms.ts, words.ts).
-import { Sparks, TAU, dice, glow, lay, lit, plant, pop, push, swing } from './paint.ts';
-import type { Brush, Sway } from './paint.ts';
+import { Sparks, TAU, dice, glow, lay, lit, plant, pop, push, sheet, swing } from './paint.ts';
+import type { Brush, Sheet, Sway } from './paint.ts';
 import { Loop, WATCHED, boxOf, calm, fineness, really, sized } from './panel.ts';
 import { paintBloom } from './pieces.ts';
 import type { UiSounds } from './sound.ts';
@@ -13,6 +13,7 @@ type Blade = Sway & { high: number; lean: number; kind: number; flowers: boolean
 type Face = { e: HTMLElement; x: number };
 
 const TALL = 210; // of the canvas
+const MIST = { tall: 150, day: 'rgba(246,248,235,.85)', night: 'rgba(20,47,75,.8)', cave: 'rgba(19,66,87,.8)' } as const;
 const HALF = 400; // the grasses reach at least so far to both sides
 const NOTES = [3, 5, 1, 7, 2, 6, 4, 8]; // of the faces, from the left
 
@@ -26,6 +27,7 @@ export class FaceRow {
   #begun = 0;
   #faces: Face[] = [];
   #blades: Blade[] = [];
+  #mist: { look: LookName; sheet: Sheet } | null = null;
   #left = 0; // where the canvas begins
   #wide = 0;
   #laidFor = '';
@@ -100,12 +102,32 @@ export class FaceRow {
       this.#left = Math.round(middle - half - 40);
       this.#wide = Math.round(half * 2 + 80);
       sized(this.#canvas, this.#wide, TALL);
-      this.#under.style.setProperty('--a', `${(((middle - half - 30) / innerWidth) * 100).toFixed(2)}%`);
-      this.#under.style.setProperty('--b', `${(((middle + half + 30) / innerWidth) * 100).toFixed(2)}%`);
+      this.#mist = null;
       this.#canvas.style.left = `${this.#left}px`;
       this.#sow(half, xs.map((x) => x - this.#left));
     }
     this.#loop.wake();
+  }
+  /**
+   * The mist itself, thick at the foot and thin at the top and at both ends. It is painted into the canvas, once, and has no blur
+   * behind it: it is always there, and a mask or a blur would be worked out again with every picture of the home.
+   */
+  #mistIn(look: LookName): Sheet {
+    if (this.#mist?.look === look) return this.#mist.sheet;
+    const wide = this.#wide, ends = Math.min(0.45, (innerWidth * 0.13) / wide);
+    const made = sheet(wide, MIST.tall, (g) => {
+      g.fillStyle = MIST[look];
+      g.fillRect(0, 0, wide, MIST.tall);
+      g.globalCompositeOperation = 'destination-in';
+      for (const [x, y, stops] of [[0, MIST.tall, [[0, 0], [0.62, 1], [1, 1]]], [wide, 0, [[0, 0], [ends, 1], [1 - ends, 1], [1, 0]]]] as const) {
+        const fade = g.createLinearGradient(0, 0, x, y);
+        for (const [at, much] of stops) fade.addColorStop(at, `rgba(0,0,0,${much})`);
+        g.fillStyle = fade;
+        g.fillRect(0, 0, wide, MIST.tall);
+      }
+    }, 1);
+    this.#mist = { look, sheet: made };
+    return made;
   }
   #sow(half: number, xs: readonly number[]): void {
     const r = dice(32), middle = this.#wide / 2;
@@ -131,6 +153,7 @@ export class FaceRow {
     let moves = t < 4;
     g.setTransform(k, 0, 0, k, 0, 0);
     g.clearRect(0, 0, this.#wide, TALL);
+    g.drawImage(this.#mistIn(this.#look), 0, TALL - MIST.tall, this.#wide, MIST.tall);
     for (const { e, x } of this.#faces) if (e.dataset.who && e.dataset.who === this.#chosen) lit(g, !th.day, () => glow(g, x - this.#left, 138, 64, th.chosen, 0.85));
     for (const b of this.#blades) {
       if (swing(b, seconds)) moves = true;

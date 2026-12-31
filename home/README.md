@@ -83,6 +83,25 @@ server or recording -> link.ts / replay.ts -> room.ts -> stage (draw/)   -> lens
 hand.ts, card.ts, settings-form.ts -> words back to the server
 ```
 
+## The interface that grows (`ui/`)
+On a wide screen (`WIDE` in `ui/creature-card.ts`: 1000 x 600 and more) a creature's card and the row of faces are drawn as living
+things: Moonvine by day and by night, Still water in the cave. A phone, and anybody inside the old tree, keeps the card of `page.css`.
+The plan for the other panels is `docs/notes/ui-build.md`.
+
+| File | What it does |
+| --- | --- |
+| `ui/paint.ts` | Light, leaves, stems that grow, leaves that sway, sparks |
+| `ui/themes.ts` | The three looks, and which one is worn when (`lookAt`) |
+| `ui/pieces.ts` | A button, a heart, the bud that opens |
+| `ui/sound.ts` | Every sound of the interface. `SECONDARY` is the one level for leaves and hovers. `UI` in `sounds.ts`: all of it beside the game; it follows the slider "Movement and things" and "Mute all" |
+| `ui/panel.ts` | What a panel stands on: glass and a canvas under it, opening and closing, the loop that stops when nothing moves. The top of the file says which `data-` marks it reads |
+| `ui/creature-card.ts` | The card "Clearings". It **moves** the parts of `#card` into its frame and back, so whatever fills them by id works in both forms |
+| `ui/face-row.ts` | The row "Low mist", around the same buttons as the small row |
+| `ui/ui.css`, `ui/creature-card.css` | Colours, letters, panes and buttons for all panels; and this card with its row |
+
+A new panel: put `data-b`, `data-pane` and `data-step` on its parts, give `Panel` a `Shape` (where its vines run), call `open` and `close`.
+The rules in `page.css` with `:where(#card:not(.vine))` or `:where(body:not(.mist))` in front are for the old forms only; `:where` adds no weight.
+
 | File | What it does |
 | --- | --- |
 | `page.ts` | Ties the parts together; every frame |
@@ -109,7 +128,7 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 | `drum.ts` | The drum of the rhythm game at heart 8: up while one in the part on the screen hops a rhythm or waits for your taps; its landings light the dots, your taps tik and go to the world, which judges them |
 | `aim-signs.ts` | Small pictures of places and deeds, for the thought of whoever sets off |
 | `heart-moment.ts`, `heart-notes.ts` | **The moment a heart fills:** a heart rises over the creature and bursts into small ones (bigger for 3, 6, 9, 10, golden for 10); the notes, a step higher for each heart, made by code. `AFTER_BURST` is where heart 3's room hooks in |
-| `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text. A question (`asks` of an act) is a bubble with two or three pictures to tap, the owner's page only. The card: face, name, one feeling with its reason (`feelingWords`), its ladder of hearts, Follow / Brush / Its room / More; More holds its note, wants and wishes, its open question, what it knows about you, the others, basket, wardrobe and the rest |
+| `bubbles.ts`, `card.ts` | What is written over the picture. Always plain text. A question (`asks` of an act) is a bubble with two or three pictures to tap, the owner's page only. The card (its small form): face, name, one feeling with its reason (`feelingWords`), its ladder of hearts, Follow / Brush / Its room / More; More holds its note, wants and wishes, its open question, what it knows about you, the others, basket, wardrobe and the rest |
 | `babble.ts` | Words to syllables, melody and feeling, and the manner of each creature (from its name): only sums |
 | `tools/takes/` | The four takes of the music for two who match that the owner chose from ("the night sky", now in `music.ts`), and what makes a listening page |
 | `music.ts` | The music for a goodbye and for two who whirl, as notes and how they are played |

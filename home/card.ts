@@ -423,7 +423,7 @@ export class Card {
     const p = piecesOf(m).find((x) => !('sign' in x)) ?? piecesOf(m)[0];
     if (!p) return null;
     if ('of' in p) return this.#pictures.of(p.of, '');
-    const box = Object.assign(document.createElement('span'), { className: 'portrait' });
+    const box = Object.assign(document.createElement('span'), { className: 'portrait sign-picture' });
     box.innerHTML = 'you' in p ? YOU : drawn(signNow(p.sign, this.#room.eggs.size > 0)); // our own drawings
     return box;
   }

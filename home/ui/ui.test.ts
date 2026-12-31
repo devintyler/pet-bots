@@ -1,0 +1,39 @@
+// What can be said of the interface without a page: which look it wears, how things grow, and that secondary sounds go by one level.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { pop, push, sprigs, swing, way } from './paint.ts';
+import { opens } from './pieces.ts';
+import { SECONDARY, pitch, trimOf } from './sound.ts';
+import { LOOKS, lookAt } from './themes.ts';
+
+test('the look goes by the hour, and in the cave it is always the cave', () => {
+  assert.deepEqual([3, 6, 12, 19.4, 19.5, 23.9].map((h) => lookAt(h, false)), ['night', 'day', 'day', 'day', 'night', 'night']);
+  assert.equal(lookAt(12, true), 'cave');
+});
+test('a vine goes through its points and keeps its leaves when it is laid out again', () => {
+  const steps = way([[0, 0], [60, 20], [90, 80]]);
+  assert.deepEqual([steps[0].slice(0, 2), steps.at(-1)!.slice(0, 2)], [[0, 0], [90, 80]]);
+  assert.ok(steps.some(([x, y]) => Math.hypot(x - 60, y - 20) < 0.01));
+  assert.deepEqual(sprigs(steps, 3, 8), sprigs(steps, 3, 8));
+});
+test('what grows ends at its full size; a pushed leaf comes to rest, so that nothing has to be drawn any more', () => {
+  assert.deepEqual([pop(0), pop(1), pop(9)], [0, 1, 1]);
+  const leaf = { x: 10, y: 10, ang: 0, vel: 0 };
+  assert.equal(push([leaf], 200, 10, 48, 1), 0);
+  assert.equal(push([leaf], 5, 10, 48, 1), 1);
+  let frames = 0;
+  while (swing(leaf, 1 / 60)) assert.ok(++frames < 600);
+  assert.ok(frames > 10);
+});
+test('the bud opens slowly and arrives', () => {
+  let open = 0, seconds = 0;
+  for (; open < 1; seconds += 1 / 60) open = opens(open, 1, 1 / 60);
+  assert.ok(seconds > 1.5 && seconds < 1.9);
+});
+test('neighbours on the scale sound different, and every secondary sound carries the one level', () => {
+  assert.equal(pitch(330, 5), 660);
+  assert.ok(pitch(330, -1) < 330);
+  assert.equal(trimOf('night', 'hover'), 15.8 + SECONDARY);
+  assert.equal(trimOf('night', 'press'), 0.9);
+  for (const look of LOOKS) assert.ok(Number.isFinite(trimOf(look, 'leaves')));
+});
