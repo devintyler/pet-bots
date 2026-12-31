@@ -25,6 +25,10 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
   come back, speaks of you to the others.
 - The same, smaller, between creatures.
 - The creature's panel is reworked along with it.
+**Feelings between creatures that go below zero (P2, asked 2026-12-30)**
+- Five hearts in each direction: two can grow to dislike each other, not only grow closer. It is for variety.
+- With it, more things that lower the hearts (today only a taking and a shove do). The pace is looked at again then.
+
 **Homes in the big tree (big feature, asked 2026-12-28):** a portal in the tree to a ring of small rooms, one for each creature from heart 3, to sleep, keep things and play in; colours, more later. The new ladder of hearts is at the end of `decisions.md`. Built so far: the structure, gifts kept on its shelf, sleeping there (branch `hearts-8`, 2026-12-30). Still to build: presents given away, the golden thing, the room's look changing.
 Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it from its side panel, and seeing its thoughts while focused on it.
 
