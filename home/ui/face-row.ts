@@ -5,7 +5,7 @@ import type { Brush, Sheet, Sway } from './paint.ts';
 import { Loop, WATCHED, boxOf, calm, fineness, really, sized } from './panel.ts';
 import { paintBloom } from './pieces.ts';
 import type { UiSounds } from './sound.ts';
-import { themeOf } from './themes.ts';
+import { LOOKS, themeOf } from './themes.ts';
 import type { LookName, Theme } from './themes.ts';
 
 /** A blade or a flower: how high it grows, how it leans, and when it comes up. */
@@ -13,7 +13,7 @@ type Blade = Sway & { high: number; lean: number; kind: number; flowers: boolean
 type Face = { e: HTMLElement; x: number };
 
 const TALL = 210; // of the canvas
-const MIST = { tall: 150, day: 'rgba(246,248,235,.85)', night: 'rgba(20,47,75,.8)', cave: 'rgba(19,66,87,.8)' } as const;
+const MIST = { tall: 150, day: 'rgba(246,248,235,.85)', night: 'rgba(20,47,75,.8)', cave: 'rgba(19,66,87,.8)', nook: 'rgba(56,32,15,.85)', 'nook-day': 'rgba(56,32,15,.85)' } as const;
 const HALF = 400; // the grasses reach at least so far to both sides
 const NOTES = [3, 5, 1, 7, 2, 6, 4, 8]; // of the faces, from the left
 
@@ -80,7 +80,7 @@ export class FaceRow {
     const first = !this.#look;
     this.#look = look;
     for (const e of [this.#under, this.#row]) {
-      e.classList.remove('day', 'night', 'cave');
+      e.classList.remove(...LOOKS);
       e.classList.add(look);
     }
     this.#begun = performance.now() - (first || calm.matches ? 20_000 : 0); // behind the loading screen nobody would see it grow

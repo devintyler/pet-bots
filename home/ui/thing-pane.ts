@@ -282,8 +282,8 @@ export class ThingPane {
       x = this.#side < 0 ? around.x - w - 78 * u : around.x + around.w + 84 * u;
       y = f.y - h * 0.62;
     } else {
-      const gap = f.wide / 2 + 64 * u, left = f.x - gap - w, right = f.x + gap, panel = [...document.querySelectorAll<HTMLElement>('.panel')].find((e) => e.offsetWidth > 0);
-      const end = panel ? boxOf(panel).x - 20 : innerWidth - 20;
+      const gap = f.wide / 2 + 64 * u, left = f.x - gap - w, right = f.x + gap, panels = [...document.querySelectorAll<HTMLElement>('.panel, .wood-pane')].filter((e) => e.offsetWidth > 0); // also the settings, and their drawer
+      const end = Math.min(innerWidth, ...panels.map((e) => boxOf(e).x)) - 20;
       if (!this.#side || (this.#side < 0 ? left < 20 : right + w > end)) this.#side = left > 54 ? -1 : 1; // it changes sides only if it has to
       x = this.#side < 0 ? left : Math.min(end - w, right);
       y = f.y + 4 - h;
@@ -303,7 +303,7 @@ export class ThingPane {
   /** Out of your basket: straight to the rim of the round hole, and along it to the left. */
   #rim(f: Round, u: number): Spot[] | null {
     const host = at('basket');
-    if (!host.classList.contains('nook') || !host.querySelector(`[data-thing="${CSS.escape(this.#id)}"]`)) return null;
+    if (!host.classList.contains('on-wood') || !host.querySelector(`[data-thing="${CSS.escape(this.#id)}"]`)) return null;
     const o = boxOf(host), s = o.w / 600 / u, cx = o.x / u + 300 * s, cy = o.y / u + 300 * s, r = 292 * s, dx = f.x - cx, dy = f.y - f.w * 0.45 - cy, far = Math.hypot(dx, dy);
     const from = Math.atan2(dy, dx), to = from <= 0 ? -Math.PI + 0.12 : Math.PI - 0.12, n = Math.max(1, Math.round(Math.abs(to - from) / 0.34)), out: Spot[] = [];
     if (r - far > 70 * s) out.push([cx + (Math.cos(from) * (far + r)) / 2, cy + (Math.sin(from) * (far + r)) / 2]);
@@ -313,12 +313,17 @@ export class ThingPane {
     }
     return out;
   }
+  /** From a board in the old tree: over its upper edge, so that the vine leaves its words and buttons free. */
+  #over(u: number): number | null {
+    const board = document.querySelector(`#card .n-one [data-thing="${CSS.escape(this.#id)}"]`)?.closest('.v-drawer');
+    return board ? (boxOf(board).y - 6) / u : null;
+  }
   /** Everything is worked out in one unit, a pixel of the page or a little less on a low screen, and made as large as that in the end. */
   #climb(c: Box): Vine[] {
     const u = Number(this.#host.style.getPropertyValue('--zoom')) || 1, x = c.x / u, y = c.y / u, w = c.w / u, h = c.h / u;
     const f = { x: this.#foot.x / u, y: this.#foot.y / u, w: this.#foot.wide / u }, s = this.#side || -1, around = this.#around();
     const edge = s < 0 ? x + w : x, X = edge - s * (around ? 36 : 33), round = coil(f, s);
-    const out: Spot[] = around ? (this.#rim(f, u) ?? wayOut(f, s, (s < 0 ? around.x : around.x + around.w) / u)) : [[f.x + s * (f.w * 0.5 + 16), f.y - f.w * 0.5 - 6]];
+    const out: Spot[] = around ? (this.#rim(f, u) ?? wayOut(f, s, (s < 0 ? around.x : around.x + around.w) / u, this.#over(u))) : [[f.x + s * (f.w * 0.5 + 16), f.y - f.w * 0.5 - 6]];
     const y0 = around ? out[out.length - 1][1] : f.y - f.w * 0.5, n = Math.max(2, Math.round(Math.abs(y0 - y) / 85)), up: Spot[] = [];
     for (let i = 1; i < n; i++) up.push([X + (i % 2 ? -7 : 7) * s, lerp(y0, y, i / n)]);
     const steps = joined(round.steps, [...out, ...up, [X - s * 3, y - 4], [X + s * 8, y - 26], [X + s * 46, y - 37], [X + s * 104, y - 24]]);
@@ -355,9 +360,15 @@ function coil(f: Round, s: number): { steps: Spot[]; behind: boolean[] } {
   }
   return { steps, behind };
 }
-/** From a picture in a panel to the panel's edge, in small waves. */
-function wayOut(f: Round, s: number, edge: number): Spot[] {
+/** From a picture in a panel to the panel's edge, in small waves. `over`: not straight across, but up to this height first. */
+function wayOut(f: Round, s: number, edge: number, over: number | null): Spot[] {
   const out: Spot[] = [];
+  if (over !== null) {
+    out.push([f.x + s * f.w * 0.42, f.y - f.w * 0.55], [f.x + s * f.w * 0.46, lerp(f.y - f.w * 0.55, over, 0.7)]);
+    for (let x = f.x + s * f.w * 0.95, i = 0; s * (edge - x) > 30; x += s * 62, i++) out.push([x, over + (i % 2 ? 3 : -2)]);
+    out.push([edge + s * 2, over + 4]);
+    return out;
+  }
   for (let x = f.x + s * f.w * 0.95, i = 0; s * (edge - x) > 30; x += s * 62, i++) out.push([x, f.y + 5 + (i % 2 ? 3 : -2)]);
   out.push([edge + s * 2, f.y - 4]);
   return out;

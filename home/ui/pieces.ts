@@ -9,13 +9,15 @@ export type Box = { x: number; y: number; w: number; h: number };
 /**
  * The kinds of buttons, as `data-b` says it in the page: `main` is the one large button, `round` one with a sign, `tab` and `plain`
  * words, `yes` and `bad` coloured ones (`round-bad`: such a one with a sign), `item` a thing, `pal` somebody, `tiny` a small sign.
+ * `bare`: nothing is painted for it (a thing on a shelf).
  */
-export type Kind = 'main' | 'round' | 'tab' | 'plain' | 'yes' | 'bad' | 'round-bad' | 'item' | 'pal' | 'tiny';
+export type Kind = 'main' | 'round' | 'tab' | 'plain' | 'yes' | 'bad' | 'round-bad' | 'item' | 'pal' | 'tiny' | 'bare';
 /** How a button feels just now, each from 0 to 1: a hand is near, it was just pressed, it is on. `sway`: its leaves. */
 export type Feel = { near: number; pressed: number; on: number; sway: number };
 
 /** Glass with a lit rim, a light inside that wakes under the hand, and something that grows on it. `size` is how far it has grown. */
 export function paintButton(g: Brush, th: Theme, { x, y, w, h }: Box, kind: Kind, s: Feel, seed: number, size: number): void {
+  if (kind === 'bare') return;
   const c = th.button, main = kind === 'main', yes = kind === 'yes', bad = kind === 'bad' || kind === 'round-bad', on = main ? s.on : 0;
   const r = Math.min(h / 2, kind === 'item' || kind === 'pal' ? 22 : h / 2), X = x + w / 2, Y = y + h / 2, wakes = Math.max(s.near, s.on);
   g.save();

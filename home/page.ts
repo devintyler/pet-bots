@@ -80,6 +80,7 @@ import { readView } from './view.ts';
 import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import { WIDE, letters } from './ui/creature-card.ts';
+import { SettingsChest } from './ui/settings.ts';
 import { UiSounds } from './ui/sound.ts';
 import { ThingPane } from './ui/thing-pane.ts';
 import { HollowShop } from './ui/hollow.ts';
@@ -202,6 +203,7 @@ const room = new Room(stage, clock, {
     feel = own(now);
     useFeel();
     form.show(feel);
+    void chest.heard();
   },
   scene(scene, playing) {
     caption.scene(scene, clock.now(), playing);
@@ -242,6 +244,7 @@ const room = new Room(stage, clock, {
     }, 9000);
   },
   changed() {
+    if (room.shop) chest.sparks(!room.shop.free);
     card.refresh();
     belongings.refresh();
     forms.refresh();
@@ -951,8 +954,12 @@ at('brush-done').addEventListener('click', () => takeBrush(false));
 addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
 const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
 // ---- the grown interface of a wide screen (ui/) ----
+const hourNow = () => (wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour());
 /** Still water under a roof, otherwise Moonvine by the hour. In the old tree it is dark, whatever the hour. */
-const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour(), !!room.place && !!areaAt(room.place, x)?.roof));
+const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(hourNow(), !!room.place && !!areaAt(room.place, x)?.roof));
+/** Carved wood, by the hour: the settings, and in the old tree a creature's card and the row of faces. */
+const woodLook = (): 'nook' | 'nook-day' => (lookAt(hourNow(), false) === 'day' ? 'nook-day' : 'nook');
+const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
 const pane = new ThingPane({
   sounds: uiSounds, rowHeight,
   foot: (id) => {
@@ -984,7 +991,7 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   sounds.say(SAMPLE, voice, 'happy', { side: 0, near: 1 }, who);
   if (!soundOn) setTimeout(() => !soundOn && sounds.sleep(), 5000);
 } });
-const card: Card = new Card({ fill: () => (talking.update(), words.update()), sounds: uiSounds, look: lookIn, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+const card: Card = new Card({ fill: () => (talking.update(), words.update()), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;
@@ -1126,10 +1133,16 @@ eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {
   const k = card.who ? visit!.home.roomOf(card.who) : null;
   if (k === null) return;
+  // In the tree, on a wide screen, the card stays beside the room, and the same button leads back to the fire.
+  if (card.inTree && visit!.inside) {
+    const into = visit!.home.focus !== k;
+    into ? visit!.goIn(k) : visit!.home.close();
+    return card.views(into);
+  }
   card.show(null);
   visit!.goIn(k);
 });
-setInterval(() => (at('its-room').hidden = !card.who || visit!.home.roomOf(card.who) === null), 400);
+setInterval(() => (at('its-room').hidden = !card.who || visit!.home.roomOf(card.who) === null, card.views(!!card.who && visit!.home.focus !== null && visit!.home.focus === visit!.home.roomOf(card.who))), 400);
 /** The swirl under a finger that is about to make wind. */
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;
@@ -1152,13 +1165,15 @@ canvas.addEventListener('keydown', (e) => {
 let soundOn = localStorage.getItem('sound') !== 'off';
 const showSound = () => at('sound').setAttribute('aria-checked', String(!soundOn)); // the switch "Mute all"
 showSound();
-at('sound').addEventListener('click', () => {
-  soundOn = !soundOn;
+/** `after`: ms until it is really quiet, so that the switch itself can still be heard. */
+function mute(on: boolean, after = 0): void {
+  soundOn = !on;
   localStorage.setItem('sound', soundOn ? 'on' : 'off');
   if (soundOn) sounds.wake();
-  else sounds.sleep();
+  else setTimeout(() => soundOn || sounds.sleep(), after);
   showSound();
-});
+}
+at('sound').addEventListener('click', () => mute(soundOn));
 
 // iOS lets sound begin when a finger comes up, not when it goes down, and may stop it again at any time: every touch
 // that ends, wherever it was, wakes it if it is not running.
@@ -1179,23 +1194,26 @@ setInterval(() => {
   sounds.hold(bigEvent({ now: clock.now(), watching: album.watching, called, openedAt: room.opened?.when ?? null, ceremony: room.ceremony, goodbye }));
 }, 300);
 
+/** While a slider moves: how the home would be with it. Nothing is saved. */
+function tryOut(key: string, to: number | string | boolean): void {
+  const tried = { ...feel, [key]: to } as FeelSettings;
+  if (key === 'blur') blur = tried.blur;
+  else if (key === 'near') eye.near = tried.near;
+  else if (key === 'storyLine' || key === 'view') return; // nothing to try out: it shows once it is saved
+  else stage.feel(tried);
+}
+/** What was tried out goes back. */
+const tryNothing = () => (stage.feel(feel), useFeel());
 const form = settingsForm(
   FeelSettings,
   'feel',
   async (path, to) => {
     const { ok, why } = await tell({ kind: 'change-setting', path, to });
     if (ok) return null;
-    stage.feel(feel); // what was tried out goes back
-    useFeel();
+    tryNothing();
     return why ?? 'That could not be saved.';
   },
-  (key, to) => {
-    const tried = { ...feel, [key]: to } as FeelSettings;
-    if (key === 'blur') blur = tried.blur;
-    else if (key === 'near') eye.near = tried.near;
-    else if (key === 'storyLine' || key === 'view') return; // nothing to try out: it shows once it is saved
-    else stage.feel(tried);
-  },
+  tryOut,
   ['volume'], // each device has its own, in the mixer
 );
 form.show(feel);
@@ -1210,7 +1228,16 @@ document.addEventListener('click', (e) => {
   // The windows at the side (friends, basket, shop) go the same way. Their own buttons are left alone: they open and close them.
   if (on !== canvas && !on.closest(`#hearts, #basket, #shop, #friends, #basket-open, #shop-open, #card, #thing${wide ? ', #who' : ''}`)) belongings.closePanels();
 }, true);
+// The settings: a chest of drawers on a wide screen (ui/settings.ts), the small sheet on a phone. Both are #sheet to the rest of the page.
+const chest: SettingsChest = new SettingsChest({
+  sheet: at('sheet'), button: at('look'), mixer: at('mixer'), owner: () => room.may === 'act', tell, sounds: uiSounds, look: woodLook,
+  sound: { muted: () => !soundOn, held: () => soundOn && !sounds.awake, mute: (on) => mute(on, 420) },
+  tryOut: (key, to) => (key === null ? tryNothing() : tryOut(key, to!)),
+  figure: (record) => stage.figure(record, 160),
+});
+wideScreen.addEventListener('change', () => (at('sheet').hidden = true)); // the other one has to be opened anew
 at('look').addEventListener('click', () => {
+  if (wideScreen.matches) return chest.isOpen ? chest.close() : (belongings.closePanels(), void chest.open());
   const sheet = at('sheet');
   sheet.hidden = !sheet.hidden;
   at('look').setAttribute('aria-expanded', String(!sheet.hidden));

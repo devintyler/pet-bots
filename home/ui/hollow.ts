@@ -8,8 +8,8 @@ import { Keeper } from './keeper.ts';
 import { Nook } from './nook.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName } from './themes.ts';
-import { archway, hollow, lamp, readable, shelf, trace } from './wood.ts';
-import type { Tone } from './wood.ts';
+import { archway, hollow, lamp, readable, shelf, trace } from './shop-wood.ts';
+import type { Tone } from './shop-wood.ts';
 
 const at = (id: string) => document.getElementById(id)!;
 const W = 560, H = 748, ACROSS = [96, 218, 340, 462], ROWS = [312, 458];
@@ -75,7 +75,7 @@ export class HollowShop {
   arrange(on: boolean): void {
     if (!on && this.#nook.isOpen) this.close();
     this.#parts.set(on);
-    this.#host.classList.toggle('nook', on);
+    this.#host.classList.toggle('on-wood', on);
   }
   prepare(look: LookName): void {
     this.#nook.prepare(look);

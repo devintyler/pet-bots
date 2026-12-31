@@ -85,28 +85,34 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 
 ## The interface that grows (`ui/`)
 On a wide screen (`WIDE` in `ui/creature-card.ts`: 1000 x 600 and more) a creature's card and the row of faces are drawn as living
-things: Moonvine by day and by night, Still water in the cave. A phone, and anybody inside the old tree, keeps the card of `page.css`.
+things: Moonvine by day and by night, Still water in the cave, and carved wood for whoever is in the old tree. A phone keeps the card of
+`page.css`, the small sheet and the admin page. `kept-settings.ts` reads and changes the settings for all of them.
 The plan for the other panels is `docs/notes/ui-build.md`.
 
 | File | What it does |
 | --- | --- |
 | `ui/paint.ts` | Light, leaves, stems that grow, leaves that sway, sparks |
-| `ui/themes.ts` | The three looks, and which one is worn when (`lookAt`) |
+| `ui/themes.ts` | The looks (day, night, cave, and the Nook's two), and which one is worn when (`lookAt`) |
 | `ui/pieces.ts` | A button, a heart, the bud that opens |
 | `ui/sound.ts` | Every sound of the interface. `SECONDARY` is the one level for leaves and hovers. `UI` in `sounds.ts`: all of it beside the game; it follows the slider "Movement and things" and "Mute all" |
 | `ui/panel.ts` | What a panel stands on: glass and a canvas under it, opening and closing, the loop that stops when nothing moves. The top of the file says which `data-` marks it reads |
 | `ui/creature-card.ts` | The card "Clearings". It **moves** the parts of `#card` into its frame and back, so whatever fills them by id works in both forms |
 | `ui/arrange.ts` | Moves the parts of a panel into its grown frame, dresses its buttons, and puts all of it back |
 | `ui/thing-pane.ts`, `ui/fly.ts` | One thing, "Climbing": a vine round the thing (or round its picture in the basket or on a card) with what can be done hanging on it. It goes along when the view moves. `together.ts` still decides what can be done |
-| `ui/nook.ts`, `ui/wood.ts` | What the shop and the basket stand on: a hollow in an old tree, painted once per look, with moss, ivy, ferns and buttons |
+| `ui/nook.ts`, `ui/shop-wood.ts` | What the shop and the basket stand on: a hollow in an old tree, painted once per look, with moss, ivy, ferns and buttons |
 | `ui/hollow.ts`, `ui/keeper.ts` | The shop, "The hollow", and the snail in it, awake: its eyes follow your hand, it is glad or sorry. `shop.ts` still decides what is for sale and buys |
 | `ui/knothole.ts` | Your basket, "Knotholes": one shelf that winds inwards, so it holds any number of things. Wheel or two buttons |
+| `ui/tree-card.ts`, `ui/tree-card.css` | The other form of that card, for whoever is in the old tree: "One hollow". Its wood, its room with its things, the boards that come down. Both forms have the same parts (`Form`) |
+| `ui/tree-wood.ts` | The wood of the card in the tree and of the settings: boards, shelves, moss, ropes, a woven basket. `shop-wood.ts` looks a little different (its shelves, boards and lamp), so the two stay apart |
+| `ui/settings.ts`, `ui/settings.css` | The settings, "A chest of drawers": built anew each time it opens, inside `#sheet`. Rows from `settings-form.ts`; "To do", "Who has left", the status, signing in, set hearts and "see a change" from the same boxes as the pages (`todo/todo-box.ts`, `left/left-box.ts`, `status/status-box.ts`, `admin/`) |
+| `ui/settings-words.ts` | In which drawer every setting is, and what it is called there. **A new setting needs a place here** (a test says so) |
+| `ui/wood-controls.ts` | Switches, sliders, drawers, planks, the bell and the jar: a small canvas under an ordinary button or slider |
 | `ui/face-row.ts` | The row "Low mist", around the same buttons as the small row |
 | `ui/ui.css`, `ui/creature-card.css`, `ui/thing-pane.css`, `ui/nook.css` | Colours, letters, panes and buttons for all panels; the card with its row; the thing; the shop and the basket |
 
 A new panel: put `data-b`, `data-pane` and `data-step` on its parts, give `Panel` a `Shape` (where its vines run), call `open` and `close`.
-The rules in `page.css` with `:where(#card:not(.vine))` or `:where(body:not(.mist))` in front are for the old forms only; `:where` adds no weight. The same with `:where(#shop:not(.nook))` and `:where(#basket:not(.nook))`.
-The shop and the basket are at the right and stay open beside a creature's card; on a phone everything closes everything else, as before.
+The rules in `page.css` with `:where(#card:not(.vine))` or `:where(body:not(.mist))` in front are for the old forms only; `:where` adds no weight. The same with `:where(#shop:not(.on-wood))` and `:where(#basket:not(.on-wood))` (`nook` and `nook-day` are names of looks, never of a form).
+The shop and the basket are at the right and stay open beside a creature's card; the settings stand in the same place, so opening one closes the other; on a phone everything closes everything else, as before.
 
 | File | What it does |
 | --- | --- |

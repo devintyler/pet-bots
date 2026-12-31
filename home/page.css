@@ -259,18 +259,18 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 #thing-to { display: flex; flex-wrap: wrap; gap: 6px; }
 #thing-to button { padding: 0; border: 0; border-radius: 50%; background: none; }
 #thing .buttons { margin-top: 10px; clear: both; }
-:where(#basket:not(.nook)) #basket-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
-:where(#basket:not(.nook)) #basket-things button { padding: 6px; justify-content: center; }
+:where(#basket:not(.on-wood)) #basket-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+:where(#basket:not(.on-wood)) #basket-things button { padding: 6px; justify-content: center; }
 /* a round badge on the corner of the button, so that it reads as a number of things and not as the name of a basket */
 #basket-open { position: relative; }
 #basket-count { position: absolute; right: -7px; bottom: -8px; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center; border-radius: 11px; background: var(--berry); color: #fff; border: var(--line); font-size: 12px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 #basket-count:empty { display: none; }
 #basket-empty { margin: 0; font-size: 14px; }
 
-:where(#basket:not(.nook)) #basket-things button { touch-action: none; -webkit-user-select: none; user-select: none; }
-#basket:where(:not(.nook)).scrolls #basket-things button { touch-action: pan-y; }
-:where(#basket:not(.nook)) #basket-things .out .portrait { opacity: .25; }
-:where(#basket:not(.nook)) #basket-things img { -webkit-user-drag: none; pointer-events: none; }
+:where(#basket:not(.on-wood)) #basket-things button { touch-action: none; -webkit-user-select: none; user-select: none; }
+#basket:where(:not(.on-wood)).scrolls #basket-things button { touch-action: pan-y; }
+:where(#basket:not(.on-wood)) #basket-things .out .portrait { opacity: .25; }
+:where(#basket:not(.on-wood)) #basket-things img { -webkit-user-drag: none; pointer-events: none; }
 /* what is dragged over a panel, on top of it */
 #carried { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; object-fit: contain; filter: drop-shadow(0 4px 3px #0004); }
 .carries-somebody :is(.panel, #sheet, #card, #thing, #egg, #changed, #grown) { opacity: .3; }
@@ -279,26 +279,26 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .sparks { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sparks svg { width: 20px; height: 20px; flex: none; }
 /* on a yellow button a yellow star could not be seen */
-[aria-pressed='true'] > .sparks path, [aria-expanded='true'] > .sparks path, :where(#shop:not(.nook)) #shop:where(:not(.nook)) #shop-buy:enabled path { fill: #fffdf5; }
+[aria-pressed='true'] > .sparks path, [aria-expanded='true'] > .sparks path, :where(#shop:not(.on-wood)) #shop:where(:not(.on-wood)) #shop-buy:enabled path { fill: #fffdf5; }
 #shop-open.more { animation: more .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes more { 40% { transform: scale(1.22) rotate(-4deg); } }
-:where(#shop:not(.nook)) #shop-goods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-:where(#shop:not(.nook)) #shop-goods button { flex-direction: column; gap: 2px; padding: 6px 2px 5px; justify-content: center; }
-:where(#shop:not(.nook)) #shop-goods .portrait { width: 52px; height: 52px; }
-:where(#shop:not(.nook)) #shop-goods .sparks { font-size: 14px; }
-:where(#shop:not(.nook)) #shop-goods .sparks svg { width: 16px; height: 16px; }
-:where(#shop:not(.nook)) #shop-goods [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
-:where(#shop:not(.nook)) #shop-goods .dear .portrait { opacity: .55; }
-:where(#shop:not(.nook)) #shop-one { margin-top: 12px; }
-:where(#shop:not(.nook)) #shop-one h3 { font-size: 18px; overflow-wrap: anywhere; }
-#shop:where(:not(.nook)) p { margin: 4px 0 10px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-#shop:where(:not(.nook)) p:empty { display: none; }
-:where(#shop:not(.nook)) #shop-buy { background: var(--yolk); gap: 6px; }
-:where(#shop:not(.nook)) #shop-buy:disabled { background: var(--paper); color: var(--soft); cursor: default; }
-:where(#shop:not(.nook)) #shop-why { color: var(--berry); }
-:where(#shop:not(.nook)) #shop-for { font-weight: 700; }
-:where(#shop:not(.nook)) #shop-next { margin-top: 12px !important; color: var(--soft); }
-:where(#shop:not(.nook)) #shop-about { margin: 8px 0 0 !important; color: var(--soft); font-size: 13px !important; }
+:where(#shop:not(.on-wood)) #shop-goods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+:where(#shop:not(.on-wood)) #shop-goods button { flex-direction: column; gap: 2px; padding: 6px 2px 5px; justify-content: center; }
+:where(#shop:not(.on-wood)) #shop-goods .portrait { width: 52px; height: 52px; }
+:where(#shop:not(.on-wood)) #shop-goods .sparks { font-size: 14px; }
+:where(#shop:not(.on-wood)) #shop-goods .sparks svg { width: 16px; height: 16px; }
+:where(#shop:not(.on-wood)) #shop-goods [aria-pressed='true'] { background: var(--yolk); color: var(--ink); }
+:where(#shop:not(.on-wood)) #shop-goods .dear .portrait { opacity: .55; }
+:where(#shop:not(.on-wood)) #shop-one { margin-top: 12px; }
+:where(#shop:not(.on-wood)) #shop-one h3 { font-size: 18px; overflow-wrap: anywhere; }
+#shop:where(:not(.on-wood)) p { margin: 4px 0 10px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+#shop:where(:not(.on-wood)) p:empty { display: none; }
+:where(#shop:not(.on-wood)) #shop-buy { background: var(--yolk); gap: 6px; }
+:where(#shop:not(.on-wood)) #shop-buy:disabled { background: var(--paper); color: var(--soft); cursor: default; }
+:where(#shop:not(.on-wood)) #shop-why { color: var(--berry); }
+:where(#shop:not(.on-wood)) #shop-for { font-weight: 700; }
+:where(#shop:not(.on-wood)) #shop-next { margin-top: 12px !important; color: var(--soft); }
+:where(#shop:not(.on-wood)) #shop-about { margin: 8px 0 0 !important; color: var(--soft); font-size: 13px !important; }
 
 /* ---- the brush ---- */
 :where(#card:not(.vine)) #card-dirt { color: var(--soft); }

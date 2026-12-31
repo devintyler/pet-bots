@@ -8,8 +8,8 @@ import { calm } from './panel.ts';
 import { Nook } from './nook.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName } from './themes.ts';
-import { hollow, knot, readable, trace } from './wood.ts';
-import type { Tone } from './wood.ts';
+import { hollow, knot, readable, trace } from './shop-wood.ts';
+import type { Tone } from './shop-wood.ts';
 
 const at = (id: string) => document.getElementById(id)!;
 const W = 600, H = 776, MIDDLE = 300, HOLE = knot(MIDDLE, MIDDLE, 282);
@@ -82,7 +82,7 @@ export class KnotholeBasket {
   arrange(on: boolean): void {
     if (!on) this.#nook.close();
     this.#parts.set(on);
-    this.#host.classList.toggle('nook', on);
+    this.#host.classList.toggle('on-wood', on);
     if (!on) for (const e of at('basket-things').children) (e as HTMLElement).removeAttribute('style');
   }
   prepare(look: LookName): void {

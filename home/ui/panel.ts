@@ -14,7 +14,7 @@ import type { Brush, Spot, Sprig, Step, Sway } from './paint.ts';
 import { paintButton } from './pieces.ts';
 import type { Box, Feel, Kind } from './pieces.ts';
 import type { UiSounds } from './sound.ts';
-import { themeOf } from './themes.ts';
+import { LOOKS, themeOf } from './themes.ts';
 import type { LookName, Theme } from './themes.ts';
 
 /** A vine through `points`, with a leaf about every `every` steps. It begins to grow after `from` seconds and `takes` so many. */
@@ -42,6 +42,8 @@ type Parts = {
   host: HTMLElement;
   content: HTMLElement;
   shape: Shape;
+  /** What lies under everything it paints, if it stands on something of its own (the wood of tree-card.ts). */
+  wood?: HTMLElement;
   sounds: UiSounds;
   /** How much of the screen it may need, from the left. */
   reach: number;
@@ -135,6 +137,7 @@ export class Panel {
   constructor(parts: Parts) {
     this.#p = parts;
     this.#under.setAttribute('aria-hidden', 'true');
+    if (parts.wood) this.#under.prepend(parts.wood);
     parts.host.before(this.#under); // under the panel, and over what comes before it in the page
     new ResizeObserver(() => this.relay()).observe(parts.content);
     new MutationObserver((records) => {
@@ -208,7 +211,7 @@ export class Panel {
     this.#look = look;
     themeOf(look); // painted now, before the first frame
     for (const e of [this.#under, this.#p.host]) {
-      e.classList.remove('day', 'night', 'cave');
+      e.classList.remove(...LOOKS);
       e.classList.add(look);
     }
   }
@@ -242,11 +245,15 @@ export class Panel {
     for (let i = 0; i < 11; i++) this.#falls.push({ x: x + (Math.random() - 0.5) * 50, y: y - 10 - Math.random() * 30, vx: (Math.random() - 0.5) * 110, vy: -60 - Math.random() * 70, turn: Math.random() * 6, kind: (Math.random() * 3) | 0, age: 0, size: 0.4 + Math.random() * 0.35 });
     this.wake();
   }
-  /** A part of it has opened: it comes in, and its buttons one after the other. Everything else stays as it is. */
-  part(e: HTMLElement): void {
-    this.#partBegun = performance.now() - (calm.matches ? 20_000 : 0);
+  /**
+   * A part of it has opened: it comes in, and its buttons one after the other. Everything else stays as it is. `wait`: seconds in
+   * which it moves to its place by itself; only then are its buttons painted, where they are then.
+   */
+  part(e: HTMLElement, wait = 0): void {
+    this.#partBegun = performance.now() + (calm.matches ? -20_000 : wait * 1000);
     this.relay();
     if (calm.matches) return;
+    if (wait) return void setTimeout(() => this.relay(), wait * 1000 + 120);
     e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 480, delay: 120, fill: 'backwards', easing: 'ease-out' });
     this.#seen(e).forEach((b, i) => void b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140 + Math.min(i, 8) * GAP * 1000, fill: 'backwards' }));
     this.#glass.lastElementChild?.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.1)' });

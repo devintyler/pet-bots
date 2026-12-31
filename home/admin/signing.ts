@@ -26,11 +26,11 @@ export function signingBox(): { box: HTMLElement; refresh: () => Promise<void> }
   const first = field('New password (at least 4 characters)'), again = field('Once more');
   const form = element('form');
   const save = Object.assign(element('button'), { type: 'submit' });
-  const remove = Object.assign(element('button'), { type: 'button' });
+  const remove = Object.assign(element('button', 'bad'), { type: 'button' });
   const buttons = element('div', 'choices');
   buttons.append(save, remove);
   form.append(first.row, again.row, buttons);
-  const others = Object.assign(element('button'), { type: 'button' });
+  const others = Object.assign(element('button', 'bad'), { type: 'button' });
   const own = Object.assign(element('input'), { type: 'checkbox' }), ownLabel = element('label', 'word');
   ownLabel.append(own, element('span', '', ' My own Tailscale devices sign in by themselves'));
   own.addEventListener('change', async () => {

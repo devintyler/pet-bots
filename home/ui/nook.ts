@@ -10,8 +10,8 @@ import { paintButton } from './pieces.ts';
 import type { Box, Feel, Kind } from './pieces.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
-import { fern, moss, toneOf, woodTheme } from './wood.ts';
-import type { Tone } from './wood.ts';
+import { fern, moss, toneOf, woodTheme } from './shop-wood.ts';
+import type { Tone } from './shop-wood.ts';
 
 type Fern = { x: number; y: number; turn: number; size: number; from: number };
 export type Shape = {

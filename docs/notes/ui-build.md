@@ -98,3 +98,22 @@ pushed, waiting to be tried. Then step 4, the card in the tree, and 5, the setti
 but conflict with them (two `home/ui/wood.ts`, the card, the page, pieces, sound): a builder is combining them on
 `ui-build-4`. Not in the real game.
 
+2026-12-31, morning: combined on `ui-build-4` (`hearts-tree` with `ui-build-3` merged in), not merged further, not pushed.
+
+## How the two halves were joined
+- Two woods stay: `shop-wood.ts` (shop, basket) and `tree-wood.ts` (card in the tree, settings). Shelves, boards and lamps differ to the eye.
+- `nook` was a form (shop, basket) on one side and a look on the other: the form's class is `on-wood` now.
+- The card's two forms (`Form`) use `Arrangement` (`arrange.ts`) like the shop and the thing pane.
+- Looks in `page.ts`: `lookIn` for glass, shop and basket (in the tree: night), `cardLook` for the card and the row of faces (in the tree: wood).
+- In the tree a thing's board stays; its "More" opens the thing pane, which grows out of the picture on the board, beside the card. If the
+  thing goes, so does its board.
+- The settings count as a panel at the right for the thing pane, as shop and basket do.
+- There the vine runs along the upper edge of the board, not across its buttons. Shop and basket lie over the names on the rooms.
+
+### Checked in a browser (own test home, no paid calls), 2026-12-31
+Card, card in the tree, thing pane (from basket and board), shop, basket and settings: together, one after another, closed and opened anew.
+In the glade no word or button moved after opening. Wood slides in, and things in the tree hop onto their shelves, as designed. 1600 x 1000,
+1920 x 1080, 1366 x 768; phone 390 x 844: the small forms. Sounds of all of them arrive at the interface's level; "Mute all" stops all.
+
+### Not checked
+By ear; how smooth it is on a real PC; Firefox, Safari; touch on a wide screen; the cave; a visitor's page after the merge.

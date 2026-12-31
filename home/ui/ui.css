@@ -3,11 +3,16 @@
 @font-face { font-family: 'Literata'; src: url('../fonts/literata-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Literata'; src: url('../fonts/literata-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'Fraunces'; src: url('../fonts/fraunces-latin-300-normal.woff2') format('woff2'); font-weight: 300; font-display: swap; }
+@font-face { font-family: 'Fraunces'; src: url('../fonts/fraunces-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 
 /* ---- the three looks: ink, quieter ink, ink on something bright, hearts ---- */
 :is(.vine, .ui-under, .ui-low, .mist #who).night { --ink: #eef5f1; --soft: #b9d2cf; --on: #12304a; --heart: #ffb4c2; --berry: #ffb0bd; --shade: #0a1d30; --glass: linear-gradient(160deg, #163a4cc2, #0b2036d9); --rim: #bfe9e24a; --blur: blur(15px) brightness(.7); }
 :is(.vine, .ui-under, .ui-low, .mist #who).day { --ink: #19362d; --soft: #35564a; --on: #4a3110; --heart: #b32f50; --berry: #a32645; --shade: #fbfcf0; --glass: linear-gradient(160deg, #fdfdf4f2, #eef4e4ee); --rim: #ffffffd9; --blur: blur(16px) brightness(1.12) saturate(.8); }
 :is(.vine, .ui-under, .ui-low, .mist #who).cave { --ink: #ebfafa; --soft: #aed6dc; --on: #0b3547; --heart: #ffc4d3; --berry: #ffc0d0; --shade: #0a1d30; --glass: none; --rim: #c8f4fa66; --blur: none; }
+
+/* The Nook: words on wood, in lamplight. */
+:is(.vine, .ui-under, .ui-low, .mist #who).nook { --ink: #fbeacb; --soft: #e2c79c; --on: #3d1f08; --heart: #ffb4c2; --berry: #ffc9b5; --shade: #1c0c05; --title: #ffeccb; }
+:is(.vine, .ui-under, .ui-low, .mist #who).nook-day { --ink: #fff3d9; --soft: #f0d9b0; --on: #3d1f08; --heart: #ffb4c2; --berry: #ffd2c0; --shade: #1c0c05; --title: #fff1d6; }
 
 /* ---- panes of glass (panel.ts puts them where they belong) ---- */
 .ui-under, .ui-low { pointer-events: none; }
