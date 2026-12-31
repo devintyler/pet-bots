@@ -22,6 +22,8 @@ import { TreeSound } from './sound.ts';
 const HOLD = 0.45;
 /** How long it swings before the view goes in. */
 const SWING = 0.3;
+/** Where the names and lights over the rooms stand in the page: under everybody's bubbles (index.html). */
+const signs = () => document.getElementById('tree-signs')!;
 
 /**
  * The stage, with a cushion in each room: the stage takes a creature's height from the patch it stands on, so the place it
@@ -297,11 +299,11 @@ export class TreeVisit {
     this.#label();
   }
   /** The names of those who live here, on their rooms (as on the look page). */
-  #names = new NameTags(() => this.#p.canvas.parentElement!);
+  #names = new NameTags(signs);
   /** In an opened room whose shelf is full: how many more are in the chest, on a small tag over it. */
-  #chest = new NameTags(() => this.#p.canvas.parentElement!, () => Object.assign(document.createElement('span'), { className: 'tree-name tree-chest' }));
+  #chest = new NameTags(signs, () => Object.assign(document.createElement('span'), { className: 'tree-name tree-chest' }));
   /** Zs rising over whoever sleeps at home, so that a sleeper reads from the whole tree on a phone too (page.css `.tree-zz`). */
-  #zz = new NameTags(() => this.#p.canvas.parentElement!, () => Object.assign(document.createElement('span'), { className: 'tree-zz' }));
+  #zz = new NameTags(signs, () => Object.assign(document.createElement('span'), { className: 'tree-zz' }));
   #label(): void {
     const close = this.home.focus !== null && this.home.zoom > 0.5, zz = this.home.sleepers();
     if (document.body.classList.contains('room-open') !== close) document.body.classList.toggle('room-open', close);
@@ -373,7 +375,7 @@ export class TreeVisit {
   #glow(k: number | null): void {
     if (k === null) return void this.#glowing?.classList.remove('on');
     const g = (this.#glowing ??= Object.assign(document.createElement('div'), { className: 'room-glow' }));
-    if (!g.isConnected) this.#p.canvas.parentElement!.append(g);
+    if (!g.isConnected) signs().prepend(g); // under the names
     const { camera, canvas } = this.#p, r = canvas.getBoundingClientRect(), n = this.home.rooms.length, m = roomAt(k, n);
     const a = new THREE.Vector3(m.x, 0.6, m.z).project(camera), b = new THREE.Vector3(m.x + TREE.room, 0.6, m.z).project(camera);
     const size = Math.abs((b.x - a.x) / 2) * r.width * 2.6;
@@ -388,7 +390,7 @@ export class TreeVisit {
   #doorGlow(part: number): void {
     if (part <= 0) return void this.#doorGlowing?.style.setProperty('opacity', '0');
     const g = (this.#doorGlowing ??= Object.assign(document.createElement('div'), { className: 'door-glow' }));
-    if (!g.isConnected) this.#p.canvas.parentElement!.append(g);
+    if (!g.isConnected) signs().prepend(g); // under the names
     const { camera, canvas } = this.#p, r = canvas.getBoundingClientRect();
     const a = new THREE.Vector3(TREE.x, 0.85, TREE.door - 0.35).project(camera), b = new THREE.Vector3(TREE.x + 0.6, 0.85, TREE.door - 0.35).project(camera);
     const grown = Math.min(1, part), size = Math.abs((b.x - a.x) / 2) * r.width * (2 + grown * 4.5);

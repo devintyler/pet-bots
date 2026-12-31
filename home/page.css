@@ -428,9 +428,9 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 #gusting svg { width: 100%; height: 100%; animation: swirl 1.1s linear infinite; filter: drop-shadow(0 1px 3px #0006); }
 @keyframes swirl { to { transform: rotate(360deg); } }
 
-/* The names on the rooms in the old tree (tree/visit.ts) */
+/* The names on the rooms in the old tree (tree/visit.ts). No z-index: they stand in #tree-signs, under every bubble and panel (B46) */
 .tree-name {
-  position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2;
+  position: fixed; left: 0; top: 0; pointer-events: none;
   padding: 1px 8px; border-radius: 9px; font-size: 13px; line-height: 18px; white-space: nowrap;
   color: #fff6e6; background: rgba(40, 24, 14, 0.55);
 }
@@ -569,7 +569,7 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 .tree-chest { font-size: 12px; padding: 0 6px; background: rgba(90, 56, 28, 0.78); }
 /* Zs over whoever sleeps at home in the old tree (tree/visit.ts): three, rising and fading one after another, bigger in an
    opened room. The tag's own letter is the middle one; the two others are drawn round it. */
-.tree-zz { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2; font: 700 13px/1 var(--round, inherit); color: #fff3d6;
+.tree-zz { position: fixed; left: 0; top: 0; pointer-events: none; font: 700 13px/1 var(--round, inherit); color: #fff3d6;
   text-shadow: 0 0 2px rgba(40, 24, 14, .9), 0 1px 2px rgba(40, 24, 14, .7); animation: zz-rise 2.6s ease-out infinite; }
 .tree-zz::before, .tree-zz::after { position: absolute; content: 'z'; animation: zz-rise 2.6s ease-out infinite; }
 .tree-zz::before { left: -.7em; top: .6em; font-size: .78em; animation-delay: -1.7s; }

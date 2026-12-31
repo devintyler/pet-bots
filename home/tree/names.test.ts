@@ -1,5 +1,6 @@
 // The names on the rooms go when one leaves the tree, however one leaves it.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import { NameTags } from './names.ts';
 
@@ -24,4 +25,9 @@ test('outside the tree no name stays', () => {
   assert.ok(made.every((t) => t.hidden), 'every name is gone');
   tags.show([{ text: 'Pip', at: { x: 1, y: 2, above: false } }]);
   assert.deepEqual(made.map((t) => t.hidden), [false, true], 'coming back, only the ones with a place return');
+});
+test('the names stand under every bubble: before them in the page, and lifted by nothing (B46)', () => {
+  const read = (file: string) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), page = read('index.html');
+  assert.ok(page.indexOf('id="tree-signs"') > 0 && page.indexOf('id="tree-signs"') < page.indexOf('id="bubbles"'));
+  for (const [rule] of read('page.css').matchAll(/^\.tree-(name|zz|chest) \{[^}]*\}/gm)) assert.doesNotMatch(rule, /z-index/);
 });

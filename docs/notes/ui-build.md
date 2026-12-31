@@ -144,3 +144,10 @@ Then: Morning mist (album), the other surfaces and the phone, still to be design
 sound, the owner to choose), one hedge edge seen in the glade when dragged far left beside a card. Builder
 `session_01SC1RTG9rczQwqt47qx9mBp` is near 700k of 1M: give a further round to a fresh one.
 
+## Fix round `ui-fix-2` (2026-12-31; B46, I62, I63)
+- `#tree-signs` (`index.html`) holds what the old tree writes and lights over its rooms. It stands before `#bubbles` and nothing in it has a
+  z-index, so every bubble, edge tab and panel lies over it.
+- The leaves and the sand have a rest of their own (`#rustlesFrom` in `sound.ts`) beside the short one that all passing sounds share. So the
+  sand can rest long, and unevenly (an even beat sounds like steps), without hushing the buttons.
+- "One leaf" is for the vine (day and night) only. In the cave the card has crystals and keeps the soft note: another short noise there
+  could bring the little footsteps back. The owner has not been asked about that.

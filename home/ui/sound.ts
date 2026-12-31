@@ -3,7 +3,7 @@
 // It goes through the game's own sound (sounds.ts), so the mixer and "Mute all" hold for it too.
 //
 // Two groups. What one does (pressing, opening) sounds about equally loud: TRIM was measured by ear-weighted loudness, the loudest
-// fifth of a second of each (of the knuckle and the sand the loudest twentieth, for they are over so soon). What only passes by (a hand over a button, leaves that are brushed) is SECONDARY: softer, all of it by one number.
+// fifth of a second of each (of the knuckle, the sand and the one leaf the loudest twentieth, for they are over so soon). What only passes by (a hand over a button, leaves that are brushed) is SECONDARY: softer, all of it by one number.
 import type { LookName } from './themes.ts';
 import { versions } from '../vary.ts';
 
@@ -23,10 +23,10 @@ const NOOK: Partial<Record<What, number>> = { open: 4, press: 7.5, on: 1, off: 1
 const wooden = (look: LookName): boolean => look === 'nook' || look === 'nook-day';
 /** In decibels: evens them out. */
 const TRIM: Record<LookName, Partial<Record<What, number>>> = {
-  night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 15.8, leaves: 12.8, grow: 2, gone: -1.7 },
-  day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 15, leaves: 12.8, grow: 4, sure: 2.4, gone: 0.6 },
+  night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 0.5, leaves: 12.8, grow: 2, gone: -1.7 },
+  day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 0.5, leaves: 12.8, grow: 4, sure: 2.4, gone: 0.6 },
   nook: NOOK, 'nook-day': NOOK,
-  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 7, grow: 3, sure: 4, gone: 1.2 },
+  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: -1, grow: 3, sure: 4, gone: 1.2 },
 };
 /** The same for the shop and the basket, which sound of wood, and of a small music box, wherever they are opened. */
 type Wood = 'open shop' | 'open basket' | 'shut' | 'pick' | 'bought' | 'refused' | 'stir' | 'over';
@@ -43,6 +43,7 @@ export class UiSounds {
   #way = versions(); // of the leaves, never the same one twice running
   #lastRustle = 3300;
   #quietTill = 0;
+  #rustlesFrom = 0; // the leaves and the sand have a rest of their own besides, in which a button may still sound
 
   /** `outlet` gives nothing while the sound is off, or before the first touch. */
   constructor(outlet: () => Outlet | null) {
@@ -213,13 +214,20 @@ export class UiSounds {
   hover(look: LookName, step: number, face = false): void {
     if (!this.#now(140)) return;
     if (!face && wooden(look)) return this.#as(look, 'hover', () => this.#knuckle());
+    if (!face && look !== 'cave') {
+      this.#rustlesFrom = performance.now() + 420; // the same hand moves the leaves around the button: one of the two is enough
+      return this.#as(look, 'hover', () => this.#leaf());
+    }
     const loud = face ? 0.075 : 0.013;
     this.#as(look, face ? 'face' : 'hover', () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494, nook: 494, 'nook-day': 494 }[look], step), 0.22 + loud * 3, loud, { rise: 0.02, room: 1.3 }));
   }
   /** A hand brushes through the leaves, or the crystals. */
   leaves(look: LookName): void {
-    if (!this.#now(look === 'cave' ? 150 : 420)) return; // sand may run on over itself
-    this.#as(look, 'leaves', () => (look === 'cave' ? this.#sand() : this.#rustle(0, 0.045)));
+    const now = performance.now(), sand = look === 'cave';
+    if (now < this.#rustlesFrom || !this.#now(sand ? 200 : 420)) return; // 200: as long as the sand sounds
+    // Sand is so short and sudden that an even beat of it sounds like little footsteps: a long rest, never the same twice (I62).
+    if (sand) this.#rustlesFrom = now + between(1000, 1700);
+    this.#as(look, 'leaves', () => (sand ? this.#sand() : this.#rustle(0, 0.045)));
   }
   #now(ms: number): boolean {
     const now = performance.now();
@@ -332,6 +340,11 @@ export class UiSounds {
     const p = between(0.88, 1.14);
     this.#hush(0, 0.022, 0.5, 1500 * p, 950 * p, 3, 0.12, 0.08);
     this.#hush(0, 0.05, 0.3, 420 * p, 330 * p, 5, 0.15, 0.06);
+  }
+  /** One leaf is brushed, lightly and without a note: a hand over a button of the vine cards (I63). */
+  #leaf(): void {
+    const p = between(0.85, 1.2);
+    this.#hush(0, between(0.09, 0.13), 0.2, 2600 * p, 3900 * p, 0.8, 0.25);
   }
   /** Sand that shifts, in the cave: there at once, quick, and grains that settle in it (I59). */
   #sand(): void {

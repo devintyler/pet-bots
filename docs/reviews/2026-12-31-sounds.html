@@ -39,7 +39,7 @@
 <main>
   <h1>Two sounds to choose</h1>
   <p>Press <em>Sound on</em> below first. Move your hand over the eight fields of a row to hear it as in the game: a little different each time. On a phone, tap them or use <em>Eight in a row</em>.</p>
-  <p class="dim">Every idea is as loud as the sound it would replace. To judge that, compare with the press of a button. The knuckle and the sand are chosen and in the game; the vine cards are still open.</p>
+  <p class="dim">Every idea is as loud as the sound it would replace. To judge that, compare with the press of a button. All three are chosen: the knuckle, the sand and the one leaf.</p>
   <p><button type="button" data-play="press">Press a button (for comparison)</button></p>
   <div id="all"></div>
 </main>
@@ -138,10 +138,10 @@ function sound(v, id, i = 0) {
 // ---- the page ----
 const GROUPS = {
   wood: { title: 'Hovering over things in the shop (wood)', about: 'A dry little tick without a note, so that it cannot clash with the music.', rows: { now: ['Before', 'a note of a music box, another for each thing'], a: ['A · Knuckle: in the game', 'one soft tap on a board'], b: ['B · Fingernail', 'a light double tick'], c: ['C · Along the grain', 'a fingertip slides and stops'] } },
-  vine: { title: 'Hovering over buttons on the vine cards', about: 'A leaf is brushed, and no note is played.', rows: { now: ['Today', 'a very soft note, another for each button'], a: ['A · One leaf', 'a single light brush'], b: ['B · Leaf tips', 'two or three small flicks'], c: ['C · A petal', 'softer, lower and slower'] } },
+  vine: { title: 'Hovering over buttons on the vine cards', about: 'A leaf is brushed, and no note is played.', rows: { now: ['Today', 'a very soft note, another for each button'], a: ['A · One leaf: chosen', 'a single light brush'], b: ['B · Leaf tips', 'two or three small flicks'], c: ['C · A petal', 'softer, lower and slower'] } },
   cave: { title: 'The rustle in the cave', about: 'What you hear when your hand passes over the crystals. It sounded like dripping water.', rows: { now: ['Before', 'the drop'], '1a': ['1a · Crystal, sprinkled', 'tiny glass splinters touch'], '1b': ['1b · Crystal, breathed on', 'a glassy shimmer without single notes'], '2a': ['2a · Gravel', 'a few small stones crunch'], '2b': ['2b · Sand: in the game', 'there at once, quick; it may run on over itself'], '3a': ['3a · Whisper, rising', 'air that moves past'], '3b': ['3b · Whisper, there and back', 'the cave breathes out'] } },
 };
-const chosen = { wood: 'a', cave: '2b' }, all = document.getElementById('all'), make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
+const chosen = { wood: 'a', vine: 'a', cave: '2b' }, all = document.getElementById('all'), make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
 // From the address only what is known here: ?wood=a&vine=b&cave=1a
 for (const [key, value] of new URLSearchParams(location.search)) if (Object.hasOwn(GROUPS, key) && Object.hasOwn(GROUPS[key].rows, value)) chosen[key] = value;
 
