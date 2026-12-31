@@ -63,6 +63,15 @@ Quilt is out. Still to fix: text a little too small now; the panel is still clut
 what is needed and let more be opened; give every kind of thing its place before drawing more.
 Pages: branch `ui-ideas-opus` (`2026-12-30-interface-card-round2.html`), served by unit `pets-ideas`, port 8874.
 
+## The card (2026-12-30)
+- Opened mainly to **follow or find** a creature; then its status, what it is thinking, and whether it asks for something.
+- Moonvine is only a little crowded; the trouble is that it reads as a block of text with nothing set apart.
+- Everything that can be touched is a magical button, never a text link (also yes/no on a wish, and the bottom row).
+- Proposed and generally agreed: always shown: name, feeling, hearts, on its mind, talk (one line that opens to the chat),
+  Follow, Brush, Room; a glowing bud only while it asks or wishes; tabs Things, Friends, About; a corner menu for name
+  and voice, wardrobe, what happened, goodbye.
+
 ## Where it stands
-Sorting out what goes where (words first, no new samples): a proposed layout of the card is with the owner. Then: what
-they open it for; then the card built as a fuller sample (Moonvine day and night), then into the game.
+All chosen styles are to be tried where the table says. Proposed order: the card first (Moonvine day and night, Still
+water; this layout), then the Nook (shop, basket, tree card, settings), then Morning mist (the bottom), then the phone
+with quick actions near the hand. Waiting for the owner's go.
