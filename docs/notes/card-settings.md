@@ -74,9 +74,15 @@ Pages: branch `ui-ideas-opus` (`2026-12-30-interface-card-round2.html`), served 
 - The row of little faces is how they find a creature; it stays one click away. Idea: a small or very low strip of
   Morning mist along the bottom.
 
+## Chosen from round three (2026-12-30)
+- **Clearings** with **Low mist**, for day, night and cave.
+- Keep for elsewhere: Branches and Wreath, "on a branch". **"Where they are"** is wanted as an option to switch on.
+- Changes asked: Follow is an outline like Brush and Room until following (growing leaves and flower stay); "it asks"
+  bud slower, and its request stays open (now closes and reopens); the talk chat can be collapsed; "say goodbye" a deep
+  red of the theme; hearts, not dots, for friends, and hearts, not flowers, for the creature's own; sounds liked, but
+  Follow/Brush/Room and Things/Friends/About need different pitches (use those of the hearts); a short closing sound.
+
 ## Where it stands
-Round three is with the owner: `http://100.78.201.111:8874/round3.html` (unit `pets-ideas`; branch `ui-ideas-opus`,
-`2026-12-30-interface-card-round3.html`, at `e639110` or later). Card layouts: Clearings, Branches, Wreath, each in
-day, night and cave; face rows: low mist, on a branch, where they are (a small map). Waiting for their choice. Order
-after: the Nook, Morning mist, phone. Then into the game a screen at a time.
-Any served sample page must take only known values from its address (it shares a host with the game).
+Opus is making those changes on the round three page. After the owner's yes: the Nook, then Morning mist, then phone;
+then into the game a screen at a time. Any served sample page must take only known values from its address (it shares a
+host with the game).

@@ -44,6 +44,7 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
 - Creature card, shop, hearts, basket, album, settings, subtitles and every other text that pops up: cosy but looks
   early-stage, not as polished as the game. Each gets its own treatment and talk, on one shared design system. Fable
   makes the samples and the plan.
+- With it: the little map of where each creature is ("Where they are"), as an option to switch on.
 
 **The settings, redesigned (part of the above)**
 - The settings page is overwhelming: proper sections, the important things on top.
