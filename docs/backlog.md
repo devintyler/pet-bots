@@ -68,7 +68,8 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
 
 **Asking it to do something (P2, asked 2026-12-31)**
 - Typing something like "go do this" to a creature makes it go and do it. Needs the talking to tell a request from
-  chat (a change to the paid prompt, to be shown first) and a short list of things it can be asked.
+  chat (a change to the paid prompt, to be shown first) and a short list of things it can be asked: come here, go and
+  sit by the fire, play with that toy, go to bed, and the like; not "follow me".
 
 **Understanding what you say (P2, asked 2026-12-31)**
 - A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
