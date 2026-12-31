@@ -1,9 +1,9 @@
-// The three looks of the interface, by where and when it is: Moonvine by night and by day (the same vine), and Still water in
-// the cave, where the leaves are slivers of crystal. The colours that text and panes need are in ui.css, under the same names.
+// The looks of the interface, by where and when it is: Moonvine by night and by day (the same vine), Still water in the cave, where
+// the leaves are slivers of crystal, and the Nook, wood in lamplight, by night and by day. The colours that text and panes need are in ui.css, under the same names.
 import { TAU, glow, leaf, mix, see, sheet } from './paint.ts';
 import type { Brush, Sheet } from './paint.ts';
 
-export const LOOKS = ['day', 'night', 'cave'] as const;
+export const LOOKS = ['day', 'night', 'cave', 'nook', 'nook-day'] as const;
 export type LookName = (typeof LOOKS)[number];
 /** Moonvine's night begins and ends at these hours, about when the sky does (home/ground.ts). */
 export const NIGHT = { from: 19.5, to: 6 } as const;
@@ -199,6 +199,22 @@ const cave = (): Theme => {
     bloom: { petals: 8, shut: ['#ffdbe8', '#f08db6', '#d0588f'], open: ['#ffffff', '#bfeaf8', '#a893ea'], line: 'rgba(255,255,255,.75)', leaf: ['#5f9fb4', '#9fdbe6'], long: 27, wide: 7.5 },
   };
 };
+/** Wood in lamplight: amber buttons, and the ivy of the hour. Light adds up on it by day too, because the wood is dark. */
+const nook = (): Theme => ({
+  ...themeOf('night'), name: 'nook', stem: ['#31431f', '#7f9a4c'], sparks: ['#ffd79a', '#fff0c4'], glow: '#ffb765', chosen: '#ffcf7a',
+  leaves: [leaf(26, 38, '#2f5228', '#5f8a42', '#c3dc8a', 'heart'), leaf(20, 34, '#33512c', '#6d9247', '#cfe08e', 'heart'), leaf(15, 33, '#3d5a2c', '#7d9d4c', '#dbe79c', 'slim')],
+  button: {
+    plain: ['rgba(255,216,158,.22)', 'rgba(128,74,36,.5)'], rim: ['rgba(255,238,204,.92)', 'rgba(224,164,104,.26)'], inner: '#ffc27a', halo: '#ffb565',
+    main: ['#fff6dc', '#ffd68c', '#e49a45'], yes: ['#fff3cf', '#ffcf80', '#df9340'], bad: ['#a33b4c', '#7a2338', '#561528'],
+  },
+});
+const nookDay = (): Theme => ({
+  ...nook(), name: 'nook-day', leaves: themeOf('day').leaves, flower: themeOf('day').flower, bud: themeOf('day').bud, bloom: themeOf('day').bloom, stem: ['#4c6332', '#9ab45e'],
+  button: {
+    plain: ['rgba(255,226,176,.28)', 'rgba(150,94,50,.52)'], rim: ['rgba(255,246,222,.95)', 'rgba(240,190,130,.3)'], inner: '#ffd798', halo: '#ffcf85',
+    main: ['#fffbe8', '#ffe2a0', '#efb258'], yes: ['#fffae2', '#ffdf98', '#eeae52'], bad: ['#b64a4f', '#942f3b', '#74202f'],
+  },
+});
 /** Stamens round the middle of a flower: a fine thread each, with a dot of pollen. `long`, `more`: the shortest, and what each third adds. */
 export function stamens(g: Brush, long: number, more: number, dot: number, line: string, pollen: string, wide = 0.6): void {
   for (let i = 0; i < 13; i++) {
@@ -252,6 +268,6 @@ const painted = new Map<LookName, Theme>();
 /** A look, with its leaves and flowers painted: the first time it is asked for, and then kept. */
 export function themeOf(name: LookName): Theme {
   let t = painted.get(name);
-  if (!t) painted.set(name, (t = { day, night, cave }[name]()));
+  if (!t) painted.set(name, (t = { day, night, cave, nook, 'nook-day': nookDay }[name]()));
   return t;
 }

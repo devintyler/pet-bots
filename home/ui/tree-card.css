@@ -1,0 +1,95 @@
+/* The card of a creature in the old tree (tree-card.ts): the parts of the card, each at its place on the wood. The places are those
+   that the wood is painted for; change them together. */
+#card.carved { width: 476px; font-size: 17.5px; line-height: 1.42; z-index: 3; }
+.ui-under:has(.n-wood) { position: relative; z-index: 3; } /* over the names on the rooms */
+.n-wood { position: fixed; left: calc(var(--left) / var(--zoom)); top: calc(var(--top) / var(--zoom)); zoom: var(--zoom); width: 476px; height: 750px; }
+.n-wood canvas { position: absolute; left: -90px; top: -90px; }
+.n-wood .n-window { position: absolute; left: 26px; top: 180px; width: 424px; height: 226px; overflow: hidden; border-radius: 20px; transition: background .3s; }
+.n-wood .n-window.on { background: #1408036b; }
+.n-wood .n-window.tall { left: 10px; width: 456px; height: 476px; }
+.n-wood .n-window canvas { left: -2px; top: -78px; }
+.n-wood .n-window.tall canvas { left: 14px; }
+.n-wood .n-chat { left: 14px; top: 404px; }
+.n-wood .n-menu { left: 478px; top: 26px; }
+
+/* Hollows for words. Before it lets you know what is on its mind there is one less, and the rest stands a little wider. */
+.n-plate { position: absolute; left: 34px; width: 408px; border-radius: 18px; background: #180a046b; box-shadow: inset 0 4px 12px #0a0401e6, inset 0 0 0 1px #ffdaa642; }
+.n-plate.mind { top: 512px; height: 66px; }
+.n-plate.talk { top: 592px; height: 56px; }
+.n-wood.quiet .n-plate.talk { top: 566px; }
+.carved .v-frame.quiet .v-talk { top: 566px; }
+.carved .v-frame.quiet .v-acts { top: 446px; }
+.n-wood.quiet .n-chat { top: 378px; }
+
+.carved .v-frame { position: relative; width: 476px; height: 750px; }
+.carved .v-frame > * { position: absolute; margin: 0; }
+.carved p { text-shadow: 0 1px 2px #2a120680; }
+.carved h2 { font: 500 38px/1.08 'Fraunces', Georgia, serif; color: var(--title); text-shadow: 0 1px 16px #ff9d4a66, 0 1px 2px #2a120699; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 3px; }
+.carved h2.long { font-size: 26px; line-height: 1.6; }
+.carved .v-head { left: 52px; top: 42px; width: 274px; padding: 0; }
+.carved .v-head h2 { padding-right: 0; }
+.carved .v-head #card-feel { margin: -2px 0 0; padding-right: 0; width: 316px; }
+.carved .v-hearts { left: 40px; top: 124px; margin: 0; }
+.carved .v-hearts button { width: 33px; }
+.carved .v-frame > .v-top { left: 326px; top: 42px; right: auto; gap: 6px; }
+.carved .v-bud { left: 368px; top: 80px; right: auto; height: 92px; color: #fff3d9; }
+
+/* its room: two shelves of four, and the basket it carries */
+.n-room { left: 0; top: 0; width: 0; height: 0; transition: opacity .25s; }
+.v-frame:not([data-part=''], [data-part='menu']) .n-room { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+.carved .n-room h3 { display: none; }
+.carved #card-room-row { position: absolute; left: 178px; top: 221px; width: 266px; display: grid; grid-template-columns: repeat(4, 60px); gap: 34px 8.67px; }
+.carved :is(#card-room-row, #card-basket) button { position: relative; width: 60px; height: 60px; display: block; padding: 0; background: none; border: 0; }
+.carved :is(#card-room-row, #card-basket) button::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -4%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, #1a0a04b0, #1a0a0400); }
+.carved :is(#card-room-row, #card-basket) .portrait { position: relative; display: grid; place-items: center; width: 100%; height: 100%; transition: transform .28s cubic-bezier(.3, 1.7, .5, 1); }
+.carved :is(#card-room-row, #card-basket) button:is(:hover, :focus-visible) { z-index: 2; }
+.carved :is(#card-room-row, #card-basket) button:is(:hover, :focus-visible) .portrait { transform: translateY(-6px) rotate(-3deg) scale(1.06); }
+.carved #card-basket { position: absolute; left: 22px; top: 288px; width: 160px; height: 48px; display: flex; flex-wrap: nowrap; justify-content: center; gap: 0; }
+.carved #card-basket button { flex: 0 1 46px; min-width: 0; height: 48px; }
+.carved #card-basket button .portrait { width: 48px; margin-left: 50%; translate: -50% 0; }
+.n-bag canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.carved .n-room .v-none { position: absolute; left: 190px; top: 238px; width: 240px; text-align: center; color: #fff3d9; text-shadow: 0 0 8px #1a0a04, 0 0 3px #1a0a04; }
+.carved .n-more { position: absolute; z-index: 3; min-width: 32px; height: 26px; padding: 0 8px; border-radius: 13px; background: linear-gradient(#f7e3ba, #e3bf86); color: #4a2910; font: 500 15px/26px 'Literata', Georgia, serif; box-shadow: 0 2px 6px #1a0a0480; }
+.carved .n-more:hover { background: linear-gradient(#fff3d2, #edcc95); color: #4a2910; }
+.carved .n-more[data-of='card-room-row'] { left: 408px; top: 382px; }
+.carved .n-more[data-of='card-basket'] { left: 152px; top: 322px; }
+
+.carved .v-acts { left: 34px; top: 424px; width: 408px; height: 74px; }
+.carved .v-mind { left: 34px; top: 512px; width: 408px; height: 66px; min-height: 0; padding: 0 14px; overflow: hidden; }
+.carved .v-mind p { line-height: 1.25; font-size: 16.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.carved .v-mind h3 { font-size: 14px; line-height: 1.1; }
+.carved .v-picture, .carved .v-picture .portrait { width: 46px; height: 46px; }
+.carved .v-talk { left: 34px; top: 592px; width: 408px; height: 56px; padding: 5px 8px 0 18px; }
+.carved .v-tabs { left: 34px; top: 664px; width: 408px; }
+.carved .v-chat { display: none; position: absolute; left: 0; bottom: 100%; width: 408px; height: 166px; visibility: visible; transition: none; }
+.carved .v-chat.on { display: block; height: 166px; }
+.carved .v-bar { padding: 0 6px 0 18px; }
+.carved #card-talk-lines { height: 118px; padding: 8px 18px 0; }
+.talks :is(.v-acts, .v-mind) { display: none; }
+.carved .line .why, .carved .line .left, .carved #card-talk-tired { position: absolute; left: 18px; top: 57px; padding: 0; margin: 0; font-size: 13px; line-height: 1; }
+
+/* the board that comes down in front of its room */
+.carved .v-drawer { left: 38px; top: 186px; width: 400px; height: 206px; padding: 0; overflow: hidden; }
+.carved .v-scroll { height: 100%; max-height: none; padding: 15px 20px; }
+.v-frame:is([data-part='own'], [data-part='forms'], [data-part='lines'], [data-part='goodbye']) .v-drawer { height: 462px; }
+.v-frame:is([data-part='own'], [data-part='forms'], [data-part='lines'], [data-part='goodbye']) :is(.v-acts, .v-mind, .v-talk) { display: none; }
+.carved #card-others-list small { font-size: 13.5px; }
+.carved #card-others-list .portrait { width: 48px; height: 48px; }
+.carved #card-others-list .v-name { line-height: 1.3; }
+.talks .n-more { visibility: hidden; }
+.carved .n-one { display: grid; grid-template-columns: 92px 1fr; gap: 15px; align-items: center; min-height: 174px; }
+.carved .n-one[hidden] { display: none; }
+.carved .n-one > .portrait { width: 92px; height: 92px; }
+.carved .n-one h3 { font: 500 23px/1.14 'Fraunces', Georgia, serif; color: var(--title); }
+.carved .n-one p { font-size: 16px; line-height: 1.32; margin-top: 3px; }
+.carved .n-one .dim { color: var(--soft); font-size: 15px; }
+.carved .n-one .buttons { margin-top: 9px; gap: 7px; }
+.carved .n-one .buttons button { height: 40px; padding: 0 13px; font-size: 15.5px; }
+.carved .n-one .why { color: var(--berry); }
+.carved .v-menu { left: 510px; top: 58px; padding: 0; }
+.carved .v-menu button { width: 196px; }
+
+/* on a low screen what is new steps to the right of it, as beside the card outside */
+body:has(#card.carved.low:not([hidden])) :is(#found:not(.all), #scenes-open) { left: 560px; }
+.carved #card-asks-words { text-align: center; font-size: 18px; margin: 6px 0 12px; }
+.carved #card-asks-row { justify-content: center; }

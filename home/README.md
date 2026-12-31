@@ -85,17 +85,20 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 
 ## The interface that grows (`ui/`)
 On a wide screen (`WIDE` in `ui/creature-card.ts`: 1000 x 600 and more) a creature's card and the row of faces are drawn as living
-things: Moonvine by day and by night, Still water in the cave. A phone, and anybody inside the old tree, keeps the card of `page.css`.
+things: Moonvine by day and by night, Still water in the cave, and carved wood for whoever is in the old tree. A phone keeps the card of
+`page.css`.
 The plan for the other panels is `docs/notes/ui-build.md`.
 
 | File | What it does |
 | --- | --- |
 | `ui/paint.ts` | Light, leaves, stems that grow, leaves that sway, sparks |
-| `ui/themes.ts` | The three looks, and which one is worn when (`lookAt`) |
+| `ui/themes.ts` | The looks (day, night, cave, and the Nook's two), and which one is worn when (`lookAt`) |
 | `ui/pieces.ts` | A button, a heart, the bud that opens |
 | `ui/sound.ts` | Every sound of the interface. `SECONDARY` is the one level for leaves and hovers. `UI` in `sounds.ts`: all of it beside the game; it follows the slider "Movement and things" and "Mute all" |
 | `ui/panel.ts` | What a panel stands on: glass and a canvas under it, opening and closing, the loop that stops when nothing moves. The top of the file says which `data-` marks it reads |
 | `ui/creature-card.ts` | The card "Clearings". It **moves** the parts of `#card` into its frame and back, so whatever fills them by id works in both forms |
+| `ui/tree-card.ts`, `ui/tree-card.css` | The other form of that card, for whoever is in the old tree: "One hollow". Its wood, its room with its things, the boards that come down. Both forms have the same parts (`Form`) |
+| `ui/wood.ts` | Wood, boards, shelves, moss, ropes, a basket, for everything in the Nook manner |
 | `ui/face-row.ts` | The row "Low mist", around the same buttons as the small row |
 | `ui/ui.css`, `ui/creature-card.css` | Colours, letters, panes and buttons for all panels; and this card with its row |
 

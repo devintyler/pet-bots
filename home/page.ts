@@ -1081,10 +1081,16 @@ eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {
   const k = card.who ? visit!.home.roomOf(card.who) : null;
   if (k === null) return;
+  // In the tree, on a wide screen, the card stays beside the room, and the same button leads back to the fire.
+  if (card.inTree && visit!.inside) {
+    const into = visit!.home.focus !== k;
+    into ? visit!.goIn(k) : visit!.home.close();
+    return card.views(into);
+  }
   card.show(null);
   visit!.goIn(k);
 });
-setInterval(() => (at('its-room').hidden = !card.who || visit!.home.roomOf(card.who) === null), 400);
+setInterval(() => (at('its-room').hidden = !card.who || visit!.home.roomOf(card.who) === null, card.views(!!card.who && visit!.home.focus !== null && visit!.home.focus === visit!.home.roomOf(card.who))), 400);
 /** The swirl under a finger that is about to make wind. */
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;

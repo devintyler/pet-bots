@@ -2,8 +2,10 @@
 // name and feeling, its hearts, Follow, Brush and Room, what is on its mind, and the line to talk. A bud shows only while it asks or
 // wishes for something. The rest opens below, one part at a time.
 //
+// A creature that is in the old tree has the same card in another form, carved into wood (tree-card.ts).
+//
 // It holds nothing of its own: card.ts, talk.ts, words.ts, forms.ts and own-sheet.ts go on filling the same elements of index.html
-// as on a phone. They are only moved: into this frame, and back into the old card for a phone or inside the old tree.
+// as on a phone. They are only moved: into this frame, and back into the old card for a phone.
 import type { OnMind } from '../../shared/mind.ts';
 import { EARNED_HEARTS, PAIR_HEARTS, YOUR_HEARTS } from '../../shared/together.ts';
 import { clamp, glow, lerp, lit, pop, smooth, stem, way } from './paint.ts';
@@ -15,45 +17,79 @@ import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
 
 /** The letters of the card: there before the home is shown (page.ts), so that no word changes its width under your eyes. */
-export const letters = (): Promise<unknown> => Promise.all(['400 17px Literata', '500 22px Literata', '300 43px Fraunces', '500 38px "Kiwi Maru"'].map((f) => document.fonts.load(f))).catch(() => {});
+export const letters = (): Promise<unknown> => Promise.all(['400 17px Literata', '500 22px Literata', '300 43px Fraunces', '500 38px Fraunces', '500 38px "Kiwi Maru"'].map((f) => document.fonts.load(f))).catch(() => {});
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** So wide and high a page has room for it (the same numbers as in creature-card.css). Below it is a phone, or like one. */
 export const WIDE = '(min-width: 1000px) and (min-height: 600px)';
 
 /** What can be open below the tabs (the menu beside the card). One at a time. */
-const PARTS = ['things', 'friends', 'about', 'ask', 'own', 'forms', 'lines', 'goodbye', 'menu'] as const;
+const PARTS = ['things', 'friends', 'about', 'ask', 'own', 'forms', 'lines', 'goodbye', 'menu', 'thing'] as const;
 export type Part = (typeof PARTS)[number];
 
 // ---- its markup: our own, with places for the parts that are moved in ----
 const SIGNS = {
+  fire: 'M10 17c-3.400 0-5.200-2.100-5.200-4.700 0-3.300 3.400-4.500 3.600-8.800 3 1.300 4 3.800 3.600 6 .9-.3 1.500-1 1.700-1.900 1 1.200 1.500 2.700 1.500 4.500 0 2.900-2 4.900-5.200 4.900z',
   brush: 'M4 16l6-6M9 9l3 3c2.6-.5 4-3 4-8-5 0-7.500 1.400-8 4z', room: 'M4 17V9.500a6 6 0 0 1 12 0V17zM2.500 17h15M13 12v.01', fold: 'M5 8l5 5 5-5',
   send: 'M3 10h13M11 5l5 5-5 5', more: 'M5 10h.01M10 10h.01M15 10h.01', close: 'M5 5l10 10M15 5L5 15',
 };
-const sign = (name: keyof typeof SIGNS): string => `<svg viewBox="0 0 20 20" aria-hidden="true"${name === 'more' ? ' style="stroke-width:3"' : ''}><path d="${SIGNS[name]}"/></svg>`;
+export const sign = (name: keyof typeof SIGNS): string => `<svg viewBox="0 0 20 20" aria-hidden="true"${name === 'more' ? ' style="stroke-width:3"' : ''}><path d="${SIGNS[name]}"/></svg>`;
 const HEART = 'M10 5C12 .5 18.500 1.200 18.500 7c0 5-5.500 7.500-8.500 10.500C7 14.500 1.500 12 1.500 7 1.500 1.200 8 .5 10 5z';
-const opener = (part: Part, words: string, step: number): string => `<button type="button" data-b="tab" data-part="${part}" data-step="${step}" aria-expanded="false">${words}</button>`;
+export const opener = (part: Part, words: string, step: number): string => `<button type="button" data-b="tab" data-part="${part}" data-step="${step}" aria-expanded="false">${words}</button>`;
 /** `<i data-for="follow">`: the element with that id comes here. */
-const here = (...ids: string[]): string => ids.map((id) => `<i data-for="${id}"></i>`).join('');
-const FRAME = `
-  <div class="v-head">${here('card-name', 'card-feel')}<div class="v-hearts" role="group">${Array.from({ length: YOUR_HEARTS }, (_, i) => `<button type="button" tabindex="-1" data-heart="${i}" aria-hidden="true"></button>`).join('')}</div></div>
-  <div class="v-top"><button type="button" data-b="tiny" data-part="menu" data-step="1" aria-expanded="false" aria-label="More about it" title="More about it">${sign('more')}</button>${here('close')}</div>
-  <button type="button" class="v-bud" data-part="ask" aria-expanded="false" hidden></button>
-  <div class="v-acts">${here('follow', 'brush', 'its-room')}</div>
-  <div class="v-mind" data-pane="soft" hidden><span class="v-picture"></span><div><h3>On its mind</h3>${here('card-mind')}</div></div>
-  <div class="v-talk" data-pane="soft"><div class="v-chat" data-clip><div class="v-bar"><span></span><button type="button" data-b="tiny" data-fold data-step="2" aria-label="Fold the talk up" title="Fold the talk up">${sign('fold')}</button></div>${here('card-talk-lines')}</div>${here('card-talk', 'card-say')}</div>
-  <div class="v-tabs">${opener('things', 'Things', 3)}${opener('friends', 'Friends', 5)}${opener('about', 'About', 8)}</div>
-  <div class="v-drawer" data-pane="soft" data-late hidden><div class="v-scroll" data-clip>
-    <div class="v-part v-things" data-is="things"><div><h3>In its basket</h3>${here('card-basket')}<p class="v-none">Nothing just now.</p></div><div><h3>In its room</h3>${here('card-room')}<p class="v-none">Nothing from you yet.</p></div></div>
-    <div class="v-part" data-is="friends">${here('card-others')}<p class="v-none">Nobody else lives here yet.</p></div>
+export const here = (...ids: string[]): string => ids.map((id) => `<i data-for="${id}"></i>`).join('');
+/** What both forms of the card have in common. */
+export const parts = {
+  hearts: `<div class="v-hearts" role="group">${Array.from({ length: YOUR_HEARTS }, (_, i) => `<button type="button" tabindex="-1" data-heart="${i}" aria-hidden="true"></button>`).join('')}</div>`,
+  chat: `<div class="v-chat" data-clip><div class="v-bar"><span></span><button type="button" data-b="tiny" data-fold data-step="2" aria-label="Fold the talk up" title="Fold the talk up">${sign('fold')}</button></div>${here('card-talk-lines')}</div>`,
+  common: `<div class="v-part" data-is="friends">${here('card-others')}<p class="v-none">Nobody else lives here yet.</p></div>
     <div class="v-part" data-is="about">${here('card-note')}<p class="v-bond"></p>${here('card-knows', 'card-dirt')}</div>
     <div class="v-part" data-is="ask">${here('card-asks', 'card-wish', 'card-want')}</div>
     <div class="v-part" data-is="own">${here('own')}</div>
     <div class="v-part" data-is="forms">${here('card-forms')}</div>
     <div class="v-part" data-is="lines"><h3>What happened</h3>${here('card-lines')}</div>
-    <div class="v-part" data-is="goodbye">${here('goodbye')}</div>
+    <div class="v-part" data-is="goodbye">${here('goodbye')}</div>`,
+  menu: `${here('own-open')}<button type="button" data-b="plain" data-part="forms" data-step="6">Wardrobe</button>${here('what', 'goodbye-ask')}`,
+};
+const FRAME = `
+  <div class="v-head">${here('card-name', 'card-feel')}${parts.hearts}</div>
+  <div class="v-top"><button type="button" data-b="tiny" data-part="menu" data-step="1" aria-expanded="false" aria-label="More about it" title="More about it">${sign('more')}</button>${here('close')}</div>
+  <button type="button" class="v-bud" data-part="ask" aria-expanded="false" hidden></button>
+  <div class="v-acts">${here('follow', 'brush', 'its-room')}</div>
+  <div class="v-mind" data-pane="soft" hidden><span class="v-picture"></span><div><h3>On its mind</h3>${here('card-mind')}</div></div>
+  <div class="v-talk" data-pane="soft">${parts.chat}${here('card-talk', 'card-say')}</div>
+  <div class="v-tabs">${opener('things', 'Things', 3)}${opener('friends', 'Friends', 5)}${opener('about', 'About', 8)}</div>
+  <div class="v-drawer" data-pane="soft" data-late hidden><div class="v-scroll" data-clip>
+    <div class="v-part v-things" data-is="things"><div><h3>In its basket</h3>${here('card-basket')}<p class="v-none">Nothing just now.</p></div><div><h3>In its room</h3>${here('card-room')}<p class="v-none">Nothing from you yet.</p></div></div>
+    ${parts.common}
   </div></div>
-  <div class="v-menu" data-pane="glass" data-late hidden>${here('own-open')}<button type="button" data-b="plain" data-part="forms" data-step="6">Wardrobe</button>${here('what', 'goodbye-ask')}</div>`;
+  <div class="v-menu" data-pane="glass" data-late hidden>${parts.menu}</div>`;
+
+/** How the card is put together: its markup, what it stands on, and what happens when something of it opens. */
+export interface Form {
+  readonly name: 'clearings' | 'hollow';
+  /** The classes of the card in this form. */
+  readonly classes: readonly string[];
+  readonly frame: string;
+  readonly shape: Shape;
+  /** How far to the left of its first heart the twig begins that they hang on. */
+  readonly twig: number;
+  readonly wood?: HTMLElement;
+  /** Seconds until a part that opens has come to its place. */
+  readonly wait?: number;
+  /** Below `over`, and above the row of faces. */
+  place(card: HTMLElement, rowHeight: number, over: number): void;
+  opens?(frame: HTMLElement, look: LookName): void;
+  look?(look: LookName): void;
+  closes?(): void;
+  shows?(part: Part | null, quiet?: boolean): void;
+  chats?(on: boolean): void;
+  /** Somebody has written into the card. */
+  tidy?(frame: HTMLElement): void;
+  turns?(more: HTMLElement): void;
+  /** Paints more on top, after `t` seconds; `x`, `y`: where the card is. */
+  grows?(g: Brush, t: number, x: number, y: number): void;
+}
 
 /** The buttons of the old card, as they are dressed here: which kind, which note, and what they say if it is something else. */
 const DRESS: Record<string, { kind: string; step?: number; says?: string; label?: string; part?: Part }> = {
@@ -87,6 +123,22 @@ const CLEARINGS: Shape = {
 const HANGS = [1, -2, 1, -2, 0, 2, -2, 1, -1, 1]; // its hearts do not hang in a straight row
 const HIGH = 660; // of the card with a part open, as it was drawn
 const LEAVES = 66, FOOT = 30; // how far the vine reaches above the card, and below it
+export const clearings = (): Form => ({
+  name: 'clearings', classes: ['vine'], frame: FRAME, shape: CLEARINGS, twig: 45,
+  /**
+   * Above the row of faces, and a little smaller if there is not the room for it. On a low screen that would be too small to read:
+   * there the others step aside (`low`).
+   */
+  place(card, rowHeight, over) {
+    const room = innerHeight - rowHeight, fits = (from: number) => (room - FOOT - from) / (HIGH + LEAVES), low = fits(over) < 0.8;
+    const from = low ? 8 : over, zoom = clamp(fits(from), 0.7, 1), least = from + LEAVES * zoom, lowest = room - FOOT - HIGH * zoom;
+    const top = Math.max(least, Math.min(lowest, (room - HIGH * zoom) / 2 + 48)), { style } = card;
+    card.classList.toggle('low', low);
+    style.setProperty('--zoom', zoom.toFixed(3));
+    style.setProperty('--left', `${(92 * zoom).toFixed(1)}px`);
+    style.setProperty('--top', `${top.toFixed(1)}px`);
+  },
+});
 
 type Parts = {
   sounds: UiSounds;
@@ -100,8 +152,9 @@ type Parts = {
 
 export class CreatureCard {
   #p: Parts;
+  #form: Form;
   #card = at('card');
-  #frame = Object.assign(document.createElement('div'), { className: 'v-frame', innerHTML: FRAME }); // our own markup
+  #frame = Object.assign(document.createElement('div'), { className: 'v-frame', }); // filled with our own markup
   #panel: Panel;
   #places = new Map<HTMLElement, Comment>(); // where in the old card each part belongs
   #plain = new Map<HTMLElement, string>(); // what its buttons say there
@@ -110,19 +163,21 @@ export class CreatureCard {
   #chat = false;
   #hearts = 0;
   #beats = Array<number>(YOUR_HEARTS).fill(0);
-  #where: { hearts: { x: number; y: number }[]; one: number; twig: Step[]; bud: { x: number; y: number; h: number; e: HTMLElement } | null } | null = null;
+  #where: { hearts: { x: number; y: number }[]; one: number; card: { x: number; y: number }; twig: Step[]; bud: { x: number; y: number; h: number; e: HTMLElement } | null } | null = null;
   #open = 0; // the bud, from shut to open
   #leaves = new Map<HTMLElement, ReturnType<typeof setTimeout>>(); // what it asked for, answered: it stays a moment
   #closing: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(parts: Parts) {
+  constructor(parts: Parts, form: Form = clearings()) {
     this.#p = parts;
+    this.#form = form;
+    this.#frame.innerHTML = form.frame;
     for (const gap of this.#frame.querySelectorAll<HTMLElement>('[data-for]')) {
       const e = at(gap.dataset.for!), place = document.createComment(e.id);
       e.before(place);
       this.#places.set(e, place);
     }
-    this.#panel = new Panel({ host: this.#card, content: this.#frame, shape: CLEARINGS, sounds: parts.sounds, reach: 900, laid: () => this.#laid(), changed: () => this.#tidy(), paint: (g, th, t, s) => this.#paint(g, th, t, s) });
+    this.#panel = new Panel({ host: this.#card, content: this.#frame, shape: form.shape, wood: form.wood, sounds: parts.sounds, reach: 900, laid: () => this.#laid(), changed: () => this.#tidy(), paint: (g, th, t, s) => this.#paint(g, th, t, s) });
     this.#card.addEventListener('click', (e) => this.#clicked(e));
     this.#card.addEventListener('submit', () => this.#arranged && !at('card-talk').hidden && this.#fold(false));
     this.#frame.addEventListener('focusin', (e) => (e.target as Element).matches('#card-talk-line input') && this.#fold(false));
@@ -149,7 +204,7 @@ export class CreatureCard {
   arrange(on: boolean): void {
     if (on === this.#arranged) return;
     this.#arranged = on;
-    this.#card.classList.toggle('vine', on);
+    for (const c of this.#form.classes) this.#card.classList.toggle(c, on);
     if (on) {
       for (const gap of this.#frame.querySelectorAll<HTMLElement>('[data-for]')) gap.after(at(gap.dataset.for!));
       this.#card.prepend(this.#frame);
@@ -185,6 +240,7 @@ export class CreatureCard {
     this.#reset();
     this.#place();
     this.#tidy();
+    this.#form.opens?.(this.#frame, look);
     this.#panel.open(look);
   }
   /** Before the card is hidden. The sound waits a moment: from one card straight to the next only the opening is heard. */
@@ -202,32 +258,25 @@ export class CreatureCard {
     this.#leaves.clear();
     this.#swap(null);
     this.#fold(true, true);
+    this.#form.closes?.();
     this.#open = 0;
     this.#beats.fill(0);
   }
   look(look: LookName): void {
+    if (!this.on || look === this.#panel.look) return;
+    this.#form.look?.(look);
     this.#panel.change(look);
   }
-  /**
-   * Below what stands at the top left (what is new, and in a test home "Scenes") and above the row of faces; a little smaller if
-   * there is not the room for it. On a low screen that would be too small to read: there the others step aside (`low`).
-   */
+  /** Below what stands at the top left: what is new, and in a test home "Scenes". */
   #place(): void {
-    const room = innerHeight - this.#p.rowHeight(), scenes = document.getElementById('scenes-open'), NEW = 66; // the foot of the row of what is new, there or not: the card never moves for it
-    const over = Math.max(NEW, scenes?.offsetWidth ? scenes.offsetTop + scenes.offsetHeight : 0) + 8;
-    const fits = (from: number) => (room - FOOT - from) / (HIGH + LEAVES), low = fits(over) < 0.8;
-    const from = low ? 8 : over, zoom = clamp(fits(from), 0.7, 1), least = from + LEAVES * zoom, lowest = room - FOOT - HIGH * zoom;
-    const top = Math.max(least, Math.min(lowest, (room - HIGH * zoom) / 2 + 48)), { style } = this.#card;
-    this.#card.classList.toggle('low', low);
-    style.setProperty('--zoom', zoom.toFixed(3));
-    style.setProperty('--left', `${(92 * zoom).toFixed(1)}px`);
-    style.setProperty('--top', `${top.toFixed(1)}px`);
-    this.#fitDrawer(zoom);
+    const scenes = document.getElementById('scenes-open'), NEW = 66; // the foot of the row of what is new, there or not: the card never moves for it
+    this.#form.place(this.#card, this.#p.rowHeight(), Math.max(NEW, scenes?.offsetWidth ? scenes.offsetTop + scenes.offsetHeight : 0) + 8);
+    this.#fitDrawer();
   }
   /** What is long scrolls: the part that is open ends above the faces. */
-  #fitDrawer(zoom = Number(this.#card.style.getPropertyValue('--zoom')) || 1): void {
-    const drawer = this.#frame.querySelector<HTMLElement>('.v-drawer')!;
-    if (drawer.hidden) return;
+  #fitDrawer(): void {
+    const zoom = Number(this.#card.style.getPropertyValue('--zoom')) || 1, drawer = this.#frame.querySelector<HTMLElement>('.v-drawer')!;
+    if (drawer.hidden || this.#form.name === 'hollow') return; // there every board has its size
     const left = innerHeight - this.#p.rowHeight() - 30 - boxOf(drawer).y;
     const high = `${Math.max(120, left / zoom - 32).toFixed(0)}px`, { style } = this.#card;
     if (style.getPropertyValue('--drawer') !== high) style.setProperty('--drawer', high);
@@ -236,31 +285,36 @@ export class CreatureCard {
   // ---- its parts ----
   /** Opens a part, or closes the one that is open. */
   show(part: Part | null, quiet = false): void {
+    if (part === 'things' && this.#form.name === 'hollow') part = null; // its things are what one sees when nothing hangs in front
     if (part === this.#part) return;
     const { sounds } = this.#p, { look } = this.#panel;
     if (part) this.#fold(true, true);
     this.#swap(part);
     if (!quiet) part === 'ask' ? sounds.ask(look) : !part && sounds.close(look, true);
+    this.#form.shows?.(part, quiet);
     this.#tidy();
     if (!part) return this.#panel.relay();
     this.#fitDrawer();
-    this.#panel.part(this.#frame.querySelector<HTMLElement>(part === 'menu' ? '.v-menu' : '.v-drawer')!);
+    this.#panel.part(this.#frame.querySelector<HTMLElement>(part === 'menu' ? '.v-menu' : '.v-drawer')!, part === 'menu' ? 0 : this.#form.wait);
   }
   #swap(part: Part | null): void {
     const before = this.#part;
     this.#part = part;
+    this.#frame.dataset.part = part ?? '';
     for (const e of this.#frame.querySelectorAll<HTMLElement>('[data-is]')) e.hidden = e.dataset.is !== part;
     this.#frame.querySelector<HTMLElement>('.v-drawer')!.hidden = !part || part === 'menu';
     this.#frame.querySelector<HTMLElement>('.v-menu')!.hidden = part !== 'menu';
     this.#frame.querySelector('.v-scroll')!.scrollTop = 0;
-    for (const e of this.#frame.querySelectorAll('[data-part]')) e.setAttribute('aria-expanded', String((e as HTMLElement).dataset.part === part));
+    for (const e of this.#frame.querySelectorAll('[data-part]')) e.setAttribute('aria-expanded', String((e as HTMLElement).dataset.part === (part ?? (this.#form.name === 'hollow' ? 'things' : null))));
     if (before && before !== part) this.#p.left(before);
   }
   /** The talk above the line: open while one talks, and folded up by its button. */
   #fold(folded: boolean, quiet = false): void {
     if (this.#chat === !folded) return;
     this.#chat = !folded;
-    if (!folded && this.#part) this.#swap(null);
+    if (!folded && this.#part) (this.#swap(null), this.#form.shows?.(null));
+    this.#frame.classList.toggle('talks', !folded);
+    this.#form.chats?.(!folded);
     this.#frame.querySelector('.v-chat')!.classList.toggle('on', !folded);
     at('card-talk-lines').scrollTop = 1e5;
     if (quiet) return;
@@ -301,6 +355,8 @@ export class CreatureCard {
     set(q('.v-menu [data-part="forms"]'), gone('card-forms'));
     set(q('.v-top [data-part="menu"]'), gone('own-open') && gone('card-forms')); // a visitor has nothing there
     says(q('.v-bar span'), `You and ${name}`);
+    if (name.length > 13 !== at('card-name').classList.contains('long')) at('card-name').classList.toggle('long', name.length > 13);
+    this.#form.tidy?.(this.#frame);
     says(at('follow'), at('follow').getAttribute('aria-pressed') === 'true' ? 'Following' : 'Follow');
     if (this.#chat && gone('card-talk')) this.#fold(true, true);
     if (this.#part === 'own' && gone('own')) this.show(null);
@@ -316,6 +372,22 @@ export class CreatureCard {
     row.title = text ? `With you: ${text}` : words;
     this.#frame.querySelector('.v-bond')!.textContent = text ? `With you: ${text}.` : '';
     this.#panel.wake();
+  }
+  /** One of its things, taken down to be looked at: what the card says of it, on a board (only in the tree). */
+  thing(words: Node[], i: number): void {
+    this.#frame.querySelector('.n-one')?.replaceChildren(...words);
+    if (this.#part !== 'thing') this.show('thing', true);
+    this.#p.sounds.thing(this.#panel.look, i);
+  }
+  /** Its room is what the view shows, so its button leads back to the fire. */
+  views(inside: boolean): void {
+    const b = at('its-room'), says = inside ? 'The fire' : 'Room';
+    if (!this.on || this.#form.name !== 'hollow' || b.textContent === says) return;
+    b.innerHTML = `${sign(inside ? 'fire' : 'room')}${says}`; // our own words and drawings
+    b.setAttribute('aria-label', inside ? 'Back to the fire' : 'Look into its room');
+  }
+  get form(): Form['name'] {
+    return this.#form.name;
   }
   /** The picture beside what is on its mind. */
   mind(m: OnMind, picture: (m: OnMind) => Node | null): void {
@@ -365,16 +437,23 @@ export class CreatureCard {
       return;
     }
     if (b.dataset.fold !== undefined) return this.#fold(true);
+    if (b.classList.contains('n-more')) {
+      this.#form.turns?.(b);
+      this.#tidy();
+      return sounds.press(look, 4);
+    }
     const part = b.dataset.part as Part | undefined;
     if (part) {
-      const opened = this.#part !== part;
-      if (opened && part !== 'ask') sounds.press(look, stepOf(b));
+      const hollow = this.#form.name === 'hollow', opened = this.#part !== part;
+      if (hollow && part === 'things' && !this.#part) return sounds.press(look, stepOf(b)); // they are there already
+      if (opened && part !== 'ask' && !(hollow && part === 'things')) hollow && part !== 'menu' ? sounds.board(look, stepOf(b)) : sounds.press(look, stepOf(b));
       this.show(opened ? part : null);
       return panel.sparkle(x, y, part === 'ask' ? 18 : 5, part === 'ask' ? 60 : 26);
     }
+    if (b.id === 'its-room' && this.#form.name === 'hollow') return sounds.view(look, b.textContent === 'The fire'); // the page has answered already
     const answer = !!b.closest('#card-asks');
     panel.sparkle(x, y, answer ? 16 : 5, answer ? 60 : 24);
-    if (b.id !== 'close' && b.id !== 'own-done' && b.id !== 'goodbye-no' && b.type !== 'submit') sounds.press(look, stepOf(b)); // those close, or are said
+    if (b.id !== 'close' && b.id !== 'own-done' && b.id !== 'goodbye-no' && b.type !== 'submit' && b.dataset.b !== 'bare') sounds.press(look, stepOf(b)); // those close, or are said
     else if (b.closest('#card-talk-line, #card-say')) sounds.press(look, 6);
   }
 
@@ -385,8 +464,8 @@ export class CreatureCard {
     if (!hearts[0]?.w) return void (this.#where = null);
     const spots = hearts.map((h) => ({ x: h.x + h.w / 2, y: h.y + h.h / 2 })), y = spots[0].y;
     this.#where = {
-      hearts: spots, one: hearts[0].h / 38,
-      twig: way([[c.x - 26, y + 26], [c.x + 30, y + 17], [spots[4].x, y + 21], [spots[9].x + 16, y + 15]]),
+      hearts: spots, one: hearts[0].h / 38, card: c,
+      twig: way([[spots[0].x - this.#form.twig * (c.w / this.#frame.offsetWidth || 1), y + 26], [spots[0].x + 11, y + 17], [spots[4].x, y + 21], [spots[9].x + 16, y + 15]]),
       bud: b.w ? { x: b.x + b.w / 2, y: b.y + b.h * 0.4, h: b.h, e: bud } : null,
     };
   }
@@ -394,6 +473,7 @@ export class CreatureCard {
     const w = this.#where;
     if (!w) return false;
     let moves = false;
+    if (this.#form.grows) (({ x, y }) => this.#form.grows!(g, t, x, y))(w.card);
     if (!th.water) stem(g, w.twig, smooth(0, 1, t - 1), 1.8, th.stem);
     w.hearts.forEach(({ x, y }, i) => {
       const hangs = y + HANGS[i], grown = clamp((t - 1.3 - i * 0.07) * 3);

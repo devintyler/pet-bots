@@ -5,6 +5,7 @@ import { pop, push, sprigs, swing, way } from './paint.ts';
 import { opens } from './pieces.ts';
 import { SECONDARY, pitch, trimOf } from './sound.ts';
 import { LOOKS, lookAt } from './themes.ts';
+import { arch, boardShape, widened } from './wood.ts';
 
 test('the look goes by the hour, and in the cave it is always the cave', () => {
   assert.deepEqual([3, 6, 12, 19.4, 19.5, 23.9].map((h) => lookAt(h, false)), ['night', 'day', 'day', 'day', 'night', 'night']);
@@ -36,4 +37,12 @@ test('neighbours on the scale sound different, and every secondary sound carries
   assert.equal(trimOf('night', 'hover'), 15.8 + SECONDARY);
   assert.equal(trimOf('night', 'press'), 0.9);
   for (const look of LOOKS) assert.ok(Number.isFinite(trimOf(look, 'leaves')));
+});
+test('outlines in wood stay about as large as they are meant to be, and grow on every side', () => {
+  for (const outline of [arch(476, 750), boardShape(0, 0, 400, 206)]) {
+    const across = (o: typeof outline) => Math.max(...o.map(([x]) => x)) - Math.min(...o.map(([x]) => x)), w = across(outline);
+    assert.ok(outline.length > 40 && outline.every((p) => p.every(Number.isFinite)));
+    assert.ok(Math.abs(w - (outline.some(([, y]) => y > 300) ? 476 : 400)) < 12, String(w));
+    assert.ok(across(widened(outline, 20)) > w + 30);
+  }
 });

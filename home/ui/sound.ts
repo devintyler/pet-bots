@@ -1,4 +1,5 @@
-// How the interface sounds: soft notes of a five-tone scale with a room around them, leaves in the glade and water in the cave.
+// How the interface sounds: soft notes of a five-tone scale with a room around them, leaves in the glade, water in the cave, and small
+// bells and knocks on wood in the Nook.
 // It goes through the game's own sound (sounds.ts), so the mixer and "Mute all" hold for it too.
 //
 // Two groups. What one does (pressing, opening) sounds about equally loud: TRIM was measured by ear-weighted loudness, the loudest
@@ -15,12 +16,15 @@ const SCALE = [0, 2, 4, 7, 9]; // halftones
 export const pitch = (base: number, i: number): number => base * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves';
+type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves' | 'board' | 'thing' | 'view';
 const SOFT: readonly What[] = ['face', 'hover', 'leaves'];
+const NOOK: Partial<Record<What, number>> = { open: 4, press: 7.5, on: 1, off: 1, heart: 4, ask: 4, yes: 1, no: 5, close: 2.8, fold: 3.5, face: 4.4, hover: 15.4, leaves: 9.3, board: 5, thing: 6, view: 4 };
+const wooden = (look: LookName): boolean => look === 'nook' || look === 'nook-day';
 /** In decibels: evens them out. */
 const TRIM: Record<LookName, Partial<Record<What, number>>> = {
   night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 15.8, leaves: 12.8 },
   day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 15, leaves: 12.8 },
+  nook: NOOK, 'nook-day': NOOK,
   cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 18.6 },
 };
 export const trimOf = (look: LookName, what: What): number => (TRIM[look][what] ?? 0) + (SOFT.includes(what) ? SECONDARY : 0);
@@ -44,6 +48,11 @@ export class UiSounds {
   // ---- what happens ----
   open(look: LookName): void {
     this.#as(look, 'open', () => {
+      if (wooden(look)) {
+        this.#hush(0, 0.34, 0.1, 260, 150, 4, 0.4);
+        for (const [wait, hz, loud] of [[0.05, 120, 0.16], [0.62, 210, 0.06], [0.74, 260, 0.05]] as const) this.#knock(wait, hz, loud);
+        return [0, 2, 4, 7, 5].forEach((step, i) => this.#note(look, 0.35 + i * 0.14, step, 0.05));
+      }
       if (look === 'cave') {
         this.#tone(0.1, 520, 0.3, 0.18, { to: 1250, within: 0.06, room: 1.2 });
         this.#pad(0.3, [0, 2, 4, 5], 196, 0.022);
@@ -59,7 +68,8 @@ export class UiSounds {
   /** A button; every one has its own step of the scale. */
   press(look: LookName, step: number): void {
     this.#as(look, 'press', () => {
-      if (look === 'cave') this.#tone(0, pitch(300, step), 0.2, 0.12, { to: pitch(300, step) * 2.3, within: 0.055, room: 1 }); // a drop
+      if (wooden(look)) this.#knock(0, 215 + (step + 7) * 9, 0.12);
+      else if (look === 'cave') this.#tone(0, pitch(300, step), 0.2, 0.12, { to: pitch(300, step) * 2.3, within: 0.055, room: 1 }); // a drop
       else this.#rustle(0, 0.05);
       this.#note(look, 0.02, step, 0.09);
     });
@@ -67,7 +77,7 @@ export class UiSounds {
   follow(look: LookName, on: boolean): void {
     this.#as(look, on ? 'on' : 'off', () => {
       (on ? [-5, -3, -1, 0, 2] : [0, -3, -5]).forEach((step, i) => this.#note(look, i * 0.075, step, 0.1));
-      if (look !== 'cave') this.#rustle(0.05, 0.06);
+      if (look !== 'cave' && !wooden(look)) this.#rustle(0.05, 0.06);
     });
   }
   /** The i-th of its ten hearts: each its own two notes. */
@@ -79,7 +89,7 @@ export class UiSounds {
   ask(look: LookName): void {
     this.#as(look, 'ask', () => {
       [2, 4, 7].forEach((step, i) => this.#note(look, i * 0.16, step, 0.075));
-      if (look !== 'cave') this.#rustle(0.05, 0.04);
+      if (look !== 'cave' && !wooden(look)) this.#rustle(0.05, 0.04);
     });
   }
   answer(look: LookName, yes: boolean): void {
@@ -90,9 +100,35 @@ export class UiSounds {
     this.#as(look, small ? 'fold' : 'close', () => {
       this.#note(look, 0, small ? 2 : 4, small ? 0.05 : 0.075);
       this.#note(look, 0.085, small ? 0 : -1, small ? 0.055 : 0.085);
+      if (wooden(look)) {
+        if (small) return;
+        this.#hush(0.05, 0.2, 0.08, 240, 140, 4, 0.3);
+        return this.#knock(0.2, 130, 0.22);
+      }
       if (look === 'cave') return this.#tone(0, 900, 0.2, small ? 0.05 : 0.09, { to: 330, within: 0.13, room: 1.1 });
       this.#hush(0, small ? 0.16 : 0.3, small ? 0.05 : 0.1, 2600, 600, 0.8, 0.35);
       if (!small) this.#rustle(0.07, 0.05);
+    });
+  }
+  // ---- in the Nook only ----
+  /** A board comes down on its ropes. */
+  board(look: LookName, step: number): void {
+    this.#as(look, 'board', () => {
+      for (let k = 0; k < 4; k++) this.#hush(k * 0.05, 0.045, 0.05, 1500 + k * 300, 900, 3, 0.15);
+      this.#knock(0.24, 170, 0.17);
+      this.#note(look, 0.2, step, 0.06);
+      this.#note(look, 0.32, step + 2, 0.045);
+    });
+  }
+  /** A thing is taken from its shelf to be looked at. */
+  thing(look: LookName, i: number): void {
+    this.#as(look, 'thing', () => (this.#note(look, 0, [0, 3, 1, 5, 2, 6, 4, 7][i % 8], 0.09), this.#tone(0, 280, 0.12, 0.08, { to: 620, within: 0.09, room: 0.4 })));
+  }
+  /** Into its room, or back to the fire. */
+  view(look: LookName, into: boolean): void {
+    this.#as(look, 'view', () => {
+      this.#hush(0, 0.5, 0.06, into ? 300 : 900, into ? 900 : 300, 0.8, 0.6);
+      (into ? [-2, 1, 4] : [4, 1, -2]).forEach((step, i) => this.#note(look, 0.06 + i * 0.12, step, 0.06));
     });
   }
   // ---- what passes by: never more than one in a short while ----
@@ -100,7 +136,7 @@ export class UiSounds {
   hover(look: LookName, step: number, face = false): void {
     if (!this.#now(140)) return;
     const loud = face ? 0.075 : 0.013;
-    this.#as(look, face ? 'face' : 'hover', () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494 }[look], step), 0.22 + loud * 3, loud, { rise: 0.02, room: 1.3 }));
+    this.#as(look, face ? 'face' : 'hover', () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494, nook: 494, 'nook-day': 494 }[look], step), 0.22 + loud * 3, loud, { rise: 0.02, room: 1.3 }));
   }
   /** A hand brushes through the leaves, or the crystals. */
   leaves(look: LookName): void {
@@ -127,11 +163,22 @@ export class UiSounds {
       this.#tone(wait, hz, 2.4, loud * 0.75, { rise: 0.02, room: 1.2 });
       return this.#tone(wait, hz * 2.76, 1.1, loud * 0.165, { room: 1.2 });
     }
+    if (wooden(look)) {
+      const hz = pitch(523, step); // a small bell
+      this.#tone(wait, hz, 1.1, loud);
+      this.#tone(wait, hz * 4.02, 0.2, loud * 0.26, { room: 0.6 });
+      return this.#tone(wait, hz * 2, 0.55, loud * 0.22);
+    }
     const hz = pitch(look === 'day' ? 392 : 330, step), v = look === 'day' ? loud * 0.8 : loud;
     this.#tone(wait, hz, 1.5, v, { type: 'triangle', room: 1 });
     this.#tone(wait, hz * 2, 0.7, v * 0.3);
     this.#tone(wait, hz * 1.003, 1.9, v * 0.5, { room: 1 });
     if (look === 'day') this.#tone(wait, pitch(1568, step), 0.35, loud * 0.22, { room: 1 });
+  }
+  /** Knuckles on wood. */
+  #knock(wait: number, hz: number, loud: number): void {
+    this.#tone(wait, hz, 0.1, loud, { type: 'triangle', to: hz * 0.62, room: 0.3 });
+    this.#hush(wait, 0.05, loud * 0.5, 900, 400, 1.2, 0.2);
   }
   /** Long soft tones under everything while it opens. */
   #pad(wait: number, steps: readonly number[], base: number, loud: number): void {
