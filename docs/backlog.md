@@ -70,6 +70,22 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
 - A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
   tells nothing. To be improved.
 
+**Asked 2026-12-31, for later**
+- **Playing at a play place (P2):** call a creature over to it (the song crystals; the fire for a marshmallow), or when
+  one is there, tapping and playing with the place makes others want to join and drop what they do; or drag one onto it,
+  making room. Few places now, more later.
+- **Its mood on the card (P3):** how it feels overall, shown with a cute little face.
+- **A garden to tend (P2, larger):** in the glade or a new part; creatures tend it; tended well it grows and gives food,
+  with a big harvest that everyone comes to while the owner is watching; neglected, it dies and they start over. Perhaps
+  by season, with a buffer week so plants do not change overnight.
+- **A swing or playground (P3)** in a new part, to play on together.
+- **New parts open with numbers (P2, with the bigger world):** only after a certain number of creatures, and then the
+  cap of 12 can rise.
+- **The fire answers a tap (P3):** it grows a little and throws embers; creatures react with wonder or fright.
+- **Sadness that lasts (P2, to be designed):** a little more of it, such as a falling-out that stays until it is mended.
+  Attention from the owner or others cheers one up for a while, only mending it makes it happy again; perhaps the owner
+  drags the two together and helps.
+
 ## Upkeep
 | P | What |
 | --- | --- |

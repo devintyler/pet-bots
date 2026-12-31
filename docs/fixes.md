@@ -36,6 +36,9 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I55 | P2 | Volume sliders for the interface's own sounds: the main ones and the secondary ones | to try (ui-fix-1): Settings, Volumes: "Buttons and panels" and "Hovering and leaves". They begin where "Movement and things" stands on that device, which they followed until now. Not shown on a phone, whose small panels make no sound |
 | I56 | P2 | The tone on hovering over things may clash with the other sounds and the music and become much: talk about another kind before changing | open, a choice for the owner: listen to `docs/reviews/2026-12-31-sounds.html` (three ticks for wood, three leaves for the vine cards, beside today's tone). Nothing changed in the game |
 | I57 | P2 | The rustle in the cave sounds like dripping water and is not liked: another idea | open, a choice for the owner: the same page has crystal, gravel or sand, and whisper, two of each. Nothing changed in the game |
+| I58 | P2 | (New face row) The sign for a broken heart reads as a plain green heart: make it look broken | taken (ui-fix-1) |
+| B41 | P2 | In Sit back, while following somebody inside the tree, there is no way out of the tree | taken (ui-fix-1) |
+| B42 | P2 | Holding on the door, another way through, or anything that takes a hold shows the wind sign; it should not | taken (ui-fix-1) |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
