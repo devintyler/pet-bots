@@ -42,6 +42,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B43 | P2 | (New shop and basket) They cover some of the top buttons: lower each a bit; and on a screen that is not tall the whole interface should scale down | taken (ui-fix-1) |
 | B44 | P2 | (Tree card) With a creature there, tapping a thing in the basket shows the words "Leave it" and "More" before their bubbles are drawn: bubble first, words just after, as elsewhere | taken (ui-fix-1) |
 | I59 | P2 | The chosen hover sounds go into the game: wood "Knuckle" (a little lower, level with the others), cave "Sand" (starts at once, as quick as the others, a short tail so it is not like the leaves, may overlap like shifting sand); all at the loudness today's sounds have. The vine choice is still to be told | taken (ui-fix-1) |
+| I61 | P2 | A card can cover creatures, above all on the left in the tree when zoomed in: while a card is open give the view more room on that side, bring the one in question into sight, and let the owner pan into the empty space; either side, and check the other places too. To be agreed first | open |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
