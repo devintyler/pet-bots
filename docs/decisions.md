@@ -1136,3 +1136,9 @@ welcome, the word `help-toast`); no saved-format change: what is being toasted i
   where the marshmallow would be, so it looked long and stretched while the hand moved into place. Now each hold has one stick
   drawn at its own length (never stretched), shown only from the moment the marshmallow appears, sliding out along itself from
   behind the creature, and put away at the end or the moment a toast is broken off. The bit on the face stays as built (I50).
+
+### A matching look borrows from the friend (owner, 2026-12-30; branch of the session, not merged)
+I52. Each of the two gets something that is plainly the other's, in the other's colours; code refuses a new part in any
+other colour. The `swirl` top reads as poop: the creature guide says to use it only where it truly fits. The first pair
+was drawn again (one paid draw, $0.22) into `/home/devin/pets-test/redraw-i52/`; it is not in the game until the owner
+likes it.

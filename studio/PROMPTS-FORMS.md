@@ -96,7 +96,7 @@ What it has lived through:
 - It has lived here for 38 days.
 - Its best friend is Steepwell (A teapot that pours only for people it has forgiven.) They sit side by side and talk.
 
-Think of ONE sign for the two, from what they are and what they do together, as a cup belongs to its saucer. Each wears it in its own way. It has to be seen from across a meadow, on both of them.
+Give each of the two something that is plainly the other's, so that anybody who knows them sees at once whom it is matching: a small copy of one of the friend's own parts, in the friend's colour and material. Hands and paws may take the friend's colour too. Invent no new colour and no new thing. Use the friend's colour values exactly as its record gives them. Each keeps everything it has, and it has to be seen from across a meadow, on both of them.
 
 - **Only add.** Nothing they have is changed or taken away, and their skin stays as it is.
 - One or two additions for each are plenty. Nothing may cover a face, or a light in a chest.
@@ -105,7 +105,7 @@ Think of ONE sign for the two, from what they are and what they do together, as 
 - In `own` write only the new parts. In `colors` you can set hands and paws, and nothing else.
 - Write a new note for each: one or two short sentences.
 
-Answer with one JSON object and nothing else: {"looks": "the sign, and why it is theirs", "changes": [{only what is added to Steepwell}, {only what is added to Selvedge}]}.
+Answer with one JSON object and nothing else: {"looks": "what each takes from the other", "changes": [{only what is added to Steepwell}, {only what is added to Selvedge}]}.
 ~~~
 
 ## 4. Each look, for a second egg
@@ -140,7 +140,7 @@ Answer with one JSON object and nothing else. At most 1 more change is possible.
 ~~~text
 Look 1: this is how the two would look, drawn from your changes, in the same order. The large picture shows it standing. The small ones show it facing the other way, walking, sitting, asleep, holding something, and with six feelings. How it lies down, where it holds things and how a feeling moves the body are the same for every creature; the record cannot change them.
 
-Compare them with the first pictures. Is each of them plainly the same as before? Would somebody who sees only these two pictures say that they belong together, and see by what? Is something hidden, broken, muddy, or in the way of a face?
+Compare them with the first pictures. Is each of them plainly the same as before? Would somebody who sees only these two pictures say that they belong together, and see by what? Can you tell from each one alone which friend it borrowed from? Is something hidden, broken, muddy, or in the way of a face?
 
 If it needs work, answer with {"looks": "what does not work, and what you change", "changes": [{everything that is added to the first}, {everything that is added to the second}]}. You will see the new one too.
 If you would not change anything, answer with {"looks": "why it works", "done": true}.
@@ -164,7 +164,7 @@ For a pair:
 ~~~text
 Look 3: this is how the two would look, drawn from your changes, in the same order. The large picture shows it standing. The small ones show it facing the other way, walking, sitting, asleep, holding something, and with six feelings. How it lies down, where it holds things and how a feeling moves the body are the same for every creature; the record cannot change them.
 
-Compare them with the first pictures. Is each of them plainly the same as before? Would somebody who sees only these two pictures say that they belong together, and see by what? Is something hidden, broken, muddy, or in the way of a face?
+Compare them with the first pictures. Is each of them plainly the same as before? Would somebody who sees only these two pictures say that they belong together, and see by what? Can you tell from each one alone which friend it borrowed from? Is something hidden, broken, muddy, or in the way of a face?
 
 This was the last look, and nothing can be changed any more. Which look should it be? You can choose from: 1, 2, 3.
 Answer with {"looks": "why this one", "show": the number of the look}, or with "show": 0 if none of them would delight somebody who loves them. Then they stay as before.

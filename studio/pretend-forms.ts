@@ -43,8 +43,7 @@ export class PretendTailor implements Model {
     const old = textOf(messages[0]).split('\n').filter((l) => l.startsWith('{"name"')).map((l) => JSON.parse(l) as CreatureRecord);
     const first = messages.length === 1;
     if (old.length > 1) {
-      const color = this.#pick(['#6f8fd0', '#e0707f', '#e8b23a', '#7a9a55']);
-      return { looks: 'Pretend: the same colour for both.', changes: old.map((r) => this.#mark(r, color)) };
+      return { looks: "Pretend: each in the other's colour.", changes: old.map((r, i) => this.#mark(r, old[1 - i].colors.main)) };
     }
     if (first && this.#mishaps.includes('nothing added')) return { looks: 'Pretend: only paint.', changes: { colors: { main: '#d06a50' } } };
     if (first && this.#mishaps.includes('too much gone')) return { looks: 'Pretend: a new one.', changes: { ...Object.fromEntries(PLACES.map((p) => [p, null])), own: [{ on: 'head', at: 90, widths: [0.2, 0.1] }] } };

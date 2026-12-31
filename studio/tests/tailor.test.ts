@@ -50,6 +50,13 @@ test('a second egg that takes too much away, or adds nothing, cannot be approved
   assert.equal(change(cloud, 'a story', 'second-egg'), null);
   assert.equal(change(cloud, undefined, 'second-egg'), null);
 });
+test('a matching look is in the colours of the friend: anything else cannot be approved', () => {
+  const theirs = teapot.colors.main, wrong = change(moth, { top: { kind: 'crown', color: '#8f5fd6' }, colors: { hands: theirs } }, 'pair', teapot)!;
+  assert.match(wrong.problems.join(), /Not in a colour of .*: top\./);
+  assert.deepEqual(change(moth, { top: { kind: 'crown', color: theirs.toUpperCase() }, colors: { hands: theirs } }, 'pair', teapot)!.problems, []);
+  assert.match(change(moth, { top: 'crown' }, 'pair', teapot)!.problems.join(), /: top\./, 'no colour of its own is not borrowed either');
+});
+
 test('a pair only adds: whatever is there already stays exactly as it was', () => {
   const r = change(moth, { colors: { main: '#000000', hands: '#6f8fd0' }, ears: 'cat', heart: 'orb', top: 'crown', own: [{ on: 'head', at: 0, widths: [0.3, 0.2] }], pattern: ['spots'] }, 'pair')!;
   assert.deepEqual(r.record.own.slice(0, moth.own.length), moth.own);
