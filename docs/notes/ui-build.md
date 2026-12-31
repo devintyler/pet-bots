@@ -66,3 +66,7 @@ page anew: talking does not come back by itself (test homes only, older than thi
 ## Where it stands
 Step 1 is built on `ui-build-1` (from `main`), not merged or pushed. The owner tried it (2026-12-31): sounds good, looks okay;
 B33 and I52 are fixed and wait to be tried. Then step 2, the thing pane, on the same shared parts, when they say.
+
+2026-12-31, night: step 1 accepted. The owner asked to bundle. Building at once, unseen by them: steps 2 and 3 (one builder,
+`ui-build-2`), steps 4 and 5 (another, `ui-build-3`). Nothing to the real game.
+
