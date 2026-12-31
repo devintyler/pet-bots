@@ -110,6 +110,7 @@ export class Loop {
 
 const GROWN = 4; // after so many seconds everything has grown
 const GAP = 0.1; // seconds between two buttons of a part that opens
+const LAG = 0.22; // from a button's bubble to the word on it: the bubble is always first (B44)
 const QUICK = 1.35;
 const FOLDS = 0.36; // seconds to fold back into the thing it grew from
 /** How far a vine has come after part `u` of its time, when it sets off from a thing: at once, and slower at the end. */
@@ -193,6 +194,7 @@ export class Panel {
       // words that slid in would drag those along, and all of it would jump when they arrive (B33).
       const [first, each] = this.#p.words ?? [0.75, 0.11], shown = ([...this.#p.content.children] as HTMLElement[]).filter((e) => this.#p.grows || !e.hidden);
       shown.forEach((e, i) => e.animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: (this.#p.grows ? 480 : 700) / this.#quick, delay: (this.#p.grows ? this.#p.grows.arrives(i) * 1000 + 130 : (first + i * each) * 1000) / this.#quick, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' }));
+      this.#labels(this.#buttons.map((b) => b.e));
       this.#glassComes();
     }
     if (!quiet) this.#p.sounds.open(look);
@@ -244,7 +246,9 @@ export class Panel {
     if (!this.#open) return;
     this.#renewed = performance.now();
     this.relay();
-    if (!calm.matches) for (const e of this.#p.content.children) e.animate([{ opacity: 0 }, { opacity: 1 }], 280);
+    if (calm.matches) return;
+    for (const e of this.#p.content.children) e.animate([{ opacity: 0 }, { opacity: 1 }], 280);
+    this.#labels(this.#buttons.map((b) => b.e));
   }
   /** Leaves (or slivers of crystal) that fall where something was thrown away. They go on falling while the panel folds up. */
   shed(x: number, y: number): void {
@@ -260,10 +264,28 @@ export class Panel {
     this.#partBegun = performance.now() + (calm.matches ? -20_000 : wait * 1000);
     this.relay();
     if (calm.matches) return;
+    this.#labels(this.#seen(e), wait);
     if (wait) return void setTimeout(() => this.relay(), wait * 1000 + 120);
     e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 480, delay: 120, fill: 'backwards', easing: 'ease-out' });
-    this.#seen(e).forEach((b, i) => void b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140 + Math.min(i, 8) * GAP * 1000, fill: 'backwards' }));
     this.#glass.lastElementChild?.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+  }
+
+  /** When the bubble of a button begins to grow, in seconds as drawn: after the panel has opened, its part (`late`), or other words. */
+  #comes(b: Button, i: number, piece: number): number {
+    if (piece >= 0) return (this.#renewed ? 0 : this.#p.grows!.arrives(piece)) + 0.12 + this.#nth(b, piece) * 0.065;
+    if (b.late >= 0) return 0.1 + Math.min(b.late, 8) * GAP;
+    return (this.#p.words?.[0] ?? 0.75) + 0.1 + Math.min(i, 12) * 0.07;
+  }
+  #pieceOf(b: Button): number {
+    return this.#p.grows ? [...this.#p.content.children].findIndex((e) => e.contains(b.e)) : -1;
+  }
+  /** The words on buttons come a moment after their bubbles, which are painted on the canvas and know nothing of the page's own fading. */
+  #labels(which: readonly HTMLElement[], wait = 0): void {
+    this.#buttons.forEach((b, i) => {
+      if (!b.box.w || b.kind === 'bare' || !which.includes(b.e)) return;
+      const pace = this.#renewed ? 1 : this.#quick; // other words in an open panel are timed as they are
+      b.e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: (wait + (this.#comes(b, i, this.#pieceOf(b)) + LAG) / pace) * 1000, fill: 'backwards' });
+    });
   }
 
   // ---- where everything is ----
@@ -392,9 +414,8 @@ export class Panel {
     this.#buttons.forEach((b, i) => {
       const { box, clip } = b;
       if (!box.w || (clip && (box.y + box.h < clip.y || box.y > clip.y + clip.h))) return;
-      const piece = grows ? [...this.#p.content.children].findIndex((e) => e.contains(b.e)) : -1;
-      const q = piece >= 0 ? pop((Math.min(t - grows!.arrives(piece), this.#renewed ? (now - this.#renewed) / 1000 : 9) - 0.12 - this.#nth(b, piece) * 0.065) / 0.7) * clamp(c * 2.2 - 1.2)
-        : b.late >= 0 ? pop((late - 0.1 - Math.min(b.late, 8) * GAP) / 0.7) : pop((t - 0.85 - Math.min(i, 12) * 0.07) / 0.8);
+      const piece = this.#pieceOf(b), since = piece >= 0 ? (this.#renewed ? (now - this.#renewed) / 1000 : t) : b.late >= 0 ? late : t;
+      const q = pop((since - this.#comes(b, i, piece)) / (piece < 0 && b.late < 0 ? 0.8 : 0.7)) * (piece >= 0 ? clamp(c * 2.2 - 1.2) : 1);
       if (q <= 0) return;
       g.save();
       if (clip) {

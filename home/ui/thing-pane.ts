@@ -8,6 +8,7 @@ import type { Spot, Step } from './paint.ts';
 import { Panel, boxOf, creep, stepOf } from './panel.ts';
 import type { Vine } from './panel.ts';
 import type { Box } from './pieces.ts';
+import { TOPS } from './leave.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName } from './themes.ts';
 
@@ -274,7 +275,7 @@ export class ThingPane {
   #place(): void {
     const f = this.#foot, u = innerHeight < 850 ? 0.88 : 1, { style } = this.#host;
     style.setProperty('--zoom', String(u));
-    const { w, h } = boxOf(this.#frame), top = 100, floor = innerHeight - this.#p.rowHeight() - 14;
+    const { w, h } = boxOf(this.#frame), top = TOPS + 62, floor = innerHeight - this.#p.rowHeight() - 14;
     let x: number, y: number;
     const around = this.#around();
     if (around) {

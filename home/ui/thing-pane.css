@@ -19,8 +19,8 @@
 .t-naming .line button { position: absolute; right: 56px; top: 11px; } /* the tick takes the pen's place */
 .t-naming .line .why { margin: 4px 0 0; }
 .t-give { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 11px 12px 11px 18px; }
-.vine .t-give .t-to { flex: 1; min-width: 74px; margin: 0; font-size: 15px; line-height: 1.2; }
-.vine .t-to b { display: block; min-height: 17px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--soft); }
+.vine .t-give .t-to { flex: 1; min-width: 74px; margin: 0; font-size: max(15px, 12.4px / var(--zoom, 1)); line-height: 1.2; }
+.vine .t-to b { display: block; min-height: 17px; font-size: max(14px, 12.4px / var(--zoom, 1)); font-weight: 500; white-space: nowrap; color: var(--soft); }
 #thing.vine #thing-to { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 224px; }
 #thing.vine #thing-to button { width: 52px; height: 52px; border-radius: 50%; }
 #thing.vine #thing-to .portrait { width: 44px; height: 44px; border: 0; background: none; border-radius: 0; overflow: visible; }
@@ -31,5 +31,5 @@
 .t-acts > [data-b^='round'] { width: 78px !important; height: 78px !important; line-height: 1.05 !important; gap: 2px !important; }
 .t-acts > [data-b^='round'] svg { width: 19px !important; height: 19px !important; }
 .t-acts > [data-b='bad'] { flex: 1; height: 54px; padding: 0 10px; }
-.vine [data-b='round-bad'] { flex-direction: column; justify-content: center; padding: 0; font-size: 14.5px; }
+.vine [data-b='round-bad'] { flex-direction: column; justify-content: center; padding: 0; font-size: max(14.5px, 12.4px / var(--zoom, 1)); }
 .vine [data-b='round-bad'], .vine [data-b='round-bad']:hover { color: #fff1ea; }

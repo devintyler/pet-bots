@@ -3,7 +3,7 @@
 // It goes through the game's own sound (sounds.ts), so the mixer and "Mute all" hold for it too.
 //
 // Two groups. What one does (pressing, opening) sounds about equally loud: TRIM was measured by ear-weighted loudness, the loudest
-// fifth of a second of each. What only passes by (a hand over a button, leaves that are brushed) is SECONDARY: softer, all of it by one number.
+// fifth of a second of each (of the knuckle and the sand the loudest twentieth, for they are over so soon). What only passes by (a hand over a button, leaves that are brushed) is SECONDARY: softer, all of it by one number.
 import type { LookName } from './themes.ts';
 import { versions } from '../vary.ts';
 
@@ -19,18 +19,18 @@ const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 type What = 'open' | 'press' | 'on' | 'off' | 'heart' | 'ask' | 'yes' | 'no' | 'close' | 'fold' | 'face' | 'hover' | 'leaves' | 'board' | 'thing' | 'view' | 'drawer' | 'turn' | 'off-turn' | 'unfold' | 'set' | 'tick' | 'good' | 'sorry' | 'sure' | 'hushed' | 'wakes' | 'grow' | 'gone';
 const SOFT: readonly What[] = ['face', 'hover', 'leaves', 'tick'];
-const NOOK: Partial<Record<What, number>> = { open: 4, press: 7.5, on: 1, off: 1, heart: 4, ask: 4, yes: 1, no: 5, close: 2.8, fold: 3.5, face: 4.4, hover: 15.4, leaves: 9.3, board: 5, thing: 6, view: 4, drawer: 3.4, turn: 3.4, 'off-turn': 5.7, unfold: 7.7, set: 6.6, tick: 12.4, good: -0.9, sorry: 11.8, sure: 5.8, hushed: 7.1, wakes: -3.5 };
+const NOOK: Partial<Record<What, number>> = { open: 4, press: 7.5, on: 1, off: 1, heart: 4, ask: 4, yes: 1, no: 5, close: 2.8, fold: 3.5, face: 4.4, hover: 9.4, leaves: 9.3, board: 5, thing: 6, view: 4, drawer: 3.4, turn: 3.4, 'off-turn': 5.7, unfold: 7.7, set: 6.6, tick: 12.4, good: -0.9, sorry: 11.8, sure: 5.8, hushed: 7.1, wakes: -3.5 };
 const wooden = (look: LookName): boolean => look === 'nook' || look === 'nook-day';
 /** In decibels: evens them out. */
 const TRIM: Record<LookName, Partial<Record<What, number>>> = {
   night: { open: -0.9, press: 0.9, on: -4.8, off: -4.6, heart: -0.8, ask: 0.4, yes: -2.1, no: -2.9, close: -0.9, fold: -0.7, face: 4.4, hover: 15.8, leaves: 12.8, grow: 2, gone: -1.7 },
   day: { open: -0.2, press: 3.6, on: -3.2, off: -3.7, heart: -0.1, ask: 1.5, yes: 0.7, no: 0, close: 0, fold: 0.8, face: 2.7, hover: 15, leaves: 12.8, grow: 4, sure: 2.4, gone: 0.6 },
   nook: NOOK, 'nook-day': NOOK,
-  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 18.6, grow: 3, sure: 4, gone: 1.2 },
+  cave: { open: -1.4, press: 3, on: -1.1, off: -1.3, heart: -0.6, ask: 0.2, yes: -1.5, no: 0.3, close: 1.3, fold: 1.5, face: 3.2, hover: 15.7, leaves: 7, grow: 3, sure: 4, gone: 1.2 },
 };
 /** The same for the shop and the basket, which sound of wood, and of a small music box, wherever they are opened. */
 type Wood = 'open shop' | 'open basket' | 'shut' | 'pick' | 'bought' | 'refused' | 'stir' | 'over';
-const WOOD: Record<Wood, number> = { 'open shop': 5.1, 'open basket': 5.8, shut: 2.8, pick: 6.1, bought: 5.6, refused: 7.5, stir: 7.7, over: 9 };
+const WOOD: Record<Wood, number> = { 'open shop': 5.1, 'open basket': 5.8, shut: 2.8, pick: 6.1, bought: 5.6, refused: 7.5, stir: 7.7, over: 18 };
 export const trimOf = (look: LookName, what: What): number => (TRIM[look][what] ?? 0) + (SOFT.includes(what) ? SECONDARY : 0);
 
 /** A note as it is written here: when, how high, how long, how loud; `to` and `within`: it slides there; `rise`: how slowly it comes. */
@@ -212,13 +212,14 @@ export class UiSounds {
   /** A hand comes over a button. `face`: over one of the little faces, which sing a little longer. */
   hover(look: LookName, step: number, face = false): void {
     if (!this.#now(140)) return;
+    if (!face && wooden(look)) return this.#as(look, 'hover', () => this.#knuckle());
     const loud = face ? 0.075 : 0.013;
     this.#as(look, face ? 'face' : 'hover', () => this.#tone(0, pitch({ cave: 660, day: 587, night: 494, nook: 494, 'nook-day': 494 }[look], step), 0.22 + loud * 3, loud, { rise: 0.02, room: 1.3 }));
   }
   /** A hand brushes through the leaves, or the crystals. */
   leaves(look: LookName): void {
-    if (!this.#now(420)) return;
-    this.#as(look, 'leaves', () => (look === 'cave' ? this.#tone(0, between(900, 1300), 0.1, 0.018, { to: 1600, within: 0.05, room: 1 }) : this.#rustle(0, 0.045)));
+    if (!this.#now(look === 'cave' ? 150 : 420)) return; // sand may run on over itself
+    this.#as(look, 'leaves', () => (look === 'cave' ? this.#sand() : this.#rustle(0, 0.045)));
   }
   #now(ms: number): boolean {
     const now = performance.now();
@@ -268,8 +269,8 @@ export class UiSounds {
     this.#wood('stir', () => (this.#wicker(0, 4, 0.06), this.#box(0, on ? 3 : 1, 0.035)));
   }
   /** A hand passes over a thing for sale. */
-  over(step: number): void {
-    if (this.#now(70)) this.#wood('over', () => this.#tone(0, pitch(784, step), 0.26, 0.062, { rise: 0.02, room: 1.2 }));
+  over(): void {
+    if (this.#now(70)) this.#wood('over', () => this.#knuckle());
   }
   #wood(what: Wood, play: () => void): void {
     this.#sound(WOOD[what] + (what === 'over' ? SECONDARY : 0), what === 'over', play);
@@ -326,6 +327,18 @@ export class UiSounds {
     this.#tone(wait, hz, 0.1, loud, { type: 'triangle', to: hz * 0.62, room: 0.3 });
     this.#hush(wait, 0.05, loud * 0.5, 900, 400, 1.2, 0.2);
   }
+  /** A knuckle touches a board, dry and without a note, so that it cannot clash with the music (I59). */
+  #knuckle(): void {
+    const p = between(0.88, 1.14);
+    this.#hush(0, 0.022, 0.5, 1500 * p, 950 * p, 3, 0.12, 0.08);
+    this.#hush(0, 0.05, 0.3, 420 * p, 330 * p, 5, 0.15, 0.06);
+  }
+  /** Sand that shifts, in the cave: there at once, quick, and grains that settle in it (I59). */
+  #sand(): void {
+    const p = between(0.88, 1.14);
+    this.#hush(0, between(0.11, 0.15), 0.16, 3300 * p, 2100 * p, 0.7, 0.2, 0.06);
+    for (let k = 0; k < 7; k++) this.#hush(k ? between(0, 0.1) : 0, 0.01, 0.26 * between(0.3, 1), between(2600, 5200), 2400, 2, 0.2, 0.15);
+  }
   /** Wood slides on wood. */
   #slides(wait: number, long: number, loud: number, out: boolean): void {
     this.#hush(wait, long, loud, out ? 210 : 330, out ? 390 : 200, 3.5, 0.35);
@@ -378,8 +391,8 @@ export class UiSounds {
     osc.start(start);
     osc.stop(start + Math.max(long, rise + 0.05) + 0.1);
   }
-  /** A breath of noise from one pitch to another. */
-  #hush(wait: number, long: number, loud: number, from: number, to: number, sharp: number, room: number): void {
+  /** A breath of noise from one pitch to another. `rise`: the part of its time in which it swells. */
+  #hush(wait: number, long: number, loud: number, from: number, to: number, sharp: number, room: number, rise = 0.35): void {
     const o = this.#outlet();
     if (!o) return;
     const { audio } = o, start = audio.currentTime + 0.02 + wait, noise = audio.createBufferSource(), band = audio.createBiquadFilter(), gain = audio.createGain();
@@ -391,7 +404,7 @@ export class UiSounds {
     band.frequency.setValueAtTime(from, start);
     band.frequency.exponentialRampToValueAtTime(to, start + long);
     gain.gain.setValueAtTime(0.0003, start);
-    gain.gain.linearRampToValueAtTime(loud * this.#much, start + long * 0.35);
+    gain.gain.linearRampToValueAtTime(loud * this.#much, start + long * rise);
     gain.gain.exponentialRampToValueAtTime(0.0003, start + long);
     noise.connect(band).connect(gain);
     this.#send(o, gain, room);

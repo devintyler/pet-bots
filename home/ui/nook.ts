@@ -8,7 +8,7 @@ import type { Brush, Sheet, Spot, Sprig, Step, Sway } from './paint.ts';
 import { Loop, WATCHED, boxOf, calm, fineness, really, stepOf } from './panel.ts';
 import { paintButton } from './pieces.ts';
 import type { Box, Feel, Kind } from './pieces.ts';
-import { leave } from './leave.ts';
+import { TOPS, leave } from './leave.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
 import { fern, moss, toneOf, woodTheme } from './shop-wood.ts';
@@ -44,7 +44,9 @@ type Parts = {
 type Button = { e: HTMLElement; kind: Kind; box: Box; feel: Feel & { spin: number; was: boolean } };
 const QUICK = 1.35; // how much quicker than it was drawn it comes (I54)
 const EDGE = 110; // so much of moss and ivy may hang over it
-const RIGHT = 30, TOP = 58; // from the edge of the screen, and below the buttons in the corner
+const RIGHT = 30; // from the edge of the screen
+const ABOVE = 40, BELOW = 22; // so far do bark, moss and ivy reach over the panel's box at the top, and at the foot
+const LAG = 0.2; // seconds from a button's bubble to the word on it (B44)
 
 const woods = new Map<string, { wood: Sheet; moss: Sheet }>();
 
@@ -112,6 +114,7 @@ export class Nook {
     this.relay();
     this.#begun = performance.now() - (calm.matches ? 20_000 : 0);
     if (!calm.matches) for (const e of content.querySelectorAll<HTMLElement>('[data-comes]')) e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 520 / QUICK, delay: (700 + Number(e.dataset.comes) * 42) / QUICK, fill: 'backwards', easing: 'ease-out' });
+    if (!calm.matches) this.#buttons.filter((b) => b.box.w).forEach(({ e }) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ((0.8 + Math.min(this.#buttons.findIndex((b) => b.e === e), 9) * 0.06 + LAG) * 1000) / QUICK, fill: 'backwards' }));
     sounds.woodOpen(is);
   }
   /** Before it is hidden: a copy of it slides away. */
@@ -136,8 +139,9 @@ export class Nook {
     return Math.min(2, fineness() * 1.15);
   }
   #place(): void {
-    const { host, shape: { size: { w, h } }, rowHeight } = this.#p, room = innerHeight - rowHeight() - TOP - 8, s = (this.#scale = Math.min(1, room / h));
-    Object.assign(host.style, { width: `${w}px`, height: `${h}px`, transform: s === 1 ? 'none' : `scale(${s.toFixed(4)})`, right: `${RIGHT}px`, top: `${(TOP + Math.max(0, (room - h * s) / 2)).toFixed(1)}px` });
+    const { host, shape: { size: { w, h } }, rowHeight } = this.#p, room = innerHeight - rowHeight() - TOPS - 4, s = (this.#scale = Math.min(1, room / (h + ABOVE + BELOW)));
+    host.style.setProperty('--s', s.toFixed(4)); // small words shrink less than the rest (nook.css)
+    Object.assign(host.style, { width: `${w}px`, height: `${h}px`, transform: s === 1 ? 'none' : `scale(${s.toFixed(4)})`, right: `${RIGHT}px`, top: `${(TOPS + ABOVE * s + Math.max(0, (room - (h + ABOVE + BELOW) * s) / 2)).toFixed(1)}px` });
   }
   /** Where something is, in the panel's own pixels. */
   inside(e: Element): Box {
@@ -265,7 +269,7 @@ export class Nook {
       if (Math.abs(s[what] - to) <= 0.004) s[what] = to;
       else (s[what] += (to - s[what]) * Math.min(1, seconds * quick)), (moves = true);
     }
-    if (near && !s.was) (s.spin += 2.2), this.#p.sounds.hover('night', stepOf(e));
+    if (near && !s.was) (s.spin += 2.2), this.#p.sounds.hover('nook', stepOf(e));
     s.was = near;
     s.spin += (-s.sway * 80 - s.spin * 6) * seconds;
     s.sway += s.spin * seconds;

@@ -8,7 +8,7 @@
 .vine h2 { font: 300 43px/1.05 'Fraunces', Georgia, serif; }
 .vine.night h2 { text-shadow: 0 0 24px #a8d8ff80; }
 .vine.cave h2 { font: 500 38px/1.05 'Kiwi Maru', Georgia, serif; }
-.vine h3 { font: 400 15px/1.2 'Literata', Georgia, serif; color: var(--soft); }
+.vine h3 { font: 400 max(15px, 12.4px / var(--zoom, 1))/1.2 'Literata', Georgia, serif; color: var(--soft); }
 .vine .portrait { color: var(--soft); font-weight: 500; }
 /* The small drawn signs have dark ink: on dark glass they lie on a little moon. */
 .vine:not(.day) .sign-picture { padding: 6px; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #fffdf0 30%, #d9e8ee); box-shadow: 0 0 12px #cfe4ff66; }
@@ -16,11 +16,11 @@
 .v-head { padding: 6px 6px 0; }
 .v-head h2 { padding-right: 96px; }
 .v-head #card-feel { margin-top: 3px; padding-right: 92px; font-size: 18px; line-height: 1.35; color: var(--soft); }
-.v-head #card-feel.long { font-size: 15px; line-height: 24.3px; } /* so that it stays on one line */
+.v-head #card-feel.long { font-size: max(15px, 12.4px / var(--zoom, 1)); line-height: 24.3px; } /* so that it stays on one line */
 .v-hearts { display: flex; margin: 9px 0 0 -4px; }
 .vine .v-hearts button { width: 34px; height: 38px; }
 .v-frame > .v-top { position: absolute; right: 0; top: 0; margin: 0; display: flex; gap: 7px; }
-.vine .v-bud { position: absolute; right: -4px; top: 31px; width: 88px; height: 88px; margin: 0; display: flex; align-items: flex-end; justify-content: center; font-size: 15px; text-shadow: 0 0 8px var(--shade), 0 0 3px var(--shade); }
+.vine .v-bud { position: absolute; right: -4px; top: 31px; width: 88px; height: 88px; margin: 0; display: flex; align-items: flex-end; justify-content: center; font-size: max(15px, 12.4px / var(--zoom, 1)); text-shadow: 0 0 8px var(--shade), 0 0 3px var(--shade); }
 .v-acts { display: flex; gap: 12px; align-items: center; }
 .vine #follow { flex: 1; }
 
@@ -36,14 +36,14 @@
 .vine .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; }
 .vine input[type='text'] { flex: 1; min-width: 0; width: auto; height: 46px; min-height: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; border-radius: 0; outline: none; user-select: text; -webkit-user-select: text; }
 .vine input::placeholder { color: var(--soft); opacity: 1; }
-.vine .line .why { flex: 1 0 100%; margin: 0 0 6px; font-size: 15px; color: var(--berry); }
+.vine .line .why { flex: 1 0 100%; margin: 0 0 6px; font-size: max(15px, 12.4px / var(--zoom, 1)); color: var(--berry); }
 .vine .line .why:empty { display: none; }
-.vine .line .left { flex: 1 0 100%; margin: -7px 0 5px; font-size: 14px; color: var(--soft); }
+.vine .line .left { flex: 1 0 100%; margin: -7px 0 5px; font-size: max(14px, 12.4px / var(--zoom, 1)); color: var(--soft); }
 .vine #card-say-who { display: none; } /* its placeholder says the same */
-.vine #card-talk-tired { padding: 6px 0 0; font-size: 15px; color: var(--soft); }
+.vine #card-talk-tired { padding: 6px 0 0; font-size: max(15px, 12.4px / var(--zoom, 1)); color: var(--soft); }
 .v-chat { height: 0; overflow: hidden; visibility: hidden; transition: height .42s cubic-bezier(.3, .8, .3, 1); }
 .v-chat.on { height: 206px; visibility: visible; }
-.v-bar { display: flex; align-items: center; justify-content: space-between; height: 44px; font-size: 15px; color: var(--soft); }
+.v-bar { display: flex; align-items: center; justify-content: space-between; height: 44px; font-size: max(15px, 12.4px / var(--zoom, 1)); color: var(--soft); }
 .vine #card-talk-lines { height: 158px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 7px; padding: 8px 8px 0 0; -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); user-select: text; -webkit-user-select: text; }
 .vine #card-talk-lines li { max-width: 84%; line-height: 1.35; }
 .vine #card-talk-lines .you { align-self: flex-end; text-align: right; color: var(--soft); }
@@ -71,7 +71,7 @@
 
 .vine #card-others-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .vine #card-others-list .portrait { width: 54px; height: 54px; transition: transform .25s; }
-.vine #card-others-list small { font-size: 14px; color: var(--soft); white-space: normal; text-align: center; min-height: 16px; }
+.vine #card-others-list small { font-size: max(14px, 12.4px / var(--zoom, 1)); color: var(--soft); white-space: normal; text-align: center; min-height: 16px; }
 .vine #card-others-list .cross small { color: var(--berry); }
 .vine #card-others-list .v-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .v-bonds { display: flex; gap: 3px; margin-top: 3px; }
@@ -109,7 +109,7 @@
 .vine #own #own-naming { margin-top: 0; }
 .vine #own-title { display: none; } /* its name stands above */
 .vine #own-naming input { padding: 0 2px; box-shadow: 0 1.4px 0 var(--soft); }
-.vine #own .why.done, .vine #own-says { font-size: 15px; color: var(--soft); }
+.vine #own .why.done, .vine #own-says { font-size: max(15px, 12.4px / var(--zoom, 1)); color: var(--soft); }
 .vine #own .rows { gap: 8px; }
 .vine #own .row { font-size: 16px; }
 .vine #own .row output { font-weight: 500; }

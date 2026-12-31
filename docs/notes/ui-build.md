@@ -130,4 +130,7 @@ Then: Morning mist (album), the other surfaces and the phone, still to be design
 - The interface's two volumes are not gains but numbers that `UiSounds` multiplies with (`forUi`: `main`, `soft`).
 - `ownWay` (`page.ts`): every way in which the owner goes somewhere calls it, and it ends Sit back (B41). A new way has to call it too.
 - `takesHold` (`hand.ts`, `tree/visit.ts`): what a resting finger is meant for makes no wind; asked once, when the finger comes down.
-- B36 is open. I56 and I57 wait for the owner's choice.
+- `TOPS` (`leave.ts`) is the foot of the buttons in the corner: every panel stays below it with all that grows on it. Small words have a least size
+  (`max(15px, 12.4px / var(--zoom))`).
+- Words on buttons are timed by their bubbles (`#comes`, `#labels` in `panel.ts`), not by the part they stand in (B44).
+- B36 is open. Of I56 the vine cards are open; knuckle and sand are in (I59).

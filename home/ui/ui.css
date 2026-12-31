@@ -43,7 +43,7 @@
 .vine.cave [data-b='main'] { font-weight: 400; }
 .vine [data-b='main'][aria-pressed='true'], .vine [data-b='main'][aria-pressed='true']:hover, .vine [data-b='yes'], .vine [data-b='yes']:hover { color: var(--on); }
 .vine [data-b='bad'], .vine [data-b='bad']:hover { color: #fff1ea; }
-.vine [data-b='round'] { width: 74px; height: 74px; padding: 0; flex-direction: column; gap: 1px; font-size: 14.5px; line-height: 1.1; }
+.vine [data-b='round'] { width: 74px; height: 74px; padding: 0; flex-direction: column; gap: 1px; font-size: max(14.5px, 12.4px / var(--zoom, 1)); line-height: 1.1; }
 .vine [data-b='tiny'] { width: 40px; height: 40px; padding: 0; flex: none; }
 .vine [data-b='tiny'] > svg { width: 18px; height: 18px; }
 .vine [data-b='item'] { width: 58px; height: 58px; padding: 0; flex: none; }

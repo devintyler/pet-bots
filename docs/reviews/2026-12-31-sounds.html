@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Two sounds to choose: hovering, and the cave's rustle</title>
 <!-- Self-contained. Every sound is made here by the same few lines as in the game (home/ui/sound.ts: tone, hush, send, the room), and is
-     as loud beside "press a button" as it would be there. Nothing in the game has been changed. -->
+     as loud beside "press a button" as it would be there. The knuckle (shop) and the sand (cave) are in the game now, and are here as they are there. The vine cards are still to be chosen. -->
 <style>
   :root { --night: #0f2130; --pane: #173143; --line: #38586a; --ink: #eef5f1; --soft: #b5ccca; --warm: #ffd08a; --wood: #4b2f20; --plank: #6a4630; --leaf: #274c3a; --ice: #234a63; }
   * { box-sizing: border-box; }
@@ -39,7 +39,7 @@
 <main>
   <h1>Two sounds to choose</h1>
   <p>Press <em>Sound on</em> below first. Move your hand over the eight fields of a row to hear it as in the game: a little different each time. On a phone, tap them or use <em>Eight in a row</em>.</p>
-  <p class="dim">Every idea is as loud as the sound it would replace. To judge that, compare with the press of a button.</p>
+  <p class="dim">Every idea is as loud as the sound it would replace. To judge that, compare with the press of a button. The knuckle and the sand are chosen and in the game; the vine cards are still open.</p>
   <p><button type="button" data-play="press">Press a button (for comparison)</button></p>
   <div id="all"></div>
 </main>
@@ -108,7 +108,7 @@ class Voice {
 const SOUNDS = {
   press: { by: 0.9, play: (v) => (v.hush(0, 0.1, 0.05, 3200, 4200, 1, 0.3), note(v, 0.02, 3, 0.09)) },
   'wood-now': { by: 5, play: (v, i) => v.tone(0, pitch(784, i), 0.26, 0.062, { rise: 0.02, room: 1.2 }) },
-  'wood-a': { by: 16.6, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.022, 0.5, 1500 * p, 950 * p, 3, 0.12, 0.08); v.hush(0, 0.05, 0.3, 420 * p, 330 * p, 5, 0.15, 0.06); } },
+  'wood-a': { by: 14, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.022, 0.5, 1500 * p, 950 * p, 3, 0.12, 0.08); v.hush(0, 0.05, 0.3, 420 * p, 330 * p, 5, 0.15, 0.06); } },
   'wood-b': { by: 15.6, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.014, 0.42, 2700 * p, 1900 * p, 4, 0.1, 0.08); v.hush(R(0.016, 0.026), 0.03, 0.5, 980 * p, 760 * p, 5, 0.12, 0.08); } },
   'wood-c': { by: 9.5, play: (v) => { const p = R(0.85, 1.18); v.hush(0, R(0.06, 0.09), 0.34, 620 * p, 900 * p, 1.4, 0.15, 0.5); v.hush(R(0.05, 0.07), 0.024, 0.34, 1150 * p, 800 * p, 4, 0.1, 0.08); } },
   'vine-now': { by: 11.8, play: (v, i) => v.tone(0, pitch(494, i), 0.26, 0.013, { rise: 0.02, room: 1.3 }) },
@@ -119,7 +119,7 @@ const SOUNDS = {
   'cave-1a': { by: 7.3, play: (v) => { let at = 0; for (let k = 0, n = 6 + Math.floor(R(0, 4)); k < n; k++, at += R(0.018, 0.055)) v.tone(at, R(3600, 8200), R(0.1, 0.26), 0.02 * R(0.4, 1), { rise: 0.003, room: 1.3 }); } },
   'cave-1b': { by: -1.0, play: (v) => { const p = R(0.9, 1.1); [4700, 6100, 7900].forEach((hz, k) => v.hush(k * R(0.03, 0.06), R(0.28, 0.42), 0.4, hz * p, hz * p * R(1.02, 1.08), 26, 1, 0.3)); } },
   'cave-2a': { by: 6.3, play: (v) => { let at = 0; for (let k = 0, n = 7 + Math.floor(R(0, 5)); k < n; k++, at += R(0.012, 0.045)) v.hush(at, R(0.012, 0.03), 0.3 * R(0.35, 1), R(1300, 3900), R(1000, 2600), R(1.6, 3.2), 0.35, 0.12); } },
-  'cave-2b': { by: -1.0, play: (v) => { const p = R(0.88, 1.14); v.hush(0, R(0.24, 0.34), 0.16, 3100 * p, 1900 * p, 0.7, 0.35, 0.3); for (let k = 0; k < 9; k++) v.hush(R(0, 0.24), 0.01, 0.26 * R(0.3, 1), R(2600, 5200), 2400, 2, 0.3, 0.15); } },
+  'cave-2b': { by: 3, play: (v) => { const p = R(0.88, 1.14); v.hush(0, R(0.11, 0.15), 0.16, 3300 * p, 2100 * p, 0.7, 0.2, 0.06); for (let k = 0; k < 7; k++) v.hush(k ? R(0, 0.1) : 0, 0.01, 0.26 * R(0.3, 1), R(2600, 5200), 2400, 2, 0.2, 0.15); } },
   'cave-3a': { by: -1.4, play: (v) => { const p = R(0.88, 1.14); v.hush(0, R(0.45, 0.6), 0.2, 700 * p, 1500 * p, 0.8, 1, 0.5); } },
   'cave-3b': { by: 2.2, play: (v) => { const p = R(0.88, 1.14); v.hush(0, 0.26, 0.2, 1000 * p, 1700 * p, 1.6, 1.1, 0.6); v.hush(0.2, 0.36, 0.16, 1600 * p, 620 * p, 1.6, 1.2, 0.3); } },
 };
@@ -137,11 +137,11 @@ function sound(v, id, i = 0) {
 
 // ---- the page ----
 const GROUPS = {
-  wood: { title: 'Hovering over things in the shop (wood)', about: 'A dry little tick without a note, so that it cannot clash with the music.', rows: { now: ['Today', 'a note of a music box, another for each thing'], a: ['A · Knuckle', 'one soft tap on a board'], b: ['B · Fingernail', 'a light double tick'], c: ['C · Along the grain', 'a fingertip slides and stops'] } },
+  wood: { title: 'Hovering over things in the shop (wood)', about: 'A dry little tick without a note, so that it cannot clash with the music.', rows: { now: ['Before', 'a note of a music box, another for each thing'], a: ['A · Knuckle: in the game', 'one soft tap on a board'], b: ['B · Fingernail', 'a light double tick'], c: ['C · Along the grain', 'a fingertip slides and stops'] } },
   vine: { title: 'Hovering over buttons on the vine cards', about: 'A leaf is brushed, and no note is played.', rows: { now: ['Today', 'a very soft note, another for each button'], a: ['A · One leaf', 'a single light brush'], b: ['B · Leaf tips', 'two or three small flicks'], c: ['C · A petal', 'softer, lower and slower'] } },
-  cave: { title: 'The rustle in the cave', about: 'What you hear when your hand passes over the crystals. Today it sounds like dripping water.', rows: { now: ['Today', 'the drop'], '1a': ['1a · Crystal, sprinkled', 'tiny glass splinters touch'], '1b': ['1b · Crystal, breathed on', 'a glassy shimmer without single notes'], '2a': ['2a · Gravel', 'a few small stones crunch'], '2b': ['2b · Sand', 'finer: it runs and settles'], '3a': ['3a · Whisper, rising', 'air that moves past'], '3b': ['3b · Whisper, there and back', 'the cave breathes out'] } },
+  cave: { title: 'The rustle in the cave', about: 'What you hear when your hand passes over the crystals. It sounded like dripping water.', rows: { now: ['Before', 'the drop'], '1a': ['1a · Crystal, sprinkled', 'tiny glass splinters touch'], '1b': ['1b · Crystal, breathed on', 'a glassy shimmer without single notes'], '2a': ['2a · Gravel', 'a few small stones crunch'], '2b': ['2b · Sand: in the game', 'there at once, quick; it may run on over itself'], '3a': ['3a · Whisper, rising', 'air that moves past'], '3b': ['3b · Whisper, there and back', 'the cave breathes out'] } },
 };
-const chosen = {}, all = document.getElementById('all'), make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
+const chosen = { wood: 'a', cave: '2b' }, all = document.getElementById('all'), make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
 // From the address only what is known here: ?wood=a&vine=b&cave=1a
 for (const [key, value] of new URLSearchParams(location.search)) if (Object.hasOwn(GROUPS, key) && Object.hasOwn(GROUPS[key].rows, value)) chosen[key] = value;
 
@@ -162,7 +162,7 @@ const heard = (id, i) => audio?.state === 'running' && sound(voice, id, i);
 async function press(id, times = 1) {
   wake();
   await audio.resume();
-  for (let i = 0; i < times; i++) setTimeout(() => heard(id, i), i * (id.startsWith('cave') ? 480 : 170));
+  for (let i = 0; i < times; i++) setTimeout(() => heard(id, i), i * (id === 'cave-2b' ? 160 : id.startsWith('cave') ? 480 : 170));
 }
 for (const [key, { title, about, rows }] of Object.entries(GROUPS)) {
   const section = make('section', { className: key }, make('h2', { textContent: title }), make('p', { className: 'dim', textContent: about }));
@@ -180,7 +180,7 @@ for (const [key, { title, about, rows }] of Object.entries(GROUPS)) {
       field.addEventListener('pointerenter', () => {
         const now = performance.now();
         if (now < quiet) return;
-        quiet = now + { wood: 70, vine: 140, cave: 420 }[key];
+        quiet = now + (id === 'cave-2b' ? 150 : { wood: 70, vine: 140, cave: 420 }[key]);
         heard(id, i);
       });
     }

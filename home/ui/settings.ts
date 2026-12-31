@@ -23,6 +23,7 @@ import type { Brush, Spot, Sprig, Step } from './paint.ts';
 import { Loop, calm, fineness } from './panel.ts';
 import { DRAWERS, DRESS } from './settings-words.ts';
 import type { Block } from './settings-words.ts';
+import { TOPS } from './leave.ts';
 import type { UiSounds } from './sound.ts';
 import { themeOf } from './themes.ts';
 import type { LookName } from './themes.ts';
@@ -61,6 +62,7 @@ type Parts = {
   /** The small sheet of a phone, the button that opens it, and the volumes in it. */
   sheet: HTMLElement; button: HTMLElement; mixer: HTMLElement;
   owner: () => boolean;
+  rowHeight: () => number;
   tell: Link['tell'];
   sounds: UiSounds;
   look: () => LookName;
@@ -89,6 +91,7 @@ export class SettingsChest {
     this.#kept = new KeptSettings(parts.tell, () => this.#show(), DRESS);
     parts.mixer.before(this.#mixerPlace);
     new MutationObserver(() => parts.sheet.hidden && this.#gone()).observe(parts.sheet, { attributes: true, attributeFilter: ['hidden'] });
+    addEventListener('resize', this.#fits);
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !this.#root) return;
       this.#side ? this.#shut() : this.close();
@@ -97,6 +100,12 @@ export class SettingsChest {
   get isOpen(): boolean {
     return !!this.#root;
   }
+  /** On a low screen all of it is a little smaller, and it stands clear of the buttons above and the faces below (B43). */
+  #fits = (): void => {
+    const root = this.#root, room = innerHeight - this.#p.rowHeight() - TOPS - 4, u = Math.max(0.82, Math.min(1, room / 800));
+    root?.style.setProperty('--u', u.toFixed(4));
+    root?.style.setProperty('--room', `${(room / u).toFixed(0)}px`);
+  };
   close(): void {
     this.#p.sheet.hidden = true; // the rest follows (`#gone`)
   }
@@ -115,6 +124,7 @@ export class SettingsChest {
     this.#look = look();
     const root = (this.#root = element('div', `s-chest ${this.#look}`));
     sheet.classList.add('chest');
+    this.#fits();
     sheet.append(root);
     sheet.hidden = false;
     button.setAttribute('aria-expanded', 'true');
@@ -541,8 +551,8 @@ class WoodPane {
   }
   sparkle(x: number, y: number, many: number): void {
     if (calm.matches) return;
-    const r = this.root.getBoundingClientRect();
-    this.#sparks.add(x - r.x, y - r.y, many, 44, themeOf(this.#look).sparks);
+    const r = this.root.getBoundingClientRect(), k = r.width / this.root.offsetWidth || 1; // it may be shown smaller
+    this.#sparks.add((x - r.x) / k, (y - r.y) / k, many, 44, themeOf(this.#look).sparks);
     this.#loop.wake();
   }
   /** Words that go on above or below fade out there. */
@@ -633,9 +643,9 @@ class WoodPane {
   /** A hand passes over the ivy. */
   #passes(e: PointerEvent): void {
     if (performance.now() - this.#begun < 2600 || Math.hypot(e.movementX, e.movementY) < 3) return;
-    const r = this.root.getBoundingClientRect();
+    const r = this.root.getBoundingClientRect(), k = r.width / this.root.offsetWidth || 1;
     let n = 0;
-    for (const v of this.#ivy) n += push(v.sprigs, e.clientX - r.x, e.clientY - r.y, 40, Math.sign(e.movementX) * Math.min(26, Math.abs(e.movementX)) * 0.085);
+    for (const v of this.#ivy) n += push(v.sprigs, (e.clientX - r.x) / k, (e.clientY - r.y) / k, 40, Math.sign(e.movementX) * Math.min(26, Math.abs(e.movementX)) * 0.085);
     if (!n) return;
     this.#loop.wake();
     if (n > 1) this.#sounds.leaves(this.#look);

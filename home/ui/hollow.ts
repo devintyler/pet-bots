@@ -100,7 +100,7 @@ export class HollowShop {
     tag.append(price);
     b.append(tag);
     if (loves) b.append(Object.assign(document.createElement('span'), { className: 'n-who' })), b.lastElementChild!.append(loves);
-    b.addEventListener('pointerenter', () => this.#nook.isOpen && this.#p.sounds.over(NOTES[slot]));
+    b.addEventListener('pointerenter', () => this.#nook.isOpen && this.#p.sounds.over());
   }
   /** A thing was tapped: its note. */
   picked(slot: number): void {

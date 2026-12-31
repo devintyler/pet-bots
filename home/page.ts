@@ -1000,7 +1000,9 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   sounds.say(SAMPLE, voice, 'happy', { side: 0, near: 1 }, who);
   if (!soundOn) setTimeout(() => !soundOn && sounds.sleep(), 5000);
 } });
-const card: Card = new Card({ fill: () => (talking.update(), words.update()), goOut: (id) => visit!.goOut(() => (eye.follow(id), card.show(id))), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+/** "Its room" is on the card only if it has one. Said before the card opens, or the button would come in late (B44). */
+const hasRoom = () => { const none = !card.who || !visit || visit.home.roomOf(card.who) === null; if (at('its-room').hidden !== none) at('its-room').hidden = none; };
+const card: Card = new Card({ fill: () => (talking.update(), words.update(), hasRoom()), goOut: (id) => visit!.goOut(() => (eye.follow(id), card.show(id))), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;
@@ -1151,7 +1153,7 @@ at('its-room').addEventListener('click', () => {
   card.show(null);
   visit!.goIn(k);
 });
-setInterval(() => (at('its-room').hidden = !card.who || visit!.home.roomOf(card.who) === null, card.views(!!card.who && visit!.home.focus !== null && visit!.home.focus === visit!.home.roomOf(card.who))), 400);
+setInterval(() => (hasRoom(), card.views(!!card.who && visit!.home.focus !== null && visit!.home.focus === visit!.home.roomOf(card.who))), 400);
 /** The swirl under a finger that is about to make wind. */
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;
@@ -1239,7 +1241,7 @@ document.addEventListener('click', (e) => {
 }, true);
 // The settings: a chest of drawers on a wide screen (ui/settings.ts), the small sheet on a phone. Both are #sheet to the rest of the page.
 const chest: SettingsChest = new SettingsChest({
-  sheet: at('sheet'), button: at('look'), mixer: at('mixer'), owner: () => room.may === 'act', tell, sounds: uiSounds, look: woodLook,
+  sheet: at('sheet'), button: at('look'), mixer: at('mixer'), rowHeight, owner: () => room.may === 'act', tell, sounds: uiSounds, look: woodLook,
   sound: { muted: () => !soundOn, held: () => soundOn && !sounds.awake, mute: (on) => mute(on, 420) },
   tryOut: (key, to) => (key === null ? tryNothing() : tryOut(key, to!)),
   figure: (record) => stage.figure(record, 160),
