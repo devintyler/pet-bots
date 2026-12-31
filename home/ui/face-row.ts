@@ -180,36 +180,28 @@ export class FaceRow {
     if (this.#sparks.paint(g, seconds, !th.day)) moves = true;
     return moves;
   }
-  /** Small signs beside a face: a bud for whoever asks or wishes, and a tear, a green heart, or the ring for whoever is over there. */
+  /** Small signs beside a face: a bud for whoever asks or wishes, and a tear, a broken heart, or the ring for whoever is over there. */
   #signs(g: Brush, th: Theme, is: DOMTokenList, x: number, q: number): void {
     const y = TALL - 98;
     if (is.contains('asks') || is.contains('wishes')) {
       lit(g, !th.day, () => glow(g, x - 28, y, 24 * q, th.day ? '#ffd873' : '#ffe6a0', 0.95));
       paintBloom(g, th, x - 28, y, 0, 0.62 * q);
     }
-    if (is.contains('lonely') || is.contains('jealous')) {
-      const green = is.contains('jealous');
+    if (is.contains('jealous')) brokenHeart(g, x + 31, y + 3, q);
+    else if (is.contains('lonely')) {
       g.save();
       g.translate(x + 30, y + 4);
       g.scale(q, q);
-      glow(g, 0, 0, 20, green ? '#8fe07a' : '#8fd0ff', 0.7);
+      glow(g, 0, 0, 20, '#8fd0ff', 0.7);
       g.beginPath();
-      if (green) {
-        g.moveTo(0, -3);
-        g.bezierCurveTo(3, -9, 11, -7, 9, 0);
-        g.bezierCurveTo(7, 5, 2, 7, 0, 10);
-        g.bezierCurveTo(-2, 7, -7, 5, -9, 0);
-        g.bezierCurveTo(-11, -7, -3, -9, 0, -3);
-      } else {
-        g.moveTo(0, -12);
-        g.bezierCurveTo(4, -4, 8, 0, 8, 4);
-        g.arc(0, 4, 8, 0, Math.PI);
-        g.bezierCurveTo(-8, 0, -4, -4, 0, -12);
-      }
+      g.moveTo(0, -12);
+      g.bezierCurveTo(4, -4, 8, 0, 8, 4);
+      g.arc(0, 4, 8, 0, Math.PI);
+      g.bezierCurveTo(-8, 0, -4, -4, 0, -12);
       const body = g.createRadialGradient(-3, 0, 0.5, 0, 2, 12);
       body.addColorStop(0, '#ffffff');
-      body.addColorStop(0.45, green ? '#8fdc78' : '#a5d6f7');
-      body.addColorStop(1, green ? '#3c8f3a' : '#4f94cf');
+      body.addColorStop(0.45, '#a5d6f7');
+      body.addColorStop(1, '#4f94cf');
       g.fillStyle = body;
       g.fill();
       g.strokeStyle = 'rgba(255,255,255,.8)';
@@ -230,6 +222,38 @@ export class FaceRow {
       g.restore();
     }
   }
+}
+
+/** The crack from the notch of the heart to its tip. */
+const CRACK = [[0, -5], [-3.5, -1.5], [2.5, 1.5], [-2, 5], [0, 12]] as const;
+/** Jealous: a green heart in two halves that lean apart. The gap between them is what is seen at this size, not the line of a crack (I58). */
+function brokenHeart(g: Brush, x: number, y: number, size: number): void {
+  g.save();
+  g.translate(x, y);
+  g.scale(size, size);
+  glow(g, 0, 0, 23, '#8fe07a', 0.6);
+  for (const side of [-1, 1]) {
+    g.save();
+    g.translate(side * 2.6, 2);
+    g.rotate(side * 0.24); // they hold together at the tip, nearly
+    g.beginPath();
+    for (const [u, v] of CRACK) g.lineTo(u, v);
+    g.bezierCurveTo(side * 3, 8.5, side * 12, 5, side * 12, -3.5);
+    g.bezierCurveTo(side * 12, -11, side * 3, -12, 0, -5);
+    g.closePath();
+    const body = g.createLinearGradient(0, -10, 0, 12);
+    body.addColorStop(0, '#c9f5a8');
+    body.addColorStop(0.5, '#7ccf62');
+    body.addColorStop(1, '#3c8f3a');
+    g.fillStyle = body;
+    g.fill();
+    g.strokeStyle = '#173a1c';
+    g.lineWidth = 1.4;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.restore();
+  }
+  g.restore();
 }
 
 /** A little face in the row: its picture, or the first letter until that is drawn, and its name, which only the grown row shows. */

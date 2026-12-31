@@ -233,6 +233,12 @@ export class TreeVisit {
     });
   }
 
+  /** Something here is meant for a finger that rests on it, or answers it: the door from outside; inside the door, the fire, a room. */
+  takesHold(x: number, y: number): boolean {
+    if (!this.inside) return !!this.#held || this.#opening >= 0 || this.#onDoor(x, y);
+    const r = this.#p.canvas.getBoundingClientRect(), px = x - r.left, py = y - r.top;
+    return this.home.focus !== null || this.home.onDoor(px, py) || this.#onFire(x, y) || this.home.roomAt(px, py, this.#p.camera) !== null;
+  }
   /** A tap that nothing else took (hand.ts's scenery). True if it was the tree's. */
   tap(x: number, y: number): boolean {
     if (!this.inside) {

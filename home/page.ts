@@ -672,7 +672,7 @@ function goThrough(): void {
   card.show(null);
   belongings.show(null);
   eye.follow(null);
-  director.handed(clock.now()); // you have moved the view: it does not take you straight back, which would build both anew
+  ownWay(); // so it does not take you straight back, which would build both anew
   // To somebody, if there is anybody over there; otherwise to the ring.
   const who = [...room.creatures.keys()].map((id) => stage.where(id)?.middle).find((m) => m && m.x >= other.left && m.x <= other.right);
   travel(other.id, { x: who?.x ?? door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 3 });
@@ -690,7 +690,7 @@ function carryThrough(seconds: number): void {
   held = 0;
   armed = false;
   sounds.noise({ what: 'portal', id: 'ring', strength: 1 }, { side: 0, near: 1 });
-  director.handed(clock.now());
+  ownWay();
   travel(other.id, { x: door.there.x + Math.sign((other.left + other.right) / 2 - door.there.x) * 2, far: Math.min(eye.wants.far, 9) }, () => {
     aimCamera();
     hand.through(door.there.z + 0.5);
@@ -707,6 +707,15 @@ function who(): void {
   director.mode = mode;
   at('sit-back').setAttribute('aria-pressed', String(sits));
 }
+/**
+ * You choose to go somewhere yourself: out of the tree or into it, through the ring, to somebody. That ends sitting back, until you
+ * ask for it again; otherwise the view went straight back to whoever it was watching (B41). Only moving the view a little does not.
+ */
+function ownWay(): void {
+  if (director.mode === 'sitting-back') (satBack = false), who();
+  director.handed(clock.now());
+}
+at('who').addEventListener('click', (e) => (e.target as Element).closest('[data-who]') && ownWay(), true);
 at('sit-back').addEventListener('click', () => {
   satBack = director.mode !== 'sitting-back';
   if (satBack) {
@@ -976,7 +985,7 @@ const pane = new ThingPane({
 /** The wood of the shop and the basket is painted ahead, one at a time, once the page has settled. */
 if (wideScreen.matches) [hollow, knothole].forEach((x, i) => setTimeout(() => requestIdleCallback?.(() => x.prepare(lookIn(eye.is.x)), { timeout: 4000 }), 6000 + i * 1500));
 wideScreen.addEventListener('change', () => (belongings.show(null), belongings.closePanels())); // the next one opens in the other form
-const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: () => lookIn(eye.is.x), pane, wide: () => wideScreen.matches, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), eye.follow(id), card.show(id)) });
+const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: () => lookIn(eye.is.x), pane, wide: () => wideScreen.matches, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (ownWay(), belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
 // Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.
@@ -1096,14 +1105,14 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), first: (x, y) => toasts.tap(x, y), scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), first: (x, y) => toasts.tap(x, y), takesHold: (x, y) => { const r = ring(); return !!visit?.takesHold(x, y) || (!!r && Math.hypot(x - r.x, y - r.y) < r.r); }, scenery: (x, y) => { if (visit?.tap(x, y)) return true; if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
 // ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
 /** What the owner gave this one, kept in its room, in the order of the things (its shelf, then its chest). */
 const giftsOf = (who: string) => [...room.things.values()].filter((t) => t.in === who && t.room);
 /** The same, without what is still flying there (I42): it is on the shelf only once it has arrived. */
 const shelved = (who: string) => giftsOf(who).filter((t) => !stage.flying(t.id));
 visit = new TreeVisit({
-  canvas, camera, travel, area: () => eye.area,
+  canvas, camera, travel: (...way) => (ownWay(), travel(...way)), area: () => eye.area,
   names: (who) => {
     // A nap goes on after its act is over, until the next act (waking is one): so its last act says so, or else its stance.
     const c = room.creatures.get(who), act = room.acts.get(who);
@@ -1321,6 +1330,7 @@ const edge = new Edge({
   go(id) {
     const where = stage.where(id);
     if (!where) return;
+    ownWay();
     director.touched(id);
     eye.follow(null);
     eye.show(where.middle.x, 0.95, Math.max(eye.close, eye.farFor(3.6)));

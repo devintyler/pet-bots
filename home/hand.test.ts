@@ -53,3 +53,27 @@ test('however hard the flick, it is a soft throw', () => {
   const flick: Track = [[200, 500, 0], [500, 500, 16], [900, 500, 32]];
   assert.ok(drag(flick).spot.x - drag(flick, 2000).spot.x < 0.6);
 });
+
+/** A finger that rests on nothing for `ms`: does the hand say that it has taken the wind? `door`: that spot takes a hold. */
+function rests(door: boolean, through = false): { wind: boolean; chosen: number } {
+  const listeners = new Map<string, (e: unknown) => void>(), eye = { stop: () => {}, following: null, area: 'glade' };
+  const canvas = { addEventListener: (name: string, run: (e: unknown) => void) => listeners.set(name, run), clientWidth: 1280, clientHeight: 720, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) };
+  let chosen = 0;
+  const hand = new Hand({ canvas, camera: new PerspectiveCamera(), eye, stage: { under: () => null }, room: { may: 'act', place }, tell: async () => ({ ok: true }), chosen: () => chosen++, gust: () => {}, takesHold: () => door, firstTouch: () => {}, now: () => 0 } as unknown as HandParts);
+  const at = { pointerId: 1, button: 0, clientX: 600, clientY: 300, timeStamp: 0, pointerType: 'mouse' }, real = performance.now.bind(performance);
+  listeners.get('pointerdown')!(at);
+  performance.now = () => real() + 400;
+  hand.update(0.016);
+  performance.now = real;
+  const wind = !!hand.winds;
+  if (through) eye.area = 'tree';
+  listeners.get('pointerup')!(at);
+  return { wind, chosen };
+}
+test('a resting finger takes the wind, but not on a door or another way through (B42)', () => {
+  assert.deepEqual(rests(false), { wind: true, chosen: 1 });
+  assert.deepEqual(rests(true), { wind: false, chosen: 1 });
+});
+test('a finger that was let through a door while it rested is no tap on the other side', () => {
+  assert.equal(rests(true, true).chosen, 0);
+});
