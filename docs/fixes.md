@@ -41,6 +41,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I64 | P2 | The cave sand now comes less often than the other rustles: give it the same frequency as them again | taken (ui-fix-3) |
 | I65 | P2 | The buttons on the cave card still play musical notes on hover: give them the cave's chosen sound, no tune | taken (ui-fix-3) |
 | I66 | P2 | In the row of faces keep the flowers and crystals moving under the pointer but silent: only the faces' own hover sound | taken (ui-fix-3) |
+| I67 | P2 | A better cave sand: a few very short samples to choose from (blown gently, falling on glass, and the like, no whooshing), with a short cave echo | taken (ui-fix-3) |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
