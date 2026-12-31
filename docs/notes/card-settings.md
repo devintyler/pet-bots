@@ -104,8 +104,12 @@ panel and To do page.
 - **Thing pane:** all nice, but they may want to "swing back the other way" since it is an object: meaning not yet asked.
 - Everywhere: the leaf rustle repeats itself; vary it more.
 
+## Nook, first half (2026-12-30)
+Shop: **The hollow** (no lamp by day, louder hover, title on one line, a tone for each place). Basket: **Knotholes**, as
+is. Both pages: more varied leaf rustle, loudness evened (some stay softer). Thing pane: being decided; it is for any
+thing in the world too, so nearer the creature cards (Branches suggested). The menu-stays-open bug is fixed (`3099dc7`).
+
 ## Where it stands
-Opus is making the shop changes and the rustle (same pages, `http://100.78.201.111:8874/`). The card page has the menu
-reset fix (`3099dc7`). Then tree card and settings in a fresh Opus 5.6 session (this one is at about 770k of 1M), then
-Morning mist, the other surfaces, the phone, then into the game a screen at a time.
+Opus is making those changes. Then: the thing pane, tree card and settings, Morning mist, the rest listed above, the
+phone, then into the game. The Opus session is near 780k of 1M: the next new round goes to a fresh one.
 Any served sample page must take only known values from its address (it shares a host with the game).
