@@ -71,7 +71,9 @@ Pages: branch `ui-ideas-opus` (`2026-12-30-interface-card-round2.html`), served 
   Follow, Brush, Room; a glowing bud only while it asks or wishes; tabs Things, Friends, About; a corner menu for name
   and voice, wardrobe, what happened, goodbye.
 
+- The row of little faces is how they find a creature; it stays one click away. Idea: a small or very low strip of
+  Morning mist along the bottom.
+
 ## Where it stands
-All chosen styles are to be tried where the table says. Proposed order: the card first (Moonvine day and night, Still
-water; this layout), then the Nook (shop, basket, tree card, settings), then Morning mist (the bottom), then the phone
-with quick actions near the hand. Waiting for the owner's go.
+Round three with Opus (branch `ui-ideas-opus`, file `2026-12-30-interface-card-round3.html`): three layouts of the card
+to compare (Moonvine day and night, Still water) and three of the face row. Order after: the Nook, Morning mist, phone.
