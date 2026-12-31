@@ -41,7 +41,7 @@ test('let go of over its lit room, it comes down on the cushion, not on the floo
 
 test('inside the tree the hand moves the tree\'s view, and nothing moves it by itself', () => {
   const eye = new Eye(), moves: string[] = [];
-  eye.inner = { pan: (dx, dy, once) => moves.push(`pan ${dx} ${dy} ${once}`), zoomBy: (by) => moves.push(`zoom ${by}`), fling: (x, y, once) => moves.push(`fling ${x} ${y} ${once}`), stop: () => moves.push('stop') };
+  eye.inner = { pan: (dx, dy, once) => moves.push(`pan ${dx} ${dy} ${once}`), zoomBy: (by) => moves.push(`zoom ${by}`), fling: (x, y, once) => moves.push(`fling ${x} ${y} ${once}`), stop: () => moves.push('stop'), past: () => {}, nudge: () => {} };
   eye.insideArea = TREE.area;
   eye.area = TREE.area;
   const before = { ...eye.wants };

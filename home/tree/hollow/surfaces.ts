@@ -76,6 +76,27 @@ void main(){
 }`, { uHigh: { value: high }, uRound: { value: round }, uGloom: { value: 5 }, uFade: FADE }, { side: THREE.BackSide });
 }
 
+/** How much is seen of the old wood around the hollow (`woodAround`), 0 to 1. */
+export const AROUND = { value: 0 };
+/**
+ * The tree goes on around its hollow: old wood in the dark, on a flat wall behind it. It is seen only while a panel lies beside the
+ * picture, for then one may look past the hollow's edge (home/beside.ts), which otherwise ended in black. `half` is the hollow's own
+ * half width: near it the wood is lightest, as if a little of the fire came through.
+ */
+export function woodAround(half: number): THREE.ShaderMaterial {
+  return material(/* glsl */ `
+uniform float uFade, uAround, uHalf;
+void main(){
+  vec2 p=loc.xy;
+  float grain=fbm(p*vec2(3.4,.3)+vec2(0.,fbm(p*vec2(.9,.2))*2.)), fibre=vn(p*vec2(17.,.9));
+  vec3 c=mix(vec3(.30,.17,.09),vec3(.56,.35,.19),smoothstep(.25,.75,grain))*(.8+.32*fibre);
+  float crack=smoothstep(.04,.0,abs(fract(p.x*.6+fbm(p*vec2(.6,.1))*1.6)-.5))*smoothstep(.4,.7,vn(p*vec2(.8,.12)+3.));
+  c=mix(c,vec3(.05,.025,.015),crack*.8);
+  float away=max(0.,abs(p.x)-uHalf)/uHalf, light=.115*exp(-away*.75)*mix(1.,.45,smoothstep(1.5,7.,p.y))*mix(1.,.5,smoothstep(0.,-5.,p.y));
+  light*=.45+.55*smoothstep(0.,.16,away); // a soft dark corner where the hollow begins
+  gl_FragColor=vec4(lin(c)*vec3(1.,.82,.66)*light*uFade*uAround,1.);
+}`, { uFade: FADE, uAround: AROUND, uHalf: { value: half } });
+}
 /**
  * The floor of the hollow: the inside of the tree, cut across, so it shows its growth rings round the middle, with a few
  * cracks running out from it, and soot round the fire. `uEdge` is the radius of the trunk's inside.

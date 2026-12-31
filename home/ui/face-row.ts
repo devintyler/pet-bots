@@ -187,7 +187,7 @@ export class FaceRow {
       lit(g, !th.day, () => glow(g, x - 28, y, 24 * q, th.day ? '#ffd873' : '#ffe6a0', 0.95));
       paintBloom(g, th, x - 28, y, 0, 0.62 * q);
     }
-    if (is.contains('jealous')) brokenHeart(g, x + 31, y + 3, q);
+    if (is.contains('jealous')) envy(g, x + 30, y + 3, 11 * q);
     else if (is.contains('lonely')) {
       g.save();
       g.translate(x + 30, y + 4);
@@ -224,35 +224,43 @@ export class FaceRow {
   }
 }
 
-/** The crack from the notch of the heart to its tip. */
-const CRACK = [[0, -5], [-3.5, -1.5], [2.5, 1.5], [-2, 5], [0, 12]] as const;
-/** Jealous: a green heart in two halves that lean apart. The gap between them is what is seen at this size, not the line of a crack (I58). */
-function brokenHeart(g: Brush, x: number, y: number, size: number): void {
+/**
+ * Jealous: the very sign that stands over its head (`envy` in draw/paint/signs.ts), a round white badge with a cracked green heart (I58).
+ * `size` is its radius. The numbers are those of the drawing there, where 1 is the edge of the badge and up is up.
+ */
+function envy(g: Brush, x: number, y: number, size: number): void {
+  if (size <= 0) return;
+  const INK = '#08200f', ROUND = 0.92 * 0.95; // how much smaller the heart is there than its own sums
   g.save();
   g.translate(x, y);
-  g.scale(size, size);
-  glow(g, 0, 0, 23, '#8fe07a', 0.6);
-  for (const side of [-1, 1]) {
-    g.save();
-    g.translate(side * 2.6, 2);
-    g.rotate(side * 0.24); // they hold together at the tip, nearly
-    g.beginPath();
-    for (const [u, v] of CRACK) g.lineTo(u, v);
-    g.bezierCurveTo(side * 3, 8.5, side * 12, 5, side * 12, -3.5);
-    g.bezierCurveTo(side * 12, -11, side * 3, -12, 0, -5);
-    g.closePath();
-    const body = g.createLinearGradient(0, -10, 0, 12);
-    body.addColorStop(0, '#c9f5a8');
-    body.addColorStop(0.5, '#7ccf62');
-    body.addColorStop(1, '#3c8f3a');
-    g.fillStyle = body;
-    g.fill();
-    g.strokeStyle = '#173a1c';
-    g.lineWidth = 1.4;
-    g.lineJoin = 'round';
-    g.stroke();
-    g.restore();
-  }
+  glow(g, 0, 0, size * 1.9, '#8fe07a', 0.45);
+  g.scale(size, -size);
+  g.lineJoin = g.lineCap = 'round';
+  g.beginPath();
+  g.arc(0, 0, 0.98, 0, TAU);
+  g.fillStyle = '#fffdf5';
+  g.fill();
+  g.strokeStyle = INK;
+  g.lineWidth = 0.13;
+  g.stroke();
+  g.save();
+  g.translate(0, 0.04 - 0.55 / ROUND);
+  g.scale(1 / ROUND, 1 / ROUND);
+  g.beginPath(); // two straight sides from the tip, and two round shoulders
+  g.moveTo(0, 0);
+  g.lineTo(0.5, 0.5);
+  g.arc(0.25, 0.75, 0.3535, -Math.PI / 4, Math.PI * 0.75);
+  g.arc(-0.25, 0.75, 0.3535, Math.PI / 4, Math.PI * 1.25);
+  g.closePath();
+  g.lineWidth = 0.2;
+  g.stroke();
+  g.fillStyle = '#59d133';
+  g.fill();
+  g.restore();
+  g.beginPath();
+  for (const [u, v] of [[0.06, 0.46], [-0.14, 0.14], [0.12, -0.1], [-0.03, -0.5]]) g.lineTo(u, v);
+  g.lineWidth = 0.13;
+  g.stroke();
   g.restore();
 }
 

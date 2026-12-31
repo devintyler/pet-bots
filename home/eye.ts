@@ -37,8 +37,14 @@ export class Eye {
    * Inside the old tree the view is the tree's own (home/tree/game.ts): the hand moves that one, and nothing moves it by
    * itself. Set by the page; used only while `area` is `insideArea`.
    */
-  inner: { pan(dx: number, dy: number, atOnce?: boolean): void; zoomBy(by: number, at?: { x: number; y: number }): void; fling(x: number, y: number, atOnce?: boolean): void; stop(): void } | null = null;
+  inner: { pan(dx: number, dy: number, atOnce?: boolean): void; zoomBy(by: number, at?: { x: number; y: number }): void; fling(x: number, y: number, atOnce?: boolean): void; stop(): void; past(left: number, right: number): void; nudge(dx: number, dy?: number): void } | null = null;
   insideArea = '';
+  /** How the picture is shifted while a panel is open (beside.ts), as parts of the screen; and how far past the edges one may look. */
+  slid = { x: 0, y: 0 };
+  slides = { x: 0, y: 0 };
+  #past = { left: 0, right: 0 };
+  /** How often the hand itself has moved the view, also inside the tree. */
+  byHand = 0;
   #touch = false; // the last move was a finger's: its glide keeps the ground under it
   get #within(): boolean {
     return !!this.inner && this.area === this.insideArea;
@@ -105,6 +111,7 @@ export class Eye {
    */
   pan(dx: number, dy: number, atOnce = false): void {
     this.#touch = atOnce;
+    this.byHand++;
     if (this.#within) return this.inner!.pan(dx, dy, atOnce);
     this.moved++;
     this.#ease = EASE;
@@ -125,7 +132,9 @@ export class Eye {
     this.#coasts = null;
   }
   /** Comes nearer (`by` below 1) or goes back. What is under the finger stays there: x and y from -0.5 to 0.5. */
-  zoom(by: number, at = { x: 0, y: 0 }): void {
+  zoom(by: number, finger = { x: 0, y: 0 }): void {
+    const at = { x: finger.x - this.slid.x, y: finger.y + this.slid.y }; // in the picture as it would be unshifted
+    this.byHand++;
     if (this.#within) return this.inner!.zoomBy(by, at);
     this.moved++;
     this.#ease = EASE;
@@ -179,7 +188,25 @@ export class Eye {
     this.#keepInside();
     this.is = { ...this.wants };
   }
+  /** One may look so much farther than the place goes, as parts of the screen, for a panel covers that much (beside.ts). */
+  past(left: number, right: number): void {
+    this.inner?.past(left, right);
+    if (Math.abs(left - this.#past.left) + Math.abs(right - this.#past.right) < 1e-3) return;
+    this.#past = { left, right };
+    if (this.#place) this.#keepInside();
+  }
+  /** The shift becomes the view's own place: the hand has moved it meanwhile, so it does not slide back. */
+  settle(): void {
+    if (this.#within) this.inner!.nudge(this.slides.x * this.#wide);
+    else if (!this.following) (this.wants.x -= this.slides.x * this.tall(this.wants.far) * this.#wide), this.#keepInside();
+    this.slides = { x: 0, y: 0 };
+  }
   update(seconds: number, watched: Watched | null): void {
+    const slide = 1 - Math.exp(-Math.min(seconds, 0.1) * EASE);
+    for (const k of ['x', 'y'] as const) {
+      this.slid[k] += (this.slides[k] - this.slid[k]) * slide;
+      if (Math.abs(this.slides[k] - this.slid[k]) < 1e-4) this.slid[k] = this.slides[k];
+    }
     if (this.#within) return void (this.following = null);
     if (this.following && watched && this.#elsewhere(watched.x)) this.goes = { x: watched.x };
     else if (this.following && watched) {
@@ -211,8 +238,8 @@ export class Eye {
     const half = (this.tall(v.far) * this.#wide) / 2;
     const { left, right, top } = this.#edge;
     const spare = this.following ? Math.min(half, 1.4) : 0.4; // how much of what lies beyond may be seen: more, to keep somebody in the middle
-    if (right - left + 2 * spare <= 2 * half) v.x = (left + right) / 2;
-    else v.x = clamp(v.x, left - spare + half, right + spare - half);
+    const whole = right - left + 2 * spare <= 2 * half, middle = (left + right) / 2; // all of it fits: it stays in the middle
+    v.x = clamp(v.x, (whole ? middle : left - spare + half) - this.#past.left * 2 * half, (whole ? middle : right + spare - half) + this.#past.right * 2 * half);
     const lowest = this.tall(v.far) * 0.5 - 1.5; // not under the ground, but down to the flowers in front
     v.y = clamp(v.y, Math.max(0.35, lowest * 0.7), Math.max(1.2, top + 1.2, lowest));
   }

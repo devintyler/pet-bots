@@ -88,6 +88,8 @@ import { KnotholeBasket } from './ui/knothole.ts';
 import { fly } from './ui/fly.ts';
 import { lookAt } from './ui/themes.ts';
 import type { LookName } from './ui/themes.ts';
+import { beyond, slideFor } from './beside.ts';
+import type { Box } from './beside.ts';
 import { Toasts } from './toasting/play.ts';
 import { bigEvent } from './tunes.ts';
 import { hides } from './covers.ts';
@@ -1413,6 +1415,64 @@ function aimCamera(): void {
   camera.lookAt(x, y, 0);
   camera.updateMatrixWorld();
 }
+// ---- beside a panel (beside.ts) ----
+let beside: Box[] = [], besideAt = 0, about: string | null = null, handAt = 0;
+/** The grown panels that lie at the sides now. On a phone they lie below or over everything, and nothing slides. */
+function panelsBeside(): Box[] {
+  if (!wideScreen.matches || album.watching) return [];
+  return [...document.querySelectorAll<HTMLElement>('#card.vine .v-frame, .panel, .wood-pane')].filter((e) => e.offsetWidth > 0 && !e.closest('[inert]')).map((e) => {
+    const r = e.getBoundingClientRect(), more = e.matches('.v-frame, .on-wood, .wood-pane') ? 22 : 6; // bark and leaves reach over it
+    return { x: r.x - more, y: r.y - more, w: r.width + 2 * more, h: r.height + 2 * more };
+  });
+}
+/** Every frame, before the camera is used: whoever the card is about, or whom you follow, comes out from behind a panel. */
+function slideBeside(time: number): void {
+  if (time - besideAt > 100) (besideAt = time), (beside = panelsBeside());
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight], who = card.who ?? eye.following;
+  if (!beside.length || travels) {
+    if (about !== null && !travels) eye.byHand !== handAt ? eye.settle() : eye.inner!.nudge(-brought.x, -brought.y); // moved by you, it stays there, as far as the place goes
+    brought = { x: 0, y: 0 };
+    about = null;
+    eye.slides = { x: 0, y: 0 };
+    eye.past(0, 0);
+    return;
+  }
+  if (who !== about || about === null) {
+    [about, handAt] = [who ?? '', eye.byHand]; // another one: it may slide again
+    if (who) bringNear(who);
+  }
+  const now = { x: eye.slides.x * w, y: eye.slides.y * h }, it = who && eye.byHand === handAt ? boxOnScreen(who) : null;
+  if (it) {
+    const to = slideFor(it, beside, now, { w, h });
+    eye.slides = { x: to.x / w, y: to.y / h };
+  }
+  const { left, right } = beyond(beside, { x: eye.slides.x * w, y: 0 }, w);
+  eye.past(left, right);
+}
+/** Close up in the old tree nobody is followed: whoever the card is about may be quite out of the picture, and is brought into it. */
+let brought = { x: 0, y: 0 }; // in heights of the screen; it goes back by as much
+function bringNear(id: string): void {
+  const it = visit?.inside && visit.home.focus === null ? boxOnScreen(id) : null, [w, h] = [canvas.clientWidth, canvas.clientHeight];
+  if (!it) return;
+  const x = it.x + it.w / 2, y = it.y + it.h / 2, dx = x < 0 || x > w ? w / 2 - x : 0, dy = y < 60 || y > h - rowHeight() ? h * 0.45 - y : 0;
+  if (!dx && !dy) return;
+  eye.inner!.nudge(dx / h, dy / h);
+  brought = { x: brought.x + dx / h, y: brought.y + dy / h };
+}
+/** Where somebody would be on the screen if the picture were not shifted. */
+function boxOnScreen(id: string): Box | null {
+  const found = stage.where(id);
+  if (!found || isLeap(found.middle, eye.is)) return null;
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight], half = found.half ?? found.height / 2, at = (dx: number, dy: number) => found.middle.clone().add(new THREE.Vector3(dx, dy, 0)).project(camera);
+  const [a, b] = [at(-half, found.height / 2), at(half, -found.height / 2)];
+  return { x: (a.x * 0.5 + 0.5 - eye.slid.x) * w, y: (0.5 - a.y * 0.5 - eye.slid.y) * h, w: ((b.x - a.x) / 2) * w, h: ((a.y - b.y) / 2) * h };
+}
+/** The shift itself, for whatever the camera is asked from now on. */
+function shift(): void {
+  const { x, y } = eye.slid, [w, h] = [Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight)];
+  if (x || y) camera.setViewOffset(w, h, -x * w, -y * h, w, h);
+  else if (camera.view?.enabled) camera.clearViewOffset();
+}
 function fit(): void {
   const [w, h] = [canvas.clientWidth, canvas.clientHeight];
   gl.setPixelRatio(pace.sharpness);
@@ -1471,13 +1531,15 @@ function frame(time: number): void {
   if (eye.goes && !travels && room.place) travel(areaAt(room.place, eye.goes.x)?.id ?? eye.area, eye.goes);
   carryThrough(short);
   const { far } = eye.is;
+  shift();
   aimCamera();
 
   const hour = wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour();
   stage.light(scenery.lampHour(hour), visit?.inside ? visit.home.lamps() : []); // the lanterns belong to the scenery, which has worked out their light
-  scenery.update(hour, lens.look, eye.is);
+  scenery.update(hour, lens.look, { x: eye.is.x - eye.slid.x * eye.tall() * camera.aspect, far });
   if (visit?.inside) treeBottom = canvas.clientHeight - (at('who').getBoundingClientRect().top || canvas.clientHeight);
   visit?.frame(short, now, hour, 56, treeBottom); // the old tree: its door outside, and inside the rooms and the camera
+  slideBeside(time); // measured with the camera as it is for this picture; it shows from the next one on
   // Whoever is looked at is sharp, also at the back. (Only two numbers for the lens: it costs nothing more on a phone.)
   const depths = lookedAt().map((p) => -above.copy(p).applyMatrix4(camera.matrixWorldInverse).z);
   const usual = Math.max(1.1 + far * 0.06, deep * 0.5); // in a deep place faces can be read farther back too

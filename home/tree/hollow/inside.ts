@@ -32,7 +32,7 @@ import { Outside } from './outside.ts';
 import { ROOM_SHELF, TREE } from '../../../shared/tree.ts';
 import type { ItemRecord } from '../../../shared/item.ts';
 import { ItemDrawing } from '../../../draw/things/item.ts';
-import { FADE, FLAMES, TREE_AT, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop } from './surfaces.ts';
+import { FADE, FLAMES, TREE_AT, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop, AROUND, woodAround } from './surfaces.ts';
 import type { RoomPaint } from './surfaces.ts';
 
 /** A room's radius in the game's units. */
@@ -185,6 +185,7 @@ export class Inside3D {
   #doorCard: Card | null = null;
   #pool: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   #shaft: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  #around = new THREE.Mesh(new THREE.PlaneGeometry(90, 50), woodAround(1)); // the tree beyond its hollow, for whoever looks past the edge
   #dressing = new THREE.Group(); // what is on the trunk's wall
   #dressCards: Card[] = [];
   #baked = '';
@@ -215,6 +216,7 @@ export class Inside3D {
     this.#shaft = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow(new THREE.Color(0.75, 0.82, 0.8), 'beam'));
     this.#pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow(new THREE.Color(1, 0.86, 0.6)));
     this.#shapes();
+    this.#around.visible = false;
     if (game) {
       this.root.scale.setScalar(GAME_SCALE);
       return;
@@ -241,7 +243,7 @@ export class Inside3D {
   #shapes(): void {
     this.#trunk.position.y = 5;
     this.#floor.material.uniforms.uZ.value = Z0;
-    this.#hollow.add(this.#trunk, this.#floor, this.#cut, this.#fire, this.#door, this.#dressing, this.#shaft);
+    this.#hollow.add(this.#trunk, this.#floor, this.#cut, this.#fire, this.#door, this.#dressing, this.#shaft, this.#around);
   }
 
   /** The made-up creatures, as records; they are drawn by the stage. */
@@ -800,6 +802,13 @@ export class Inside3D {
     this.#keepOwn();
     if (atOnce) [o.is.x, o.is.y] = [o.wants.x, o.wants.y];
   }
+  #past = { left: 0, right: 0 };
+  /** One may look so much farther than the tree goes, as parts of the screen: a panel covers that much (home/beside.ts). */
+  past(left: number, right: number): void {
+    if (Math.abs(left - this.#past.left) + Math.abs(right - this.#past.right) < 1e-3) return;
+    this.#past = { left, right };
+    this.#keepOwn();
+  }
   /** The whole tree again, at once: for coming in through the door. */
   whole(): void {
     this.#own.is = { x: 0, y: 0, far: 1 };
@@ -836,7 +845,7 @@ export class Inside3D {
     const o = this.#own.wants, tanY = Math.tan((FOV * Math.PI) / 360), whole = 2 * this.#treeFar * tanY, tall = whole * o.far;
     const halfW = (tall * this.#wide) / 2, halfH = tall / 2, SPARE = 0.4;
     const roomX = Math.max(0, this.#trunkR + SPARE - halfW), roomY = Math.max(0, whole / 2 + SPARE - halfH);
-    o.x = clamp(o.x, -roomX, roomX);
+    o.x = clamp(o.x, -roomX - this.#past.left * 2 * halfW, roomX + this.#past.right * 2 * halfW);
     o.y = clamp(o.y, -roomY, roomY);
   }
   #moveOwn(seconds: number): void {
@@ -897,6 +906,8 @@ export class Inside3D {
       this.#trunk.material.uniforms.uRound.value = Math.PI * 2 * T;
       this.#floor.scale.set(T, 1, T);
       this.#floor.material.uniforms.uEdge.value = T;
+      this.#around.position.z = -T - 0.3;
+      this.#around.material.uniforms.uHalf.value = T;
       this.#buildCut();
       this.#dress();
     }
@@ -908,6 +919,9 @@ export class Inside3D {
     this.#fire.scale.setScalar(R * 0.8);
     if (!this.game && frame.count !== this.#placedFor) this.#placeFloor(frame.count);
 
+    const wide = this.#past.left + this.#past.right > 0 || this.#shifted ? 1 : 0; // it comes and goes softly
+    AROUND.value += (wide - AROUND.value) * (1 - Math.exp(-Math.min(seconds, 0.1) * 5));
+    this.#around.visible = AROUND.value > 0.005;
     // close to one room, everything else goes black
     const focused = frame.rooms.find((r) => r.k === frame.focus);
     this.#pillowKind = frame.pillow ?? 'round';
@@ -1024,6 +1038,13 @@ export class Inside3D {
     camera.position.copy(this.root.localToWorld(this.camera.position.clone()));
     camera.lookAt(this.root.localToWorld(this.#aim.target.clone()));
     camera.updateMatrixWorld();
+  }
+  /** In the game: the picture is shifted while a panel lies beside it (home/beside.ts): then what is asked of this camera is as well. */
+  #shifted = false;
+  shiftAs({ view }: THREE.PerspectiveCamera): void {
+    this.#shifted = !!view?.enabled && Math.abs(view.offsetX) > 1;
+    if (view?.enabled) this.camera.setViewOffset(view.fullWidth, view.fullHeight, view.offsetX, view.offsetY, view.width, view.height);
+    else if (this.camera.view?.enabled) this.camera.clearViewOffset();
   }
   /** In the game: the lens as this tree wants it (after the game has set its own). */
   lensFor(look: Lens['look'], hour: Hour, zoom: number): void {

@@ -165,6 +165,7 @@ export class TreeHome {
   aim(camera: THREE.PerspectiveCamera): void {
     this.inside.aimFor(camera);
     camera.updateProjectionMatrix();
+    this.inside.shiftAs(camera);
   }
   lens(look: Lens['look']): void {
     this.inside.lensFor(look, this.#hour, ease(this.#zoom));
@@ -231,6 +232,13 @@ export class TreeHome {
   }
   stop(): void {
     this.inside.stop();
+  }
+  past(left: number, right: number): void {
+    this.inside.past(left, right);
+  }
+  /** As `pan`, on nobody's behalf, and whether a room is open or not. */
+  nudge(dx: number, dy = 0): void {
+    this.inside.pan(dx, dy);
   }
 }
 
