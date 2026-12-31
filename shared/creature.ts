@@ -75,6 +75,9 @@ const ownPart = object({
   wobble: number(0, 1, 0.5), // 0 stiff, 1 loose
 });
 
+/** So many parts of its own a creature is made with. */
+export const MOST_OWN = 4;
+
 const written = object({
   name: text(24),
   note: text(200, 'Nobody knows yet.'), // one or two short sentences: the little story in the idea
@@ -122,7 +125,7 @@ const written = object({
   legs: oneOf(LEGS, 'stub'),
   legLength: number(0.6, 1.8, 1),
   heart: part(HEARTS, 0.5, 1.4), // a light in the chest
-  own: list(ownPart, { most: 4 }),
+  own: list(ownPart, { most: MOST_OWN + 1 }), // the one more is only for what a matching look borrows (studio/forms.ts)
   moves: object({ weight: number(0, 1, 0.5), bounce: number(0, 1, 0.5), tempo: number(0, 1, 0.5), gait: oneOf(GAITS, 'step') }),
   mind: object({ bold: number(0, 1, 0.5), cheer: number(0, 1, 0.6), curious: number(0, 1, 0.5) }),
   voice: maybe(

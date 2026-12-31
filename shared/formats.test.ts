@@ -199,6 +199,12 @@ test('beats that cannot happen are left out, with the reason', () => {
     assert.match(r.leftOut.join(), why);
   }
 });
+test('a record holds five parts of its own, the fifth being for a matching look, and no sixth', () => {
+  const part = { on: 'body', widths: [0.1, 0.2] }, base = { name: 'A', body: {}, colors: { main: '#ffffff', second: '#ffffff', accent: '#ffffff' } };
+  assert.deepEqual(problems(CreatureRecord, { ...base, own: Array(5).fill(part) }), []);
+  refuses(CreatureRecord, { ...base, own: Array(6).fill(part) }, /own/);
+});
+
 test('a thing can be set down right there, without naming a place', () => {
   const { situation } = read('scenes/star') as { situation: Situation };
   const r = readScene({ why: 'x', beats: [{ who: 'selvedge', do: 'put' }, { who: 'selvedge', do: 'take', to: 'star' }] }, must(Situation, situation, 'star'));

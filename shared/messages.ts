@@ -58,7 +58,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 34: talking at nine hearts (the word `talk`, `talk` news, `talks` of the welcome; talk.ts). The owner's pages only
 // 35: a rhythm to tap back (heart 8): `beats` of a hop, `rhythm` of a creature that waits for your taps, and the word `rhythm`
 // 36: toasting a marshmallow by the fire in the old tree (`toasting` news, `toasting` of the welcome; toasting.ts), and the word `help-toast`
-export const FORMAT = 36;
+// 37: a creature record may hold a fifth part of its own: what a matching look borrows from the friend
+export const FORMAT = 37;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
