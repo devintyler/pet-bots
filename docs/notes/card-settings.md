@@ -119,6 +119,8 @@ Two groups: the sounds of pressing and opening, and **secondary sounds** (leaf r
 under them, through one level setting. Vary repeats; each slot or button its own pitch; a short closing sound.
 
 ## Where it stands
-Shop and sound changes with the old Opus session. The thing pane with a fresh Opus 5.6 session (branch `ui-thing`, from
-`ui-ideas-opus`, file `2026-12-30-interface-thing.html`). Then: tree card and settings, Morning mist, the rest listed
-above, the phone, into the game. Any served sample page must take only known values from its address.
+All on `http://100.78.201.111:8874/` (unit `pets-ideas`): `round3.html` (card, done), `nook.html` (shop, basket,
+done), `thing.html` (thing pane, with the owner: Climbing, Arbour, Held up; branch `ui-thing`, `74c3e7b`). Secondary
+sounds 4 dB lower (`ui-ideas-opus` `1079715`). Then: tree card and settings (a fresh Opus 5.6 session), Morning mist
+(album), the rest listed above, the phone, into the game. Branches `ui-ideas-opus` and `ui-thing` are not merged.
+Any served sample page must take only known values from its address.
