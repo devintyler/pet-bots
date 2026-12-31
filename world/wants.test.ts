@@ -135,7 +135,7 @@ test('given the thing it wanted it is very happy, and likes you clearly more for
     }
     return got;
   });
-  assert.ok(rise[1] > rise[0] * 1.6, `${rise}`);
+  assert.ok(rise[1] > rise[0] * 1.3, `${rise}`);
 });
 test('dragged onto it, the wanted thing is a present and not a loan', () => {
   const life = home(), w = life.world, [c] = w.creatures;

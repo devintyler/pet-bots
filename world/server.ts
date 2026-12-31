@@ -701,7 +701,7 @@ export class WorldServer {
       case 'help-toast': return helpToast(life, word.who);
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);
-      case 'look-at': return lookedAt(life, word.who);
+      case 'look-at': return lookedAt(life, word.who, word.quiet);
       case 'move-thing': return moveThing(life, word.thing, word.at);
       case 'give-thing': return giveThing(life, word.thing, word.to, word.lend);
       case 'open-egg': return openEgg(life, word.egg);

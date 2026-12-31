@@ -17,7 +17,7 @@ import { must } from '../shared/check.ts';
 import { CreatureRecord } from '../shared/creature.ts';
 import { changes } from '../shared/grown.ts';
 import { OWNER } from '../shared/together.ts';
-import { CLOSE, addFound, bondOf } from './bonds.ts';
+import { CLOSE, addFound, bondOf, gamesWith } from './bonds.ts';
 import type { Life } from './life.ts';
 import { DAY, HOUR } from './state.ts';
 import type { Creature } from './state.ts';
@@ -135,7 +135,7 @@ function mixed(a: string, b: string, share: number): string {
 /** What has been done to it so far, in the measure of a visit: one stroking is many strokes. */
 function livedSoFar(life: Life, c: Creature): Lived {
   const n = (deed: string) => c.past[`${OWNER} ${deed}`] ?? 0;
-  const much = { strokes: n('pet') / 8 + n('lift') / 4, games: n('play'), presents: n('gift') + 2 * (n('wish') + n('want')), teasing: n('pester') / 2 };
+  const much = { strokes: n('pet') / 8 + n('lift') / 4, games: gamesWith(c), presents: n('gift') + 2 * (n('wish') + n('want')), teasing: n('pester') / 2 };
   const all = Object.values(much).reduce((sum, m) => sum + m, 0) || 1;
   // Its mark comes from one friend; as long as that one is close, nobody else counts.
   const close = life.world.creatures.filter((o) => o !== c && bondOf(life.world, c, o.id) >= CLOSE).sort((a, b) => bondOf(life.world, c, b.id) - bondOf(life.world, c, a.id));

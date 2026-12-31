@@ -59,7 +59,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 35: a rhythm to tap back (heart 8): `beats` of a hop, `rhythm` of a creature that waits for your taps, and the word `rhythm`
 // 36: toasting a marshmallow by the fire in the old tree (`toasting` news, `toasting` of the welcome; toasting.ts), and the word `help-toast`
 // 37: a creature record may hold a fifth part of its own: what a matching look borrows from the friend
-export const FORMAT = 37;
+// 38: `quiet` of `look-at`: you follow this one from further off; it counts, and it does not break off to look back
+export const FORMAT = 38;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -371,7 +372,7 @@ export const Word = kinds({
   drop: { ...from, who: id(), at: Spot, onto: maybe(id()) }, // `onto`: let go of right over this one, so that the two do something. // the server answers with the act `land`, on free ground nearby
   pet: { ...from, who: id() },
   poke: { ...from, who: id() },
-  'look-at': { ...from, who: id() }, // the view has rested close on this one for a moment: it may notice, and look back
+  'look-at': { ...from, who: id(), quiet: maybe(yesNo()) }, // the view has rested close on this one for a moment: it may notice, and look back. `quiet`: you follow it from further off, and it goes on with what it does
   'move-thing': { ...from, thing: id(), at: Spot },
   'give-thing': { ...from, thing: id(), to: id(), lend: maybe(yesNo()) }, // `lend`: it uses it and puts it down again (dragged onto it). Without: it is its own now
   'open-egg': { ...from, egg: id() }, // tapped a ready egg

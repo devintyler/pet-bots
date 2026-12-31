@@ -13,7 +13,8 @@ import { ODDS, PICKED, ENDINGS, lengthOf, pairSeats, plan, rescue, stepsOf, tapW
 import type { Ending, ToastNow } from '../shared/toasting.ts';
 import { TREE_FIRE, fireAt, fireSeat, seatFor } from '../shared/tree.ts';
 import type { Answer } from '../shared/messages.ts';
-import { bondOf } from './bonds.ts';
+import { bondOf, grow } from './bonds.ts';
+import { OWNER } from '../shared/together.ts';
 import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { dice } from './luck.ts';
@@ -233,6 +234,8 @@ export function helpToast(life: Life, who: string): Answer {
   const window = t.rescued === undefined ? tapWindow(plan(t.ending, false, PICKED)) : null, at = (w.now - t.starts) / 1000;
   if (!window || at < window.from || at > window.to) return { ok: false, why: 'nothing is burning just now', lines: [] };
   t.rescued = w.now;
+  const c = life.creature(who);
+  if (c) grow(life, c, OWNER, 'toast');
   tell(life);
   return { ok: true, lines: [] };
 }

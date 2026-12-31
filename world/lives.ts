@@ -2,7 +2,7 @@
 // code from what really happened, so a form follows from its life. Nothing about the owner themselves is in here.
 import { OWNER } from '../shared/together.ts';
 import { basketOf } from './baskets.ts';
-import { bondOf } from './bonds.ts';
+import { bondOf, gamesWith } from './bonds.ts';
 import type { Life } from './life.ts';
 import { DAY } from './state.ts';
 import type { Creature } from './state.ts';
@@ -27,7 +27,7 @@ export function lifeOf(life: Life, c: Creature): string[] {
   const days = Math.max(1, Math.round((w.now - (c.came ?? w.now)) / DAY));
   lines.push(`It has lived here for ${days} ${days === 1 ? 'day' : 'days'}.`);
 
-  const [most, second] = often(BY_YOU, ([deed, per]) => times(OWNER, deed) / per);
+  const [most, second] = often(BY_YOU, ([deed, per]) => (deed === 'play' ? gamesWith(c) : times(OWNER, deed)) / per);
   if (most) lines.push(`Of all things it was most often ${most[2]} by the one who looks after the home${second ? `, and after that ${second[2]}` : ''}.`);
   else lines.push('It has mostly been left to itself, and watched.');
 

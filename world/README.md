@@ -296,26 +296,32 @@ Whoever is in `data/` stays there: `--with` adds somebody once. To begin anew, s
 - **Hearts are points** (`bonds.ts`: the one table is `POINTS_FROM_YOU`, `BETWEEN_THEM`, `YOUR_COSTS`, `PAIR_COSTS`). Everything goes through
   `grow`. With you, in `creature.fond`: nine earned hearts, costing **6, 10, 16, 24, 32, 40, 50, 60, 70** points (308 in all), and a
   golden tenth that points never give (for now only "Set hearts" in a test home does). They **never fall**, and they **fill only while
-  you are there** (nothing counts while you are away). A day holds **12** points and turns at four in the morning (`dayOf`).
+  you are there** (nothing counts while you are away), and only for something you do. A day holds **10** points and turns at four
+  in the morning (`dayOf`).
 
   | What you do | Points | Counts a day |
   | --- | --- | --- |
-  | Come by (first time it is awake and you are there) | 2 | 1 |
-  | Watch, for each half hour while it is awake | 1 | 2 |
-  | Stroke it (`pet`), or carry it | 1 | 3 together |
+  | Stroke it (`pet`) | 2 | 3 |
+  | Drag it about (`lift`) | 1 | 2 |
   | Brush it, or a bath | 2 | 1 together |
-  | Play: throw it something, a game, lend it a thing | 2 | 3 |
-  | Give it a thing (the same thing counts once in its life) | 3 | 1 |
-  | Give it food: to its taste 4, otherwise 2 | 4 / 2 | 1 together |
-  | What it asked for in the shop, or its wish granted | 6 | 1 together |
+  | A game it asked for: you throw, or tap its rhythm back | 2 | 2 |
+  | Lend it a thing to hold | 1 | 2 |
+  | Put out its burning marshmallow | 2 | 1 |
+  | Give it a thing (the same thing counts once in its life) | 2 | 1 |
+  | Give it a thing bought in the shop | 3 | 1 |
+  | Give it food: to its taste 3, otherwise 2 | 3 / 2 | 1 together |
+  | What it asked for in the shop, or its wish granted | 4 | 1 together |
   | Turn to it when it was lonely (upset and missed-you are not hooked up yet) | 2 | 1 |
-  | Open a present it made, or name a thing it made | 2 | 1 together |
-  | Say something to it; look at it close until it looks back | 1 | 1 each |
-  | Be there for a hatching or a transformation | 5 | as they come |
+  | Open a present it made, or take what it brought | 2 | 1 |
+  | Answer its question | 2 | 1 |
+  | Name a thing it made | 1 | 1 |
+  | Say something to it | 1 | 1 |
+  | Zoom in on it, or follow it (also by "Sit back", once you press it) | 1 | 2 |
 
-  A tap (`touch`) and pestering give nothing. A normal day is about 8 points: the ninth heart on day 39 (`hearts.test.ts`).
+  A tap, a thing dragged near it, pestering, an open page and being at its hatching or transformation give nothing. An ordinary
+  day is about 6 points; full days bring the ninth heart on day 31 at the earliest (`hearts.test.ts`).
   Between two creatures: **one number** in `world.pairs` (key: the two ids, sorted), five hearts costing 8, 16, 28, 44, 60. It gains at
-  most 6 a day (rolled once for how well the two get on: 5 to 7), each deed counting twice a day (sitting and meeting once), and
+  most 4 a day (rolled once for how well the two get on: 3 to 5), each deed counting twice a day (sitting and meeting once), and
   falls by a taking (-3) or a shove (-2), once a day each, never by more than one whole heart in a day. Raises: play, chase, dance +2,
   a present +3, a hug or comfort +2, making up (`sorry`) +4, side by side +1. Everything else reads closeness as a **share of the
   top** (`bondOf`: hearts / 9 with you, hearts / 5 between two). An old saved world is read once (`carryHearts`): everybody keeps the

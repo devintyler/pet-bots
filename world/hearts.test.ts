@@ -7,7 +7,10 @@ import { must } from '../shared/check.ts';
 import { A_DAY, PAIR_COSTS, YOUR_COSTS, beingWatched, bondOf, carryHearts, grow, heartsBetween, heartsFrom, setBond, setHearts, togetherNow, yourHearts } from './bonds.ts';
 import { fillIn, makeLife } from './begin.ts';
 import { Life } from './life.ts';
-import { ownerWatches } from './owner.ts';
+import { giveThing, moveThing, ownerWatches, poke } from './owner.ts';
+import { lookedAt } from './looked.ts';
+import { buy, shopNow } from './shop.ts';
+import { advance } from './run.ts';
 import { DAY, HOUR } from './state.ts';
 
 const GLADE = path.resolve(import.meta.dirname, '../home/places/glade-deep.json');
@@ -38,35 +41,52 @@ function daysOfHearts(day: (n: number) => Day, most = 120): number[] {
   return found;
 }
 
-test('the table: what each deed is worth, how many times a day, and that a day holds 12', () => {
+test('the table: what each deed is worth, how many times a day, and that a day holds 10', () => {
   const life = make(['steepwell']), c = life.creature('steepwell')!;
   ownerWatches(life, true);
   const worth = (deed: Parameters<typeof grow>[3], what?: string) => { const was = c.fond.points; grow(life, c, OWNER, deed, what); return c.fond.points - was; };
   const nextDay = () => void (life.world.now += DAY);
-  assert.deepEqual([worth('pet'), worth('lift'), worth('pet'), worth('pet')], [1, 1, 1, 0], 'a stroke or a carry: one point, three a day together');
+  assert.deepEqual([worth('pet'), worth('pet'), worth('pet'), worth('pet')], [2, 2, 2, 0], 'a stroke: two, three times a day');
+  assert.deepEqual([worth('lift'), worth('lift'), worth('lift')], [1, 1, 0], 'dragging it about: one, twice');
   nextDay();
   assert.deepEqual([worth('brush'), worth('bathe')], [2, 0], 'a brush or a bath: two, once');
-  assert.deepEqual([worth('play'), worth('play'), worth('play'), worth('play')], [2, 2, 2, 0]);
+  assert.deepEqual([worth('play'), worth('play'), worth('play')], [2, 2, 0], 'a game it asked for');
+  assert.deepEqual([worth('lend'), worth('lend'), worth('lend')], [1, 1, 0], 'something to hold');
   nextDay();
-  assert.deepEqual([worth('gift', 'plum'), worth('gift', 'stone')], [3, 0], 'a thing once a day');
+  assert.deepEqual([worth('gift', 'plum'), worth('gift', 'stone')], [2, 0], 'a thing once a day');
+  assert.deepEqual([worth('bought', 'kite'), worth('toast')], [3, 2], 'a thing you bought, and its marshmallow put out');
   nextDay();
   assert.equal(worth('gift', 'plum'), 0, 'and a thing counts once in its life, however often it is given again');
-  assert.equal(worth('gift', 'stone'), 3);
+  assert.equal(worth('gift', 'stone'), 2);
   nextDay();
-  assert.deepEqual([worth('feast', 'a'), worth('snack', 'b')], [4, 0], 'food to its taste is 4, any other 2, once a day');
+  assert.deepEqual([worth('feast', 'a'), worth('snack', 'b')], [3, 0], 'food to its taste is 3, any other 2, once a day');
   nextDay();
   assert.equal(worth('snack', 'c'), 2);
   nextDay();
-  assert.deepEqual([worth('want', 'shop-1'), worth('wish', 'shop-2')], [6, 0], 'what it asked for: 6, once');
-  nextDay();
-  assert.deepEqual([worth('opened'), worth('named')], [2, 0], 'a present opened or a thing named: 2, once');
-  assert.deepEqual([worth('spoke'), worth('looked')], [1, 1]);
-  assert.equal(worth('witness'), 5);
-  assert.equal(worth('witness'), 3, 'but never more than the 12 of a day: 2 + 1 + 1 + 5 is 9, and the next 5 is cut to 3');
+  assert.deepEqual([worth('want', 'shop-1'), worth('wish', 'shop-2')], [4, 0], 'what it asked for: 4, once');
+  assert.deepEqual([worth('opened'), worth('answered'), worth('named'), worth('spoke')], [2, 2, 1, 1]);
   assert.equal(c.fond.today, A_DAY);
-  assert.equal(worth('play'), 0, 'a full day: it is just as glad, and nothing more is written down');
-  assert.equal(worth('pester'), 0);
-  assert.equal(worth('touch'), 0, 'a tap on it is no stroke');
+  assert.equal(worth('turned'), 0, 'a full day: it is just as glad, and nothing more is written down');
+  nextDay();
+  assert.deepEqual([worth('looked'), worth('looked'), worth('looked'), worth('turned')], [1, 1, 0, 2]);
+  assert.deepEqual([worth('tap'), worth('touch'), worth('pester'), worth('witness')], [0, 0, 0, 0], 'a tap and being there earn nothing');
+});
+
+test('what your hand does: a tap and a dragged thing earn nothing, being followed does, and a bought thing counts 3', () => {
+  const life = make(['steepwell']), w = life.world, c = life.creature('steepwell')!;
+  ownerWatches(life, true);
+  const loose = w.things.find((t) => t.at)!;
+  poke(life, c.id);
+  for (let i = 0; i < 3; i++) moveThing(life, loose.id, { ...c.at });
+  assert.equal(c.fond.points, 0);
+  assert.ok(lookedAt(life, c.id, true).ok);
+  assert.equal(c.fond.points, 1, 'followed from further off');
+  advance(life, w.now + 10_000); // the shop is stocked
+  w.shop.has = 500;
+  const odd = shopNow(w)!.offers.find((o) => o.kind === 'odd')!.thing;
+  assert.ok(buy(life, odd).ok);
+  assert.ok(giveThing(life, odd, c.id).ok);
+  assert.equal(c.fond.points, 4);
 });
 
 test('a day turns at four in the morning', () => {
@@ -74,13 +94,13 @@ test('a day turns at four in the morning', () => {
   ownerWatches(life, true);
   life.world.now = Date.UTC(2027, 0, 2, 3, 30);
   for (let i = 0; i < 4; i++) grow(life, c, OWNER, 'play');
-  assert.equal(c.fond.points, 6);
+  assert.equal(c.fond.points, 4);
   life.world.now = Date.UTC(2027, 0, 2, 3, 59);
   grow(life, c, OWNER, 'play');
-  assert.equal(c.fond.points, 6, 'still the same day at one minute to four');
+  assert.equal(c.fond.points, 4, 'still the same day at one minute to four');
   life.world.now = Date.UTC(2027, 0, 2, 4, 1);
   grow(life, c, OWNER, 'play');
-  assert.equal(c.fond.points, 8, 'and a new one at one minute past');
+  assert.equal(c.fond.points, 6, 'and a new one at one minute past');
 });
 
 test('a heart with you fills only while you are there', () => {
@@ -94,13 +114,12 @@ test('a heart with you fills only while you are there', () => {
   assert.equal(c.fond.points, 2);
 });
 
-test('each heart comes on its day: normal days (8 points), full days (12) and days of only watching (4)', () => {
-  const normal = (): Day => ({ watchHours: 1, strokes: 2, plays: 1 }); // 2 + 2 + 2 + 2
-  assert.deepEqual(daysOfHearts(normal), [1, 2, 4, 7, 11, 16, 23, 30, 39], 'about seven weeks: the ninth heart on day 39');
-  const full = (n: number): Day => ({ watchHours: 1, strokes: 3, plays: 3, gifts: [`g${n}`], food: 'feast' }); // more than 12
-  assert.deepEqual(daysOfHearts(full), [1, 2, 3, 5, 8, 11, 15, 20, 26], 'a full day is 12 and no more');
-  const watching = (): Day => ({ watchHours: 3 }); // 2 + 2
-  assert.deepEqual(daysOfHearts(watching), [2, 4, 8, 14, 22, 32, 45, 60, 77], 'only watching takes about twice as long');
+test('each heart comes on its day: ordinary days (6 points), full days (10), and nothing for only being there', () => {
+  const normal = (): Day => ({ watchHours: 1, strokes: 2, plays: 1 }); // 4 + 2
+  assert.deepEqual(daysOfHearts(normal), [1, 3, 6, 10, 15, 22, 30, 40, 52]);
+  const full = (n: number): Day => ({ watchHours: 1, strokes: 3, plays: 2, gifts: [`g${n}`], food: 'feast' }); // more than 10
+  assert.deepEqual(daysOfHearts(full), [1, 2, 4, 6, 9, 13, 18, 24, 31], 'a full day is 10 and no more');
+  assert.deepEqual(daysOfHearts(() => ({ watchHours: 3 })), [], 'an open page earns nothing');
   // A mixed month: some busy days, some days without you at all. Skipped days cost nothing and take nothing.
   const some = (n: number): Day | null => (n % 3 === 0 ? null : normal());
   const life = make(['steepwell']), c = life.creature('steepwell')!;
@@ -153,18 +172,18 @@ test('hearts with you never fall: not for being away, not for a quarrel, not for
   assert.equal(c.fond.points, was);
 });
 
-test('between two: one number, up to six a day, and never more than one heart lost in a day', () => {
+test('between two: one number, up to four a day, and never more than one heart lost in a day', () => {
   const life = make(['steepwell', 'selvedge']), [a, b] = life.world.creatures;
   const hearts = () => heartsBetween(life.world, a.id, b.id);
   assert.equal(bondOf(life.world, a, b.id), bondOf(life.world, b, a.id), 'one number');
-  // Much together for one day: 6 at most (the roll of how well they get on moves it between 5 and 7).
+  // Much together for one day: 4 at most (the roll of how well they get on moves it between 3 and 5).
   for (const deed of ['chase', 'dance', 'hug', 'comfort', 'give', 'sorry'] as const) (grow(life, a, b.id, deed), grow(life, b, a.id, deed));
   const first = life.world.pairs['selvedge steepwell'].points;
-  assert.ok(first >= 5 && first <= 7, `${first} points in a day`);
+  assert.ok(first >= 3 && first <= 5, `${first} points in a day`);
   // Days until three hearts (cost 8 + 16 + 28): about two weeks of being much together.
   let day = 1;
   while (hearts() < 3 && day < 60) (life.world.now += DAY, day++, [['chase', a, b], ['dance', b, a], ['hug', a, b]].forEach(([deed, x, y]) => grow(life, x as typeof a, (y as typeof a).id, deed as 'hug')));
-  assert.ok(day >= 8 && day <= 14, `friends after ${day} days`);
+  assert.ok(day >= 11 && day <= 18, `friends after ${day} days`);
   // Going up and down. A taking counts once a day for now (until B8 tells a swap from a taking), and so does a shove.
   life.world.now += DAY;
   setBond(life.world, a, b.id, 0.9); // four and a half hearts
@@ -187,15 +206,15 @@ test('between two: one number, up to six a day, and never more than one heart lo
   assert.ok(PAIR_COSTS.length === 5);
 });
 
-test('five hearts between two take about four weeks of being together every day', () => {
+test('five hearts between two take about six weeks of being together every day', () => {
   const life = make(['steepwell', 'selvedge']), [a, b] = life.world.creatures;
   let day = 0;
-  while (heartsBetween(life.world, a.id, b.id) < 5 && day < 90) {
+  while (heartsBetween(life.world, a.id, b.id) < 5 && day < 120) {
     day++;
     life.world.now += DAY;
     for (const deed of ['chase', 'dance', 'hug', 'give'] as const) grow(life, a, b.id, deed);
   }
-  assert.ok(day >= 22 && day <= 32, `${day} days`);
+  assert.ok(day >= 32 && day <= 52, `${day} days`);
 });
 
 // ---- worlds from before -------------------------------------------------------------------------------------------------
