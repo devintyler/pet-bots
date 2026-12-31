@@ -63,3 +63,5 @@ page anew: talking does not come back by itself (test homes only, older than thi
 ## Where it stands
 Step 1 is built on `ui-build-1` (from `main`), tried in a test home, not merged or pushed. Next: the owner tries it; then step 2,
 the thing pane, on the same shared parts.
+
+Step 1 is in the test home (2026-12-31), waiting for the owner. Step 2 starts when they say.
