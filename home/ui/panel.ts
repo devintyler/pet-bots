@@ -13,6 +13,7 @@ import { Sparks, clamp, glow, lay, lerp, lit, plant, pop, push, smooth, sprigs, 
 import type { Brush, Spot, Sprig, Step, Sway } from './paint.ts';
 import { paintButton } from './pieces.ts';
 import type { Box, Feel, Kind } from './pieces.ts';
+import { FADES, leave } from './leave.ts';
 import type { UiSounds } from './sound.ts';
 import { LOOKS, themeOf } from './themes.ts';
 import type { LookName, Theme } from './themes.ts';
@@ -42,6 +43,10 @@ type Parts = {
   host: HTMLElement;
   content: HTMLElement;
   shape: Shape;
+  /** How much quicker than it was drawn it comes (I54). */
+  quick?: number;
+  /** Seconds, as it was drawn, until its first words come, and between two of them. */
+  words?: readonly [first: number, each: number];
   /** What lies under everything it paints, if it stands on something of its own (the wood of tree-card.ts). */
   wood?: HTMLElement;
   sounds: UiSounds;
@@ -105,7 +110,7 @@ export class Loop {
 
 const GROWN = 4; // after so many seconds everything has grown
 const GAP = 0.1; // seconds between two buttons of a part that opens
-const FADES = 240; // ms
+const QUICK = 1.35;
 const FOLDS = 0.36; // seconds to fold back into the thing it grew from
 /** How far a vine has come after part `u` of its time, when it sets off from a thing: at once, and slower at the end. */
 export const creep = (u: number): number => {
@@ -129,6 +134,7 @@ export class Panel {
   #loop = new Loop((now, seconds) => this.#frame(now, seconds));
   #ghost: HTMLElement | null = null;
   #shutAt = 0; // when it began to fold up
+  #goes: ReturnType<typeof setTimeout> | undefined;
   #renewed = 0; // when its words were changed last
   #area: Box = { x: 0, y: 0, w: 0, h: 0 }; // what the canvas covers
   #falls: { x: number; y: number; vx: number; vy: number; turn: number; kind: number; age: number; size: number }[] = [];
@@ -159,6 +165,9 @@ export class Panel {
   get isOpen(): boolean {
     return this.#open;
   }
+  get #quick(): number {
+    return this.#p.quick ?? QUICK;
+  }
 
   // ---- opening and closing ----
   /** Everything grows. The panel's own parts have to be in the page already, and shown. */
@@ -182,7 +191,8 @@ export class Panel {
     if (!calm.matches) {
       // The words come out of a blur, in their place from the start: glass and buttons are painted where the words are measured, so
       // words that slid in would drag those along, and all of it would jump when they arrive (B33).
-      [...this.#p.content.children].forEach((e, i) => e.animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: this.#p.grows ? 480 : 700, delay: this.#p.grows ? this.#p.grows.arrives(i) * 1000 + 130 : 750 + i * 110, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' }));
+      const [first, each] = this.#p.words ?? [0.75, 0.11], shown = ([...this.#p.content.children] as HTMLElement[]).filter((e) => this.#p.grows || !e.hidden);
+      shown.forEach((e, i) => e.animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: (this.#p.grows ? 480 : 700) / this.#quick, delay: (this.#p.grows ? this.#p.grows.arrives(i) * 1000 + 130 : (first + i * each) * 1000) / this.#quick, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' }));
       this.#glassComes();
     }
     if (!quiet) this.#p.sounds.open(look);
@@ -192,11 +202,11 @@ export class Panel {
     if (grows) {
       // Each piece opens out of the corner where the vine holds it, as soon as it has come there.
       const held = [...content.children].flatMap((e, i) => (e.matches('[data-pane]') ? [i] : []));
-      return [...this.#glass.children].forEach((e, i) => e.animate([{ opacity: 0, scale: water ? 0.5 : 0.8 }, { opacity: 1, scale: 1.02, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 550, delay: grows.arrives(held[i] ?? 0) * 1000, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' }));
+      return [...this.#glass.children].forEach((e, i) => e.animate([{ opacity: 0, scale: water ? 0.5 : 0.8 }, { opacity: 1, scale: 1.02, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 550 / this.#quick, delay: (grows.arrives(held[i] ?? 0) * 1000) / this.#quick, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' }));
     }
     [...this.#glass.children].forEach((e, i) => e.animate(
       water ? [{ opacity: 0, scale: 0.3, borderRadius: '50%' }, { opacity: 1, scale: 1.03, offset: 0.7 }, { opacity: 1, scale: 1 }] : [{ opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1 }],
-      { duration: 850, delay: e.classList.contains('veil') ? 80 : 350 + i * 120, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' }));
+      { duration: 850 / this.#quick, delay: (e.classList.contains('veil') ? 80 : 350 + i * 120) / this.#quick, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' }));
   }
   /** Whoever it is about went into the cave, or night fell: the other vine grows, and the words stay. */
   change(look: LookName): void {
@@ -221,14 +231,11 @@ export class Panel {
     this.#open = false;
     if (calm.matches) return void (this.#under.hidden = true);
     if (this.#p.grows) this.#shutAt = performance.now();
-    const ghost = this.#p.host.cloneNode(true) as HTMLElement, fade = [{ opacity: 1 }, { opacity: 0 }];
-    ghost.removeAttribute('id');
-    ghost.inert = true;
-    ghost.style.pointerEvents = 'none';
-    this.#p.host.after(ghost); // after it: whoever looks for an id finds the real one first
-    this.#ghost = ghost;
-    ghost.animate(fade, { duration: this.#shutAt ? 150 : FADES, fill: 'forwards' }).onfinish = () => ghost.remove();
-    if (!this.#shutAt) return void (this.#under.animate(fade, FADES).onfinish = () => (this.#under.hidden = !this.#open));
+    this.#ghost = leave(this.#p.host, this.#shutAt ? { ms: 150 } : {});
+    // It goes by the clock, whether pictures are drawn meanwhile or not (B36). Leaves that fall take a little longer.
+    clearTimeout(this.#goes);
+    this.#goes = setTimeout(() => this.#open || (this.#under.hidden = true), !this.#shutAt ? FADES : this.#falls.length ? 1700 : FOLDS * 1000 + 100);
+    if (!this.#shutAt) return void this.#under.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADES, fill: 'forwards' });
     for (const e of this.#glass.children) e.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.86 }], { duration: 180, fill: 'forwards' });
     this.#loop.wake();
   }
@@ -354,9 +361,10 @@ export class Panel {
   // ---- a picture ----
   #frame(now: number, seconds: number): boolean {
     const folding = this.#shutAt ? (now - this.#shutAt) / 1000 / FOLDS : 0;
-    if (!this.#open && (!this.#shutAt || (folding >= 1 && !this.#falls.length))) return void (this.#under.hidden = true), false;
+    if (!this.#open && !this.#shutAt) return false; // it fades as it is (`close`), and is hidden when that is over
+    if (!this.#open && folding >= 1 && !this.#falls.length) return void (this.#under.hidden = true), false;
     const c = this.#shutAt ? 1 - smooth(0, 1, folding) : 1; // 1 while it is open, falling to 0 as it folds back
-    const t = (now - this.#begun) / 1000, late = (now - this.#partBegun) / 1000, th = this.theme;
+    const t = ((now - this.#begun) / 1000) * this.#quick, late = ((now - this.#partBegun) / 1000) * this.#quick, th = this.theme;
     let moves = t < GROWN || late < 1.5 || c < 1 || (now - this.#renewed) / 1000 < 1.5;
     for (const s of this.#sways()) if (swing(s, seconds)) moves = true;
     for (const b of this.#buttons) if (this.#feel(b, seconds)) moves = true;

@@ -43,8 +43,8 @@ export const wantsWaking = (state: string): boolean => state !== 'running' && st
 export class Sounds {
   #audio: AudioContext | null = null;
   /** One gain for every slider of the mixer; `overall` is behind all the others. */
-  #buses: Record<Channel, GainNode> | null = null;
-  #levels: Record<Channel, number> = { overall: 1, music: 1, around: 1, voices: 1, things: 1 };
+  #buses: Record<Exclude<Channel, 'ui' | 'hints'>, GainNode> | null = null;
+  #levels: Record<Channel, number> = { overall: 1, music: 1, around: 1, voices: 1, things: 1, ui: 1, hints: 1 };
   #endMusic: (() => void) | null = null;
   #lately = new Map<string, number>();
   #version = versions();
@@ -52,7 +52,7 @@ export class Sounds {
   bubbles = true;
   #sky: Weather = 'clear';
   #cave = false;
-  #ui: GainNode | null = null; // the interface (ui/sound.ts): as loud as "Movement and things", but it has a room of its own, not the cave's
+  #ui: GainNode | null = null; // the interface (ui/sound.ts), with a room of its own, not the cave's
   #room: GainNode | null = null; // what goes into the cave's reverb; silent outside
   #outdoors: { of: Weather; stop: () => void } | null = null;
   #music: Music | null = null;
@@ -67,6 +67,7 @@ export class Sounds {
       this.#buses = { overall, music: gain(), around: gain(), voices: gain(), things: gain() };
       for (const [channel, bus] of Object.entries(this.#buses)) if (channel !== 'overall') bus.connect(overall);
       this.#ui = gain();
+      this.#ui.gain.value = UI;
       this.#ui.connect(overall);
       this.#room = gain();
       this.#room.gain.value = this.#cave ? CAVE.much : 0;
@@ -98,8 +99,7 @@ export class Sounds {
   /** One slider of the mixer, 1 is 100 %. Ears hear steps of loudness, not of strength: squared, the slider feels even. */
   level(channel: Channel, level: number): void {
     this.#levels[channel] = level;
-    this.#buses?.[channel].gain.setTargetAtTime(level ** 2, this.#audio!.currentTime, 0.05);
-    if (channel === 'things') this.#ui?.gain.setTargetAtTime(level ** 2 * UI, this.#audio!.currentTime, 0.05);
+    if (channel !== 'ui' && channel !== 'hints') this.#buses?.[channel].gain.setTargetAtTime(level ** 2, this.#audio!.currentTime, 0.05); // those two: `forUi`
   }
   /**
    * Where the view is and what time it is there: for the sound of the place and for which tune is played. Inside the old
@@ -118,9 +118,9 @@ export class Sounds {
   get forTree(): { audio: AudioContext; out: AudioNode } | null {
     return this.#audio && this.#buses ? { audio: this.#audio, out: this.#buses.around } : null;
   }
-  /** For the sounds of the interface; nothing while it is muted or before the first touch. */
-  get forUi(): { audio: AudioContext; out: AudioNode } | null {
-    return this.awake && this.#ui ? { audio: this.#audio!, out: this.#ui } : null;
+  /** For the sounds of the interface; nothing while it is muted or before the first touch. `main`, `soft`: its two sliders. */
+  get forUi(): { audio: AudioContext; out: AudioNode; main: number; soft: number } | null {
+    return this.awake && this.#ui ? { audio: this.#audio!, out: this.#ui, main: this.#levels.ui ** 2, soft: this.#levels.hints ** 2 } : null;
   }
   /** Rain patters and a storm howls, softly and for as long as it lasts. Snow that only falls is not heard. */
   weather(sky: Weather): void {
@@ -377,7 +377,7 @@ export class Sounds {
     }
   }
   /** A place on the left or right, and quieter further away. */
-  #place({ side, near }: From, loud: number, channel: Channel = 'things'): AudioNode {
+  #place({ side, near }: From, loud: number, channel: Exclude<Channel, 'ui' | 'hints'> = 'things'): AudioNode {
     const level = this.#audio!.createGain();
     level.gain.value = loud * loudOf({ side, near });
     const pan = this.#audio!.createStereoPanner();

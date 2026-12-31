@@ -66,6 +66,8 @@ export class TreeCard implements Form {
   readonly frame = FRAME;
   readonly shape = IVY;
   readonly twig = 24;
+  readonly quick = 1.8;
+  readonly words = [0.4, 0.07] as const;
   readonly wait = DROPS / 1000 - 0.1;
   readonly wood = Object.assign(document.createElement('div'), { className: 'n-wood' });
   #of: () => Dwelling;
@@ -109,10 +111,10 @@ export class TreeCard implements Form {
     this.tidy(frame);
     if (calm.matches) return;
     // The wood slides in under words that stand still from the start (B33); the moss grows over it from the middle.
-    this.wood.animate([{ opacity: 0, translate: '-46px 0' }, { opacity: 1, offset: 0.5 }, { opacity: 1, translate: '0 0' }], { duration: 640, easing: 'cubic-bezier(.2,.8,.3,1)' });
-    this.#moss.animate([{ clipPath: 'ellipse(0% 0%)' }, { clipPath: 'ellipse(75% 75%)' }], { duration: 1700, delay: 450, fill: 'backwards', easing: 'ease-in-out' });
+    this.wood.animate([{ opacity: 0, translate: '-46px 0' }, { opacity: 1, offset: 0.5 }, { opacity: 1, translate: '0 0' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    this.#moss.animate([{ clipPath: 'ellipse(0% 0%)' }, { clipPath: 'ellipse(75% 75%)' }], { duration: 1000, delay: 220, fill: 'backwards', easing: 'ease-in-out' });
     const hops = [{ opacity: 0, translate: '0 -30px' }, { opacity: 1, translate: '0 0', offset: 0.45, easing: 'ease-out' }, { translate: '0 -5px', offset: 0.72, easing: 'ease-in' }, { opacity: 1, translate: '0 0' }];
-    [...frame.querySelectorAll('#card-room-row button:not([hidden]), #card-basket button:not([hidden])')].forEach((e, i) => e.animate(hops, { duration: 500, delay: 900 + i * 65, fill: 'backwards', easing: 'ease-in' }));
+    [...frame.querySelectorAll('#card-room-row button:not([hidden]), #card-basket button:not([hidden])')].forEach((e, i) => e.animate(hops, { duration: 380, delay: 380 + i * 35, fill: 'backwards', easing: 'ease-in' }));
   }
   look(look: LookName): void {
     this.#tone = look === 'nook-day' ? TONES.day : TONES.night;

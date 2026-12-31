@@ -42,6 +42,7 @@ export class KnotholeBasket {
     this.#sounds = sounds;
     this.#nook = new Nook({
       host: this.#host, content: this.#parts.frame, sounds, is: 'basket', rowHeight, close, changed: () => this.#counts(),
+      solid: { outline: HOLE, boards: [[22, 592, 556, 176]] },
       shape: {
         size: { w: W, h: H }, iris: [MIDDLE, MIDDLE],
         wood: (g, tone) => {

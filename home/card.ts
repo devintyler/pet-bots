@@ -25,6 +25,7 @@ import type { OnMind } from '../shared/mind.ts';
 import { CreatureCard, WIDE } from './ui/creature-card.ts';
 import type { Form, Part } from './ui/creature-card.ts';
 import { TreeCard } from './ui/tree-card.ts';
+import { SIGNS } from './ui/arrange.ts';
 import { FaceRow, face } from './ui/face-row.ts';
 import type { UiSounds } from './ui/sound.ts';
 import type { LookName } from './ui/themes.ts';
@@ -99,9 +100,10 @@ export class Card {
   #wide = matchMedia(WIDE);
   #lookIn: (x: number) => LookName;
   #fill: () => void;
+  #goOut: (id: string) => void;
   #looked = -1e9; // when it was last looked up which look the card and the row should have
 
-  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, look, fill }: { /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; /** Which look the interface has at this place of the home. */ look: (x: number) => LookName; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string, from?: HTMLElement) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, look, fill, goOut }: { /** Out of the old tree, to this one, and its card. */ goOut: (id: string) => void; /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; /** Which look the interface has at this place of the home. */ look: (x: number) => LookName; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string, from?: HTMLElement) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
@@ -115,6 +117,7 @@ export class Card {
     this.#tell = tell;
     this.#lookIn = look;
     this.#fill = fill;
+    this.#goOut = goOut;
     this.#row = new FaceRow(at('who'), sounds);
     const parts = { sounds, follows: () => !!this.#id && eye.following === this.#id, rowHeight: () => this.#row.height, left: (part: Part) => this.#left(part) };
     const dwelling = () => ({ room: room.tree?.rooms.find((r) => r.who === this.#id), face: at('card-face').querySelector('img') });
@@ -157,8 +160,10 @@ export class Card {
   get who(): string | null {
     return at('card').hidden ? null : this.#id;
   }
-  show(id: string | null): void {
+  /** `stays`: it has only gone out of the tree by itself, and your view does not go after it. */
+  show(id: string | null, stays = false): void {
     const who = id ? this.#room.creatures.get(id) : undefined;
+    if (who && !stays && id !== this.who && this.#eye.area === TREE.area && !inTree(this.#x(id!))) return void (this.show(null), this.#goOut(id!)); // you look into the tree, and it is outside: go there first (B38)
     if (who && this.#grown.on && id === this.#id && this.#fits(id!)) return this.#opens(); // a tap on whoever has it open already: it stays as it is
     this.#grown.close();
     this.#id = who ? id : null;
@@ -186,12 +191,10 @@ export class Card {
     this.#fill(); // before it opens, or it would grow a line a moment later
     this.#grown.open(this.#lookOf(id!));
   }
-  /** Which grown card is for this one just now; null: the small one, on a narrow screen, and for somebody outside while you look into the tree. */
+  /** Which grown card is for this one just now; null: the small one, on a narrow screen. */
   #formFor(id: string): Form['name'] | null {
     if (!this.#wide.matches) return null;
-    if (inTree(this.#x(id))) return 'hollow';
-    const stays = this.#eye.area === TREE.area && this.#eye.following !== id; // following somebody outside, the view is on its way out
-    return stays ? null : 'clearings';
+    return inTree(this.#x(id)) ? 'hollow' : 'clearings';
   }
   /** Is the card in the form it should have? */
   #fits(id: string): boolean {
@@ -215,7 +218,7 @@ export class Card {
   #again(): void {
     const id = this.#id;
     this.show(null);
-    this.show(id);
+    this.show(id, true);
   }
   /** A part of the grown card was closed: what was open in it is not open any more. */
   #left(part: Part): void {
@@ -323,9 +326,15 @@ export class Card {
     const picture = this.#pictures.of(t.id, t.record.name);
     picture.dataset.thing = t.id;
     this.#onBoard = t.id;
+    // Whatever one tries first puts it back: the cross, or the thing itself once more.
+    const shut = press('tiny', 0, '', () => this.#grown.show(null));
+    shut.innerHTML = SIGNS.close; // our own drawing
+    shut.className = 'shut';
+    shut.setAttribute('aria-label', 'Put it back');
+    picture.addEventListener('click', () => this.#grown.show(null));
     buttons.append(press('plain', 5, 'More', () => this.#showThing(t.id, picture))); // it grows out of the picture on the board
     words.append(say('h3', this.#room.names.get(t.id) ?? t.record.name), say('p', `${t.record.note}${t.record.food ? ' To eat.' : ''}`), say('p', kept ? 'You gave it this one.' : `${name} carries this with it.`, 'dim'), buttons, why);
-    this.#grown.thing([picture, words], i);
+    this.#grown.thing([picture, words, shut], i);
   }
   /** The grown card lets what was answered stay for a moment. */
   #asking(id: string, open: boolean): void {

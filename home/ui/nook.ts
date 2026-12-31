@@ -8,6 +8,7 @@ import type { Brush, Sheet, Spot, Sprig, Step, Sway } from './paint.ts';
 import { Loop, WATCHED, boxOf, calm, fineness, really, stepOf } from './panel.ts';
 import { paintButton } from './pieces.ts';
 import type { Box, Feel, Kind } from './pieces.ts';
+import { leave } from './leave.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
 import { fern, moss, toneOf, woodTheme } from './shop-wood.ts';
@@ -28,6 +29,8 @@ type Parts = {
   host: HTMLElement;
   content: HTMLElement;
   shape: Shape;
+  /** The outline of its wood, and boxes [x, y, w, h] of boards beside it: a tap there is a tap on the panel, not on the home behind it. */
+  solid: { outline: readonly Spot[]; boards?: readonly (readonly [number, number, number, number])[] };
   sounds: UiSounds;
   /** Which sound it opens with. */
   is: 'shop' | 'basket';
@@ -39,6 +42,7 @@ type Parts = {
   close: () => void;
 };
 type Button = { e: HTMLElement; kind: Kind; box: Box; feel: Feel & { spin: number; was: boolean } };
+const QUICK = 1.35; // how much quicker than it was drawn it comes (I54)
 const EDGE = 110; // so much of moss and ivy may hang over it
 const RIGHT = 30, TOP = 58; // from the edge of the screen, and below the buttons in the corner
 
@@ -59,6 +63,7 @@ export class Nook {
   #loop = new Loop((now, seconds) => this.#frame(now, seconds));
   #hand = { x: 0, y: 0 };
   #ghost: HTMLElement | null = null;
+  #solid: HTMLElement[] = [];
 
   constructor(parts: Parts) {
     this.#p = parts;
@@ -72,7 +77,7 @@ export class Nook {
     parts.host.addEventListener('click', (e) => this.#touched(e));
     addEventListener('pointermove', (e) => this.#passes(e), { passive: true });
     addEventListener('resize', () => this.#open && (this.#place(), this.relay()));
-    addEventListener('keydown', (e) => e.key === 'Escape' && this.#open && !document.querySelector('#thing.vine:not([hidden])') && parts.close()); // the thing in front of it goes first
+    addEventListener('keydown', (e) => e.key === 'Escape' && this.#open && !document.querySelector('#thing.vine:not([hidden], [inert])') && parts.close()); // the thing in front of it goes first
   }
   get isOpen(): boolean {
     return this.#open;
@@ -91,6 +96,8 @@ export class Nook {
     this.#look = look;
     host.classList.remove('day', 'night', 'cave');
     host.classList.add(look);
+    if (!this.#solid.length) this.#solid = this.#touchable();
+    host.prepend(...this.#solid);
     if (this.#canvas.parentElement !== host) host.prepend(this.#canvas);
     const k = this.#fine;
     Object.assign(this.#canvas, { width: Math.round((w + 2 * EDGE) * k), height: Math.round((h + 2 * EDGE) * k) });
@@ -104,7 +111,7 @@ export class Nook {
     this.#place();
     this.relay();
     this.#begun = performance.now() - (calm.matches ? 20_000 : 0);
-    if (!calm.matches) for (const e of content.querySelectorAll<HTMLElement>('[data-comes]')) e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 520, delay: 700 + Number(e.dataset.comes) * 42, fill: 'backwards', easing: 'ease-out' });
+    if (!calm.matches) for (const e of content.querySelectorAll<HTMLElement>('[data-comes]')) e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 520 / QUICK, delay: (700 + Number(e.dataset.comes) * 42) / QUICK, fill: 'backwards', easing: 'ease-out' });
     sounds.woodOpen(is);
   }
   /** Before it is hidden: a copy of it slides away. */
@@ -113,14 +120,17 @@ export class Nook {
     this.#open = false;
     this.#p.sounds.woodClose();
     if (calm.matches) return;
-    const { host } = this.#p, ghost = host.cloneNode(true) as HTMLElement;
-    ghost.removeAttribute('id');
-    ghost.inert = true;
-    ghost.style.pointerEvents = 'none';
-    ghost.querySelector('canvas')!.getContext('2d')!.drawImage(this.#canvas, 0, 0); // a copy of a canvas is empty
-    host.after(ghost);
-    this.#ghost = ghost;
-    ghost.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '26px 0' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).onfinish = () => ghost.remove();
+    this.#ghost = leave(this.#p.host, { to: { translate: '26px 0' } });
+  }
+  /** The panel's box is larger than its wood, and beside that one still reaches the home. So the wood gets something of its shape. */
+  #touchable(): HTMLElement[] {
+    const { outline, boards = [] } = this.#p.solid, px = (v: number) => `${v.toFixed(0)}px`;
+    const piece = (points: readonly Spot[]) => {
+      const e = Object.assign(document.createElement('div'), { className: 'n-solid' });
+      e.style.clipPath = `polygon(${points.map(([x, y]) => `${px(x)} ${px(y)}`).join()})`;
+      return e;
+    };
+    return [piece(outline), ...boards.map(([x, y, w, h]) => piece([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]))];
   }
   get #fine(): number {
     return Math.min(2, fineness() * 1.15);
@@ -193,7 +203,7 @@ export class Nook {
   }
   #frame(now: number, seconds: number): boolean {
     if (!this.#open) return false;
-    const t = (now - this.#begun) / 1000, th = this.theme, { shape } = this.#p, { w, h } = shape.size, g = this.#canvas.getContext('2d')!, k = this.#fine, s = this.#sheets();
+    const t = ((now - this.#begun) / 1000) * QUICK, th = this.theme, { shape } = this.#p, { w, h } = shape.size, g = this.#canvas.getContext('2d')!, k = this.#fine, s = this.#sheets();
     let moves = t < 3.2;
     for (const v of this.#ivy) for (const x of v.sprigs) if (swing(x, seconds)) moves = true;
     for (const f of this.#ferns) if (swing(f, seconds)) moves = true;

@@ -133,7 +133,7 @@ export class SettingsChest {
     this.#marks('status', !!health && inTrouble(health) ? '!' : '', 'Something is wrong', true);
     this.#marks('todo', todo ? String(waiting(todo) || '') : '', 'Waiting for you to try');
     this.#show();
-    this.#controls?.scan(260);
+    this.#controls?.scan(200);
     this.#p.sounds.open(this.#look);
     this.#timer = setInterval(() => {
       this.#quick();
@@ -264,7 +264,7 @@ export class SettingsChest {
     root.append(side.pane.root);
     side.pane.appears();
     this.#show();
-    this.#controls?.scan(200);
+    this.#controls?.scan(150);
   }
   #shut(): void {
     if (!this.#side) return;
@@ -525,9 +525,9 @@ class WoodPane {
     const scroll = this.#words.querySelector('.scroll');
     if (scroll) for (const e of scroll.children) this.#watch.observe(e);
     if (calm.matches) return;
-    this.root.animate(this.#kind === 'hollow' ? [{ opacity: 0, translate: '60px 0' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0, translate: '210px 0' }, { opacity: 1, offset: 0.35 }, { translate: '-7px 0', offset: 0.8 }, { opacity: 1, translate: '0 0' }], { duration: this.#kind === 'hollow' ? 520 : 440, easing: 'cubic-bezier(.2,.8,.3,1)' });
-    [...this.#words.children].forEach((e, i) => e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 420, delay: 170 + i * 90, fill: 'backwards' }));
-    this.#moss.animate([{ clipPath: 'ellipse(0% 0%)' }, { clipPath: 'ellipse(75% 75%)' }], { duration: 1500, delay: 350, fill: 'backwards', easing: 'ease-in-out' });
+    this.root.animate(this.#kind === 'hollow' ? [{ opacity: 0, translate: '60px 0' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0, translate: '210px 0' }, { opacity: 1, offset: 0.35 }, { translate: '-7px 0', offset: 0.8 }, { opacity: 1, translate: '0 0' }], { duration: this.#kind === 'hollow' ? 400 : 340, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    [...this.#words.children].forEach((e, i) => e.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 320, delay: 120 + i * 65, fill: 'backwards' }));
+    this.#moss.animate([{ clipPath: 'ellipse(0% 0%)' }, { clipPath: 'ellipse(75% 75%)' }], { duration: 1100, delay: 250, fill: 'backwards', easing: 'ease-in-out' });
   }
   /** A drawer goes back in. */
   leaves(): void {
@@ -610,7 +610,7 @@ class WoodPane {
   }
   #frame(now: number, seconds: number): boolean {
     if (!this.root.isConnected) return false;
-    const t = (now - this.#begun) / 1000, th = themeOf(this.#look), g = this.#grown.getContext('2d')!, k = fineness();
+    const t = ((now - this.#begun) / 1000) * 1.35, th = themeOf(this.#look), g = this.#grown.getContext('2d')!, k = fineness();
     let moves = t < 3.2;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, this.#grown.width, this.#grown.height);
