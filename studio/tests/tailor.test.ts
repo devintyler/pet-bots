@@ -105,7 +105,7 @@ test('whatever goes wrong, nothing is worn that has a problem', async (t) => {
     }
 });
 test('if none is good enough, everybody stays as they are', async (t) => {
-  const broken = await finish(setup(t, { faulty: [2, 3, 4] }).tailor, egg);
+  const broken = await finish(setup(t, { faulty: [2, 3, 4, 5] }).tailor, egg);
   assert.equal(broken.state, 'given-up');
   const refused = await finish(setup(t, { mishaps: ['never happy', 'none is good'] }).tailor, egg);
   assert.equal(refused.state, 'given-up');

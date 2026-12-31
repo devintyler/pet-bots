@@ -17,7 +17,7 @@ Opus is only asked if the home is started with `--paid forms`. That is off unles
 1. The studio draws the creature as it is now (both, for a pair).
 2. Opus gets the picture, the record and what it has lived through, and writes down what changes.
 3. The code puts that on top of the old record. What has to stay is not taken from Opus at all.
-4. The studio draws it and puts it through every movement. Opus gets the picture, and changes it or says that it is happy. At most 2 changes.
+4. The studio draws it and puts it through every movement. Opus gets the picture, and changes it or says that it is happy. At most 3 changes.
 5. After the last change Opus looks once more and only chooses, or says that none is good enough. Then everybody stays as they are.
 
 Only then does the creature begin to wrap itself up. So nobody ever waits for a model, and nobody wears what was not looked at.
@@ -28,7 +28,7 @@ Only then does the creature begin to wrap itself up. So nobody ever waits for a 
 | --- | --- | --- | --- |
 | Happy with the first | 2 | $0.12 | $0.16 |
 | **My guess: one change** | 3 | $0.22 | $0.30 |
-| Two changes and a last look | 4 | $0.30 | $0.41 |
+| Three changes and a last look | 5 | $0.46 | $0.63 |
 
 - **Never more than "Dollars for one new creature or transformation"** in the settings (it starts at $1). Before each call the most it could cost is written
   down and has to fit under that, the day and the month, together with eggs and scenes. The pause switch stops it too.
@@ -117,7 +117,7 @@ Compare it with the first picture. Is it plainly the same creature, at first sig
 
 If it needs work, answer with {"looks": "what does not work, and what you change", "changes": {only the fields that change, compared with the old record, all of them again}}. You will see the new one too.
 If you would not change anything, answer with {"looks": "why it works", "done": true}.
-Answer with one JSON object and nothing else. At most 2 more changes are possible.
+Answer with one JSON object and nothing else. At most 3 more changes are possible.
 ~~~
 
 If the code left something out, or something is wrong with it, that is said in the middle, and with a fault it cannot be approved:
@@ -144,7 +144,7 @@ Compare them with the first pictures. Is each of them plainly the same as before
 
 If it needs work, answer with {"looks": "what does not work, and what you change", "changes": [{everything that is added to the first}, {everything that is added to the second}]}. You will see the new one too.
 If you would not change anything, answer with {"looks": "why it works", "done": true}.
-Answer with one JSON object and nothing else. At most 2 more changes are possible.
+Answer with one JSON object and nothing else. At most 3 more changes are possible.
 ~~~
 
 ## 6. The last look
