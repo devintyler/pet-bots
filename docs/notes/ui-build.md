@@ -139,3 +139,8 @@ Then: Morning mist (album), the other surfaces and the phone, still to be design
   (`max(15px, 12.4px / var(--zoom))`).
 - Words on buttons are timed by their bubbles (`#comes`, `#labels` in `panel.ts`), not by the part they stand in (B44).
 - B36 is open. Of I56 the vine cards are open; knuckle and sand are in (I59).
+
+2026-12-31 afternoon: two rounds of the owner's fixes are in the test home. Open: B36 (not reproduced), I56 (vine hover
+sound, the owner to choose), one hedge edge seen in the glade when dragged far left beside a card. Builder
+`session_01SC1RTG9rczQwqt47qx9mBp` is near 700k of 1M: give a further round to a fresh one.
+
