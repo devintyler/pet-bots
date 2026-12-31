@@ -109,7 +109,12 @@ Shop: **The hollow** (no lamp by day, louder hover, title on one line, a tone fo
 is. Both pages: more varied leaf rustle, loudness evened (some stay softer). Thing pane: being decided; it is for any
 thing in the world too, so nearer the creature cards (Branches suggested). The menu-stays-open bug is fixed (`3099dc7`).
 
+## The thing pane (2026-12-30)
+Branches, as for creatures' cards but smaller (a thing has little to say), the vine turned round so it grows from the
+thing and looks attached. A thing in the world: by day, night and cave. From the basket or shop: beside that panel.
+Delete deep red, asks once more.
+
 ## Where it stands
-Opus is making those changes. Then: the thing pane, tree card and settings, Morning mist, the rest listed above, the
-phone, then into the game. The Opus session is near 780k of 1M: the next new round goes to a fresh one.
-Any served sample page must take only known values from its address (it shares a host with the game).
+Shop and sound changes with the old Opus session. The thing pane with a fresh Opus 5.6 session (branch `ui-thing`, from
+`ui-ideas-opus`, file `2026-12-30-interface-thing.html`). Then: tree card and settings, Morning mist, the rest listed
+above, the phone, into the game. Any served sample page must take only known values from its address.
