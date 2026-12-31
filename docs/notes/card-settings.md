@@ -51,5 +51,7 @@ settings are overwhelming (sections, important things on top, the small panel on
 - Things like vines grow and then settle; touching the panel's parts then gives further animation.
 
 ## Where it stands
-Opus 5.6 is making five versions of the creature card as a left panel on PC (branch `ui-ideas-opus`). Then: phone,
-shop and the rest. Still to ask before the card's own design: what they open it for, what to keep and drop.
+Round two is with the owner: `http://100.78.201.111:8874/round2.html` (unit `pets-ideas`; on branch `ui-ideas-opus`,
+`docs/reviews/2026-12-30-interface-card-round2.html`). Five cards on PC, keys 1 to 5: Moonvine, Quilt by lamplight,
+Still water, The nook, Morning mist (along the bottom). "More" is gone: everything at most one click away. Waiting for
+their reaction. Then: phone, shop and the rest. Still to ask: what they open the card for, what to keep and drop.
