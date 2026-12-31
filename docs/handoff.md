@@ -13,6 +13,11 @@ their work, merge, and keep the game running. Do not build large things yourself
 - Builders and design: **`claude-opus-5-6` or `claude-sonnet-5-6` by name**, never 5.5. Fixes go in rounds; merge the fix
   list with care (never commit conflict marks).
 - The owner's things to try are on the "Pet bots try-it list" page (ticked rows move to "Completed" on the next open).
+- Waiting for the owner: the push to GitHub, the Backblaze lifecycle rule, sound mixes and auto sign-in (I16, I19).
+- **Paid, standing:** real game $6 a day, $30 a month, $2 a creature; talking 1000 lines a day; the test home $2 a day,
+  $20 in all. Before saying something paid is on, send one real call through it.
+- Fixes wait for a round and are seen in the whole; tests `npm run check`, `npm test`, `npm run test:merge`; give a
+  builder a complete brief at the start.
 
 ## How the owner likes to work
 - **Keep a working note** for each piece of work (`docs/notes/`, skill `notes`); to take work over, read its note first.
@@ -58,51 +63,6 @@ their work, merge, and keep the game running. Do not build large things yourself
   refused creating a session. Never work around a refusal: stop, tell the owner what was refused and why, and let them
   decide. They can push with `git -C /home/devin/Friend/pet-bots push origin main`.
 - A refused command inside a building session: say so to the owner.
-
-## In flight (2026-12-26, about 22:30 local)
-1. **Voices are in the running game** (merged, settings written into the saved world, restarted). Not yet listened to in
-   the game. The world from before is `data/copies/replaced-voices-*.sqlite`. Still there, to remove once the owner is
-   content: the listening page (unit `pets-choose`, port 8815) and the voice tuning worktree it runs from.
-2. **Thought pictures are in the running game** (merged without the pages that served choosing; restarted). Not yet seen
-   by the owner in the game or on the phone.
-3. **Round 2 is in the running game** (both sides merged 2026-12-27, about 00:20). Not judged by the owner: the touch
-   effects and sounds, jealousy, naming, saying. The new words for the models are **switched off**
-   (`mind/prompts/approved.ts`, `yourWord`), so a said line gets a made-up scene and no model sees names or lines. The
-   owner has been shown the new prompt text; trial 2 has run
-   (2026-12-27; answers in `mind/trial/` of the main checkout); the words were switched on with their yes. What they
-   asked for after trying round 2 is at the end of `decisions.md`: to be built.
-
-The world from before round 2 is `data/copies/replaced-before-round2.sqlite`. Nothing is building. The page session's
-test server (unit `pets-finger-page`, port 8818) is still up.
-
-**In the running game since 2026-12-27, about 11:20** (format 22; the world from before is
-`data/copies/replaced-before-heard.sqlite`): saying to all or to one, speech at the screen's edge, jealousy that shows,
-eggs that incubate (a setting, `eggHours`) and show their state, faster walking (`BRISK` in `shared/verbs.ts`), less
-crowding, stronger wind, see-through only for large things, and each creature's "Name & voice" sheet. Waiting for the
-owner: judging all of it; the three choices of jealousy faces and sign (test page: unit `pets-page-look`, port 8824;
-`draw/look/jealous.html`). (Judged since: see the end of `decisions.md`.) The test pages were stopped and the finished
-sessions' folders removed on 2026-12-27, with the owner's yes. Building now: "pet-bots: jealousy that goes back and
-forth" (`session_01SC1RTEFiYWi3fnTbfQhqDp`).
-
-Next, when the owner wants it: a bigger world (round 6), first made to load only the part looked at.
-
-**As of 2026-12-28, about 09:45:**
-- The running game holds everything built up to the overnight round (I14 to I16, "to try"). Nothing is building.
-- **Now (2026-12-30, afternoon): all of hearts 1 to 9 and the tree home so far are in the real game, with talking on**
-  (`--paid talk`; backup before: `data/copies/replaced-before-talk.sqlite`; format 35). The test home (port 8840) was
-  reset to a fresh copy of the real world (old one: `~/pets-test/combined-before-reset-2026-12-30`). Read
-  `notes/hearts-and-tree.md`. Next batch: B30 (settings page counts as looking away), B26 (check the Opus model id
-  before a paid heart 6 look). Unbuilt: the golden tenth, pairs, the tree's later rounds; then the reset.
-- **Waiting for the owner:** the push to GitHub, the Backblaze lifecycle rule, sound mixes and auto sign-in (I16,
-  I19). Everything else on the checklist is confirmed. Builders' worktrees under `.claude/worktrees/` for finished
-  rounds are merged and can be cleared by their own sessions; the look-back copy of the old test world is in
-  `~/pets-test/`.
-- **Paid, standing:** real game limits $6 a day, $30 a month, $2 a creature; talking 1000 lines a day; the test home
-  $2 a day, $20 in all. Before saying something paid is on, send one real call through it.
-- How it works now: log every ask first (`fixes` skill); fixes wait for a round and are seen in the whole; tests
-  `npm run check`, `npm test`, `npm run test:merge`; **the owner pushes**
-  (`git -C /home/devin/Friend/pet-bots push origin main`); auto mode may also refuse messages to sessions, so give a
-  builder a complete brief at the start; be sparing of CPU and memory with several builders.
 
 ## After that
 - Rounds 3 to 6 (`docs/plan-2026-12-26.md`). Dust-ball tussle and found eggs are in round 3.
