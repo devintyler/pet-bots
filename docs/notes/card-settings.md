@@ -118,10 +118,15 @@ Delete deep red, asks once more.
 Two groups: the sounds of pressing and opening, and **secondary sounds** (leaf rustles, hovers) that sit a little
 under them, through one level setting. Vary repeats; each slot or button its own pitch; a short closing sound.
 
+## Settings and the tree card (2026-12-30)
+- They change very little: quick mute on top (other sound controls collapsed), and "Pay with sparks" among the quick
+  ones. Everything else is semi-permanent: a "tweaks" part of the one large settings place; To do and status may move
+  there too. The small panel and the full page become one, well organised and collapsed; nothing is lost. Its own Opus.
+- Tree card: a creature in the tree has the card in the Nook manner, room and things up front; may grow later.
+- Kept for later: the thing pane's **Arbour** version (they like swinging it with the mouse).
+
 ## Where it stands
-**Chosen and done:** the creature card (`round3.html`: Clearings, Low mist), shop and basket (`nook.html`: The hollow,
-Knotholes), thing pane (`thing.html`: kept, taken as Climbing, the one it opens on). All on
-`http://100.78.201.111:8874/` (unit `pets-ideas`). Pages are on branches `ui-ideas-opus` (`1079715`) and `ui-thing`
-(`74c3e7b`), not merged: the pages are the reference for building, so keep the branches.
-**Next:** the tree card and settings (asking the owner about use first; a fresh Opus 5.6 session), Morning mist (album),
-the other surfaces listed above, the phone, then into the game.
+Two Opus 5.6 sessions: tree card (the thing session, `ui-thing`, `2026-12-30-interface-tree.html`) and settings (fresh,
+`ui-settings`, `2026-12-30-interface-settings.html`). Chosen already: card, shop, basket, thing pane (`8874/round3`,
+`nook`, `thing`; branches `ui-ideas-opus`, `ui-thing`, unmerged: keep them). Then Morning mist (album), the other
+surfaces, the phone, then into the game. Any served sample page must take only known values from its address.
