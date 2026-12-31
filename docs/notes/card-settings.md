@@ -114,6 +114,10 @@ Branches, as for creatures' cards but smaller (a thing has little to say), the v
 thing and looks attached. A thing in the world: by day, night and cave. From the basket or shop: beside that panel.
 Delete deep red, asks once more.
 
+## Sound, for the whole interface (2026-12-30)
+Two groups: the sounds of pressing and opening, and **secondary sounds** (leaf rustles, hovers) that sit a little
+under them, through one level setting. Vary repeats; each slot or button its own pitch; a short closing sound.
+
 ## Where it stands
 Shop and sound changes with the old Opus session. The thing pane with a fresh Opus 5.6 session (branch `ui-thing`, from
 `ui-ideas-opus`, file `2026-12-30-interface-thing.html`). Then: tree card and settings, Morning mist, the rest listed
