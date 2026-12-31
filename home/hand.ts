@@ -73,6 +73,8 @@ export type HandParts = {
   firstTouch: () => void; // sound may start now
   /** A swipe of wind from one x of the home to another, at the height of the swiped line. */
   gust?: (from: number, to: number, line: Line) => void;
+  /** Is there something that a resting finger is meant for, such as a way through? Then it makes no wind (B42). */
+  takesHold?: (x: number, y: number) => boolean;
   /** Where a creature let go of now comes down instead of under the finger (its own room in the tree, lit for it). */
   dropAt?: (id: string) => Spot | null;
   /** Does it not know you yet (fewer than three hearts)? Then it lets itself be carried only a short way. */
@@ -90,6 +92,8 @@ export class Hand {
   #p: HandParts;
   #fingers = new Map<number, Finger>();
   #under: string | null = null; // what the first finger came down on
+  #held = false; // the finger came down on something that takes a hold
+  #from: string | undefined; // the part of the place in which it came down
   #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'brush' | 'carry' | 'pinch' | 'gust' = 'none';
   #holding: Holding | null = null;
   #landsAt: Spot | null = null; // where it would come down now
@@ -180,6 +184,8 @@ export class Hand {
     if (this.#fingers.size === 1) {
       this.#under = this.#p.stage.under(this.#ray(e.clientX, e.clientY));
       this.#mode = 'maybe-tap';
+      this.#held = !!this.#p.takesHold?.(e.clientX, e.clientY); // asked once: a door may open meanwhile, and something else be under the finger
+      this.#from = this.#p.eye.area;
       if (this.brush && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') {
         this.#mode = 'brush';
         this.#stroke(e.clientX, e.clientY, true);
@@ -288,6 +294,7 @@ export class Hand {
   }
 
   #tap(f: Finger): void {
+    if (this.#p.eye.area !== this.#from) return; // it has led through a door meanwhile: that was all it was for
     const { room, stage, tell, chosen } = this.#p;
     if (this.#p.first?.(f.x, f.y)) return;
     const id = this.#under;
@@ -411,7 +418,7 @@ export class Hand {
     const now = performance.now();
     const f = [...this.#fingers.values()][0];
     if (this.#mode === 'maybe-tap' && f && now - f.since > HOLD && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') this.#mode = 'pet';
-    if (this.#mode === 'maybe-tap' && f && !this.#under && now - f.since > WINDS && this.#p.room.may === 'act' && this.#p.gust) this.#mode = 'gust';
+    if (this.#mode === 'maybe-tap' && f && !this.#under && now - f.since > WINDS && this.#p.room.may === 'act' && this.#p.gust && !this.#held) this.#mode = 'gust';
     if (this.#mode === 'pet' && f && this.#ranOff(this.#under!, f)) this.#mode = 'none'; // a shy one has had enough, and is gone from under the hand
     if (this.#mode === 'pet' && f && now - this.#petted.seen > PET_AGAIN) {
       this.#petted.seen = now;

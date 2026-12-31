@@ -128,4 +128,6 @@ Then: Morning mist (album), the other surfaces and the phone, still to be design
 - Shop and basket have a piece of the shape of their wood under the words (`n-solid`), which takes the taps.
 - While you look into the tree, choosing somebody outside leads out (`Card.show`); the small card is only for narrow screens now.
 - The interface's two volumes are not gains but numbers that `UiSounds` multiplies with (`forUi`: `main`, `soft`).
+- `ownWay` (`page.ts`): every way in which the owner goes somewhere calls it, and it ends Sit back (B41). A new way has to call it too.
+- `takesHold` (`hand.ts`, `tree/visit.ts`): what a resting finger is meant for makes no wind; asked once, when the finger comes down.
 - B36 is open. I56 and I57 wait for the owner's choice.
