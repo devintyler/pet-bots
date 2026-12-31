@@ -98,7 +98,9 @@ say to everyone, egg, grown, changed, goodbye, brushing, sign-in, loading, marke
 panel and To do page.
 
 ## Where it stands
-The card is done (`51f6b35` on `ui-ideas-opus`, `http://100.78.201.111:8874/round3.html`). Opus is on the Nook's
-first half: shop, basket and the thing pane, three layouts, day and night (`2026-12-30-interface-nook.html`).
+The card is done (`51f6b35` on `ui-ideas-opus`, `http://100.78.201.111:8874/round3.html`). The Nook's first half is with
+the owner: `http://100.78.201.111:8874/nook.html` (`2026-12-30-interface-nook.html`, `40ded4f`): The hollow, The old
+trunk, Knotholes; with an awake snail. A menu that stayed open after closing the card is being fixed. The Opus session
+is at about 760k of 1M: the next round goes to a fresh Opus 5.6 session that reads these pages' code.
 Then tree card and settings, Morning mist, the rest above, the phone, then into the game a screen at a time.
 Any served sample page must take only known values from its address (it shares a host with the game).
