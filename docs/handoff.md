@@ -5,6 +5,8 @@ their work, merge, and keep the game running. Do not build large things yourself
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
 ## Now (2027-01-01, evening) — read this first
+- The room ceremony's building animation is in the test home only (branch `ceremony-1`, merged into `hearts-tree`),
+  waiting for the owner's comments (`notes/room-ceremony.md` on that branch). No builders are pending.
 - All of the new interface is in the real game (2027-01-01), phone included. The owner has some rows still to try.
   Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
 - One builder agent at work inside the design session: `ceremony-1` (`notes/room-ceremony.md`). Otherwise; the test home runs the same code as the real game. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
