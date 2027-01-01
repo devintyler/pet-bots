@@ -83,6 +83,8 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
 - Open: whether it waits for a tap; where the words for the colour come from (a model call would be paid: show the
   prompt first); whether creatures that already have a room get one later.
 
+**The rhythm drum's look, again (P3, asked 2027-01-01):** the new one fits the rest and will do for now.
+
 **Asked 2026-12-31, for later**
 - **Playing at a play place (P2):** call a creature over to it (the song crystals; the fire for a marshmallow), or when
   one is there, tapping and playing with the place makes others want to join and drop what they do; or drag one onto it,

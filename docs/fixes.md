@@ -55,6 +55,15 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B54 | P2 | Dragging a creature into the tree with its card open does not change the card to the tree one (from the glade it seemed to become the cave one) | taken |
 | B55 | P2 | Seen on Steepwell facing left or right: when clapping, shocked or otherwise crossing its arms before its face, the back arm comes in front of the body, flips, or seems to grow from the mouth. Laughing with a hand over the mouth looks better. Check all creatures | taken |
 | B56 | P3 | Stacking stones: the first stone floats a little above the floor (most visible in the cave) | taken |
+| I74 | P2 | Phone bar: Follow/Following is confusing (unclear which creature it takes when several are on screen): put Hearts in its place | open |
+| I75 | P2 | Phone: with many more creatures, the row of faces scrolls sideways | open |
+| I76 | P2 | Dragging or panning sometimes grabs a creature or thing by accident: taking hold should need a short press and hold, with a sign that it is held. On phone and PC (seen more on the phone) | open |
+| I77 | P2 | Phone: the creature card can be a bit smaller all over, to leave more room to see the creature | open |
+| B57 | P2 | Top left, the "+n" of what is new opens its little panel, but "less" does not close it: it opens again (phone, by tap or click) | open |
+| B58 | P2 | Phone, creature card, Friends: names are cut off at the bottom, and "like each other" sits against the bottom edge | open |
+| I78 | P2 | Phone: dragging a creature a long way is slow: the view should move faster the longer it is held at one side | open |
+| I79 | P2 | Phone (iPhone 17): the picture is rather slow and jerky, though everything works. Find out why; improve (owner: to think through later) | open |
+| B59 | P2 | The rhythm drum's sounds no longer match: notes seem to overlap or cut each other off (of four notes only every other one was heard, on the PC) | open |
 | B48 | P3 | (Noticed by a builder) The interface sounds were meant to have a soft room echo that has been silent in Chrome all along (`home/ui/sound.ts` hands it over before filling it), so every sound was chosen without it. Repairing it changes how all of them sound: the owner to decide | open |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
