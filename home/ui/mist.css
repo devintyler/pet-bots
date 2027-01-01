@@ -1,0 +1,70 @@
+/* The album and the bar under a moment that is watched again, on a wide screen: "Morning mist" (mist.ts, meadow.ts). On a phone both
+   are those of album.css. The colours of words and buttons are those of bits.css. */
+.misty.day { --mist: #f7f9ef; --mist-2: #eef3e4; --heart: #b32f50; } .misty.night { --mist: #183a59; --mist-2: #10294a; --heart: #ffb4c2; } .misty.cave { --mist: #15506a; --mist-2: #0f3a54; --heart: #ffc4d3; }
+.misty.nook { --mist: #183a59; --mist-2: #10294a; } .misty.nook-day { --mist: #183a59; --mist-2: #10294a; }
+#album.misty, #moment.misty { position: fixed; inset: auto 0 0; z-index: 4; width: auto; max-width: none; max-height: none; translate: none; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 16px/1.4 'Literata', Georgia, serif; pointer-events: none; }
+.misty > :not(.m-frame), .misty [data-for] { display: none !important; }
+.m-frame { position: relative; }
+.m-veil { position: absolute; inset: -70px 0 0; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--mist) 84%, transparent) 34%, color-mix(in srgb, var(--mist-2) 96%, transparent)); -webkit-backdrop-filter: blur(15px) saturate(.8); backdrop-filter: blur(15px) saturate(.8); -webkit-mask-image: linear-gradient(transparent, #000 38%); mask-image: linear-gradient(transparent, #000 38%); }
+.m-meadow { position: absolute; left: 0; bottom: 0; pointer-events: none; }
+.m-in { position: relative; }
+.misty button { min-height: 0; margin: 0; border: 0; color: var(--ink); font: inherit; pointer-events: auto; -webkit-user-select: none; user-select: none; }
+.misty :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* a button: glass with a lit rim, and a light in it that wakes under the hand */
+.misty :is(.keep, .m-go, #album-close, .buttons button) { justify-content: center; gap: 8px; border-radius: 23px; background: var(--pane); box-shadow: inset 0 0 0 1.2px var(--rim), inset 0 -8px 14px -8px var(--warm), 0 3px 9px #13263333; transition: translate .18s, box-shadow .25s; }
+.misty :is(.keep, .m-go, #album-close, .buttons button):hover { box-shadow: inset 0 0 0 1.6px var(--rim), inset 0 -14px 20px -6px var(--warm), 0 4px 16px 2px var(--warm); }
+.misty :is(.keep, .m-go, #album-close, .buttons button):active { translate: 0 2px; }
+.misty :is(#album-close, .m-go) svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- the album ---- */
+body:has(#album.misty:not([hidden], [inert])) :is(#who, .ui-low) { opacity: 0; pointer-events: none; } /* the mist lies over the faces */
+#album .m-in { padding: 74px 0 34px; pointer-events: auto; }
+.m-head { display: flex; align-items: baseline; gap: 26px; padding: 0 130px 0 112px; }
+#album.misty h2 { margin: 0; font: 300 40px/1.05 'Fraunces', Georgia, serif; }
+#album.misty.cave h2 { font: 500 34px/1.05 'Kiwi Maru', Georgia, serif; }
+#album.misty #album-trouble { margin: 0; color: var(--berry); }
+#album.misty #album-close { position: absolute; right: 62px; top: 74px; width: 44px; height: 44px; padding: 0; z-index: 1; }
+.m-row { position: relative; margin-top: 12px; }
+.m-scroll { --l: 0px; --r: 0px; padding: 2px 112px 4px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 calc(var(--l) + 24px), #000 calc(100% - var(--r) - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 calc(var(--l) + 24px), #000 calc(100% - var(--r) - 24px), transparent); }
+.misty .m-go { position: absolute; top: 74px; z-index: 1; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
+.m-go[data-go='-1'] { left: 34px; } .m-go[data-go='1'] { right: 34px; }
+/* Column after column: the name of a day stands over its first moment. */
+.misty #album-list { display: grid; grid-auto-flow: column; grid-template-rows: 28px auto; grid-auto-columns: 224px; gap: 2px 26px; width: max-content; }
+.misty #album-list h3 { grid-row: 1; margin: 0; font: 400 17px/1.3 'Literata', Georgia, serif; color: var(--soft); white-space: nowrap; }
+.misty #album-list > p { grid-row: 2; width: 460px; margin: 20px 0 120px; font-size: 18px; }
+.misty .moment { grid-row: 2; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 4.7em auto; gap: 0 8px; align-content: start; margin: 0; }
+.misty .moment .picture { height: 138px; min-height: 0; padding: 10px 14px 8px; border: 0; border-radius: 74px 66px 78px 62px / 66px 74px 62px 72px; box-shadow: inset 0 0 26px 10px color-mix(in srgb, var(--mist) 88%, transparent), 0 0 18px 4px color-mix(in srgb, var(--mist) 60%, transparent); transition: translate .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s; }
+.misty .moment .picture:hover { translate: 0 -4px; box-shadow: inset 0 0 22px 6px color-mix(in srgb, var(--mist) 70%, transparent), 0 6px 26px 6px var(--warm); }
+.misty .moment .picture.morning { background: radial-gradient(60% 50% at 70% 24%, #fff6d8, transparent), linear-gradient(#f9d9b4, #e8dcb6 60%, #a9c48a); }
+.misty .moment .picture.day { background: radial-gradient(60% 50% at 30% 20%, #ffffff, transparent), linear-gradient(#bfe3ee, #d5ebc8 62%, #9cc07e); }
+.misty .moment .picture.evening { background: radial-gradient(60% 50% at 72% 32%, #ffe0a6, transparent), linear-gradient(#e99f87, #d3a9a6 58%, #7f9070); }
+.misty .moment .picture.night { background: radial-gradient(34% 34% at 74% 24%, #dfe9ff, transparent), linear-gradient(#2c3c70, #41608a 62%, #355950); }
+.misty .moment .picture.cave { background: radial-gradient(50% 50% at 30% 40%, #b9a4f4aa, transparent), linear-gradient(#3f3470, #5f6aa6 62%, #3d5a78); }
+.misty .moment img { flex: 0 1 104px; height: 108px; filter: drop-shadow(0 4px 4px #1a2a2a55); }
+.misty .moment .picture i { right: 13px; top: 11px; bottom: auto; width: 34px; height: 34px; padding: 0 0 0 3px; background: #fffdf4e6; color: #27463e; box-shadow: 0 2px 7px #1326334d; font-size: 14px; line-height: 34px; text-align: center; }
+.misty .moment .picture b { left: 14px; top: 12px; padding: 4px 11px 5px; border: 0; border-radius: 13px; background: linear-gradient(#fff6dc, #ffd68c); box-shadow: 0 0 12px 2px #ffd98a99; color: #4a3110; font: 500 14px/1 'Literata', Georgia, serif; }
+.misty .moment .line { display: -webkit-box; align-self: start; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; grid-column: 1 / -1; margin: 8px 4px 0; font-size: 16.5px; line-height: 1.3; text-wrap: pretty; }
+.misty .moment .when { grid-column: 1; grid-row: 3; align-self: center; margin: 0 0 0 4px; font-size: 14.5px; line-height: 1.25; opacity: 1; color: var(--soft); }
+.misty .moment .keep { grid-column: 2; grid-row: 3; height: 38px; max-width: none; padding: 0 15px; white-space: nowrap; }
+.misty .keep[aria-pressed='true'], .misty #moment-keep[aria-pressed='true'] { background: linear-gradient(#fff6dc, #ffdf9a 45%, #f0b95c); color: #4a3110; }
+.misty .moment .keep.sure { grid-column: 1 / -1; background: linear-gradient(#b64a4f, #942f3b 45%, #74202f); color: #fff1ea; }
+.misty .moment:has(.sure) .when { display: none; }
+
+/* ---- while one is watched ---- */
+#moment.misty[hidden], #album.misty[hidden] { display: none; }
+#moment.misty { text-align: center; }
+#moment .m-in { padding: 64px 20px 30px; }
+#moment.misty #moment-day { font-size: 16px; line-height: 1.2; opacity: 1; color: var(--soft); }
+#moment.misty #moment-line { margin: 4px auto 16px !important; max-width: 760px; font: 300 30px/1.16 'Fraunces', Georgia, serif; text-wrap: balance; }
+#moment.misty .buttons { display: flex; justify-content: center; gap: 12px; }
+#moment.misty .buttons button { height: 46px; padding: 0 21px; font-size: 17px; }
+#moment.misty #moment-fast[aria-pressed='true'] { background: linear-gradient(#fff6dc, #ffdf9a 45%, #f0b95c); }
+#moment.misty #moment-back { background: var(--yes); color: var(--on); font-weight: 500; }
+/* It is the past: pale mist comes in from all sides, for as long as one is watched, and old colours over everything before and after. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .watching #line { bottom: 268px; }
+  #flashback { background: radial-gradient(ellipse 74% 70% at 50% 46%, transparent 44%, rgb(250 242 220 / .42) 74%, rgb(252 247 232 / .93) 100%); }
+  #flashback::after { background: radial-gradient(ellipse 80% 80% at 50% 50%, rgb(232 190 120 / .16), rgb(255 248 228 / .5)); }
+}
+@media (max-height: 800px) { #album .m-in { padding: 54px 0 20px; } #album.misty #album-close { top: 54px; } #album.misty h2 { font-size: 34px; } .misty .moment .picture { height: 120px; } .misty .moment img { height: 92px; } }
+@media (prefers-reduced-motion: reduce) { .misty * { transition: none !important; } }

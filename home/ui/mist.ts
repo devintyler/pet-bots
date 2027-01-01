@@ -66,7 +66,7 @@ export class MistAlbum {
   #album: Mist;
   #moment: Mist;
   constructor({ sounds, look }: Around) {
-    const album = (this.#album = new Mist('album', ALBUM, { 'album-close': { kind: '', says: SIGNS.close, label: 'Close' } }, 430, [0.02, 0.985], {
+    const album = (this.#album = new Mist('album', ALBUM, { 'album-close': { kind: '', says: SIGNS.close, label: 'Close' } }, 430, [0.004, 0.996], {
       look,
       opened: () => ((scroll.scrollLeft = 0), edges(), sounds.open(album.look)),
       closed: () => document.body.classList.contains('watching') || sounds.close(album.look),

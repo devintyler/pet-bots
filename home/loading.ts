@@ -57,6 +57,7 @@ let furthest = 0;
 const showBar = () => {
   const part = (furthest = Math.max(furthest, howFar(files, expected, step, built))); // a bar never goes back
   at('loading-bar').style.transform = `scaleX(${part.toFixed(3)})`;
+  at('loading').style.setProperty('--part', part.toFixed(3)); // for the vine of a wide screen (ui/loading.css)
   at('loading').setAttribute('aria-valuenow', String(Math.round(part * 100)));
 };
 

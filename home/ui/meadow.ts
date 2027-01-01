@@ -105,7 +105,7 @@ export class Meadow {
     if (!w || w === this.#wide) return;
     this.#wide = w;
     sized(this.#canvas, w, tall);
-    this.#clouds = Array.from({ length: Math.ceil(w / 76) }, (_, i, all) => ({ x: (i / (all.length - 1)) * w + (r() - 0.5) * 90, y: tall * 0.3 + r() * 70, size: 1.3 + r() * 1.5, from: r() * 0.4, side: i % 2 ? 1 : -1 }));
+    this.#clouds = Array.from({ length: Math.ceil(w / 76) }, (_, i) => ({ x: i * 78 + (r() - 0.5) * 90, y: tall * 0.3 + r() * 70, size: 1.3 + r() * 1.5, from: r() * 0.4, side: i % 2 ? 1 : -1 }));
     const one = (x: number, high: number, lean: number, kind: Kind, from: number, low: boolean): Plant => ({ x, y: tall - high * 0.7, high, lean, kind, from, own: r(), low, ang: 0, vel: 0 });
     this.#plants = [];
     for (const at of this.#groups)

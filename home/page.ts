@@ -85,6 +85,7 @@ import { SettingsChest } from './ui/settings.ts';
 import { UiSounds } from './ui/sound.ts';
 import { ThingPane } from './ui/thing-pane.ts';
 import { Bits } from './ui/bits.ts';
+import { MistAlbum } from './ui/mist.ts';
 import { PopUps } from './ui/pop-ups.ts';
 import { CallFlower, TopRow } from './ui/top-row.ts';
 import { HollowShop } from './ui/hollow.ts';
@@ -977,7 +978,8 @@ const woodLook = (): 'nook' | 'nook-day' => (lookAt(hourNow(), false) === 'day' 
 const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
 const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
 const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => lookIn(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
-const arrangeAll = () => [...tops, popUps].forEach((one) => one.arrange(wideScreen.matches));
+const mist = new MistAlbum({ sounds: uiSounds, look: () => lookIn(eye.is.x) });
+const arrangeAll = () => [...tops, popUps, mist].forEach((one) => one.arrange(wideScreen.matches));
 wideScreen.addEventListener('change', arrangeAll);
 arrangeAll();
 setInterval(() => room.place && tops.forEach((t) => t.look(cardLook(eye.is.x))), 400); // as the row of faces (card.ts)
@@ -1431,7 +1433,7 @@ let beside: Box[] = [], besideAt = 0, about: string | null = null, handAt = 0;
 /** The grown panels that lie at the sides now. On a phone they lie below or over everything, and nothing slides. */
 function panelsBeside(): Box[] {
   if (!wideScreen.matches || album.watching) return [];
-  return [...document.querySelectorAll<HTMLElement>('#card.vine .v-frame, .panel, .wood-pane')].filter((e) => e.offsetWidth > 0 && !e.closest('[inert]')).map((e) => {
+  return [...document.querySelectorAll<HTMLElement>('#card.vine .v-frame, .panel:not(.misty), .wood-pane')].filter((e) => e.offsetWidth > 0 && !e.closest('[inert]')).map((e) => {
     const r = e.getBoundingClientRect(), more = e.matches('.v-frame, .on-wood, .wood-pane') ? 22 : 6; // bark and leaves reach over it
     return { x: r.x - more, y: r.y - more, w: r.width + 2 * more, h: r.height + 2 * more };
   });
