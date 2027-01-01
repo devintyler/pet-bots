@@ -81,6 +81,7 @@ import { readView } from './view.ts';
 import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import { letters } from './ui/creature-card.ts';
+import { setHidden } from './ui/arrange.ts';
 import { PhoneBar, sayTo } from './ui/phone-bar.ts';
 import { keyboardIs, onKind, safe, screenIs } from './ui/screen.ts';
 import { Over } from './ui/over.ts';
@@ -1201,13 +1202,13 @@ setInterval(() => (hasRoom(), card.views(!!card.who && visit!.home.focus !== nul
 /** The swirl under a finger that is about to make wind. */
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;
-  sign.hidden = !finger;
+  setHidden(sign, !finger);
   if (finger) sign.style.transform = `translate(${finger.x}px, ${finger.y}px)`;
 }
 /** And around the finger that has taken hold of somebody or something: it may cover the whole of it on a phone. */
 function showHold(): void {
   const sign = at('gripped'), finger = hand.holds;
-  if (sign.hidden !== !finger) sign.hidden = !finger;
+  setHidden(sign, !finger);
   if (finger) sign.style.transform = `translate(${finger.x}px, ${finger.y}px)`;
 }
 canvas.addEventListener('keydown', (e) => {
@@ -1243,6 +1244,7 @@ for (const kind of ['pointerup', 'touchend', 'click', 'keydown'] as const)
 // Said in the settings while the sound is being held back, so that a silent phone can be told apart from a quiet one.
 setInterval(() => {
   const held = soundOn && !sounds.awake;
+  uiSounds.prepare(); // as soon as there may be sound
   at('sound-state').hidden = !held;
   if (held) at('sound-state').textContent = `The browser is holding the sound back (${sounds.state ?? 'not started'}). Tap anywhere.`;
 }, 1000);
@@ -1316,10 +1318,11 @@ addEventListener('resize', homeCovered);
  */
 function showCarried(): void {
   const ghost = at<HTMLImageElement>('carried'), finger = hand.finger, id = hand.carrying, thing = id ? room.things.get(id) : undefined;
-  document.body.classList.toggle('carries-somebody', !!id && !thing);
+  const somebody = !!id && !thing; // here and below: written only when it changes, or every picture of the home has the whole page styled anew (I79)
+  if (document.body.classList.contains('carries-somebody') !== somebody) document.body.classList.toggle('carries-somebody', somebody);
   const on = finger && thing && document.elementFromPoint(finger.x, finger.y) !== canvas;
   const picture = on ? stage.portrait(id!, 128) : null, where = on ? stage.where(id!) : null;
-  ghost.hidden = !picture || !where;
+  setHidden(ghost, !picture || !where);
   if (!picture || !where || !finger) return;
   if (ghost.src !== picture) ghost.src = picture;
   const edge = where.middle.clone().setY(where.middle.y + 1).project(camera).y - where.middle.clone().project(camera).y; // how much of the screen one length is
@@ -1330,7 +1333,7 @@ function showCarried(): void {
 /** The sign on whoever another one is held over: beside the head, on the side that the hand leaves free. */
 function showOver(): void {
   const sign = at('over'), under = hand.over && stage.where(hand.over), held = hand.carrying && stage.where(hand.carrying);
-  sign.hidden = !under || !held;
+  setHidden(sign, !under || !held);
   if (!under || !held) return;
   const top = under.middle.clone().setY(under.middle.y + under.height * 0.5).project(camera), side = held.middle.x > under.middle.x ? -1 : 1;
   const tall = ((top.y - under.middle.clone().project(camera).y) * canvas.clientHeight) / 2; // half of it, in pixels
@@ -1401,9 +1404,9 @@ let eggSays: { id: string; until: number } | null = null;
 function sayEgg(): void {
   const box = at('egg-says'), egg = eggSays && room.eggs.get(eggSays.id), where = egg && stage.where(egg.id);
   const state = egg && eggState(egg, clock.now());
-  if (!eggSays || !egg || !where || performance.now() > eggSays.until || (state !== 'resting' && state !== 'growing')) return void (box.hidden = true);
+  if (!eggSays || !egg || !where || performance.now() > eggSays.until || (state !== 'resting' && state !== 'growing')) return setHidden(box, true);
   const spot = screen({ x: where.middle.x, y: where.middle.y + where.height * 0.75, z: where.middle.z });
-  box.hidden = !spot;
+  setHidden(box, !spot);
   if (!spot) return;
   const says = waitingEggSays(state, egg.about, clock.now());
   if (box.textContent !== says) box.textContent = says;

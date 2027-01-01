@@ -4,6 +4,7 @@
 // words as the game's own bubbles (so the marker at the side of the screen shows one that is out of sight), and the sounds
 // (noises.ts, and the game's). A page that comes in late joins in the middle. The owner's tap on the flame of one toasting
 // alone is told to the world (`help-toast`), which decides; the page puffs at once.
+import { setHidden } from '../ui/arrange.ts';
 import * as THREE from 'three';
 import type { Act } from '../../shared/messages.ts';
 import type { ItemRecord } from '../../shared/item.ts';
@@ -144,7 +145,7 @@ export class Toasts {
     }
     this.#heat += (heat - this.#heat) * (1 - Math.exp(-seconds * 2.5));
     this.noises.update({ heat: this.#heat, toasted, flame });
-    this.#ask.hidden = !asking;
+    setHidden(this.#ask, !asking);
     if (asking) this.#ask.style.transform = `translate(${asking.x.toFixed(0)}px, ${(asking.y - 70).toFixed(0)}px) translate(-50%, -100%)`;
   }
   #heat = 0;

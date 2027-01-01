@@ -60,6 +60,12 @@ export class UiSounds {
     this.#outlet = outlet;
   }
 
+  /** Builds its room ahead, once: made at the first button it held up the picture just as something opened (I79). */
+  prepare(): void {
+    const o = this.#outlet();
+    if (o) this.#roomIn(o);
+  }
+
   // ---- what happens ----
   open(look: LookName): void {
     this.#as(look, 'open', () => {

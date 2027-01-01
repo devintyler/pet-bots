@@ -53,35 +53,49 @@ const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n;
 });
-/** Rows from below to above, as the graphics card gives them. Not compressed: these pictures are small. */
+/** Rows from below to above, as the graphics card gives them. Not compressed: these pictures are small. Written straight into one array: put together from lists, it held up the picture of the home (I79). */
 export function png(rgba: Uint8Array, size: number): Uint8Array {
-  const row = size * 4 + 1,
+  const row = size * 4 + 1, BLOCK = 65535,
     raw = new Uint8Array(row * size); // every row begins with a 0: "no filter"
   for (let y = 0; y < size; y++) raw.set(rgba.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * row + 1);
 
-  const parts: number[] = [0x78, 1]; // zlib, holding blocks that are just copied
-  for (let at = 0; at < raw.length; at += 65535) {
-    const block = raw.subarray(at, at + 65535),
-      n = block.length;
-    parts.push(at + n >= raw.length ? 1 : 0, n & 255, n >> 8, ~n & 255, (~n >> 8) & 255);
-    for (const b of block) parts.push(b);
-  }
-  let a = 1,
-    b = 0;
-  for (const v of raw) {
-    a = (a + v) % 65521;
-    b = (b + a) % 65521;
-  }
-  parts.push(b >> 8, b & 255, a >> 8, a & 255);
-
-  const four = (n: number) => [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255];
-  const chunk = (name: string, data: ArrayLike<number>) => {
-    const body = [...Array.from(name, (c) => c.charCodeAt(0)), ...Array.from(data)];
+  const packed = 2 + Math.ceil(raw.length / BLOCK) * 5 + raw.length + 4, // zlib, holding blocks that are just copied
+    file = new Uint8Array(8 + (12 + 13) + (12 + packed) + 12), view = new DataView(file.buffer);
+  file.set([137, 80, 78, 71, 13, 10, 26, 10]);
+  let at = 8;
+  /** One part of the file: how long, its name, what `fill` writes, and a sum over both. */
+  const chunk = (name: string, long: number, fill: (from: number) => void): void => {
+    view.setUint32(at, long);
+    for (let i = 0; i < 4; i++) file[at + 4 + i] = name.charCodeAt(i);
+    fill(at + 8);
     let crc = 0xffffffff;
-    for (const v of body) crc = TABLE[(crc ^ v) & 255] ^ (crc >>> 8);
-    return [...four(data.length), ...body, ...four((crc ^ 0xffffffff) >>> 0)];
+    for (let i = at + 4; i < at + 8 + long; i++) crc = TABLE[(crc ^ file[i]) & 255] ^ (crc >>> 8);
+    view.setUint32(at + 8 + long, (crc ^ 0xffffffff) >>> 0);
+    at += 12 + long;
   };
-  return Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...chunk('IHDR', [...four(size), ...four(size), 8, 6, 0, 0, 0]), ...chunk('IDAT', parts), ...chunk('IEND', [])]);
+  chunk('IHDR', 13, (to) => {
+    view.setUint32(to, size);
+    view.setUint32(to + 4, size);
+    file.set([8, 6, 0, 0, 0], to + 8);
+  });
+  chunk('IDAT', packed, (to) => {
+    file.set([0x78, 1], to);
+    to += 2;
+    for (let from = 0; from < raw.length; from += BLOCK) {
+      const block = raw.subarray(from, from + BLOCK), n = block.length;
+      file.set([from + n >= raw.length ? 1 : 0, n & 255, n >> 8, ~n & 255, (~n >> 8) & 255], to);
+      file.set(block, to + 5);
+      to += 5 + n;
+    }
+    let a = 1, b = 0;
+    for (let i = 0; i < raw.length; i++) {
+      a = (a + raw[i]) % 65521;
+      b = (b + a) % 65521;
+    }
+    view.setUint32(to, ((b << 16) | a) >>> 0);
+  });
+  chunk('IEND', 0, () => {});
+  return file;
 }
 function toBase64(bytes: Uint8Array): string {
   let text = '';

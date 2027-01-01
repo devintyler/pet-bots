@@ -289,7 +289,7 @@ export class TreeVisit {
       this.sound.fire(0, 1);
     }
     this.#was = this.inside;
-    if (!this.inside) return void (this.#names.hide(), this.#chest.hide(), this.#zz.hide(), document.body.classList.remove('room-open')); // the names are the tree's: out of it, by whatever way, they go
+    if (!this.inside) return void (this.#names.hide(), this.#chest.hide(), this.#zz.hide(), document.body.classList.contains('room-open') && document.body.classList.remove('room-open')); // the names are the tree's: out of it, by whatever way, they go
     this.#flames();
     void this.sound.wake(); // the game's sound may only now have had its first touch
     const { canvas } = this.#p;

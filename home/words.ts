@@ -1,6 +1,7 @@
 // What you call things, and what you say to them: the line on a card to type a name, the small card about a spot or a visitor,
 // the line to say something, your own words at the edge of the screen, and the small tag that asks for a name. Only the owner's
 // page gets any of it. What you type is only ever set as plain text.
+import { setHidden } from './ui/arrange.ts';
 import type { Place } from '../shared/place.ts';
 import { VISITOR_KINDS } from '../shared/visitor.ts';
 import { SHOP } from '../shared/shop.ts';
@@ -291,7 +292,7 @@ export class Words {
     const body = what && !point ? (stage.where(visitor?.id ?? what)?.middle ?? null) : null;
     const spot = point ? this.#p.spot(point) : body && { x: body.x, y: body.y + 0.3, z: body.z };
     const where = what && !busy && spot ? screen(spot) : null;
-    tag.hidden = !where;
+    setHidden(tag, !where);
     if (!where) return;
     const words = this.#tag ? (room.names.get(what!) ?? 'Name it') : 'Name it?';
     if (this.#drawn.tag !== words) {

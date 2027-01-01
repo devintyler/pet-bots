@@ -12,6 +12,7 @@ import { face } from './ui/face-row.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const PIXELS = 256;
+const REST = 90; // ms between two pictures
 
 type Parts = { room: Room; eye: Eye; stage: Stage; clock: Clock; tell: Link['tell']; opens: () => void }; // opens: whatever else is open there goes away
 
@@ -26,6 +27,7 @@ export class Forms {
   #pictures: { box: HTMLElement; record: CreatureRecord }[] = [];
   #drawn = '';
   #asked = 0;
+  #next = 0; // when the next picture may be drawn
 
   constructor(parts: Parts) {
     this.#p = parts;
@@ -56,12 +58,20 @@ export class Forms {
     this.#wardrobe();
     if (this.#egg) this.#eggCard();
   }
-  /** Every frame: one picture at most, because each takes a moment. */
+  /**
+   * Every frame: one picture at most, and a rest after it, because each takes a moment. Only what can be seen: the wardrobe is filled
+   * whenever a card opens, and drawing it all behind its closed door held up the home just then (I79).
+   */
   update(): void {
-    const next = this.#pictures.shift();
-    if (next?.box.isConnected) {
-      const src = this.#p.stage.figure(next.record, PIXELS);
-      if (src) next.box.replaceChildren(Object.assign(new Image(), { src, alt: '' }));
+    if (this.#pictures.length && performance.now() >= this.#next) {
+      this.#next = performance.now() + REST;
+      this.#pictures = this.#pictures.filter((x) => x.box.isConnected);
+      const next = this.#pictures.find((x) => x.box.offsetParent);
+      if (next) {
+        this.#pictures.splice(this.#pictures.indexOf(next), 1);
+        const src = this.#p.stage.figure(next.record, PIXELS);
+        if (src) next.box.replaceChildren(Object.assign(new Image(), { src, alt: '' }));
+      }
     }
     if (performance.now() - this.#asked < 300) return;
     this.#asked = performance.now();

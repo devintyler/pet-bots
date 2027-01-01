@@ -86,3 +86,4 @@
 .clearing.vine:is(.nook, .nook-day) :is(h2, #grown-title) { font-weight: 500; font-family: 'Fraunces', Georgia, serif; color: var(--title); text-shadow: 0 1px 16px #ff9d4a66, 0 1px 2px #2a120699; }
 .clearing.vine:is(.nook, .nook-day) p { text-shadow: 0 1px 2px #2a120680; }
 #say.clearing:is(.nook, .nook-day) h2 { font-size: 27px; } /* these letters are wider: still one line */
+.grown:not(.phone) #say.clearing.cave h2 { font-size: 24px; white-space: nowrap; } /* and those of the cave wider still */

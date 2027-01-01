@@ -2,6 +2,7 @@
 // "Tired of words today" when there are no more answers today, and the line to type in. It answers out loud over its head as well,
 // in a bubble and its babble, like every line. Only the owner's page has any of it. What you type and what it says are only ever
 // set as plain text.
+import { setHidden } from './ui/arrange.ts';
 import { TALK_FROM, TALK_TYPED } from '../shared/talk.ts';
 import type { TalkNow } from '../shared/talk.ts';
 import { OWNER } from '../shared/together.ts';
@@ -83,7 +84,7 @@ export class TalkLine {
   /** Every frame; only what has changed is drawn. */
   update(): void {
     const who = this.#who(), t = talksHere(this.#room, who);
-    at('card-talk').hidden = !t;
+    setHidden(at('card-talk'), !t);
     if (who !== this.#for) {
       this.#for = who;
       this.#since = 0;
