@@ -57,7 +57,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | B56 | P3 | Stacking stones: the first stone floats a little above the floor (most visible in the cave) | taken |
 | I74 | P2 | Phone bar: Follow/Following is confusing (unclear which creature it takes when several are on screen): put Hearts in its place | open |
 | I75 | P2 | Phone: with many more creatures, the row of faces scrolls sideways | open |
-| I76 | P2 | Dragging or panning sometimes grabs a creature or thing by accident: taking hold should need a short press and hold, with a sign that it is held. On phone and PC (seen more on the phone). Four things must stay apart: a tap, petting (which already holds for 200 ms first), picking up, and panning, which must touch nobody | open |
+| I76 | P2 | Dragging or panning sometimes grabs a creature or thing by accident: taking hold should need a short press and hold, with a sign that it is held. On phone and PC (seen more on the phone). Four things must stay apart: a tap, petting (which already holds for 200 ms first), picking up, and panning, which must touch nobody. Agreed: a swipe only pans; a hold of about 250 ms takes hold (it perks up); then rubbing back and forth pets, pulling it away picks it up, with a generous margin; things too; the brush stays instant. To be tried for a while | open |
 | I77 | P2 | Phone: the creature card can be a bit smaller all over, to leave more room to see the creature | open |
 | B57 | P2 | Top left, the "+n" of what is new opens its little panel, but "less" does not close it: it opens again (phone, by tap or click) | open |
 | B58 | P2 | Phone, creature card, Friends: names are cut off at the bottom, and "like each other" sits against the bottom edge | open |
