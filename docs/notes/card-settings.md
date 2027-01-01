@@ -45,4 +45,4 @@ are" (a map of faces, as an option), Pocket toy (for the handheld). The drum's n
 - Builders' own test browsers can be left running and slow the machine: check after a round.
 
 ## Where it stands
-`ui-build.md` has what is in the game and what is waiting. Sample pages are on the unmerged `ui-*` branches.
+All of it is in the real game (2027-01-01); `ui-build.md` has what is still open. Sample pages are on the unmerged `ui-*` branches.

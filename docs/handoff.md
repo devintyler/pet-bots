@@ -4,15 +4,15 @@ You are the **design partner**: you talk design with the owner, record decisions
 their work, merge, and keep the game running. Do not build large things yourself. Read `CLAUDE.md`, `docs/README.md`, then
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
-## Now (2027-01-01, afternoon) — read this first
-- Steps 1 to 5 of the new interface are in the real game; everything else, the phone included, is in the test home
-  waiting for the owner to try it and say ship. Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
-- No builders are pending; everything through `ui-fix-7` is in the test home. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
+## Now (2027-01-01, evening) — read this first
+- All of the new interface is in the real game (2027-01-01), phone included. The owner has some rows still to try.
+  Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
+- No builders are pending; the test home runs the same code as the real game. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
   after `stop` start it again with `systemd-run`, options as in its last journal entry).
 - The owner loosened `~/.claude/settings.json` (2027-01-01). Message sessions with `SendMessage`, not the remote MCP
   send (`~/.claude/CLAUDE.md`); leave old check-ins alone. Since then I push `main` myself (never force),
   and builders are started with the built-in Agent tool.
-- Next idea to design, after shipping: a ceremony when a room opens at three hearts (`backlog.md`).
+- Next idea to design: a ceremony when a room opens at three hearts (`backlog.md`).
 - Builders and design: **`claude-opus-5-6` or `claude-sonnet-5-6` by name**, never 5.5. Fixes go in rounds; merge the fix
   list with care (never commit conflict marks).
 - The owner's things to try are on the "Pet bots try-it list" page (ticked rows move to "Completed" after three seconds).
