@@ -30,7 +30,7 @@ export class PopUps {
     let called = 0; // how loud the trumpet of the line to all is just now
     const say: Clearing = new Clearing(p, {
       id: 'say', closer: 'say-close',
-      markup: `<canvas class="c-room" aria-hidden="true"></canvas><div class="c-words"><div class="c-top">${here('say-close')}</div><h2>Say it to everyone you see</h2>${here('say-hear')}<div class="c-line" data-pane="soft">${here('say-line')}</div></div>`,
+      markup: `<canvas class="c-room" aria-hidden="true"></canvas><div class="c-words"><div class="c-top">${here('say-close')}</div><h2><span class="c-wide">Say it to everyone you see</span><span class="c-phone">Say something</span></h2>${here('say-to', 'say-hear')}<div class="c-line" data-pane="soft">${here('say-line')}</div></div>`,
       dress: { 'say-close': SHUT, '#say-line button': { kind: 'tiny', step: 6, says: SIGNS.send, label: 'Say to all' } },
       place: ({ w, h }) => ({ x: (innerWidth - w) / 2, y: floor() - h - 72 }), // above the line that says what goes on
       pressed: (b, sounds, look) => {

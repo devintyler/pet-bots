@@ -23,7 +23,7 @@ export function signInNote(note: HTMLDetailsElement, signedIn: () => void): void
     how.hidden = false;
     how.textContent =
       set === false
-        ? 'No password is set yet. On a device where you are the owner, open Settings → Signing in (on a phone: Settings → All settings), and set one (4 characters are enough). Or open your owner’s link once on this device. Your own Tailscale devices are signed in by themselves.'
+        ? 'No password is set yet. On a device where you are the owner, open Settings → Signing in, and set one (4 characters are enough). Or open your owner’s link once on this device. Your own Tailscale devices are signed in by themselves.'
         : 'The home cannot be reached at the moment.';
   });
 

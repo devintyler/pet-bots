@@ -18,3 +18,9 @@ test('the loading screen comes first, and its styles before those of the panels'
   assert.ok(page.indexOf('ui/loading.css') < page.indexOf('ui/ui.css'));
   assert.ok(read('loading.css').length < 7000);
 });
+test('index.html asks for the same kind of screen as screen.ts, and the phone has the last word in the styles', async () => {
+  const { WIDE } = await import('./screen.ts');
+  assert.ok(page.includes(`matchMedia('${WIDE}')`));
+  assert.ok(page.lastIndexOf('<link rel="stylesheet"') === page.indexOf('<link rel="stylesheet" href="./ui/phone.css"'));
+  for (const id of ['bar', 'bar-say', 'bar-follow', 'bar-more', 'bar-goods', 'more', 'say-to']) assert.ok(ids.has(id), id);
+});

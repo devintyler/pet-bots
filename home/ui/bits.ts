@@ -26,7 +26,7 @@ export class Bits {
         const b = pressable(e);
         if (!this.#on || !this.#look || !b) return;
         if (b.tagName === 'SUMMARY') return (host as HTMLDetailsElement).open ? sounds.close(this.#look, true) : sounds.grow(this.#look, false);
-        sounds.press(this.#look, b.matches('.more') ? 6 : [3, 5, 1, 7][([...host.querySelectorAll('button')].indexOf(b as HTMLButtonElement) + i) % 4]);
+        sounds.press(this.#look, b.matches('.more') ? 6 : [3, 5, 1, 7][(Math.max(0, [...host.querySelectorAll('button')].indexOf(b as HTMLButtonElement)) + i) % 4]);
       });
     }
   }

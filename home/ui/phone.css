@@ -79,9 +79,9 @@
 
 /* ---- a sheet from below ---- */
 .phone :is(#card, #thing, .clearing).vine { zoom: 1; top: auto; right: auto; left: 50%; translate: -50% 0; bottom: calc(var(--foot) + 6px); width: var(--sheet); max-height: none; z-index: 4; }
-.phone .ui-under:has(+ :is(#card, #thing, .clearing)) { position: relative; z-index: 4; }
+.phone .ui-under { position: relative; z-index: 4; }
 .phone #card.vine { z-index: 3; }
-.phone .ui-under:has(+ #card) { z-index: 3; }
+.phone .ui-under[data-of='card'] { z-index: 3; }
 .phone body:not(.typing) #card.vine { bottom: calc(var(--row) + var(--safe-b) + 6px); }
 .phone .vine [data-b='tiny'] { width: 44px; height: 44px; }
 .phone .vine :is(h3, .line .why, .line .left) { font-size: 15px; }
@@ -121,11 +121,12 @@
 .phone .p-sheet #card-talk-lines { height: calc(100% - 44px); overscroll-behavior: contain; touch-action: pan-y; }
 .phone .p-sheet .v-tabs { gap: 8px; }
 .phone .p-sheet .v-frame:not([data-part='']) :is(.v-acts, .v-mind, .v-talk) { display: none; } /* what is open has the room */
-.phone .p-sheet .v-drawer { padding: 11px 4px 11px 14px; }
+.phone .p-sheet .v-frame .v-drawer { height: auto !important; padding: 11px 4px 11px 14px; } /* tree-card.css gives some parts a height */
 .phone .p-sheet .v-scroll { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .phone .p-sheet .v-menu { position: static; grid-template-columns: 1fr 1fr; padding: 11px; }
 .phone .p-sheet .v-menu button { width: auto; padding: 0 8px; }
 .phone .p-sheet #card-others-list { gap: 8px; }
+.phone .p-sheet #card-others-list .v-name { line-height: 1.35; }
 .phone .p-sheet :is(#card-basket, #card-room-row) button { touch-action: pan-y; } /* pulled out to the side; up and down it scrolls */
 .phone .p-sheet .buttons button { height: 46px; }
 /* while one types, the rest steps aside for the keyboard */
@@ -164,11 +165,11 @@
 .phone .c-room { display: none; } /* the trumpet is on the vine already */
 .phone :is(#changed, #grown).clearing .c-pane { max-height: calc(var(--room) - 20px); overflow-y: auto; overscroll-behavior: contain; }
 .phone .clearing.vine :is(#changed-two, #grown-two) { max-width: 300px; margin: 0 auto 12px; }
-#say-to { display: flex; gap: 2px; margin: 8px -12px 0; padding: 2px 8px 4px; overflow: auto hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
-.phone .vine #say-to button { flex-direction: column; gap: 0; width: 68px; height: 74px; flex: none; touch-action: pan-x; }
-.phone #say-to :is(.portrait, b) { width: 46px; height: 46px; display: grid; place-items: center; }
-.phone #say-to b { font: 300 46px/1 'Fraunces', Georgia, serif; padding-top: 14px; }
-.phone #say-to span:last-child { max-width: 64px; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 1.2; }
+.phone .c-phone { display: inline; } .phone .c-wide { display: none; }
+#say-to { display: flex; gap: 6px; margin: 9px -12px 0; padding: 3px 9px 6px; overflow: auto hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
+.phone .vine #say-to button { gap: 0; width: 66px; height: 76px; padding: 3px 1px 2px; flex: none; touch-action: pan-x; }
+.phone #say-to .portrait { width: 46px; height: 46px; display: grid; place-items: center; }
+.phone #say-to span:last-child { max-width: 64px; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; }
 .phone .typing #say .c-pane { padding-top: 10px; }
 .phone .typing #say h2, .phone .typing #say-to { display: none; }
 
@@ -177,6 +178,7 @@
 .phone #more .c-pane { padding: 9px 10px 10px; }
 .p-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 .phone .vine .p-tiles button { position: relative; width: auto; height: 84px; padding: 0 2px 9px; justify-content: flex-end; font-size: 15px; }
+.phone #more #album-open, .phone #more button { background: none !important; color: var(--ink) !important; }
 .phone .vine .p-tiles [aria-pressed='true'] { font-weight: 500; }
 
 /* ---- the shop and your basket: their wood has other measures (hollow.ts, knothole.ts) ---- */
@@ -198,13 +200,14 @@
 .on-wood:is(.tall, .flat).vine .n-board :is(p, #shop-next, #shop-about, #shop-for, #shop-why) { font-size: 15px; line-height: 1.3; }
 .tall .n-board #shop-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .flat .n-board #shop-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+:is(.tall, .flat) .n-board.one #shop-one { min-height: 92px; } /* the picture beside it stands clear of the buttons */
 .tall .n-buy, .flat .n-buy { flex-wrap: nowrap; margin-left: -92px; }
 .on-wood:is(.tall, .flat).vine .n-buy button { height: 46px; padding: 0 12px; font-size: 16px; white-space: nowrap; }
 .n-board .n-buy button[data-b='yes'] { min-width: 0; }
 .tall .n-shown { left: 24px; top: 384px; width: 84px; height: 84px; } .flat .n-shown { left: 372px; top: 110px; width: 82px; height: 82px; }
 :is(.tall, .flat) .n-solid { touch-action: none; }
 
-#basket.on-wood:is(.tall, .flat) .n-shut { left: 314px; top: 8px; } #basket.on-wood.flat .n-shut { left: 584px; top: 34px; }
+#basket.on-wood:is(.tall, .flat) .n-shut { left: 312px; top: 10px; border-radius: 50%; background: #4a2912d9; } #basket.on-wood.flat .n-shut { left: 574px; top: 48px; }
 #basket.on-wood.tall #basket-things button, #basket.on-wood.tall #basket-things .portrait { width: 66px; height: 66px; } #basket.on-wood.tall #basket-things button { left: -33px; top: -66px; }
 #basket.on-wood.flat #basket-things button, #basket.on-wood.flat #basket-things .portrait { width: 60px; height: 60px; } #basket.on-wood.flat #basket-things button { left: -30px; top: -60px; }
 .tall .n-sign { left: 32px; top: 376px; width: 304px; height: 86px; } .flat .n-sign { left: 352px; top: 110px; width: 262px; height: 106px; }
@@ -279,3 +282,9 @@
   .phone .misty .moment { grid-template-rows: auto 3.4em auto; }
   .phone #loading-faces { flex-wrap: nowrap; }
 }
+/* while the drum is up, nothing looks out from behind it */
+.phone body:has(#drum:not([hidden])) :is(#bar, #who, .ui-low, #through) { display: none; }
+.phone .m-meadow { opacity: .6; } /* the words lie right over it here */
+.phone body:has(.notice) #scenes-open { top: calc(136px + env(safe-area-inset-top)); }
+.phone body:has(#album.misty:not([hidden], [inert])) :is(#found, #scenes-open) { visibility: hidden; }
+@media (orientation: landscape) { .phone .misty .moment .line { -webkit-line-clamp: 2; line-clamp: 2; } }

@@ -264,17 +264,19 @@ function lights(g: Brush, th: Theme, x: number, y: number, size: number, turn: n
   }
 }
 
+/** Three who listen: our own drawing. */
+const EVERYBODY = '<svg viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="23" cy="16" r="9"/><circle cx="12" cy="31" r="8"/><circle cx="34" cy="31" r="8"/><path d="M20 15v1.500M26 15v1.500M9.500 30v1.500M14.500 30v1.500M31.500 30v1.500M36.500 30v1.500"/></svg>';
 /** Who hears what you say, on a phone: all who are on the screen, or one of them. The row of faces above the line. */
 export function sayTo(row: HTMLElement, all: readonly { id: string; name: string; picture: () => HTMLElement }[], chosen: string | null, pick: (id: string | null) => void): void {
   const one = (id: string | null, name: string, picture: Node) => {
     const b = Object.assign(document.createElement('button'), { type: 'button' });
-    b.dataset.b = 'tiny';
+    b.dataset.b = 'pal';
     b.setAttribute('aria-pressed', String(id === chosen));
     b.setAttribute('aria-label', id ? `Only ${name} hears it` : 'Everybody on the screen hears it');
     b.append(picture, Object.assign(document.createElement('span'), { textContent: name }));
     b.addEventListener('click', () => pick(id));
     return b;
   };
-  row.replaceChildren(one(null, 'All', Object.assign(document.createElement('b'), { textContent: '∗' })), ...all.map((c) => one(c.id, c.name, c.picture())));
+  row.replaceChildren(one(null, 'All', Object.assign(document.createElement('span'), { className: 'portrait', innerHTML: EVERYBODY })), ...all.map((c) => one(c.id, c.name, c.picture())));
   row.hidden = !screenIs.phone;
 }

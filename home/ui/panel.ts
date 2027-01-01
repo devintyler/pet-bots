@@ -145,6 +145,7 @@ export class Panel {
   constructor(parts: Parts) {
     this.#p = parts;
     this.#under.setAttribute('aria-hidden', 'true');
+    this.#under.dataset.of = parts.host.id; // for the styles: one element may have several of these in front of it
     if (parts.wood) this.#under.prepend(parts.wood);
     parts.host.before(this.#under); // under the panel, and over what comes before it in the page
     new ResizeObserver(() => this.relay()).observe(parts.content);

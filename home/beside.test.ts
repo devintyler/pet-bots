@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { beyond, free, slideFor } from './beside.ts';
+import { beyond, free, slideFor, liftFor } from './beside.ts';
 
 const screen = { w: 1600, h: 1000 }, card = { x: 40, y: 100, w: 460, h: 700 }, shop = { x: 1010, y: 100, w: 560, h: 750 }, still = { x: 0, y: 0 };
 const it = (x: number, y = 400) => ({ x, y, w: 160, h: 180 });
@@ -29,4 +29,12 @@ test('one may look past the edge by what is covered there, less what the shift s
   assert.deepEqual(beyond([], still, 1600), { left: 0, right: 0 });
   assert.equal(beyond([card], still, 1600).left, 500 / 1600);
   assert.equal(beyond([card], { x: 500, y: 0 }, 1600).left, 0);
+});
+test('on a phone held upright the picture goes up, so that whoever the sheet is about stands above it', () => {
+  const sheet = [{ x: 10, y: 400, w: 370, h: 264 }], it = { x: 150, y: 330, w: 90, h: 120 }, view = { top: 8, h: 664 };
+  const up = liftFor(it, sheet, { x: 0, y: 0 }, view);
+  assert.ok(up.y < 0 && it.y + up.y + it.h <= 400);
+  assert.deepEqual(liftFor(it, sheet, up, view), up); // it stays, and nothing trembles
+  assert.deepEqual(liftFor({ ...it, y: 100 }, sheet, { x: 0, y: 0 }, view), { x: 0, y: 0 }); // nothing lies over it
+  assert.ok(liftFor({ ...it, y: 300, h: 600 }, sheet, { x: 0, y: 0 }, view).y >= -332); // never farther than half the screen
 });
