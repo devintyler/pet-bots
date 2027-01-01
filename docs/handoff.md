@@ -7,7 +7,7 @@ their work, merge, and keep the game running. Do not build large things yourself
 ## Now (2027-01-01, afternoon) — read this first
 - Steps 1 to 5 of the new interface are in the real game; everything else, the phone included, is in the test home
   waiting for the owner to try it and say ship. Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
-- One builder pending: `ui-fix-7` (B63, B64), with a check-in set. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
+- No builders are pending; everything through `ui-fix-7` is in the test home. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
   after `stop` start it again with `systemd-run`, options as in its last journal entry).
 - The owner loosened `~/.claude/settings.json` (2027-01-01). Message sessions with `SendMessage`, not the remote MCP
   send (`~/.claude/CLAUDE.md`); leave old check-ins alone. Since then I push `main` myself (never force),
