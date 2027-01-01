@@ -71,6 +71,7 @@ export class MistAlbum {
       opened: () => ((scroll.scrollLeft = 0), edges(), sounds.open(album.look)),
       closed: () => document.body.classList.contains('watching') || sounds.close(album.look),
     }));
+    at('album-close').classList.add('m-shut');
     const scroll = album.parts.q('.m-scroll'), [back, on] = album.parts.frame.querySelectorAll<HTMLElement>('.m-go');
     /** An arrow is there only where there is more. */
     const edges = () => {

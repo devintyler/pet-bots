@@ -102,9 +102,11 @@ export class Card {
   #lookIn: (x: number) => LookName;
   #fill: () => void;
   #goOut: (id: string) => void;
+  #inHand: () => string | null;
+  #carried: string | null = null; // whom your hand carries, or did when it was last looked
   #looked = -1e9; // when it was last looked up which look the card and the row should have
 
-  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, look, fill, goOut }: { /** Out of the old tree, to this one, and its card. */ goOut: (id: string) => void; /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; /** Which look the interface has at this place of the home. */ look: (x: number) => LookName; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string, from?: HTMLElement) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, look, fill, goOut, inHand }: { /** Whom your hand carries just now. */ inHand: () => string | null; /** Out of the old tree, to this one, and its card. */ goOut: (id: string) => void; /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; /** Which look the interface has at this place of the home. */ look: (x: number) => LookName; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string, from?: HTMLElement) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
@@ -119,6 +121,7 @@ export class Card {
     this.#lookIn = look;
     this.#fill = fill;
     this.#goOut = goOut;
+    this.#inHand = inHand;
     this.#row = new FaceRow(at('who'), sounds);
     const parts = { sounds, follows: () => !!this.#id && eye.following === this.#id, rowHeight: () => this.#row.height, left: (part: Part) => this.#left(part) };
     const dwelling = () => ({ room: room.tree?.rooms.find((r) => r.who === this.#id), face: at('card-face').querySelector('img') });
@@ -530,9 +533,12 @@ export class Card {
     this.#row.look(this.#lookIn(this.#eye.is.x));
     this.#row.chosen = this.who ?? this.#eye.following;
     if (!this.who) return;
-    // It went into the old tree, or came out, or into the cave. If your view goes along (you follow it), its card changes with the place.
+    // It went into the old tree, or came out, or into the cave. If you go along (you follow it, or your hand carries it there: B54), its
+    // card changes with the place.
     // If not, you are in the middle of something: the open card stays as it is, and is another one only when it is opened anew (B45).
-    if (this.#eye.following !== this.who) return;
+    const inHand = this.#inHand(), brought = [inHand, this.#carried].includes(this.who); // once more after it was let go of
+    this.#carried = inHand;
+    if (this.#eye.following !== this.who && !brought) return;
     if (!this.#fits(this.who)) return this.#again();
     if (this.#grown.on) this.#grown.look(this.#lookOf(this.who));
   }

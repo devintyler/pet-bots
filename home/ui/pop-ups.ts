@@ -51,7 +51,7 @@ export class PopUps {
     this.#all = [
       new Clearing(p, {
         id: 'hearts',
-        markup: `<div class="c-top"><button type="button" data-b="tiny" id="hearts-close" data-step="3" aria-label="Close" title="Close">${SIGNS.close}</button></div><h2>Hearts</h2><p class="c-soft">How much they like you</p><div class="c-list" data-clip>${here('hearts-you')}</div><p class="c-soft c-hint">Tap one for its card: how it is with the others is there too.</p>`,
+        markup: `<div class="c-top"><button type="button" data-b="tiny" id="hearts-close" data-step="3" aria-label="Close" title="Close">${SIGNS.close}</button></div><h2>Hearts</h2><p class="c-soft">How much they like you</p><div class="c-list" data-clip>${here('hearts-you')}</div>`,
         dress: {}, closer: 'hearts-close',
         place: ({ h }) => ({ x: LEFT, y: Math.max(BELOW, Math.min(innerHeight * 0.17, floor() - h - 30)) }),
         pressed: (b) => b.classList.contains('row'), // its card opens, and sounds

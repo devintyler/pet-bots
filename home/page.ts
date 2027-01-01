@@ -1051,7 +1051,7 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
 } });
 /** "Its room" is on the card only if it has one. Said before the card opens, or the button would come in late (B44). */
 const hasRoom = () => { const none = !card.who || !visit || visit.home.roomOf(card.who) === null; if (at('its-room').hidden !== none) at('its-room').hidden = none; };
-const card: Card = new Card({ fill: () => (talking.update(), words.update(), hasRoom()), goOut: (id) => visit!.goOut(() => (eye.follow(id), card.show(id))), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => belongings.show(null), brush: (who) => takeBrush(true, who) });
+const card: Card = new Card({ fill: () => (talking.update(), words.update(), hasRoom()), goOut: (id) => visit!.goOut(() => (eye.follow(id), card.show(id))), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => (belongings.show(null), belongings.closeHearts(), forms.showEgg(null)) /* what stands where the card does; words.ts closes its own */, inHand: () => hand.carrying, brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;
@@ -1460,10 +1460,12 @@ function look(now: number): void {
 
 // ---- every frame ----
 function aimCamera(): void {
-  const { x, y, far } = eye.is;
-  camera.position.set(x, y + 0.1 * far, far); // a little from above, so that the ground can be seen
-  camera.lookAt(x, y, 0);
-  camera.updateMatrixWorld();
+  aim(camera, eye.is);
+}
+function aim(c: THREE.PerspectiveCamera, { x, y, far }: Eye['is']): void {
+  c.position.set(x, y + 0.1 * far, far); // a little from above, so that the ground can be seen
+  c.lookAt(x, y, 0);
+  c.updateMatrixWorld();
 }
 // ---- beside a panel (beside.ts) ----
 let beside: Box[] = [], besideAt = 0, about: string | null = null, handAt = 0;
@@ -1514,13 +1516,19 @@ function bringNear(id: string): void {
   eye.inner!.nudge(dx / h, dy / h);
   brought = { x: brought.x + dx / h, y: brought.y + dy / h };
 }
-/** Where somebody would be on the screen if the picture were not shifted. */
+/**
+ * Where somebody would be on the screen if the picture were not shifted, once the view has come to where it is going. While it still
+ * went to somebody far off, the shift was worked out for where that one was before, and stayed: half a screen too much (B53).
+ */
+const resting = new THREE.PerspectiveCamera();
 function boxOnScreen(id: string): Box | null {
   const found = stage.where(id);
   if (!found || isLeap(found.middle, eye.is)) return null;
-  const [w, h] = [canvas.clientWidth, canvas.clientHeight], half = found.half ?? found.height / 2, at = (dx: number, dy: number) => found.middle.clone().add(new THREE.Vector3(dx, dy, 0)).project(camera);
+  resting.copy(camera, false).clearViewOffset();
+  if (!visit?.inside) aim(resting, eye.wants); // inside the tree the view is the tree's own, and moves only by your hand
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight], half = found.half ?? found.height / 2, at = (dx: number, dy: number) => found.middle.clone().add(new THREE.Vector3(dx, dy, 0)).project(resting);
   const [a, b] = [at(-half, found.height / 2), at(half, -found.height / 2)];
-  return { x: (a.x * 0.5 + 0.5 - eye.slid.x) * w, y: (0.5 - a.y * 0.5 - eye.slid.y) * h, w: ((b.x - a.x) / 2) * w, h: ((a.y - b.y) / 2) * h };
+  return { x: (a.x * 0.5 + 0.5) * w, y: (0.5 - a.y * 0.5) * h, w: ((b.x - a.x) / 2) * w, h: ((a.y - b.y) / 2) * h };
 }
 /** The shift itself, for whatever the camera is asked from now on. */
 function shift(): void {

@@ -97,8 +97,8 @@
 [data-over] .notice { transition: translate .2s var(--o-in); }
 
 /* ---- the line that says what goes on: words on a breath of mist, without an edge ---- */
-[data-over] #line { padding: 9px 56px 10px; color: var(--o-ink); font: 400 18px/1.35 var(--o-words); background: none; border: 0; border-radius: 0; box-shadow: none; }
-[data-over] #line::before { content: ''; position: absolute; inset: -6px -12px; z-index: -1; background: radial-gradient(closest-side, var(--o-shade) 30%, color-mix(in srgb, var(--o-shade) 72%, transparent) 62%, transparent); opacity: .84; }
+[data-over] #line { padding: 9px 56px 10px; color: var(--o-ink); font: 500 18px/1.35 var(--o-words); text-shadow: 0 0 5px var(--o-shade), 0 0 2px var(--o-shade); background: none; border: 0; border-radius: 0; box-shadow: none; }
+[data-over] #line::before { content: ''; position: absolute; inset: -12px -26px; z-index: -1; background: radial-gradient(closest-side, var(--o-shade) 62%, color-mix(in srgb, var(--o-shade) 80%, transparent) 76%, transparent); opacity: .95; }
 [data-over] #line.shown { opacity: 1; }
 
 /* ---- your own words: gold, as all that is yours ---- */
@@ -109,13 +109,13 @@
 /* ---- what an egg says, the name tag, the other side of the ring, the brush ---- */
 [data-over] :is(#egg-says, #name-tag, #through, #brushing) { color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); box-shadow: var(--o-glow); font: 500 15.5px/1.3 var(--o-words); }
 [data-over] #egg-says { padding: 9px 17px 10px; border-radius: 24px 21px 25px 20px / 22px 24px 20px 23px; text-wrap: balance; }
-[data-over] #name-tag { gap: 8px; min-height: 44px; padding: 4px 18px 5px 14px; border-radius: 24px 21px 25px 20px / 22px 24px 20px 23px; transition: scale .2s var(--o-in); }
+[data-over] #name-tag { gap: 8px; min-height: 44px; padding: 4px 18px 5px 14px; border-radius: 24px 21px 25px 20px / 22px 24px 20px 23px; transition: translate .2s var(--o-in); }
 [data-over] #name-tag::before { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; translate: -50% 0; rotate: 45deg; background: var(--o-foot); border: solid var(--o-line); border-width: 0 1.3px 1.3px 0; }
 [data-over] #name-tag.asks { color: var(--o-on-gold); background: var(--o-gold); border-color: #f0b84a; box-shadow: 0 0 20px #ffd77780, 0 7px 18px #1c2c2459; }
 [data-over] #name-tag.asks::before { background: #ffe19a; border-color: #f0b84a; }
 [data-over] #name-tag svg { width: 20px; height: 20px; }
 [data-over]:not([data-over='day']) #name-tag:not(.asks) svg path { stroke: #fff3d0; fill: #e9a93a; }
-[data-over] #name-tag:hover { scale: 1.05; }
+[data-over] #name-tag:hover { translate: 0 -2px; } /* never `scale`: it is put in its place by `transform`, which would be scaled too, and the tag would jump (I72) */
 [data-over] #through { min-height: 54px; gap: 10px; padding: 6px 20px 6px 12px; border-radius: 28px 25px 29px 24px / 26px 29px 25px 28px; transition: opacity .5s, scale .22s var(--o-in); }
 [data-over] #through svg { width: 32px; height: 32px; transition: rotate .7s cubic-bezier(.3, .8, .3, 1); }
 [data-over] #through:hover { scale: 1.04; }

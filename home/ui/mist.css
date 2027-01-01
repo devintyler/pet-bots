@@ -10,10 +10,11 @@
 .m-in { position: relative; }
 .misty button { min-height: 0; margin: 0; border: 0; color: var(--ink); font: inherit; pointer-events: auto; -webkit-user-select: none; user-select: none; }
 .misty :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-/* a button: glass with a lit rim, and a light in it that wakes under the hand */
-.misty :is(.keep, .m-go, #album-close, .buttons button) { justify-content: center; gap: 8px; border-radius: 23px; background: var(--pane); box-shadow: inset 0 0 0 1.2px var(--rim), inset 0 -8px 14px -8px var(--warm), 0 3px 9px #13263333; transition: translate .18s, box-shadow .25s; }
-.misty :is(.keep, .m-go, #album-close, .buttons button):hover { box-shadow: inset 0 0 0 1.6px var(--rim), inset 0 -14px 20px -6px var(--warm), 0 4px 16px 2px var(--warm); }
-.misty :is(.keep, .m-go, #album-close, .buttons button):active { translate: 0 2px; }
+/* a button: glass with a lit rim, and a light in it that wakes under the hand. No id in here: it would outweigh the yellow of what is
+   kept and the red of "Sure?" below (B51, I71) */
+.misty :is(.keep, .m-go, .m-shut, .buttons button) { justify-content: center; gap: 8px; border-radius: 23px; background: var(--pane); box-shadow: inset 0 0 0 1.2px var(--rim), inset 0 -8px 14px -8px var(--warm), 0 3px 9px #13263333; transition: translate .18s, box-shadow .25s; }
+.misty :is(.keep, .m-go, .m-shut, .buttons button):hover { box-shadow: inset 0 0 0 1.6px var(--rim), inset 0 -14px 20px -6px var(--warm), 0 4px 16px 2px var(--warm); }
+.misty :is(.keep, .m-go, .m-shut, .buttons button):active { translate: 0 2px; }
 .misty :is(#album-close, .m-go) svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- the album ---- */
@@ -49,6 +50,7 @@ body:has(#album.misty:not([hidden], [inert])) :is(#who, .ui-low) { opacity: 0; p
 .misty .keep[aria-pressed='true'], .misty #moment-keep[aria-pressed='true'] { background: linear-gradient(#fff6dc, #ffdf9a 45%, #f0b95c); color: #4a3110; }
 .misty .moment .keep.sure { grid-column: 1 / -1; background: linear-gradient(#b64a4f, #942f3b 45%, #74202f); color: #fff1ea; }
 .misty .moment:has(.sure) .when { display: none; }
+.misty #moment-keep.sure { background: linear-gradient(#b64a4f, #942f3b 45%, #74202f); color: #fff1ea; }
 
 /* ---- while one is watched ---- */
 #moment.misty[hidden], #album.misty[hidden] { display: none; }

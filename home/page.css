@@ -329,7 +329,7 @@ html, body { height: 100%; overflow: hidden; background: #24332f; overscroll-beh
 .notice .go .portrait + .portrait { margin-left: -14px; }
 .notice .soon { flex: none; min-width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fffdf5; font-weight: 700; font-variant-numeric: tabular-nums; }
 .notice .soon:empty { display: none; }
-.notice .away { padding: 0 14px; font-size: 20px; }
+.notice .away { flex: none; padding: 0 14px; font-size: 20px; }
 
 /* ---- what is new since you were here ---- */
 #found { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; max-width: min(46vw, 420px); overflow: hidden; }
@@ -544,7 +544,6 @@ body.typing :is(#card, #thing, .small) { bottom: calc(var(--keyboard) + 8px); ma
 :where(#hearts:not(.vine)) #hearts-you .row { width: 100%; min-height: 0; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 5px 8px 5px 5px; text-align: left; border-radius: 26px 22px 24px 23px; background: transparent; border-color: transparent; }
 :where(#hearts:not(.vine)) #hearts-you .row:hover, :where(#hearts:not(.vine)) #hearts-you .row:focus-visible { background: rgb(255 253 245 / .7); border-color: var(--ink); }
 :where(#hearts:not(.vine)) #hearts-you .portrait { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--paper); border: 1.4px solid var(--ink); }
-#hearts:where(:not(.vine)) .hint { margin: 10px 4px 0; font-size: 12.5px; color: var(--soft); }
 /* Follow, Brush, Its room and More in one row, also on a narrow phone. */
 :where(#card:not(.vine)) #card-buttons { gap: 6px; flex-wrap: nowrap; }
 :where(#card:not(.vine)) #card-buttons button { padding-left: 11px; padding-right: 11px; white-space: nowrap; }

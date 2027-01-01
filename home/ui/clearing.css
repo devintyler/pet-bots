@@ -39,7 +39,6 @@
 .clearing.vine #hearts-you .golden { margin-left: 5px; }
 .clearing.vine #hearts-you .golden .line { stroke: #d9a521; opacity: 1; }
 .clearing.vine #hearts-you .golden .filled { fill: #f3bf4b; }
-.clearing.vine .c-hint { margin-top: 12px; }
 
 /* ---- the line to everybody ---- */
 #say.clearing { width: 590px; }

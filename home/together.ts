@@ -203,6 +203,10 @@ export class Belongings {
     this.refresh();
     for (const [, panel] of PANELS) if (!at(panel).hidden) this.#toggle(panel);
   }
+  /** A card opens where the hearts stand: they make room (B49). Shop and basket stand at the other side, and may stay. */
+  closeHearts(): void {
+    if (!at('hearts').hidden) this.#toggle('hearts');
+  }
   /** The basket that stands in the home was tapped. */
   openBasket(): void {
     this.show(null);
