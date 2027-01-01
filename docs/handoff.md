@@ -7,7 +7,8 @@ their work, merge, and keep the game running. Do not build large things yourself
 ## Now (2026-12-31, evening) — read this first
 - The new interface (steps 1 to 5) is **in the real game** on wide screens; the phone keeps the old look. Notes:
   `docs/notes/ui-build.md` (how it stands, what is left) and `docs/notes/card-settings.md` (what the owner wants).
-- No builders or reminders are pending. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree
+- The rest of the interface, the phone included, is in the test home, not in the real game (`ui-build.md`), waiting for
+  the owner to try it. No builders or reminders are pending. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree
   (a transient unit: after `stop` start it again with `systemd-run`, options as in its last journal entry). Sample pages:
   served when needed from the scratchpad by a user unit on port 8874 (stopped now).
 - Builders and design: **`claude-opus-5-6` or `claude-sonnet-5-6` by name**, never 5.5. Fixes go in rounds; merge the fix
