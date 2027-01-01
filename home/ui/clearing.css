@@ -1,0 +1,83 @@
+/* The small panels of a wide screen (clearing.ts, pop-ups.ts). A phone has those of page.css. */
+.clearing.vine { right: auto; bottom: auto; width: 400px; max-height: none; overflow: visible; padding: 0; background: none; border: 0; border-radius: 0; animation: none; z-index: 2; }
+.ui-under:has(+ .clearing) { position: relative; z-index: 2; }
+#grown.clearing, .ui-under:has(+ #grown.clearing) { z-index: 3; }
+.c-pane { position: relative; padding: 20px 24px 22px 26px; }
+.c-top { position: absolute; right: 14px; top: 14px; z-index: 1; display: flex; gap: 6px; }
+.clearing.vine h2 { padding-right: 48px; font-size: 31px; line-height: 1.1; }
+.clearing.vine.cave h2 { font-size: 28px; }
+.clearing.vine p { margin: 7px 0 0; font-size: 17px; line-height: 1.42; text-wrap: pretty; }
+.clearing.vine p:empty { display: none; }
+.clearing.vine .c-soft { margin-top: 3px; font-size: 16px; color: var(--soft); }
+.clearing.vine .buttons { margin-top: 18px; gap: 10px; }
+.clearing.vine .buttons button { height: 48px; padding: 0 20px; font-size: 17px; }
+.clearing.vine .buttons [data-b='yes'] { flex: 1; min-width: 130px; font-weight: 500; }
+.c-line { margin-top: 15px; padding: 4px 8px 4px 18px; }
+.clearing.vine .line .left { margin: -8px 0 7px; font-size: 15px; }
+.clearing.vine .why { color: var(--berry); }
+.c-who { display: flex; align-items: center; gap: 14px; }
+.c-who > div { flex: 1; min-width: 0; }
+
+/* ---- who likes you how much ---- */
+.clearing.vine #hearts-you { display: grid; gap: 9px; margin: 0; }
+.c-list { max-height: calc(100vh - var(--row, 120px) - 320px); margin: 12px -10px 0; padding: 4px 10px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+.clearing.vine #hearts-you li { display: block; }
+.clearing.vine #hearts-you .row { display: grid; grid-template-columns: 60px 1fr; gap: 0 12px; width: 100%; height: 80px; padding: 4px 14px 4px 10px; align-items: center; justify-content: stretch; text-align: left; white-space: normal; }
+.clearing.vine #hearts-you .row > * { width: auto; height: auto; }
+.clearing.vine #hearts-you .row:hover > * { transform: none; }
+.clearing.vine #hearts-you .portrait { width: 58px; height: 58px; border: 0; border-radius: 0; background: none; overflow: visible; grid-row: 1 / 3; transition: transform .25s; -webkit-mask-image: radial-gradient(ellipse 54% 56% at 50% 48%, #000 78%, transparent 99%); mask-image: radial-gradient(ellipse 54% 56% at 50% 48%, #000 78%, transparent 99%); }
+.clearing.vine #hearts-you .row:hover .portrait { transform: translateY(-2px) rotate(-3deg); }
+.clearing.vine #hearts-you .says { display: grid; align-self: end; line-height: 1.2; }
+.clearing.vine #hearts-you b { font: 500 18px/1.2 'Literata', Georgia, serif; }
+.clearing.vine #hearts-you .text { font-size: 15px; color: var(--soft); }
+.clearing.vine #hearts-you .text.lonely { color: var(--berry); }
+.clearing.vine #hearts-you .hearts { display: flex; grid-template-columns: none; gap: 2px; align-self: start; margin-top: 5px; }
+.clearing.vine #hearts-you .hearts svg { width: 18px; height: 18px; }
+.clearing.vine #hearts-you .empty { fill: none; }
+.clearing.vine #hearts-you .line { display: inline; stroke: var(--heart); stroke-width: 1.7; opacity: .7; }
+.clearing.vine #hearts-you .filled { fill: var(--heart); }
+.clearing.vine #hearts-you .golden { margin-left: 5px; }
+.clearing.vine #hearts-you .golden .line { stroke: #d9a521; opacity: 1; }
+.clearing.vine #hearts-you .golden .filled { fill: #f3bf4b; }
+.clearing.vine .c-hint { margin-top: 12px; }
+
+/* ---- the line to everybody ---- */
+#say.clearing { width: 590px; }
+#say .c-pane { display: flex; align-items: center; gap: 8px; padding-left: 12px; }
+.c-room { flex: none; width: 128px; height: 110px; }
+.c-words { flex: 1; min-width: 0; }
+.clearing.vine #say-hear { margin: 4px 0 0; font-size: 16px; color: var(--soft); }
+.clearing.vine .c-line .line input { font-size: 18px; }
+
+/* ---- a name for a spot, a second egg ---- */
+.clearing.vine #spot-picture { float: none; flex: none; width: 74px; height: 74px; margin: 0; }
+.clearing.vine #spot-picture > * { width: 100%; height: 100%; }
+.clearing.vine:not(.day) #spot-picture:has(svg) { padding: 9px; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #fffdf0 30%, #d9e8ee); box-shadow: 0 0 16px #cfe4ff66; }
+.clearing.vine #spot-naming { clear: none; }
+.c-egg { flex: none; width: 92px; height: 98px; }
+.c-egg img { width: 100%; height: 100%; object-fit: contain; }
+.c-egg:empty { display: none; }
+.clearing.vine .c-who h2 { overflow-wrap: anywhere; }
+
+/* ---- how it was, and how it is ---- */
+:is(#changed, #grown).clearing { width: 452px; }
+.clearing.vine :is(#changed-two, #grown-two) { display: grid; grid-template-columns: .8fr 1.25fr; gap: 26px; width: auto; align-items: end; margin: 0 0 20px; }
+.clearing.vine :is(#changed-two, #grown-two):has(figure[hidden]) { grid-template-columns: 1fr; width: 56%; margin: 0 auto 14px; }
+.clearing.vine :is(#changed-two, #grown-two) > [aria-hidden] { display: none; }
+.clearing.vine figure { margin: 0; text-align: center; }
+.clearing.vine figure > span { display: block; aspect-ratio: 1; transform-origin: 50% 100%; }
+.clearing.vine figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.clearing.vine figure:not(.now) > span { opacity: .8; filter: saturate(.75); }
+.clearing.vine figcaption { margin-top: 2px; font-size: 15px; line-height: 1.2; color: var(--soft); }
+.clearing.vine figure.now figcaption { color: var(--ink); font-weight: 500; }
+.clearing.vine #changed-text { font-size: 19px; line-height: 1.36; }
+.clearing.vine #changed-note { font-size: 16.5px; color: var(--soft); }
+.clearing.vine #changed-why { font-size: 16px; color: var(--berry); }
+.clearing.vine #grown-title { font: 300 30px/1.12 'Fraunces', Georgia, serif; }
+.clearing.vine.cave #grown-title { font: 500 26px/1.14 'Kiwi Maru', Georgia, serif; }
+.clearing.vine #grown-list { display: grid; gap: 5px; margin-top: 10px; font-size: 17px; line-height: 1.4; }
+.clearing.vine #grown-list li { position: relative; padding-left: 18px; }
+.clearing.vine #grown-list li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--heart); opacity: .8; }
+/* In the cave the water is one picture: large enough that no pane shows its edge (`--wx`, panel.ts). */
+.ui-under.cave:has(+ .clearing) .pane { background-size: 1100px 1300px; }
+.clearing.vine #spot-naming button { height: 40px; padding: 0 16px; font-size: 16px; }

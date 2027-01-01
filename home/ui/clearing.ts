@@ -52,7 +52,7 @@ export class Clearing {
   #parts: Arrangement;
   #panel: Panel;
   #open = false;
-  #size = { w: 0, h: 0 };
+  #placed = ''; // for which sizes it was put in its place
 
   constructor(around: Around, parts: Parts) {
     [this.#a, this.#p] = [around, parts];
@@ -87,7 +87,7 @@ export class Clearing {
     if (this.#open) {
       const now = look();
       this.#p.tidy?.(this.frame);
-      this.#size = { w: 0, h: 0 };
+      this.#placed = '';
       this.#panel.open(now, true);
       return this.#p.sound ? this.#p.sound(sounds, now) : sounds.grow(now, false);
     }
@@ -101,8 +101,9 @@ export class Clearing {
   }
   #place(): void {
     const { offsetWidth: w, offsetHeight: h } = this.frame, { style } = this.#host;
-    if (!w || (w === this.#size.w && h === this.#size.h && this.#size.w === innerWidth)) return;
-    this.#size = { w, h };
+    const now = [w, h, innerWidth, innerHeight].join();
+    if (!w || now === this.#placed) return;
+    this.#placed = now;
     const { x, y } = this.#p.place({ w, h });
     for (const [name, to] of [['--zoom', '1'], ['--left', `${Math.round(x)}px`], ['--top', `${Math.round(y)}px`]]) if (style.getPropertyValue(name) !== to) style.setProperty(name, to);
   }

@@ -84,6 +84,8 @@ import { WIDE, letters } from './ui/creature-card.ts';
 import { SettingsChest } from './ui/settings.ts';
 import { UiSounds } from './ui/sound.ts';
 import { ThingPane } from './ui/thing-pane.ts';
+import { Bits } from './ui/bits.ts';
+import { PopUps } from './ui/pop-ups.ts';
 import { CallFlower, TopRow } from './ui/top-row.ts';
 import { HollowShop } from './ui/hollow.ts';
 import { KnotholeBasket } from './ui/knothole.ts';
@@ -973,10 +975,11 @@ const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(hourNow(),
 /** Carved wood, by the hour: the settings, and in the old tree a creature's card and the row of faces. */
 const woodLook = (): 'nook' | 'nook-day' => (lookAt(hourNow(), false) === 'day' ? 'nook-day' : 'nook');
 const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
-const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle)];
-const arrangeTops = () => tops.forEach((t) => t.arrange(wideScreen.matches));
-wideScreen.addEventListener('change', arrangeTops);
-arrangeTops();
+const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
+const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => lookIn(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
+const arrangeAll = () => [...tops, popUps].forEach((one) => one.arrange(wideScreen.matches));
+wideScreen.addEventListener('change', arrangeAll);
+arrangeAll();
 setInterval(() => room.place && tops.forEach((t) => t.look(cardLook(eye.is.x))), 400); // as the row of faces (card.ts)
 const pane = new ThingPane({
   sounds: uiSounds, rowHeight,
