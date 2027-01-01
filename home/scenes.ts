@@ -7,6 +7,7 @@ import type { Camera, Vector3 } from 'three';
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
 import { TREE } from '../shared/tree.ts';
 import type { TreeVisit } from './tree/visit.ts';
+import { HOLD } from './grip.ts';
 import { OWLS_IN_GAME, OWL_KINDS } from './owl.ts';
 import type { Owl } from './owl.ts';
 
@@ -28,6 +29,8 @@ type Scene = { title: string; play: (s: Player) => Promise<void> };
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 /** A finger that is not a real one: its own number, so that it is never mixed up with the owner's. */
 const FINGER = 4242;
+/** ms that the finger rests until it has hold of somebody or something (HOLD in grip.ts, and a little). */
+const TAKES_HOLD = HOLD + 90;
 
 const SCENES: Scene[] = [
   { title: 'Shy, no hearts: watches from behind', play: async (s) => s.glade((await s.ask({ name: 'shy-0' })).who) },
@@ -424,8 +427,8 @@ class Player {
     this.#press('pointerdown', at.x, at.y);
     const end = performance.now() + ms;
     for (let i = 0; performance.now() < end; i++) {
-      await wait(110);
-      this.#press('pointermove', at.x + Math.sin(i * 0.9) * 3, at.y + Math.cos(i * 0.9) * 2); // never far enough to pick it up
+      await wait(i ? 110 : TAKES_HOLD);
+      this.#press('pointermove', at.x + Math.sin(i * 0.9) * 9, at.y + Math.cos(i * 0.9) * 4); // never far enough to pick it up
     }
     this.#press('pointerup', at.x, at.y);
   }
@@ -443,7 +446,7 @@ class Player {
     const at = this.#on(thing), me = this.#on(who), r = this.#p.canvas.getBoundingClientRect();
     const side = at.x >= me.x ? 1 : -1, far = Math.min(r.width * 0.3, 220);
     this.#press('pointerdown', at.x, at.y);
-    await wait(80);
+    await wait(TAKES_HOLD);
     const to = await this.#slide(at, { x: Math.max(r.left + 30, Math.min(r.right - 30, at.x + side * far)), y: at.y - 40 }, 360);
     this.#press('pointerup', to.x, to.y);
   }
@@ -451,6 +454,7 @@ class Player {
   async grab(who: string): Promise<void> {
     const at = this.#on(who);
     this.#press('pointerdown', at.x, at.y);
+    await wait(TAKES_HOLD);
     for (let i = 1; i <= 50; i++) {
       await wait(50);
       this.#press('pointermove', at.x - i * 2.4, at.y - i * 4.4);
@@ -466,6 +470,7 @@ class Player {
   async carryIn(who: string, end: 'room' | 'middle'): Promise<void> {
     const v = this.#p.visit()!, at = this.#on(who);
     this.#press('pointerdown', at.x, at.y);
+    await wait(TAKES_HOLD);
     let f = { ...at };
     for (let i = 0; i < 160 && !v.inside; i++) {
       await wait(40);
@@ -485,6 +490,7 @@ class Player {
   async carryOut(who: string): Promise<void> {
     const v = this.#p.visit()!, at = this.#on(who);
     this.#press('pointerdown', at.x, at.y);
+    await wait(TAKES_HOLD);
     let f = await this.#slide(at, v.onScreen('door'), 1000);
     for (let i = 0; i < 80 && v.inside; i++) (await wait(40), this.#press('pointermove', f.x + Math.sin(i) * 2, f.y));
     if (v.inside) throw new Error('the door did not take it out');

@@ -78,6 +78,11 @@ export class FaceRow {
     if (id === this.#chosen) return;
     this.#chosen = id;
     this.#loop.wake();
+    // On a phone it may be out of the row: it comes into it, whoever has chosen it. Only the row moves, never the page.
+    const e = id && this.#on && screenIs.phone ? this.#row.querySelector<HTMLElement>(`[data-who="${CSS.escape(id)}"]`) : null;
+    if (!e) return;
+    const row = this.#row.getBoundingClientRect(), b = e.getBoundingClientRect(), out = b.left < row.left + 20 ? b.left - row.left - 20 : b.right > row.right - 20 ? b.right - row.right + 20 : 0;
+    if (out) this.#row.scrollBy({ left: out, behavior: calm.matches ? 'auto' : 'smooth' });
   }
   look(look: LookName): void {
     if (look === this.#look) return;
@@ -94,6 +99,10 @@ export class FaceRow {
   /** Looks where the faces are. The grasses are sown again only when the row has become wider or narrower, or somebody came or went. */
   relay(): void {
     if (!this.#on) return;
+    if (screenIs.phone) { // at whichever end there are more of them, the row fades out (phone.css)
+      const { scrollLeft, scrollWidth, clientWidth, classList } = this.#row;
+      for (const [end, more] of [['before', scrollLeft > 4], ['after', scrollLeft < scrollWidth - clientWidth - 4]] as const) if (classList.contains(`more-${end}`) !== more) classList.toggle(`more-${end}`, more);
+    }
     this.#faces = [...this.#row.querySelectorAll<HTMLElement>(':scope > button')].filter((e) => e.offsetWidth > 0).map((e) => {
       const b = boxOf(e);
       return { e, x: b.x + b.w / 2 };

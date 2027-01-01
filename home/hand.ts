@@ -1,17 +1,20 @@
 // The owner's hand: one finger or the mouse, and two fingers for zooming.
 //
-//   on empty ground   drag: move the view.  Hold still until a swirl shows, then swipe: a gust of wind
-//   on a creature     tap: poke.  Hold still, then stroke: pet.  Drag away at once: pick it up, carry, drop
+//   a swipe that starts at once, wherever    move the view. Whoever or whatever it began on is not touched (I76)
+//   on empty ground   hold still until a swirl shows, then swipe: a gust of wind
+//   on a creature     tap: poke.  Hold still for a moment until it perks up and a ring shows: you have taken hold of it.  Then rub
+//                     back and forth: pet.  Or pull it well away from where it is: pick it up, carry, drop (grip.ts tells these apart)
 //                     One that does not know you yet (fewer than three hearts) comes only a short way, struggles and pops free
 //                     Held still over another one until a sign shows on that one: letting go brings the two together
 //                     Carried upwards it goes back into the depth, always over the ground that is seen under its feet.
-//   on a thing        tap: its card, and a present opens. Let go over the basket button: into the basket
-//                     Dragged out of a basket (`take`), yours or on somebody's card, or out of somebody's hands, it is carried in the same way
-//                     drag: carry. Let go on a creature: lend it
+//                     Carried to the side of the screen the view goes along, for a finger faster and faster
+//   on a thing        tap: its card, and a present opens.  Hold in the same way, then drag: carry
+//                     Let go over the basket button: into the basket. Let go on a creature: lend it
+//                     Dragged out of a basket (`take`), yours or on somebody's card, it is carried at once
 //                     Let go of while still moving, somebody or something drifts on a little that way: a soft throw, never back
 //   on an egg         tap
 //   on a spark        tap: it is yours
-//   with the brush    rub somebody. Everything else is as always
+//   with the brush    rub somebody, at once and without a hold. Everything else is as always
 //   two fingers, or the wheel: zoom
 //
 // The page answers every touch at once and then tells the server, which decides what it means.
@@ -21,6 +24,8 @@ import type { PerspectiveCamera } from 'three';
 import type { Stage } from '../shared/drawing.ts';
 import type { Say } from './link.ts';
 import type { Eye } from './eye.ts';
+import { FAR_ENOUGH, Grip, drift } from './grip.ts';
+import type { Body } from './grip.ts';
 import { heightAt, spotBelow, spotSeen } from './ground.ts';
 import type { Spot } from '../shared/place.ts';
 import { OWNER } from '../shared/together.ts';
@@ -30,11 +35,10 @@ import type { Furniture } from './furniture.ts';
 import type { Line } from '../shared/wind.ts';
 import { SHOP } from '../shared/shop.ts';
 
-const FAR_ENOUGH = 9; // pixels: less than this is a tap, not a drag
-const HOLD = 200; // ms: longer than this without moving is petting
 const WINDS = 250; // ms: a finger that rests this long on nothing has taken the wind
 const GUST = 40; // pixels sideways, or it was no swipe
 const PET_AGAIN = 550; // ms between two strokes that can be seen
+const PERKS = 430; // ms that it perks up, once you have taken hold: the first stroke is not seen before
 const TELL_PETS = 2500; // ms between two strokes that the server hears of
 const STILL = 420; // ms that somebody has to be held still over another one, not to be just passing by
 const TELL_OVER = 2000; // ms between two words to the server that it still hangs there
@@ -94,12 +98,14 @@ export class Hand {
   #under: string | null = null; // what the first finger came down on
   #held = false; // the finger came down on something that takes a hold
   #from: string | undefined; // the part of the place in which it came down
-  #mode: 'none' | 'maybe-tap' | 'pan' | 'pet' | 'brush' | 'carry' | 'pinch' | 'gust' = 'none';
+  #grip: Grip | null = null; // what the first finger is doing with it, until it pans or carries
+  #mode: 'none' | 'maybe-tap' | 'pan' | 'held' | 'pet' | 'brush' | 'carry' | 'pinch' | 'gust' = 'none';
   #holding: Holding | null = null;
   #landsAt: Spot | null = null; // where it would come down now
   #meets: { id: string; since: number; x: number; y: number; sure: boolean; told: number } | null = null; // whom it is held over
   #petted = { seen: 0, told: 0 };
   #touch = false; // the last move was a finger's
+  #edge = { side: 0, since: 0 }; // at which side of the screen something is held, and since when
   #trail: { x: number; y: number; at: number }[] = []; // where a panning or carrying finger has just been: for its speed
   /** The owner has taken the brush. */
   brush = false;
@@ -136,6 +142,10 @@ export class Hand {
   /** Where the finger is that is about to make a gust of wind. */
   get winds(): { x: number; y: number } | null {
     return this.#mode === 'gust' ? ([...this.#fingers.values()][0] ?? null) : null;
+  }
+  /** Where the finger is that has taken hold of somebody or something, and has not done anything with it yet. */
+  get holds(): { x: number; y: number } | null {
+    return this.#mode === 'held' ? ([...this.#fingers.values()][0] ?? null) : null;
   }
   get carrying(): string | null {
     return this.#holding?.id ?? null;
@@ -184,13 +194,35 @@ export class Hand {
     if (this.#fingers.size === 1) {
       this.#under = this.#p.stage.under(this.#ray(e.clientX, e.clientY));
       this.#mode = 'maybe-tap';
+      this.#grip = new Grip(this.#takes(this.#under), e.clientX, e.clientY, performance.now());
       this.#held = !!this.#p.takesHold?.(e.clientX, e.clientY); // asked once: a door may open meanwhile, and something else be under the finger
       this.#from = this.#p.eye.area;
       if (this.brush && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') {
         this.#mode = 'brush';
         this.#stroke(e.clientX, e.clientY, true);
       }
-    } else if (this.#mode !== 'carry') this.#mode = 'pinch'; // a second finger does not take anything out of the hand
+    } else if (this.#mode !== 'carry') {
+      if (this.#mode === 'pet') this.#p.tell({ kind: 'let-be', who: this.#under! });
+      this.#mode = 'pinch'; // a second finger does not take anything out of the hand
+    }
+  }
+  /** Can this be taken hold of by you? */
+  #takes(id: string | null): 'creature' | 'thing' | null {
+    const { room } = this.#p, kind = id && room.may === 'act' ? room.is(id) : null;
+    return kind === 'creature' || (kind === 'thing' && room.things.get(id!)?.in !== SHOP) ? kind : null;
+  }
+  /** What the grip has become, done: each only once. */
+  #gripped(does: Grip['does']): void {
+    const id = this.#under, now = performance.now();
+    if (does === 'pans' && this.#mode === 'maybe-tap') this.#mode = 'pan';
+    if (!id) return;
+    if (this.#mode === 'maybe-tap' && does !== 'waits') {
+      this.#mode = 'held';
+      this.#petted.seen = now - PET_AGAIN + PERKS;
+      this.#p.stage.touch(id, 'hold', this.#point(id, [...this.#fingers.values()][0]));
+    }
+    if (does === 'pets' && this.#mode === 'held') this.#mode = 'pet';
+    if (does === 'pulls' && (this.#mode === 'held' || this.#mode === 'pet')) this.#pickUp(id, this.#takes(id) ?? 'thing');
   }
   #move(e: PointerEvent): void {
     const f = this.#fingers.get(e.pointerId);
@@ -199,11 +231,7 @@ export class Hand {
     this.#touch = e.pointerType === 'touch';
     if (this.#mode === 'pinch') return this.#pinch(f, e.clientX, e.clientY);
     [f.x, f.y] = [e.clientX, e.clientY];
-    if (this.#mode === 'maybe-tap' && Math.hypot(f.x - f.fromX, f.y - f.fromY) > FAR_ENOUGH) {
-      const kind = this.#under && this.#p.room.is(this.#under);
-      if (this.#p.room.may === 'act' && (kind === 'creature' || (kind === 'thing' && this.#p.room.things.get(this.#under!)?.in !== SHOP))) this.#pickUp(this.#under!, kind);
-      else this.#mode = 'pan';
-    }
+    if (this.#grip && (this.#mode === 'maybe-tap' || this.#mode === 'held' || this.#mode === 'pet')) this.#gripped(this.#grip.moves(f.x, f.y, performance.now(), () => this.#body(this.#under)));
     const { eye, canvas } = this.#p;
     if (this.#mode === 'pan') {
       const touch = e.pointerType === 'touch';
@@ -240,7 +268,7 @@ export class Hand {
       return;
     }
     if (this.#fingers.size) return;
-    if (this.#mode === 'maybe-tap' && !cancelled) this.#tap(f);
+    if ((this.#mode === 'maybe-tap' || (this.#mode === 'held' && this.#takes(this.#under) === 'thing')) && !cancelled) this.#tap(f); // a thing that was held and not moved: its card, as ever
     if (this.#mode === 'gust' && !cancelled) this.#blow(f);
     if (this.#mode === 'pet' && this.#under) this.#p.tell({ kind: 'let-be', who: this.#under });
     if (this.#mode === 'carry') this.#letGo(cancelled, f, e.timeStamp);
@@ -417,9 +445,9 @@ export class Hand {
     const { stage, canvas, eye, tell } = this.#p;
     const now = performance.now();
     const f = [...this.#fingers.values()][0];
-    if (this.#mode === 'maybe-tap' && f && now - f.since > HOLD && this.#p.room.may === 'act' && this.#under && this.#p.room.is(this.#under) === 'creature') this.#mode = 'pet';
+    if (this.#mode === 'maybe-tap' && f && this.#grip) this.#gripped(this.#grip.rests(now));
     if (this.#mode === 'maybe-tap' && f && !this.#under && now - f.since > WINDS && this.#p.room.may === 'act' && this.#p.gust && !this.#held) this.#mode = 'gust';
-    if (this.#mode === 'pet' && f && this.#ranOff(this.#under!, f)) this.#mode = 'none'; // a shy one has had enough, and is gone from under the hand
+    if ((this.#mode === 'pet' || this.#mode === 'held') && f && this.#ranOff(this.#under!, f)) this.#mode = 'none'; // a shy one has had enough, and is gone from under the hand
     if (this.#mode === 'pet' && f && now - this.#petted.seen > PET_AGAIN) {
       this.#petted.seen = now;
       stage.touch(this.#under!, 'pet', this.#point(this.#under!, f));
@@ -430,9 +458,9 @@ export class Hand {
     }
     if (this.#mode === 'carry' && f) {
       // Carried to the edge of the screen, the home moves along: it is wider than the screen.
-      const edge = f.x / canvas.clientWidth;
-      const push = edge < 0.1 ? 0.1 - edge : edge > 0.9 ? 0.9 - edge : 0;
-      if (push && !this.#meets) eye.pan(push * seconds * 5, 0);
+      const across = f.x / canvas.clientWidth, side = Math.sign(drift(across, 0, this.#touch));
+      if (side !== this.#edge.side || this.#meets) this.#edge = { side, since: now };
+      if (side && !this.#meets) eye.pan(drift(across, (now - this.#edge.since) / 1000, this.#touch) * seconds, 0);
       const h = this.#holding!;
       const below = this.#underHeld(h);
       // What is held in front of somebody is given to them, and does not land at all.
@@ -480,13 +508,18 @@ export class Hand {
     return true;
   }
 
+  /** A creature as it is seen on the screen now, in pixels. */
+  #body(id: string | null): Body | null {
+    const w = id && this.#p.stage.where(id), { camera, canvas } = this.#p;
+    if (!w) return null;
+    const a = w.middle.clone().project(camera), top = w.middle.clone().setY(w.middle.y + w.height * 0.5).project(camera), r = canvas.getBoundingClientRect();
+    return { x: r.left + (a.x * 0.5 + 0.5) * r.width, y: r.top + (0.5 - a.y * 0.5) * r.height, half: Math.abs(top.y - a.y) * 0.5 * r.height, screen: Math.min(r.width, r.height) };
+  }
   /** Is it no longer under the finger: has it walked off? */
   #ranOff(id: string, f: Finger): boolean {
-    const w = this.#p.stage.where(id), { camera, canvas } = this.#p;
-    if (!w) return true;
-    const a = w.middle.clone().project(camera), top = w.middle.clone().setY(w.middle.y + w.height * 0.5).project(camera), r = canvas.getBoundingClientRect();
-    const x = r.left + (a.x * 0.5 + 0.5) * r.width, y = r.top + (0.5 - a.y * 0.5) * r.height, tall = Math.abs(top.y - a.y) * 0.5 * r.height;
-    return Math.hypot(f.x - x, f.y - y) > Math.max(50, tall * 1.6);
+    if (this.#takes(id) === 'thing') return false;
+    const b = this.#body(id);
+    return !b || Math.hypot(f.x - b.x, f.y - b.y) > Math.max(70, b.half * 2.2); // farther than a stroke goes, or a pull
   }
 
   // ---- from the screen into the home ----

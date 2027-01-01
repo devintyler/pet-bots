@@ -1,7 +1,8 @@
 // The foot of a phone, within reach of the thumb: the faces in their mist (face-row.ts), and under them a vine from which hang the five
-// things one does most: Say, Follow, Basket, Shop, and More, which opens the rest (hearts, album, sit back, settings).
+// things one does most: Say, Hearts, Basket, Shop, and More, which opens the rest (album, sit back, settings). Following is on the card of
+// whoever is followed: here one could not tell whom it would take (I74).
 //
-// Basket, shop and the rest are the buttons of index.html that others fill and listen to. They are moved here on a phone, and back into
+// Hearts, basket, shop and the rest are the buttons of index.html that others fill and listen to. They are moved here on a phone, and back into
 // the corner on a wide screen. This file also says which panel is up (`data-up` on the page), for phone.css: with somebody's card the
 // faces stay and the vine goes, with any other sheet both go.
 import { here } from './arrange.ts';
@@ -11,7 +12,6 @@ import type { Hanging } from './hangings.ts';
 import { Sparks, clamp, glow, lit, plant, push, sprigs, stem, swing, thread, way } from './paint.ts';
 import type { Brush, Sprig, Step, Sway } from './paint.ts';
 import { Loop, WATCHED, boxOf, calm, fineness, really, sized } from './panel.ts';
-import { opens, paintBloom } from './pieces.ts';
 import { footMoved, measure, screenIs } from './screen.ts';
 import type { UiSounds } from './sound.ts';
 import { LOOKS, themeOf } from './themes.ts';
@@ -21,7 +21,9 @@ const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 /** Every sheet that can be up. */
 const SHEETS = ['thing', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'egg', 'changed', 'grown', 'more'];
 const TALL = 96, ABOVE = 16; // of the canvas, and how much of that lies above the bar
-const KINDS = ['bar-say', 'bar-follow', 'basket-open', 'shop-open', 'bar-more'] as const;
+/** Those that stand in the corner of a wide screen, from the left. */
+const GOODS = ['friends', 'basket-open', 'shop-open'] as const;
+const KINDS = ['bar-say', 'friends', 'basket-open', 'shop-open', 'bar-more'] as const;
 type Kind = (typeof KINDS)[number];
 type Button = { is: Kind; e: HTMLElement; x: number; shown: boolean; pressed: number; on: number; hangs: Sway };
 
@@ -29,13 +31,7 @@ type Parts = {
   sounds: UiSounds;
   look: () => LookName;
   rowHeight: () => number;
-  /** Whose card is open, or who is followed; otherwise whoever is nearest the middle of the picture. */
-  whom: () => string | null;
-  name: (id: string) => string;
   following: () => string | null;
-  /** Inside the old tree nobody can be followed. */
-  canFollow: () => boolean;
-  follow: (id: string | null) => void;
   /** Opens the line to say something: to this one, or to everybody on the screen. */
   say: (to: string | null) => void;
 };
@@ -44,14 +40,13 @@ export class PhoneBar {
   #p: Parts;
   #bar = at('bar');
   #canvas = Object.assign(document.createElement('canvas'), { className: 'bar-canvas' });
-  #homes = new Map<HTMLElement, Comment>(); // where basket and shop stand on a wide screen
+  #homes = new Map<HTMLElement, Comment>(); // where they stand on a wide screen
   #more: Clearing;
   #on = false;
   #look: LookName | null = null;
   #buttons: Button[];
   #vine: { steps: Step[]; sprigs: Sprig[] } = { steps: [], sprigs: [] };
   #wide = 0;
-  #open = 0; // the bud of Follow
   #loud = 0; // the trumpet of Say
   #sparks = new Sparks();
   #loop = new Loop((_, seconds) => this.#frame(seconds));
@@ -60,17 +55,17 @@ export class PhoneBar {
   constructor(parts: Parts) {
     this.#p = parts;
     this.#canvas.setAttribute('aria-hidden', 'true');
-    for (const id of ['basket-open', 'shop-open']) {
+    for (const id of GOODS) {
       const place = document.createComment(id);
       at(id).before(place);
       this.#homes.set(at(id), place);
     }
     this.#buttons = KINDS.map((is) => ({ is, e: at(is), x: 0, shown: false, pressed: 0, on: 0, hangs: { x: 0, y: 0, ang: 0, vel: 0 } }));
-    const tiles = ['friends', 'album-open', 'sit-back', 'look'] as const;
+    const tiles = ['album-open', 'sit-back', 'look'] as const;
     this.#more = new Clearing(parts, {
       id: 'more', closer: 'bar-more',
       markup: `<div class="p-tiles">${here(...tiles)}</div>`,
-      dress: Object.fromEntries(tiles.map((id, i) => [id, { kind: 'pal', step: [2, 3, 0, 5][i] }])),
+      dress: Object.fromEntries(tiles.map((id, i) => [id, { kind: 'pal', step: [3, 0, 5][i] }])),
       place: () => ({ x: 0, y: 0 }), // phone.css says where
       paint: (g, th, t) => {
         tiles.forEach((id, i) => {
@@ -90,12 +85,6 @@ export class PhoneBar {
 
 
     at('bar-say').addEventListener('click', () => parts.say(parts.following()));
-    at('bar-follow').addEventListener('click', () => {
-      const now = parts.following(), to = now ? null : parts.whom();
-      if (!now && !to) return;
-      parts.sounds.follow(this.#look ?? 'day', !!to);
-      parts.follow(to);
-    });
     at('bar-more').addEventListener('click', () => this.#unfold(!!at('more').hidden));
     this.#bar.addEventListener('click', (e) => this.#pressed(e));
     new ResizeObserver(() => this.#lay()).observe(this.#bar);
@@ -140,12 +129,6 @@ export class PhoneBar {
   update(): void {
     if (!this.#on || performance.now() - this.#asked < 150) return;
     this.#asked = performance.now();
-    const { following, whom, name, canFollow } = this.#p, now = following(), button = at<HTMLButtonElement>('bar-follow'), may = canFollow();
-    const words = now ? 'Following' : 'Follow', to = now ?? whom(), label = now ? `Stop following ${name(now)}` : to ? `Follow ${name(to)}` : 'Follow';
-    if (button.textContent !== words) button.textContent = words;
-    if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
-    if (button.getAttribute('aria-pressed') !== String(!!now)) button.setAttribute('aria-pressed', String(!!now));
-    if (button.disabled === may) button.disabled = !may;
     const silent = at('say-open').hidden; // a visitor, or no lines at all (words.ts)
     if (at('bar-say').hidden !== silent) at('bar-say').hidden = silent;
     const news = at('album-open').classList.contains('more') && !at('album-open').hidden; // a light on More while something new is in the album
@@ -196,9 +179,6 @@ export class PhoneBar {
     };
     g.setTransform(k, 0, 0, k, 0, 0);
     g.clearRect(0, 0, this.#wide, TALL);
-    const followed = at('bar-follow').getAttribute('aria-pressed') === 'true' ? 1 : 0, before = this.#open;
-    this.#open = opens(before, followed, seconds);
-    if (this.#open !== followed) moves = true;
     this.#loud = glide(this.#loud, 0, 5);
     for (const b of this.#buttons) {
       if (!b.shown) continue;
@@ -208,13 +188,7 @@ export class PhoneBar {
       const { x } = b, y = ABOVE + 1, size = 0.95 * (1 - b.pressed * 0.09);
       if (b.on || b.pressed) lit(g, !th.day, () => glow(g, x, y + 24, 34, th.chosen, b.on * 0.7 + b.pressed * 0.5));
       if (b.is === 'bar-say') trumpet(g, th, x + 1, y + 20, 0.82 * size, this.#loud);
-      else if (b.is === 'bar-follow') {
-        g.save();
-        if ((b.e as HTMLButtonElement).disabled) g.globalAlpha = 0.45;
-        lit(g, !th.day, () => glow(g, x, y + 20, 25 + this.#open * 9, th.glow, 0.4 + this.#open * 0.5));
-        paintBloom(g, th, x, y + 20, this.#open, 0.62 * size);
-        g.restore();
-      } else if (b.is === 'bar-more') lights(g, th, x, y, size, b.hangs.ang);
+      else if (b.is === 'bar-more') lights(g, th, x, y, size, b.hangs.ang);
       else hang(g, th, b.is, x, y, size, b.hangs.ang);
     }
     if (th.water) thread(g, this.#vine.steps, 0.999);

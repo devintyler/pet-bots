@@ -155,6 +155,14 @@ export function* touched(m: Mover, layer: Layer, how: Touch, point: () => { x: n
     }
     return;
   }
+  if (how === 'hold') {
+    // you have hold of it: it perks up under your finger, and looks at it
+    m.jolt(-1.1);
+    m.around.sound('squish', 0.25);
+    layer.looks(asleep ? { mouth: 0.9, blush: 1.2 } : { open: 0.2, wide: 1.1, pupil: 1.2, shine: 1.3, browUp: 0.4, mouth: 0.7 });
+    layer.wants(asleep ? { stretch: 1.04 } : { look: point, stretch: 1.1, earUp: 0.6, headA: -0.05 });
+    return yield 0.3;
+  }
   if (how === 'struggle') return yield* struggle(m, layer);
   if (how === 'scorch') return yield* scorch(m, layer);
   if (how === 'brush') {

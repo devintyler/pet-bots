@@ -1117,10 +1117,11 @@ export class LivingStage implements Stage {
     const actor = this.#actors.get(id);
     if (actor && !actor.egg) {
       const layer = actor.mover.layers.reflex;
-      if (!layer.busy || how === 'poke' || how === 'struggle') layer.start(touched(actor.mover, layer, how, () => at));
+      if (!layer.busy || how === 'poke' || how === 'struggle' || how === 'hold') layer.start(touched(actor.mover, layer, how, () => at));
     }
     const prop = this.#props.get(id);
-    if (prop) prop.thing.jolt(how === 'poke' ? -6 : -3);
+    if (prop) prop.thing.jolt(how === 'poke' ? -6 : how === 'hold' ? -4.5 : -3);
+    if (prop && how === 'hold') prop.thing.sound('thing-taken', 0.25);
     const egg = this.#eggs.get(id);
     if (egg && !egg.open) {
       egg.nudge(how === 'poke' ? 2.4 : 1.2);

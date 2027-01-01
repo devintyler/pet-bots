@@ -267,8 +267,11 @@ export class Belongings {
     for (; shown < found.length && !spills(); shown++) row.append(this.#newOne(found[shown]));
     const more = make('button', 'more');
     more.type = 'button';
+    // What it says is what it does: a click beside the panels has closed them all already (page.ts), this one too, and turning that
+    // round would only open it again (B57).
+    const unfolds = !this.#allNew;
     more.addEventListener('click', () => {
-      this.#allNew = !this.#allNew;
+      this.#allNew = unfolds;
       this.#drawn.found = '';
       this.refresh();
     });

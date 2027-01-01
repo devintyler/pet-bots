@@ -986,22 +986,10 @@ const over = new Over(uiSounds);
 const tops = [new TopRow(at('corner'), uiSounds), new CallFlower(at('say-open')), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
 const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => cardLook(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
 const mist = new MistAlbum({ sounds: uiSounds, look: () => cardLook(eye.is.x) });
-/** The foot of a phone: who is meant by Follow and Say is whoever is followed or has a card, or else is nearest the middle. */
-const nearestTheMiddle = (): string | null => {
-  let best: string | null = null, least = 1.05;
-  for (const id of room.creatures.keys()) {
-    const w = stage.where(id);
-    if (!w || isLeap(w.middle, eye.is)) continue;
-    const off = Math.abs(above.copy(w.middle).project(camera).x);
-    if (off < least) [best, least] = [id, off];
-  }
-  return best;
-};
+/** The foot of a phone. Say is meant for whoever is followed, or else for everybody on the screen. */
 const bar: PhoneBar = new PhoneBar({
   sounds: uiSounds, rowHeight, look: () => cardLook(eye.is.x),
-  whom: () => card.who ?? eye.following ?? nearestTheMiddle(), following: () => eye.following, name: (id) => room.creatures.get(id)?.record.name ?? 'it',
-  canFollow: () => eye.area !== TREE.area,
-  follow: (id) => (id && ownWay(), eye.follow(id)),
+  following: () => eye.following,
   say: (to) => toOne(to) || words.openSay(to),
 });
 /** One that can be talked with (nine hearts) is talked with on its card. */
@@ -1214,6 +1202,12 @@ setInterval(() => (hasRoom(), card.views(!!card.who && visit!.home.focus !== nul
 function showWind(): void {
   const sign = at('gusting'), finger = hand.winds;
   sign.hidden = !finger;
+  if (finger) sign.style.transform = `translate(${finger.x}px, ${finger.y}px)`;
+}
+/** And around the finger that has taken hold of somebody or something: it may cover the whole of it on a phone. */
+function showHold(): void {
+  const sign = at('gripped'), finger = hand.holds;
+  if (sign.hidden !== !finger) sign.hidden = !finger;
   if (finger) sign.style.transform = `translate(${finger.x}px, ${finger.y}px)`;
 }
 canvas.addEventListener('keydown', (e) => {
@@ -1659,6 +1653,7 @@ function frame(time: number): void {
   showOver();
   showCarried();
   showWind();
+  showHold();
   talking.update(); // before the words: where one can talk, the card's line to say something gives way
   words.update();
   if (hand.brush) sayBrush();

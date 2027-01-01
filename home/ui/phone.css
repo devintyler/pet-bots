@@ -23,13 +23,15 @@
 .phone .ui-low::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 140px; background: var(--mist-foot); }
 .phone .ui-low.day { --mist-foot: rgba(246,248,235,.85); } .phone .ui-low.night { --mist-foot: rgba(20,47,75,.8); } .phone .ui-low.cave { --mist-foot: rgba(19,66,87,.8); } .phone .ui-low:is(.nook, .nook-day) { --mist-foot: rgba(56,32,15,.85); }
 .phone .mist #who { left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: calc(var(--bar) + var(--safe-b)); height: var(--row); padding: 0 4px 9px; justify-content: flex-start; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; }
-.phone .mist.has-ring #who { right: calc(70px + env(safe-area-inset-right)); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); }
+.phone .mist.has-ring #who { right: calc(70px + env(safe-area-inset-right)); }
+.phone .mist #who.more-before, .phone .mist #who.more-after { --l: #000; --r: #000; -webkit-mask-image: linear-gradient(90deg, var(--l), #000 30px, #000 calc(100% - 30px), var(--r)); mask-image: linear-gradient(90deg, var(--l), #000 30px, #000 calc(100% - 30px), var(--r)); }
+.phone .mist #who.more-before { --l: transparent; } .phone .mist #who.more-after { --r: transparent; } /* there are more of them there */
 .phone .mist #who::before, .phone .mist #who::after { content: ''; margin: auto; }
-.phone .mist #who button { flex: 0 0 76px; min-width: 0; height: 72px; align-content: end; }
+.phone .mist #who button { flex: none; min-width: 72px; max-width: 168px; height: 72px; padding: 0 1px; align-content: end; } /* as wide as its name: a long one is not cut short (I69), and the row scrolls */
 .phone .mist #who button:hover { translate: none; }
 .phone .mist #who button:active { translate: 0 2px; }
 .phone .mist #who :is(.pic, img) { width: 60px; height: 54px; }
-.phone .mist #who .name { margin-top: -4px; padding: 2px 0 3px; font-size: 13.5px; }
+.phone .mist #who .name { margin-top: -4px; padding: 2px 3px 3px; font-size: 13.5px; }
 .phone .mist #who #say-open { display: none; } /* Say, on the vine, is for everybody too */
 
 #bar { position: fixed; left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: var(--safe-b); height: var(--bar); padding: 0 4px; display: flex; color: var(--ink); transition: opacity .5s; }
@@ -88,8 +90,8 @@
 .phone .vine input { font-size: 17px !important; } /* smaller than 16, and an iPhone zooms in on the field */
 .phone .vine button:not([data-b='pal'], .row) { -webkit-touch-callout: none; }
 
-/* somebody's card */
-.phone .p-sheet .v-frame { position: relative; display: flex; flex-direction: column; gap: 9px; padding: 12px 14px 12px; }
+/* somebody's card: as low as it can be, so that one sees whoever it is about (I77). Nothing to press is lower than 44 px, but the hearts */
+.phone .p-sheet .v-frame { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 9px; }
 .phone .p-sheet .v-frame > * { margin: 0; }
 .phone .p-sheet .v-head { order: 1; padding: 0 2px; }
 .phone .p-sheet .v-acts { order: 2; }
@@ -98,34 +100,40 @@
 .phone .p-sheet .v-menu { order: 5; }
 .phone .p-sheet .v-talk { order: 6; }
 .phone .p-sheet .v-tabs { order: 7; }
-.phone .p-sheet h2 { font-size: 31px; line-height: 1.05; }
-.phone .p-sheet.cave h2 { font-size: 28px; }
-.phone .p-sheet h2.long { font-size: 24px; }
-.phone .p-sheet .v-head #card-feel { margin-top: 1px; font-size: 16px; line-height: 1.3; }
+.phone .p-sheet h2 { font-size: 26px; line-height: 1.05; }
+.phone .p-sheet.cave h2 { font-size: 24px; }
+.phone .p-sheet h2.long { font-size: 22px; }
+.phone .p-sheet .v-head #card-feel { margin-top: 0; font-size: 15px; line-height: 1.25; }
 .phone .p-sheet .v-head :is(h2, #card-feel) { padding-right: 100px; }
 .phone .p-sheet .v-frame:has(.v-bud:not([hidden])) #card-feel { padding-right: 96px; }
-.phone .p-sheet .v-hearts { justify-content: space-between; margin: 3px -2px 0; }
-.phone .p-sheet .v-hearts button { flex: 1 1 0; min-width: 0; width: auto; height: 34px; }
-.phone .p-sheet .v-frame > .v-top { position: absolute; right: 9px; top: 9px; gap: 5px; z-index: 1; }
+.phone .p-sheet .v-hearts { justify-content: space-between; margin: 1px -2px 0; }
+.phone .p-sheet .v-hearts button { flex: 1 1 0; min-width: 0; width: auto; height: 29px; }
+.phone .p-sheet .v-frame > .v-top { position: absolute; right: 8px; top: 6px; gap: 4px; z-index: 1; }
 .phone .p-sheet .v-bud { position: static; order: 2; align-self: center; width: 84px; height: 76px; margin: -4px 0 -4px; }
 .phone .p-sheet .v-acts { gap: 9px; }
-.phone .p-sheet #follow { height: 54px; padding: 0 14px 0 54px; font-size: 19px; }
-.phone .p-sheet .v-acts [data-b='round'] { width: 62px; height: 58px; font-size: 14px; }
-.phone .p-sheet .v-acts [data-b='round'] > svg { width: 20px; height: 20px; }
-.phone .p-sheet .v-mind { min-height: 58px; padding: 5px 12px; gap: 11px; }
+.phone .p-sheet #follow { height: 46px; padding: 0 14px 0 48px; font-size: 17.5px; }
+.phone .p-sheet .v-acts [data-b='round'] { width: 62px; height: 48px; gap: 0; font-size: 14px; }
+.phone .p-sheet .v-acts [data-b='round'] > svg { width: 18px; height: 18px; }
+.phone .p-sheet .v-mind { min-height: 50px; padding: 3px 12px; gap: 11px; }
 .phone .p-sheet .v-mind h3 { display: none; }
 .phone .p-sheet .v-mind p { font-size: 16px; line-height: 1.28; }
 .phone .p-sheet :is(.v-picture, .v-picture .portrait) { width: 42px; height: 42px; }
 .phone .p-sheet .v-talk { padding: 2px 4px 2px 15px; }
 .phone .p-sheet .v-chat.on { height: min(206px, max(104px, var(--room) - 330px)); }
 .phone .p-sheet #card-talk-lines { height: calc(100% - 44px); overscroll-behavior: contain; touch-action: pan-y; }
+.phone .p-sheet .v-talk .line input { height: 44px; }
+.phone .p-sheet .v-talk .line .left { margin: -9px 0 2px; }
 .phone .p-sheet .v-tabs { gap: 8px; }
+.phone .p-sheet .v-tabs button { height: 44px; }
 .phone .p-sheet .v-frame:not([data-part='']) :is(.v-acts, .v-mind, .v-talk) { display: none; } /* what is open has the room */
-.phone .p-sheet .v-frame .v-drawer { height: auto !important; padding: 11px 4px 11px 14px; } /* tree-card.css gives some parts a height */
+.phone .p-sheet .v-frame .v-drawer { height: auto !important; padding: 8px 4px 8px 12px; } /* tree-card.css gives some parts a height */
 .phone .p-sheet .v-scroll { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .phone .p-sheet .v-menu { position: static; grid-template-columns: 1fr 1fr; padding: 11px; }
 .phone .p-sheet .v-menu button { width: auto; padding: 0 8px; }
 .phone .p-sheet #card-others-list { gap: 8px; }
+.phone .p-sheet #card-others-list [data-b='pal'] { height: 100%; min-height: 124px; padding: 6px 4px 11px; gap: 2px; } /* as high as what it says: two lines under the hearts pressed the name flat (B58) */
+.phone .p-sheet #card-others-list [data-b='pal'] > * { flex: none; }
+.phone .p-sheet #card-others-list .portrait { width: 48px; height: 48px; }
 .phone .p-sheet #card-others-list .v-name { line-height: 1.35; }
 .phone .p-sheet :is(#card-basket, #card-room-row) button { touch-action: pan-y; } /* pulled out to the side; up and down it scrolls */
 .phone .p-sheet .buttons button { height: 46px; }
@@ -173,7 +181,7 @@
 /* more: it stands above the bar */
 .phone #more.clearing { bottom: calc(var(--bar) + var(--row) + var(--safe-b) + 8px); }
 .phone #more .c-pane { padding: 9px 10px 10px; }
-.p-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.p-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .phone .vine .p-tiles button { position: relative; width: auto; height: 84px; padding: 0 2px 9px; justify-content: flex-end; font-size: 15px; }
 .phone #more #album-open, .phone #more button { background: none !important; color: var(--ink) !important; }
 .phone .vine .p-tiles [aria-pressed='true'] { font-weight: 500; }
@@ -267,8 +275,8 @@
   .phone #more.clearing { left: auto; right: calc(8px + env(safe-area-inset-right)); }
   .phone body #card.vine { bottom: calc(var(--foot) + 4px) !important; }
   .phone [data-up='card'] :is(#who, .ui-low, #through) { display: none; } /* so low a screen has no room for both */
-  .phone .p-sheet .v-frame { gap: 6px; padding: 9px 13px 10px; }
-  .phone .p-sheet h2 { font-size: 26px; }
+  .phone .p-sheet .v-frame { gap: 5px; padding: 8px 12px 8px; }
+  .phone .p-sheet h2 { font-size: 24px; }
   .phone .p-sheet .v-head #card-feel { font-size: 15px; }
   .phone .p-sheet .v-mind { min-height: 50px; }
   .phone #found.bit { max-width: 46vw; }

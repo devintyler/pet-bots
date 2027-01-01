@@ -233,7 +233,9 @@ card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoe
 **Panning:** a finger takes the ground with it at once, and a swipe carries on (`fling` in `eye.ts`, `SWIPE` in `hand.ts`, `SLOWS`
 in `eye.ts`). The mouse glides after, without swipes.
 
-**Touch:** a tap pokes; holding still strokes; dragging picks up. Let go of in motion, somebody or something drifts a little on (`#landing` in
+**Touch:** a tap pokes. A swipe that starts at once only pans, whatever it starts on. Resting 250 ms takes hold (it perks up, a ring shows); then
+rubbing back and forth strokes, and pulling it well away picks it up (`grip.ts` decides which, `grip.test.ts` has the cases). A thing is
+dragged after the same hold; the brush needs none. Let go of in motion, somebody or something drifts a little on (`#landing` in
 `hand.ts`). A thing let go of on a creature is
 given. Dragging the ground moves the view.
 

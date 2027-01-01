@@ -58,12 +58,13 @@
     <p id="said" role="status"></p>
     <button type="button" id="name-tag" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.500V20h3.500L19 8.500 15.500 5z" fill="#f3bf4b" stroke="#1e3b3a" stroke-width="1.8" stroke-linejoin="round"/></svg><span></span></button>
     <div id="over" aria-hidden="true" hidden>!</div>
+    <div id="gripped" aria-hidden="true" hidden></div>
     <div id="gusting" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#fffdf5" stroke-width="2.4" stroke-linecap="round"><path d="M12 12c1.600 0 2.400 2.400 0 3.200-3.200.800-5.600-2.400-4-5.600 2.400-4 8.800-3.200 9.600 1.600.800 5.600-4.800 9.600-10.400 7.200"/></svg></div>
 
     <nav id="who" aria-label="Who is here"><button type="button" id="say-open" aria-label="Say something to everyone on the screen" title="Say something to everyone on the screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500c5.500 0 9.500 3.200 9.500 7.500s-4 7.500-9.500 7.500c-1 0-2-.1-2.900-.4L4 20.500l1.300-4C3.600 15.100 2.500 13.200 2.500 11c0-4.300 4-7.500 9.500-7.500z" fill="#fffdf5" stroke="#1e3b3a" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8" cy="11" r="1.300" fill="#1e3b3a"/><circle cx="12" cy="11" r="1.300" fill="#1e3b3a"/><circle cx="16" cy="11" r="1.300" fill="#1e3b3a"/></svg><span>Say to all</span></button></nav>
 
-    <!-- The bar at the foot of a phone, within reach of the thumb (ui/phone-bar.ts). Basket and shop are moved in from #corner -->
-    <nav id="bar" aria-label="Quick actions" hidden><button type="button" id="bar-say">Say</button><button type="button" id="bar-follow" aria-pressed="false">Follow</button><i id="bar-goods"></i><button type="button" id="bar-more" aria-expanded="false" aria-controls="more">More</button></nav>
+    <!-- The bar at the foot of a phone, within reach of the thumb (ui/phone-bar.ts). Hearts, basket and shop are moved in from #corner -->
+    <nav id="bar" aria-label="Quick actions" hidden><button type="button" id="bar-say">Say</button><i id="bar-goods"></i><button type="button" id="bar-more" aria-expanded="false" aria-controls="more">More</button></nav>
     <section id="more" hidden aria-label="More"></section>
 
     <section id="card" hidden aria-label="About this creature">
