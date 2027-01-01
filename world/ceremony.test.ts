@@ -53,10 +53,10 @@ test('a room is opened: all come in from wherever they are, it is built only whe
   tendTree(life);
   assert.ok(roomOf(w, a.id)!.built);
   for (let again = 0; again < 2; again++) {
-    assert.ok(stage(life, { name: 'ceremony-before' }).ok);
+    assert.ok(stage(life, { name: 'ceremony-before', who: a.id }).ok);
     assert.equal(roomOf(w, a.id)!.built, false, 'its room is being built again');
     advance(life, w.now + 2 * SECOND);
-    const answer = stage(life, { name: 'ceremony' });
+    const answer = stage(life, { name: 'ceremony', who: a.id });
     assert.ok(answer.ok && answer.ceremony);
     const n = answer.ceremony, gathers = (n.builds - n.starts) / SECOND;
     assert.ok(gathers >= GATHERS.least && gathers <= GATHERS.most);

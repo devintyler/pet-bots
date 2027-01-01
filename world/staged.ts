@@ -5,7 +5,7 @@
 // (setting hearts, picking up and putting down, the tree's own plans).
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
 import { OWNER } from '../shared/together.ts';
-import { TREE, cushionAt, doorInside, fireAt } from '../shared/tree.ts';
+import { TREE, cushionAt, doorInside, fireAt, roomAt } from '../shared/tree.ts';
 import { setHearts, yourHearts } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
 import { front, juggle } from './ideas/steps.ts';
@@ -402,6 +402,11 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     case 'ceremony-before':
     case 'ceremony': {
       if (w.farewell || w.opening || w.forms?.turning || w.forms?.wrapped) return no('a goodbye, an egg or a transformation is under way: let it finish first');
+      // Whose: if nobody is asked for, the one whose room is farthest back, where it is seen best (always the same one).
+      if (!ask.who && ask.name === 'ceremony-before' && w.tree?.rooms.length) {
+        const n = w.tree.rooms.length, back = w.tree.rooms.map((r, k) => ({ who: r.who, z: roomAt(k, n).z })).filter((r) => life.creature(r.who)).sort((a, b) => a.z - b.z)[0];
+        if (back && back.who !== c.id) return stage(life, { ...ask, who: back.who }, draws);
+      }
       if (yourHearts(c) < BUILT_AT) setHearts(life, c, BUILT_AT);
       holdBack(life, c, 30 * SECOND);
       tendTree(life);

@@ -963,6 +963,8 @@ export class LivingStage implements Stage {
       thing,
       point: (id) => {
         if (!id) return null;
+        const mark = this.marks.get(id);
+        if (mark) return mark;
         const egg = this.#eggs.get(id),
           spot = this.#place?.points.find((p) => p.id === id)?.at ?? (id === SNOWMAN && this.#place?.snowman ? { patch: 'glade', ...this.#place.snowman } : undefined);
         return (
@@ -989,6 +991,13 @@ export class LivingStage implements Stage {
       watcher: (m) => ({ x: m.root.x, y: m.root.y + m.tall * 0.9, z: m.root.z + 4 }),
       now: () => this.#time,
     };
+  }
+
+  /** Points the page names itself, for acts of its own (`to`): what everybody looks at while a room is opened (home/ceremony/play.ts). */
+  readonly marks = new Map<string, { x: number; y: number; z: number }>();
+  /** Little signs that belong to nobody, such as the dust where a board is nailed on. */
+  get loose(): Pick<Signs, 'add'> {
+    return this.#signs;
   }
 
   // ---- for the camera, bubbles and touch ---------------------------------------------------------------------------------

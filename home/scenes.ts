@@ -5,6 +5,7 @@
 // The running game never shows the button: GET /hearts says `on` only in a test home, and the server refuses /scene anyway.
 import type { Camera, Vector3 } from 'three';
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
+import type { CeremonyNow } from '../shared/ceremony.ts';
 import { TREE } from '../shared/tree.ts';
 import type { TreeVisit } from './tree/visit.ts';
 import { HOLD } from './grip.ts';
@@ -22,6 +23,9 @@ type Parts = {
   owl(kind: Owl): void;
   /** Opens this one's card (null: closes it). */
   card(id: string | null): void;
+  /** A room opens: the page plays it (ceremony/play.ts). `opening`: how far it is, or null once it is over. */
+  opens(c: CeremonyNow): void;
+  opening(): number | null;
 };
 /** A scene: its name in the list, and what happens, step by step. */
 type Scene = { title: string; play: (s: Player) => Promise<void> };
@@ -69,6 +73,17 @@ const SCENES: Scene[] = [
       await wait(3600); // the moment, out in the glade; then in, to its room, which lights up while you look
       await s.tree(s.roomOf(who));
       await s.ask({ name: 'room-light', who });
+    },
+  },
+  // The opening of its room, as often as one likes (docs/notes/room-ceremony.md): its room is built again from the start, and
+  // everybody comes in to watch, from wherever they are.
+  {
+    title: 'Three hearts: the room opens',
+    play: async (s) => {
+      s.noCard();
+      const { who } = await s.ask({ name: 'ceremony-before' });
+      await s.tree(null);
+      await s.opens(who);
     },
   },
   // In the tree the view comes closer, to the fire, so that a creature there is big enough to see on a phone.
@@ -284,6 +299,21 @@ class Player {
     const button = document.getElementById('card-more');
     if (more && button?.getAttribute('aria-expanded') === 'false') button.click();
   }
+  noCard(): void {
+    this.#p.card(null);
+  }
+  /** Everybody comes in, and its room is opened: until it is over. */
+  async opens(who: string): Promise<void> {
+    const { ceremony } = await this.ask({ name: 'ceremony', who });
+    if (!ceremony) throw new Error('the world did not open it');
+    this.#p.opens(ceremony);
+    // The line that says which scene this is hangs right over the room: away with it until it is over.
+    const line = document.getElementById('scene-now');
+    if (line) line.style.visibility = 'hidden';
+    do await wait(300);
+    while (this.#p.opening() !== null);
+    if (line) line.style.visibility = '';
+  }
   /** Types a line on the open card and sends it, letter by letter as a person would (talking at nine hearts: home/talk.ts). */
   async type(words: string): Promise<void> {
     const form = document.getElementById('card-talk-line') as HTMLFormElement | null, input = form?.querySelector('input');
@@ -298,7 +328,7 @@ class Player {
     form.requestSubmit();
   }
   /** The world sets the stage. A refusal ends the scene, and says why. */
-  async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string }> {
+  async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string; ceremony?: CeremonyNow }> {
     const reply = await fetch('/scene', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask) });
     const a = (await reply.json()) as StageAnswer;
     if (!a.ok) throw new Error(a.why);

@@ -293,7 +293,7 @@ export class TreeVisit {
     this.#flames();
     void this.sound.wake(); // the game's sound may only now have had its first touch
     const { canvas } = this.#p;
-    this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, bottom, names: this.#p.names, gifts: this.#p.gifts });
+    this.home.frame({ now, seconds, hour, width: canvas.clientWidth, height: canvas.clientHeight, top, bottom, names: this.#p.names, gifts: this.#p.gifts, pixels: canvas.height });
     this.home.aim(this.#p.camera);
     this.#carry(seconds); // inside, after the camera is aimed at the tree: what is under the finger is found with it
     this.#label();
@@ -317,7 +317,7 @@ export class TreeVisit {
     this.#names.show(
       rooms.map((r, k) => {
         const text = r.built ? (this.#p.names(r.who)?.name ?? '') : '';
-        const shown = !!text && (this.home.focus === null ? this.home.zoom < 0.3 : this.home.focus === k && this.home.zoom > 0.7);
+        const shown = !!text && !this.home.ceremony && (this.home.focus === null ? this.home.zoom < 0.3 : this.home.focus === k && this.home.zoom > 0.7);
         return { text, at: shown ? this.home.nameAt(k) : null };
       }),
     );

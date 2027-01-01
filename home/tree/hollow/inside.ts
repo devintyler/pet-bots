@@ -29,10 +29,12 @@ import { farSide, rimHeight, slotAngle } from '../ring.ts';
 import * as piece from './pieces.ts';
 import { PAPER, pictureOfYou } from './drawing-of-you.ts';
 import { Outside } from './outside.ts';
+import { STEPS } from '../../../shared/ceremony.ts';
 import { ROOM_SHELF, TREE } from '../../../shared/tree.ts';
 import type { ItemRecord } from '../../../shared/item.ts';
 import { ItemDrawing } from '../../../draw/things/item.ts';
-import { FADE, FLAMES, TREE_AT, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop, AROUND, woodAround } from './surfaces.ts';
+import { Raising } from './raising.ts';
+import { PAINTED, FADE, FLAMES, TREE_AT, cutEdge, flames, glow, ringFloor, roomCap, roomFloor, roomPaint, roomWall, sparks, trunkWall, withTop, AROUND, woodAround } from './surfaces.ts';
 import type { RoomPaint } from './surfaces.ts';
 
 /** A room's radius in the game's units. */
@@ -79,6 +81,8 @@ export type RoomIn = Room & {
   k: number; leaving: number | null; gifts?: readonly { id: string; record: ItemRecord }[];
   /** From eight hearts with you: its drawing of you, pinned to its wall (drawing-of-you.ts). Its id and record are the dice. */
   you?: { id: string; record: CreatureRecord };
+  /** In the game, while it is opened (raising.ts): the time in the ceremony, in seconds as STEPS counts them. */
+  raising?: number;
 };
 /** The kinds of flame to choose from on the page (round 5): each really different, see FLAMES in surfaces.ts. */
 export const FIRE_STYLES = ['picture', 'round', 'tall', 'licking'] as const;
@@ -86,6 +90,10 @@ export type FireStyle = (typeof FIRE_STYLES)[number];
 export type Frame = {
   rooms: RoomIn[]; ringR: number; count: number; hour: Hour; time: number; fireLevel: number; fire: FireKind; fireStyle?: FireStyle; pillow?: piece.PillowKind;
   focus: number; zoom: number; width: number; height: number; usable: number; top: number;
+  /** In the game, while a room is opened: the view comes to these points (the world's), as far as `part` says (0 to 1), nearer by `near`. */
+  gather?: { points: THREE.Vector3[]; part: number; near: number };
+  /** The picture's height in real pixels, for the small lights (raising.ts). */
+  pixels?: number;
 };
 
 /** A colour of look.ts as the shaders here take it: as on a screen, 0 to 1 (surfaces.ts makes it linear). */
@@ -131,6 +139,7 @@ type Room3 = {
   /** On its way out through the door, or in from it and home; `fade` 0 to 1 as at the portal. */
   going: { way: 'out' | 'in'; since: number; fade: number } | null;
   heights: Float32Array; // of the wall, now
+  raising: Raising | null; // while it is being opened
 };
 /** A view of one's own: moved and brought nearer by hand, on top of the view that shows the whole tree. */
 type Own = { x: number; y: number; far: number };
@@ -407,12 +416,13 @@ export class Inside3D {
     wall.frustumCulled = cap.frustumCulled = false;
     const group = new THREE.Group().add(floor, wall, cap);
     this.root.add(group);
-    r = { k, group, floor, wall, cap, paint, cards: {}, keys: {}, gifts: [], shown: '', going: null, heights: new Float32Array(SEGMENTS + 1) };
+    r = { k, group, floor, wall, cap, paint, cards: {}, keys: {}, gifts: [], shown: '', going: null, heights: new Float32Array(SEGMENTS + 1), raising: null };
     this.#rooms.set(k, r);
     return r;
   }
   #dropRoom(r: Room3): void {
     for (const c of Object.values(r.cards)) this.#drop(c);
+    r.raising?.dispose();
     r.group.removeFromParent();
     for (const m of [r.floor, r.wall, r.cap]) (m.geometry.dispose(), m.material.dispose());
     if (!this.game) this.#stage.gone(`c${r.k}`);
@@ -485,6 +495,8 @@ export class Inside3D {
     p.uGold.value = room.gold ? 1 : 0;
     p.uWinSky.value.copy(WINDOW_SKY[hour]);
     p.uFade.value = fade;
+    p.uBloom.value = room.raising === undefined ? PAINTED : (r.raising?.bloom(room.raising) ?? PAINTED);
+    p.uOpen.value = room.raising === undefined ? 0 : (r.raising?.open(room.raising) ?? 0);
     const f = r.floor.material.uniforms, C = this.middle(room);
     f.uMiddle.value.set(C.x, C.z);
     f.uSize.value = ROOM * Math.max(0.01, room.grow);
@@ -549,6 +561,40 @@ export class Inside3D {
       hammer.mesh.rotation.z = -1.45;
     }
     for (const c of Object.values(r.cards)) c!.mesh.material.uniforms.uFade.value = fade;
+    if (r.raising && room.raising !== undefined) {
+      // while it is opened: its tools are awake and somewhere else, and its things pop up one by one
+      const awake = room.raising >= STEPS.wakes;
+      for (const c of [tools, hammer]) if (c) c.mesh.visible = !awake;
+      for (const [name, c] of Object.entries(r.cards)) {
+        if (c === tools || c === hammer) continue;
+        const { wide, high } = r.raising.thing(name, room.raising);
+        c!.mesh.scale.multiply(new THREE.Vector3(wide || 0.001, high || 0.001, wide || 0.001));
+      }
+    }
+  }
+  /** The opening of a room, made when it begins and let go of when it is over. */
+  #raise(r: Room3, room: RoomIn, C: THREE.Vector3, fade: number, pixels: number): void {
+    if (room.raising === undefined) {
+      if (r.raising) (r.raising.dispose(), (r.raising = null));
+      return;
+    }
+    if (!r.raising) {
+      r.raising = new Raising({ angle: room.angle, spread: this.#spread, size: ROOM, fire: { x: -C.x, y: 0.5 * ROOM, z: Z0 - C.z } });
+      this.root.add(r.raising.group, r.raising.air);
+    }
+    for (const g of [r.raising.group, r.raising.air]) g.position.copy(C);
+    r.raising.update(room.raising, (pixels / 2) * (this.game ? GAME_SCALE : 1), fade);
+    const { wide, high } = r.raising.squash(room.raising);
+    r.group.scale.set(room.grow * wide, room.grow * high, room.grow * wide);
+  }
+  /** The opening of room `k`, while it goes on: what happens when, and where things are (home/ceremony/play.ts). */
+  raising(k: number): Raising | null {
+    return this.#rooms.get(k)?.raising ?? null;
+  }
+  /** A point of room `k`, in the room's own measure (raising.ts), in the world. */
+  inRoom(k: number, { x, y, z }: { x: number; y: number; z: number }): THREE.Vector3 | null {
+    const r = this.#rooms.get(k);
+    return r ? this.root.localToWorld(r.group.position.clone().add(new THREE.Vector3(x, y, z))) : null;
   }
 
   /**
@@ -926,7 +972,8 @@ export class Inside3D {
     const focused = frame.rooms.find((r) => r.k === frame.focus);
     this.#pillowKind = frame.pillow ?? 'round';
     const zoomed = focused ? ease(frame.zoom) : 0, rest = 1 - zoomed;
-    FADE.value = rest;
+    const opening = frame.rooms.find((q) => q.raising !== undefined), raising = opening && this.#rooms.get(opening.k)?.raising, hushed = raising ? raising.dusk(opening.raising!) : 0;
+    FADE.value = rest * (1 - 0.55 * hushed); // everything holds its breath while a room is opened: the tree sinks into the dark
     const n = frame.count, live = new Set<number>();
     const placed = frame.rooms.filter((q) => q.leaving === null);
     for (const room of frame.rooms) {
@@ -935,18 +982,21 @@ export class Inside3D {
       r.group.visible = fade > 0.02 && room.grow > 0.01;
       r.group.position.copy(C);
       r.group.scale.setScalar(Math.max(0.001, room.grow));
-      this.#shapeWall(r, room, isFocus ? zoomed : 0);
+      this.#raise(r, room, C, fade, frame.pixels ?? height);
+      // opened, or being built: its wall stands at the far side, high, whatever its place in the ring
+      const close = Math.max(isFocus ? zoomed : 0, room.raising === undefined ? 0 : (frame.gather?.part ?? 0));
+      this.#shapeWall(r, room, close);
       this.#paintRoom(r, room, frame.hour, fade);
-      this.#furnish(r, room, isFocus ? zoomed : 0, fade);
+      this.#furnish(r, room, close, fade);
       const final = room.leaving === null ? this.middle({ angle: slotAngle(placed.indexOf(room), n) }, spread) : C;
       if (!this.game) this.#people(r, room, final, placed.indexOf(room));
     }
     for (const [k, r] of this.#rooms) if (!live.has(k)) this.#dropRoom(r);
-    for (const c of [...this.#fireCards, ...this.#dressCards, ...(this.#doorCard ? [this.#doorCard] : [])]) c.mesh.material.uniforms.uFade.value = rest;
+    for (const c of [...this.#fireCards, ...this.#dressCards, ...(this.#doorCard ? [this.#doorCard] : [])]) c.mesh.material.uniforms.uFade.value = rest * (c.mesh.parent === this.#dressing ? 1 - 0.5 * hushed : 1);
     this.#hollow.visible = rest > 0.01;
 
     // the fire: small, each tongue rising and sinking on its own; its light flickers with them
-    const level = Math.min(1.3, frame.fireLevel), t = frame.time;
+    const level = Math.min(1.3, frame.fireLevel) * (1 - 0.35 * hushed), t = frame.time;
     if (frame.count !== this.#fireRooms) this.#buildFire(frame.count);
     const style = frame.fireStyle ?? 'picture';
     const breath = (wobble(t, 1) + wobble(t * 1.3, 2) + wobble(t * 0.8, 3)) / 3;
@@ -986,6 +1036,11 @@ export class Inside3D {
     const camRight = new THREE.Vector3(1, 0, 0), camUp = new THREE.Vector3(0, Math.cos(slant), -Math.sin(slant));
     const ownTarget = tree.target.clone().addScaledVector(camRight, this.#own.is.x).addScaledVector(camUp, this.#own.is.y);
     let goal = { target: ownTarget, far: tree.far * this.#own.is.far };
+    if (frame.gather && frame.gather.part > 0) {
+      const { points, part, near } = frame.gather, to = this.#fitTo(points.map((v) => this.root.worldToLocal(v.clone())), frame, slant, 0.94);
+      to.target.addScaledVector(camRight, this.#own.is.x).addScaledVector(camUp, this.#own.is.y); // the hand still moves it
+      goal = { target: goal.target.clone().lerp(to.target, part), far: goal.far + (Math.min(to.far * near, tree.far * 1.1) * this.#own.is.far - goal.far) * part };
+    }
     if (focused) {
       const close = this.#fitRoom(frame, focused, slant);
       goal = { target: goal.target.clone().lerp(close.target, zoomed), far: goal.far + (close.far - goal.far) * zoomed };
