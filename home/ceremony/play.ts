@@ -35,8 +35,8 @@ type Deps = {
   camera: THREE.Camera;
   /** The world's clock, in ms. */
   now: () => number;
-  /** In your hand just now: it has other things on its mind. */
-  held: () => string | null;
+  /** In your hand just now, or still on its way: it has other things on its mind. */
+  busy: (who: string) => boolean;
 };
 /** One thing a creature does, when (as STEPS), and for how long. */
 type Cue = { at: number; who: string; do: Act['do']; takes: number; feel?: Feel; to?: string; says?: string; how?: Act['how'] };
@@ -178,7 +178,7 @@ export class RoomOpening {
   // ---- what the creatures do ----
   #does(q: Cue, left: number, c: CeremonyNow): void {
     const d = this.#d, seat = c.cast.find((s) => s.who === q.who), here = d.stage.where(q.who)?.middle;
-    if (!seat || !here || d.held() === q.who) return;
+    if (!seat || !here || d.busy(q.who)) return;
     const now = d.now(), middle = roomAt(c.room, d.visit.home.rooms.length).x;
     d.stage.act({
       act: ++this.#acts, who: q.who, do: q.do, path: [], works: true, starts: now, arrives: now, ends: now + left * 1000,

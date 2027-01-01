@@ -7,14 +7,14 @@
 import { GATHERS, STEPS, endOf, watchSpots } from '../shared/ceremony.ts';
 import type { CeremonyNow } from '../shared/ceremony.ts';
 import type { Spot } from '../shared/place.ts';
-import { TREE, cushionAt, doorInside } from '../shared/tree.ts';
+import { TREE, cushionAt, doorInside, fireAt, flamesFor, inTree } from '../shared/tree.ts';
 import { walkSeconds } from '../shared/verbs.ts';
 import { begin, wake } from './acts.ts';
 import { asleep, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import type { Creature, World } from './state.ts';
 import { SECOND } from './state.ts';
-import { HOME, isInside, roundTheFire, spot } from './tree.ts';
+import { HOME, isInside, spot } from './tree.ts';
 import { findPath, pathLength } from './walk.ts';
 
 type Seat = { at: Spot; leaves: number };
@@ -77,11 +77,25 @@ export function openRoom(life: Life, c: Creature): CeremonyNow {
   return r.opens;
 }
 
+/**
+ * From one place inside to another, in a bow round the flames if the straight way comes near them: the corners between the two.
+ * (`roundTheFire` in tree.ts has one corner, which is enough for somebody who comes from the door; here they come from everywhere,
+ * from a seat at the fire too, and one that is scorched on the way is late.)
+ */
+export function roundFire(rooms: number, a: { x: number; z: number }, b: { x: number; z: number }): { x: number; z: number }[] {
+  const f = fireAt(rooms), near = flamesFor(rooms) + 0.35, dx = b.x - a.x, dz = b.z - a.z, long = dx * dx + dz * dz;
+  const k = long ? Math.min(1, Math.max(0, ((f.x - a.x) * dx + (f.z - a.z) * dz) / long)) : 0;
+  if (Math.hypot(a.x + dx * k - f.x, a.z + dz * k - f.z) >= near) return [];
+  const from = Math.atan2(a.z - f.z, a.x - f.x), turn = Math.atan2(Math.sin(Math.atan2(b.z - f.z, b.x - f.x) - from), Math.cos(Math.atan2(b.z - f.z, b.x - f.x) - from));
+  const steps = Math.max(2, Math.ceil(Math.abs(turn) / 0.6)), r = near + 0.3;
+  return Array.from({ length: steps - 1 }, (_, i) => from + (turn * (i + 1)) / steps).map((v) => ({ x: f.x + Math.cos(v) * r, z: f.z + Math.sin(v) * r }));
+}
+
 /** The way there, round the fire, and how long it takes: at an easy pace, or running if that would keep the others waiting. */
 function walkTo(life: Life, o: Creature, to: Spot): { path: Spot[]; takes: number; how: 'bouncy' | 'hurried' } {
-  const w = life.world, from = whereNow(o, w.now).at, round = roundTheFire(w, from, to)[0]?.at;
-  const half = round && findPath(w.place, from, round), rest = half && findPath(w.place, round, to);
-  const path = (rest ? [...half, ...rest.slice(1)] : findPath(w.place, from, to)) ?? [from, to];
+  const w = life.world, from = whereNow(o, w.now).at, outside = !inTree(from.x), inner = outside ? { ...doorInside } : from;
+  const lead = outside ? findPath(w.place, from, spot(doorInside)) : [from];
+  const path = [...(lead ?? [from]), ...roundFire(w.tree!.rooms.length, inner, to).map(spot), to];
   const easy = walkSeconds(pathLength(path), o.record, w.settings.feel.speed, 'bouncy'), how = easy > 4 ? 'hurried' : 'bouncy';
   return { path, how, takes: how === 'bouncy' ? easy : Math.min(5.2, walkSeconds(pathLength(path), o.record, w.settings.feel.speed, how)) };
 }

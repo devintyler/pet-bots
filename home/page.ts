@@ -1196,7 +1196,7 @@ addArea(TREE.area, () => visit!.home.built());
 (globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id), camera }); // for scripts that look at the tree (as the look page's `window.tree`)
 scene.add(visit.door.group);
 // A room that is built before everybody's eyes (ceremony/play.ts); for now only a test home's scene begins one.
-const opening = new RoomOpening({ stage: living, visit, sounds, camera, now: () => clock.now(), held: () => hand.carrying });
+const opening = new RoomOpening({ stage: living, visit, sounds, camera, now: () => clock.now(), busy: (who) => { const act = room.acts.get(who); return hand.carrying === who || (!!act?.path.length && act.arrives > clock.now()); } });
 Object.assign(window, { roomOpening: opening }); // for scripts that look at it (`time`); nothing in the page uses it
 // Scenes to watch, in a test home only (scenes.ts): the button stays away in the running game.
 void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id), opens: (c) => opening.begin(c), opening: () => opening.time });

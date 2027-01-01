@@ -5,6 +5,8 @@ import { panOf } from '../sounds.ts';
 import { puff } from '../voices.ts';
 
 type Out = { audio: AudioContext; out: AudioNode };
+/** All of it: measured beside the creatures' own sounds, so that a nail is about as loud as a giggle and only the pop stands out. */
+const LEVEL = 1.9;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class Noises {
@@ -50,7 +52,7 @@ export class Noises {
     if (!o) return;
     for (let i = 0, t = 0; i < 17; i++) {
       const swing = Math.sin((i / 17) * Math.PI * 2.4);
-      puff(o.audio, o.out, o.now + t, { long: 0.022, hz: 720 + 240 * swing, loud: 0.1 * (0.5 + 0.5 * Math.abs(Math.cos((i / 17) * Math.PI * 2.4))), sharp: 9 });
+      puff(o.audio, o.out, o.now + t, { long: 0.022, hz: 720 + 240 * swing, loud: 0.42 * (0.5 + 0.5 * Math.abs(Math.cos((i / 17) * Math.PI * 2.4))), sharp: 9 });
       t += between(0.035, 0.05) + 0.03 * Math.abs(swing);
     }
   }
@@ -78,7 +80,7 @@ export class Noises {
   pop(): void {
     const o = this.#placed(0);
     if (!o) return;
-    this.#bubble(o, 0.13, 150, 430, 0.34);
+    this.#bubble(o, 0.13, 150, 430, 0.115);
     puff(o.audio, o.out, o.now, { long: 0.06, hz: 700, loud: 0.3, sharp: 0.8 });
     for (const [i, at] of [0.06, 0.1, 0.16, 0.25].entries()) setTimeout(() => this.knock(i % 2 ? 0.3 : -0.3, 0.75 - i * 0.14, [250, 340, 300, 420][i]), at * 1000);
     for (let i = 0; i < 9; i++) puff(o.audio, o.out, o.now + 0.12 + i * between(0.05, 0.09), { long: 0.09, hz: between(2400, 4200), loud: 0.05 * (1 - i / 10), sharp: 0.7 });
@@ -87,7 +89,7 @@ export class Noises {
   thing(strong: number, n: number): void {
     const o = this.#placed([-0.25, 0.25, 0][n % 3]);
     if (!o) return;
-    this.#bubble(o, 0.08, [230, 290, 190][n % 3] * between(0.95, 1.05), [520, 600, 400][n % 3], 0.16 * strong);
+    this.#bubble(o, 0.08, [230, 290, 190][n % 3] * between(0.95, 1.05), [520, 600, 400][n % 3], 0.075 * strong);
     if (n % 3 < 2) setTimeout(() => this.knock([-0.25, 0.25][n % 3], 0.4, [380, 520][n % 3]), 60);
   }
   /** Its colours spread: a hand over soft leaves. */
@@ -100,10 +102,11 @@ export class Noises {
   // ---- small tools ----
   #placed(side: number): (Out & { now: number }) | null {
     if (!this.#o || this.#o.audio.state !== 'running') return null;
-    const { audio, out } = this.#o, pan = audio.createStereoPanner();
+    const { audio, out } = this.#o, pan = audio.createStereoPanner(), level = audio.createGain();
     pan.pan.value = panOf(side);
-    pan.connect(out);
-    setTimeout(() => pan.disconnect(), 4000);
+    level.gain.value = LEVEL;
+    pan.connect(level).connect(out);
+    setTimeout(() => level.disconnect(), 4000);
     return { audio, out: pan, now: audio.currentTime + 0.005 };
   }
   /** Something round comes up: a tone that jumps, so short that it is a pop and not a note. */

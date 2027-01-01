@@ -507,6 +507,9 @@ export class Inside3D {
   /** The small things of a room, drawn again only when what they show changes. A room being built has its tools lying on the floor. */
   #furnish(r: Room3, room: RoomIn, zoom: number, fade: number): void {
     const building = room.state === 'building';
+    // While it is opened its things are made early, one after the other and not to be seen yet: making one takes a moment, and the
+    // pop must not wait for three.
+    const early = (from: number) => room.raising !== undefined && room.raising > from;
     const want = (name: keyof Room3['cards'], key: string | null, make: () => Drawing) => {
       if (r.keys[name] === (key ?? '')) return r.cards[name];
       this.#drop(r.cards[name]);
@@ -515,13 +518,13 @@ export class Inside3D {
       if (key === null) return undefined;
       return (r.cards[name] = this.#card(make(), r.group));
     };
-    const kind = this.#pillowKind, pillow = want('pillow', building || !room.pillow ? null : `${kind} ${hexOf(room.pillow.map((v) => Math.round(v / 12) * 12) as Rgb)}`, () => piece.pillow(colourOf(hexOf(room.pillow!)), kind));
+    const kind = this.#pillowKind, pillow = want('pillow', (building && !early(-1)) || !room.pillow ? null : `${kind} ${hexOf(room.pillow.map((v) => Math.round(v / 12) * 12) as Rgb)}`, () => piece.pillow(colourOf(hexOf(room.pillow!)), kind));
     // a shelf on the wall where it is high enough behind; a chest in the left corner for what the shelf cannot hold
     const real = !!room.gifts; // real: in the game, with a wider shelf of two boards nearer the middle, so it is all inside the wall
     const shelfAt = real ? { x: 0.3, z: -0.7 } : { x: 0.5, z: -0.74 };
-    const high = this.#heightToward(r, room, shelfAt.x, shelfAt.z, zoom) > 1.05;
-    const shelf = want('shelf', building || !high ? null : real ? 'shelves' : 'shelf', () => (real ? piece.shelves() : piece.shelf(r.k + 7)));
-    const chest = want('chest', building ? null : 'chest', () => piece.chest());
+    const high = early(-9) || this.#heightToward(r, room, shelfAt.x, shelfAt.z, zoom) > 1.05;
+    const shelf = want('shelf', (building && !early(-1.6)) || !high ? null : real ? 'shelves' : 'shelf', () => (real ? piece.shelves() : piece.shelf(r.k + 7)));
+    const chest = want('chest', building && !early(-2.2) ? null : 'chest', () => piece.chest());
     const tools = want('tools', building ? 'tools' : null, () => piece.tools());
     const hammer = want('hammer', building ? 'hammer' : null, () => piece.hammer());
     const stand = want('stand', room.gold && !building ? 'stand' : null, () => piece.stand());
@@ -585,7 +588,7 @@ export class Inside3D {
     for (const g of [r.raising.group, r.raising.air]) g.position.copy(C);
     r.raising.update(room.raising, (pixels / 2) * (this.game ? GAME_SCALE : 1), fade);
     const { wide, high } = r.raising.squash(room.raising);
-    r.group.scale.set(room.grow * wide, room.grow * high, room.grow * wide);
+    r.group.scale.set(room.grow * wide, room.grow * high, room.grow * Math.min(1, wide));
   }
   /** The opening of room `k`, while it goes on: what happens when, and where things are (home/ceremony/play.ts). */
   raising(k: number): Raising | null {
@@ -1037,8 +1040,9 @@ export class Inside3D {
     const ownTarget = tree.target.clone().addScaledVector(camRight, this.#own.is.x).addScaledVector(camUp, this.#own.is.y);
     let goal = { target: ownTarget, far: tree.far * this.#own.is.far };
     if (frame.gather && frame.gather.part > 0) {
-      const { points, part, near } = frame.gather, to = this.#fitTo(points.map((v) => this.root.worldToLocal(v.clone())), frame, slant, 0.94);
+      const { points, part } = frame.gather, upright = width < height * 0.8, near = upright ? 1 - (1 - frame.gather.near) * 0.4 : frame.gather.near, to = this.#fitTo(points.map((v) => this.root.worldToLocal(v.clone())), frame, slant, 0.94);
       to.target.addScaledVector(camRight, this.#own.is.x).addScaledVector(camUp, this.#own.is.y); // the hand still moves it
+      if (upright) to.target.addScaledVector(camUp, -0.22 * to.far * Math.tan((FOV * Math.PI) / 360)); // an upright phone has height to spare: clear of the buttons below
       goal = { target: goal.target.clone().lerp(to.target, part), far: goal.far + (Math.min(to.far * near, tree.far * 1.1) * this.#own.is.far - goal.far) * part };
     }
     if (focused) {

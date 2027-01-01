@@ -207,10 +207,15 @@ export class Raising {
     const { mesh } = b, s = this.#s, u = mesh.material.uniforms, foot = this.#foot(b), faces = Math.atan2(-Math.cos(b.angle), -Math.sin(b.angle));
     u.uFade.value = dim;
     u.uSeam.value = shine * (t < STEPS.pop ? 1.5 : 0.7);
+    u.uWork.value = smooth((t - STEPS.wakes) / 0.6);
     u.uNails.value = b.hits.filter((h) => t >= h).length + (i === SLIPS && t >= SLIP.hits[0] ? 1 : 0);
     const since = t - (b.lands - FLIES), trimmed = (b.angle - this.#far) * this.#way >= cut, tall = b.high + (trimmed ? 0 : b.crook);
     mesh.visible = since > 0 && t < STEPS.pop + 1.1;
-    if (!mesh.visible) return;
+    if (!mesh.visible) {
+      // One of them is drawn from the start, too small to see: the graphics card then has its shader ready, and does not stop for it.
+      if (i === 0 && since <= 0) (mesh.visible = true, mesh.position.set(0, 0.1, 0), mesh.scale.setScalar(1e-4));
+      return;
+    }
     mesh.rotation.set(0, faces, 0);
     u.uSize.value.y = tall;
     if (t >= STEPS.pop) return this.#flyOff(i, b, t - STEPS.pop, foot, faces, tall);
@@ -240,8 +245,8 @@ export class Raising {
   }
   /** Held by one nail near its top: it swings down and back, lets go, falls flat on the floor with a bounce, and comes up again. */
   #slip(b: Board, t: number, foot: V, faces: number, tall: number): void {
-    const { mesh } = b, s = this.#s, hang = tall * 0.92 * s;
-    const swing = (at: number) => { const u = at - SLIP.creaks; return b.tilt + 0.75 * (1 - Math.exp(-3.2 * u) * Math.cos(8.5 * u)) + 0.12 * u; };
+    const { mesh } = b, s = this.#s, hang = tall * 0.92 * s, way = foot.x > 0 ? -1 : 1; // into the room, not out over those who watch
+    const swing = (at: number) => { const u = at - SLIP.creaks; return b.tilt + way * (0.75 * (1 - Math.exp(-3.2 * u) * Math.cos(8.5 * u)) + 0.12 * u); };
     // turned by `a` round the nail
     const about = (a: number, drop: number, inward: number) => {
       const side = Math.sin(a) * hang;
@@ -251,14 +256,14 @@ export class Raising {
     };
     mesh.scale.set(1, tall, 1);
     if (t < SLIP.falls) return about(swing(t), 0, 0);
-    const flat = Math.PI / 2;
+    const flat = (way * Math.PI) / 2;
     if (t < SLIP.up) {
       const u = clamp((t - SLIP.falls) / (SLIP.lands - SLIP.falls)), fell = u * u, hop = t > SLIP.lands ? 0.12 * s * Math.abs(Math.sin((t - SLIP.lands) * 14)) * Math.exp(-9 * (t - SLIP.lands)) : 0;
       about(mix(swing(SLIP.falls), flat, fell), fell * hang - hop - 0.05 * s * fell, 0.28 * fell);
       return;
     }
     const u = smooth((t - SLIP.up) / (SLIP.back - SLIP.up));
-    about(mix(flat, b.tilt - Math.PI * 2, u), mix(hang - 0.05 * s, 0, u) - 0.5 * s * Math.sin(Math.PI * u), 0.28 * (1 - u));
+    about(mix(flat, b.tilt - way * Math.PI * 2, u), mix(hang - 0.05 * s, 0, u) - 0.5 * s * Math.sin(Math.PI * u), 0.28 * (1 - u));
   }
   /** The pop: every board leaves its place at once, outwards and up, turning, smaller and smaller. */
   #flyOff(i: number, b: Board, u: number, foot: V, faces: number, tall: number): void {
@@ -300,7 +305,7 @@ export class Raising {
       // nothing to do for a while: back to the middle, looking on; proud of its work, it spins round once
       const u = smooth((since - 0.1) / 0.5), proud = from && gap > 1.5 && gap < 9 ? smooth((since - 0.55) / 0.6) : 0, shocked = t > SLIP.creaks && t < SLIP.back ? 1 : 0;
       const jump = shocked ? 0.3 * s * Math.exp(-5 * Math.max(0, t - SLIP.lands)) * Math.abs(Math.sin(Math.max(0, t - SLIP.lands) * 9)) : 0;
-      return done({ x: mix(a.x, rest.x, u) + bob.x, y: mix(a.y, rest.y, u) + bob.y + jump, z: mix(a.z, rest.z, u) }, mix(struck, 0, smooth(since / 0.35)) - proud * Math.PI * 2 + 0.3 * shocked * smooth((t - SLIP.creaks) / 0.3) * (this.#nailOf(this.#boards[SLIPS]).x > rest.x ? -1 : 1), AWAKE, 1 + 0.12 * ring(since - 1.15, 20, 6));
+      return done({ x: mix(a.x, rest.x, u) + bob.x, y: mix(a.y, rest.y, u) + bob.y + jump, z: mix(a.z, rest.z, u) }, mix(struck, 0, smooth(since / 0.35)) - proud * Math.PI * 2 + 0.3 * shocked * smooth((t - SLIP.creaks) / 0.3) * (this.#nailOf(this.#boards[SLIPS]).x > rest.x ? 1 : -1), AWAKE, 1 + 0.12 * ring(since - 1.15, 20, 6));
     }
     // on its way to the next nail: it draws back, and strikes
     const b = hold(to!), whole = Math.min(0.75, gap), u = smooth(1 - (left - 0.1) / Math.max(0.05, whole - 0.14)), wind = to!.side * BACK * (gap < 0.5 ? 0.75 : 1);

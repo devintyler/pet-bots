@@ -319,11 +319,12 @@ void main(){
 
 /**
  * One board of a wall that is being built: raw wood, each of its own tone (`uTone`), inked round its edge, with the heads of its
- * nails (`uNails` 0 to 2). `uSeam`: light from inside the room, that shows along its edges. `uv` is the board's face.
+ * nails (`uNails` 0 to 2). `uSeam`: light from inside the room, that shows along its edges;
+ * `uWork`: a little warm light to work by, so that the building is seen at night too. `uv` is the board's face.
  */
 export function rawBoard(tone: number): THREE.ShaderMaterial {
   return material(/* glsl */ `
-uniform float uTone, uSeam, uFade, uNails; uniform vec2 uSize;
+uniform float uTone, uSeam, uFade, uNails, uWork; uniform vec2 uSize;
 void main(){
   vec2 p=vUv*uSize; // in room radii
   vec3 n=normalize(vN);
@@ -335,10 +336,10 @@ void main(){
   vec2 e=min(p,uSize-p); float edge=min(e.x,e.y);
   c=mix(c,vec3(.17,.09,.05),1.-smoothstep(.008,.02,edge));
   for(int i=0;i<2;i++){ if(float(i)+.5>uNails) break; float d=length(p-vec2(uSize.x*(i==0?.5:.38),uSize.y*(i==0?.52:.44))); c=mix(c,vec3(.24,.22,.24),1.-smoothstep(.014,.02,d)); }
-  vec3 col=lin(c)*litBy(n,at,.45)*.95;
+  vec3 col=lin(c)*(litBy(n,at,.45)*.95+uWork*vec3(.34,.25,.15));
   col+=uSeam*(vec3(1.5,.8,.26)*(1.-smoothstep(.0,.05,e.x))+vec3(.3,.15,.05));
   gl_FragColor=vec4(misty(col,far)*uFade,1.);
-}`, { uTone: { value: tone }, uSeam: { value: 0 }, uFade: { value: 1 }, uNails: { value: 0 }, uSize: { value: new THREE.Vector2(0.25, 1) } });
+}`, { uTone: { value: tone }, uSeam: { value: 0 }, uFade: { value: 1 }, uNails: { value: 0 }, uWork: { value: 0 }, uSize: { value: new THREE.Vector2(0.25, 1) } });
 }
 
 /** The top of a room's wall, seen from above: the wall has a thickness of wood (or gold), inked at both edges. `uv.y` is 0 inside, 1 outside. */

@@ -11,6 +11,7 @@ import { ownerWatches } from './owner.ts';
 import { advance } from './run.ts';
 import { stage } from './staged.ts';
 import { SECOND } from './state.ts';
+import { roundFire } from './ceremony.ts';
 import { roomOf, tendTree } from './tree.ts';
 
 const make = () => {
@@ -80,4 +81,17 @@ test('a room is opened: all come in from wherever they are, it is built only whe
     assert.ok(w.creatures.some((o) => o.plan || o.act!.starts > endOf(n)), 'and then they go about their business');
   }
   assert.equal(Math.floor(yourHearts(a)), 5, 'no hearts are taken for it');
+});
+
+test('the way to one\'s place goes round the flames, from anywhere to anywhere', () => {
+  for (const rooms of [1, 4, 12]) {
+    const f = fireAt(rooms), around = (r: number, a: number) => ({ x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r });
+    for (let a = 0; a < 6.3; a += 0.37)
+      for (let b = 0; b < 6.3; b += 0.41)
+        for (const [r, q] of [[1.05, 1], [2.5, 1.4], [1, 3]]) {
+          const way = [around(flamesFor(rooms) + r, a), ...roundFire(rooms, around(flamesFor(rooms) + r, a), around(flamesFor(rooms) + q, b)), around(flamesFor(rooms) + q, b)];
+          for (let i = 1; i < way.length; i++)
+            for (let t = 0; t <= 1; t += 0.05) assert.ok(Math.hypot(way[i - 1].x + (way[i].x - way[i - 1].x) * t - f.x, way[i - 1].z + (way[i].z - way[i - 1].z) * t - f.z) > flamesFor(rooms) + 0.2);
+        }
+  }
 });
