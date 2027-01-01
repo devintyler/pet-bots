@@ -4,18 +4,24 @@
    `transform`, `translate`, `scale` and `opacity` ever move. Where a thing goes stays in page.css and in the .ts files. */
 
 /* ---- the looks. `body`, `line`, `glow`: what one reads on; `dew`: what is thought, always pale, for the pictures have dark ink ---- */
-[data-over='day'] { --o-ink: #19362d; --o-soft: #476557; --o-top: #fffffa; --o-foot: #f3f7e6; --o-line: #6f8f68; --o-glow: 0 1px 0 1px #ffffffb3, 0 7px 18px #2a4a3a52; --o-moon: #fdf6dd; --o-moon-line: #b9c999; --o-shade: #fbfcf0; --o-dew: radial-gradient(circle at 36% 26%, #ffffff 30%, #eef3fb 72%, #dbe6f2); --o-dew-line: #8ea6b8; --o-other: linear-gradient(170deg, #faf6ff, #e6dcfa); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23f3f7e6' stroke='%236f8f68' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-[data-over='night'] { --o-ink: #f1f7f4; --o-soft: #b9d2cf; --o-top: #21505f; --o-foot: #102f45; --o-line: #a5d6d0; --o-glow: 0 0 20px #8fb6ff4d, 0 7px 18px #050f1c80; --o-moon: #e9f1f5; --o-moon-line: #a9c6d6; --o-shade: #0a1d30; --o-dew: radial-gradient(circle at 36% 26%, #fffef6 24%, #e3ebf6 70%, #b9cbe2); --o-dew-line: #f4f8ff; --o-other: linear-gradient(170deg, #54458f, #2c2459); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23102f45' stroke='%23a5d6d0' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-[data-over='cave'] { --o-ink: #effcfc; --o-soft: #aed6dc; --o-top: #2b6a80; --o-foot: #123a53; --o-line: #b8ecf4; --o-glow: 0 0 20px #8fe9f459, 0 7px 18px #04182c99; --o-moon: #e6f7f9; --o-moon-line: #9fd6e2; --o-shade: #0a1d30; --o-dew: radial-gradient(circle at 36% 26%, #ffffff 24%, #dcf4f8 70%, #aedbe8); --o-dew-line: #f4ffff; --o-other: linear-gradient(170deg, #5b4a9c, #30276a); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23123a53' stroke='%23b8ecf4' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-[data-over='nook'] { --o-ink: #fff0d4; --o-soft: #e2c79c; --o-top: #6a4329; --o-foot: #3a2113; --o-line: #e8b877; --o-glow: 0 0 20px #ffb5654d, 0 7px 18px #1c0c0599; --o-moon: #fff3da; --o-moon-line: #e0b274; --o-shade: #1c0c05; --o-dew: radial-gradient(circle at 36% 26%, #fffdf2 24%, #ffeecb 70%, #f2cf95); --o-dew-line: #fffaf0; --o-other: linear-gradient(170deg, #5f4a8f, #352659); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%233a2113' stroke='%23e8b877' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-[data-over='nook-day'] { --o-ink: #fff5e0; --o-soft: #f0d9b0; --o-top: #845735; --o-foot: #52321d; --o-line: #f4cf94; --o-glow: 0 0 18px #ffcf8540, 0 7px 18px #1c0c0580; --o-moon: #fff6e2; --o-moon-line: #e6bd84; --o-shade: #1c0c05; --o-dew: radial-gradient(circle at 36% 26%, #fffef6 24%, #fff1d4 70%, #f4d6a2); --o-dew-line: #fffaf0; --o-other: linear-gradient(170deg, #6b55a0, #3f2f6b); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%2352321d' stroke='%23f4cf94' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='day'] { --o-ink: #19362d; --o-soft: #476557; --o-top: #fffffa; --o-foot: #f3f7e6; --o-line: #6f8f68; --o-glow: 0 1px 0 1px #ffffffb3, 0 7px 18px #2a4a3a52; --o-moon: #fdf6dd; --o-moon-line: #b9c999; --o-shade: #fbfcf0; --o-dew: radial-gradient(circle at 36% 26%, #ffffff 30%, #eef3fb 72%, #dbe6f2); --o-dew-line: #8ea6b8; --o-other: linear-gradient(170deg, #faf6ff, #e6dcfa); }
+[data-over='night'] { --o-ink: #f1f7f4; --o-soft: #b9d2cf; --o-top: #21505f; --o-foot: #102f45; --o-line: #a5d6d0; --o-glow: 0 0 20px #8fb6ff4d, 0 7px 18px #050f1c80; --o-moon: #e9f1f5; --o-moon-line: #a9c6d6; --o-shade: #0a1d30; --o-dew: radial-gradient(circle at 36% 26%, #fffef6 24%, #e3ebf6 70%, #b9cbe2); --o-dew-line: #f4f8ff; --o-other: linear-gradient(170deg, #54458f, #2c2459); }
+[data-over='cave'] { --o-ink: #effcfc; --o-soft: #aed6dc; --o-top: #2b6a80; --o-foot: #123a53; --o-line: #b8ecf4; --o-glow: 0 0 20px #8fe9f459, 0 7px 18px #04182c99; --o-moon: #e6f7f9; --o-moon-line: #9fd6e2; --o-shade: #0a1d30; --o-dew: radial-gradient(circle at 36% 26%, #ffffff 24%, #dcf4f8 70%, #aedbe8); --o-dew-line: #f4ffff; --o-other: linear-gradient(170deg, #5b4a9c, #30276a); }
+[data-over='nook'] { --o-ink: #fff0d4; --o-soft: #e2c79c; --o-top: #6a4329; --o-foot: #3a2113; --o-line: #e8b877; --o-glow: 0 0 20px #ffb5654d, 0 7px 18px #1c0c0599; --o-moon: #fff3da; --o-moon-line: #e0b274; --o-shade: #1c0c05; --o-dew: radial-gradient(circle at 36% 26%, #fffdf2 24%, #ffeecb 70%, #f2cf95); --o-dew-line: #fffaf0; --o-other: linear-gradient(170deg, #5f4a8f, #352659); }
+[data-over='nook-day'] { --o-ink: #fff5e0; --o-soft: #f0d9b0; --o-top: #845735; --o-foot: #52321d; --o-line: #f4cf94; --o-glow: 0 0 18px #ffcf8540, 0 7px 18px #1c0c0580; --o-moon: #fff6e2; --o-moon-line: #e6bd84; --o-shade: #1c0c05; --o-dew: radial-gradient(circle at 36% 26%, #fffef6 24%, #fff1d4 70%, #f4d6a2); --o-dew-line: #fffaf0; --o-other: linear-gradient(170deg, #6b55a0, #3f2f6b); }
 [data-over] { --o-body: linear-gradient(170deg, var(--o-top), var(--o-foot) 88%); --o-gold: linear-gradient(170deg, #fffbe6, #ffe19a 88%); --o-on-gold: #4a3110; --o-words: 'Literata', Georgia, serif; --o-in: cubic-bezier(.3, 1.45, .5, 1); }
 
 /* ---- what is said: a soft drop with a curled tail, and a sprig that grows on its corner and is still ---- */
 [data-over] .bubble { padding-bottom: 15px; }
 [data-over] .bubble > div { position: relative; padding: 8px 15px 9px; gap: 3px; min-width: 62px; color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); border-radius: 24px 21px 25px 20px / 22px 24px 20px 23px; box-shadow: var(--o-glow); animation: o-open .34s var(--o-in) backwards; transition: opacity .2s, translate .2s; }
 [data-over] .bubble p { max-width: 236px; font: 500 15.5px/1.3 var(--o-words); letter-spacing: .005em; text-wrap: balance; }
-[data-over] .bubble::before { left: clamp(10px, calc(50% + var(--tail) - 9px), calc(100% - 38px)); bottom: 0; width: 26px; height: 18px; background: var(--o-tail) center / contain no-repeat; border: 0; transform: none; animation: o-seen .2s .1s backwards; }
+[data-over] .bubble::before { left: clamp(10px, calc(50% + var(--tail) - 9px), calc(100% - 38px)); bottom: 0; width: 26px; height: 18px; background-color: transparent; background-size: contain; background-repeat: no-repeat; border: 0; transform: none; animation: o-seen .2s .1s backwards; }
+/* The tail, written out for each look: through a variable its picture would be read anew in every frame in which the bubble moves. */
+[data-over='day'] .bubble::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23f3f7e6' stroke='%236f8f68' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='night'] .bubble::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23102f45' stroke='%23a5d6d0' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='cave'] .bubble::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23123a53' stroke='%23b8ecf4' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='nook'] .bubble::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%233a2113' stroke='%23e8b877' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='nook-day'] .bubble::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%2352321d' stroke='%23f4cf94' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 [data-over] .says > div::after { content: ''; position: absolute; left: -23px; top: -21px; width: 46px; height: 40px; background: var(--o-sprig) center / contain no-repeat; transform-origin: 64% 70%; animation: o-grow .7s .16s var(--o-in) backwards; pointer-events: none; }
 [data-over] .says:nth-child(even) > div::after { left: auto; right: -23px; transform-origin: 50% 70%; transform: scaleX(-1); animation-name: o-grow-right; }
 [data-over] .bubble .picture { padding: 0; }
@@ -34,13 +40,14 @@
 [data-over] .aims > div { padding: 7px 9px; }
 [data-over] .aims .picture.pair { gap: 6px; }
 [data-over] .aims .deed { padding-left: 6px; width: 41px; border-left: 1px solid #1e3b3a40; }
-/* It thinks about what you said to it: three small lights, one after the other. */
-.mulls > div { display: flex; gap: 6px; padding: 12px 15px; }
+/* It thinks about what you said to it, or of what to do next: three small lights, one after the other. */
+.mulls { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 20px; }
+.mulls p { margin-right: 1px; }
 .mulls i { width: 8px; height: 8px; border-radius: 50%; background: #5f8f93; animation: o-mull 1.5s ease-in-out infinite; }
 .mulls i:nth-child(2) { animation-delay: .22s; } .mulls i:nth-child(3) { animation-delay: .44s; }
 
 /* ---- a question to you: each picture a small moon to press ---- */
-[data-over] .bubble.asks > div { padding: 9px 14px 12px; gap: 8px; }
+[data-over] .bubble.asks > div { padding: 9px 14px 12px; gap: 11px; }
 [data-over] .bubble.asks .choices { gap: 10px; margin: 0; }
 [data-over] .bubble.asks button { width: 58px; height: 58px; padding: 4px; border: 1.3px solid var(--o-moon-line); background: radial-gradient(circle at 40% 32%, #fff 20%, var(--o-moon)); box-shadow: 0 3px 8px #0a1d3038; }
 [data-over] .bubble.asks button:is(:hover, :focus-visible), [data-over] .bubble.asks.answered button.chosen { border-color: #f0b84a; background: radial-gradient(circle at 40% 32%, #fffdf0 20%, #ffe7a8); box-shadow: 0 0 14px #ffd777b3, 0 3px 8px #0a1d3038; }
@@ -118,7 +125,8 @@
 [data-over] #brushing button:hover { box-shadow: 0 0 14px #ffd777b3; }
 [data-over] #brushing.shines { color: var(--o-on-gold); background: var(--o-gold); border-color: #f0b84a; }
 [data-over] #away { padding: 5px 14px 6px; color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); border-radius: 18px; font: 500 14.5px/1.3 var(--o-words); text-shadow: none; }
-[data-over] #last-words { font: 300 34px/1.25 'Fraunces', Georgia, serif; text-shadow: 0 0 26px #a8d8ffa6, 0 2px 12px #000a; text-wrap: balance; }
+[data-over] #last-words { color: var(--o-ink); font: 400 32px/1.25 'Fraunces', Georgia, serif; text-shadow: none; text-wrap: balance; }
+[data-over] #last-words::before { content: ''; position: absolute; left: 50%; top: -34px; bottom: -34px; width: min(880px, 92vw); translate: -50% 0; z-index: -1; background: radial-gradient(closest-side, var(--o-shade) 34%, color-mix(in srgb, var(--o-shade) 70%, transparent) 64%, transparent); opacity: .86; }
 [data-over] .toast-help { padding: 7px 16px 8px; color: var(--o-on-gold); background: var(--o-gold); border: 1.3px solid #f0b84a; border-radius: 20px; box-shadow: 0 0 18px #ffd77780; font: 500 15.5px/1.3 var(--o-words); }
 [data-over] #over { font: 500 27px/1 'Fraunces', Georgia, serif; color: var(--o-on-gold); }
 [data-over] #over::before { background: var(--o-gold); border: 1.3px solid #f0b84a; box-shadow: 0 0 18px #ffd777b3; }
@@ -149,6 +157,6 @@
 @keyframes o-drift { from { transform: translateY(12px); opacity: 0; } }
 @keyframes o-mote { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) {
-  [data-over] :is(.bubble, .bubble > div, .edge, .notice, .mulls i, #brushing), [data-over] :is(.bubble, .bubble > div, .edge, .notice)::before, [data-over] :is(.bubble, .bubble > div, .edge, .notice)::after,
+  .mulls i, [data-over] :is(.bubble, .bubble > div, .edge, .notice, #brushing), [data-over] :is(.bubble, .bubble > div, .edge, .notice)::before, [data-over] :is(.bubble, .bubble > div, .edge, .notice)::after,
   [data-over][data-bubbles='b'] :is(.bubble, .bubble > div), [data-over][data-bubbles='b'] :is(.says, .thinks)::before, [data-over][data-bubbles='b'] :is(.says, .thinks)::after { animation: none; }
 }

@@ -4,7 +4,6 @@ import type { Act } from '../shared/messages.ts';
 import type { MARKS } from '../shared/verbs.ts';
 import { aimShows, drawn, signNow } from './aim-signs.ts';
 import { heardWith } from './babble.ts';
-import { PATIENCE } from './talk.ts';
 
 type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number; aims?: HTMLElement | null; tapped?: number };
 /** You tapped a picture of its question (questions.ts): `asked` is the act that asks it. */
@@ -31,7 +30,6 @@ export class Bubbles {
   #eggThere: () => boolean;
   #answer: OnAnswer | null = null;
   #now = new Map<string, Spoken>(); // one for each creature
-  #mulls = new Map<string, { box: HTMLElement; since: number }>(); // who thinks about what you said to it
 
   constructor(layer: HTMLElement, portrait: (id: string) => string | null, say: (act: Act, words: string) => void, eggThere: () => boolean) {
     this.#layer = layer;
@@ -70,25 +68,6 @@ export class Bubbles {
   }
   clear(): void {
     for (const who of [...this.#now.keys()]) this.#drop(who);
-    this.mull([], () => null, 0);
-  }
-  /** Three small lights over whoever thinks about what you said to it (talk.ts), until it says something or the patience is over. */
-  mull(who: readonly string[], above: (who: string) => Screen | null, width: number): void {
-    for (const [id, { box }] of this.#mulls) if (!who.includes(id)) (box.remove(), this.#mulls.delete(id));
-    for (const id of who) {
-      let m = this.#mulls.get(id);
-      if (!m) {
-        const box = this.#layer.appendChild(Object.assign(document.createElement('div'), { className: 'bubble thinks mulls' }));
-        box.setAttribute('aria-hidden', 'true'); // the card says it in words
-        box.appendChild(document.createElement('div')).append(...[0, 1, 2].map(() => document.createElement('i')));
-        this.#mulls.set(id, (m = { box, since: performance.now() }));
-      }
-      place(m.box, performance.now() - m.since < PATIENCE ? above(id) : null, width);
-    }
-  }
-  /** Does it think about what you said, for all to see? */
-  mulling(who: string): boolean {
-    return this.#mulls.has(who);
   }
   update(now: number, above: (who: string) => Screen | null, width: number): void {
     for (const [who, s] of this.#now) {
@@ -162,8 +141,12 @@ export class Bubbles {
       }
     }
     if (act.words) {
-      const words = inside.appendChild(document.createElement('p'));
-      words.textContent = act.words;
+      // It thinks about what you said ("hmm…", world/talk.ts), or of what to do next ("…", world/answers.ts): on a wide screen the dots
+      // are three small lights, one after the other.
+      const dots = act.do === 'think' && act.words.endsWith('…') && !!document.body.dataset.over, plain = dots ? act.words.slice(0, -1) : act.words;
+      const row = dots ? inside.appendChild(Object.assign(document.createElement('div'), { className: 'mulls' })) : inside;
+      if (plain) row.appendChild(document.createElement('p')).textContent = plain;
+      if (dots) row.append(...[0, 1, 2].map(() => document.createElement('i')));
     }
     this.#layer.append(box);
     snug(box);

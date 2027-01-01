@@ -10,7 +10,7 @@ import type { Room } from './room.ts';
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** After so long no answer comes any more (the server gives up earlier): then one may type again, whatever was heard. */
-export const PATIENCE = 60_000; // ms
+const PATIENCE = 60_000; // ms
 export const TIRED = 'Tired of words today. Tomorrow again.';
 
 /** Can one talk with `who` on this page: talking is on in this home, this is the owner's page, and it has nine hearts. */

@@ -1588,12 +1588,10 @@ function frame(time: number): void {
   };
   over.wear(wideScreen.matches ? cardLook(eye.is.x) : null);
   bubbles.update(now, bubbleOf, canvas.clientWidth);
-  // On a phone the card alone says that it thinks.
-  bubbles.mull(wideScreen.matches ? [...(room.talks ?? [])].flatMap(([who, t]) => (t.waiting && !bubbles.showing(who, now) ? [who] : [])) : [], bubbleOf, canvas.clientWidth);
   dreams.update(now, headOf, canvas.clientWidth);
   heartMoments.update(headOf, canvas.clientWidth);
   // Its thoughts: over the one whose card is open or whom you follow, never over another bubble. Inside the tree the view is near.
-  minds.update(now, room.minds, [eye.following, card.who], eye.area === eye.insideArea ? 0 : eye.is.far, (who) => bubbles.showing(who, now) || bubbles.mulling(who) || heartMoments.showing(who) || dreams.showing(who), bubbleOf, canvas.clientWidth);
+  minds.update(now, room.minds, [eye.following, card.who], eye.area === eye.insideArea ? 0 : eye.is.far, (who) => bubbles.showing(who, now) || heartMoments.showing(who) || dreams.showing(who), bubbleOf, canvas.clientWidth);
   tellLine(now);
   edge.update(now, bubbles.said(now), bubbles.thoughts(), [...room.eggs.values()].filter((e) => e.ready || e.called).map((e) => e.id), panelOpen() || !!hand.carrying);
   sayEgg();
