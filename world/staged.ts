@@ -25,12 +25,13 @@ import { firstQuestion, tryingSteps, usesSteps } from './questions.ts';
 import type { Kept } from './questions.ts';
 import { firstGame, toThrow } from './you.ts';
 import { RHYTHM, teaches } from './rhythm.ts';
-import { HOUR, behindCover, nearThings } from './state.ts';
+import { HOUR, SECOND, behindCover, nearThings } from './state.ts';
 import { canStand } from '../shared/place.ts';
 import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { apart, dry, freeSpot, together } from './walk.ts';
+import { holdBack, openRoom } from './ceremony.ts';
 import { stageToast } from './toasting.ts';
 import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
 
@@ -45,7 +46,7 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
   const other = w.creatures.find((o) => o !== c);
   // The world's own big moments wait while it plays (I45); the scene of the sixth heart is about one of them, so it lets go.
   life.staged = ask.name === 'sixth' ? null : { until: w.now + STAGE_HOLDS };
-  if (ask.name !== 'throw') free(life, c); // your throw is for one that is waiting for it
+  if (ask.name !== 'throw' && !ask.name.startsWith('ceremony')) free(life, c); // your throw is for one that is waiting for it; sleepers wake by themselves when a room opens
   switch (ask.name) {
     // Hearts 0: it hides behind something and watches you, and the others, from there.
     case 'shy-0':
@@ -395,6 +396,19 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       if (ask.name === 'talk-tired') tireOut(life);
       else if (w.talked?.lines === TALK_PER_DAY) delete w.talked; // the day's lines back, after the tired scene
       return plays(life, c, 'waits for your words', [{ do: 'look', stay: 6, feel: 'curious' }]);
+    }
+    // A room is opened, whoever has it and however often: first it is one that is being built again (the page takes the view into
+    // the tree meanwhile), then everybody comes in and watches.
+    case 'ceremony-before':
+    case 'ceremony': {
+      if (w.farewell || w.opening || w.forms?.turning || w.forms?.wrapped) return no('a goodbye, an egg or a transformation is under way: let it finish first');
+      if (yourHearts(c) < BUILT_AT) setHearts(life, c, BUILT_AT);
+      holdBack(life, c, 30 * SECOND);
+      tendTree(life);
+      if (!roomOf(w, c.id)) return no('it has no room in the tree');
+      if (ask.name === 'ceremony-before') return { ok: true, who: c.id };
+      for (const o of w.creatures) if (!asleep(o) || o.carried) free(life, o);
+      return { ok: true, who: c.id, ceremony: openRoom(life, c) };
     }
     case 'carry-out': {
       inTree(life, c);

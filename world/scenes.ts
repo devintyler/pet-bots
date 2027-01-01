@@ -10,6 +10,7 @@ import { areaAt } from '../shared/place.ts';
 import { TREE } from '../shared/tree.ts';
 import { seasonNow } from '../shared/season.ts';
 import type { Season } from '../shared/season.ts';
+import { ceremonyOn } from './ceremony.ts';
 import { asleep, hatching, walking, whereNow } from './life.ts';
 import { afterOn } from './after.ts';
 import { fright, heardByTheStone } from './echo.ts';
@@ -207,7 +208,7 @@ export function arrived(life: Life, came?: number): void {
 function mayAsk(life: Life): boolean {
   const w = life.world;
   // One question at a time, and none while an answer still waits to be played.
-  return !!life.onScene && w.owner.watching && !w.playing && !w.farewell && !w.opening && !wishComesTrue(w) && !life.night && !life.question && !life.kept;
+  return !!life.onScene && w.owner.watching && !w.playing && !w.farewell && !w.opening && !wishComesTrue(w) && !ceremonyOn(w) && !life.night && !life.question && !life.kept;
 }
 /** So long whoever heard your line has for showing it, before a scene that hears it begins. A model takes longer anyway. */
 export const REACTS = 4 * SECOND;

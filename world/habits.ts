@@ -10,6 +10,7 @@ import { dropWish, unpacks } from './baskets.ts';
 import { AN_HOUR as A_DIRTY_HOUR, hasBath, soil } from './care.ts';
 import { maybeSpark, warmsUp } from './shop.ts';
 import { rainedOn } from './sky.ts';
+import { atCeremony } from './ceremony.ts';
 import { asleep, hatching, seconds, walking, whereNow } from './life.ts';
 import { habitOf } from './growth.ts';
 import type { Life } from './life.ts';
@@ -53,6 +54,7 @@ export const seesThrough = (c: Creature): boolean =>
 
 export function takeTurn(life: Life, c: Creature): void {
   const w = life.world, { now, luck } = w;
+  if (atCeremony(life, c)) return; // a room is being opened: everybody watches
   speaksUp(life, c); // an answer to you that it could not say yet (talk.ts)
   timePasses(life, c);
   tendWant(life, c);

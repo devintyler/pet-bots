@@ -1,0 +1,112 @@
+// The opening of a room in the old tree, on the world's side (docs/notes/room-ceremony.md; shared/ceremony.ts has the steps and
+// the places). The world brings everybody in, keeps them where they watch from, holds the room back as one that is still being
+// built until it pops into place, and sends its creature in. The page plays the building and how they all take it.
+//
+// For now only a TEST HOME's scene starts one (world/staged.ts); a room earned in ordinary play lights up as before. What is
+// going on is kept only while the world runs: after a restart the room is simply built (tree.ts `tendTree`).
+import { GATHERS, STEPS, endOf, watchSpots } from '../shared/ceremony.ts';
+import type { CeremonyNow } from '../shared/ceremony.ts';
+import type { Spot } from '../shared/place.ts';
+import { TREE, cushionAt, doorInside } from '../shared/tree.ts';
+import { walkSeconds } from '../shared/verbs.ts';
+import { begin, wake } from './acts.ts';
+import { asleep, whereNow } from './life.ts';
+import type { Life } from './life.ts';
+import type { Creature, World } from './state.ts';
+import { SECOND } from './state.ts';
+import { HOME, isInside, roundTheFire, spot } from './tree.ts';
+import { findPath, pathLength } from './walk.ts';
+
+type Seat = { at: Spot; leaves: number };
+/** `opens`: null while the room only waits for it (`holdBack`). */
+type Running = { who: string; until: number; opens: CeremonyNow | null; seats: Map<string, Seat> };
+const running = new WeakMap<World, Running>();
+const now = (w: World): Running | undefined => {
+  const r = running.get(w);
+  return r && w.now < r.until && w.creatures.some((c) => c.id === r.who) ? r : undefined;
+};
+/** Is one going on? Then nothing else big begins (scenes.ts). */
+export const ceremonyOn = (w: World): boolean => !!now(w);
+/** Is this one's room held back: earned, but not to be seen built yet? */
+export function heldBack(w: World, who: string): boolean {
+  const r = now(w);
+  return r?.who === who && (!r.opens || w.now < r.opens.builds + STEPS.pop * SECOND);
+}
+
+/** From now on its room is one that is being built, for at most `ms`, until the ceremony begins. */
+export function holdBack(life: Life, c: Creature, ms: number): void {
+  running.set(life.world, { who: c.id, until: life.world.now + ms, opens: null, seats: new Map() });
+}
+
+/**
+ * It begins: everybody sets off for the place to watch from, sleepers after they have woken. Whoever is not in the tree waits
+ * behind its door, so that they come in one after the other. (The view is inside by now: nobody sees them put there.)
+ */
+export function openRoom(life: Life, c: Creature): CeremonyNow {
+  const w = life.world, rooms = w.tree!.rooms, room = rooms.findIndex((r) => r.who === c.id), starts = Math.round(w.now) + 300;
+  const spots = watchSpots(room, rooms.length, w.creatures.length);
+  const r: Running = { who: c.id, until: w.now + 60 * SECOND, opens: null, seats: new Map() };
+  running.set(w, r);
+  // Its own creature has the nearest place. Of the others, whoever is in the tree already takes the one nearest to it.
+  const inside = w.creatures.filter((o) => isInside(w, o)), outside = w.creatures.filter((o) => !inside.includes(o)), left = spots.slice(1);
+  const seat = (o: Creature) => {
+    if (o === c) return spots[0];
+    const at = whereNow(o, w.now).at, from = inside.includes(o) ? at : doorInside;
+    const near = left.reduce((best, s, i) => (Math.hypot(s.x - from.x, s.z - from.z) < Math.hypot(left[best].x - from.x, left[best].z - from.z) ? i : best), 0);
+    return left.splice(near, 1)[0] ?? spots[0];
+  };
+  const door = w.place.joins.find((j) => j.by === 'portal' && j.to.patch === TREE.area)?.from;
+  const order = [...inside, ...outside.sort((a, b) => Number(b === c) - Number(a === c))], apart = Math.min(0.6, 4 / Math.max(1, outside.length));
+  let last: number = GATHERS.least;
+  for (const o of order) {
+    const at = spot(seat(o)), turn = outside.indexOf(o), sleeps = asleep(o);
+    if (turn >= 0) {
+      if (door) o.at = { ...door };
+      Object.assign(o, { act: null, stance: 'stand' });
+      life.tellCreature(o);
+    } else if (sleeps) wake(life, o);
+    else Object.assign(o, whereNow(o, w.now), { act: null });
+    const leaves = turn < 0 ? (sleeps ? 2.2 : 0.2 * inside.indexOf(o)) : 0.2 + turn * apart;
+    Object.assign(o, { plan: null, owed: null, freeAt: starts + leaves * SECOND });
+    r.seats.set(o.id, { at, leaves: starts + leaves * SECOND });
+    last = Math.max(last, leaves + walkTo(life, o, at).takes + 0.4);
+  }
+  const builds = starts + Math.round(Math.min(GATHERS.most, last) * SECOND);
+  r.opens = { who: c.id, room, starts, builds, cast: order.map((o) => ({ who: o.id, x: r.seats.get(o.id)!.at.x, z: r.seats.get(o.id)!.at.z })) };
+  r.until = endOf(r.opens);
+  return r.opens;
+}
+
+/** The way there, round the fire, and how long it takes: at an easy pace, or running if that would keep the others waiting. */
+function walkTo(life: Life, o: Creature, to: Spot): { path: Spot[]; takes: number; how: 'bouncy' | 'hurried' } {
+  const w = life.world, from = whereNow(o, w.now).at, round = roundTheFire(w, from, to)[0]?.at;
+  const half = round && findPath(w.place, from, round), rest = half && findPath(w.place, round, to);
+  const path = (rest ? [...half, ...rest.slice(1)] : findPath(w.place, from, to)) ?? [from, to];
+  const easy = walkSeconds(pathLength(path), o.record, w.settings.feel.speed, 'bouncy'), how = easy > 4 ? 'hurried' : 'bouncy';
+  return { path, how, takes: how === 'bouncy' ? easy : Math.min(5.2, walkSeconds(pathLength(path), o.record, w.settings.feel.speed, how)) };
+}
+
+/**
+ * The turn of a creature while a room is opened (habits.ts asks first): it goes to its place, stays there, and the one whose
+ * room it is goes in when its time has come. Put down somewhere by your hand, it walks back. False: none is going on.
+ */
+export function atCeremony(life: Life, c: Creature): boolean {
+  const w = life.world, r = now(w), mine = r?.seats.get(c.id);
+  if (!r?.opens || !mine) return false;
+  const { builds } = r.opens, goesIn = builds + STEPS.enters * SECOND;
+  Object.assign(c, { plan: null, owed: null });
+  if (asleep(c)) return wake(life, c), true;
+  if (w.now < mine.leaves) return (c.freeAt = mine.leaves), true;
+  const own = c.id === r.who && w.now >= goesIn, to = own ? spot(cushionAt(r.opens.room, w.tree!.rooms.length)) : mine.at;
+  const at = whereNow(c, w.now).at;
+  if (isInside(w, c) === (to.patch === TREE.area) && Math.hypot(at.x - to.x, at.z - to.z) < 0.12) {
+    // There already. On after the end, one by one, so that they do not all turn away at once.
+    const index = [...r.seats.keys()].indexOf(c.id), ends = endOf(r.opens) + 400 + index * 700;
+    c.lastTime[HOME] = w.now; // for those with a room their stay in the tree begins now: they do not all leave again
+    c.freeAt = c.id === r.who && w.now < goesIn ? goesIn : ends;
+    return true;
+  }
+  const way = walkTo(life, c, to), by = own ? (STEPS.chooses - STEPS.enters - 0.5) : way.takes;
+  begin(life, c, { do: 'go', path: way.path, walk: Math.min(way.takes, by), how: way.how, feel: 'happy', takes: 0.3 });
+  return true;
+}
