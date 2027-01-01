@@ -157,6 +157,10 @@ export class Mover {
   toWorld(x: number, y: number): Vec {
     return { x: this.root.x + x * this.facing * this.growth, y: this.root.y + this.hover + y * this.growth, z: this.root.z + 0.05 };
   }
+  /** So far in front of it and so high above the ground. A floater hangs in the air, but what it builds stands on the floor. */
+  onGround(x: number, up: number): Vec {
+    return { ...this.toWorld(x, 0), y: this.spot.ground + up };
+  }
   headPoint(): Vec {
     const { torso, head, height } = this.bones;
     return head ? this.toWorld(head.ribbon.px[0] + 0.06, head.ribbon.py[0] + head.height * 0.45) : this.toWorld(torso.cx[8] + 0.06, torso.cy[8] - height * 0.1);
@@ -349,7 +353,7 @@ export class Mover {
     }
     this.#breathe(dt);
     this.#look(dt);
-    moveHands(this.bones, dt, this.#hands(), { time: this.time, asleep: this.asleep, yaw: this.gaze.yaw, pitch: this.gaze.pitch, held: this.held, ask: this.ask });
+    moveHands(this.bones, dt, this.#hands(), { time: this.time, asleep: this.asleep, yaw: this.gaze.yaw, yawBody: this.pose.yawBody, turning: this.turn.busy, pitch: this.gaze.pitch, held: this.held, ask: this.ask });
     this.#feet(dt);
 
     // how the soft body is pushed: by speeding up and slowing down, and by jolts

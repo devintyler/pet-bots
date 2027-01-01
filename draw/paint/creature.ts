@@ -57,7 +57,7 @@ export class CreatureDrawing {
   #layers(m: Mover): void {
     const quad = m.plan === 'quad';
     for (const leg of m.bones.limbs.legs) this.drawing.moveTo(this.#pieces.get(leg.ribbon)!, leg.forward ? (leg.far ? 1.7 : 3) : leg.far ? -3 : quad ? 1.2 : -0.5);
-    for (const arm of m.bones.limbs.arms) if (arm.side > 0) this.drawing.moveTo(this.#pieces.get(arm.ribbon)!, arm.forward ? 9.2 : -4);
+    for (const arm of m.bones.limbs.arms) this.drawing.moveTo(this.#pieces.get(arm.ribbon)!, !arm.forward ? -4 : arm.side > 0 ? 9.2 : 10);
   }
   #face(m: Mover): void {
     const u = this.look,

@@ -43,6 +43,7 @@ sheet.height = S * records.length;
 pen.font = '13px sans-serif';
 
 const T = 1_800_000_000_000;
+let kept: ReturnType<typeof createStage> | null = null; // to the end: with its last user a shader is thrown away, and every picture would make it again
 records.forEach((given, row) => {
   const record = plan ? { ...given, body: { ...given.body, plan: plan as typeof given.body.plan } } : given;
   doing.forEach((what, col) => {
@@ -83,7 +84,8 @@ records.forEach((given, row) => {
     finish.show(renderer);
     pen.drawImage(canvas, col * S, row * S);
     pen.fillText(film ? `${first + col * every} ms` : what, col * S + 6, row * S + 14);
-    stage.dispose();
+    if (kept) stage.dispose();
+    else kept = stage;
   });
 });
 report({ png: sheet.toDataURL('image/png') });
