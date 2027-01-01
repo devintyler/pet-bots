@@ -77,12 +77,12 @@ export function watchSpots(k: number, rooms: number, count: number): { x: number
       seats.push({ x, z, costs: far + 0.25 * Math.abs(dz) + (Math.abs(dx) < 0.5 ? 0.5 : 0) });
     }
   const taken: Seat[] = [];
-  const clear = (s: Seat, by: number) => taken.every((t) => Math.hypot((t.x - s.x) / 1.05, (t.z - s.z) / 0.95) >= by);
+  const clear = (s: Seat, by: number) => taken.every((t) => Math.hypot((t.x - s.x) / 0.95, (t.z - s.z) / 1.9) >= by); // beside each other rather than one behind the other
   while (taken.length < count) {
     // one on the left, one on the right, so that it is watched from both sides; closer together only if there is no room left
     const left = taken.filter((t) => t.x < m.x).length, right = taken.length - left;
     let best: Seat | undefined;
-    for (const by of [1.15, 0.9, 0.65, 0.3]) {
+    for (const by of [1.1, 0.85, 0.6, 0.35]) {
       const free = seats.filter((s) => clear(s, by)).map((s) => ({ s, c: s.costs + 1.1 * Math.max(0, s.x < m.x ? left - right : right - left) }));
       best = free.sort((a, b) => a.c - b.c)[0]?.s;
       if (best) break;

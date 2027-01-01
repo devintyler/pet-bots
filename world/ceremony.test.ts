@@ -30,7 +30,7 @@ test('whatever the ring and the room, there is a place for everybody, and nobody
         assert.ok(Math.hypot(s.x - f.x, s.z - f.z) < trunkFor(rooms) * TREE.room - 0.5, `${at}: in the wall`);
         for (let j = 0; j < rooms; j++) assert.ok(Math.hypot(s.x - roomAt(j, rooms).x, s.z - roomAt(j, rooms).z) > TREE.room, `${at}: in room ${j}`);
         assert.ok(!(Math.abs(s.x - m.x) < TREE.room && s.z > m.z - TREE.room && s.z < m.z + TREE.room + 2), `${at}: hides the room`);
-        for (const o of seats.slice(0, i)) assert.ok(Math.hypot(s.x - o.x, s.z - o.z) > 0.28, `${at}: on somebody`);
+        for (const o of seats.slice(0, i)) assert.ok(Math.hypot(s.x - o.x, s.z - o.z) > 0.3, `${at}: on somebody`);
       }
     }
 });
