@@ -11,7 +11,51 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P2 | **A room-opening ceremony at three hearts (P2, asked 2027-01-01, being designed: `notes/room-ceremony.md`)**
+| 1 | P2 | A room-opening ceremony at three hearts (below; `notes/room-ceremony.md`) |
+| 2 | P2 | The rest of the hearts work: presents given away, the golden thing at ten, rooms that change, feelings below zero, kinds of friendship, special days, the dust-ball tussle, found eggs |
+| 3 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
+| 4 | P3 | A home that changes: big things from the shop, corners of their own, customs |
+| 5 | P3 | Coming and going: letters, days out, guests |
+
+## Asked for, to be designed with the owner first
+**Feelings between creatures that go below zero (P2, asked 2026-12-30)**
+- Five hearts in each direction: two can grow to dislike each other, not only grow closer. It is for variety.
+- With it, more things that lower the hearts (today only a taking and a shove do). The pace is looked at again then.
+
+**Homes in the big tree, what is left (asked 2026-12-28):** presents given away, the golden thing, the room's look
+changing. The rooms, the shelf, sleeping there, and talking and thoughts at nine hearts are in the game.
+
+**New things in the world, and less repeating (P2, a larger one, asked 2026-12-29; goes with the bigger world, item 3)**
+- The same small happenings (snow falling on their heads, butterflies landing) come round so often that watching gets
+  boring: space them out more.
+- Bring in new happenings. They need not be complicated: they can come with new items, or with big new features.
+
+**The drum tapping at heart 8, revisited (P3, asked 2026-12-30)**
+- Heart 8 works well; the design and the way the tapping is built want another look later.
+
+**Left over from the interface redesign (P3):** "Where they are", a little map of where each creature is, as an option
+to switch on; the thing pane that swings with the mouse (the Arbour look); the rhythm drum's look once more.
+
+## Later and ideas (P3, not scheduled)
+- The pocket device: a core part of the game; first a trial on the phone. Wants a planning talk of its own.
+- One small question a day; drawing them something; something wanted for a week; a show; a screen of its own; a picture
+  sent when something happens; somebody else looking in; a photo button.
+- A leap over somebody; shared food; a towel after the bath; creatures that buy things; ear shapes and markings.
+- Creatures dreaming of a kept moment; dreams written by the model (a trial of about 2 cents); speech that improves as
+  they grow.
+- A better long memory and personality (from the review of 2026-12-25).
+- A reset of the world to the first egg, at the very end (how: `archive/backlog-2026-12-24.md`).
+
+**Asking it to do something (P2, asked 2026-12-31)**
+- Typing something like "go do this" to a creature makes it go and do it. Needs the talking to tell a request from
+  chat (a change to the paid prompt, to be shown first) and a short list of things it can be asked: come here, go and
+  sit by the fire, play with that toy, go to bed, and the like; not "follow me".
+
+**Understanding what you say (P2, asked 2026-12-31)**
+- A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
+  tells nothing. To be improved.
+
+**A room-opening ceremony at three hearts (P2, asked 2027-01-01, being designed: `notes/room-ceremony.md`)**
 - While the owner is there, everybody goes into the tree and watches the room being built; it pops into place; the
   creature chooses its first colours and says why; a party; then everyday life again.
 
