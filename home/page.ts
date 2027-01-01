@@ -8,6 +8,7 @@
 //   &near=6 &view=sitting-back    how near the view comes, and who moves it (only here, nothing is saved; feel.near, feel.view)
 //   &through=off                  scenery stays solid in front of everybody (through.ts; the setting is feel.seeThrough)
 //   &keep=all                     a phone holds every area at once, as it did before (`lean` below). &lean: a PC does as a phone
+//   &bubbles=b                   the other look of what they say and think, on a wide screen (ui/over.css)
 //   &memory                       what the page holds, and whether it lives through a trip to another app (memory-panel.ts)
 //   &speed                        how fast this device draws it, with a test that sends its numbers (speed.ts)
 import * as THREE from 'three';
@@ -80,6 +81,7 @@ import { readView } from './view.ts';
 import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import { WIDE, letters } from './ui/creature-card.ts';
+import { Over } from './ui/over.ts';
 import { SettingsChest } from './ui/settings.ts';
 import { UiSounds } from './ui/sound.ts';
 import { ThingPane } from './ui/thing-pane.ts';
@@ -971,6 +973,9 @@ const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(hourNow(),
 /** Carved wood, by the hour: the settings, and in the old tree a creature's card and the row of faces. */
 const woodLook = (): 'nook' | 'nook-day' => (lookAt(hourNow(), false) === 'day' ? 'nook-day' : 'nook');
 const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
+/** What lies over the home: bubbles, notices, the short lines. */
+const over = new Over(uiSounds);
+if (wishes.get('bubbles') === 'b') document.body.dataset.bubbles = 'b';
 const pane = new ThingPane({
   sounds: uiSounds, rowHeight,
   foot: (id) => {
@@ -1577,17 +1582,18 @@ function frame(time: number): void {
     return { x: (above.x * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - above.y * 0.5) * canvas.clientHeight, seen: Math.abs(above.x) < 1.05 && Math.abs(above.y) < 1.4 };
   };
   // Who has a tab at the edge (edge.ts) has no bubble squeezed against the edge as well. A dream has no tab, and stays.
-  bubbles.update(now, (who) => {
+  const bubbleOf = (who: string) => {
     const head = headOf(who);
     return head && whereabouts(who)?.off ? { ...head, seen: false } : head;
-  }, canvas.clientWidth);
+  };
+  over.wear(wideScreen.matches ? cardLook(eye.is.x) : null);
+  bubbles.update(now, bubbleOf, canvas.clientWidth);
+  // On a phone the card alone says that it thinks.
+  bubbles.mull(wideScreen.matches ? [...(room.talks ?? [])].flatMap(([who, t]) => (t.waiting && !bubbles.showing(who, now) ? [who] : [])) : [], bubbleOf, canvas.clientWidth);
   dreams.update(now, headOf, canvas.clientWidth);
   heartMoments.update(headOf, canvas.clientWidth);
   // Its thoughts: over the one whose card is open or whom you follow, never over another bubble. Inside the tree the view is near.
-  minds.update(now, room.minds, [eye.following, card.who], eye.area === eye.insideArea ? 0 : eye.is.far, (who) => bubbles.showing(who, now) || heartMoments.showing(who) || dreams.showing(who), (who) => {
-    const head = headOf(who);
-    return head && whereabouts(who)?.off ? { ...head, seen: false } : head;
-  }, canvas.clientWidth);
+  minds.update(now, room.minds, [eye.following, card.who], eye.area === eye.insideArea ? 0 : eye.is.far, (who) => bubbles.showing(who, now) || bubbles.mulling(who) || heartMoments.showing(who) || dreams.showing(who), bubbleOf, canvas.clientWidth);
   tellLine(now);
   edge.update(now, bubbles.said(now), bubbles.thoughts(), [...room.eggs.values()].filter((e) => e.ready || e.called).map((e) => e.id), panelOpen() || !!hand.carrying);
   sayEgg();

@@ -4,6 +4,7 @@ import type { Act } from '../shared/messages.ts';
 import type { MARKS } from '../shared/verbs.ts';
 import { aimShows, drawn, signNow } from './aim-signs.ts';
 import { heardWith } from './babble.ts';
+import { PATIENCE } from './talk.ts';
 
 type Spoken = { act: Act; ends: number; heard: boolean; box: HTMLElement | null; asked: number; aims?: HTMLElement | null; tapped?: number };
 /** You tapped a picture of its question (questions.ts): `asked` is the act that asks it. */
@@ -30,6 +31,7 @@ export class Bubbles {
   #eggThere: () => boolean;
   #answer: OnAnswer | null = null;
   #now = new Map<string, Spoken>(); // one for each creature
+  #mulls = new Map<string, { box: HTMLElement; since: number }>(); // who thinks about what you said to it
 
   constructor(layer: HTMLElement, portrait: (id: string) => string | null, say: (act: Act, words: string) => void, eggThere: () => boolean) {
     this.#layer = layer;
@@ -68,6 +70,25 @@ export class Bubbles {
   }
   clear(): void {
     for (const who of [...this.#now.keys()]) this.#drop(who);
+    this.mull([], () => null, 0);
+  }
+  /** Three small lights over whoever thinks about what you said to it (talk.ts), until it says something or the patience is over. */
+  mull(who: readonly string[], above: (who: string) => Screen | null, width: number): void {
+    for (const [id, { box }] of this.#mulls) if (!who.includes(id)) (box.remove(), this.#mulls.delete(id));
+    for (const id of who) {
+      let m = this.#mulls.get(id);
+      if (!m) {
+        const box = this.#layer.appendChild(Object.assign(document.createElement('div'), { className: 'bubble thinks mulls' }));
+        box.setAttribute('aria-hidden', 'true'); // the card says it in words
+        box.appendChild(document.createElement('div')).append(...[0, 1, 2].map(() => document.createElement('i')));
+        this.#mulls.set(id, (m = { box, since: performance.now() }));
+      }
+      place(m.box, performance.now() - m.since < PATIENCE ? above(id) : null, width);
+    }
+  }
+  /** Does it think about what you said, for all to see? */
+  mulling(who: string): boolean {
+    return this.#mulls.has(who);
   }
   update(now: number, above: (who: string) => Screen | null, width: number): void {
     for (const [who, s] of this.#now) {
@@ -145,6 +166,7 @@ export class Bubbles {
       words.textContent = act.words;
     }
     this.#layer.append(box);
+    snug(box);
     return box;
   }
   /** Who may answer: the owner's page (`may`). A page that only looks sees the question too, and cannot tap. */
@@ -183,6 +205,7 @@ export class Bubbles {
       });
     });
     this.#layer.append(box);
+    snug(box);
     return box;
   }
   /** The pictures of a question: each may take a moment to be drawn. */
@@ -206,11 +229,33 @@ export class Bubbles {
     img.parentElement!.hidden = false;
   }
 }
+/** On a wide screen a line that had to break is balanced (ui/over.css), and its bubble draws in to it: a box as wide as it may be would stand half empty. */
+function snug(box: HTMLElement): void {
+  const p = document.body.dataset.over ? box.querySelector('p') : null;
+  if (!p?.firstChild) return;
+  const words = document.createRange(), wide = p.getBoundingClientRect().width;
+  words.selectNodeContents(p);
+  if (wide) p.style.width = `${Math.ceil((words.getBoundingClientRect().width / wide) * p.offsetWidth) + 1}px`; // as parts of each other, for it is just growing
+}
+/** How large each bubble is. Asked of the page once, and then only told when it changes: asking in every frame makes the page lay itself out anew. */
+const sizes = new WeakMap<Element, { w: number; h: number }>();
+let watching: ResizeObserver | null = null;
+function sizeOf(box: HTMLElement): { w: number; h: number } {
+  const known = sizes.get(box);
+  if (known) return known;
+  watching ??= new ResizeObserver((all) => {
+    for (const { target } of all) if (!(target as HTMLElement).hidden) sizes.set(target, { w: (target as HTMLElement).offsetWidth, h: (target as HTMLElement).offsetHeight });
+  });
+  const size = { w: box.offsetWidth, h: box.offsetHeight };
+  if (size.w) (sizes.set(box, size), watching.observe(box));
+  return size;
+}
 /** Above the head. It stays on the screen even if whoever has it is half outside. */
-function place(box: HTMLElement, at: Screen | null, width: number): void {
-  box.hidden = !at?.seen;
-  if (!at) return;
-  const half = box.offsetWidth / 2 + 6, x = Math.min(Math.max(at.x, half), Math.max(half, width - half)), y = Math.max(at.y, box.offsetHeight + 8);
+export function place(box: HTMLElement, at: Screen | null, width: number): void {
+  if (box.hidden !== !at?.seen) box.hidden = !at?.seen;
+  if (!at?.seen) return;
+  const { w, h } = sizeOf(box), half = w / 2 + 6, x = Math.min(Math.max(at.x, half), Math.max(half, width - half)), y = Math.max(at.y, h + 8);
   box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-  box.style.setProperty('--tail', `${(at.x - x).toFixed(1)}px`);
+  const tail = `${(at.x - x).toFixed(1)}px`;
+  if (box.style.getPropertyValue('--tail') !== tail) box.style.setProperty('--tail', tail); // it changes the form, not only the place
 }

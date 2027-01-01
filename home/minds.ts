@@ -6,7 +6,7 @@
 import type { OnMind } from '../shared/mind.ts';
 import type { AIMS } from '../shared/verbs.ts';
 import { drawn, signNow } from './aim-signs.ts';
-import { signOf } from './bubbles.ts';
+import { place, signOf } from './bubbles.ts';
 import type { Screen } from './bubbles.ts';
 import { mindShows } from './minds-words.ts';
 
@@ -99,11 +99,4 @@ export class MindBubbles {
     s.box.classList.add('leaving');
     setTimeout(() => s.box.remove(), 260);
   }
-}
-
-/** Above the head, as the other bubbles are; kept on the screen. */
-function place(box: HTMLElement, at: Screen, width: number): void {
-  const half = box.offsetWidth / 2 + 6, x = Math.min(Math.max(at.x, half), Math.max(half, width - half)), y = Math.max(at.y, box.offsetHeight + 8);
-  box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-  box.style.setProperty('--tail', `${(at.x - x).toFixed(1)}px`);
 }

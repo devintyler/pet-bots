@@ -1,0 +1,154 @@
+/* What lies over the home on a wide screen (over.ts sets `data-over` on the page to the look): what they say and think, whoever is
+   out of sight, notices, and the short lines of text. Without `data-over`, on a phone, page.css alone holds.
+   There are often many of these, and they move with the creatures: so no blurred glass, nothing painted anew, and only
+   `transform`, `translate`, `scale` and `opacity` ever move. Where a thing goes stays in page.css and in the .ts files. */
+
+/* ---- the looks. `body`, `line`, `glow`: what one reads on; `dew`: what is thought, always pale, for the pictures have dark ink ---- */
+[data-over='day'] { --o-ink: #19362d; --o-soft: #476557; --o-top: #fffffa; --o-foot: #f3f7e6; --o-line: #6f8f68; --o-glow: 0 1px 0 1px #ffffffb3, 0 7px 18px #2a4a3a52; --o-moon: #fdf6dd; --o-moon-line: #b9c999; --o-shade: #fbfcf0; --o-dew: radial-gradient(circle at 36% 26%, #ffffff 30%, #eef3fb 72%, #dbe6f2); --o-dew-line: #8ea6b8; --o-other: linear-gradient(170deg, #faf6ff, #e6dcfa); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23f3f7e6' stroke='%236f8f68' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='night'] { --o-ink: #f1f7f4; --o-soft: #b9d2cf; --o-top: #21505f; --o-foot: #102f45; --o-line: #a5d6d0; --o-glow: 0 0 20px #8fb6ff4d, 0 7px 18px #050f1c80; --o-moon: #e9f1f5; --o-moon-line: #a9c6d6; --o-shade: #0a1d30; --o-dew: radial-gradient(circle at 36% 26%, #fffef6 24%, #e3ebf6 70%, #b9cbe2); --o-dew-line: #f4f8ff; --o-other: linear-gradient(170deg, #54458f, #2c2459); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23102f45' stroke='%23a5d6d0' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='cave'] { --o-ink: #effcfc; --o-soft: #aed6dc; --o-top: #2b6a80; --o-foot: #123a53; --o-line: #b8ecf4; --o-glow: 0 0 20px #8fe9f459, 0 7px 18px #04182c99; --o-moon: #e6f7f9; --o-moon-line: #9fd6e2; --o-shade: #0a1d30; --o-dew: radial-gradient(circle at 36% 26%, #ffffff 24%, #dcf4f8 70%, #aedbe8); --o-dew-line: #f4ffff; --o-other: linear-gradient(170deg, #5b4a9c, #30276a); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%23123a53' stroke='%23b8ecf4' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='nook'] { --o-ink: #fff0d4; --o-soft: #e2c79c; --o-top: #6a4329; --o-foot: #3a2113; --o-line: #e8b877; --o-glow: 0 0 20px #ffb5654d, 0 7px 18px #1c0c0599; --o-moon: #fff3da; --o-moon-line: #e0b274; --o-shade: #1c0c05; --o-dew: radial-gradient(circle at 36% 26%, #fffdf2 24%, #ffeecb 70%, #f2cf95); --o-dew-line: #fffaf0; --o-other: linear-gradient(170deg, #5f4a8f, #352659); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%233a2113' stroke='%23e8b877' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over='nook-day'] { --o-ink: #fff5e0; --o-soft: #f0d9b0; --o-top: #845735; --o-foot: #52321d; --o-line: #f4cf94; --o-glow: 0 0 18px #ffcf8540, 0 7px 18px #1c0c0580; --o-moon: #fff6e2; --o-moon-line: #e6bd84; --o-shade: #1c0c05; --o-dew: radial-gradient(circle at 36% 26%, #fffef6 24%, #fff1d4 70%, #f4d6a2); --o-dew-line: #fffaf0; --o-other: linear-gradient(170deg, #6b55a0, #3f2f6b); --o-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M1 0C6 2 9 8 7 17 15 14 21 8 24 0' fill='%2352321d' stroke='%23f4cf94' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-over] { --o-body: linear-gradient(170deg, var(--o-top), var(--o-foot) 88%); --o-gold: linear-gradient(170deg, #fffbe6, #ffe19a 88%); --o-on-gold: #4a3110; --o-words: 'Literata', Georgia, serif; --o-in: cubic-bezier(.3, 1.45, .5, 1); }
+
+/* ---- what is said: a soft drop with a curled tail, and a sprig that grows on its corner and is still ---- */
+[data-over] .bubble { padding-bottom: 15px; }
+[data-over] .bubble > div { position: relative; padding: 8px 15px 9px; gap: 3px; min-width: 62px; color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); border-radius: 24px 21px 25px 20px / 22px 24px 20px 23px; box-shadow: var(--o-glow); animation: o-open .34s var(--o-in) backwards; transition: opacity .2s, translate .2s; }
+[data-over] .bubble p { max-width: 236px; font: 500 15.5px/1.3 var(--o-words); letter-spacing: .005em; text-wrap: balance; }
+[data-over] .bubble::before { left: clamp(10px, calc(50% + var(--tail) - 9px), calc(100% - 38px)); bottom: 0; width: 26px; height: 18px; background: var(--o-tail) center / contain no-repeat; border: 0; transform: none; animation: o-seen .2s .1s backwards; }
+[data-over] .says > div::after { content: ''; position: absolute; left: -23px; top: -21px; width: 46px; height: 40px; background: var(--o-sprig) center / contain no-repeat; transform-origin: 64% 70%; animation: o-grow .7s .16s var(--o-in) backwards; pointer-events: none; }
+[data-over] .says:nth-child(even) > div::after { left: auto; right: -23px; transform-origin: 50% 70%; transform: scaleX(-1); animation-name: o-grow-right; }
+[data-over] .bubble .picture { padding: 0; }
+[data-over] .says .picture { padding: 3px; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #fff 20%, var(--o-moon)); box-shadow: 0 0 0 1px var(--o-moon-line); }
+[data-over] .says .picture img { width: 48px; height: 48px; }
+/* its feeling, on a little disc of its own, for it has dark and bright colours */
+[data-over] .says .picture:not(.crossed) .sign, [data-over] .bubble.asks button .sign { right: -12px; top: -5px; width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #fffdf6; box-shadow: 0 0 0 1px var(--o-moon-line), 0 2px 5px #0a1d3040; }
+[data-over] .bubble.leaving > div { opacity: 0; translate: 0 -5px; }
+
+/* ---- what is thought: a drop of dew, or a small moon, and two little ones on the way to it ---- */
+[data-over] .thinks > div { padding: 9px 13px; color: #1e3b3a; background: var(--o-dew); border-color: var(--o-dew-line); border-radius: 32px 29px 33px 28px / 29px 32px 28px 31px; }
+[data-over] .thinks::before, [data-over] .thinks::after { background: var(--o-dew); border: 1.2px solid var(--o-dew-line); border-radius: 50%; box-shadow: 0 2px 6px #0a1d3040; }
+[data-over] .thinks::before { left: clamp(14px, calc(50% + var(--tail) - 2px), calc(100% - 26px)); bottom: 3px; width: 11px; height: 11px; }
+[data-over] .thinks::after { left: clamp(10px, calc(50% + var(--tail) - 8px), calc(100% - 32px)); bottom: -4px; width: 6px; height: 6px; animation: o-seen .2s backwards; }
+[data-over] .aims { opacity: 1; }
+[data-over] .aims > div { padding: 7px 9px; }
+[data-over] .aims .picture.pair { gap: 6px; }
+[data-over] .aims .deed { padding-left: 6px; width: 41px; border-left: 1px solid #1e3b3a40; }
+/* It thinks about what you said to it: three small lights, one after the other. */
+.mulls > div { display: flex; gap: 6px; padding: 12px 15px; }
+.mulls i { width: 8px; height: 8px; border-radius: 50%; background: #5f8f93; animation: o-mull 1.5s ease-in-out infinite; }
+.mulls i:nth-child(2) { animation-delay: .22s; } .mulls i:nth-child(3) { animation-delay: .44s; }
+
+/* ---- a question to you: each picture a small moon to press ---- */
+[data-over] .bubble.asks > div { padding: 9px 14px 12px; gap: 8px; }
+[data-over] .bubble.asks .choices { gap: 10px; margin: 0; }
+[data-over] .bubble.asks button { width: 58px; height: 58px; padding: 4px; border: 1.3px solid var(--o-moon-line); background: radial-gradient(circle at 40% 32%, #fff 20%, var(--o-moon)); box-shadow: 0 3px 8px #0a1d3038; }
+[data-over] .bubble.asks button:is(:hover, :focus-visible), [data-over] .bubble.asks.answered button.chosen { border-color: #f0b84a; background: radial-gradient(circle at 40% 32%, #fffdf0 20%, #ffe7a8); box-shadow: 0 0 14px #ffd777b3, 0 3px 8px #0a1d3038; }
+[data-over] .bubble.asks button.guess { border-color: #e58ca0; background: radial-gradient(circle at 40% 32%, #fff 20%, #ffdfe6); }
+
+/* ---- a dream: the same dew, in the colours of sleep ---- */
+[data-over] .dream .cloud { border: 1.2px solid #c9c0f0; background: radial-gradient(circle at 36% 26%, #ffffff 20%, #efeafd 66%, #cfc4f0); box-shadow: 0 0 22px 5px #d9d0ff80; }
+[data-over] .dream i { border: 1.2px solid #c9c0f0; background: #efeafd; }
+[data-over] .dream p { padding: 4px 12px 5px; color: #40356b; font: italic 400 14px/1.3 var(--o-words); background: #f6f2fff2; border: 1.2px solid #c9c0f0; border-radius: 14px 16px 15px 5px; }
+
+/* ---- at the edge: who says or thinks something out of sight. It leans in from that side ---- */
+[data-over] .edge { gap: 10px; min-height: 58px; padding: 6px; color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); box-shadow: var(--o-glow); font: 500 15px/1.28 var(--o-words); transition: translate .22s var(--o-in); }
+[data-over] .edge.left { border-left: 0; border-radius: 0 30px 27px 0 / 0 28px 31px 0; padding-right: 18px; animation: o-from-left .36s var(--o-in); }
+[data-over] .edge.right { border-right: 0; border-radius: 30px 0 0 27px / 28px 0 0 31px; padding-left: 18px; animation: o-from-right .36s var(--o-in); }
+[data-over] .edge.left:is(:hover, :focus-visible) { translate: 5px 0; }
+[data-over] .edge.right:is(:hover, :focus-visible) { translate: -5px 0; }
+[data-over] .edge > img { width: 46px; height: 46px; padding: 2px; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #fff 20%, var(--o-moon)); box-shadow: 0 0 0 1px var(--o-moon-line); }
+/* where it is: a small arrow */
+[data-over] .edge::before { content: ''; width: 8px; height: 14px; margin: 0 -2px 0 4px; background: currentColor; clip-path: polygon(100% 0, 100% 24%, 38% 50%, 100% 76%, 100% 100%, 0 50%); opacity: .75; }
+[data-over] .edge.right::before { margin: 0 4px 0 -2px; transform: scaleX(-1); }
+[data-over] .said-off { max-width: min(290px, calc(50vw - 8px)); }
+[data-over] .said-off span { font-size: inherit; line-height: inherit; }
+[data-over] .thought-off { min-height: 46px; gap: 7px; padding: 4px; color: #1e3b3a; background: var(--o-dew); border: 1.3px solid var(--o-dew-line); opacity: 1; }
+[data-over] .thought-off > img { width: 34px; height: 34px; background: none; box-shadow: none; }
+[data-over] .thought-off span { gap: 4px; }
+[data-over] .thought-off span :is(img, svg) { width: 30px; height: 30px; }
+[data-over] .edge.elsewhere:not(.egg-off, .thought-off) { background: var(--o-other); }
+[data-over] .thought-off.elsewhere { background: radial-gradient(circle at 36% 26%, #ffffff 20%, #efeafd 66%, #cfc4f0); }
+[data-over] .egg-off { color: var(--o-on-gold); background: var(--o-gold); border-color: #f0b84a; animation: none; }
+[data-over] .egg-off::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: 0 0 22px 9px #ffe08ab3; animation: o-glows 2.4s ease-in-out infinite; }
+
+/* ---- notices: one should not miss them ---- */
+[data-over] .notice { position: relative; align-items: center; color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); border-radius: 31px 28px 32px 27px / 29px 32px 28px 31px; box-shadow: var(--o-glow); animation: o-down .5s var(--o-in); }
+[data-over] .notice.now { color: var(--o-on-gold); background: var(--o-gold); border-color: #f0b84a; box-shadow: 0 0 26px #ffd77799, 0 7px 18px #1c2c2459; }
+[data-over] .notice::after { content: ''; position: absolute; left: -27px; top: -19px; width: 46px; height: 40px; background: var(--o-sprig) center / contain no-repeat; transform-origin: 64% 70%; animation: o-grow .8s .25s var(--o-in) backwards; pointer-events: none; }
+[data-over] .notice button { color: inherit; border-radius: 28px; }
+[data-over] .notice .go { gap: 12px; min-height: 58px; padding: 6px 8px 6px 9px; font: 500 16.5px/1.3 var(--o-words); text-wrap: balance; }
+[data-over] .notice .go b { font-weight: 500; }
+[data-over] .notice .go > b:first-child { padding-left: 14px; }
+[data-over] .notice .go .portrait { width: 46px; height: 46px; padding: 2px; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #fff 20%, var(--o-moon)); box-shadow: 0 0 0 1px var(--o-moon-line); }
+[data-over] .notice .go .portrait + .portrait { margin-left: -24px; }
+[data-over] .notice .soon { min-width: 36px; height: 36px; color: var(--o-on-gold); background: #fffdf2; box-shadow: 0 0 0 1.5px #e9ac3f, 0 0 0 4px #fff3c9; font: 500 17px/1 var(--o-words); margin: 0 4px; }
+[data-over] .notice .away { width: 36px; height: 36px; min-height: 0; margin: 0 11px 0 2px; padding: 0; display: grid; place-items: center; border-radius: 50%; font: 400 22px/1 var(--o-words); background: color-mix(in srgb, currentColor 9%, transparent); transition: scale .2s var(--o-in), background .2s; }
+[data-over] .notice .away:hover { background: color-mix(in srgb, currentColor 20%, transparent); scale: 1.08; }
+[data-over] .notice .go:hover b { text-decoration: none; }
+[data-over] .notice:has(.go:hover) { translate: 0 2px; }
+[data-over] .notice { transition: translate .2s var(--o-in); }
+
+/* ---- the line that says what goes on: words on a breath of mist, without an edge ---- */
+[data-over] #line { padding: 9px 56px 10px; color: var(--o-ink); font: 400 18px/1.35 var(--o-words); background: none; border: 0; border-radius: 0; box-shadow: none; }
+[data-over] #line::before { content: ''; position: absolute; inset: -6px -12px; z-index: -1; background: radial-gradient(closest-side, var(--o-shade) 30%, color-mix(in srgb, var(--o-shade) 72%, transparent) 62%, transparent); opacity: .84; }
+[data-over] #line.shown { opacity: 1; }
+
+/* ---- your own words: gold, as all that is yours ---- */
+[data-over] #said { text-wrap: balance; padding: 10px 18px 12px; max-width: 290px; color: var(--o-on-gold); background: var(--o-gold); border: 1.3px solid #f0b84a; border-radius: 26px 24px 6px 27px / 24px 26px 7px 23px; box-shadow: 0 0 18px #ffd77766, 0 7px 18px #1c2c2459; font: 500 16px/1.35 var(--o-words); }
+[data-over] #said b { font-size: 13px; font-weight: 400; color: #7c5a22; }
+[data-over] #said small { margin-top: 4px; font-size: 13px; color: #7c5a22; }
+
+/* ---- what an egg says, the name tag, the other side of the ring, the brush ---- */
+[data-over] :is(#egg-says, #name-tag, #through, #brushing) { color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); box-shadow: var(--o-glow); font: 500 15.5px/1.3 var(--o-words); }
+[data-over] #egg-says { padding: 9px 17px 10px; border-radius: 24px 21px 25px 20px / 22px 24px 20px 23px; text-wrap: balance; }
+[data-over] #name-tag { gap: 8px; min-height: 44px; padding: 4px 18px 5px 14px; border-radius: 24px 21px 25px 20px / 22px 24px 20px 23px; transition: scale .2s var(--o-in); }
+[data-over] #name-tag::before { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; translate: -50% 0; rotate: 45deg; background: var(--o-foot); border: solid var(--o-line); border-width: 0 1.3px 1.3px 0; }
+[data-over] #name-tag.asks { color: var(--o-on-gold); background: var(--o-gold); border-color: #f0b84a; box-shadow: 0 0 20px #ffd77780, 0 7px 18px #1c2c2459; }
+[data-over] #name-tag.asks::before { background: #ffe19a; border-color: #f0b84a; }
+[data-over] #name-tag svg { width: 20px; height: 20px; }
+[data-over]:not([data-over='day']) #name-tag:not(.asks) svg path { stroke: #fff3d0; fill: #e9a93a; }
+[data-over] #name-tag:hover { scale: 1.05; }
+[data-over] #through { min-height: 54px; gap: 10px; padding: 6px 20px 6px 12px; border-radius: 28px 25px 29px 24px / 26px 29px 25px 28px; transition: opacity .5s, scale .22s var(--o-in); }
+[data-over] #through svg { width: 32px; height: 32px; transition: rotate .7s cubic-bezier(.3, .8, .3, 1); }
+[data-over] #through:hover { scale: 1.04; }
+[data-over] #through:hover svg { rotate: 90deg; }
+[data-over] #brushing { gap: 16px; padding: 7px 8px 7px 22px; border-radius: 31px 28px 32px 27px / 29px 32px 28px 31px; font-size: 16.5px; animation: o-seen .25s; }
+[data-over] #brushing button, [data-over] #brushing button:hover { min-height: 44px; padding: 4px 22px 5px; color: var(--o-on-gold); background: var(--o-gold); border: 1.3px solid #f0b84a; border-radius: 24px; }
+[data-over] #brushing button:hover { box-shadow: 0 0 14px #ffd777b3; }
+[data-over] #brushing.shines { color: var(--o-on-gold); background: var(--o-gold); border-color: #f0b84a; }
+[data-over] #away { padding: 5px 14px 6px; color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); border-radius: 18px; font: 500 14.5px/1.3 var(--o-words); text-shadow: none; }
+[data-over] #last-words { font: 300 34px/1.25 'Fraunces', Georgia, serif; text-shadow: 0 0 26px #a8d8ffa6, 0 2px 12px #000a; text-wrap: balance; }
+[data-over] .toast-help { padding: 7px 16px 8px; color: var(--o-on-gold); background: var(--o-gold); border: 1.3px solid #f0b84a; border-radius: 20px; box-shadow: 0 0 18px #ffd77780; font: 500 15.5px/1.3 var(--o-words); }
+[data-over] #over { font: 500 27px/1 'Fraunces', Georgia, serif; color: var(--o-on-gold); }
+[data-over] #over::before { background: var(--o-gold); border: 1.3px solid #f0b84a; box-shadow: 0 0 18px #ffd777b3; }
+[data-over] :is(.edge, .notice button, #name-tag, #through, #brushing button, .bubble.asks button):focus-visible { outline: 2.5px solid #f0b84a; outline-offset: 3px; }
+
+/* ---- the other look for what is said and thought (?bubbles=b): no bubble at all. The words float on a breath of mist, and three
+   small lights rise to them from whoever says it; what is thought glows ---- */
+[data-over][data-bubbles='b'] .bubble { padding-bottom: 25px; }
+[data-over][data-bubbles='b'] .bubble > div { padding: 5px 12px; background: none; border: 0; box-shadow: none; animation: o-drift .6s cubic-bezier(.2, .8, .3, 1) backwards; }
+[data-over][data-bubbles='b'] .bubble > div::after { content: ''; position: absolute; left: -26px; right: -26px; top: -20px; bottom: -20px; width: auto; height: auto; z-index: -1; transform: none; animation: none; background: radial-gradient(closest-side, var(--o-shade) 46%, color-mix(in srgb, var(--o-shade) 66%, transparent) 70%, transparent); opacity: .86; }
+[data-over][data-bubbles='b'] .thinks > div::after { left: -20px; right: -20px; background: radial-gradient(closest-side, #fffdf4 42%, #fff4d2b0 66%, #ffe9b000); opacity: .96; }
+[data-over][data-bubbles='b'] .bubble p { font: 500 18px/1.25 var(--o-words); max-width: 236px; }
+[data-over][data-bubbles='b'] .says .picture { background: radial-gradient(closest-side, #fffdf4 60%, #fffdf4a0 78%, transparent); box-shadow: none; }
+[data-over][data-bubbles='b'] :is(.says, .thinks)::before, [data-over][data-bubbles='b'] :is(.says, .thinks)::after { content: ''; position: absolute; border: 0; border-radius: 50%; background: #fffbe6; box-shadow: 0 0 9px 3px #ffdf8ad9, 0 0 2px 1px #b98d3c80; animation: o-mote 2.6s ease-in-out infinite; }
+[data-over][data-bubbles='b'] :is(.says, .thinks)::before { left: clamp(8px, calc(50% + var(--tail) - 7px), calc(100% - 20px)); bottom: 13px; width: 8px; height: 8px; }
+[data-over][data-bubbles='b'] :is(.says, .thinks)::after { left: clamp(8px, calc(50% + var(--tail) + 1px), calc(100% - 20px)); bottom: 1px; width: 5px; height: 5px; animation-delay: -.9s; }
+[data-over][data-bubbles='b'] .bubble.leaving::before, [data-over][data-bubbles='b'] .bubble.leaving::after { animation: none; }
+
+@keyframes o-open { from { transform: scale(.5); opacity: 0; } }
+@keyframes o-seen { from { opacity: 0; } }
+@keyframes o-grow { from { transform: scale(0) rotate(-50deg); } }
+@keyframes o-grow-right { from { transform: scaleX(-1) scale(0) rotate(-50deg); } }
+@keyframes o-from-left { from { transform: translateX(-70%); opacity: 0; } }
+@keyframes o-from-right { from { transform: translateX(70%); opacity: 0; } }
+@keyframes o-down { from { transform: translateY(-26px) scale(.94); opacity: 0; } }
+@keyframes o-glows { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes o-mull { 0%, 70%, 100% { opacity: .3; transform: none; } 35% { opacity: 1; transform: translateY(-4px); } }
+@keyframes o-drift { from { transform: translateY(12px); opacity: 0; } }
+@keyframes o-mote { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-over] :is(.bubble, .bubble > div, .edge, .notice, .mulls i, #brushing), [data-over] :is(.bubble, .bubble > div, .edge, .notice)::before, [data-over] :is(.bubble, .bubble > div, .edge, .notice)::after,
+  [data-over][data-bubbles='b'] :is(.bubble, .bubble > div), [data-over][data-bubbles='b'] :is(.says, .thinks)::before, [data-over][data-bubbles='b'] :is(.says, .thinks)::after { animation: none; }
+}
