@@ -34,16 +34,17 @@ changed, name this, goodbye), sign-in and loading, and the phone (quick actions 
 Open: B48 (the panels' room echo has been silent; repairing it changes every sound, the owner decides); one hedge edge
 seen in the glade when dragged far left beside a card. Later: the Arbour thing pane, "Where they are" as an option.
 
-## The rest, being built (2026-12-31, night)
-The owner asked for the remaining steps to be built while they cannot look much. So: builders finish each screen in the
-chosen styles without waiting, **into the test home only**; where a choice is a real one (speech and thought bubbles, the
-top row) a second look can be switched on to compare. Nothing goes to the real game without their yes.
-- `ui-build-5`, what lies over the home: speech and thought bubbles, the bubbles of creatures out of view, notices and
-  alerts, the line saying what goes on, the name tag.
-- `ui-build-6`, panels and pop-ups: top row of buttons, hearts panel, say to all, album and watching again (Morning
-  mist), what is new, egg, grown, changed, name this, name and voice, goodbye, sign-in and loading.
-- After both: the phone. How they use it has not been talked through; ask, and until then take quick actions near the
-  hand as the aim.
+## The rest (2026-12-31, night)
+Built while the owner could not look much, **in the test home only**, merged into `hearts-tree` (893 tests; the merged
+screens opened in a browser with no page errors). Nothing goes to the real game without their yes.
+- Over the home (`docs/notes/ui-over.md` on that branch): bubbles, off-screen tabs, notices, short lines, name tag.
+  Second look for bubbles: `/home/?bubbles=b`.
+- Panels and pop-ups: top row hanging from a twig (second look, glass buttons: `/home/?top=b`), hearts (now top left),
+  say to all, album in Morning mist, what is new, egg, changed, grown, name this, sign-in, loading.
+- The second looks need `/home/` in the address: the short address drops the option.
+- **Phone: being built (`ui-build-7`)**. Not talked through; the owner was asked what they mostly do there and had not
+  answered, so the aim is quick actions along the bottom near the thumb (say, follow, basket, shop), the rest one tap on.
+- Left old: the drum (with the phone builder).
 
 The earlier builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,
 `ui-settings` (never merged: keep them, they are the references).
