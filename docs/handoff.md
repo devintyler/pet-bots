@@ -9,8 +9,8 @@ their work, merge, and keep the game running. Do not build large things yourself
   waiting for the owner to try it and say ship. Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
 - No builders are pending. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
   after `stop` start it again with `systemd-run`, options as in its last journal entry).
-- The owner changed `~/.claude/settings.json` to allow more (push to their repos, sessions, messages); sessions started
-  before that still ask, so this one is to be restarted. Push: ask whether they now want it done for them.
+- The owner loosened `~/.claude/settings.json` (2027-01-01). Message sessions with `SendMessage`, not the remote MCP
+  send (`~/.claude/CLAUDE.md`); leave old check-ins alone. Push: ask whether they now want it done for them.
 - Next idea to design, after shipping: a ceremony when a room opens at three hearts (`backlog.md`).
 - Builders and design: **`claude-opus-5-6` or `claude-sonnet-5-6` by name**, never 5.5. Fixes go in rounds; merge the fix
   list with care (never commit conflict marks).
