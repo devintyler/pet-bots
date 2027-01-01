@@ -1,0 +1,55 @@
+/* What lies lightly over the home on a wide screen and is no panel: what is new, the word beside the album, and the note for whoever
+   only looks (bits.ts). Glass drops with a leaf on them. A phone has those of page.css and album.css. */
+.bit.night { --ink: #eef5f1; --soft: #b9d2cf; --on: #12304a; --berry: #ffb0bd; --pane: linear-gradient(165deg, #2f6573e6, #10293ff0); --rim: #cdeee888; --warm: #ffe6a066; --field: #0a1f3380; --yes: linear-gradient(#f2fbea, #b9e3c4 45%, #7dbb9c); }
+.bit.day { --ink: #19362d; --soft: #35564a; --on: #3c3010; --berry: #a32645; --pane: linear-gradient(175deg, #fffffaf5, #e3eecdf0); --rim: #ffffff; --warm: #ffd77799; --field: #ffffffc9; --yes: linear-gradient(#f9ffe6, #cfe59a 45%, #94bd62); }
+.bit.cave { --ink: #ebfafa; --soft: #aed6dc; --on: #0b3547; --berry: #ffc0d0; --pane: linear-gradient(165deg, #2c7186e8, #123f58f2); --rim: #d8f8fc99; --warm: #8fe9f466; --field: #06283e80; --yes: linear-gradient(#fff4fa, #efc6e8 45%, #b592dc); }
+.bit:is(.nook, .nook-day) { --ink: #fbeacb; --soft: #e2c79c; --on: #3d1f08; --berry: #ffc9b5; --pane: linear-gradient(#7c4c29f2, #4a2912f5); --rim: #ffdca866; --warm: #ffb56566; --field: #1c0d06a6; --yes: linear-gradient(#fff3cf, #ffcf80 45%, #df9340); }
+
+/* ---- what is new ---- */
+#found.bit { left: 8px; top: 4px; max-width: min(46vw, 480px); padding: 8px 6px 14px; gap: 10px; color: var(--ink); font: 400 15px/1.1 'Literata', Georgia, serif; }
+#found.bit button { position: relative; height: 56px; min-height: 0; padding: 0 9px; gap: 2px; border: 0; border-radius: 28px 26px 29px 25px; background: var(--pane); box-shadow: inset 0 0 0 1.2px var(--rim), inset 0 -10px 18px -8px var(--warm), 0 4px 10px #1326333d; color: var(--ink); font: inherit; animation: bit-comes .7s cubic-bezier(.3, 1.5, .5, 1) both; transition: translate .25s cubic-bezier(.3, 1.7, .5, 1), box-shadow .25s; }
+#found.bit button:nth-child(2) { animation-delay: .07s; } #found.bit button:nth-child(3) { animation-delay: .14s; } #found.bit button:nth-child(4) { animation-delay: .21s; } #found.bit button:nth-child(n + 5) { animation-delay: .28s; }
+#found.bit button:hover { translate: 0 -3px; box-shadow: inset 0 0 0 1.6px var(--rim), inset 0 -16px 22px -6px var(--warm), 0 6px 20px 2px var(--warm); }
+#found.bit button:active { translate: 0 1px; }
+.bit :focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+#found.bit button::before { content: ''; position: absolute; left: 10px; top: -9px; width: 15px; height: 21px; rotate: -38deg; background: var(--leaf) 50% / contain no-repeat; transition: rotate .4s cubic-bezier(.3, 2, .5, 1); pointer-events: none; }
+#found.bit button:hover::before { rotate: -16deg; }
+#found.bit .portrait { width: 46px; height: 46px; border: 0; border-radius: 0; background: none; overflow: visible; color: var(--soft); -webkit-mask-image: radial-gradient(ellipse 54% 56% at 50% 48%, #000 78%, transparent 99%); mask-image: radial-gradient(ellipse 54% 56% at 50% 48%, #000 78%, transparent 99%); } /* as in the row of faces: a large one fills its picture to the edge */
+#found.bit .heart { margin: 0 -9px; z-index: 1; filter: drop-shadow(0 0 6px #ff9fb4); }
+#found.bit .heart svg { width: 21px; height: 21px; }
+#found.bit .heart .filled { fill: #e8657f; }
+#found.bit .heart .line { stroke: #fff3f2; stroke-width: 1.3; }
+#found.bit .grew { padding-right: 16px; }
+#found.bit .grew b { font-weight: 500; }
+#found.bit .grew .sprout { width: 23px; height: 23px; }
+#found.bit .present { box-shadow: inset 0 0 0 1.4px #ffe9ad, inset 0 -14px 20px -6px #ffd36a99, 0 0 18px 3px #ffdf8c8c; }
+#found.bit .more { min-width: 56px; justify-content: center; font-weight: 500; font-size: 17px; }
+#found.bit.all { max-width: min(560px, 60vw); padding: 18px; gap: 12px; border: 0; border-radius: 28px 22px 30px 24px; background: var(--pane); box-shadow: inset 0 0 0 1px var(--rim), 0 12px 34px #0713203d; }
+body:has(#card.vine.low:not([hidden])) #found.bit:not(.all) { top: 78px; } /* beside a card on a low screen, below the buttons */
+@keyframes bit-comes { from { opacity: 0; transform: translateY(-16px) scale(.6); } }
+
+/* ---- the word beside the album ---- */
+#album-says.bit { top: 78px; right: 150px; padding: 11px 20px 12px; border: 0; border-radius: 22px 20px 23px 19px; background: var(--pane); box-shadow: inset 0 0 0 1.2px var(--rim), 0 0 20px 3px var(--warm), 0 6px 16px #1326333d; color: var(--ink); font: 500 16px/1 'Literata', Georgia, serif; }
+#album-says.bit::before { content: ''; position: absolute; right: 34px; top: -15px; width: 16px; height: 23px; rotate: 24deg; background: var(--leaf) 50% / contain no-repeat; }
+#album-says.bit:hover { translate: 0 -2px; }
+
+/* ---- for whoever may only look ---- */
+#looker.bit { right: 16px; bottom: 76px; max-width: 360px; padding: 0; border: 0; border-radius: 26px 22px 27px 23px; background: var(--pane); box-shadow: inset 0 0 0 1.2px var(--rim), 0 8px 24px #13263340; color: var(--ink); font: 400 16px/1.42 'Literata', Georgia, serif; z-index: 2; }
+#looker.bit::after { content: ''; position: absolute; left: 20px; top: -14px; width: 18px; height: 25px; rotate: -34deg; background: var(--leaf) 50% / contain no-repeat; pointer-events: none; }
+#looker.bit summary { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px 0 17px; border-radius: inherit; font-weight: 500; list-style: none; white-space: nowrap; transition: box-shadow .25s; -webkit-user-select: none; user-select: none; }
+#looker.bit summary::-webkit-details-marker { display: none; }
+#looker.bit summary::before { content: ''; width: 23px; height: 23px; background: currentColor; -webkit-mask: var(--eye) 50% / contain no-repeat; mask: var(--eye) 50% / contain no-repeat; --eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'/%3E%3C/svg%3E"); }
+#looker.bit summary:hover { box-shadow: 0 0 20px 2px var(--warm), inset 0 -14px 20px -8px var(--warm); }
+#looker.bit[open] { width: 360px; padding-bottom: 18px; }
+#looker.bit > :is(p, form) { margin: 8px 22px 0; }
+#looker.bit #sign-in { gap: 10px; animation: bit-opens .4s ease-out; }
+#looker.bit #sign-in label { color: var(--soft); }
+#looker.bit input { height: 46px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--field); box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink); font: inherit; outline: none; }
+#looker.bit input:focus { box-shadow: inset 0 0 0 1.8px var(--ink); }
+#looker.bit #sign-in button { justify-self: stretch; justify-content: center; height: 48px; border: 0; border-radius: 24px; background: var(--yes); box-shadow: inset 0 1px 0 #ffffffc0, 0 4px 10px #13263340; color: var(--on); font: 500 17px/1 'Literata', Georgia, serif; transition: translate .18s, filter .18s; }
+#looker.bit #sign-in button:hover { filter: brightness(1.07); }
+#looker.bit #sign-in button:active { translate: 0 2px; }
+#looker.bit #sign-in button:disabled { opacity: .5; }
+#looker.bit #sign-in-says { margin: 0; color: var(--berry); }
+@keyframes bit-opens { from { opacity: 0; filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { .bit, .bit * { animation: none !important; transition: none !important; } }

@@ -235,7 +235,8 @@ export class Belongings {
       b.setAttribute('aria-label', `${this.#name(p.a)}: ${p.text}. Open its card`);
       const words = make('span', 'says');
       words.append(make('b', '', this.#name(p.a)), make('span', lonely ? 'text lonely' : 'text', p.text));
-      b.append(pictures.of(p.a, this.#name(p.a)), words, ladder(p.hearts, true));
+      if (this.#p.wide()) b.dataset.b = 'item'; // painted as glass (ui/pop-ups.ts), with the hearts in one row
+      b.append(pictures.of(p.a, this.#name(p.a)), words, this.#p.wide() ? hearts(p.hearts, YOUR_HEARTS) : ladder(p.hearts, true));
       b.addEventListener('click', () => this.#p.openCard(p.a));
       li.append(b);
       return li;

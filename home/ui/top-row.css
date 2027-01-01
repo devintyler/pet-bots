@@ -1,0 +1,43 @@
+/* The buttons at the top of a wide screen, and "Say to all" among the faces (top-row.ts). What is painted lies on a canvas behind the
+   words. A phone has the buttons of page.css. */
+.grown-top.night { --ink: #eef5f1; --shade: #0a1d30; }
+.grown-top.day { --ink: #19362d; --shade: #fbfcf0; }
+.grown-top.cave { --ink: #ebfafa; --shade: #0a1d30; }
+.grown-top.nook { --ink: #fbeacb; --shade: #1c0c05; }
+.grown-top.nook-day { --ink: #fff3d9; --shade: #1c0c05; }
+
+#corner.grown-top { top: 0; right: 0; color: var(--ink); font: 400 15px/1 'Literata', Georgia, serif; }
+.grown-top > .top-canvas { position: absolute; left: -190px; top: 0; pointer-events: none; }
+#corner.grown-top button { position: relative; min-height: 0; margin: 0; border: 0; border-radius: 18px; background: none !important; color: var(--ink); font: inherit; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+#corner.grown-top :focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+#corner.grown-top #away { position: relative; align-self: flex-start; margin: 14px 8px 0 0; padding: 7px 14px; border-radius: 16px; background: color-mix(in srgb, var(--shade) 82%, transparent); color: var(--ink); font-size: 15px; text-shadow: none; }
+#corner.grown-top .sparks { gap: 0; font: inherit; }
+#corner.grown-top .sparks svg { display: none; } /* they are in the jar, or beside it */
+#corner.grown-top :is(#basket-count, #album-count):not(:empty) { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 0; border-radius: 10px; color: #fffaf0; font: 500 13px/1 'Literata', Georgia, serif; font-variant-numeric: tabular-nums; }
+#corner.grown-top #basket-count:not(:empty) { background: #a4472f; box-shadow: 0 0 0 1.5px #ffe3b4, 0 2px 5px #0006; }
+#corner.grown-top #album-count:not(:empty) { background: #b93557; box-shadow: 0 0 0 1.5px #ffdfe2, 0 0 12px 2px #ff9fb499; }
+
+/* ---- what hangs from the twig ---- */
+#corner.hangs { gap: 2px; padding: 0 16px 0 0; }
+#corner.hangs button { display: flex; align-items: flex-end; justify-content: center; min-width: 70px; height: 74px; padding: 0 7px 7px; font-size: 15px; text-shadow: 0 0 7px var(--shade), 0 0 3px var(--shade); transition: translate .2s; }
+#corner.hangs button:active { translate: 0 2px; }
+#corner.hangs [aria-expanded='true'], #corner.hangs [aria-pressed='true'] { font-weight: 500; }
+#corner.hangs #shop-open { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+#corner.hangs :is(#basket-count, #album-count) { right: 8px; top: 12px; bottom: auto; }
+
+/* ---- b: buttons of glass ---- */
+#corner.glass { gap: 9px; padding: 11px 14px 0 0; }
+#corner.glass button { height: 42px; padding: 0 17px 0 43px; font-size: 16px; }
+#corner.glass #shop-open { font-weight: 500; font-variant-numeric: tabular-nums; }
+#corner.glass [aria-expanded='true'], #corner.glass [aria-pressed='true'] { font-weight: 500; }
+#corner.glass :is(#basket-count, #album-count) { right: -3px; top: -6px; bottom: auto; }
+@media (max-width: 1240px) { #corner.glass { gap: 6px; } #corner.glass button { padding: 0 12px 0 37px; font-size: 15px; } body:has(#corner.glass) #found:not(.all) { max-width: 300px; } }
+
+/* Sitting back, all of it leaves the picture but the album, while there is something new in it (album.css). */
+.sat-back #corner.grown-top:has(#album-open.more) > .top-canvas { opacity: 1; clip-path: var(--album); }
+
+/* ---- "Say to all" ---- */
+.mist #who .call { position: absolute; left: 50%; top: -3px; margin-left: -46px; pointer-events: none; }
+.mist #who :is(.calls, .calls-glass) svg { visibility: hidden; }
+.mist #who .calls-glass svg { visibility: visible; position: relative; width: 30px; height: 30px; margin: 16px 0 -3px; }
+.mist #who .calls .call { top: -23px; }

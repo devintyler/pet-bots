@@ -187,6 +187,7 @@ export class Forms {
     this.#egg = id && this.#p.room.eggs.get(id)?.of ? id : null;
     at('egg').hidden = !this.#egg;
     if (!this.#egg) return;
+    at('egg').dataset.egg = id!; // whose picture the grown form shows (ui/pop-ups.ts)
     this.#p.opens();
     this.#eggCard();
   }

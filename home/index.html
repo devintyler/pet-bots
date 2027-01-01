@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./paper.css" />
     <link rel="stylesheet" href="./page.css" />
     <link rel="stylesheet" href="./album.css" />
+    <link rel="stylesheet" href="./ui/loading.css" />
     <link rel="stylesheet" href="./ui/ui.css" />
     <link rel="stylesheet" href="./ui/creature-card.css" />
     <link rel="stylesheet" href="./ui/thing-pane.css" />
@@ -16,6 +17,10 @@
     <link rel="stylesheet" href="./ui/tree-card.css" />
     <link rel="stylesheet" href="./ui/settings.css" />
     <link rel="stylesheet" href="./ui/over.css" />
+    <link rel="stylesheet" href="./ui/top-row.css" />
+    <link rel="stylesheet" href="./ui/clearing.css" />
+    <link rel="stylesheet" href="./ui/bits.css" />
+    <link rel="stylesheet" href="./ui/mist.css" />
     <script type="importmap">
       { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
     </script>
@@ -32,6 +37,8 @@
         <svg id="loading-leaf" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58C14 46 8 30 14 12c18 0 34 8 38 24-4 10-10 17-20 22z" fill="#8fb95a" stroke="#24332f" stroke-width="3" stroke-linejoin="round" /><path d="M20 18c6 12 9 24 12 38M25 30l12-2M28 41l12-3" fill="none" stroke="#24332f" stroke-width="2.4" stroke-linecap="round" /></svg>
         <p id="loading-line">The lanterns are being lit…</p>
         <div id="loading-track"><div id="loading-bar"></div></div>
+        <!-- on a wide screen a vine grows in place of the bar (ui/loading.css) -->
+        <svg id="loading-vine" viewBox="0 0 460 60" aria-hidden="true"><defs><path id="loading-blade" d="M0 0C4-7 14-8 21 0 14 5 5 6 0 0z"/><g id="loading-bloom" fill="#fff3ee" stroke="#f2b9b4" stroke-width=".5"><ellipse cy="-6.500" rx="4.200" ry="6.500" transform="rotate(0)"/><ellipse cy="-6.500" rx="4.200" ry="6.500" transform="rotate(72)"/><ellipse cy="-6.500" rx="4.200" ry="6.500" transform="rotate(144)"/><ellipse cy="-6.500" rx="4.200" ry="6.500" transform="rotate(216)"/><ellipse cy="-6.500" rx="4.200" ry="6.500" transform="rotate(288)"/><circle r="3" fill="#f3c04f" stroke="none"/></g></defs><path d="M6,34.1 14,35.7 22,36.6 30,37.1 38,37.0 46,36.7 54,36.4 62,36.1 70,36.0 78,36.2 86,36.5 94,37.0 102,37.4 110,37.6 118,37.3 126,36.5 134,35.0 142,32.9 150,30.4 158,27.7 166,25.0 174,22.6 182,20.7 190,19.5 198,19.0 206,19.3 214,20.1 222,21.4 230,22.9 238,24.4 246,25.7 254,26.7 262,27.4 270,27.8 278,28.1 286,28.4 294,28.9 302,29.7 310,31.0 318,32.6 326,34.6 334,36.7 342,38.7 350,40.4 358,41.5 366,41.9 374,41.6 382,40.4 390,38.6 398,36.4 406,34.0 414,31.6 422,29.4 430,27.7 438,26.5 446,25.8 454,25.4"/><use href="#loading-blade" transform="translate(22 36.6) rotate(63) scale(0.80)"/><use href="#loading-blade" transform="translate(45 36.8) rotate(120) scale(0.94)"/><use href="#loading-blade" transform="translate(68 36.0) rotate(58) scale(1.08)"/><use href="#loading-blade" transform="translate(91 36.8) rotate(125) scale(0.87)"/><use href="#loading-blade" transform="translate(114 37.5) rotate(56) scale(1.01)"/><use href="#loading-blade" transform="translate(137 34.3) rotate(108) scale(0.80)"/><use href="#loading-blade" transform="translate(160 27.0) rotate(39) scale(0.94)"/><use href="#loading-blade" transform="translate(183 20.5) rotate(111) scale(1.08)"/><use href="#loading-blade" transform="translate(206 19.3) rotate(62) scale(0.87)"/><use href="#loading-blade" transform="translate(229 22.7) rotate(133) scale(1.01)"/><use href="#loading-blade" transform="translate(252 26.5) rotate(65) scale(0.80)"/><use href="#loading-blade" transform="translate(275 28.0) rotate(124) scale(0.94)"/><use href="#loading-blade" transform="translate(298 29.3) rotate(64) scale(1.08)"/><use href="#loading-blade" transform="translate(321 33.3) rotate(136) scale(0.87)"/><use href="#loading-blade" transform="translate(344 39.1) rotate(71) scale(1.01)"/><use href="#loading-blade" transform="translate(367 41.9) rotate(122) scale(0.80)"/><use href="#loading-blade" transform="translate(390 38.6) rotate(44) scale(0.94)"/><use href="#loading-blade" transform="translate(413 31.9) rotate(106) scale(1.08)"/><use href="#loading-blade" transform="translate(436 26.7) rotate(50) scale(0.87)"/><use href="#loading-bloom" transform="translate(96 34.1) scale(0.8)"/><use href="#loading-bloom" transform="translate(212 16.9) scale(1)"/><use href="#loading-bloom" transform="translate(330 32.6) scale(0.85)"/><use href="#loading-bloom" transform="translate(448 22.6) scale(1.15)"/></svg>
       </div>
     </div>
     <div id="veil"></div>

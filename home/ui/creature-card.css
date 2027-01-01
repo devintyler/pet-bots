@@ -167,7 +167,7 @@ body.mist { --row: 120px; }
 
 /* What stood at the bottom of the screen stands above the row now. */
 .mist #line { bottom: calc(var(--row) + 8px); }
-.mist :is(#egg, #thing:not(.vine), .small, #changed, #grown), .mist #card:not(.vine) { bottom: calc(var(--row) + 10px); }
+.mist :is(#thing, #card):not(.vine) { bottom: calc(var(--row) + 10px); }
 .mist #card:not(.vine) { max-height: calc(100dvh - var(--row) - 90px); }
 .mist #brushing { bottom: calc(var(--row) + 8px); }
 .mist #drum { bottom: calc(var(--row) + 14px); }

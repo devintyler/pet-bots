@@ -6,6 +6,7 @@
 //   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins,
 //                                 &season=summer shows another season than the real one (only here, nothing is saved)
 //   &near=6 &view=sitting-back    how near the view comes, and who moves it (only here, nothing is saved; feel.near, feel.view)
+//   &top=b                        the other look of the buttons at the top (ui/top-row.ts)
 //   &through=off                  scenery stays solid in front of everybody (through.ts; the setting is feel.seeThrough)
 //   &keep=all                     a phone holds every area at once, as it did before (`lean` below). &lean: a PC does as a phone
 //   &bubbles=b                   the other look of what they say and think, on a wide screen (ui/over.css)
@@ -85,6 +86,10 @@ import { Over } from './ui/over.ts';
 import { SettingsChest } from './ui/settings.ts';
 import { UiSounds } from './ui/sound.ts';
 import { ThingPane } from './ui/thing-pane.ts';
+import { Bits } from './ui/bits.ts';
+import { MistAlbum } from './ui/mist.ts';
+import { PopUps } from './ui/pop-ups.ts';
+import { CallFlower, TopRow } from './ui/top-row.ts';
 import { HollowShop } from './ui/hollow.ts';
 import { KnotholeBasket } from './ui/knothole.ts';
 import { fly } from './ui/fly.ts';
@@ -976,6 +981,13 @@ const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
 /** What lies over the home: bubbles, notices, the short lines. */
 const over = new Over(uiSounds);
 if (wishes.get('bubbles') === 'b') document.body.dataset.bubbles = 'b';
+const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
+const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => lookIn(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
+const mist = new MistAlbum({ sounds: uiSounds, look: () => lookIn(eye.is.x) });
+const arrangeAll = () => [...tops, popUps, mist].forEach((one) => one.arrange(wideScreen.matches));
+wideScreen.addEventListener('change', arrangeAll);
+arrangeAll();
+setInterval(() => room.place && tops.forEach((t) => t.look(cardLook(eye.is.x))), 400); // as the row of faces (card.ts)
 const pane = new ThingPane({
   sounds: uiSounds, rowHeight,
   foot: (id) => {
@@ -1426,7 +1438,7 @@ let beside: Box[] = [], besideAt = 0, about: string | null = null, handAt = 0;
 /** The grown panels that lie at the sides now. On a phone they lie below or over everything, and nothing slides. */
 function panelsBeside(): Box[] {
   if (!wideScreen.matches || album.watching) return [];
-  return [...document.querySelectorAll<HTMLElement>('#card.vine .v-frame, .panel, .wood-pane')].filter((e) => e.offsetWidth > 0 && !e.closest('[inert]')).map((e) => {
+  return [...document.querySelectorAll<HTMLElement>('#card.vine .v-frame, .panel:not(.misty), .wood-pane')].filter((e) => e.offsetWidth > 0 && !e.closest('[inert]')).map((e) => {
     const r = e.getBoundingClientRect(), more = e.matches('.v-frame, .on-wood, .wood-pane') ? 22 : 6; // bark and leaves reach over it
     return { x: r.x - more, y: r.y - more, w: r.width + 2 * more, h: r.height + 2 * more };
   });
