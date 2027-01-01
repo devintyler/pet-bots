@@ -108,6 +108,9 @@ export class HollowShop {
     this.#parts.set(on);
     this.#host.classList.toggle('on-wood', on);
   }
+  look(look: LookName): void {
+    this.#nook.look(look);
+  }
   prepare(look: LookName): void {
     this.#nook.prepare(look);
   }

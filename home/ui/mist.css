@@ -1,7 +1,6 @@
 /* The album and the bar under a moment that is watched again, on a wide screen: "Morning mist" (mist.ts, meadow.ts). On a phone both
    are those of album.css. The colours of words and buttons are those of bits.css. */
 .misty.day { --mist: #f7f9ef; --mist-2: #eef3e4; --heart: #b32f50; } .misty.night { --mist: #183a59; --mist-2: #10294a; --heart: #ffb4c2; } .misty.cave { --mist: #15506a; --mist-2: #0f3a54; --heart: #ffc4d3; }
-.misty.nook { --mist: #183a59; --mist-2: #10294a; } .misty.nook-day { --mist: #183a59; --mist-2: #10294a; }
 #album.misty, #moment.misty { position: fixed; inset: auto 0 0; z-index: 4; width: auto; max-width: none; max-height: none; translate: none; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: 400 16px/1.4 'Literata', Georgia, serif; pointer-events: none; }
 .misty > :not(.m-frame), .misty [data-for] { display: none !important; }
 .m-frame { position: relative; }
@@ -16,6 +15,14 @@
 .misty :is(.keep, .m-go, .m-shut, .buttons button):hover { box-shadow: inset 0 0 0 1.6px var(--rim), inset 0 -14px 20px -6px var(--warm), 0 4px 16px 2px var(--warm); }
 .misty :is(.keep, .m-go, .m-shut, .buttons button):active { translate: 0 2px; }
 .misty :is(#album-close, .m-go) svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* in the old tree: a wall of boards (`wall` in mist.ts), and each moment in a frame of bark */
+.m-wood { position: absolute; left: 0; bottom: 0; pointer-events: none; display: none; }
+.misty:is(.nook, .nook-day) { --mist: #2a160c; --mist-2: #1c0c05; --heart: #ffb4c2; --title: #ffeccb; }
+.misty:is(.nook, .nook-day) .m-wood { display: block; }
+.misty:is(.nook, .nook-day) :is(.m-veil, .m-meadow) { display: none; }
+.misty:is(.nook, .nook-day) :is(h2, h3, p) { text-shadow: 0 1px 2px #2a1206b3; }
+#album.misty:is(.nook, .nook-day) h2 { font-weight: 500; color: var(--title); text-shadow: 0 1px 16px #ff9d4a66, 0 1px 2px #2a120699; }
 
 /* ---- the album ---- */
 body:has(#album.misty:not([hidden], [inert])) :is(#who, .ui-low) { opacity: 0; pointer-events: none; } /* the mist lies over the faces */
@@ -51,6 +58,11 @@ body:has(#album.misty:not([hidden], [inert])) :is(#who, .ui-low) { opacity: 0; p
 .misty .moment .keep.sure { grid-column: 1 / -1; background: linear-gradient(#b64a4f, #942f3b 45%, #74202f); color: #fff1ea; }
 .misty .moment:has(.sure) .when { display: none; }
 .misty #moment-keep.sure { background: linear-gradient(#b64a4f, #942f3b 45%, #74202f); color: #fff1ea; }
+
+.misty:is(.nook, .nook-day) .moment .picture { border-radius: 24px 20px 25px 19px / 21px 25px 20px 24px; box-shadow: inset 0 3px 12px #0a0401a6, inset 0 0 0 1px #2a160c, 0 0 0 5px #7b5639, 0 0 0 6.2px #e0b27a80, 0 7px 16px 4px #140a0499; }
+.misty:is(.nook, .nook-day) .moment .picture:hover { box-shadow: inset 0 2px 8px #0a040173, inset 0 0 0 1px #2a160c, 0 0 0 5px #a97b50, 0 0 0 6.2px #ffdca6b3, 0 9px 24px 8px #ffb56540; }
+.misty:is(.nook, .nook-day) .moment { grid-template-rows: auto 5em auto; }
+.misty:is(.nook, .nook-day) .moment .line { margin-top: 12px; }
 
 /* ---- while one is watched ---- */
 #moment.misty[hidden], #album.misty[hidden] { display: none; }

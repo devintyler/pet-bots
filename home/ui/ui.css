@@ -32,6 +32,12 @@
 .cave .pane.soft { background: #a9f0f41a; box-shadow: inset 0 0 0 1px #c8f4fa3b; }
 .cave .pane.veil { -webkit-mask-image: none; mask-image: none; border-radius: 64px 58px 70px 60px / 70px 62px 74px 66px; box-shadow: inset 0 0 0 1.3px #c8f4fa73, inset 0 0 26px #04182c99, 0 20px 50px #04122699; }
 
+/* In the old tree a panel stands on a board (board.ts), and what is soft elsewhere is hollowed out of it. */
+.w-board { position: fixed; left: 0; top: 0; }
+.w-board[hidden] { display: none; }
+.w-board canvas { position: absolute; left: -40px; top: -40px; }
+.ui-under:is(.nook, .nook-day) .pane.soft { background: #180a046b; border-radius: 18px; box-shadow: inset 0 4px 12px #0a0401e6, inset 0 0 0 1px #ffdaa642; }
+
 /* ---- buttons: only their words and signs; their bodies are painted under them, by `data-b` ---- */
 .vine button, .mist #who button { font: inherit; color: inherit; background: none; border: 0; border-radius: 22px; padding: 0; margin: 0; min-height: 0; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .vine button[aria-pressed='true'], .vine button:hover, .mist #who button:hover, .mist #who button[aria-pressed='true'] { background: none; color: inherit; }

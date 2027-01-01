@@ -981,12 +981,14 @@ const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(hourNow(),
 /** Carved wood, by the hour: the settings, and in the old tree a creature's card and the row of faces. */
 const woodLook = (): 'nook' | 'nook-day' => (lookAt(hourNow(), false) === 'day' ? 'nook-day' : 'nook');
 const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
+/** The shop and your basket are of wood everywhere: in the old tree by the hour, as the other wood there. */
+const shopLook = (): LookName => (inTree(eye.is.x) ? lookAt(hourNow(), false) : lookIn(eye.is.x));
 /** What lies over the home: bubbles, notices, the short lines. */
 const over = new Over(uiSounds);
 if (wishes.get('bubbles') === 'b') document.body.dataset.bubbles = 'b';
 const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
-const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => lookIn(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
-const mist = new MistAlbum({ sounds: uiSounds, look: () => lookIn(eye.is.x) });
+const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => cardLook(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
+const mist = new MistAlbum({ sounds: uiSounds, look: () => cardLook(eye.is.x) });
 /** The foot of a phone: who is meant by Follow and Say is whoever is followed or has a card, or else is nearest the middle. */
 const nearestTheMiddle = (): string | null => {
   let best: string | null = null, least = 1.05;
@@ -1017,7 +1019,12 @@ function toOne(id: string | null): boolean {
 const arrangeAll = () => ([...tops, popUps, mist].forEach((one) => one.arrange(screenIs.grown)), tops[0].arrange(screenIs.wide), bar.arrange(screenIs.phone));
 onKind(arrangeAll);
 arrangeAll();
-setInterval(() => room.place && [...tops, bar].forEach((t) => t.look(cardLook(eye.is.x))), 400); // as the row of faces (card.ts)
+/** Every panel wears the place you are in, also when you go somewhere else with it open (B50); the card of a creature sees to itself (card.ts). */
+setInterval(() => {
+  if (!room.place) return;
+  for (const one of [...tops, bar, popUps, mist]) one.look(cardLook(eye.is.x));
+  for (const one of [hollow, knothole]) one.look(shopLook());
+}, 400);
 const pane = new ThingPane({
   sounds: uiSounds, rowHeight,
   foot: (id) => {
@@ -1027,14 +1034,14 @@ const pane = new ThingPane({
     return Math.abs(foot.x) > 1.02 || Math.abs(foot.y) > 1.02 ? null : { x: left + (foot.x * 0.5 + 0.5) * width, y: up + (0.5 - foot.y * 0.5) * height, wide: Math.max(34, ((top.y - foot.y) / 2) * height) };
   },
   view: () => [camera.position.x, camera.position.y, camera.position.z],
-  look: (id) => lookIn(stage.where(id)?.middle.x ?? eye.is.x),
+  look: (id) => cardLook(stage.where(id)?.middle.x ?? eye.is.x),
   picture: (id) => stage.portrait(id, 128),
   closeCard: () => card.show(null), close: () => belongings.shut(), spare: () => belongings.spare(),
 });
 /** The wood of the shop and the basket is painted ahead, one at a time, once the page has settled. */
 if (screenIs.wide) [hollow, knothole].forEach((x, i) => setTimeout(() => requestIdleCallback?.(() => x.prepare(lookIn(eye.is.x)), { timeout: 4000 }), 6000 + i * 1500));
 onKind(() => (belongings.show(null), belongings.closePanels())); // the next one opens in the other form
-const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: () => lookIn(eye.is.x), pane, grownUp: () => screenIs.grown, beside: () => screenIs.wide, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (ownWay(), belongings.closePanels(), eye.follow(id), card.show(id)) });
+const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: shopLook, pane, grownUp: () => screenIs.grown, beside: () => screenIs.wide, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (ownWay(), belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
 // Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.

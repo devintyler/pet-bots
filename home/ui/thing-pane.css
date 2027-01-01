@@ -33,3 +33,7 @@
 .t-acts > [data-b='bad'] { flex: 1; height: 54px; padding: 0 10px; }
 .vine [data-b='round-bad'] { flex-direction: column; justify-content: center; padding: 0; font-size: max(14.5px, 12.4px / var(--zoom, 1)); }
 .vine [data-b='round-bad'], .vine [data-b='round-bad']:hover { color: #fff1ea; }
+/* In the old tree each piece is a small plank with bark round it. */
+.ui-under[data-of='thing']:is(.nook, .nook-day) .pane:not(.soft) { --a: #5f3e29; --b: #4b2f20; --bark: #7b5639; background: repeating-linear-gradient(90deg, #0f070373 0 1.5px, #ffc88c12 1.5px 4px, transparent 4px 56px), linear-gradient(var(--a), var(--b)); border-radius: 20px 17px 21px 16px; box-shadow: inset 0 0 20px #160a06b3, 0 0 0 1px #160a0699, 0 0 0 6px var(--bark), 0 0 0 7.2px #e0b27a80, 0 12px 30px #140a0499; }
+.ui-under[data-of='thing'].nook-day .pane:not(.soft) { --a: #83593a; --b: #6b462c; --bark: #a97b50; }
+#thing.vine:is(.nook, .nook-day) h2 { font-weight: 500; color: var(--title); text-shadow: 0 1px 16px #ff9d4a66, 0 1px 2px #2a120699; }

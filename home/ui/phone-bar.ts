@@ -115,6 +115,7 @@ export class PhoneBar {
     this.#lay();
   }
   look(look: LookName): void {
+    this.#more.look(look);
     if (look === this.#look) return;
     this.#look = look;
     this.#bar.classList.remove(...LOOKS);

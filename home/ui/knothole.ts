@@ -117,6 +117,9 @@ export class KnotholeBasket {
     this.#host.classList.toggle('on-wood', on);
     if (!on) for (const e of at('basket-things').children) (e as HTMLElement).removeAttribute('style');
   }
+  look(look: LookName): void {
+    this.#nook.look(look);
+  }
   prepare(look: LookName): void {
     this.#nook.prepare(look);
   }

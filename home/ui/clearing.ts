@@ -1,17 +1,20 @@
-// A small panel of the grown interface: one pane of glass with a vine round it (panel.ts). For everything that is no card of its own:
+// A small panel of the grown interface: one pane of glass, in the old tree a carved board, with a vine round it (panel.ts). For everything that is no card of its own:
 // the hearts, the line to all, and what pops up (pop-ups.ts). Its parts stand in index.html as a phone shows them, and are moved into
 // the frame on a wide screen (arrange.ts).
 //
 // Others show and hide these elements by `hidden`, in many places. So nobody has to tell this file: it watches that one attribute.
 import { Arrangement } from './arrange.ts';
+import { Board, isWood } from './board.ts';
 import type { Dress } from './arrange.ts';
 import { Panel, boxOf, stepOf } from './panel.ts';
 import type { Shape, Vine } from './panel.ts';
 import type { Box } from './pieces.ts';
 import type { Brush } from './paint.ts';
+import { clamp, pop } from './paint.ts';
 import { screenIs } from './screen.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
+import { fern } from './tree-wood.ts';
 
 export type Around = { sounds: UiSounds; look: () => LookName; rowHeight: () => number };
 type Parts = {
@@ -46,6 +49,9 @@ export const ROUND: Shape = {
   flowers: [[0, 0.66, 0.9], [0, 0.985, 0.66], [1, 0.42, 0.76]],
 };
 
+/** Two ferns at the foot of a board, as at the card in the tree: from its lower corners, how they lean, how large, when they come. */
+const FERNS = [[0, -12, -0.4, 0.62, 0.3], [0, 8, -0.05, 0.44, 0.45], [1, 10, 0.42, 0.56, 0.4]] as const;
+
 export class Clearing {
   #p: Parts;
   #a: Around;
@@ -54,6 +60,7 @@ export class Clearing {
   #panel: Panel;
   #open = false;
   #placed = ''; // for which sizes it was put in its place
+  #board = new Board();
 
   constructor(around: Around, parts: Parts) {
     [this.#a, this.#p] = [around, parts];
@@ -61,8 +68,8 @@ export class Clearing {
     this.#parts = new Arrangement(this.#host, `<div class="c-pane" data-pane="glass">${parts.markup}</div>`, parts.dress, 'v-frame c-frame');
     const { frame } = this.#parts;
     this.#panel = new Panel({
-      host: this.#host, content: frame, shape: parts.shape ?? ROUND, quick: 1.7, words: [0.25, 0.1], sounds: around.sounds, reach: 9999,
-      place: () => this.#place(), changed: () => parts.tidy?.(frame), paint: parts.paint,
+      host: this.#host, content: frame, shape: parts.shape ?? ROUND, quick: 1.7, words: [0.25, 0.1], sounds: around.sounds, reach: 9999, wood: this.#board.element,
+      place: () => this.#place(), changed: () => parts.tidy?.(frame), paint: (g, th, t, seconds) => (this.#stands(g, t), parts.paint?.(g, th, t, seconds) ?? false),
     });
     new MutationObserver(() => this.#follow()).observe(this.#host, { attributes: true, attributeFilter: ['hidden'] });
     this.#host.addEventListener('click', (e) => this.#clicked(e));
@@ -79,6 +86,17 @@ export class Clearing {
   }
   wake(): void {
     this.#panel.wake();
+  }
+  /** You have gone somewhere else with it open, or night has fallen: it changes with the place, and its words stay. */
+  look(look: LookName): void {
+    if (this.#open) this.#panel.change(look);
+  }
+  /** What it stands on in the old tree, as large as it is now. */
+  #stands(g: Brush, t: number): void {
+    const { x, y, w, h } = boxOf(this.frame), { look } = this.#panel;
+    this.#board.lies(look, x, y, w, h);
+    if (!isWood(look) || screenIs.phone) return;
+    for (const [side, aside, turn, size, from] of FERNS) fern(g, x + side * w + aside, y + h + 14, turn, clamp(pop((t - from) / 1.2), 0, 1.2) * size);
   }
   /** It was shown or hidden, by whomever. */
   #follow(): void {

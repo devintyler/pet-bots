@@ -7,6 +7,7 @@ import type { Around } from './clearing.ts';
 import { trumpet } from './hangings.ts';
 import { clamp, glow, lerp, lit, pop, smooth, stem, thread, way } from './paint.ts';
 import { boxOf, calm } from './panel.ts';
+import type { LookName } from './themes.ts';
 
 const at = (id: string) => document.getElementById(id)!;
 const SHUT = { kind: 'tiny', step: 3, says: SIGNS.close, label: 'Close' } as const;
@@ -108,5 +109,8 @@ export class PopUps {
   }
   arrange(on: boolean): void {
     for (const one of this.#all) one.arrange(on);
+  }
+  look(look: LookName): void {
+    for (const one of this.#all) one.look(look);
   }
 }

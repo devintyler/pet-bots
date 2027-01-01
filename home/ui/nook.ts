@@ -132,6 +132,13 @@ export class Nook {
     if (!calm.matches) this.#buttons.filter((b) => b.box.w).forEach(({ e }) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ((0.8 + Math.min(this.#buttons.findIndex((b) => b.e === e), 9) * 0.06 + LAG) * 1000) / QUICK, fill: 'backwards' }));
     sounds.woodOpen(is);
   }
+  /** Somewhere else with it open, or another hour: the same wood in another light. */
+  look(look: LookName): void {
+    if (!this.#open || look === this.#look) return;
+    this.#p.host.classList.replace(this.#look, look);
+    this.#look = look;
+    this.wake();
+  }
   /** Before it is hidden: a copy of it slides away. */
   close(): void {
     if (!this.#open) return;

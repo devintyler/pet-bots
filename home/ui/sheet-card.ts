@@ -7,7 +7,7 @@ import type { Form } from './creature-card.ts';
 import type { Brush } from './paint.ts';
 import type { Shape } from './panel.ts';
 import type { LookName } from './themes.ts';
-import { TONES, boardShape, hollow, moss, paintOn } from './tree-wood.ts';
+import { Board } from './board.ts';
 
 /** The lowest that an open part may be made, also while the keyboard is up. */
 const LEAST = 110;
@@ -22,9 +22,7 @@ class SheetCard implements Form {
   readonly quick = 1.8;
   readonly words = [0.2, 0.05] as const;
   readonly wood?: HTMLElement;
-  #canvas: HTMLCanvasElement | null = null;
-  #moss: HTMLCanvasElement | null = null;
-  #painted = '';
+  #board: Board | null = null;
   #look: LookName = 'nook';
 
   constructor(tree: boolean) {
@@ -32,9 +30,8 @@ class SheetCard implements Form {
     this.classes = tree ? ['p-sheet', 'p-wood'] : ['p-sheet'];
     this.shape = { ...ROUND, ...(!tree && { veil: (c) => c }) };
     if (!tree) return;
-    this.wood = Object.assign(document.createElement('div'), { className: 'p-trunk' });
-    this.#canvas = this.wood.appendChild(document.createElement('canvas'));
-    this.#moss = this.wood.appendChild(document.createElement('canvas'));
+    this.#board = new Board();
+    this.wood = this.#board.element;
   }
   /** phone.css says where: its foot stands on the row of faces, or on the keyboard. */
   place(): void {}
@@ -50,14 +47,8 @@ class SheetCard implements Form {
   }
   /** The wood is as high as what is on it, and painted anew only when that has changed. */
   grows(_: Brush, __: number, x: number, y: number): void {
-    if (!this.wood) return;
-    const frame = document.querySelector<HTMLElement>('#card .v-frame')!, w = frame.offsetWidth, h = frame.offsetHeight, now = `${this.#look} ${w} ${h}`;
-    this.wood.style.transform = `translate(${x}px, ${y}px)`;
-    if (now === this.#painted) return;
-    this.#painted = now;
-    const tone = this.#look === 'nook-day' ? TONES.day : TONES.night;
-    paintOn(this.#canvas!, w, h, 40, 1, (g) => hollow(g, boardShape(0, 0, w, h, 1.5), tone, 12));
-    paintOn(this.#moss!, w, h, 40, 1, (g) => (moss(g, [[w * 0.1, -4], [w * 0.3, -6], [w * 0.52, -4]], 13, 5), moss(g, [[w * 0.66, h + 6], [w * 0.84, h + 7], [w * 0.98, h + 4]], 14, 9)));
+    const { offsetWidth: w, offsetHeight: h } = document.querySelector<HTMLElement>('#card .v-frame')!;
+    this.#board?.lies(this.#look, x, y, w, h);
   }
 }
 export const sheetCard = (tree: boolean): Form => new SheetCard(tree);

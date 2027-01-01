@@ -217,6 +217,7 @@ export class ThingPane {
   // ---- where it is ----
   /** Every frame: the thing may be carried, or the view may move. */
   follow(): void {
+    if (this.on) this.#panel.change(this.#p.look(this.#id)); // it was carried into the cave, or into the old tree
     if (this.on && this.#look(false)) this.#panel.relay();
   }
   /** Finds its foot. True if the pane has to go along. What only breathes in somebody's hands does not make it tremble. */
