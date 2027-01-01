@@ -14,6 +14,8 @@ and the creature dances if it is free.
 - Until then the room counts as still being built, so that the creature does not try to go inside.
 - Claude writes why it chose the colour: a small paid call once for each creature. **Show the prompt first.**
 
+- Creatures that already have a room get a ceremony too, one at a time; their room looks unfinished until the tap.
+
 ## Where it stands
-Open: whether creatures that already have a room get a ceremony once. After that: how long it takes, what happens at
-night or to one asleep or in an egg, and a sample to look at before it is built.
+Proposed to the owner, not yet agreed: about 40 seconds (notice, gathering, building, colour and why, party); an egg
+waits; sleepers wake, also at night; kept in the album. Then a first version in the test home with stand-in words.
