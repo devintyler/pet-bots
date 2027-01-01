@@ -132,19 +132,6 @@
 [data-over] #over::before { background: var(--o-gold); border: 1.3px solid #f0b84a; box-shadow: 0 0 18px #ffd777b3; }
 [data-over] :is(.edge, .notice button, #name-tag, #through, #brushing button, .bubble.asks button):focus-visible { outline: 2.5px solid #f0b84a; outline-offset: 3px; }
 
-/* ---- the other look for what is said and thought (?bubbles=b): no bubble at all. The words float on a breath of mist, and three
-   small lights rise to them from whoever says it; what is thought glows ---- */
-[data-over][data-bubbles='b'] .bubble { padding-bottom: 25px; }
-[data-over][data-bubbles='b'] .bubble > div { padding: 5px 12px; background: none; border: 0; box-shadow: none; animation: o-drift .6s cubic-bezier(.2, .8, .3, 1) backwards; }
-[data-over][data-bubbles='b'] .bubble > div::after { content: ''; position: absolute; left: -26px; right: -26px; top: -20px; bottom: -20px; width: auto; height: auto; z-index: -1; transform: none; animation: none; background: radial-gradient(closest-side, var(--o-shade) 46%, color-mix(in srgb, var(--o-shade) 66%, transparent) 70%, transparent); opacity: .86; }
-[data-over][data-bubbles='b'] .thinks > div::after { left: -20px; right: -20px; background: radial-gradient(closest-side, #fffdf4 42%, #fff4d2b0 66%, #ffe9b000); opacity: .96; }
-[data-over][data-bubbles='b'] .bubble p { font: 500 18px/1.25 var(--o-words); max-width: 236px; }
-[data-over][data-bubbles='b'] .says .picture { background: radial-gradient(closest-side, #fffdf4 60%, #fffdf4a0 78%, transparent); box-shadow: none; }
-[data-over][data-bubbles='b'] :is(.says, .thinks)::before, [data-over][data-bubbles='b'] :is(.says, .thinks)::after { content: ''; position: absolute; border: 0; border-radius: 50%; background: #fffbe6; box-shadow: 0 0 9px 3px #ffdf8ad9, 0 0 2px 1px #b98d3c80; animation: o-mote 2.6s ease-in-out infinite; }
-[data-over][data-bubbles='b'] :is(.says, .thinks)::before { left: clamp(8px, calc(50% + var(--tail) - 7px), calc(100% - 20px)); bottom: 13px; width: 8px; height: 8px; }
-[data-over][data-bubbles='b'] :is(.says, .thinks)::after { left: clamp(8px, calc(50% + var(--tail) + 1px), calc(100% - 20px)); bottom: 1px; width: 5px; height: 5px; animation-delay: -.9s; }
-[data-over][data-bubbles='b'] .bubble.leaving::before, [data-over][data-bubbles='b'] .bubble.leaving::after { animation: none; }
-
 @keyframes o-open { from { transform: scale(.5); opacity: 0; } }
 @keyframes o-seen { from { opacity: 0; } }
 @keyframes o-grow { from { transform: scale(0) rotate(-50deg); } }
@@ -154,9 +141,6 @@
 @keyframes o-down { from { transform: translateY(-26px) scale(.94); opacity: 0; } }
 @keyframes o-glows { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @keyframes o-mull { 0%, 70%, 100% { opacity: .3; transform: none; } 35% { opacity: 1; transform: translateY(-4px); } }
-@keyframes o-drift { from { transform: translateY(12px); opacity: 0; } }
-@keyframes o-mote { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) {
-  .mulls i, [data-over] :is(.bubble, .bubble > div, .edge, .notice, #brushing), [data-over] :is(.bubble, .bubble > div, .edge, .notice)::before, [data-over] :is(.bubble, .bubble > div, .edge, .notice)::after,
-  [data-over][data-bubbles='b'] :is(.bubble, .bubble > div), [data-over][data-bubbles='b'] :is(.says, .thinks)::before, [data-over][data-bubbles='b'] :is(.says, .thinks)::after { animation: none; }
+  .mulls i, [data-over] :is(.bubble, .bubble > div, .edge, .notice, #brushing), [data-over] :is(.bubble, .bubble > div, .edge, .notice)::before, [data-over] :is(.bubble, .bubble > div, .edge, .notice)::after { animation: none; }
 }

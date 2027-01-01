@@ -18,26 +18,17 @@
 #corner.grown-top #album-count:not(:empty) { background: #b93557; box-shadow: 0 0 0 1.5px #ffdfe2, 0 0 12px 2px #ff9fb499; }
 
 /* ---- what hangs from the twig ---- */
-#corner.hangs { gap: 2px; padding: 0 16px 0 0; }
-#corner.hangs button { display: flex; align-items: flex-end; justify-content: center; min-width: 70px; height: 74px; padding: 0 7px 7px; font-size: 15px; text-shadow: 0 0 7px var(--shade), 0 0 3px var(--shade); transition: translate .2s; }
-#corner.hangs button:active { translate: 0 2px; }
-#corner.hangs [aria-expanded='true'], #corner.hangs [aria-pressed='true'] { font-weight: 500; }
-#corner.hangs #shop-open { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
-#corner.hangs :is(#basket-count, #album-count) { right: 8px; top: 12px; bottom: auto; }
-
-/* ---- b: buttons of glass ---- */
-#corner.glass { gap: 9px; padding: 11px 14px 0 0; }
-#corner.glass button { height: 42px; padding: 0 17px 0 43px; font-size: 16px; }
-#corner.glass #shop-open { font-weight: 500; font-variant-numeric: tabular-nums; }
-#corner.glass [aria-expanded='true'], #corner.glass [aria-pressed='true'] { font-weight: 500; }
-#corner.glass :is(#basket-count, #album-count) { right: -3px; top: -6px; bottom: auto; }
-@media (max-width: 1240px) { #corner.glass { gap: 6px; } #corner.glass button { padding: 0 12px 0 37px; font-size: 15px; } body:has(#corner.glass) #found:not(.all) { max-width: 300px; } }
+#corner.grown-top { gap: 2px; padding: 0 16px 0 0; }
+#corner.grown-top button { display: flex; align-items: flex-end; justify-content: center; min-width: 70px; height: 74px; padding: 0 7px 7px; font-size: 15px; text-shadow: 0 0 7px var(--shade), 0 0 3px var(--shade); transition: translate .2s; }
+#corner.grown-top button:active { translate: 0 2px; }
+#corner.grown-top [aria-expanded='true'], #corner.grown-top [aria-pressed='true'] { font-weight: 500; }
+#corner.grown-top #shop-open { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+#corner.grown-top :is(#basket-count, #album-count) { right: 8px; top: 12px; bottom: auto; }
 
 /* Sitting back, all of it leaves the picture but the album, while there is something new in it (album.css). */
 .sat-back #corner.grown-top:has(#album-open.more) > .top-canvas { opacity: 1; clip-path: var(--album); }
 
 /* ---- "Say to all" ---- */
 .mist #who .call { position: absolute; left: 50%; top: -3px; margin-left: -46px; pointer-events: none; }
-.mist #who :is(.calls, .calls-glass) svg { visibility: hidden; }
-.mist #who .calls-glass svg { visibility: visible; position: relative; width: 30px; height: 30px; margin: 16px 0 -3px; }
+.mist #who .calls svg { visibility: hidden; }
 .mist #who .calls .call { top: -23px; }

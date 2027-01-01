@@ -1154,3 +1154,8 @@ With you: a day holds 10 points, only for what you do (stroking, brushing, gifts
 an open page and being there give nothing. Between creatures: 4 points a day instead of 6, still moving while you are away.
 Later: feelings below zero between creatures (`backlog.md`). Built; the table is in `world/README.md`, the why in
 `notes/hearts-pace.md`.
+
+### First round on the new panels (builder, 2027-01-01; branch `ui-fix-5`, not merged)
+B49 to B54 and I70 to I73, no paid call. Every panel now wears the place you are in, also while it is open, and stands on carved wood in the
+old tree: a board for the small ones, a wall of boards for the album. The second looks (`?bubbles=b`, `?top=b`) are gone. Builder's choices: the
+bar under a memory stays pale mist, and is wood only for a memory in the tree; the settings are the same wood everywhere. The why: `notes/ui-fix-5.md`.

@@ -38,17 +38,15 @@ seen in the glade when dragged far left beside a card. Later: the Arbour thing p
 Built while the owner could not look much, **in the test home only**, merged into `hearts-tree` (893 tests; the merged
 screens opened in a browser with no page errors). Nothing goes to the real game without their yes.
 - Over the home (`docs/notes/ui-over.md` on that branch): bubbles, off-screen tabs, notices, short lines, name tag.
-  Second look for bubbles: `/home/?bubbles=b`.
-- Panels and pop-ups: top row hanging from a twig (second look, glass buttons: `/home/?top=b`), hearts (now top left),
+- Panels and pop-ups: top row hanging from a twig, hearts (now top left),
   say to all, album in Morning mist, what is new, egg, changed, grown, name this, sign-in, loading.
-- The second looks need `/home/` in the address: the short address drops the option.
 - Phone (`docs/notes/ui-build-7.md` on that branch; 895 tests): faces and a five-button bar by the thumb (Say, Follow,
   Basket, shop as the sparks jar, More with hearts, album, sit back, settings), one sheet at a time from below, sideways
   too; the drum restyled everywhere. `/home/?phone=old` shows the old look. Narrow PC windows get the phone look. How the
   owner uses the phone was still not talked through. Seen only in iPhone emulation.
 
-The owner chose the default looks for both bubbles and the top row (2027-01-01; the `?bubbles=b` and `?top=b` looks
-come out). First round of their remarks: B49 to B56, I70 to I73 (`ui-fix-5`, `draw-fix-1`). They are still trying it;
+The owner chose the default looks for both bubbles and the top row (2027-01-01; the second looks are
+taken out). First round of their remarks: B49 to B56, I70 to I73 (`ui-fix-5`, `draw-fix-1`). They are still trying it;
 then their yes to ship.
 
 The earlier builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,

@@ -25,7 +25,7 @@ function wall(canvas: HTMLCanvasElement, w: number, h: number, top: number, look
   paintOn(canvas, w, h, 0, 1, (g) => {
     hollow(g, boardShape(-40, top, w + 80, h - top + 60, 2), toneIn(look), 14);
     for (const [from, to, high, seed] of [[0.02, 0.2, 17, 5], [0.43, 0.56, 12, 7], [0.8, 0.99, 18, 9]]) moss(g, [[w * from, top - 7], [w * (from + to) * 0.5, top - 9], [w * to, top - 7]], high, seed);
-    for (const [x, turn, size] of [[14, 0.28, 1.25], [44, 0.62, 0.9], [-4, 0.05, 1], [w - 16, -0.3, 1.2], [w - 48, -0.66, 0.85], [w + 4, -0.05, 1]]) fern(g, x, h + 8, turn, size);
+    for (const [x, turn, size] of [[14, 0.28, 1.25], [44, 0.62, 0.9], [-4, 0.05, 1], [w - 16, -0.3, 1.2], [w - 48, -0.66, 0.85], [w + 4, -0.05, 1]]) fern(g, x, h + 8, turn, w < 700 ? size * 0.4 : size); // on a phone the words go right to the edge
   });
 }
 

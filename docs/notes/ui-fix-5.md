@@ -2,40 +2,44 @@
 
 ## Why
 The owner tried the new panels and pop-ups on a PC: rows B49 to B54 and I70 to I73 of `fixes.md` (B55 and B56 are another builder's:
-`draw/` is not touched here). Branch `ui-fix-5`, from `hearts-tree`. Not pushed, not merged.
+`draw/` is not touched here). Branch `ui-fix-5`, from `hearts-tree`. They want tree versions that look like the other tree screens, the album
+in Morning mist in glade and cave, every panel checked for the same faults, and the looks that were not chosen taken out.
 
-## The brief, beyond the rows
-- B52: the gold notice with a face, two lines of words, a round countdown and a ×; only the ×'s outline is oval.
-- I72: find which name sign they hover (the tag for naming a spot, or the name signs in the old tree), and say which was changed.
-- B50: the tree versions look like the other tree screens (carved wood, as the tree card and the settings). The album in glade and cave stays
-  Morning mist; each place gets fitting tones. Check **every** panel and pop-up for the same two faults (does not follow the place while open;
-  no tree look), wide and phone.
-- The default looks are chosen: take out `?bubbles=b` and `?top=b` and what only they used.
-- Each bug: reproduce in a real browser or a test, fix, show the same check passing. Not reproduced: it stays open. Finished: `to try`, with how to see it.
-- No installs, no paid calls, no push, no merge, no messages. Commit as it goes; `npm run check` while working, `npm test` once at the end.
-  End with a short report: fixed, not fixed, not checked. Stop the server.
+## Learned: the causes
+All ten were seen in a real browser before they were changed, and the same check passed afterwards.
+- **B51 and I71, one cause:** a rule in `mist.css` had an id inside `:is(...)`. The whole rule then weighs as much as an id, and won over the
+  yellow of "Kept" and the red of "Sure?": pale words on a pale button.
+- **B52:** the × may shrink in its row when the words are long (21 by 36 px). Now `flex: none`.
+- **I72:** the "Name it" tag is placed by `transform`, and its hover used `scale`, which scales that place too: it jumped 125 px. The name signs in the
+  tree take no mouse at all. Never `scale` on something placed by `transform`.
+- **B53:** the slide that keeps somebody clear of a panel (`beside.ts`) was worked out from where they were while the view was still on its way, and
+  then kept: up to half a screen too much. `boxOnScreen` in `page.ts` now asks where they will be once the view has arrived.
+- **B54:** a card changes with the place only if its creature is followed (B45, on purpose). Carried by your hand counts now too.
+- **B49:** hearts and card stand at the same side. A card that opens closes the hearts, also from a face in the row, and a second egg's pane.
+- **B50:** panels took their look once, when they opened, and in the tree they asked for the night look.
+
+## Decisions (the builder's, for the owner to change)
+- `page.ts` tells every panel the look of the place twice a second (`look`). The card of a creature sees to itself.
+- In the tree the small panels stand on a board (`ui/board.ts`, shared with a phone's card), the album is a wall of boards with its pictures in
+  frames of bark, and one thing hangs on small planks (styles only, for its pieces move).
+- The bar under a memory stays pale mist at any hour, for it is the past; it is wood only for a memory in the tree.
+- Shop and basket are wood everywhere: in the tree they go by the hour, as the other wood there. The settings are left as they were.
+- The line at the bottom: heavier letters, and a mist that is dense as far as the words reach.
+
+## Rejected
+- Glass in warm colours for the tree: it would not match the card and the settings.
+
+## Checked
+1600 x 1000 by day, 1366 x 768 at night, an emulated iPhone: hearts, say to all, album, shop and basket opened in the glade and taken to the cave
+and the tree; the others opened in the tree. No page errors. The pop-ups "second egg", "changed" and "grown" were filled by hand, not by a real event,
+and so was the notice.
+
+## Not checked
+A real iPhone, Safari, Firefox; the sounds by ear; how smooth it is on the owner's PC; a real memory that happened in the tree; `?phone=old`.
 
 ## How to try it
-- Server (own one, port 8854 only): `node world/main.ts 8854 --place home/places/glade-deep.json --test-hearts --practice-forms --data
-  /home/devin/pets-test/ui-fix5`. The data is a copy of `combined-before-ui45-2026-12-31`, without its key and password. Owner link: the
-  `owner-key` file in that folder, `/owner?key=`.
-- Browser: `NODE_PATH=/tmp/owl7/pw/node_modules`, Chromium with `--enable-gpu --ignore-gpu-blocklist --use-angle=gl-egl`, 30 s to warm up.
-  Scratch files in `/tmp/uf5/`. `&hour=20` sets the hour. `window.pets` (room, eye, stage, camera, hand) and `window.treeVisit` are there for scripts.
-
-## Causes, from reading (none reproduced yet)
-- **B50:** `popUps` and `mist` in `page.ts` get `lookIn` (in the tree: `night`), not `cardLook` (wood). `Clearing` and `Mist` take their look
-  only when they open; `Panel.change(look)` exists and only the card calls it. The thing pane, shop and basket also get `lookIn` once.
-- **B51 and I71, one cause:** in `mist.css` the rule `.misty :is(.keep, .m-go, #album-close, .buttons button)` weighs as much as its id, so it wins over
-  the yellow of `.keep[aria-pressed='true']` and the red of `.keep.sure`: pale words on a pale button by day.
-- **B52:** `.notice .away` is 36 px wide but may shrink in its flex row when the words are long.
-- **I72:** `#name-tag` is placed by `transform: translate(...)`, and its hover sets `scale: 1.05`, which is applied outside that: it also moves the tag by
-  5 % of its distance from the corner. `#through` scales too, but is placed by right and bottom. `.tree-name` still to be looked at.
-- **B53:** `slideFor` (`beside.ts`) against `#keepInside` and `eye.past` in `eye.ts`; a face in the row follows, a tap in the home does not.
-- **B54:** `Card.#dress` returns early unless the card's creature is followed (B45, on purpose). Carried in by your hand is the case to add.
-- **B49:** `#hearts.clearing` has z-index 2, as `.clearing.vine` all have, and the card has less; `chosen` in `page.ts` keeps side panels open when a
-  creature is tapped on a wide screen (`beside`).
-- **I73:** `[data-over] #line::before` in `over.css`.
+`node world/main.ts 8854 --place home/places/glade-deep.json --test-hearts --practice-forms --data /home/devin/pets-test/ui-fix5` (a copy of
+`combined-before-ui45-2026-12-31`). A worktree needs a `node_modules` (a link to the main one will do), or the page stays on its loading screen.
 
 ## Where it stands
-Read, server running, nothing changed yet. Next: reproduce all in the browser, then fix in this order: B51 with I71, B52, I72, B49, B53, B54, I70, I73, B50,
-then the two looks out.
+Built and committed on `ui-fix-5`. Not pushed, not merged. Next: merge into `hearts-tree`, and the owner tries the rows marked `to try`.

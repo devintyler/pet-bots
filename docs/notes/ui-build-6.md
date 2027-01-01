@@ -7,8 +7,8 @@ how the steps before were built). Built while the owner could not look. For the 
 ## What is built (branch `ui-build-6`, from `hearts-tree`; wide screens only)
 | Screen | How it looks | Files in `home/ui/` |
 | --- | --- | --- |
-| Top row | small painted things hang from a twig in a little mist, each with its word; `?top=b`: glass buttons with a drawn sign | `top-row.ts`, `hangings.ts` |
-| "Say to all" | a trumpet flower; in look b a glass bubble | `top-row.ts` (`CallFlower`) |
+| Top row | small painted things hang from a twig in a little mist, each with its word | `top-row.ts`, `hangings.ts` |
+| "Say to all" | a trumpet flower | `top-row.ts` (`CallFlower`) |
 | Hearts, `#say`, `#spot`, `#egg`, `#changed`, `#grown` | a pane of glass with a vine round it | `clearing.ts` (the helper), `pop-ups.ts` (each one) |
 | `#found`, `#album-says`, `#looker` | glass drops with a leaf | `bits.ts`, `bits.css` |
 | Album, watching again | Morning mist: mist and a meadow along the bottom, days side by side; pale mist at the edges while one plays | `mist.ts`, `meadow.ts` |

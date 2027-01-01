@@ -54,7 +54,6 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &hour=21                             at another time of day
       &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
-      &bubbles=b                           the other look of what they say and think (`ui/over.css`)
       &phone=old                           a phone, or a small window, as it was before the new interface
   /home/bench/                             one tap: what building the place costs on this device (with the speed server below);
                                            `node home/bench/measure.ts` gives the same numbers for this machine
@@ -104,6 +103,7 @@ How it was built: `docs/notes/ui-build.md`, for the phone `docs/notes/ui-build-7
 | `ui/creature-card.ts` | The card "Clearings". It **moves** the parts of `#card` into its frame and back, so whatever fills them by id works in both forms |
 | `ui/screen.ts`, `ui/phone.css` | What kind of screen this is, where a sheet's foot is (bar, keyboard, the line at the bottom of an iPhone: the event `foot`), and everything a phone has in other measures |
 | `ui/phone-bar.ts` | The foot of a phone: Say, Follow, Basket, Shop and More on a vine; who hears what you say; `data-up`, which sheet is up |
+| `ui/board.ts` | The carved board, with bark and moss, that the small panels and a phone's card stand on in the old tree |
 | `ui/sheet-card.ts` | The card of a creature on a phone, in glass, or in wood in the old tree |
 | `ui/drum.css` | The drum of the rhythm game |
 | `ui/arrange.ts` | Moves the parts of a panel into its grown frame, dresses its buttons, and puts all of it back |
@@ -118,10 +118,10 @@ How it was built: `docs/notes/ui-build.md`, for the phone `docs/notes/ui-build-7
 | `ui/settings-words.ts` | In which drawer every setting is, and what it is called there. **A new setting needs a place here** (a test says so) |
 | `ui/wood-controls.ts` | Switches, sliders, drawers, planks, the bell and the jar: a small canvas under an ordinary button or slider |
 | `ui/face-row.ts` | The row "Low mist", around the same buttons as the small row |
-| `ui/top-row.ts`, `ui/hangings.ts` | The buttons at the top and "Say to all", in two looks (`?top=b`): things that hang from a twig, or glass |
-| `ui/clearing.ts`, `ui/pop-ups.ts` | The small panels: hearts, the line to all, a name for a spot, the second egg, changed, grown. They follow the `hidden` of their element, so whoever shows or hides one need not know of them |
+| `ui/top-row.ts`, `ui/hangings.ts` | The buttons at the top and "Say to all", small things that hang from a twig, and a trumpet flower |
+| `ui/clearing.ts`, `ui/pop-ups.ts` | The small panels: hearts, the line to all, a name for a spot, the second egg, changed, grown. They follow the `hidden` of their element, so whoever shows or hides one need not know of them. While one is open it changes with the place you are in (`look`, told by page.ts) |
 | `ui/bits.ts` | Glass drops: what is new, the word beside the album, "Only looking" |
-| `ui/mist.ts`, `ui/meadow.ts` | The album and watching again, "Morning mist" |
+| `ui/mist.ts`, `ui/meadow.ts` | The album and watching again, "Morning mist"; in the old tree a wall of boards |
 | `ui/loading.css` | The loading screen: a vine grows in place of the bar |
 | `ui/ui.css`, `ui/creature-card.css`, `ui/thing-pane.css`, `ui/nook.css` | Colours, letters, panes and buttons for all panels; the card with its row; the thing; the shop and the basket |
 

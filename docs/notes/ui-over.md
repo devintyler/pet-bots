@@ -17,13 +17,13 @@ holds what the owner wants). Built while the owner could not look: the decisions
 - Gold is yours or urgent: your own words, a great moment about to begin, somebody who wants a name, Done on the brush.
 - The line that says what goes on has no box: words on a breath of mist, above the row of faces.
 - Dots while it thinks are three small lights, on wide screens.
-- Second look, `?bubbles=b`: no bubble at all, words on mist, two small lights rising to them from whoever speaks.
 - Bubbles make no sound. The buttons among them (an answer, a tab at the edge, a notice, the way through, the name tag, Done) have
   the hover and press of the other buttons.
 - No blurred glass: bubbles move with the creatures in every frame. A bubble is measured once, not in every frame (also on the phone,
   where it looks the same).
 
 ## Rejected
+- A second look without bubbles (words on mist): the owner chose the bubbles; it is taken out.
 - The page's own thinking bubble while a talk waits: the world has one already.
 - Deleting the old rules in `page.css`: the phone still uses every one of them.
 

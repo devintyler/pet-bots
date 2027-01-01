@@ -6,10 +6,8 @@
 //   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins,
 //                                 &season=summer shows another season than the real one (only here, nothing is saved)
 //   &near=6 &view=sitting-back    how near the view comes, and who moves it (only here, nothing is saved; feel.near, feel.view)
-//   &top=b                        the other look of the buttons at the top (ui/top-row.ts)
 //   &through=off                  scenery stays solid in front of everybody (through.ts; the setting is feel.seeThrough)
 //   &keep=all                     a phone holds every area at once, as it did before (`lean` below). &lean: a PC does as a phone
-//   &bubbles=b                   the other look of what they say and think (ui/over.css)
 //   &phone=old                    a phone, or a small window, as it looked before it got the grown interface (ui/screen.ts)
 //   &memory                       what the page holds, and whether it lives through a trip to another app (memory-panel.ts)
 //   &speed                        how fast this device draws it, with a test that sends its numbers (speed.ts)
@@ -985,8 +983,7 @@ const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
 const shopLook = (): LookName => (inTree(eye.is.x) ? lookAt(hourNow(), false) : lookIn(eye.is.x));
 /** What lies over the home: bubbles, notices, the short lines. */
 const over = new Over(uiSounds);
-if (wishes.get('bubbles') === 'b') document.body.dataset.bubbles = 'b';
-const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
+const tops = [new TopRow(at('corner'), uiSounds), new CallFlower(at('say-open')), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
 const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => cardLook(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
 const mist = new MistAlbum({ sounds: uiSounds, look: () => cardLook(eye.is.x) });
 /** The foot of a phone: who is meant by Follow and Say is whoever is followed or has a card, or else is nearest the middle. */
