@@ -153,7 +153,7 @@ export const toss: Performance = function* (p) {
 
 /** Bent over something on the ground, busy with both hands; now and then it leans back and has a look. */
 export const make: Performance = function* ({ m, layer, cast, left }) {
-  const work = () => m.toWorld(0.42 * m.bones.size, 0.08);
+  const work = () => m.onGround(0.42 * m.bones.size, 0.08);
   layer.looks({ up: 0.4, low: 0.4, brow: 1, tilt: 0.2, pupil: 1.1 });
   for (let i = 0; left() > 1.1 && !cast.heldBy(m); i++) {
     if (i % 7 === 6) {

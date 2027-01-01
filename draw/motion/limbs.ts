@@ -1,6 +1,6 @@
 // Arms and legs: a bow between the body and a hand or foot. Where the foot stands is decided by the walk (walk.ts), where
 // the hand wants to be by hands.ts.
-import type { Bones } from '../body/bones.ts';
+import type { Arm, Bones } from '../body/bones.ts';
 import { clamp, lerp } from '../ink/maths.ts';
 import type { Pose } from './pose.ts';
 
@@ -18,10 +18,14 @@ export function moveLegs(b: Bones, P: Pose): void {
   }
 }
 
+/** Where an arm is fastened now. When the body turns, both shoulders come a little towards the middle. */
+export const shoulderOf = (b: Bones, { x, y }: Arm, yawBody: number, out = at) => b.torso.at(x * lerp(1, Math.cos(yawBody), 0.6), y, out);
+
 export function moveArms(b: Bones, P: Pose, dt: number, ax: number, ay: number, floor: number, fresh: boolean): void {
-  for (const { ribbon, side, x, y, hand: H, wants } of b.limbs.arms) {
-    const long = ribbon.length;
-    b.torso.at(x * lerp(1, Math.cos(P.yawBody), 0.6), y, at);
+  for (const arm of b.limbs.arms) {
+    const { ribbon, side, hand: H, wants } = arm,
+      long = ribbon.length;
+    shoulderOf(b, arm, P.yawBody);
     // hanging, or where it wants to be, or something in between
     const out = side * (0.3 + P.armOut) - at.angle + P.armSwing * side;
     let tx = lerp(at.x + Math.sin(out) * long * 0.94, wants.x, wants.pull),
@@ -38,9 +42,9 @@ export function moveArms(b: Bones, P: Pose, dt: number, ax: number, ay: number, 
     H.vy += ((ty - H.y) * f * f - H.vy * f * 0.95 - ay * 0.6) * dt;
     H.x += H.vx * dt;
     H.y = Math.max(H.y + H.vy * dt, floor + 0.02);
-    // an arm that is not stretched hangs through
+    // an arm that is not stretched hangs through; a tucked one points away from us, so it is only seen shorter
     const reach = Math.hypot(H.x - at.x, H.y - at.y),
-      sag = reach < long ? Math.sqrt(long * long - reach * reach) * 0.42 : 0,
+      sag = reach < long ? Math.sqrt(long * long - reach * reach) * (arm.tucked ? 0.1 : 0.42) : 0,
       ux = (H.x - at.x) / (reach || 1),
       uy = (H.y - at.y) / (reach || 1);
     ribbon.bow(at.x, at.y, (at.x + H.x) / 2 + Math.abs(uy) * sag * side, (at.y + H.y) / 2 + ux * sag * side - sag * 0.3, H.x, H.y, clamp(Math.sqrt(long / Math.max(reach, long * 0.6)), 0.8, 1.15));

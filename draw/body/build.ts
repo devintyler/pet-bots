@@ -93,7 +93,7 @@ export function build(record: CreatureRecord): Built {
       const far = side > 0,
         edge = Math.abs(leaves(bodyShape, 0, y, (side * Math.PI) / 2)[0]);
       const ribbon = limb(ARMS[record.arms], length, wide, { far, layer: far ? -4 : 10, root: bodyColour(0, y), end: palette.hands ?? palette.paws, open: far ? 0 : length * 0.3 });
-      arms.push({ ribbon, side, x: side * (edge - wide * 0.55), y, hand: { x: 0, y: 0, vx: 0, vy: 0 }, wants: { x: 0, y: 0, pull: 0 }, forward: false });
+      arms.push({ ribbon, side, x: side * (edge - wide * 0.55), y, hand: { x: 0, y: 0, vx: 0, vy: 0 }, wants: { x: 0, y: 0, pull: 0 }, forward: !far, tucked: false });
     }
   }
 

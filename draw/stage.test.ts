@@ -851,6 +851,24 @@ test('what is stacked in the cave is rocks: they tumble down, and do not fade', 
   assert.ok(seen.has('rock') && !seen.has('crumb'), `${[...seen]}`);
   assert.ok(highest > 0.2 && lowest < 0.14, `from ${highest} down to ${lowest}`);
 });
+test('the first stone of a heap rests on the floor, also when a floating one builds it (B56)', () => {
+  const floats = must(CreatureFile, json('creatures/thunderpuff'), 'thunderpuff').record;
+  const lowest = [beware, floats].map((record) => {
+    const stage = createStage();
+    let now = T;
+    stage.creature(must(CreatureNow, { id: 'one', record, at: spot(0), facing: 'right' }, 'one'));
+    stage.update(now);
+    stage.act(must(Act, { act: 1, who: 'one', do: 'busy', how: 'build', path: [], starts: now, arrives: now, ends: now + 60_000 }, 'act'));
+    let low = Infinity;
+    for (let i = 0; i < 1000; i++) {
+      stage.update((now += 40));
+      for (const s of stage.parts().actors[0].mover.around.signs.list) if (s.name === 'crumb' && !s.fall) low = Math.min(low, s.y);
+    }
+    return low;
+  });
+  near(lowest[0], 0.05);
+  near(lowest[1], 0.05);
+});
 test('put away, a thing is thrown up out of the hands and flies to where it belongs, and is gone there (I42)', () => {
   const { stage, run, now } = inGlade(), record = must(ItemRecord, json('items/moon-biscuit'), 'biscuit');
   stage.thing({ id: 'biscuit', record, heldBy: 'beware' });

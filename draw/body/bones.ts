@@ -45,7 +45,8 @@ export type Arm = {
   y: number;
   hand: { x: number; y: number; vx: number; vy: number };
   wants: { x: number; y: number; pull: number }; // where the hand should be; pull 0 = it just hangs
-  forward: boolean;
+  forward: boolean; // drawn in front of the body. At rest the near one is, and the far one is not
+  tucked: boolean; // its work lies round the bend, seen from us: it stays behind the body, and only the hand shows past the edge
 };
 /** Where the face sits and how large its features are. Middle and radius are in the resting coordinates of its host. */
 export type FaceLayout = {

@@ -1,11 +1,13 @@
 // Where the hands go, and where a thing is held.
 import { faceRibbon } from '../body/bones.ts';
-import type { Bones } from '../body/bones.ts';
+import type { Arm, Bones } from '../body/bones.ts';
 import { closing, clamp, lerp } from '../ink/maths.ts';
 import type { Hands } from './feelings.ts';
+import { shoulderOf } from './limbs.ts';
 import type { Ask } from './pose.ts';
 
 type XY = { x: number; y: number };
+const AT = { x: 0, y: 0, angle: 0 };
 
 /** A point on the face, given in face units, as it lies now in the creature's own frame. */
 export function onFace(b: Bones, fx: number, fy: number, yaw: number, pitch: number): XY {
@@ -32,8 +34,34 @@ export function holdPoint(b: Bones, size: number, { offer = 0, lift = 0 }: Pick<
   return { x: T.cx[5] + b.half * 0.72 + size * 0.35 + offer * 0.17, y: (b.head ? T.cy[5] : T.cy[4] - 0.02) + lift }; // below the face
 }
 
+/** What hands do in front of the body or the face. */
+const IN_FRONT: readonly (Hands | undefined)[] = ['mouth', 'heart', 'eyes', 'belly', 'cross'];
+
+/**
+ * Is there no room in front for this arm? Turned to the side, a creature that is head and body in one has its mouth right
+ * beside its far shoulder: an arm between the two folds up into a lump that seems to grow out of the mouth. (Over the
+ * shoulder it is the near arm.) Once its hand is up an arm changes its mind only late, or a wandering gaze would make it
+ * swing to and fro. `to` is what the arm would cover: where its hand goes, or the mouth when it folds its arms. With a head of its own there is always room: the arms come up from below it.
+ */
+function crowded(b: Bones, arm: Arm, to: XY, yaw: number, shoulder: XY): boolean {
+  if (b.head) return false;
+  const turned = yaw * arm.side,
+    there = (shoulder.x - arm.hand.x) * arm.side > 0.03, // its hand is before the body already; not while it is thrown up in a clap
+    room = ((shoulder.x - to.x) * arm.side) / arm.ribbon.length;
+  return turned > (arm.tucked ? 0.2 : there ? 0.42 : 0.36) && room < (arm.tucked ? 0.65 : 0.45);
+}
+/** Just past the edge of the body, at the height of its work. */
+function pastEdge(b: Bones, arm: Arm, to: XY): XY {
+  const { x, y, rx } = b.face,
+    shoulder = b.torso.at(arm.x, arm.y).y,
+    face = b.torso.at(x, y).y;
+  const edge = lerp(Math.abs(arm.x), rx, clamp((to.y - shoulder) / (face - shoulder || 1), 0, 1)), // as wide as it is at that height
+    rest = lerp(arm.y, y, clamp((to.y - shoulder) / (face - shoulder || 1), 0, 1));
+  return { x: b.torso.at(edge * arm.side, rest).x + arm.side * 0.075 * b.size, y: to.y };
+}
+
 /** Sends the hands where they are wanted. The springs of the arms do the moving. */
-export function moveHands(b: Bones, dt: number, want: Hands | undefined, s: { time: number; asleep: number; yaw: number; pitch: number; held: { size: number } | null; ask: Ask }): void {
+export function moveHands(b: Bones, dt: number, want: Hands | undefined, s: { time: number; asleep: number; yaw: number; yawBody: number; turning: boolean; pitch: number; held: { size: number } | null; ask: Ask }): void {
   const T = b.torso,
     f = b.face,
     face = (x: number, y: number) => onFace(b, x, y, s.yaw, s.pitch);
@@ -70,12 +98,24 @@ export function moveHands(b: Bones, dt: number, want: Hands | undefined, s: { ti
     }
     else if (want === 'belly') to = { x: middle + b.half * 0.3 + n * 0.08, y: shoulder - 0.03 };
 
+    const before = IN_FRONT.includes(want) && !(s.asleep > 0.4 && b.head),
+      at = shoulderOf(b, arm, s.yawBody, AT);
+    if (!s.turning) arm.tucked = !!to && before && crowded(b, arm, want === 'cross' ? face(0, f.mouthY) : to, s.yaw, at); // in the middle of a turn nothing changes sides
+    if (to && arm.tucked) to = pastEdge(b, arm, to);
+    // The far arm is behind the body, unless it has something to do in front. It goes round the edge, never through the
+    // body: it changes sides only while its hand is beside the body, and until then it goes back to hanging.
+    const forward = !arm.tucked && (n < 0 || before || (s.asleep > 0.5 && b.record.body.plan === 'biped'));
+    if (forward !== arm.forward) {
+      const beside = (arm.hand.x - at.x) * n > -0.03,
+        still = Math.hypot(arm.hand.vx, arm.hand.vy) < 0.05 && arm.wants.pull < 0.1;
+      if (beside || still) arm.forward = forward;
+      else if (before) to = null;
+    }
+
     if (to) {
       arm.wants.x = to.x;
       arm.wants.y = to.y;
     }
     arm.wants.pull += ((to ? pull : 0) - arm.wants.pull) * closing(dt, 15);
-    // the far hand is behind the body, unless it has something to do in front
-    arm.forward = n > 0 && (want === 'mouth' || want === 'heart' || want === 'eyes' || want === 'belly' || want === 'cross' || (s.asleep > 0.5 && b.record.body.plan === 'biped'));
   }
 }

@@ -55,6 +55,10 @@ stage.update(serverNow);
 - In a patch with `water` a creature sinks in a little; splash, rings and drops come by themselves.
 - A thing that the owner lets go of (`release`) falls and bounces by itself, and the news about it do not disturb that.
 - Who is carried and let go lies where it fell until the act `land` comes.
+- Arms that cross the body (`motion/hands.ts`): with head and body in one there is no room between the far shoulder and the mouth
+  once it is turned to the side, so that arm is `tucked`: behind the body, with the hand just past its edge. An arm goes to the
+  front or back only while its hand is beside the body.
+- What somebody builds or works at on the ground goes to `mover.onGround`, not `toWorld`: a floater's own zero is in the air.
 
 ## Looking and testing
 
@@ -65,6 +69,7 @@ stage.update(serverNow);
 | Long soak test, some minutes | `node draw/soak/run.ts 40` |
 | Any things side by side | `draw/look/things.html#...`, see `world/tools/goods-page.ts` |
 | Every pixel | `node draw/look/firefox.ts "/draw/soak/pixels.html?dice=60"` |
+| Where the hands go, each way it faces | `node draw/look/firefox.ts "/draw/look/arms.html?hands=mouth,cross" out.png` |
 | Stills and film strips without a screen | `node draw/look/firefox.ts "/draw/look/sheet.html?film=turn&who=beware" out.png` |
 
 ## Finding your way

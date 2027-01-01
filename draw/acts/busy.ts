@@ -37,7 +37,7 @@ const its = ({ m, act, cast }: Play) => {
 /** Is there anything to be busy with: its thing, or somebody or a spot that the act is about? */
 const there = (p: Play) => !!its(p) || (!p.cast.thing(p.act.to) && !!p.to());
 /** Where its work lies: at the thing, or on the ground in front of it. */
-const work = (p: Play) => its(p)?.point() ?? p.to() ?? p.m.toWorld(0.4 * p.m.bones.size, 0.08);
+const work = (p: Play) => its(p)?.point() ?? p.to() ?? p.m.onGround(0.4 * p.m.bones.size, 0.08);
 
 // ---- with a thing -----------------------------------------------------------------------------------------------------
 
@@ -203,7 +203,7 @@ const ROCKS: Colour[] = [[0.46, 0.47, 0.58], [0.56, 0.52, 0.6], [0.4, 0.5, 0.57]
 const stacks: Moment = function* ({ m, layer, left, cast }) {
   const rocky = cast.roofed(m), name = rocky ? 'rock' : 'crumb', colours = rocky ? ROCKS : PEBBLES;
   const size = m.bones.size, stones = 3 + Math.floor(m.random() * 3), tumbles = m.random() < 0.3;
-  const spot = (dx: number, up: number) => m.toWorld(0.46 * size + dx, up);
+  const spot = (dx: number, up: number) => m.onGround(0.46 * size + dx, up);
   const stays = stones * 0.75 + 2;
   layer.looks({ up: 0.4, low: 0.4, brow: 1, tilt: 0.2, pupil: 1.1 });
   for (let i = 0; i < stones && left() > 2; i++) {
@@ -233,7 +233,7 @@ const stacks: Moment = function* ({ m, layer, left, cast }) {
 };
 /** Makes something of leaves and grass in front of it: scoops them up, and lets them fall. */
 const leafs: Moment = function* ({ m, layer }) {
-  const at = () => m.toWorld(0.45 * m.bones.size, 0.1);
+  const at = () => m.onGround(0.45 * m.bones.size, 0.1);
   for (let i = 0; i < 3; i++) {
     layer.wants({ look: at, hands: 'reach', lean: 0.24, stretch: 0.8, leg: 0.6 });
     yield 0.3;
