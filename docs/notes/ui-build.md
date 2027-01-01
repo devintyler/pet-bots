@@ -18,7 +18,6 @@ be put together, one step at a time, tried in the test home before the real game
   friends, forms and wardrobe, name and voice, goodbye, what happened, the one-line say, talking).
 - Every touchable thing is a button, never a text link; closing resets all state and has a short sound; sounds follow
   the game's mixer and mute; repeats vary.
-- The phone is not designed yet: on a narrow screen today's card and panels stay as they are, and keep working.
 - Names and words come from the model and the owner: put them in as text, never as markup.
 - No paid call is needed for any of this.
 
@@ -27,27 +26,19 @@ be put together, one step at a time, tried in the test home before the real game
 `data/copies/replaced-before-interface.sqlite`): creature card and face row, thing pane with Throw away, shop (awake
 snail, eight places) and basket, tree card, settings, the owner's chosen hover sounds. 891 tests. The owner tried most
 of it in the test home; the last rounds (B43 to B47, I58 to I68) they had not all tried when they said to ship.
-**The phone keeps the old look**: not designed yet.
-Still to design, then build: the album (Morning mist is the chosen style), the hearts panel top left, "say to all", the
-top row of buttons, thought and speech bubbles, notices and alerts, off-screen bubbles, the pop-ups (egg, grown,
-changed, name this, goodbye), sign-in and loading, and the phone (quick actions near the hand are crucial).
+In the real game the phone still has the old look.
 Open: B48 (the panels' room echo has been silent; repairing it changes every sound, the owner decides); one hedge edge
 seen in the glade when dragged far left beside a card. Later: the Arbour thing pane, "Where they are" as an option.
 
-## The rest (2026-12-31, night)
-Built while the owner could not look much, **in the test home only**, merged into `hearts-tree` (893 tests; the merged
-screens opened in a browser with no page errors). Nothing goes to the real game without their yes.
-- Over the home (`docs/notes/ui-over.md` on that branch): bubbles, off-screen tabs, notices, short lines, name tag.
-- Panels and pop-ups: top row hanging from a twig, hearts (now top left),
-  say to all, album in Morning mist, what is new, egg, changed, grown, name this, sign-in, loading.
-- Phone (`docs/notes/ui-build-7.md` on that branch; 895 tests): faces and a five-button bar by the thumb (Say, Follow,
-  Basket, shop as the sparks jar, More with hearts, album, sit back, settings), one sheet at a time from below, sideways
-  too; the drum restyled everywhere. `/home/?phone=old` shows the old look. Narrow PC windows get the phone look. How the
-  owner uses the phone was still not talked through. Seen only in iPhone emulation.
-
-The owner chose the default looks for both bubbles and the top row (2027-01-01; the second looks are
-taken out). First round of their remarks: B49 to B56, I70 to I73 (`ui-fix-5`, `draw-fix-1`). They are still trying it;
-then their yes to ship.
+## The rest of the interface, in the test home only (2027-01-01)
+Everything else is built and merged into `hearts-tree`, waiting for the owner's yes to ship: bubbles, off-screen tabs,
+notices, name tag (`ui-over.md`); top row, hearts (top left), say to all, album, pop-ups, sign-in, loading; the phone
+(`ui-build-7.md`), the drum. The notes other than this one and `card-settings.md` are on that branch.
+- Rounds of the owner's remarks: `ui-fix-5` and `draw-fix-1` (B49 to B56, I70 to I73; all confirmed), then `ui-fix-6`
+  (phone, taking hold, drum, B57 to B62, I74 to I80; not yet tried). `fixes.md` has the states.
+- I79 (phone slow and jerky) stays open: the redesign is not the cause (`?phone=old` is about the same), nearly all the
+  time goes into drawing the world; what is left would cost looks (`ui-fix-6.md`). The owner will think it through later.
+- B59 (the drum skips beats) is also in the real game until this ships.
 
 The earlier builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,
 `ui-settings` (never merged: keep them, they are the references).

@@ -4,17 +4,18 @@ You are the **design partner**: you talk design with the owner, record decisions
 their work, merge, and keep the game running. Do not build large things yourself. Read `CLAUDE.md`, `docs/README.md`, then
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
-## Now (2026-12-31, evening) — read this first
-- The new interface (steps 1 to 5) is **in the real game** on wide screens; the phone keeps the old look. Notes:
-  `docs/notes/ui-build.md` (how it stands, what is left) and `docs/notes/card-settings.md` (what the owner wants).
-- The rest of the interface, the phone included, is in the test home, not in the real game (`ui-build.md`), waiting for
-  the owner to try it. No builders or reminders are pending. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree
-  (a transient unit: after `stop` start it again with `systemd-run`, options as in its last journal entry). Sample pages:
-  served when needed from the scratchpad by a user unit on port 8874 (stopped now).
+## Now (2027-01-01, afternoon) — read this first
+- Steps 1 to 5 of the new interface are in the real game; everything else, the phone included, is in the test home
+  waiting for the owner to try it and say ship. Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
+- No builders are pending. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
+  after `stop` start it again with `systemd-run`, options as in its last journal entry).
+- The owner changed `~/.claude/settings.json` to allow more (push to their repos, sessions, messages); sessions started
+  before that still ask, so this one is to be restarted. Push: ask whether they now want it done for them.
+- Next idea to design, after shipping: a ceremony when a room opens at three hearts (`backlog.md`).
 - Builders and design: **`claude-opus-5-6` or `claude-sonnet-5-6` by name**, never 5.5. Fixes go in rounds; merge the fix
   list with care (never commit conflict marks).
-- The owner's things to try are on the "Pet bots try-it list" page (ticked rows move to "Completed" on the next open).
-- Waiting for the owner: the push to GitHub, the Backblaze lifecycle rule, sound mixes and auto sign-in (I16, I19).
+- The owner's things to try are on the "Pet bots try-it list" page (ticked rows move to "Completed" after three seconds).
+- Waiting for the owner: the Backblaze lifecycle rule, sound mixes and auto sign-in (I16, I19).
 - **Paid, standing:** real game $6 a day, $30 a month, $2 a creature; talking 1000 lines a day; the test home $2 a day,
   $20 in all. Before saying something paid is on, send one real call through it.
 - Fixes wait for a round and are seen in the whole; tests `npm run check`, `npm test`, `npm run test:merge`; give a
