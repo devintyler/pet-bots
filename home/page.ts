@@ -6,6 +6,7 @@
 //   /home/?recording=star&look    the same, as somebody who may only look. &hour=20 sets the time of day, &area=cave where it begins,
 //                                 &season=summer shows another season than the real one (only here, nothing is saved)
 //   &near=6 &view=sitting-back    how near the view comes, and who moves it (only here, nothing is saved; feel.near, feel.view)
+//   &top=b                        the other look of the buttons at the top (ui/top-row.ts)
 //   &through=off                  scenery stays solid in front of everybody (through.ts; the setting is feel.seeThrough)
 //   &keep=all                     a phone holds every area at once, as it did before (`lean` below). &lean: a PC does as a phone
 //   &memory                       what the page holds, and whether it lives through a trip to another app (memory-panel.ts)
@@ -83,6 +84,7 @@ import { WIDE, letters } from './ui/creature-card.ts';
 import { SettingsChest } from './ui/settings.ts';
 import { UiSounds } from './ui/sound.ts';
 import { ThingPane } from './ui/thing-pane.ts';
+import { CallFlower, TopRow } from './ui/top-row.ts';
 import { HollowShop } from './ui/hollow.ts';
 import { KnotholeBasket } from './ui/knothole.ts';
 import { fly } from './ui/fly.ts';
@@ -971,6 +973,11 @@ const lookIn = (x: number): LookName => (inTree(x) ? 'night' : lookAt(hourNow(),
 /** Carved wood, by the hour: the settings, and in the old tree a creature's card and the row of faces. */
 const woodLook = (): 'nook' | 'nook-day' => (lookAt(hourNow(), false) === 'day' ? 'nook-day' : 'nook');
 const cardLook = (x: number): LookName => (inTree(x) ? woodLook() : lookIn(x));
+const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle)];
+const arrangeTops = () => tops.forEach((t) => t.arrange(wideScreen.matches));
+wideScreen.addEventListener('change', arrangeTops);
+arrangeTops();
+setInterval(() => room.place && tops.forEach((t) => t.look(cardLook(eye.is.x))), 400); // as the row of faces (card.ts)
 const pane = new ThingPane({
   sounds: uiSounds, rowHeight,
   foot: (id) => {

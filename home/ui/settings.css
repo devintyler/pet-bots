@@ -6,8 +6,8 @@
 .s-chest.nook-day { --title: #fff1d6; --words: #fff3d9; --dim: #f0d9b0; }
 #sheet:not(.chest) .grown-only { display: none; } /* a phone's small panels make no sound */
 .carries-somebody .s-chest { opacity: .3; }
-/* Below the buttons (56 px, settings.ts), and so much lower as moss and bark reach over it. */
-.wood-pane { position: fixed; top: calc(56px / var(--u, 1) + 42px); }
+/* Below the buttons (`TOPS` in leave.ts), and so much lower as moss and bark reach over it. */
+.wood-pane { position: fixed; top: calc(76px / var(--u, 1) + 42px); }
 .wood-pane.hollow { right: 34px; width: 476px; }
 .wood-pane.tray { right: 576px; width: min(520px, calc(100vw / var(--u, 1) - 636px)); z-index: -1; }
 .wood-pane > canvas { position: absolute; left: -80px; top: -80px; pointer-events: none; }

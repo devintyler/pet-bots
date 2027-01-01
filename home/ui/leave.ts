@@ -3,7 +3,7 @@
 // the pale box of a phone, B35). It comes after the real one, which is therefore still found first by that id, and it is `inert`:
 // whoever looks for something open by a selector leaves out what is `[inert]`.
 /** The foot of the buttons in the corner at the top (page.css): no panel comes higher than this, with its moss and leaves either (B43). */
-export const TOPS = 56;
+export const TOPS = 76;
 export const FADES = 240; // ms: words, wood, glass and leaves all go together (B40)
 
 /** Leaves a fading copy of `host` in its place, and removes it afterwards. Call this before `host` is hidden. */
