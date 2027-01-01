@@ -47,6 +47,10 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I78 | P2 | Phone: dragging a creature a long way is slow: the view should move faster the longer it is held at one side | open |
 | I79 | P2 | Phone (iPhone 17): the picture is rather slow and jerky, though everything works. Find out why; improve (owner: to think through later) | open |
 | B59 | P2 | The rhythm drum's sounds no longer match: notes seem to overlap or cut each other off (of four notes only every other one was heard, on the PC) | open |
+| B60 | P2 | World notice: the x is a circle now but not centred in it | taken |
+| B61 | P2 | The Friends view (card in the tree and in daylight) still cuts off creatures' names: the text is clipped at the top | taken |
+| B62 | P2 | While a creature is an egg (changing), its room vanishes from the tree; the room should stay | taken |
+| I80 | P2 | Friends view: clicking a creature's name there should bring the view to that creature | taken |
 | B48 | P3 | (Noticed by a builder) The interface sounds were meant to have a soft room echo that has been silent in Chrome all along (`home/ui/sound.ts` hands it over before filling it), so every sound was chosen without it. Repairing it changes how all of them sound: the owner to decide | open |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
