@@ -43,6 +43,18 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 | I66 | P2 | In the row of faces keep the flowers and crystals moving under the pointer but silent: only the faces' own hover sound | to try (ui-fix-3): pass over the row of faces: the leaves and crystals move without a sound, only the faces sing |
 | I68 | P2 | The chosen cave sand is "a pinch on sand", small cave. And hover sounds feel slow: sweeping fast over crystals or choices should play every one at once, each cutting the last off with a very quick fade, never adding up in loudness | to try (ui-fix-4): sweep fast over the leaves or crystals of a card, its buttons, the faces, the shop: each sounds at once and cuts off the one before; many in a row are no louder than one |
 | I69 | P3 | Phone, row of faces: a long name is cut short (seen in the emulated phone with an 11 letter name) | open |
+| B49 | P2 | With the hearts panel open, clicking a creature (seen in the cave) opens its card behind the panel | taken |
+| B50 | P2 | Hearts, say to all and the album do not change with the place: they keep one look, and in the tree show the cave one. Each needs to follow glade, cave and tree, with a real tree version | taken |
+| I70 | P2 | Hearts panel: drop the line at the bottom about tapping for a card (the panel itself is good) | taken |
+| I71 | P2 | Full album: a kept moment shows "Kept" in yellow, as the watching screen does (keeping from the watching screen works well) | taken |
+| B51 | P2 | Full album: taking a Keep back, the "are you sure" button is blank | taken |
+| I72 | P2 | Hovering a place's nameplate moves it a lot: make it a subtle shift | taken |
+| B52 | P2 | The x on a world notice has an oval outline: it should be a circle | taken |
+| I73 | P2 | The lines along the bottom saying what goes on are a little hard to read in the glade, maybe the cave too: a stronger background | taken |
+| B53 | P2 | Clicking a creature far off to one side but in the same area moves the view toward it without centring it, so it can end up off screen; clicking off and again then centres it. Likely the slide that keeps panels off creatures | taken |
+| B54 | P2 | Dragging a creature into the tree with its card open does not change the card to the tree one (from the glade it seemed to become the cave one) | taken |
+| B55 | P2 | Seen on Steepwell facing left or right: when clapping, shocked or otherwise crossing its arms before its face, the back arm comes in front of the body, flips, or seems to grow from the mouth. Laughing with a hand over the mouth looks better. Check all creatures | taken |
+| B56 | P3 | Stacking stones: the first stone floats a little above the floor (most visible in the cave) | taken |
 | B48 | P3 | (Noticed by a builder) The interface sounds were meant to have a soft room echo that has been silent in Chrome all along (`home/ui/sound.ts` hands it over before filling it), so every sound was chosen without it. Repairing it changes how all of them sound: the owner to decide | open |
 
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,

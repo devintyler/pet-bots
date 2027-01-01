@@ -47,7 +47,9 @@ screens opened in a browser with no page errors). Nothing goes to the real game 
   too; the drum restyled everywhere. `/home/?phone=old` shows the old look. Narrow PC windows get the phone look. How the
   owner uses the phone was still not talked through. Seen only in iPhone emulation.
 
-Waiting for the owner: try it all, choose the two second looks, then the yes to ship.
+The owner chose the default looks for both bubbles and the top row (2027-01-01; the `?bubbles=b` and `?top=b` looks
+come out). First round of their remarks: B49 to B56, I70 to I73 (`ui-fix-5`, `draw-fix-1`). They are still trying it;
+then their yes to ship.
 
 The earlier builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,
 `ui-settings` (never merged: keep them, they are the references).
