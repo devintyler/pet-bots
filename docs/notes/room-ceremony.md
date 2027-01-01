@@ -17,5 +17,6 @@ and the creature dances if it is free.
 - Creatures that already have a room get a ceremony too, one at a time; their room looks unfinished until the tap.
 
 ## Where it stands
-Proposed to the owner, not yet agreed: about 40 seconds (notice, gathering, building, colour and why, party); an egg
-waits; sleepers wake, also at night; kept in the album. Then a first version in the test home with stand-in words.
+The flow is agreed (2027-01-01): about 40 seconds (notice, gathering, building, colour and why, party); an egg waits;
+sleepers wake, also at night; kept in the album. First slice being built on branch `ceremony-1`: the building
+animation, watched from the Scenes button, for the owner to comment on. Then the rest.
