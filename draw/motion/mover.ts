@@ -153,6 +153,14 @@ export class Mover {
     const { weight, bounce } = this.record.moves;
     return lerp(0.44, 0.15, weight) * lerp(0.75, 1.2, bounce);
   }
+  /** How much slower it falls than it rose: great ears are a parachute. */
+  get #parachute(): number {
+    return this.record.ears?.kind === 'blanket' ? 0.45 : 1;
+  }
+  /** How long a jump of this power keeps it in the air, in seconds. */
+  airTime(power: number): number {
+    return Math.sqrt((2 * this.hopHeight * power) / this.gravity) * (1 + 1 / Math.sqrt(this.#parachute));
+  }
   /** From its own frame (x forward, y up from its feet) to the place. */
   toWorld(x: number, y: number): Vec {
     return { x: this.root.x + x * this.facing * this.growth, y: this.root.y + this.hover + y * this.growth, z: this.root.z + 0.05 };
@@ -406,7 +414,7 @@ export class Mover {
       this.tread = 'step'; // a way of walking ends with the way
     }
     if (this.#falling && !this.carried) {
-      const soft = this.record.ears?.kind === 'blanket' && this.#vy < 0 ? 0.45 : 1; // great ears are a parachute
+      const soft = this.#vy < 0 ? this.#parachute : 1;
       this.#vy -= this.gravity * soft * dt;
       this.#y += this.#vy * dt;
       if (this.#y <= 0) {

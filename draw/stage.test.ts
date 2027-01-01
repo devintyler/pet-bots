@@ -248,6 +248,26 @@ test('a rhythm (heart 8): it lands on every beat, and each landing is heard as a
   assert.equal(heard.length, beats.length, `heard ${heard}`);
   heard.forEach((h, i) => assert.ok(Math.abs(h - beats[i]) < 60, `beat ${i}: ${h} for ${beats[i]}`));
 });
+test('light ones, floaters and quick rhythms: no beat is left out, however high it likes to hop (B59)', () => {
+  const body = (plan: string) => must(CreatureFile, json(`creatures/${plan}`), plan).record;
+  const missed: string[] = [];
+  const all = fs.readdirSync(new URL('../shared/examples/creatures/', import.meta.url)).map((f) => f.replace('.json', '')).map((name) => [name, body(name)] as const);
+  for (const [name, record] of all)
+    for (const [weight, bounce] of [[0, 1], [0.35, 0.7]])
+      for (const tempo of [0, 1])
+        for (const pattern of [[0, 1, 2, 3], [0, 0.5, 1, 2, 3]])
+          for (const frame of [16, 33]) {
+            const unit = 560 - 140 * tempo, beats = pattern.map((b) => Math.round(650 + b * unit)), stage = createStage(), heard: number[] = [];
+            stage.place({ id: 'p', name: 'p', patches: [{ id: 'path', height: 0, corners: [{ x: -2, z: -1 }, { x: 2, z: -1 }, { x: 2, z: 1 }] }], joins: [], blocks: [], points: [{ id: 'here', kind: 'open', at: spot(0), text: 'here' }] });
+            stage.creature(must(CreatureNow, { id: 'one', record: { ...record, moves: { ...record.moves, weight, bounce, tempo } }, at: spot(0) }, name));
+            let now = T;
+            stage.onSound = (s) => void (s.what === 'beat' && heard.push(now - T - 100));
+            stage.act(must(Act, { act: 1, who: 'one', do: 'hop', path: [], starts: T + 100, arrives: T + 100, ends: T + 800 + beats.at(-1)!, beats }, 'hop'));
+            for (; now < T + 1000 + beats.at(-1)!; now += frame) stage.update(now);
+            if (heard.length !== beats.length || heard.some((h, i) => Math.abs(h - beats[i]) > 60)) missed.push(`${name} ${weight} ${bounce} ${tempo} at ${frame} ms: ${heard.map(Math.round)} for ${beats}`);
+          }
+  assert.deepEqual(missed, []);
+});
 test('the picture file that is put together by hand is a real one', async () => {
   const { inflateSync } = await import('node:zlib');
   const size = 40,
