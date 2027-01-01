@@ -75,6 +75,16 @@ Decided for heart 9 (2026-12-28, end of `decisions.md`): talking freely with it 
 - A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
   tells nothing. To be improved.
 
+**A room-opening ceremony at three hearts (P2, asked 2027-01-01, to be designed)**
+- To make the third heart more special. It happens while the owner is there: every creature goes into the tree (also
+  those without a room) and watches; the room is built in an animation and pops into place; the creature then chooses its
+  first colours and says why; everyone parties; then they go about their business.
+- Today: the room lights up, tries two colours and settles on its own, and the creature dances if it is free.
+- Open: whether it waits for a tap; where the words for the colour come from (a model call would be paid: show the
+  prompt first); whether creatures that already have a room get one later.
+
+**The rhythm drum's look, again (P3, asked 2027-01-01):** the new one fits the rest and will do for now.
+
 **Asked 2026-12-31, for later**
 - **Playing at a play place (P2):** call a creature over to it (the song crystals; the fire for a marshmallow), or when
   one is there, tapping and playing with the place makes others want to join and drop what they do; or drag one onto it,
