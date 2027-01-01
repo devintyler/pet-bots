@@ -52,3 +52,7 @@ State: `open` · `taken` (a round has it) · `to try` (in the game) · removed w
 On 12-27 the owner took everything that was waiting for them as resolved (B1 to B3, I1 to I8, I10, the sound mix,
 jealousy from farther, incubating eggs); they say so if something looks wrong.
 Confirmed later: the phone no longer reloads (B4), and sound on the phone works (B11, it needed the silent switch off).
+| B60 | P2 | World notice: the x is a circle now but not centred in it | to try: any notice at the top: the cross is drawn now, in the middle of its circle |
+| B61 | P2 | The Friends view (card in the tree and in daylight) still cuts off creatures' names: the text is clipped at the top | to try: a card, Friends, in the glade, the cave and the tree, PC and phone: names whole with one line under them or three |
+| B62 | P2 | While a creature is an egg (changing), its room vanishes from the tree; the room should stay | to try: Scenes, "Six hearts: the first transformation"; while it is an egg, look into the old tree: its room is there as it was, with its name. Before, it also came back in other colours. The saved world is as before |
+| I80 | P2 | Friends view: clicking a creature's name there should bring the view to that creature | to try: a card, Friends, press one: the view goes to it and its card opens, also out of the tree |

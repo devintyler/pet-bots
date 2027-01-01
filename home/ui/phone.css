@@ -131,10 +131,8 @@
 .phone .p-sheet .v-menu { position: static; grid-template-columns: 1fr 1fr; padding: 11px; }
 .phone .p-sheet .v-menu button { width: auto; padding: 0 8px; }
 .phone .p-sheet #card-others-list { gap: 8px; }
-.phone .p-sheet #card-others-list [data-b='pal'] { height: 100%; min-height: 124px; padding: 6px 4px 11px; gap: 2px; } /* as high as what it says: two lines under the hearts pressed the name flat (B58) */
-.phone .p-sheet #card-others-list [data-b='pal'] > * { flex: none; }
+.phone .p-sheet #card-others-list [data-b='pal'] { min-height: 124px; padding: 6px 4px 11px; gap: 2px; }
 .phone .p-sheet #card-others-list .portrait { width: 48px; height: 48px; }
-.phone .p-sheet #card-others-list .v-name { line-height: 1.35; }
 .phone .p-sheet :is(#card-basket, #card-room-row) button { touch-action: pan-y; } /* pulled out to the side; up and down it scrolls */
 .phone .p-sheet .buttons button { height: 46px; }
 /* while one types, the rest steps aside for the keyboard */

@@ -111,7 +111,8 @@ export function tendTree(life: Life): boolean {
     emptyHollow(life);
     [tree.emptied, changed] = [true, true];
   }
-  const kept = tree.rooms.filter((r) => w.creatures.some((c) => c.id === r.who)); // a goodbye: the circle closes up
+  // A goodbye: the circle closes up. One that is an egg and changes lives here still, and finds its room as it was (B62).
+  const kept = tree.rooms.filter((r) => r.who === w.forms?.wrapped?.creature.id || w.creatures.some((c) => c.id === r.who));
   if (kept.length !== tree.rooms.length) [tree.rooms, changed] = [kept, true];
   for (const c of [...w.creatures].sort((a, b) => (a.came ?? 0) - (b.came ?? 0))) {
     let room = roomOf(w, c.id);

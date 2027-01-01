@@ -92,3 +92,23 @@ test('held over the door it goes in to its room; one without a room is too shy t
   goHome(life, b.id);
   assert.ok(!b.carried && !inTree(b.at.x));
 });
+
+test('while it is an egg and changes, its room stays as it is and waits for it (B62)', () => {
+  const life = make(), w = life.world, c = life.creature('selvedge')!;
+  tendTree(life);
+  setHearts(life, c, 3);
+  tendTree(life);
+  const before = structuredClone(w.tree!.rooms);
+  // as `wrapsUp` in forms.ts leaves it: out of the home, and kept whole in its egg
+  w.creatures = w.creatures.filter((x) => x !== c);
+  w.forms = { asksAt: 0, turned: {}, lastTurn: 0, lastPair: 0, order: null, turning: null, matching: null, pair: null, sixth: {}, wrapped: { creature: c, file: {} as never, egg: 'second-egg-1', at: whereNow(c, w.now).at, since: w.now, ready: w.now + MINUTE } };
+  assert.ok(!tendTree(life), 'nothing to tell');
+  assert.deepEqual(w.tree!.rooms, before, 'the same rooms, in the same order and colours');
+  assert.equal(treeNow(life)!.rooms.find((r) => r.who === c.id)!.home, false, 'nobody is in it');
+  w.creatures.push(c);
+  w.forms.wrapped = null;
+  assert.ok(!tendTree(life));
+  assert.deepEqual(roomOf(w, c.id), before.find((r) => r.who === c.id));
+  w.creatures = w.creatures.filter((x) => x !== c); // gone for good: the circle closes up
+  assert.ok(tendTree(life) && !roomOf(w, c.id));
+});

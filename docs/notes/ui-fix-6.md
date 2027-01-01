@@ -1,7 +1,7 @@
 # ui-fix-6: what a finger does, the phone, and the drum
 
 ## Why
-The owner's next round from trying the test home: I69, I74 to I79, B57 to B59 of `fixes.md`, and the title of "Say it to everyone you see", which
+The owner's next round from trying the test home: I69, I74 to I80, B57 to B62 of `fixes.md`, and the title of "Say it to everyone you see", which
 wraps in the cave. Branch `ui-fix-6`, from `hearts-tree`. No push, no merge, nothing paid. The owner's phone is an iPhone 17.
 
 ## Learned: the causes
@@ -12,6 +12,10 @@ wraps in the cave. Branch `ui-fix-6`, from `hearts-tree`. No push, no merge, not
   Only gone round in the rhythm (by the clock); repairing it would change the timing of other acts.
 - **B57:** the page closes every panel at a click beside them, before the button's own handler, which then turned "closed" round.
 - **B58:** the buttons of the friends have a fixed height; two lines under the hearts pressed the name flat.
+- **B61** is B58 on the PC: there too the friends had a fixed height. Now as high as what they say, one rule for all cards.
+- **B62:** the tree let go of every room whose creature is not in the home; one that changes is kept in its egg (`forms.wrapped`). It then got a
+  new room in new colours. Nothing in the saved world's format has changed; a room lost before this does not come back as it was.
+- **I80:** a friend's button opened only the card; now it does what a face in the row does (`#goTo` in `card.ts`).
 - **I75** scrolled already (more than five faces); new are the fading ends and that the chosen one comes into the row.
 
 ## Decisions (the builder's, for the owner to change)
@@ -41,7 +45,8 @@ Emulated iPhone (402 x 740, three pixels to one, sharpness 1.75), CPU four times
 
 ## Checked
 Chromium with touch and mouse: the four things a finger does, by phone and by PC; a thing carried to the edge (2.7 to 8.6 lengths a second in
-2 s); twelve faces, eight of them made up; the card by day, in the cave, in the tree, sideways. `npm run check`: 897 passed.
+2 s); twelve faces, eight of them made up; the card by day, in the cave, in the tree, sideways. A real second egg with its room
+in the tree; a friend pressed from cave, tree and inside the tree.
 
 ## Not checked
 A real iPhone and Safari; any sound by ear; the rhythm game played in a browser (its beats only in a test); whether the hold feels right; the

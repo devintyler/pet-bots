@@ -70,10 +70,13 @@
 .vine .out .portrait { opacity: .25; }
 
 .vine #card-others-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+/* As high as what it says, all of a row alike: in a fixed height two lines or more under the hearts pressed the name flat (B58, B61). */
+.vine #card-others-list [data-b='pal'] { height: 100%; min-height: 138px; padding-bottom: 11px; }
+.vine #card-others-list [data-b='pal'] > * { flex: none; }
 .vine #card-others-list .portrait { width: 54px; height: 54px; transition: transform .25s; }
 .vine #card-others-list small { font-size: max(14px, 12.4px / var(--zoom, 1)); color: var(--soft); white-space: normal; text-align: center; min-height: 16px; }
 .vine #card-others-list .cross small { color: var(--berry); }
-.vine #card-others-list .v-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.vine #card-others-list .v-name { max-width: 100%; padding: 1px 0 2px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
 .v-bonds { display: flex; gap: 3px; margin-top: 3px; }
 .vine .v-bonds svg { width: 15px; height: 14px; fill: none; stroke: var(--heart); stroke-width: 1.7; opacity: .75; }
 .vine .v-bonds svg.on { fill: var(--heart); opacity: 1; }

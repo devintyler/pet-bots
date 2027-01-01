@@ -1,6 +1,7 @@
 // A small sign at the top for what one should not miss, in this part of the place or in the other. For the great moments it comes some
 // 15 seconds ahead and counts down, also if one looks at the spot already: nothing in the picture says yet that something is coming. A tap
 // leads there. The picture never goes there by itself.
+import { SIGNS } from './ui/arrange.ts';
 import type { Stage } from '../shared/drawing.ts';
 import type { Clock } from './clock.ts';
 import type { Eye } from './eye.ts';
@@ -58,8 +59,8 @@ export class Notices {
       const there = () => eye.show(n.at.x, 0.95, Math.max(eye.close, eye.farFor(3.6))); // also into the other part of the place; wide enough for two
       if (!this.#p.out?.(there)) there();
     });
-    const away = Object.assign(document.createElement('button'), { type: 'button', className: 'away', textContent: '×' });
-    away.setAttribute('aria-label', 'Not now');
+    const away = Object.assign(document.createElement('button'), { type: 'button', className: 'away', innerHTML: SIGNS.close });
+    away.setAttribute('aria-label', 'Not now'); // a drawn cross: the letter × stands where its font puts it, not in the middle (B60)
     away.addEventListener('click', () => this.#dismissed.set(n.key, performance.now()));
     box.append(go, away);
     this.#box.append(box);

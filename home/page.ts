@@ -82,6 +82,7 @@ import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
 import { letters } from './ui/creature-card.ts';
 import { setHidden } from './ui/arrange.ts';
+import type { Dweller } from './tree/game.ts';
 import { PhoneBar, sayTo } from './ui/phone-bar.ts';
 import { keyboardIs, onKind, safe, screenIs } from './ui/screen.ts';
 import { Over } from './ui/over.ts';
@@ -1158,6 +1159,8 @@ const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gu
 const giftsOf = (who: string) => [...room.things.values()].filter((t) => t.in === who && t.room);
 /** The same, without what is still flying there (I42): it is on the shelf only once it has arrived. */
 const shelved = (who: string) => giftsOf(who).filter((t) => !stage.flying(t.id));
+/** Everybody who has a room, as last seen. */
+const lived = new Map<string, Dweller>();
 visit = new TreeVisit({
   canvas, camera, travel: (...way) => (ownWay(), travel(...way)), area: () => eye.area,
   names: (who) => {
@@ -1165,6 +1168,10 @@ visit = new TreeVisit({
     const c = room.creatures.get(who), act = room.acts.get(who);
     // its record and hearts with you: from eight its drawing of you hangs on its wall (tree/hollow/drawing-of-you.ts)
     const hearts = room.together?.pairs.find((p) => p.a === who && p.b === OWNER)?.hearts ?? 0;
+    if (c) lived.set(who, { name: c.record.name, asleep: false, record: c.record, hearts });
+    // While it is an egg and changes, its room waits with its name on it, as it was (B62). After a reload only the name is known.
+    const changes = c ? undefined : [...room.eggs.values()].find((e) => e.of?.who === who)?.of;
+    if (changes) return lived.get(who) ?? { name: changes.name, asleep: false };
     return c ? { name: c.record.name, asleep: act?.do === 'nap' || c.stance === 'sleep' || c.stance === 'nap', record: c.record, hearts } : null;
   },
   gifts: (who) => shelved(who),

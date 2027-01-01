@@ -75,7 +75,6 @@
 .v-frame:is([data-part='own'], [data-part='forms'], [data-part='lines'], [data-part='goodbye']) :is(.v-acts, .v-mind, .v-talk) { display: none; }
 .carved #card-others-list small { font-size: max(13.5px, 12.4px / var(--zoom, 1)); }
 .carved #card-others-list .portrait { width: 48px; height: 48px; }
-.carved #card-others-list .v-name { line-height: 1.3; }
 .talks .n-more { visibility: hidden; }
 .carved .n-one { display: grid; grid-template-columns: 92px 1fr; gap: 15px; align-items: center; min-height: 174px; }
 .carved .n-one > .portrait { cursor: pointer; }

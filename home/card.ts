@@ -392,7 +392,7 @@ export class Card {
       const other = p.a === id ? p.b : p.a;
       if (this.#grown.arranged) {
         const name = this.#room.creatures.get(other)?.record.name ?? 'Somebody';
-        return this.#grown.friend(this.#pictures.of(other, name), name, p.hearts, p.text, p.cross, () => this.show(other));
+        return this.#grown.friend(this.#pictures.of(other, name), name, p.hearts, p.text, p.cross, () => this.#goTo(other));
       }
       const li = document.createElement('li');
       li.className = p.cross ? 'cross' : '';
@@ -402,7 +402,7 @@ export class Card {
       face.title = `${this.#room.creatures.get(other)?.record.name ?? ''}: open its card`;
       face.setAttribute('aria-label', face.title);
       face.append(this.#pictures.of(other, this.#room.creatures.get(other)?.record.name ?? '?'));
-      face.addEventListener('click', () => this.show(other));
+      face.addEventListener('click', () => this.#goTo(other));
       li.append(face, hearts(p.hearts, PAIR_HEARTS), Object.assign(document.createElement('span'), { textContent: p.text }));
       return li;
     }));
@@ -446,6 +446,12 @@ export class Card {
     }
     this.#looks.set(id, look);
   }
+  /** Its face was pressed, in the row or among the friends of another (I80): the view goes to it, and its card opens. */
+  #goTo(id: string): void {
+    // Never the end of following (B47): that is the card's own button, moving the view, or choosing something else.
+    if (this.#room.creatures.has(id) && this.#eye.following !== id) this.#eye.follow(id);
+    this.show(id);
+  }
   /** Somebody came or went. */
   refresh(): void {
     const row = at('who');
@@ -471,11 +477,7 @@ export class Card {
       button.title = `Go to ${record.name}`;
       button.setAttribute('aria-label', button.title);
       face(button, record.name);
-      button.addEventListener('click', () => {
-        // Never the end of following (B47): that is the card's own button, moving the view, or choosing something else.
-        if (this.#eye.following !== id) this.#eye.follow(id);
-        this.show(id);
-      });
+      button.addEventListener('click', () => this.#goTo(id));
       this.#faces.set(id, button);
     }
     this.together();
