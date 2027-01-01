@@ -99,7 +99,7 @@ const PANELS = [['friends', 'hearts'], ['basket-open', 'basket'], ['shop-open', 
 type Panel = (typeof PANELS)[number][1];
 /** The grown form of a panel at the side (ui/hollow.ts, ui/knothole.ts). */
 type Grown = { arrange(on: boolean): void; open(look: LookName): void; close(): void };
-type Parts = { grown: { shop: Grown; basket: Grown }; look: () => LookName; /** Its form on a wide screen (ui/thing-pane.ts). */ pane: ThingPane; wide: () => boolean; shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void; /** Its card, from the hearts panel. */ openCard: (id: string) => void };
+type Parts = { grown: { shop: Grown; basket: Grown }; look: () => LookName; /** Its form on a wide screen (ui/thing-pane.ts). */ pane: ThingPane; /** The grown forms of the panels, or the small ones of before. */ grownUp: () => boolean; /** There is room for two panels side by side. */ beside: () => boolean; shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void; /** Its card, from the hearts panel. */ openCard: (id: string) => void };
 
 export class Belongings {
   #p: Parts;
@@ -108,6 +108,7 @@ export class Belongings {
   #sure = false; // asked once whether it should really be thrown away
   #tossed = ''; // this one is being thrown away just now
   #drawn = { hearts: '', basket: '', thing: '', found: '' };
+  #back: 'basket' | null = null;
   #allNew = false; // the row of what is new is unfolded
 
   constructor(parts: Parts) {
@@ -181,15 +182,16 @@ export class Belongings {
     const grown = (p: Panel) => (p === 'hearts' ? null : this.#p.grown[p]);
     for (const [button, other] of PANELS) {
       if (!at(other).hidden) grown(other)?.close(); // before it is hidden: a copy of it slides away
-      if (open && other === panel) grown(other)?.arrange(this.#p.wide());
+      if (open && other === panel) grown(other)?.arrange(this.#p.grownUp());
       at(other).hidden = !(open && other === panel);
       at(button).setAttribute('aria-expanded', String(!at(other).hidden));
     }
     if (open) at('sheet').hidden = true;
+    if (open && this.#p.grownUp() && !this.#p.beside()) (this.show(null), this.#p.closeCard()); // a phone has room for one
     this.#drawn.hearts = this.#drawn.basket = '';
     if (open && panel === 'shop') this.#p.shop.opened();
     this.refresh();
-    if (open && this.#p.wide()) grown(panel)?.open(this.#p.look());
+    if (open && this.#p.grownUp()) grown(panel)?.open(this.#p.look());
   }
   #foldNew(): void {
     if (!this.#allNew) return;
@@ -204,14 +206,14 @@ export class Belongings {
   /** The basket that stands in the home was tapped. */
   openBasket(): void {
     this.show(null);
-    if (!this.#p.wide()) this.#p.closeCard(); // there is room for both on a wide screen
+    if (!this.#p.beside()) this.#p.closeCard(); // there is room for both on a wide screen
     if (at('basket').hidden) this.#toggle('basket');
   }
   /** What a creature wishes for was tapped: the shop's window on that thing, for it. False if there is no shop for you. */
   openShopFor(thing: string, who: string): boolean {
     if (at('shop-open').hidden) return false;
     this.show(null);
-    if (!this.#p.wide()) this.#p.closeCard();
+    if (!this.#p.beside()) this.#p.closeCard();
     if (at('shop').hidden) this.#toggle('shop');
     this.#p.shop.chooseFor(thing, who);
     return true;
@@ -235,8 +237,8 @@ export class Belongings {
       b.setAttribute('aria-label', `${this.#name(p.a)}: ${p.text}. Open its card`);
       const words = make('span', 'says');
       words.append(make('b', '', this.#name(p.a)), make('span', lonely ? 'text lonely' : 'text', p.text));
-      if (this.#p.wide()) b.dataset.b = 'item'; // painted as glass (ui/pop-ups.ts), with the hearts in one row
-      b.append(pictures.of(p.a, this.#name(p.a)), words, this.#p.wide() ? hearts(p.hearts, YOUR_HEARTS) : ladder(p.hearts, true));
+      if (this.#p.grownUp()) b.dataset.b = 'item'; // painted as glass (ui/pop-ups.ts), with the hearts in one row
+      b.append(pictures.of(p.a, this.#name(p.a)), words, this.#p.grownUp() ? hearts(p.hearts, YOUR_HEARTS) : ladder(p.hearts, true));
       b.addEventListener('click', () => this.#p.openCard(p.a));
       li.append(b);
       return li;
@@ -363,12 +365,24 @@ export class Belongings {
     this.#sure = false;
     this.#tossed = '';
     this.#drawn.thing = '';
-    if (next) pane.arrange(this.#p.wide());
+    if (next) pane.arrange(this.#p.grownUp());
     at('thing').hidden = !next;
     if (!next) return;
-    if (!pane.arranged || !from) this.#p.closeCard();
+    if (!pane.arranged || !from || !this.#p.beside()) this.#p.closeCard();
+    if (pane.arranged && !this.#p.beside()) this.#alone(from);
     this.refresh();
     if (pane.arranged) pane.open(next, from);
+  }
+  /** On a phone one sheet at a time: what the thing was tapped in makes room, and comes back when its pane is shut. */
+  #alone(from: HTMLElement | null): void {
+    this.#back = from?.closest('#basket') ? 'basket' : null;
+    this.closePanels();
+  }
+  /** The pane was shut by its own button. */
+  shut(): void {
+    const back = this.#back;
+    this.show(null);
+    if (back && at(back).hidden) this.#toggle(back);
   }
   /** It is not thrown away after all. */
   spare(): void {

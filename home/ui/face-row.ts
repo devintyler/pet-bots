@@ -4,6 +4,7 @@ import { Sparks, TAU, dice, glow, lay, lit, plant, pop, push, sheet, swing } fro
 import type { Brush, Sheet, Sway } from './paint.ts';
 import { Loop, WATCHED, boxOf, calm, fineness, really, sized } from './panel.ts';
 import { paintBloom } from './pieces.ts';
+import { screenIs } from './screen.ts';
 import type { UiSounds } from './sound.ts';
 import { LOOKS, themeOf } from './themes.ts';
 import type { LookName, Theme } from './themes.ts';
@@ -15,6 +16,8 @@ type Face = { e: HTMLElement; x: number };
 const TALL = 210; // of the canvas
 const MIST = { tall: 150, day: 'rgba(246,248,235,.85)', night: 'rgba(20,47,75,.8)', cave: 'rgba(19,66,87,.8)', nook: 'rgba(56,32,15,.85)', 'nook-day': 'rgba(56,32,15,.85)' } as const;
 const HALF = 400; // the grasses reach at least so far to both sides
+/** Where the signs and the light stand about a face: to the side, above the foot of the row, and how large. On a phone all is smaller. */
+const SPOTS = { wide: { bud: 28, aside: 30, ring: 32, up: 98, low: 52, glow: 72, r: 64, size: 1 }, phone: { bud: 21, aside: 21, ring: 22, up: 72, low: 38, glow: 48, r: 46, size: 0.74 } } as const;
 const NOTES = [3, 5, 1, 7, 2, 6, 4, 8]; // of the faces, from the left
 
 export class FaceRow {
@@ -42,6 +45,7 @@ export class FaceRow {
     this.#under.setAttribute('aria-hidden', 'true');
     this.#canvas = this.#under.appendChild(document.createElement('canvas'));
     row.before(this.#under);
+    row.addEventListener('scroll', () => this.relay(), { passive: true }); // a phone: the faces go by under the finger
     new ResizeObserver(() => this.relay()).observe(row);
     new MutationObserver((records) => records.some(really) && this.relay()).observe(row, WATCHED);
     row.addEventListener('pointerover', (e) => {
@@ -96,7 +100,7 @@ export class FaceRow {
     });
     const xs = this.#faces.map((f) => f.x), middle = innerWidth / 2;
     const half = Math.min(middle, Math.max(HALF, ...xs.map((x) => Math.abs(x - middle) + 150)));
-    const now = JSON.stringify([innerWidth, fineness(), xs.map(Math.round)]);
+    const now = JSON.stringify([innerWidth, fineness(), screenIs.phone || xs.map(Math.round)]); // there the grasses stay low everywhere, and need not be sown anew while the faces go by
     if (now !== this.#laidFor) {
       this.#laidFor = now;
       this.#left = Math.round(middle - half - 40);
@@ -133,7 +137,7 @@ export class FaceRow {
     const r = dice(32), middle = this.#wide / 2;
     this.#blades = [];
     for (let x = middle - half; x < middle + half; x += 9 + r() * 15) {
-      const out = Math.abs(x - middle) / half, under = xs.some((f) => Math.abs(f - x) < 44); // low in front of a face
+      const out = Math.abs(x - middle) / half, under = screenIs.phone || xs.some((f) => Math.abs(f - x) < 44); // low in front of a face
       this.#blades.push({ x, y: TALL + 1, high: under ? 9 + r() * 11 : (26 + r() * 30) * (1 - out * 0.35), lean: (r() - 0.5) * 0.5, kind: (r() * 3) | 0, flowers: !under && r() > 0.55, from: 0.5 + out * 0.9 + r() * 0.4, turn: r() * 6, ang: 0, vel: 0 });
     }
   }
@@ -149,12 +153,12 @@ export class FaceRow {
 
   #frame(now: number, seconds: number): boolean {
     if (!this.#on || !this.#look) return false;
-    const t = (now - this.#begun) / 1000, th = themeOf(this.#look), g = this.#canvas.getContext('2d')!, k = fineness();
+    const t = (now - this.#begun) / 1000, th = themeOf(this.#look), g = this.#canvas.getContext('2d')!, k = fineness(), at = screenIs.phone ? SPOTS.phone : SPOTS.wide;
     let moves = t < 4;
     g.setTransform(k, 0, 0, k, 0, 0);
     g.clearRect(0, 0, this.#wide, TALL);
     g.drawImage(this.#mistIn(this.#look), 0, TALL - MIST.tall, this.#wide, MIST.tall);
-    for (const { e, x } of this.#faces) if (e.dataset.who && e.dataset.who === this.#chosen) lit(g, !th.day, () => glow(g, x - this.#left, 138, 64, th.chosen, 0.85));
+    for (const { e, x } of this.#faces) if (e.dataset.who && e.dataset.who === this.#chosen) lit(g, !th.day, () => glow(g, x - this.#left, TALL - at.glow, at.r, th.chosen, 0.85));
     for (const b of this.#blades) {
       if (swing(b, seconds)) moves = true;
       const q = pop((t - b.from) / 1.1);
@@ -181,16 +185,16 @@ export class FaceRow {
     return moves;
   }
   /** Small signs beside a face: a bud for whoever asks or wishes, and a tear, a broken heart, or the ring for whoever is over there. */
-  #signs(g: Brush, th: Theme, is: DOMTokenList, x: number, q: number): void {
-    const y = TALL - 98;
+  #signs(g: Brush, th: Theme, is: DOMTokenList, x: number, grown: number): void {
+    const at = screenIs.phone ? SPOTS.phone : SPOTS.wide, y = TALL - at.up, q = grown * at.size;
     if (is.contains('asks') || is.contains('wishes')) {
-      lit(g, !th.day, () => glow(g, x - 28, y, 24 * q, th.day ? '#ffd873' : '#ffe6a0', 0.95));
-      paintBloom(g, th, x - 28, y, 0, 0.62 * q);
+      lit(g, !th.day, () => glow(g, x - at.bud, y, 24 * q, th.day ? '#ffd873' : '#ffe6a0', 0.95));
+      paintBloom(g, th, x - at.bud, y, 0, 0.62 * q);
     }
-    if (is.contains('jealous')) envy(g, x + 30, y + 3, 11 * q);
+    if (is.contains('jealous')) envy(g, x + at.aside, y + 3, 11 * q);
     else if (is.contains('lonely')) {
       g.save();
-      g.translate(x + 30, y + 4);
+      g.translate(x + at.aside, y + 4);
       g.scale(q, q);
       glow(g, 0, 0, 20, '#8fd0ff', 0.7);
       g.beginPath();
@@ -211,7 +215,7 @@ export class FaceRow {
     }
     if (is.contains('elsewhere')) {
       g.save();
-      g.translate(x + 32, TALL - 52);
+      g.translate(x + at.ring, TALL - at.low);
       glow(g, 0, 0, 20 * q, '#a99af0', 0.8);
       g.strokeStyle = th.day ? '#7a68cf' : '#cfc6ff';
       g.lineWidth = 3;

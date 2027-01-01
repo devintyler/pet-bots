@@ -47,6 +47,8 @@ type Parts = {
   sign: (point: string) => HTMLElement | null;
   thing: () => string | null; // whose card is open
   who: () => string | null; // whose card is open
+  /** On a phone one can pick who hears a line (ui/phone-bar.ts): draws that row, with the one that is picked. */
+  toWhom?: (chosen: string | null, pick: (id: string | null) => void) => void;
   /** The other cards and panels go away. */
   closeOthers: () => void;
   showThing: (id: string) => void;
@@ -92,6 +94,7 @@ export class Words {
   #card: Line;
   #say: Line;
   #spotIs: Named | null = null;
+  #to: string | null = null; // the line to all is for this one alone
   #tag: { named: Named; until: number } | null = null;
   #cardOf: string | null = null; // whose card the line on it was typed for
   #saidUntil = 0;
@@ -103,20 +106,11 @@ export class Words {
     this.#spot = new Line('spot-naming', (name) => this.#name(this.#spotIs && this.#what(this.#spotIs), name));
     this.#card = new Line('card-say', (words) => this.#speak(this.#card, words, this.#p.who() ?? undefined));
     this.#say = new Line('say-line', async (words) => {
-      const answer = await this.#speak(this.#say, words);
+      const answer = await this.#speak(this.#say, words, this.#to ?? undefined);
       if (answer.ok) this.close();
       return answer;
     });
-    at('say-open').addEventListener('click', () => {
-      const open = at('say').hidden;
-      this.#p.closeOthers();
-      this.close();
-      at('say').hidden = !open;
-      this.#drawn.say = '';
-      this.#say.clear();
-      this.update();
-      if (open) this.#say.input.focus();
-    });
+    at('say-open').addEventListener('click', () => this.openSay(null));
     at('say-close').addEventListener('click', () => this.close());
     at('spot-close').addEventListener('click', () => this.close());
     at('name-tag').addEventListener('click', () => {
@@ -127,6 +121,24 @@ export class Words {
       const kind = VISITOR_KINDS.find((k) => k === wanted.what);
       this.show(kind ? { visitor: kind } : { point: wanted.what });
     });
+  }
+  /** The line to everybody on the screen, or on a phone to one of them; pressed again, it closes. */
+  openSay(to: string | null): void {
+    const open = at('say').hidden;
+    this.#p.closeOthers();
+    this.close();
+    at('say').hidden = !open;
+    this.#drawn.say = '';
+    this.#say.clear();
+    this.#pick(to);
+    this.update();
+    if (open) this.#say.input.focus();
+  }
+  #pick(to: string | null): void {
+    this.#to = to && this.#p.room.creatures.has(to) ? to : null;
+    this.#drawn.hear = '';
+    this.#say.input.placeholder = this.#to ? `To ${this.#nameOf(this.#to)} only` : 'They all hear it';
+    this.#p.toWhom?.(this.#to, (id) => (this.#pick(id), this.update(), this.#say.input.focus()));
   }
   /** A line is being typed into: nothing should move or fade meanwhile. */
   get typing(): boolean {
@@ -236,8 +248,9 @@ export class Words {
     });
 
     if (!at('say').hidden) {
-      const names = this.#p.seen().map((id) => this.#nameOf(id));
-      this.#fresh('hear', names, () => (at('say-hear').textContent = willHear(names)));
+      if (this.#to && !room.creatures.has(this.#to)) this.#pick(null); // it has left meanwhile
+      const names = this.#to ? [] : this.#p.seen().map((id) => this.#nameOf(id)), only = this.#to && `Only ${this.#nameOf(this.#to)} will hear it.`;
+      this.#fresh('hear', [only, names], () => (at('say-hear').textContent = only || willHear(names)));
     }
     const spot = this.#spotIs;
     if (spot) this.#fresh('spot', [spot, room.names.get(this.#what(spot)), room.nameWanted?.what === this.#what(spot)], () => this.#spotCard(spot));

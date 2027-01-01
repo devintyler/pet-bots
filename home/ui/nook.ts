@@ -9,6 +9,7 @@ import { Loop, WATCHED, boxOf, calm, fineness, really, stepOf } from './panel.ts
 import { paintButton } from './pieces.ts';
 import type { Box, Feel, Kind } from './pieces.ts';
 import { TOPS, leave } from './leave.ts';
+import { safe, screenIs } from './screen.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
 import { fern, moss, toneOf, woodTheme } from './shop-wood.ts';
@@ -25,12 +26,14 @@ export type Shape = {
   ivy: readonly { points: readonly Spot[]; seed: number; every: number; from: number; size?: number }[];
   ferns: readonly Fern[];
 };
+/** In which measures it is made: for a wide screen, a phone held upright, and one held sideways. */
+export type Cut = 'wide' | 'tall' | 'flat';
+/** `solid`: the outline of its wood, and boxes [x, y, w, h] of boards beside it. A tap there is a tap on the panel, not on the home behind it. */
+export type Made = { shape: Shape; solid: { outline: readonly Spot[]; boards?: readonly (readonly [number, number, number, number])[] } };
 type Parts = {
   host: HTMLElement;
   content: HTMLElement;
-  shape: Shape;
-  /** The outline of its wood, and boxes [x, y, w, h] of boards beside it: a tap there is a tap on the panel, not on the home behind it. */
-  solid: { outline: readonly Spot[]; boards?: readonly (readonly [number, number, number, number])[] };
+  made: Record<Cut, Made>;
   sounds: UiSounds;
   /** Which sound it opens with. */
   is: 'shop' | 'basket';
@@ -48,6 +51,7 @@ const RIGHT = 30; // from the edge of the screen
 const ABOVE = 40, BELOW = 22; // so far do bark, moss and ivy reach over the panel's box at the top, and at the foot
 const LAG = 0.2; // seconds from a button's bubble to the word on it (B44)
 
+export const cutNow = (): Cut => (!screenIs.phone ? 'wide' : screenIs.low ? 'flat' : 'tall');
 const woods = new Map<string, { wood: Sheet; moss: Sheet }>();
 
 export class Nook {
@@ -67,6 +71,8 @@ export class Nook {
   #passing = { ivy: new Passing(), ferns: new Passing() };
   #ghost: HTMLElement | null = null;
   #solid: HTMLElement[] = [];
+  /** The measures it has now: chosen when it opens. */
+  cut: Cut = 'wide';
 
   constructor(parts: Parts) {
     this.#p = parts;
@@ -79,8 +85,11 @@ export class Nook {
     for (const sign of ['pointerover', 'pointerout', 'focusin', 'focusout'] as const) parts.host.addEventListener(sign, () => this.wake());
     parts.host.addEventListener('click', (e) => this.#touched(e));
     addEventListener('pointermove', (e) => this.#passes(e), { passive: true });
-    addEventListener('resize', () => this.#open && (this.#place(), this.relay()));
+    addEventListener('resize', () => this.#open && (cutNow() === this.cut ? (this.#place(), this.relay()) : parts.close())); // a phone that is turned: it opens anew in the other measures
     addEventListener('keydown', (e) => e.key === 'Escape' && this.#open && !document.querySelector('#thing.vine:not([hidden], [inert])') && parts.close()); // the thing in front of it goes first
+  }
+  get #shape(): Shape {
+    return this.#p.made[this.cut].shape;
   }
   get isOpen(): boolean {
     return this.#open;
@@ -93,13 +102,18 @@ export class Nook {
   }
 
   open(look: LookName): void {
-    const { host, content, shape, sounds, is } = this.#p, { w, h } = shape.size;
+    const { host, content, sounds, is } = this.#p, cut = cutNow(), changed = cut !== this.cut;
+    this.cut = cut;
+    const shape = this.#shape, { w, h } = shape.size;
     this.#ghost?.remove();
     this.#open = true;
     this.#look = look;
     host.classList.remove('day', 'night', 'cave');
     host.classList.add(look);
-    if (!this.#solid.length) this.#solid = this.#touchable();
+    host.classList.toggle('tall', cut === 'tall');
+    host.classList.toggle('flat', cut === 'flat');
+    if (changed) this.#solid.forEach((e) => e.remove());
+    if (!this.#solid.length || changed) this.#solid = this.#touchable();
     host.prepend(...this.#solid);
     if (this.#canvas.parentElement !== host) host.prepend(this.#canvas);
     const k = this.#fine;
@@ -128,7 +142,7 @@ export class Nook {
   }
   /** The panel's box is larger than its wood, and beside that one still reaches the home. So the wood gets something of its shape. */
   #touchable(): HTMLElement[] {
-    const { outline, boards = [] } = this.#p.solid, px = (v: number) => `${v.toFixed(0)}px`;
+    const { outline, boards = [] } = this.#p.made[this.cut].solid, px = (v: number) => `${v.toFixed(0)}px`;
     const piece = (points: readonly Spot[]) => {
       const e = Object.assign(document.createElement('div'), { className: 'n-solid' });
       e.style.clipPath = `polygon(${points.map(([x, y]) => `${px(x)} ${px(y)}`).join()})`;
@@ -140,7 +154,14 @@ export class Nook {
     return Math.min(2, fineness() * 1.15);
   }
   #place(): void {
-    const { host, shape: { size: { w, h } }, rowHeight } = this.#p, room = innerHeight - rowHeight() - TOPS - 4, s = (this.#scale = Math.min(1, room / (h + ABOVE + BELOW)));
+    const { host, rowHeight } = this.#p, { w, h } = this.#shape.size;
+    if (this.cut !== 'wide') {
+      // On a phone its foot stands at the foot of the screen, in the middle; sideways at the left, as every sheet.
+      const free = innerHeight - safe.top - Math.max(6, safe.bottom), s = (this.#scale = Math.min(1.1, (free - 12) / h, (innerWidth - safe.left - safe.right - 12) / w));
+      host.style.setProperty('--s', s.toFixed(4));
+      return void Object.assign(host.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${s.toFixed(4)})`, right: `${(this.cut === 'flat' ? innerWidth - safe.left - 8 - w * s : (innerWidth - w * s) / 2).toFixed(1)}px`, top: `${(innerHeight - Math.max(6, safe.bottom) - h * s).toFixed(1)}px` });
+    }
+    const room = innerHeight - rowHeight() - TOPS - 4, s = (this.#scale = Math.min(1, room / (h + ABOVE + BELOW)));
     host.style.setProperty('--s', s.toFixed(4)); // small words shrink less than the rest (nook.css)
     Object.assign(host.style, { width: `${w}px`, height: `${h}px`, transform: s === 1 ? 'none' : `scale(${s.toFixed(4)})`, right: `${RIGHT}px`, top: `${(TOPS + ABOVE * s + Math.max(0, (room - (h + ABOVE + BELOW) * s) / 2)).toFixed(1)}px` });
   }
@@ -194,10 +215,11 @@ export class Nook {
   prepare(look: LookName): void {
     if (this.#open) return;
     this.#look = look;
+    this.cut = cutNow();
     this.#sheets();
   }
   #sheets(): { wood: Sheet; moss: Sheet } {
-    const { shape, is } = this.#p, tone = toneOf(this.#look), key = `${is} ${this.#look === 'day'} ${this.#fine}`;
+    const { is } = this.#p, shape = this.#shape, tone = toneOf(this.#look), key = `${is} ${this.cut} ${this.#look === 'day'} ${this.#fine}`;
     let s = woods.get(key);
     if (!s) {
       const paint = (draw: (g: Brush) => void) => sheet(shape.size.w + 2 * EDGE, shape.size.h + 2 * EDGE, (g) => (g.translate(EDGE, EDGE), draw(g)), this.#fine);
@@ -208,7 +230,7 @@ export class Nook {
   }
   #frame(now: number, seconds: number): boolean {
     if (!this.#open) return false;
-    const t = ((now - this.#begun) / 1000) * QUICK, th = this.theme, { shape } = this.#p, { w, h } = shape.size, g = this.#canvas.getContext('2d')!, k = this.#fine, s = this.#sheets();
+    const t = ((now - this.#begun) / 1000) * QUICK, th = this.theme, shape = this.#shape, { w, h } = shape.size, g = this.#canvas.getContext('2d')!, k = this.#fine, s = this.#sheets();
     let moves = t < 3.2;
     for (const v of this.#ivy) for (const x of v.sprigs) if (swing(x, seconds)) moves = true;
     for (const f of this.#ferns) if (swing(f, seconds)) moves = true;

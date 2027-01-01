@@ -1,0 +1,27 @@
+/* The drum of the rhythm game (drum.ts) in the grown interface, on a wide screen and on a phone: a carved drum in its colours on a pane
+   like the bubbles (over.css has the colours of the hour), with a leaf on the corner, and the rhythm as beads on a thread. */
+.grown #drum { grid-template-columns: auto 1fr; gap: 0 10px; width: 276px; padding: 12px 20px 16px; color: var(--o-ink); background: var(--o-body); border: 1.3px solid var(--o-line); border-radius: 34px 30px 36px 29px / 31px 35px 30px 34px; box-shadow: var(--o-glow); font: 500 17px/1.25 var(--o-words); animation: o-seen .25s, drum-comes .5s var(--o-in); }
+.grown #drum::before { content: ''; position: absolute; left: -25px; top: -19px; width: 46px; height: 40px; background: var(--o-sprig) center / contain no-repeat; transform-origin: 64% 70%; animation: o-grow .8s .25s var(--o-in) backwards; pointer-events: none; }
+.grown #drum .face .portrait { width: 50px; height: 50px; padding: 2px; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #fff 20%, var(--o-moon)); box-shadow: 0 0 0 1px var(--o-moon-line); }
+.grown #drum .say { font-weight: 500; white-space: normal; text-wrap: balance; }
+.grown #drum.yours .say { color: inherit; }
+/* A skin stretched over carved wood, held by a cord in zigzag; gold light round it when it is your turn. */
+.grown #drum .pad { width: 168px; height: 122px; margin: 8px 0 8px; border-radius: 50% 50% 44% 44%; transition: translate .12s; }
+.grown #drum .pad::after { content: ''; position: absolute; inset: 2px -10px -4px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, #ffd977, #ffd97700); opacity: 0; transition: opacity .35s; }
+.grown #drum.yours .pad::after { opacity: .85; animation: o-glows 1.5s ease-in-out infinite; }
+.grown #drum .pad::before { left: 11px; right: 11px; top: 32px; bottom: 2px; border: 0; border-radius: 6px 6px 46% 46% / 4px 4px 32% 32%; background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 88' preserveAspectRatio='none'%3E%3Cpath d='M-4 20L12 76 28 27 45 82 60 30 73 84 86 30 101 82 118 27 134 76 150 20' fill='none' stroke='%23241006' stroke-opacity='.45' stroke-width='5'/%3E%3Cpath d='M-4 18L12 74 28 25 45 80 60 28 73 82 86 28 101 80 118 25 134 74 150 18' fill='none' stroke='%23fff0cf' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+  linear-gradient(90deg, #1a0a0480, transparent 22%, #ffffff30 42%, transparent 62%, #1a0a0490),
+  linear-gradient(color-mix(in srgb, var(--main) 88%, #fff), var(--main) 45%, color-mix(in srgb, var(--main) 60%, #1c0c05)); box-shadow: 0 9px 14px #0a1d3052, inset 0 -7px 10px #1a0a0466; }
+.grown #drum .skin { left: 4px; right: 4px; top: 4px; height: 60px; border: 0; background: radial-gradient(60% 55% at 42% 36%, #fffef8, color-mix(in srgb, var(--second) 34%, #fff6e2) 70%, color-mix(in srgb, var(--second) 55%, #e6cfa4)); box-shadow: 0 0 0 3.5px #8a5b34, 0 0 0 5px #e7bd84, 0 5px 8px #1a0a0480, inset 0 -5px 9px #a9783c66; }
+.grown #drum.yours .skin { animation: none; }
+.grown #drum .pad:is(.tik, .thump) .skin { background: radial-gradient(60% 55% at 42% 36%, #fff, #ffe9ac 70%, #f6c862); }
+.grown #drum .pad:focus-visible { outline: 2.5px solid #f0b84a; }
+.grown #drum .dots { width: 190px; height: 22px; }
+.grown #drum .dots::before { content: ''; position: absolute; left: -8px; right: -8px; top: 50%; height: 1.5px; background: var(--o-line); opacity: .7; }
+.grown #drum .dots i { width: 15px; height: 15px; border: 0; background: radial-gradient(circle at 38% 30%, #fff, var(--o-moon) 55%, var(--o-moon-line)); box-shadow: 0 1px 3px #0a1d3059; }
+.grown #drum .dots i.its { background: radial-gradient(circle at 38% 30%, #fffdf0, #ffd977 55%, #e39f33); box-shadow: 0 0 10px 2px #ffd977b3; }
+.grown #drum .dots i.yours { background: radial-gradient(circle at 38% 30%, #fff, #f08aa0 50%, #b93557); box-shadow: 0 0 10px 2px #ff9fb4b3; }
+.grown.phone #drum { bottom: calc(var(--foot) + 4px); z-index: 4; }
+@keyframes drum-comes { from { transform: translateY(40px) scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .grown #drum, .grown #drum::before, .grown #drum.yours .pad::after { animation: none; } }

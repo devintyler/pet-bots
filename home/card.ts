@@ -1,8 +1,8 @@
 // The row of small portraits, and the card about whoever was tapped. Names, notes and answers come from a model or the
 // server, so they are only ever set as plain text.
 //
-// The card has three forms with the same parts: the small one for a phone, and two grown ones for a wide screen, outside and for
-// whoever is in the old tree (ui/creature-card.ts, ui/tree-card.ts). What is said here goes into all of them; `this.#grown` is
+// The card has five forms with the same parts: two grown ones for a wide screen, outside and for whoever is in the old tree
+// (ui/creature-card.ts, ui/tree-card.ts), the same two as low sheets for a phone (ui/sheet-card.ts), and the small one of before. What is said here goes into all of them; `this.#grown` is
 // the grown one that is up or was last, and `this.#grown.arranged` says whether one is.
 import { isLeap } from '../shared/place.ts';
 import { TREE, inTree } from '../shared/tree.ts';
@@ -22,7 +22,9 @@ import { drawn, signNow } from './aim-signs.ts';
 import { mindWords } from './minds-words.ts';
 import { YOU, piecesOf } from './minds.ts';
 import type { OnMind } from '../shared/mind.ts';
-import { CreatureCard, WIDE } from './ui/creature-card.ts';
+import { CreatureCard } from './ui/creature-card.ts';
+import { onKind, screenIs } from './ui/screen.ts';
+import { sheetCard } from './ui/sheet-card.ts';
 import type { Form, Part } from './ui/creature-card.ts';
 import { TreeCard } from './ui/tree-card.ts';
 import { SIGNS } from './ui/arrange.ts';
@@ -97,7 +99,6 @@ export class Card {
   #cards: Record<Form['name'], CreatureCard>;
   #grown: CreatureCard;
   #row: FaceRow;
-  #wide = matchMedia(WIDE);
   #lookIn: (x: number) => LookName;
   #fill: () => void;
   #goOut: (id: string) => void;
@@ -121,13 +122,13 @@ export class Card {
     this.#row = new FaceRow(at('who'), sounds);
     const parts = { sounds, follows: () => !!this.#id && eye.following === this.#id, rowHeight: () => this.#row.height, left: (part: Part) => this.#left(part) };
     const dwelling = () => ({ room: room.tree?.rooms.find((r) => r.who === this.#id), face: at('card-face').querySelector('img') });
-    this.#cards = { clearings: new CreatureCard(parts), hollow: new CreatureCard(parts, new TreeCard(dwelling)) };
+    this.#cards = { clearings: new CreatureCard(parts), hollow: new CreatureCard(parts, new TreeCard(dwelling)), sheet: new CreatureCard(parts, sheetCard(false)), 'sheet-tree': new CreatureCard(parts, sheetCard(true)) };
     this.#grown = this.#cards.clearings;
     const fits = () => {
-      this.#row.arrange(this.#wide.matches);
+      this.#row.arrange(screenIs.grown);
       if (this.#id && !this.#fits(this.#id)) this.#again(); // the window was made narrow, or wide
     };
-    this.#wide.addEventListener('change', fits);
+    onKind(fits);
     fits();
     at('close').addEventListener('click', () => this.show(null));
     at('card-more').addEventListener('click', () => {
@@ -195,10 +196,10 @@ export class Card {
     this.#fill(); // before it opens, or it would grow a line a moment later
     this.#grown.open(this.#lookOf(id!));
   }
-  /** Which grown card is for this one just now; null: the small one, on a narrow screen. */
+  /** Which grown card is for this one just now; null: the small one of before, on a phone with `?phone=old`. */
   #formFor(id: string): Form['name'] | null {
-    if (!this.#wide.matches) return null;
-    return inTree(this.#x(id)) ? 'hollow' : 'clearings';
+    if (!screenIs.grown) return null;
+    return inTree(this.#x(id)) ? (screenIs.phone ? 'sheet-tree' : 'hollow') : screenIs.phone ? 'sheet' : 'clearings';
   }
   /** Is the card in the form it should have? */
   #fits(id: string): boolean {

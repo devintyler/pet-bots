@@ -1,5 +1,5 @@
 // The settings on a wide screen: "A chest of drawers". On top what is really used, muting and paying with sparks; below, every other
-// setting and page in a drawer that is pulled out beside the chest. A phone keeps the small sheet and the admin page.
+// setting and page in a drawer that is pulled out beside the chest; on a phone the drawer lies over it until it is shut.
 //
 // It is built anew every time it opens, so closing it leaves nothing open, typed or half asked. It stands inside #sheet, which stays
 // what the page looks at to know whether the settings are open: whoever sets `hidden` on it closes the chest. What is in the drawers is
@@ -24,6 +24,7 @@ import { Loop, calm, fineness } from './panel.ts';
 import { DRAWERS, DRESS } from './settings-words.ts';
 import type { Block } from './settings-words.ts';
 import { TOPS } from './leave.ts';
+import { safe, screenIs } from './screen.ts';
 import type { UiSounds } from './sound.ts';
 import { themeOf } from './themes.ts';
 import type { LookName } from './themes.ts';
@@ -102,7 +103,7 @@ export class SettingsChest {
   }
   /** On a low screen all of it is a little smaller, and it stands clear of the buttons above and the faces below (B43). */
   #fits = (): void => {
-    const root = this.#root, room = innerHeight - this.#p.rowHeight() - TOPS - 4, u = Math.max(0.82, Math.min(1, room / 800));
+    const root = this.#root, phone = screenIs.phone, room = phone ? innerHeight - safe.top - safe.bottom - 20 : innerHeight - this.#p.rowHeight() - TOPS - 4, u = phone ? 1 : Math.max(0.82, Math.min(1, room / 800));
     root?.style.setProperty('--u', u.toFixed(4));
     root?.style.setProperty('--room', `${(room / u).toFixed(0)}px`);
   };
@@ -583,7 +584,7 @@ class WoodPane {
     };
     paintOn(this.#wood, w, h, ROUND, 1, (g) => {
       hollow(g, outline, tone, this.#kind === 'hollow' ? 20 : 13);
-      if (this.#kind === 'tray') front(g, h, tone);
+      if (this.#kind === 'tray' && !screenIs.phone) front(g, h, tone); // on a phone it fills the screen
       light(g);
     });
     paintOn(this.#moss, w, h, ROUND, 1, grow);

@@ -8,6 +8,7 @@ import type { Spot, Step } from './paint.ts';
 import { Panel, boxOf, creep, stepOf } from './panel.ts';
 import type { Vine } from './panel.ts';
 import type { Box } from './pieces.ts';
+import { screenIs } from './screen.ts';
 import { TOPS } from './leave.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName } from './themes.ts';
@@ -79,7 +80,7 @@ export class ThingPane {
       shape: { vines: (c) => (this.#vines = this.#climb(c)), flowers: [] },
       place: () => this.#place(),
       changed: () => this.#names(), // words.ts says a moment later whether it can be named
-      grows: { arrives: (i) => this.#twigs[i] ?? 0.4, it: () => this.#it() },
+      grows: { arrives: (i) => this.#twigs[i] ?? 0.4, it: () => (screenIs.phone && !this.#seen ? null : this.#it()) },
     });
     addEventListener('pointerdown', (e) => (this.#tap = { x: e.clientX, y: e.clientY }), { capture: true, passive: true });
     this.#host.addEventListener('click', (e) => this.#clicked(e));
@@ -108,7 +109,7 @@ export class ThingPane {
   /** It grows. The words and buttons for this thing are in it already. `from`: it was tapped in the panel or on the card around this. */
   open(id: string, from: Element | null): void {
     this.#id = id;
-    this.#inside = !!from;
+    this.#inside = !!from && !screenIs.phone; // there what it was tapped in makes room for it (together.ts)
     this.#side = 0;
     this.#shape = null;
     this.#catchesUp = false;
@@ -273,6 +274,7 @@ export class ThingPane {
   }
   /** Beside the thing, whole on the screen, and clear of the row of faces and of whatever panel it grows from. */
   #place(): void {
+    if (screenIs.phone) return void this.#host.style.setProperty('--zoom', '1'); // a sheet from below (phone.css)
     const f = this.#foot, u = innerHeight < 850 ? 0.88 : 1, { style } = this.#host;
     style.setProperty('--zoom', String(u));
     const { w, h } = boxOf(this.#frame), top = TOPS + 62, floor = innerHeight - this.#p.rowHeight() - 14;
@@ -301,6 +303,17 @@ export class ThingPane {
   }
 
   // ---- how the vine runs ----
+  /** On a phone: once round the thing, down from it to the sheet, and along its rim. Where the thing is not to be seen, up from the foot. */
+  #down(c: Box): Vine[] {
+    const { x, y, wide: w } = this.#foot, s = x > innerWidth / 2 ? -1 : 1, t = c.y - 5, foot = c.y + c.h, edge = (v: number) => (s < 0 ? c.x - v : c.x + c.w + v); // `edge`: so far outside its side
+    this.#twigs = [...this.#frame.children].map((_, i) => 0.18 + i * 0.13);
+    const rim: Spot[] = [[edge(-34), t - 2], [edge(-4), t + 18], [edge(5), t + c.h * 0.34], [edge(0), t + c.h * 0.66], [edge(6), foot - 18]];
+    const other: Vine = { points: [[edge(-c.w * 0.45), t + 1], [edge(-c.w * 0.7), t - 5], [edge(-c.w + 24), t + 1], [edge(-c.w - 4), t + 30], [edge(-c.w - 1), t + 86]], wide: 2, from: 0.5, takes: 0.8, every: 9, leaves: 0.68, bloom: [[0.97, 0.6]] };
+    if (!this.#seen || y > t - 6) return [{ points: [...rim].reverse(), wide: 2.8, from: 0, takes: 0.9, every: 9, leaves: 0.8, main: true, bloom: [[0.97, 0.8]] }, other];
+    const round = coil({ x, y, w }, s), from = x + s * (w * 0.5 + 9);
+    const steps = joined(round.steps, [[from, y - w * 0.12], [from + s * 5, lerp(y, t, 0.5)], [from + s * 1, t - 8], ...(s * (edge(-40) - from) > 60 ? [[lerp(from, edge(-40), 0.5), t + 3] as Spot] : []), ...rim]);
+    return [{ points: [], steps, wide: 3.2, from: 0, takes: 1.2, every: 8, leaves: 0.8, main: true, round: { steps: round.steps.length, behind: (i) => round.behind[i] ?? false }, bloom: [[0.97, 0.8]] }, other];
+  }
   /** Out of your basket: straight to the rim of the round hole, and along it to the left. */
   #rim(f: Round, u: number): Spot[] | null {
     const host = at('basket');
@@ -321,6 +334,7 @@ export class ThingPane {
   }
   /** Everything is worked out in one unit, a pixel of the page or a little less on a low screen, and made as large as that in the end. */
   #climb(c: Box): Vine[] {
+    if (screenIs.phone) return this.#down(c);
     const u = Number(this.#host.style.getPropertyValue('--zoom')) || 1, x = c.x / u, y = c.y / u, w = c.w / u, h = c.h / u;
     const f = { x: this.#foot.x / u, y: this.#foot.y / u, w: this.#foot.wide / u }, s = this.#side || -1, around = this.#around();
     const edge = s < 0 ? x + w : x, X = edge - s * (around ? 36 : 33), round = coil(f, s);

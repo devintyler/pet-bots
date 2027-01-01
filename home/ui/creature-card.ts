@@ -22,8 +22,6 @@ import type { LookName, Theme } from './themes.ts';
 export const letters = (): Promise<unknown> => Promise.all(['400 17px Literata', '500 22px Literata', '300 43px Fraunces', '500 38px Fraunces', '500 38px "Kiwi Maru"'].map((f) => document.fonts.load(f))).catch(() => {});
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-/** So wide and high a page has room for it (the same numbers as in creature-card.css). Below it is a phone, or like one. */
-export const WIDE = '(min-width: 1000px) and (min-height: 600px)';
 
 /** What can be open below the tabs (the menu beside the card). One at a time. */
 const PARTS = ['things', 'friends', 'about', 'ask', 'own', 'forms', 'lines', 'goodbye', 'menu', 'thing'] as const;
@@ -47,7 +45,7 @@ export const parts = {
     <div class="v-part" data-is="goodbye">${here('goodbye')}</div>`,
   menu: `${here('own-open')}<button type="button" data-b="plain" data-part="forms" data-step="6">Wardrobe</button>${here('what', 'goodbye-ask')}`,
 };
-const FRAME = `
+export const FRAME = `
   <div class="v-head">${here('card-name', 'card-feel')}${parts.hearts}</div>
   <div class="v-top"><button type="button" data-b="tiny" data-part="menu" data-step="1" aria-expanded="false" aria-label="More about it" title="More about it">${SIGNS.more}</button>${here('close')}</div>
   <button type="button" class="v-bud" data-part="ask" aria-expanded="false" hidden></button>
@@ -63,7 +61,7 @@ const FRAME = `
 
 /** How the card is put together: its markup, what it stands on, and what happens when something of it opens. */
 export interface Form {
-  readonly name: 'clearings' | 'hollow';
+  readonly name: 'clearings' | 'hollow' | 'sheet' | 'sheet-tree';
   /** The classes of the card in this form (`vine`, which every grown panel has, comes from arrange.ts). */
   readonly classes: readonly string[];
   readonly frame: string;
@@ -76,6 +74,8 @@ export interface Form {
   readonly words?: readonly [first: number, each: number];
   /** Seconds until a part that opens has come to its place. */
   readonly wait?: number;
+  /** How high the part that is open may be, if the form knows better than `#fitDrawer`. */
+  drawer?(frame: HTMLElement): number;
   /** Below `over`, and above the row of faces. */
   place(card: HTMLElement, rowHeight: number, over: number): void;
   opens?(frame: HTMLElement, look: LookName): void;
@@ -178,7 +178,7 @@ export class CreatureCard {
       if (this.#part) this.show(null);
       else if (this.#chat) this.#fold(true);
     });
-    addEventListener('resize', () => this.on && this.#place());
+    for (const sign of ['resize', 'foot']) addEventListener(sign, () => this.on && this.#place());
     void letters();
   }
   /** The card is in this form just now (open or not). */
@@ -246,7 +246,7 @@ export class CreatureCard {
     const zoom = Number(this.#card.style.getPropertyValue('--zoom')) || 1, drawer = this.#frame.querySelector<HTMLElement>('.v-drawer')!;
     if (drawer.hidden || this.#form.name === 'hollow') return; // there every board has its size
     const left = innerHeight - this.#p.rowHeight() - 30 - boxOf(drawer).y;
-    const high = `${Math.max(120, left / zoom - 32).toFixed(0)}px`, { style } = this.#card;
+    const high = `${(this.#form.drawer?.(this.#frame) ?? Math.max(120, left / zoom - 32)).toFixed(0)}px`, { style } = this.#card;
     if (style.getPropertyValue('--drawer') !== high) style.setProperty('--drawer', high);
   }
 

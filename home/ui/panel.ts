@@ -157,6 +157,7 @@ export class Panel {
     parts.content.addEventListener('scroll', () => this.relay(), { capture: true, passive: true });
     addEventListener('pointermove', (e) => this.#passes(e), { passive: true });
     addEventListener('resize', () => this.#open && (this.#fit(), this.relay()));
+    addEventListener('foot', () => this.relay()); // on a phone it stands on the keyboard, or on the bar (screen.ts)
   }
   get look(): LookName {
     return this.#look;

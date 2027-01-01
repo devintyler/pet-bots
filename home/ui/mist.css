@@ -61,10 +61,8 @@ body:has(#album.misty:not([hidden], [inert])) :is(#who, .ui-low) { opacity: 0; p
 #moment.misty #moment-fast[aria-pressed='true'] { background: linear-gradient(#fff6dc, #ffdf9a 45%, #f0b95c); }
 #moment.misty #moment-back { background: var(--yes); color: var(--on); font-weight: 500; }
 /* It is the past: pale mist comes in from all sides, for as long as one is watched, and old colours over everything before and after. */
-@media (min-width: 1000px) and (min-height: 600px) {
-  .watching #line { bottom: 268px; }
-  #flashback { background: radial-gradient(ellipse 74% 70% at 50% 46%, transparent 44%, rgb(250 242 220 / .42) 74%, rgb(252 247 232 / .93) 100%); }
-  #flashback::after { background: radial-gradient(ellipse 80% 80% at 50% 50%, rgb(232 190 120 / .16), rgb(255 248 228 / .5)); }
-}
+:where(.grown) .watching #line { bottom: 268px; }
+:where(.grown) #flashback { background: radial-gradient(ellipse 74% 70% at 50% 46%, transparent 44%, rgb(250 242 220 / .42) 74%, rgb(252 247 232 / .93) 100%); }
+:where(.grown) #flashback::after { background: radial-gradient(ellipse 80% 80% at 50% 50%, rgb(232 190 120 / .16), rgb(255 248 228 / .5)); }
 @media (max-height: 800px) { #album .m-in { padding: 54px 0 20px; } #album.misty #album-close { top: 54px; } #album.misty h2 { font-size: 34px; } .misty .moment .picture { height: 120px; } .misty .moment img { height: 92px; } }
 @media (prefers-reduced-motion: reduce) { .misty * { transition: none !important; } }

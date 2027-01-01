@@ -21,6 +21,10 @@
     <link rel="stylesheet" href="./ui/clearing.css" />
     <link rel="stylesheet" href="./ui/bits.css" />
     <link rel="stylesheet" href="./ui/mist.css" />
+    <link rel="stylesheet" href="./ui/drum.css" />
+    <link rel="stylesheet" href="./ui/phone.css" />
+    <!-- Which interface this screen gets (ui/screen.ts), before the first picture of the page -->
+    <script>{ const wide = matchMedia('(min-width: 1000px) and (min-height: 600px)').matches, old = new URLSearchParams(location.search).get('phone') === 'old'; document.documentElement.classList.toggle('grown', wide || !old); document.documentElement.classList.toggle('phone', !wide && !old); }</script>
     <script type="importmap">
       { "imports": { "three": "/lib/three.module.js", "delaunator": "/lib/delaunator.js", "robust-predicates": "/lib/robust-predicates/index.js" } }
     </script>
@@ -57,6 +61,10 @@
     <div id="gusting" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#fffdf5" stroke-width="2.4" stroke-linecap="round"><path d="M12 12c1.600 0 2.400 2.400 0 3.200-3.200.800-5.600-2.400-4-5.600 2.400-4 8.800-3.200 9.600 1.600.800 5.600-4.800 9.600-10.400 7.200"/></svg></div>
 
     <nav id="who" aria-label="Who is here"><button type="button" id="say-open" aria-label="Say something to everyone on the screen" title="Say something to everyone on the screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500c5.500 0 9.500 3.200 9.500 7.500s-4 7.500-9.500 7.500c-1 0-2-.1-2.900-.4L4 20.500l1.300-4C3.600 15.100 2.500 13.200 2.500 11c0-4.300 4-7.500 9.500-7.500z" fill="#fffdf5" stroke="#1e3b3a" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8" cy="11" r="1.300" fill="#1e3b3a"/><circle cx="12" cy="11" r="1.300" fill="#1e3b3a"/><circle cx="16" cy="11" r="1.300" fill="#1e3b3a"/></svg><span>Say to all</span></button></nav>
+
+    <!-- The bar at the foot of a phone, within reach of the thumb (ui/phone-bar.ts). Basket and shop are moved in from #corner -->
+    <nav id="bar" aria-label="Quick actions" hidden><button type="button" id="bar-say">Say</button><button type="button" id="bar-follow" aria-pressed="false">Follow</button><i id="bar-goods"></i><button type="button" id="bar-more" aria-expanded="false" aria-controls="more">More</button></nav>
+    <section id="more" hidden aria-label="More"></section>
 
     <section id="card" hidden aria-label="About this creature">
       <!-- The short card (docs/reviews/2026-12-28-hearts.md, section 5): its face, name and feeling; its hearts with you; the
@@ -174,6 +182,7 @@
 
     <section id="say" class="small" hidden aria-label="Say something to everyone on the screen">
       <h2>Say it to everyone you see</h2>
+      <div id="say-to" role="group" aria-label="Who hears it" hidden></div>
       <p id="say-hear" role="status"></p>
       <form id="say-line" class="line">
         <input type="text" maxlength="80" aria-label="Say something to everyone on the screen" placeholder="They all hear it" autocomplete="off" enterkeyhint="send" />

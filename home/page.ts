@@ -9,7 +9,8 @@
 //   &top=b                        the other look of the buttons at the top (ui/top-row.ts)
 //   &through=off                  scenery stays solid in front of everybody (through.ts; the setting is feel.seeThrough)
 //   &keep=all                     a phone holds every area at once, as it did before (`lean` below). &lean: a PC does as a phone
-//   &bubbles=b                   the other look of what they say and think, on a wide screen (ui/over.css)
+//   &bubbles=b                   the other look of what they say and think (ui/over.css)
+//   &phone=old                    a phone, or a small window, as it looked before it got the grown interface (ui/screen.ts)
 //   &memory                       what the page holds, and whether it lives through a trip to another app (memory-panel.ts)
 //   &speed                        how fast this device draws it, with a test that sends its numbers (speed.ts)
 import * as THREE from 'three';
@@ -74,14 +75,16 @@ import { settingsForm } from './settings-form.ts';
 import { signInNote } from './sign-in.ts';
 import { Touches, nearest, spotsOf } from './touches.ts';
 import { Words, pointOf, snowmanPoint, treeRooms } from './words.ts';
-import { TalkLine } from './talk.ts';
+import { TalkLine, talksHere } from './talk.ts';
 import { Album } from './album.ts';
 import type { Named } from './words.ts';
 import { mixer } from './mixer.ts';
 import { readView } from './view.ts';
 import type { KeptView } from './view.ts';
 import { ECHOES, Sounds } from './sounds.ts';
-import { WIDE, letters } from './ui/creature-card.ts';
+import { letters } from './ui/creature-card.ts';
+import { PhoneBar, sayTo } from './ui/phone-bar.ts';
+import { keyboardIs, onKind, safe, screenIs } from './ui/screen.ts';
 import { Over } from './ui/over.ts';
 import { SettingsChest } from './ui/settings.ts';
 import { UiSounds } from './ui/sound.ts';
@@ -95,7 +98,7 @@ import { KnotholeBasket } from './ui/knothole.ts';
 import { fly } from './ui/fly.ts';
 import { lookAt } from './ui/themes.ts';
 import type { LookName } from './ui/themes.ts';
-import { beyond, slideFor } from './beside.ts';
+import { beyond, liftFor, slideFor } from './beside.ts';
 import type { Box } from './beside.ts';
 import { Toasts } from './toasting/play.ts';
 import { bigEvent } from './tunes.ts';
@@ -824,7 +827,7 @@ const album = new Album({
 });
 
 /** The view is not moved away from somebody who holds it, reads a card, or has asked to follow. */
-const occupied = () => hand.busy || !!eye.following || !!hand.brush || words.typing || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'album'].some((id) => !at(id).hidden) || travels;
+const occupied = () => hand.busy || !!eye.following || !!hand.brush || words.typing || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'album', 'more'].some((id) => !at(id).hidden) || travels;
 let moved = 0;
 /** Whom the view that moves by itself is showing. */
 let showing: readonly string[] = [];
@@ -873,7 +876,7 @@ function viewOf(subject: Subject, now: number): { x: number; y: number; far: num
 let lastTouch = Date.now();
 for (const sign of ['pointerdown', 'keydown', 'wheel'] as const) window.addEventListener(sign, () => (lastTouch = Date.now()), { passive: true });
 window.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && (lastTouch = Date.now()), { passive: true });
-setInterval(() => document.body.classList.toggle('sat-back', director.mode === 'sitting-back' && Date.now() - lastTouch > 6000 && !words.typing && ['card', 'thing', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say'].every((id) => at(id).hidden)), 500);
+setInterval(() => document.body.classList.toggle('sat-back', director.mode === 'sitting-back' && Date.now() - lastTouch > 6000 && !words.typing && ['card', 'thing', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'more'].every((id) => at(id).hidden)), 500);
 
 // ---- what somebody dreams of ----
 /** The sign that stands for a point of the place in a dream: there is no picture of the scenery. */
@@ -898,17 +901,17 @@ function murmur(who: string, words: string): void {
 const pictures = new Pictures(stage);
 /** The stall, if it is in this part of the place: the middle of the picture, or where on the screen it is. */
 const stall = () => { const c = room.place?.counter; return c && !isLeap(c, eye.is) ? c : null; };
-const uiSounds = new UiSounds(() => sounds.forUi), wideScreen = matchMedia(WIDE);
+const uiSounds = new UiSounds(() => sounds.forUi);
 const rowHeight = () => at('who').offsetHeight;
 const hollow = new HollowShop({ sounds: uiSounds, rowHeight, close: () => belongings.closePanels(), mine: () => shop.forMe() });
 const knothole = new KnotholeBasket({ sounds: uiSounds, rowHeight, close: () => belongings.closePanels() });
 const shop = new ShopPanel({
   grown: hollow,
   room, tell, pictures, now: () => clock.now(), bell: () => sounds.bell(),
-  look: () => { const c = stall(); if (c && !(wideScreen.matches && card.who)) (eye.follow(null), eye.show(c.x, 1.16, 8)); },
+  look: () => { const c = stall(); if (c && !(screenIs.wide && card.who)) (eye.follow(null), eye.show(c.x, 1.16, 8)); },
   bought: ({ thing, kind }, to, note) => {
     peek(); // who was that?
-    if (wideScreen.matches && kind !== 'egg') {
+    if (screenIs.grown && kind !== 'egg') {
       // The shop stays open beside the rest: the thing flies out of it, to whom it is for or into your basket.
       const from = document.querySelector('#shop .n-shown')!.getBoundingClientRect(), face = to && document.querySelector(`#who [data-who="${CSS.escape(to)}"]`);
       fly(stage.portrait(thing, 128), { x: from.x + from.width / 2, y: from.y + from.height * 0.9, wide: from.width * 0.7 }, face || at('basket-open'));
@@ -984,10 +987,37 @@ if (wishes.get('bubbles') === 'b') document.body.dataset.bubbles = 'b';
 const topStyle = wishes.get('top') === 'b' ? 'glass' : 'hangs', tops = [new TopRow(at('corner'), uiSounds, topStyle), new CallFlower(at('say-open'), topStyle), new Bits(uiSounds, ['found', 'album-says', 'looker'])];
 const popUps = new PopUps({ sounds: uiSounds, rowHeight, look: () => lookIn(eye.is.x), portrait: (id) => stage.portrait(id, 128), closePanels: () => belongings.closePanels() });
 const mist = new MistAlbum({ sounds: uiSounds, look: () => lookIn(eye.is.x) });
-const arrangeAll = () => [...tops, popUps, mist].forEach((one) => one.arrange(wideScreen.matches));
-wideScreen.addEventListener('change', arrangeAll);
+/** The foot of a phone: who is meant by Follow and Say is whoever is followed or has a card, or else is nearest the middle. */
+const nearestTheMiddle = (): string | null => {
+  let best: string | null = null, least = 1.05;
+  for (const id of room.creatures.keys()) {
+    const w = stage.where(id);
+    if (!w || isLeap(w.middle, eye.is)) continue;
+    const off = Math.abs(above.copy(w.middle).project(camera).x);
+    if (off < least) [best, least] = [id, off];
+  }
+  return best;
+};
+const bar: PhoneBar = new PhoneBar({
+  sounds: uiSounds, rowHeight, look: () => cardLook(eye.is.x),
+  whom: () => card.who ?? eye.following ?? nearestTheMiddle(), following: () => eye.following, name: (id) => room.creatures.get(id)?.record.name ?? 'it',
+  canFollow: () => eye.area !== TREE.area,
+  follow: (id) => (id && ownWay(), eye.follow(id)),
+  say: (to) => toOne(to) || words.openSay(to),
+});
+/** One that can be talked with (nine hearts) is talked with on its card. */
+function toOne(id: string | null): boolean {
+  if (!talksHere(room, id)) return false;
+  words.close();
+  belongings.closePanels();
+  card.show(id);
+  at('card-talk-line').querySelector('input')!.focus();
+  return true;
+}
+const arrangeAll = () => ([...tops, popUps, mist].forEach((one) => one.arrange(screenIs.grown)), tops[0].arrange(screenIs.wide), bar.arrange(screenIs.phone));
+onKind(arrangeAll);
 arrangeAll();
-setInterval(() => room.place && tops.forEach((t) => t.look(cardLook(eye.is.x))), 400); // as the row of faces (card.ts)
+setInterval(() => room.place && [...tops, bar].forEach((t) => t.look(cardLook(eye.is.x))), 400); // as the row of faces (card.ts)
 const pane = new ThingPane({
   sounds: uiSounds, rowHeight,
   foot: (id) => {
@@ -999,12 +1029,12 @@ const pane = new ThingPane({
   view: () => [camera.position.x, camera.position.y, camera.position.z],
   look: (id) => lookIn(stage.where(id)?.middle.x ?? eye.is.x),
   picture: (id) => stage.portrait(id, 128),
-  closeCard: () => card.show(null), close: () => belongings.show(null), spare: () => belongings.spare(),
+  closeCard: () => card.show(null), close: () => belongings.shut(), spare: () => belongings.spare(),
 });
 /** The wood of the shop and the basket is painted ahead, one at a time, once the page has settled. */
-if (wideScreen.matches) [hollow, knothole].forEach((x, i) => setTimeout(() => requestIdleCallback?.(() => x.prepare(lookIn(eye.is.x)), { timeout: 4000 }), 6000 + i * 1500));
-wideScreen.addEventListener('change', () => (belongings.show(null), belongings.closePanels())); // the next one opens in the other form
-const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: () => lookIn(eye.is.x), pane, wide: () => wideScreen.matches, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (ownWay(), belongings.closePanels(), eye.follow(id), card.show(id)) });
+if (screenIs.wide) [hollow, knothole].forEach((x, i) => setTimeout(() => requestIdleCallback?.(() => x.prepare(lookIn(eye.is.x)), { timeout: 4000 }), 6000 + i * 1500));
+onKind(() => (belongings.show(null), belongings.closePanels())); // the next one opens in the other form
+const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: () => lookIn(eye.is.x), pane, grownUp: () => screenIs.grown, beside: () => screenIs.wide, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (ownWay(), belongings.closePanels(), eye.follow(id), card.show(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
 // Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.
@@ -1027,7 +1057,7 @@ function chosen(id: string | null): void {
   if (album.watching) return;
   grown.show(null); // a tap on anything else
   words.close();
-  const beside = wideScreen.matches && !!id && room.creatures.has(id); // somebody's card has room beside the shop or your basket
+  const beside = screenIs.wide && !!id && room.creatures.has(id); // somebody's card has room beside the shop or your basket
   if (!beside && (!id || room.things.get(id)?.in !== SHOP)) belongings.closePanels(); // a tap into the home is a tap elsewhere for the windows at the side too; the counter's own things open the shop
   if (id && eye.following && id !== eye.following) eye.follow(null); // something else was chosen; a tap beside everything (null) leaves following as it is (B47)
   if (id && room.creatures.has(id)) {
@@ -1107,6 +1137,7 @@ const talking = new TalkLine({ room, tell, who: () => card.who, follow: (id) => 
 const words: Words = new Words({
   room, tell, stage, pictures,
   sign: (point) => dreamPicture(point, 'calm'),
+  toWhom: (chosen, pick) => sayTo(at('say-to'), [...room.creatures.values()].map(({ id, record }) => ({ id, name: record.name, picture: () => pictures.of(id, record.name) })), chosen, (id) => toOne(id) || pick(id)),
   thing: () => belongings.looksAt,
   who: () => card.who,
   closeOthers: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null), grown.show(null), (at('sheet').hidden = true)),
@@ -1124,6 +1155,7 @@ const lifted = () => {
   const view = visualViewport!, keyboard = Math.max(0, innerHeight - view.height - view.offsetTop);
   document.body.style.setProperty('--keyboard', `${keyboard}px`);
   document.body.classList.toggle('typing', keyboard > 80);
+  keyboardIs(keyboard); // the sheets of a phone stand on it
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
@@ -1254,21 +1286,21 @@ at('mixer').addEventListener('pointerdown', () => soundOn && sounds.wake()); // 
 // this is for every button and panel. What belongs with a card is left alone.
 document.addEventListener('click', (e) => {
   const on = e.target as Element;
-  const wide = wideScreen.matches, side = !!on.closest('#basket, #shop, #basket-open, #shop-open'); // on a wide screen these stand beside the card
-  if (on !== canvas && !on.closest('#card, #thing, #egg, #who, #name-tag, #spot, #say') && !(wide && side)) (card.show(null), belongings.show(null));
+  const wide = screenIs.wide, side = !!on.closest('#basket, #shop, #basket-open, #shop-open'); // on a wide screen these stand beside the card
+  if (on !== canvas && !on.closest('#card, #thing, #egg, #who, #bar, #more, #name-tag, #spot, #say') && !(wide && side)) (card.show(null), belongings.show(null));
   // The windows at the side (friends, basket, shop) go the same way. Their own buttons are left alone: they open and close them.
   if (on !== canvas && !on.closest(`#hearts, #basket, #shop, #friends, #basket-open, #shop-open, #card, #thing${wide ? ', #who' : ''}`)) belongings.closePanels();
 }, true);
-// The settings: a chest of drawers on a wide screen (ui/settings.ts), the small sheet on a phone. Both are #sheet to the rest of the page.
+// The settings: a chest of drawers (ui/settings.ts), or the small sheet of before. Both are #sheet to the rest of the page.
 const chest: SettingsChest = new SettingsChest({
   sheet: at('sheet'), button: at('look'), mixer: at('mixer'), rowHeight, owner: () => room.may === 'act', tell, sounds: uiSounds, look: woodLook,
   sound: { muted: () => !soundOn, held: () => soundOn && !sounds.awake, mute: (on) => mute(on, 420) },
   tryOut: (key, to) => (key === null ? tryNothing() : tryOut(key, to!)),
   figure: (record) => stage.figure(record, 160),
 });
-wideScreen.addEventListener('change', () => (at('sheet').hidden = true)); // the other one has to be opened anew
+onKind(() => (at('sheet').hidden = true)); // the other one has to be opened anew
 at('look').addEventListener('click', () => {
-  if (wideScreen.matches) return chest.isOpen ? chest.close() : (belongings.closePanels(), void chest.open());
+  if (screenIs.grown) return chest.isOpen ? chest.close() : (belongings.closePanels(), void chest.open());
   const sheet = at('sheet');
   sheet.hidden = !sheet.hidden;
   at('look').setAttribute('aria-expanded', String(!sheet.hidden));
@@ -1276,7 +1308,7 @@ at('look').addEventListener('click', () => {
 // While the live home cannot be seen, it counts as left, as when the tab is: what waits for you waits, and comes when it is
 // seen again. That is while the settings fill the screen (a phone; B30) and while a kept moment plays instead (I48). The
 // settings are closed in several places, so they are watched here rather than told by each.
-const homeCovered = () => link?.covered(album.watching || hides(at('sheet').getBoundingClientRect(), innerWidth, innerHeight));
+const homeCovered = () => link?.covered(album.watching || hides((document.querySelector('#sheet .wood-pane.hollow') ?? at('sheet')).getBoundingClientRect(), innerWidth, innerHeight));
 new MutationObserver(homeCovered).observe(at('sheet'), { attributes: true, attributeFilter: ['hidden'] });
 addEventListener('resize', homeCovered);
 
@@ -1435,9 +1467,13 @@ function aimCamera(): void {
 }
 // ---- beside a panel (beside.ts) ----
 let beside: Box[] = [], besideAt = 0, about: string | null = null, handAt = 0;
-/** The grown panels that lie at the sides now. On a phone they lie below or over everything, and nothing slides. */
+/** The grown panels that lie at the sides now; on a phone the sheet from below, down to the edge of the screen. */
 function panelsBeside(): Box[] {
-  if (!wideScreen.matches || album.watching) return [];
+  if (!screenIs.grown || album.watching) return [];
+  if (screenIs.phone) return [...document.querySelectorAll<HTMLElement>('#card.vine:not([hidden], [inert]) .v-frame, #thing.vine:not([hidden], [inert]) .v-frame, .clearing.vine:not([hidden], [inert], #more) .v-frame')].filter((e) => e.offsetWidth > 0).map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.x - 8, y: r.y - 8, w: r.width + 16, h: innerHeight - r.y + 8 };
+  });
   return [...document.querySelectorAll<HTMLElement>('#card.vine .v-frame, .panel:not(.misty), .wood-pane')].filter((e) => e.offsetWidth > 0 && !e.closest('[inert]')).map((e) => {
     const r = e.getBoundingClientRect(), more = e.matches('.v-frame, .on-wood, .wood-pane') ? 22 : 6; // bark and leaves reach over it
     return { x: r.x - more, y: r.y - more, w: r.width + 2 * more, h: r.height + 2 * more };
@@ -1446,7 +1482,7 @@ function panelsBeside(): Box[] {
 /** Every frame, before the camera is used: whoever the card is about, or whom you follow, comes out from behind a panel. */
 function slideBeside(time: number): void {
   if (time - besideAt > 100) (besideAt = time), (beside = panelsBeside());
-  const [w, h] = [canvas.clientWidth, canvas.clientHeight], who = card.who ?? eye.following;
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight], who = card.who ?? (screenIs.phone ? belongings.looksAt : null) ?? eye.following;
   if (!beside.length || travels) {
     if (about !== null && !travels) eye.byHand !== handAt ? eye.settle() : eye.inner!.nudge(-brought.x, -brought.y); // moved by you, it stays there, as far as the place goes
     brought = { x: 0, y: 0 };
@@ -1461,9 +1497,10 @@ function slideBeside(time: number): void {
   }
   const now = { x: eye.slides.x * w, y: eye.slides.y * h }, it = who && eye.byHand === handAt ? boxOnScreen(who) : null;
   if (it) {
-    const to = slideFor(it, beside, now, { w, h });
+    const to = screenIs.phone && !screenIs.low ? liftFor(it, beside, now, { top: safe.top + 8, h }) : slideFor(it, beside, now, { w, h });
     eye.slides = { x: to.x / w, y: to.y / h };
   }
+  if (screenIs.phone && !screenIs.low) return; // from below nothing is covered at the sides
   const { left, right } = beyond(beside, { x: eye.slides.x * w, y: 0 }, w);
   eye.past(left, right);
 }
@@ -1598,7 +1635,7 @@ function frame(time: number): void {
     const head = headOf(who);
     return head && whereabouts(who)?.off ? { ...head, seen: false } : head;
   };
-  over.wear(wideScreen.matches ? cardLook(eye.is.x) : null);
+  over.wear(screenIs.grown ? cardLook(eye.is.x) : null);
   bubbles.update(now, bubbleOf, canvas.clientWidth);
   dreams.update(now, headOf, canvas.clientWidth);
   heartMoments.update(headOf, canvas.clientWidth);
@@ -1614,6 +1651,7 @@ function frame(time: number): void {
   words.update();
   if (hand.brush) sayBrush();
   card.update();
+  bar.update();
   pane.follow();
   pictures.update();
   forms.update();

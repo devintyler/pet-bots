@@ -28,6 +28,17 @@ export function slideFor(it: Box, panels: readonly Box[], now: Slide, screen: { 
   const most = screen.w * MOST;
   return { x: Math.min(Math.max(x - it.x, -most), most), y: now.y };
 }
+/**
+ * The same on a phone held upright, where a sheet comes from below: up (below 0), so that `it` stands above the sheet, in the middle of
+ * what is free. `top`: where the free part begins. Whoever is taller than that shows at least its head.
+ */
+export function liftFor(it: Box, panels: readonly Box[], now: Slide, { top, h }: { top: number; h: number }): Slide {
+  const seen = { ...it, x: it.x + now.x, y: it.y + now.y };
+  if (seen.y >= top && !panels.some((p) => over(seen, p))) return now;
+  const foot = Math.min(h, ...panels.map((p) => p.y)), room = foot - top - 2 * AIR;
+  const y = room < it.h ? top + AIR : Math.min(it.y, foot - AIR - it.h); // as little as will do
+  return { x: 0, y: Math.max(-h * MOST, Math.min(0, y - it.y)) };
+}
 /** How far past the edges of the place one may look meanwhile, as parts of the screen: as much as is covered there, less what the shift shows already. */
 export function beyond(panels: readonly Box[], slide: Slide, width: number): { left: number; right: number } {
   const { left, right } = free(panels, width);

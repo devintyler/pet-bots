@@ -9,6 +9,7 @@ import { Panel, boxOf, stepOf } from './panel.ts';
 import type { Shape, Vine } from './panel.ts';
 import type { Box } from './pieces.ts';
 import type { Brush } from './paint.ts';
+import { screenIs } from './screen.ts';
 import type { UiSounds } from './sound.ts';
 import type { LookName, Theme } from './themes.ts';
 
@@ -102,7 +103,7 @@ export class Clearing {
   #place(): void {
     const { offsetWidth: w, offsetHeight: h } = this.frame, { style } = this.#host;
     const now = [w, h, innerWidth, innerHeight].join();
-    if (!w || now === this.#placed) return;
+    if (!w || now === this.#placed || screenIs.phone) return; // a phone: phone.css
     this.#placed = now;
     const { x, y } = this.#p.place({ w, h });
     for (const [name, to] of [['--zoom', '1'], ['--left', `${Math.round(x)}px`], ['--top', `${Math.round(y)}px`]]) if (style.getPropertyValue(name) !== to) style.setProperty(name, to);
