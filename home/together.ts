@@ -63,13 +63,17 @@ export function ladder(has: number, small = false): HTMLElement {
   return box;
 }
 
-/** Pictures come from the stage, which may need a moment: until then the first letter stands there. */
+/**
+ * Pictures come from the stage, which may need a moment: until then the first letter stands there. Whoever is an egg just now is shown as
+ * that egg (B63), and with its new face when it has come out: so a picture is looked after for as long as it is on the page.
+ */
 export class Pictures {
-  #stage: Pick<Stage, 'portrait'>;
-  #open: { box: HTMLElement; id: string }[] = [];
+  #picture: (id: string) => string | null;
+  #open: { box: HTMLElement; id: string; src: string }[] = [];
   #asked = 0;
-  constructor(stage: Pick<Stage, 'portrait'>) {
-    this.#stage = stage;
+  /** `picture`: somebody's or something's, or null while there is none. The stage keeps what it has drawn, so asking again is cheap. */
+  constructor(picture: (id: string) => string | null) {
+    this.#picture = picture;
   }
   of(id: string, name: string): HTMLElement {
     const box = make('span', 'portrait');
@@ -78,19 +82,24 @@ export class Pictures {
       return box;
     }
     box.textContent = name.slice(0, 1);
-    this.#open.push({ box, id });
+    this.#open.push({ box, id, src: '' });
     return box;
+  }
+  /** The picture itself, if there is one by now. */
+  find(id: string): string | null {
+    return this.#picture(id);
   }
   /** Every frame. */
   update(): void {
     if (!this.#open.length || performance.now() - this.#asked < 150) return;
     this.#asked = performance.now();
-    this.#open = this.#open.filter(({ box, id }) => {
-      if (!box.isConnected) return false;
-      const src = this.#stage.portrait(id, 128);
-      if (src) box.replaceChildren(Object.assign(new Image(), { src, alt: '' }));
-      return !src;
-    });
+    this.#open = this.#open.filter(({ box }) => box.isConnected);
+    for (const one of this.#open) {
+      const src = this.#picture(one.id);
+      if (!src || src === one.src) continue; // none any more: the last one stays
+      one.src = src;
+      one.box.replaceChildren(Object.assign(new Image(), { src, alt: '' }));
+    }
   }
 }
 
@@ -134,7 +143,7 @@ export class Belongings {
   }
   #name(id: string): string {
     const { room } = this.#p;
-    return id === OWNER ? 'You' : (room.creatures.get(id)?.record.name ?? room.things.get(id)?.record.name ?? 'somebody who has left');
+    return id === OWNER ? 'You' : (room.nameOf(id) ?? room.things.get(id)?.record.name ?? 'somebody who has left');
   }
   get #mine(): ThingNow[] {
     return [...this.#p.room.things.values()].filter((t) => t.in === OWNER);
@@ -157,7 +166,7 @@ export class Belongings {
     at('basket-count').textContent = mine.length ? String(mine.length) : '';
     at('basket-open').setAttribute('aria-label', `Your basket: ${mine.length || 'no'} thing${mine.length === 1 ? '' : 's'} in it`);
     this.#listen();
-    if (!at('hearts').hidden && together) this.#fresh('hearts', [together.pairs, together.each, [...room.creatures.keys()]], () => this.#hearts(together));
+    if (!at('hearts').hidden && together) this.#fresh('hearts', [together.pairs.map((p) => [p, this.#name(p.a)]), together.each], () => this.#hearts(together));
     if (!at('basket').hidden) this.#fresh('basket', mine.map((t) => t.id), () => this.#basket(mine));
     this.#fresh('found', [together?.found ?? [], owner], () => this.#found(owner ? (together?.found ?? []) : []));
     const t = room.things.get(this.#thing ?? '');
@@ -314,7 +323,7 @@ export class Belongings {
     return button;
   }
   goTo(id: string): void {
-    const { stage, eye } = this.#p, where = stage.where(id);
+    const { stage, eye, room } = this.#p, where = stage.where(id) ?? stage.where(room.eggOf(id) ?? '');
     if (where) eye.show(where.middle.x, where.middle.y + 0.35, eye.close);
   }
 

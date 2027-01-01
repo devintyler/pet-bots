@@ -88,7 +88,7 @@ export class Card {
   #pictures: Pictures;
   #showThing: (id: string, from?: HTMLElement) => void;
   #buyFor: (thing: string, who: string) => boolean; // the shop's window on that thing, for that creature; false if you have no shop
-  #forms: { forCard(id: string | null): void };
+  #forms: { forCard(id: string | null): void; goTo(egg: string): void };
   #own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>;
   #drag: (button: HTMLElement, id: string) => void;
   #opens: () => void; // whatever else is open there goes away
@@ -103,10 +103,11 @@ export class Card {
   #fill: () => void;
   #goOut: (id: string) => void;
   #inHand: () => string | null;
+  #sets: () => void;
   #carried: string | null = null; // whom your hand carries, or did when it was last looked
   #looked = -1e9; // when it was last looked up which look the card and the row should have
 
-  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, look, fill, goOut, inHand }: { /** Whom your hand carries just now. */ inHand: () => string | null; /** Out of the old tree, to this one, and its card. */ goOut: (id: string) => void; /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; /** Which look the interface has at this place of the home. */ look: (x: number) => LookName; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string, from?: HTMLElement) => void; opens: () => void; forms: { forCard(id: string | null): void }; drag: (button: HTMLElement, id: string) => void }) {
+  constructor({ room, eye, stage, tell, pictures, showThing, buyFor, opens, forms, own, drag, brush, sounds, look, fill, goOut, inHand, sets }: { /** You have chosen where the view goes. */ sets: () => void; /** Whom your hand carries just now. */ inHand: () => string | null; /** Out of the old tree, to this one, and its card. */ goOut: (id: string) => void; /** The lines to talk and to say something, which others keep, for whoever the card is about now. */ fill: () => void; sounds: UiSounds; /** Which look the interface has at this place of the home. */ look: (x: number) => LookName; buyFor: (thing: string, who: string) => boolean; own: Pick<OwnSheet, 'open' | 'close' | 'refresh'>; brush: (who: string) => void; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; showThing: (id: string, from?: HTMLElement) => void; opens: () => void; forms: { forCard(id: string | null): void; goTo(egg: string): void }; drag: (button: HTMLElement, id: string) => void }) {
     this.#drag = drag;
     this.#opens = opens;
     this.#forms = forms;
@@ -122,6 +123,7 @@ export class Card {
     this.#fill = fill;
     this.#goOut = goOut;
     this.#inHand = inHand;
+    this.#sets = sets;
     this.#row = new FaceRow(at('who'), sounds);
     const parts = { sounds, follows: () => !!this.#id && eye.following === this.#id, rowHeight: () => this.#row.height, left: (part: Part) => this.#left(part) };
     const dwelling = () => ({ room: room.tree?.rooms.find((r) => r.who === this.#id), face: at('card-face').querySelector('img') });
@@ -251,7 +253,7 @@ export class Card {
     if (!who || !at('goodbye').hidden) return; // while it asks about a goodbye there is nothing else on the card
     const pair = together?.pairs.find((p) => p.a === id && p.b === OWNER), wish = things.get(together?.each.find((x) => x.who === id)?.wish ?? ''), want = things.get(together?.each.find((x) => x.who === id)?.wants ?? ''), inside = [...things.values()].filter((t) => t.in === id && !t.room), kept = [...things.values()].filter((t) => t.in === id && t.room);
     const mud = dirtWords(who.dirt ?? 0), each = together?.each.find((x) => x.who === id), act = this.#room.acts.get(id), has = pair?.hearts ?? 0;
-    const feel = feelingWords(who, act && act.ends > Date.now() - 4000 ? act : undefined, each, has, (x) => this.#room.creatures.get(x)?.record.name ?? this.#room.things.get(x)?.record.name);
+    const feel = feelingWords(who, act && act.ends > Date.now() - 4000 ? act : undefined, each, has, (x) => this.#room.nameOf(x) ?? this.#room.things.get(x)?.record.name);
     at('card-feel').textContent = feel;
     const others = (together?.pairs ?? []).filter((p) => p.b !== OWNER && (p.a === id || p.b === id));
     const told = this.#room.talks?.get(id)?.facts ?? []; // what it kept from talking, at nine hearts (world/talk.ts)
@@ -391,18 +393,18 @@ export class Card {
     at('card-others-list').replaceChildren(...pairs.sort((a, b) => b.hearts - a.hearts).map((p) => {
       const other = p.a === id ? p.b : p.a;
       if (this.#grown.arranged) {
-        const name = this.#room.creatures.get(other)?.record.name ?? 'Somebody';
-        return this.#grown.friend(this.#pictures.of(other, name), name, p.hearts, p.text, p.cross, () => this.#goTo(other));
+        const name = this.#room.nameOf(other) ?? 'Somebody';
+        return this.#grown.friend(this.#pictures.of(other, name), name, p.hearts, p.text, p.cross, () => this.goTo(other));
       }
       const li = document.createElement('li');
       li.className = p.cross ? 'cross' : '';
       const face = document.createElement('button');
       face.type = 'button';
       face.className = 'face';
-      face.title = `${this.#room.creatures.get(other)?.record.name ?? ''}: open its card`;
+      face.title = `${this.#room.nameOf(other) ?? ''}: open its card`;
       face.setAttribute('aria-label', face.title);
-      face.append(this.#pictures.of(other, this.#room.creatures.get(other)?.record.name ?? '?'));
-      face.addEventListener('click', () => this.#goTo(other));
+      face.append(this.#pictures.of(other, this.#room.nameOf(other) ?? '?'));
+      face.addEventListener('click', () => this.goTo(other));
       li.append(face, hearts(p.hearts, PAIR_HEARTS), Object.assign(document.createElement('span'), { textContent: p.text }));
       return li;
     }));
@@ -419,7 +421,7 @@ export class Card {
   }
   #choiceName(c: Choice): string {
     const point = c.id ? this.#room.place?.points.find((p) => p.id === c.id) : undefined;
-    return point ? point.text.split(/[,;(]/)[0] : c.id ? (this.#room.creatures.get(c.id)?.record.name ?? this.#room.things.get(c.id)?.record.name ?? 'it') : (c.sign ?? 'it');
+    return point ? point.text.split(/[,;(]/)[0] : c.id ? (this.#room.nameOf(c.id) ?? this.#room.things.get(c.id)?.record.name ?? 'it') : (c.sign ?? 'it');
   }
   async #wish(yes: boolean): Promise<void> {
     const who = this.#id;
@@ -446,8 +448,11 @@ export class Card {
     }
     this.#looks.set(id, look);
   }
-  /** Its face was pressed, in the row or among the friends of another (I80): the view goes to it, and its card opens. */
-  #goTo(id: string): void {
+  /** Its face was pressed, in the row, among the friends of another (I80) or in the hearts: the view goes to it, and its card opens. */
+  goTo(id: string): void {
+    this.#sets(); // whichever button it was: sitting back ends, or the view would go back to whoever it was watching (B41)
+    const egg = this.#room.creatures.has(id) ? null : this.#room.eggOf(id);
+    if (egg) return this.#forms.goTo(egg); // it is changing: to its egg, as its face in the row does
     // Never the end of following (B47): that is the card's own button, moving the view, or choosing something else.
     if (this.#room.creatures.has(id) && this.#eye.following !== id) this.#eye.follow(id);
     this.show(id);
@@ -473,11 +478,12 @@ export class Card {
       const button = row.appendChild(document.createElement('button'));
       button.type = 'button';
       button.dataset.who = id;
-      button.hidden = this.#room.hatched.has(id); // it would give the name away while the egg still cracks
+      // It would give the name away while the egg still cracks; but of one that only changes everybody knows who is in there.
+      button.hidden = this.#room.hatched.has(id) && !(this.#room.opened?.who === id && this.#room.opened.again);
       button.title = `Go to ${record.name}`;
       button.setAttribute('aria-label', button.title);
       face(button, record.name);
-      button.addEventListener('click', () => this.#goTo(id));
+      button.addEventListener('click', () => this.goTo(id));
       this.#faces.set(id, button);
     }
     this.together();
@@ -486,7 +492,7 @@ export class Card {
   #mind(): void {
     const m = this.#id ? this.#room.minds.get(this.#id) : undefined, line = at('card-mind');
     const thing = (x: string) => this.#room.names.get(x) ?? ((name) => name && `the ${name.toLowerCase()}`)(this.#room.things.get(x)?.record.name); // a name you gave it is said as it is
-    const nameOf = (x: string) => this.#room.creatures.get(x)?.record.name ?? thing(x);
+    const nameOf = (x: string) => this.#room.nameOf(x) ?? thing(x);
     const words = m && at('goodbye').hidden ? mindWords(m, nameOf) : '';
     const says = this.#grown.arranged ? words.replace(/^On its mind: ./, (x) => x.at(-1)!.toUpperCase()) : words; // there it has a heading
     if (line.textContent !== says) line.textContent = says;
@@ -507,9 +513,11 @@ export class Card {
     this.#mind();
     const { following } = this.#eye;
     if (performance.now() - this.#looked > 500) this.#dress();
-    if (this.#id && !at('card-face').firstElementChild) {
-      const picture = this.#stage.portrait(this.#id, 128);
-      if (picture) at('card-face').replaceChildren(Object.assign(new Image(), { src: picture, alt: '' }));
+    const box = at('card-face'), shown = box.querySelector('img');
+    if (this.#id && (!shown || shown.dataset.egg)) {
+      const picture = this.#stage.portrait(this.#id, 128), egg = !picture && !shown && this.#pictures.find(this.#id); // it is just coming out
+      if (picture || egg) box.replaceChildren(Object.assign(new Image(), { src: picture || egg, alt: '' }));
+      if (egg) box.querySelector('img')!.dataset.egg = 'yes';
     }
     const press = (e: HTMLElement, on: boolean) => e.getAttribute('aria-pressed') !== String(on) && e.setAttribute('aria-pressed', String(on));
     press(at('follow'), !!this.#id && following === this.#id);
@@ -521,11 +529,16 @@ export class Card {
       const at = this.#stage.where(id)?.middle;
       if (at) button.classList.toggle('elsewhere', isLeap(at, this.#eye.is));
       button.classList.toggle('jealous', this.#room.creatures.get(id)?.upset?.why === 'jealous');
-      if (!ask || button.querySelector('img')) continue;
-      const picture = this.#stage.portrait(id, 128);
-      if (!picture) continue; // for instance, it is still in its egg
+      if (!ask || (button.querySelector('img') && !button.dataset.egg)) continue;
+      const picture = this.#stage.portrait(id, 128), name = this.#room.creatures.get(id)?.record.name ?? '';
+      if (!picture) { // it is still in its egg, or not drawn yet
+        const egg = !button.hidden && !button.querySelector('img') && this.#pictures.find(id);
+        if (egg) (button.dataset.egg = 'yes'), face(button, name, egg);
+        continue;
+      }
+      delete button.dataset.egg;
       button.hidden = false;
-      face(button, this.#room.creatures.get(id)?.record.name ?? '', picture);
+      face(button, name, picture);
     }
   }
   /** Now and then: the look of the card and of the row, which change with the hour and with who goes where. */

@@ -164,13 +164,18 @@ const sounds = new Sounds();
 let playsBehind = false; // set by the mixer: the music and the place go on when the page is out of sight
 mixer(at('mixer'), (channel, level) => sounds.level(channel, level), (on) => (sounds.bubbles = on), (plays) => (playsBehind = plays));
 let feel: FeelSettings = startingSettings().feel;
-const bubbles = new Bubbles(at('bubbles'), (id) => stage.portrait(id, 128), speak, () => room.eggs.size > 0);
+/** The picture of somebody or something; of whoever is an egg just now, the egg. Null while there is none yet. */
+const pictureOf = (id: string): string | null => {
+  const egg = room.eggOf(id);
+  return stage.portrait(id, 128) ?? (egg && stage.portrait(egg, 128));
+};
+const bubbles = new Bubbles(at('bubbles'), pictureOf, speak, () => room.eggs.size > 0);
 // ---- being told the story, and who moves the view ----
 const caption = new Caption();
 const director = new Director();
 const dreams = new Dreams({ layer: at('bubbles'), picture: dreamPicture, murmur });
 const heartMoments = new HeartMoments(at('bubbles'));
-const minds = new MindBubbles(at('bubbles'), (id) => stage.portrait(id, 128), () => room.eggs.size > 0); // heart 9: its thoughts
+const minds = new MindBubbles(at('bubbles'), pictureOf, () => room.eggs.size > 0); // heart 9: its thoughts
 const room = new Room(stage, clock, {
   welcome(news, first) {
     answered();
@@ -888,7 +893,7 @@ function dreamPicture(id: string, feel: Feel): HTMLElement | null {
     box.innerHTML = drawn(signNow(POINT_SIGNS[point.kind] ?? 'stroll', room.eggs.size > 0)); // our own drawings
     return box;
   }
-  const src = room.creatures.has(id) ? living.face(id, feel, 128) : stage.portrait(id, 128);
+  const src = room.creatures.has(id) ? (living.face(id, feel, 128) ?? pictureOf(id)) : pictureOf(id);
   return src ? Object.assign(new Image(), { src, alt: '' }) : null;
 }
 /** Sleepy babble, very quiet: it is only talking in its sleep. */
@@ -898,7 +903,7 @@ function murmur(who: string, words: string): void {
 }
 
 // ---- hands and buttons ----
-const pictures = new Pictures(stage);
+const pictures = new Pictures(pictureOf);
 /** The stall, if it is in this part of the place: the middle of the picture, or where on the screen it is. */
 const stall = () => { const c = room.place?.counter; return c && !isLeap(c, eye.is) ? c : null; };
 const uiSounds = new UiSounds(() => sounds.forUi);
@@ -973,7 +978,7 @@ function takeBrush(on: boolean, who?: string): void {
 }
 at('brush-done').addEventListener('click', () => takeBrush(false));
 addEventListener('keydown', (e) => e.key === 'Escape' && hand.brush && takeBrush(false));
-const grown: Grown = new Grown({ stage, name: (id) => room.creatures.get(id)?.record.name, opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
+const grown: Grown = new Grown({ stage, name: (id) => room.nameOf(id), opens: () => (card.show(null), belongings.show(null), belongings.closePanels(), forms.showEgg(null)) });
 // ---- the grown interface of a wide screen (ui/) ----
 const hourNow = () => (wishes.has('hour') ? Number(wishes.get('hour')) : clock.hour());
 /** Still water under a roof, otherwise Moonvine by the hour. In the old tree it is dark, whatever the hour. */
@@ -1028,7 +1033,7 @@ const pane = new ThingPane({
 /** The wood of the shop and the basket is painted ahead, one at a time, once the page has settled. */
 if (screenIs.wide) [hollow, knothole].forEach((x, i) => setTimeout(() => requestIdleCallback?.(() => x.prepare(lookIn(eye.is.x)), { timeout: 4000 }), 6000 + i * 1500));
 onKind(() => (belongings.show(null), belongings.closePanels())); // the next one opens in the other form
-const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: shopLook, pane, grownUp: () => screenIs.grown, beside: () => screenIs.wide, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (ownWay(), belongings.closePanels(), eye.follow(id), card.show(id)) });
+const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: shopLook, pane, grownUp: () => screenIs.grown, beside: () => screenIs.wide, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), card.goTo(id)) });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
 // Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.
@@ -1045,7 +1050,7 @@ const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
 } });
 /** "Its room" is on the card only if it has one. Said before the card opens, or the button would come in late (B44). */
 const hasRoom = () => { const none = !card.who || !visit || visit.home.roomOf(card.who) === null; if (at('its-room').hidden !== none) at('its-room').hidden = none; };
-const card: Card = new Card({ fill: () => (talking.update(), words.update(), hasRoom()), goOut: (id) => visit!.goOut(() => (eye.follow(id), card.show(id))), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => (belongings.show(null), belongings.closeHearts(), forms.showEgg(null)) /* what stands where the card does; words.ts closes its own */, inHand: () => hand.carrying, brush: (who) => takeBrush(true, who) });
+const card: Card = new Card({ sets: ownWay, fill: () => (talking.update(), words.update(), hasRoom()), goOut: (id) => visit!.goOut(() => (eye.follow(id), card.show(id))), sounds: uiSounds, look: cardLook, own: ownSheet, room, eye, stage, tell, pictures, forms, drag: (button, id) => belongings.canBeDragged(button, id), showThing: (id, from) => (forms.showEgg(null), belongings.show(id, from)), buyFor: (thing, who) => belongings.openShopFor(thing, who), opens: () => (belongings.show(null), belongings.closeHearts(), forms.showEgg(null)) /* what stands where the card does; words.ts closes its own */, inHand: () => hand.carrying, brush: (who) => takeBrush(true, who) });
 function chosen(id: string | null): void {
   album.close();
   if (album.watching) return;
@@ -1386,9 +1391,9 @@ function whereabouts(id: string): Where | null {
 const edge = new Edge({
   layer: at('edges'),
   where: whereabouts,
-  portrait: (id) => stage.portrait(id, 128),
+  portrait: pictureOf,
   eggThere: () => room.eggs.size > 0,
-  name: (id) => room.creatures.get(id)?.record.name ?? 'Somebody',
+  name: (id) => room.nameOf(id) ?? 'Somebody',
   go(id) {
     const where = stage.where(id);
     if (!where) return;
@@ -1476,7 +1481,7 @@ function aim(c: THREE.PerspectiveCamera, { x, y, far }: Eye['is']): void {
   c.updateMatrixWorld();
 }
 // ---- beside a panel (beside.ts) ----
-let beside: Box[] = [], besideAt = 0, about: string | null = null, handAt = 0;
+let beside: Box[] = [], besideAt = 0, about: string | null = null, handAt = 0, sentAt = 0;
 /** The grown panels that lie at the sides now; on a phone the sheet from below, down to the edge of the screen. */
 function panelsBeside(): Box[] {
   if (!screenIs.grown || album.watching) return [];
@@ -1501,6 +1506,9 @@ function slideBeside(time: number): void {
     eye.past(0, 0);
     return;
   }
+  // Sent to somebody, the view has them in the middle: what the picture was shifted by for the one before does not count any more, and
+  // would put them as far beside it, up to half a screen (B64). Who is only tapped where it stands lets the picture be.
+  if (eye.sent !== sentAt) [sentAt, handAt, eye.slides] = [eye.sent, eye.byHand, { x: 0, y: 0 }];
   if (who !== about || about === null) {
     [about, handAt] = [who ?? '', eye.byHand]; // another one: it may slide again
     if (who) bringNear(who);

@@ -45,6 +45,9 @@ export class Eye {
   #past = { left: 0, right: 0 };
   /** How often the hand itself has moved the view, also inside the tree. */
   byHand = 0;
+  /** How often the view was sent to somebody or something (a face, a friend, a notice): it then begins afresh, without the old shift. */
+  sent = 0;
+  #sentLast = false; // sent there, and not moved by the hand since
   #touch = false; // the last move was a finger's: its glide keeps the ground under it
   get #within(): boolean {
     return !!this.inner && this.area === this.insideArea;
@@ -111,6 +114,7 @@ export class Eye {
    */
   pan(dx: number, dy: number, atOnce = false): void {
     this.#touch = atOnce;
+    this.#sentLast = false;
     this.byHand++;
     if (this.#within) return this.inner!.pan(dx, dy, atOnce);
     this.moved++;
@@ -134,6 +138,7 @@ export class Eye {
   /** Comes nearer (`by` below 1) or goes back. What is under the finger stays there: x and y from -0.5 to 0.5. */
   zoom(by: number, finger = { x: 0, y: 0 }): void {
     const at = { x: finger.x - this.slid.x, y: finger.y + this.slid.y }; // in the picture as it would be unshifted
+    this.#sentLast = false;
     this.byHand++;
     if (this.#within) return this.inner!.zoomBy(by, at);
     this.moved++;
@@ -151,12 +156,18 @@ export class Eye {
     this.stop();
     this.following = id;
     if (!id) return;
+    this.#isSent();
     this.moved++;
     this.#ease = EASE;
     this.wants.far = this.#near; // also back out from a closer look; pinching while following still comes in
   }
+  #isSent(): void {
+    this.sent++;
+    this.#sentLast = true;
+  }
   /** Glides there: something is happening that one should see. */
   show(x: number, y: number, far: number): void {
+    this.#isSent();
     this.moved++;
     this.#ease = EASE;
     this.#go(x, y, far);
@@ -195,10 +206,13 @@ export class Eye {
     this.#past = { left, right };
     if (this.#place) this.#keepInside();
   }
-  /** The shift becomes the view's own place: the hand has moved it meanwhile, so it does not slide back. */
+  /**
+   * The shift becomes the view's own place: the hand has moved it meanwhile, so it does not slide back. Not if it has been sent
+   * somewhere since: where it goes was meant without any shift, and would be missed by as much (B64).
+   */
   settle(): void {
     if (this.#within) this.inner!.nudge(this.slides.x * this.#wide);
-    else if (!this.following) (this.wants.x -= this.slides.x * this.tall(this.wants.far) * this.#wide), this.#keepInside();
+    else if (!this.following && !this.#sentLast) (this.wants.x -= this.slides.x * this.tall(this.wants.far) * this.#wide), this.#keepInside();
     this.slides = { x: 0, y: 0 };
   }
   update(seconds: number, watched: Watched | null): void {

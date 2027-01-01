@@ -317,7 +317,7 @@ export function ownerReturns(life: Life, since: number): void {
   const w = life.world;
   for (const [pair, has] of Object.entries(w.reached)) {
     const who = pair.split(' ');
-    if (has > (w.before[pair] ?? has) && who.every((x) => x !== OWNER && life.creature(x))) addFound(w, { kind: 'closer', who });
+    if (has > (w.before[pair] ?? has) && who.every((x) => x !== OWNER && livesHere(life, x))) addFound(w, { kind: 'closer', who });
   }
   for (const t of w.things.filter((x) => x.at && !x.wrapped && x.made && x.by && x.made > since).slice(-16)) addFound(w, { kind: 'made', thing: t.id, who: t.by ? [t.by] : [] });
 }
@@ -325,13 +325,15 @@ export function ownerReturns(life: Life, since: number): void {
 function listPresents(w: World): void {
   for (const t of w.things) if (t.at && isYours(t) && !w.found.some((f) => f.kind === 'present' && f.thing === t.id)) addFound(w, { kind: 'present', thing: t.id, who: t.from ? [t.from] : [] });
 }
-/** What is gone, opened or old is not news any more. */
+/** In its second egg it is not one of `creatures`, but it has not left either: it changes in there (forms.ts). */
+const livesHere = (life: Life, id: string): boolean => !!life.creature(id) || life.world.forms?.wrapped?.creature.id === id;
+/** What is gone, opened or old is not news any more. What is new about one that changes stays: it went away and came back with it (B63). */
 function stillNew(life: Life, f: Found): boolean {
   const { now, owner, settings } = life.world, t = life.thing(f.thing);
   // Until it has been looked at, however long that takes. With growing switched off everybody is as they hatched.
-  if (f.kind === 'grew') return settings.world.growing && f.who.every((id) => life.creature(id));
+  if (f.kind === 'grew') return settings.world.growing && f.who.every((id) => livesHere(life, id));
   if (f.kind !== 'closer') return f.kind === 'present' ? !!t?.at && isYours(t) : !!t?.at && now - f.when < 2 * DAY;
-  return f.who.every((id) => life.creature(id)) && now - Math.max(f.when, owner.watching ? owner.since : 0) < 15 * MINUTE;
+  return f.who.every((id) => livesHere(life, id)) && now - Math.max(f.when, owner.watching ? owner.since : 0) < 15 * MINUTE;
 }
 export function seen(w: World, number: number): void {
   w.found = w.found.filter((f) => f.number !== number);
@@ -352,12 +354,16 @@ function betweenThem(life: Life, c: Creature, o: Creature): string {
 const sayYou = (hearts: number) => YOU[Math.min(YOU.length - 1, Math.floor((hearts * (YOU.length - 1)) / EARNED_HEARTS))];
 const round = (x: number) => Math.round(x * 100) / 100;
 export function togetherNow(life: Life): Together {
-  const w = life.world, here = w.creatures.filter((c) => (c.hatches ?? 0) <= w.now).slice(0, 12);
+  const w = life.world, out = (c: Creature) => (c.hatches ?? 0) <= w.now, here = w.creatures.filter(out).slice(0, 12);
+  // One that changes keeps its place among the others, in its egg and while that opens: everybody knows who is in there. Who comes out
+  // of a first egg is a surprise, and is not listed before.
+  const changes = w.forms?.wrapped?.creature ?? (w.opening?.second ? w.creatures.find((c) => c.id === w.opening!.hatched && !out(c)) : undefined);
+  const all = (changes ? [...here, changes] : here).slice(0, 12);
   listPresents(w);
   return {
-    pairs: here.flatMap((c, i) => [
-      { a: c.id, b: OWNER, hearts: round(yourHearts(c)), text: isLonely(c) ? 'would like to be stroked' : sayYou(yourHearts(c)), cross: false },
-      ...here.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: round(heartsBetween(w, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
+    pairs: all.flatMap((c, i) => [
+      { a: c.id, b: OWNER, hearts: round(yourHearts(c)), text: c === changes ? 'is changing in its egg' : isLonely(c) ? 'would like to be stroked' : sayYou(yourHearts(c)), cross: false },
+      ...all.slice(i + 1).map((o) => ({ a: c.id, b: o.id, hearts: round(heartsBetween(w, c.id, o.id)), text: betweenThem(life, c, o).slice(0, 80), cross: c.sore?.who === o.id || o.sore?.who === c.id })),
     ]),
     each: here.map((c) => ({ who: c.id, lonely: isLonely(c), ...(c.wish && life.thing(c.wish.thing)?.in === DREAM && { wish: c.wish.thing }), ...(wantShown(w, c) && { wants: wantShown(w, c) }), full: full(w, c.id), knows: knowsNow(life, c), ...(openNow(life, c) && { asks: openNow(life, c) }) })),
     found: w.found.filter((f) => stillNew(life, f)).sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || b.number - a.number).map(({ number, kind, thing, who, grown }) => ({ number, kind, who, ...(thing && { thing }), ...(grown && { grown }) })),

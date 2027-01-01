@@ -9,7 +9,7 @@ import { OWNER } from '../shared/together.ts';
 import { change } from '../studio/forms.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
 import { makeLife } from './begin.ts';
-import { grow, setHearts, yourHearts } from './bonds.ts';
+import { addFound, grow, setHearts, togetherNow, yourHearts } from './bonds.ts';
 import { openEgg } from './eggs.ts';
 import { SIXTH_READY, SIXTH_SOON, tendForms } from './forms.ts';
 import type { Drawer } from './forms.ts';
@@ -92,6 +92,30 @@ test('the look is ordered when the sixth heart is half full, waits unseen, and t
   assert.equal(back.wardrobe!.forms[0].looked.by, 'opus', 'only what was looked at');
 });
 
+test('while it is an egg, its hearts and what is new about it stay in their places (B63)', () => {
+  const life = make(), tailor = new Quick(), w = life.world, who = 'selvedge', c = life.creature(who)!;
+  setHearts(life, c, SIXTH_SOON);
+  tailor.ready = true;
+  go(life, MINUTE, tailor);
+  fillTheSixth(life, who);
+  until(life, () => w.forms!.turning?.sixth || w.forms!.wrapped, tailor);
+  const shown = (when: string) => {
+    for (const other of ['steepwell', 'beware']) assert.ok(togetherNow(life).pairs.some((p) => [p.a, p.b].includes(who) && [p.a, p.b].includes(other)), `among the friends ${when}`);
+    assert.equal(Math.floor(togetherNow(life).pairs.find((p) => p.a === who && p.b === OWNER)?.hearts ?? 0), 6, `its hearts with you ${when}`);
+    assert.ok(togetherNow(life).found.some((f) => f.kind === 'closer' && f.who[0] === who), `what is new ${when}`);
+  };
+  addFound(w, { kind: 'closer', who: [who] });
+  shown('before');
+  until(life, () => w.forms!.wrapped, tailor);
+  shown('in its egg');
+  assert.match(togetherNow(life).pairs.find((p) => p.a === who && p.b === OWNER)!.text, /egg/);
+  until(life, () => openEgg(life, w.forms!.wrapped!.egg).ok, tailor);
+  until(life, () => !w.forms!.wrapped, tailor);
+  assert.ok(hatching(life.creature(who)!, w.now));
+  shown('while the egg opens');
+  until(life, () => !w.opening, tailor);
+  shown('when it is out');
+});
 test('without the look the sixth heart has its small moment; the wrapping up follows once the look is there', () => {
   const life = make(), w = life.world, c = life.creature('beware')!;
   fillTheSixth(life, 'beware');

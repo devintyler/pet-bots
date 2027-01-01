@@ -180,18 +180,20 @@ export class Forms {
       if (!button) {
         button = row.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'in-egg' }));
         face(button, egg.of.name);
-        button.addEventListener('click', () => {
-          const where = this.#p.stage.where(id);
-          this.#p.eye.follow(null);
-          if (where) this.#p.eye.show(where.middle.x, where.middle.y + 0.35, this.#p.eye.close);
-          this.showEgg(id);
-        });
+        button.addEventListener('click', () => this.goTo(id));
         this.#eggs.set(id, button);
       }
       button.title = `${egg.of.name}, in its second egg`;
       button.setAttribute('aria-label', button.title);
       button.classList.toggle('ready', egg.ready);
     }
+  }
+  /** To this egg, and what there is to say about it. */
+  goTo(id: string): void {
+    const where = this.#p.stage.where(id);
+    this.#p.eye.follow(null);
+    if (where) this.#p.eye.show(where.middle.x, where.middle.y + 0.35, this.#p.eye.close);
+    this.showEgg(id);
   }
   showEgg(id: string | null): void {
     this.#egg = id && this.#p.room.eggs.get(id)?.of ? id : null;

@@ -46,6 +46,16 @@ test('whoever wraps itself up is not gone: its egg says who is in there', () => 
   assert.ok(r.creatures.has('thunderpuff') && !r.eggs.size);
   assert.equal(r.wardrobes.get('thunderpuff')!.forms.length, 2);
 });
+test('it keeps its name while it is an egg, and the page knows which egg to show for it (B63)', () => {
+  const { room: r } = room(), [wrap] = find('wrap'), [hatch] = find('hatch');
+  for (const n of preview.news) r.hear(n);
+  r.update(wrap.when - 1);
+  assert.equal(r.eggOf('thunderpuff'), null);
+  r.update(wrap.when + 1);
+  assert.deepEqual([r.nameOf('thunderpuff'), r.eggOf('thunderpuff')], ['Thunderpuff', wrap.egg.id]);
+  r.update(hatch.when + 1); // it has its name back already, but still no face: it is coming out of that egg
+  assert.deepEqual([r.nameOf('thunderpuff'), r.eggOf('thunderpuff')], [hatch.creature.record.name, wrap.egg.id]);
+});
 test('a page that missed the moment finds the egg, and nobody walks off', () => {
   const { room: r, notes } = room(), [first] = find('welcome'), [wrap] = find('wrap');
   r.hear(first);

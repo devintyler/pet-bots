@@ -105,6 +105,18 @@ export class Room {
   is(id: string): 'creature' | 'thing' | 'egg' | 'spark' | null {
     return this.creatures.has(id) ? 'creature' : this.things.has(id) ? 'thing' : this.eggs.has(id) ? 'egg' : this.sparks.has(id) ? 'spark' : null;
   }
+  /**
+   * The egg in which this creature is: its second one, or the one it is coming out of just now. There is no picture of it then, and it
+   * is shown as that egg. An id that the stage does not know any more, some time after it hatched, does no harm.
+   */
+  eggOf(id: string): string | null {
+    for (const e of this.eggs.values()) if (e.of?.who === id) return e.id;
+    return this.opened?.who === id ? this.opened.egg : null;
+  }
+  /** The name of a creature, also while it is an egg and changes; nothing for anybody who is not here. */
+  nameOf(id: string): string | undefined {
+    return this.creatures.get(id)?.record.name ?? [...this.eggs.values()].find((e) => e.of?.who === id)?.of?.name;
+  }
   /** What you have just done to a lamp, before the server has heard of it. */
   lamp(point: string, until: number | null): void {
     if (until) this.dark.set(point, until);
