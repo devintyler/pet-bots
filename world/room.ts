@@ -6,6 +6,7 @@ import type { Spot } from '../shared/place.ts';
 import { asleep, half, hatching, walking, whereNow, whereTo } from './life.ts';
 import { begin, wayTo } from './acts.ts';
 import { hasBath } from './care.ts';
+import { ceremonyOn } from './ceremony.ts';
 import { walkSeconds } from '../shared/verbs.ts';
 import { apart, freeSpot, pathLength, together } from './walk.ts';
 import { SECOND } from './state.ts';
@@ -169,7 +170,7 @@ function mayStep(life: Life, c: Creature): boolean {
 /** Looks whether somebody stands hidden, and has the hidden one, or else one before it, step aside. */
 export function makeRoom(life: Life): void {
   const w = life.world, again = (ms: number) => life.later({ when: w.now + ms, kind: 'room' });
-  if (w.opening || w.farewell) return; // a big moment places everybody itself
+  if (w.opening || w.farewell || ceremonyOn(w)) return; // a big moment places everybody itself
   if (w.creatures.some((c) => walking(c, w.now))) return again(SECOND);
   const up = w.creatures.filter((c) => !c.carried);
   const hidden = up.filter((c) => !asleep(c) && c.act?.do !== 'hide' && behind(w, c) >= BEHIND);

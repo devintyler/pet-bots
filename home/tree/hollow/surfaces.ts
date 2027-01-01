@@ -157,12 +157,31 @@ export type RoomPaint = {
   uPattern: { value: number }; uWas: { value: number }; uMix: { value: number };
   uLit: { value: number }; uBuilt: { value: number }; uGold: { value: number }; uWinSky: { value: THREE.Color }; uSeed: { value: number };
   uFade: { value: number };
+  /**
+   * How far its colours have spread from its cushion, in room radii: beyond that it is bare wood, without a rug (the opening
+   * of a room, raising.ts). Far more than any room is large: all of it painted, as a room is every other day.
+   */
+  uBloom: { value: number };
+  /** How far the frame of a room that is being built is opened, 0 to 1: its rough boards draw in to slender posts, for new boards to be nailed on. */
+  uOpen: { value: number };
 };
+/** All of a room in its colours. */
+export const PAINTED = 99;
 export const roomPaint = (seed: number): RoomPaint => ({
   uWall: { value: new THREE.Color() }, uRoomLamp: { value: new THREE.Color() }, uRug: { value: new THREE.Color() },
   uPattern: { value: 0 }, uWas: { value: 0 }, uMix: { value: 1 }, uLit: { value: 1 }, uBuilt: { value: 1 }, uGold: { value: 0 },
-  uWinSky: { value: new THREE.Color() }, uSeed: { value: seed }, uFade: { value: 1 },
+  uWinSky: { value: new THREE.Color() }, uSeed: { value: seed }, uFade: { value: 1 }, uBloom: { value: PAINTED }, uOpen: { value: 0 },
 });
+
+/**
+ * The edge of the colours as they spread over bare wood: `bloomed` is 1 where they have come, 0 where not yet; `brim` is the
+ * light that runs along the edge.
+ */
+const BLOOM_CODE = /* glsl */ `
+uniform float uBloom;
+float bloomed(float far, vec2 p){ if(uBloom>50.) return 1.; return 1.-smoothstep(uBloom-.05,uBloom,far+.16*fbm(p*3.)); }
+float brim(float far, vec2 p){ if(uBloom>50.) return 0.; float e=far+.16*fbm(p*3.)-uBloom; return smoothstep(-.22,-.02,e)*(1.-smoothstep(-.02,.03,e)); }
+`;
 
 /** The six patterns of look.ts as masks, 0 or 1, in units of the wall (a room's radius is 1). */
 const PATTERN_CODE = /* glsl */ `
@@ -184,12 +203,12 @@ export function roomFloor(paint: RoomPaint): THREE.ShaderMaterial {
   return material(/* glsl */ `
 uniform vec3 uWall, uRoomLamp, uRug, uWinSky; uniform float uLit, uBuilt, uGold, uSeed, uFade, uPattern;
 uniform vec2 uMiddle; uniform float uSize, uTurn, uTop;
-${PATTERN_CODE}
+${PATTERN_CODE}${BLOOM_CODE}
 void main(){
   vec3 n=normalize(vN);
   vec2 d=(loc.xz-uMiddle)/uSize; float r=length(d);
   vec2 b=mat2(cos(uTurn),-sin(uTurn),sin(uTurn),cos(uTurn))*d; // the boards run towards the fire
-  vec3 c;
+  vec3 c; float shine=0.;
   if(n.y<.5){ // the edge of the floor, a dark band
     c=vec3(.28,.16,.09)*(.8+.3*vn(loc.xz*30.));
     c=mix(c,vec3(.10,.05,.03),ink(loc.y-uTop,1.8));
@@ -200,6 +219,9 @@ void main(){
     wood=mix(wood,vec3(.25,.14,.07),smoothstep(.06,.0,abs(fract(board)-.5)-.44));
     // a seam across each board, at a different place
     wood=mix(wood,vec3(.3,.17,.09),smoothstep(.02,.0,abs(fract(b.y*.9+h*3.)-.5)-.48)*.8);
+    vec3 fresh=mix(vec3(.84,.64,.42),vec3(.96,.77,.54),h)*(.88+.18*vn(vec2(b.y*1.5+h*9.,board)*vec2(1.,9.)));
+    fresh=mix(fresh,vec3(.36,.21,.11),smoothstep(.0,.03,abs(fract(board)-.5)-.45)*.8);
+    wood=mix(fresh,wood,bloomed(r*.9,b)); // new boards are pale, until the room has its colours
     vec3 bare=mix(vec3(.5,.45,.4),vec3(.62,.56,.5),h)*(.85+.2*vn(b*vec2(9.,40.)));
     bare=mix(bare,vec3(.2,.16,.13),smoothstep(.05,.0,abs(fract(board)-.5)-.44)); // gaps between loose boards
     float dust=smoothstep(.82,.9,vn(b*28.))*smoothstep(.75,.2,r);
@@ -207,19 +229,20 @@ void main(){
     c=mix(bare,wood,uBuilt);
     // the rug: an oval with a border and the room's pattern, a little fuzzy at its edge
     float rr=length(b), edge=.62+.02*vn(vec2(atan(b.y,b.x)*30.,0.));
-    float rug=(1.-smoothstep(edge-.02,edge,rr))*uBuilt;
+    float rug=(1.-smoothstep(edge-.02,edge,rr))*uBuilt*bloomed(rr,b);
+    shine=brim(rr,b)*uBuilt;
     vec3 rc=uRug*(.85+.2*vn(b*60.));
     rc=mix(rc,mix(uRug,vec3(1.,.95,.85),.55),smoothstep(.04,.0,abs(rr-edge+.1)-.02)); // the border
     rc=mix(rc,uRug*.6,patternOf(uPattern,b*1.3)*.45*(1.-smoothstep(edge-.16,edge-.13,rr)));
     c=mix(c,rc,rug);
-    c=mix(c,vec3(.12,.06,.03),ink(rr-edge,1.4)*uBuilt*.7);
+    c=mix(c,vec3(.12,.06,.03),ink(rr-edge,1.4)*uBuilt*.7*bloomed(rr,b));
     // its own rim, inked
     c=mix(c,vec3(.12,.07,.04),ink(r-.985,1.8));
     c=mix(c,mix(c,vec3(1.,.8,.3),.6),uGold*smoothstep(.95,.985,r)*(1.-smoothstep(.985,1.,r)));
   }
   vec3 lit=litBy(n,at,.35);
   lit*=mix(.55,1.,uLit);
-  gl_FragColor=vec4(misty(lin(c)*lit,far)*uFade,1.);
+  gl_FragColor=vec4(misty(lin(c)*lit+shine*vec3(1.1,.62,.2),far)*uFade,1.);
 }`, { ...paint, uMiddle: { value: new THREE.Vector2() }, uSize: { value: 1 }, uTurn: { value: 0 }, uTop: { value: 0.05 } });
 }
 
@@ -231,18 +254,18 @@ void main(){
  */
 export function roomWall(paint: RoomPaint): THREE.ShaderMaterial {
   return material(/* glsl */ `
-uniform vec3 uWall, uRoomLamp, uWinSky; uniform float uLit, uBuilt, uGold, uSeed, uFade, uPattern, uWas, uMix, uWindow, uWindowHigh;
+uniform vec3 uWall, uRoomLamp, uWinSky; uniform float uLit, uBuilt, uGold, uSeed, uFade, uPattern, uWas, uMix, uWindow, uWindowHigh, uOpen;
 varying float top;
-${PATTERN_CODE}
+${PATTERN_CODE}${BLOOM_CODE}
 void main(){
   vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
   float u=vUv.x, v=vUv.y, h=top;
   if(h<.04) discard;
   float windowIn=0.; vec3 glass=vec3(0.);
-  vec3 c;
+  vec3 c; float shine=0.;
   bool inner=gl_FrontFacing;
   // the frame of posts while it is built: everything between the posts is away
-  float post=smoothstep(.05,.0,abs(fract(u*2.2)-.5)-.42);
+  float post=smoothstep(.05,.0,abs(fract(u*2.2)-.5)-mix(.42,.035,uOpen));
   float rail=smoothstep(.03,.0,abs(v-h*.55)-.03);
   if(uBuilt<.5 && post<.5 && rail<.5 && v<h-.09) discard;
   if(inner && uBuilt>.5){
@@ -251,6 +274,11 @@ void main(){
     vec3 paintC=mix(vec3(dot(uWall,vec3(.3,.55,.15))),uWall,1.3); // a little stronger than the paint chip: the fire's light makes all paint warm
     c=paintC*(.92+.12*vn(p*vec2(7.,9.)));
     c=mix(c,uWall*mix(vec3(.62),vec3(1.15,1.1,1.05),step(.5,fract(uSeed*.37))),pat*.55);
+    // bare wood until its colours have come up the wall: upright boards, pale and new
+    float plank=u*4.05, tone=h21(vec2(floor(plank),uSeed+3.));
+    vec3 bare=mix(vec3(.96,.76,.52),vec3(1.06,.89,.65),tone)*(.86+.2*vn(vec2(u*34.,v*3.+tone*9.)));
+    bare=mix(bare,vec3(.34,.2,.1),smoothstep(.0,.03,abs(fract(plank)-.5)-.455)*.8);
+    c=mix(bare,c,bloomed(1.+v*.8,p)); shine=brim(1.+v*.8,p);
     // panels of wood below, with a rail on top of them
     float wains=1.-smoothstep(.31,.33,v);
     vec3 panel=mix(vec3(.47,.29,.16),vec3(.60,.39,.22),vn(vec2(u*3.,v*30.)))*(1.-.35*smoothstep(.04,.0,abs(fract(u*2.)-.5)-.45));
@@ -283,9 +311,35 @@ void main(){
   vec3 lit=litBy(n,at,.4);
   lit*=mix(.5,1.,uLit);
   vec3 col=lin(c)*lit + uGold*cap*vec3(.35,.22,.05);
+  col+=shine*(1.-cap)*vec3(1.1,.62,.2);
   col=mix(col,lin(glass),windowIn*(1.-cap)); // the window shines by itself
   gl_FragColor=vec4(misty(col,far)*uFade,1.);
 }`, { ...paint, uWindow: { value: 0 }, uWindowHigh: { value: 1.08 } }, { side: THREE.DoubleSide });
+}
+
+/**
+ * One board of a wall that is being built: raw wood, each of its own tone (`uTone`), inked round its edge, with the heads of its
+ * nails (`uNails` 0 to 2). `uSeam`: light from inside the room, that shows along its edges;
+ * `uWork`: a little warm light to work by, so that the building is seen at night too. `uv` is the board's face.
+ */
+export function rawBoard(tone: number): THREE.ShaderMaterial {
+  return material(/* glsl */ `
+uniform float uTone, uSeam, uFade, uNails, uWork; uniform vec2 uSize;
+void main(){
+  vec2 p=vUv*uSize; // in room radii
+  vec3 n=normalize(vN);
+  float grain=fbm(vec2(p.x*22.+uTone*31.,p.y*2.2+uTone*17.));
+  vec3 c=mix(vec3(.66,.47,.28),vec3(.90,.71,.47),smoothstep(.2,.8,grain*.7+uTone*.45));
+  vec2 k=(p-uSize*vec2(.35+.3*uTone,.3+.4*fract(uTone*7.)))*vec2(1.,.55); // a knot
+  c=mix(c,vec3(.42,.26,.14),(1.-smoothstep(.012,.03,length(k)))*.8);
+  c=mix(c,c*.72,smoothstep(.012,.0,abs(length(k)-.045)-.003)*.6);
+  vec2 e=min(p,uSize-p); float edge=min(e.x,e.y);
+  c=mix(c,vec3(.17,.09,.05),1.-smoothstep(.008,.02,edge));
+  for(int i=0;i<2;i++){ if(float(i)+.5>uNails) break; float d=length(p-vec2(uSize.x*(i==0?.5:.38),uSize.y*(i==0?.52:.44))); c=mix(c,vec3(.24,.22,.24),1.-smoothstep(.014,.02,d)); }
+  vec3 col=lin(c)*(litBy(n,at,.45)*.95+uWork*vec3(.34,.25,.15));
+  col+=uSeam*(vec3(1.5,.8,.26)*(1.-smoothstep(.0,.05,e.x))+vec3(.3,.15,.05));
+  gl_FragColor=vec4(misty(col,far)*uFade,1.);
+}`, { uTone: { value: tone }, uSeam: { value: 0 }, uFade: { value: 1 }, uNails: { value: 0 }, uWork: { value: 0 }, uSize: { value: new THREE.Vector2(0.25, 1) } });
 }
 
 /** The top of a room's wall, seen from above: the wall has a thickness of wood (or gold), inked at both edges. `uv.y` is 0 inside, 1 outside. */
@@ -422,6 +476,56 @@ void main(){
     uniforms: { uColour: { value: colour }, uStrength: { value: 1 }, uTime: LIGHT.uTime },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
+}
+
+/**
+ * Small lights that are moved by the page, as many as `most`: each a soft dot with a bright middle (raising.ts). `put` says
+ * where one is, how large (in the tree's units) and how bright; what was not put this time is dark.
+ */
+export class Lights {
+  readonly points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  #at: Float32Array;
+  #look: Float32Array;
+  #used = 0;
+  constructor(most: number) {
+    this.#at = new Float32Array(most * 3);
+    this.#look = new Float32Array(most * 2);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.#at, 3));
+    g.setAttribute('aLook', new THREE.BufferAttribute(this.#look, 2));
+    const m = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `attribute vec2 aLook; uniform float uTall; varying float vBright;
+void main(){ vBright=aLook.y; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=aLook.y>0.?max(2.,aLook.x*uTall*projectionMatrix[1][1]/max(.1,-m.z)):0.; }`,
+      fragmentShader: /* glsl */ `precision highp float; varying float vBright;
+void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float halo=pow(1.-r,2.4), core=1.-smoothstep(.1,.24,r);
+  gl_FragColor=vec4((vec3(1.,.58,.2)*halo*1.1+vec3(1.,.9,.62)*core*1.7)*vBright,1.); }`,
+      uniforms: { uTall: { value: 400 } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    this.points = new THREE.Points(g, m);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 5;
+  }
+  /** `tall`: half the picture's height in pixels, times how much larger the tree is drawn. */
+  begin(tall: number): void {
+    this.#used = 0;
+    this.#look.fill(0);
+    this.points.material.uniforms.uTall.value = tall;
+  }
+  put(x: number, y: number, z: number, size: number, bright: number): void {
+    if (bright <= 0.01 || this.#used * 2 >= this.#look.length) return;
+    this.#at.set([x, y, z], this.#used * 3);
+    this.#look.set([size, bright], this.#used * 2);
+    this.#used++;
+  }
+  end(): void {
+    for (const name of ['position', 'aLook']) this.points.geometry.attributes[name].needsUpdate = true;
+  }
+  dispose(): void {
+    this.points.removeFromParent();
+    this.points.geometry.dispose();
+    this.points.material.dispose();
+  }
 }
 
 /** Sparks that rise from the fire and go out: points that move on the graphics card, never on the processor. */

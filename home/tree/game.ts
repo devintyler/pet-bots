@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { Built } from '../scenery/glade.ts';
 import type { Lens } from '../lens.ts';
 import type { HourLook } from '../../draw/ink/index.ts';
+import { STEPS } from '../../shared/ceremony.ts';
 import { ROOM_SHELF, TREE, doorOpen, slotAngle } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { Inside3D, INSIDE_LOOK } from './hollow/inside.ts';
@@ -37,6 +38,14 @@ export type Dweller = { name: string; asleep: boolean; record?: CreatureRecord; 
 /** What the owner gave it, kept in its room (`room` of a thing), in the order of the things. */
 export type Gifts = (who: string) => readonly { id: string; record: ItemRecord }[];
 
+/**
+ * A room that is being opened: which, how far the ceremony is (STEPS of shared/ceremony.ts, in seconds), and the
+ * view that goes with it (`gather` in hollow/inside.ts).
+ */
+export type Opening = { who: string; time: number; gather: NonNullable<Frame['gather']> };
+/** A room before its creature has chosen its colours: everything in it is bare wood and undyed wool. */
+const BARE = { wall: [222, 186, 138] as Rgb, rug: [214, 190, 150] as Rgb, cushion: [240, 226, 200] as Rgb };
+
 export class TreeHome {
   readonly inside: Inside3D;
   #tree: TreeNow = { rooms: [] };
@@ -49,6 +58,8 @@ export class TreeHome {
   welcome(k: number | null): void {
     this.#welcome = k;
   }
+  /** The opening of a room that is going on (home/ceremony/play.ts), or null. */
+  ceremony: Opening | null = null;
   #zoom = 0; // 0 the whole tree, 1 that room close
   #closing: number | null = null; // the room that is closing, while it closes
   #hour: Hour = 'day';
@@ -129,6 +140,19 @@ export class TreeHome {
       const tries = [WALLS[(k * 5 + 3) % WALLS.length], WALLS[(k * 7 + 8) % WALLS.length], hex(r.wall)];
       const wall = since < MOMENT ? tries[Math.min(2, Math.floor((since / MOMENT) * 3.2))] : hex(r.wall);
       const look = { wall: 0, pattern: r.pattern, lamp: 0, rug: 0, pillow: 0 };
+      const opening = this.ceremony?.who === r.who ? this.ceremony : null;
+      if (opening) {
+        // What is seen is the ceremony's: the world's news that it is built comes at about the same moment as the pop, never just then.
+        const { time } = opening, up = time >= STEPS.pop, painted = time >= STEPS.colours && r.built;
+        return {
+          k, leaving: null, name: '', seed: k + 1, gold: false, pics: null as never, raising: time,
+          state: up ? 'awake' : 'building', angle, radius: 0, grow: 1, lamp: [255, 200, 120], was: null, mixing: 1, look, lit: up ? 1 : 0,
+          wall: r.built ? hex(r.wall) : BARE.wall, rug: r.built ? hex(r.rug) : BARE.rug, pillow: painted ? hex(r.cushion) : BARE.cushion,
+          pattern: r.built && PATTERNS.includes(r.pattern) ? r.pattern : 'plain',
+          gifts: up && r.built ? gifts(r.who) : [],
+          ...(painted && dweller?.record && drawsYou(dweller.hearts ?? 0) && { you: { id: r.who, record: dweller.record } }),
+        };
+      }
       return {
         k, leaving: null, name: dweller?.name ?? '', seed: k + 1, gold: false, pics: null as never,
         state: !r.built ? 'building' : r.home || this.#welcome === k ? (dweller?.asleep ? 'asleep' : 'awake') : 'out',
@@ -144,7 +168,7 @@ export class TreeHome {
    * Draws nothing itself: it shapes the tree for this frame and aims the game's camera. `top` and `bottom`: how much of
    * the screen the page's own buttons take above and below.
    */
-  frame(o: { now: number; seconds: number; hour: number; width: number; height: number; top: number; bottom: number; names: (who: string) => Dweller | null; gifts: Gifts }): Frame {
+  frame(o: { now: number; seconds: number; hour: number; width: number; height: number; top: number; bottom: number; names: (who: string) => Dweller | null; gifts: Gifts; pixels?: number }): Frame {
     this.#hour = hourOf(o.hour);
     this.#time += o.seconds;
     this.#size = { width: o.width, height: o.height };
@@ -156,6 +180,7 @@ export class TreeHome {
     const frame: Frame = {
       rooms: this.#rooms, ringR: 0, count: Math.max(1, this.#rooms.length), hour: this.#hour, time: this.#time, fireLevel: 1, fire: 0, fireStyle: 'picture', pillow: 'round',
       focus: this.focus ?? this.#closing ?? -1, zoom: ease(this.#zoom), width: o.width, height: o.height, usable: o.height - o.bottom, top: o.top, // the door stays clear of the buttons below
+      pixels: o.pixels, ...(this.ceremony && { gather: this.ceremony.gather }),
     };
     this.inside.draw(frame);
     this.#frame = frame;
@@ -180,6 +205,9 @@ export class TreeHome {
       const at = this.inside.root.localToWorld(this.inside.middle({ angle: slotAngle(open.k, this.#tree.rooms.length) }).add(new THREE.Vector3(0, 0.85, 0.55)));
       lamps.push({ at, color: '#ffe6c4', strength: open.part * { day: 0.3, dusk: 0.75, night: 1 }[this.#hour] });
     }
+    // The light of a room that pops into place falls on everybody who watches.
+    const k = this.ceremony ? this.#tree.rooms.findIndex((r) => r.who === this.ceremony!.who) : -1, raising = k < 0 ? null : this.inside.raising(k);
+    if (raising) lamps.push({ at: this.inside.inRoom(k, { x: 0, y: 0.8, z: 0.3 })!, color: '#ffc97a', strength: 0.25 + 1.3 * raising.shine(this.ceremony!.time) });
     return lamps;
   }
 

@@ -87,13 +87,18 @@ export function lampPost(paper: Colour, lit: boolean): Drawing {
 
 /** A hammer and a saw lying by a heap of planks: a room that is being built. */
 export function tools(): Drawing {
-  const steel = colourOf('#b9c0c8'), handle = colourOf('#c98a4e');
-  return warm([
-    ...[0, 1, 2].map((i): Shape => ({ outline: box(-0.36 + i * 0.03, 0.03 * i, 0.3 + i * 0.03, 0.03 * i + 0.035), color: shade(PLANK, 0.05 - i * 0.05), surface: 'wood' })),
-    { outline: closedCurve([[0.02, 0.1, 1], [0.32, 0.12], [0.36, 0.2, 1], [0.06, 0.2, 1]], 0.02), color: steel, surface: 'metal', lines: Array.from({ length: 7 }, (_, i) => stroke(0.4, [0.07 + i * 0.04, 0.2], [0.08 + i * 0.04, 0.18])) },
-    { outline: closedCurve([[-0.06, 0.1], [0.04, 0.1], [0.05, 0.22], [-0.07, 0.22]], 0.015), color: handle, surface: 'wood' },
-  ], 0.8);
+  return warm([...heap(), ...sawShapes()], 0.8);
 }
+const heap = () => [0, 1, 2].map((i): Shape => ({ outline: box(-0.36 + i * 0.03, 0.03 * i, 0.3 + i * 0.03, 0.03 * i + 0.035), color: shade(PLANK, 0.05 - i * 0.05), surface: 'wood' }));
+const sawShapes = (): Shape[] => [
+  { outline: closedCurve([[0.02, 0.1, 1], [0.32, 0.12], [0.36, 0.2, 1], [0.06, 0.2, 1]], 0.02), color: colourOf('#b9c0c8'), surface: 'metal', lines: Array.from({ length: 7 }, (_, i) => stroke(0.4, [0.07 + i * 0.04, 0.2], [0.08 + i * 0.04, 0.18])) },
+  { outline: closedCurve([[-0.06, 0.1], [0.04, 0.1], [0.05, 0.22], [-0.07, 0.22]], 0.015), color: colourOf('#c98a4e'), surface: 'wood' },
+];
+/** The same planks and the same saw, each on its own and where it is in `tools`: for when they wake up (raising.ts). */
+export const planks = (): Drawing => warm(heap(), 0.8);
+export const saw = (): Drawing => warm(sawShapes(), 0.8);
+/** The middle of the saw in its drawing: what it turns round. */
+export const SAW_MIDDLE = { x: 0.15, y: 0.15 } as const;
 /** The hammer alone, held at its handle's end (y = 0) so that it can swing. */
 export function hammer(): Drawing {
   return warm([

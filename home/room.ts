@@ -111,7 +111,7 @@ export class Room {
    */
   eggOf(id: string): string | null {
     for (const e of this.eggs.values()) if (e.of?.who === id) return e.id;
-    return this.opened?.who === id ? this.opened.egg : null;
+    return this.opened && this.opened.who === id ? this.opened.egg : null; // asked with no id at all (a dream of nobody) it once took nothing for a match
   }
   /** The name of a creature, also while it is an egg and changes; nothing for anybody who is not here. */
   nameOf(id: string): string | undefined {

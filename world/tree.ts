@@ -27,6 +27,7 @@ import type { RoomNow, TreeNow } from '../shared/tree.ts';
 import { begin } from './acts.ts';
 import { waitsForIt } from './forms.ts';
 import { bondOf, yourHearts } from './bonds.ts';
+import { ceremonyOn, heldBack } from './ceremony.ts';
 import { asleep, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { dice, roll } from './luck.ts';
@@ -121,13 +122,13 @@ export function tendTree(life: Life): boolean {
       changed = true;
     }
     if (!room) continue;
-    const earned = yourHearts(c) >= BUILT_AT;
+    const earned = yourHearts(c) >= BUILT_AT && !heldBack(w, c.id); // while its opening is under way it is still being built (ceremony.ts)
     if (earned && !room.built) {
       Object.assign(room, { built: true, lit: w.now }, choose(w, c, room));
       celebrate(life, c);
       changed = true;
     } else if (!earned && room.built) {
-      // Only "Set hearts" in a test home takes hearts away: the room goes back to being built.
+      // Only "Set hearts" and the scene of its opening, in a test home, take a room away: it goes back to being built.
       Object.assign(room, { built: false, wall: WOOD, pattern: 'plain', rug: WOOD, cushion: WOOD });
       delete room.lit;
       changed = true;
@@ -412,7 +413,7 @@ function keepsMoving(life: Life, c: Creature): void {
     c.plan = treeIdea(life, c); // the friend has gone out: so does the visit
     c.freeAt = Math.min(c.freeAt, w.now + 600);
   }
-  const busy = w.playing?.cast.includes(c.id) || waitsForIt(c) || !!w.farewell || !!w.opening; // a scene, a new look, a goodbye come first
+  const busy = w.playing?.cast.includes(c.id) || waitsForIt(c) || ceremonyOn(w) || !!w.farewell || !!w.opening; // a scene, a new look, a goodbye come first
   if (where || busy || walking(c, w.now) || asleep(c)) return void seen.delete(c.id);
   const since = seen.get(c.id) ?? w.now;
   seen.set(c.id, since);

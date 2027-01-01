@@ -101,6 +101,7 @@ import type { LookName } from './ui/themes.ts';
 import { beyond, liftFor, slideFor } from './beside.ts';
 import type { Box } from './beside.ts';
 import { Toasts } from './toasting/play.ts';
+import { RoomOpening } from './ceremony/play.ts';
 import { bigEvent } from './tunes.ts';
 import { hides } from './covers.ts';
 import type { From } from './sounds.ts';
@@ -1194,8 +1195,11 @@ visit = new TreeVisit({
 addArea(TREE.area, () => visit!.home.built());
 (globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id), camera }); // for scripts that look at the tree (as the look page's `window.tree`)
 scene.add(visit.door.group);
+// A room that is built before everybody's eyes (ceremony/play.ts); for now only a test home's scene begins one.
+const opening = new RoomOpening({ stage: living, visit, sounds, camera, now: () => clock.now(), busy: (who) => { const act = room.acts.get(who); return hand.carrying === who || (!!act?.path.length && act.arrives > clock.now()); } });
+Object.assign(window, { roomOpening: opening }); // for scripts that look at it (`time`); nothing in the page uses it
 // Scenes to watch, in a test home only (scenes.ts): the button stays away in the running game.
-void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id) });
+void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id), opens: (c) => opening.begin(c), opening: () => opening.time });
 eye.inner = visit.home;
 eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {
@@ -1266,7 +1270,7 @@ document.addEventListener('visibilitychange', () => sounds.shown(soundOn && (pla
 // The tune fades out for what is big: a hatching, a transformation, a goodbye, a kept moment.
 setInterval(() => {
   const goodbye = at('dusk').classList.contains('falls'), called = [...room.eggs.values()].some((e) => e.called);
-  sounds.hold(bigEvent({ now: clock.now(), watching: album.watching, called, openedAt: room.opened?.when ?? null, ceremony: room.ceremony, goodbye }));
+  sounds.hold(bigEvent({ now: clock.now(), watching: album.watching, called, openedAt: room.opened?.when ?? null, ceremony: room.ceremony, goodbye }) || opening.quiet);
 }, 300);
 
 /** While a slider moves: how the home would be with it. Nothing is saved. */
@@ -1602,6 +1606,7 @@ function frame(time: number): void {
     hand.update(short);
     stage.update(now);
     toasts.update(short);
+    opening.update(short);
   }
 
   const watched = eye.following ? stage.where(eye.following) : null;
