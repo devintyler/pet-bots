@@ -70,11 +70,12 @@ export function watchSpots(k: number, rooms: number, count: number): { x: number
     for (let z = m.z - 7; z <= m.z + 9; z += 0.3) {
       const dx = x - m.x, dz = z - m.z, far = Math.hypot(dx, dz), fromFire = Math.hypot(x - f.x, z - f.z);
       if (far < R + 0.55 || fromFire > wall || fromFire < flamesFor(rooms) + 0.6) continue;
+      if (z < f.z && z > f.z - 3.2 && Math.abs(x - f.x) < flamesFor(rooms) + 0.45) continue; // the flames would hide it
       if (Math.hypot(x - doorInside.x, z - doorInside.z) < 1) continue;
-      if (others.some((o) => Math.hypot(x - o.x, z - o.z) < R + 0.15)) continue;
+      if (others.some((o) => Math.hypot(x - o.x, z - o.z) < R + 0.15 || (z < o.z && z > o.z - 4 && Math.abs(x - o.x) < R))) continue; // in another's room, or behind its wall
       if (dz > 0 && dz < R + 2.3 && Math.abs(dx) < R + 0.2) continue; // it would hide the room
       if (dz <= 0 && Math.abs(dx) < R + 0.35) continue; // and the room would hide it
-      seats.push({ x, z, costs: far + 0.25 * Math.abs(dz) + (Math.abs(dx) < 0.5 ? 0.5 : 0) });
+      seats.push({ x, z, costs: far + (dz > 0 ? 0.55 : 0.25) * Math.abs(dz) + (Math.abs(dx) < 0.5 ? 0.5 : 0) });
     }
   const taken: Seat[] = [];
   const clear = (s: Seat, by: number) => taken.every((t) => Math.hypot((t.x - s.x) / 0.95, (t.z - s.z) / 1.9) >= by); // beside each other rather than one behind the other
