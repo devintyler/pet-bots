@@ -23,6 +23,30 @@ wraps in the cave. Branch `ui-fix-6`, from `hearts-tree`. No push, no merge, not
 - **I74:** More has three things now. "Say" still begins with whoever is followed.
 - **I77:** the card is 266 px high where it was 316; nothing to press is under 44 px except the hearts (29).
 
+- The cave's title is 24 px, in one line; only the wide panel has it.
+
+## I79: where the time goes
+Emulated iPhone (402 x 740, three pixels to one, sharpness 1.75), CPU four times slower than this mini PC, two rounds each, new and `?phone=old`:
+- **17 to 20 ms a picture, both looks the same; the interface itself 0.1 to 0.2 ms.** The drawing calls are about half of it, the
+  creatures' movement a third. Here that is just 60 a second; a real iPhone 17 measured far quicker in December (`decisions.md`).
+- **While a card opens 33 pictures a second in place of 59,** for about 2.5 s: its vines grow on a canvas.
+- **Done:** the wardrobe behind a closed door is not drawn when a card opens (it held the picture up for about 0.45 s, slowed down); a
+  picture is packed in 2 ms and not 40 (the same bytes); the echo of the interface is built ahead (0.14 s at the first button); eight things
+  were written to the page with every picture though nothing had changed: 120 style passes a second, now none at rest.
+- **The graphics card** (this mini PC's, so only the shares count), 7.5 ms at sharpness 1: every step of 0.25 costs 1.8 ms more. Of 6.6 ms the scenery
+  is 4, the blur 0.9, the creatures 0.9, the glow 0.4.
+- **Left, each for the owner to decide:** sharpness 1.75 to 1.5 on the phone: about a seventh less for the graphics card, lines a little softer.
+  Without the blur: about a seventh, and the depth is gone. Fewer triangles in the scenery: the most to win, coarser edges
+  close up, a piece of work of its own. Vines that do not grow on the phone: a card opens smoothly, and a charm is lost.
+
+## Checked
+Chromium with touch and mouse: the four things a finger does, by phone and by PC; a thing carried to the edge (2.7 to 8.6 lengths a second in
+2 s); twelve faces, eight of them made up; the card by day, in the cave, in the tree, sideways. `npm run check`: 897 passed.
+
+## Not checked
+A real iPhone and Safari; any sound by ear; the rhythm game played in a browser (its beats only in a test); whether the hold feels right; the
+jerkiness the owner sees: it was not seen here, so I79 stays open.
+
 ## Where it stands
-See the rows in `fixes.md`. Try it: `node world/main.ts 8856 --place home/places/glade-deep.json --test-hearts --practice-forms --data
-/home/devin/pets-test/ui-fix6`. Left: the cave title, I78 in a browser, I79 (measure first), the rows, `npm test`.
+Built and committed on `ui-fix-6`. Not pushed, not merged. Next: merge into `hearts-tree`, and the owner tries the rows marked `to try`. To run it:
+`node world/main.ts 8856 --place home/places/glade-deep.json --test-hearts --practice-forms --data /home/devin/pets-test/ui-fix6`.
