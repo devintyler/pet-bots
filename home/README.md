@@ -54,6 +54,7 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &hour=21                             at another time of day
       &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
+      &bubbles=b                           the other look of what they say and think (wide screens; `ui/over.css`)
   /home/bench/                             one tap: what building the place costs on this device (with the speed server below);
                                            `node home/bench/measure.ts` gives the same numbers for this machine
   /home/bench/?parts=3                     (or 4) the glade two or three times beside the cave: can a phone hold more parts, and
