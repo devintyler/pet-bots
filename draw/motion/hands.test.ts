@@ -41,6 +41,15 @@ test('turned to the side, no arm is folded up in front of the face, whatever the
   }
 });
 
+test('clapping at a slant, the far arm stays on its side from the first clap to the last', () => {
+  for (const body of bodies.filter((b) => b.plan !== 'biped')) {
+    const m = creature(body), far = armOf(m, 1), sides = new Set<boolean>();
+    play(m, 1, 'down', 0.4);
+    for (let i = 0; i < 6; i++) play(m, 0.13, 'up', 0.4), play(m, 0.13, 'mouth', 0.4), sides.add(far.forward);
+    assert.equal(sides.size, 1, `${body.plan} ${body.shape}`);
+  }
+});
+
 test('facing the watcher, both arms work in front as they always did', () => {
   for (const body of bodies) for (const hands of CROSSING) {
     const m = creature(body);

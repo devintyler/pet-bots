@@ -45,10 +45,10 @@ const IN_FRONT: readonly (Hands | undefined)[] = ['mouth', 'heart', 'eyes', 'bel
  */
 function crowded(b: Bones, arm: Arm, to: XY, yaw: number, shoulder: XY): boolean {
   if (b.head) return false;
-  const up = arm.wants.pull > 0.5,
-    turned = yaw * arm.side,
+  const turned = yaw * arm.side,
+    there = (shoulder.x - arm.hand.x) * arm.side > 0.03, // its hand is before the body already; not while it is thrown up in a clap
     room = ((shoulder.x - to.x) * arm.side) / arm.ribbon.length;
-  return turned > (!up ? 0.36 : arm.tucked ? 0.2 : 0.5) && room < (up && arm.tucked ? 0.65 : 0.45);
+  return turned > (arm.tucked ? 0.2 : there ? 0.42 : 0.36) && room < (arm.tucked ? 0.65 : 0.45);
 }
 /** Just past the edge of the body, at the height of its work. */
 function pastEdge(b: Bones, arm: Arm, to: XY): XY {
