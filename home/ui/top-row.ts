@@ -3,7 +3,7 @@
 // address): the buttons of the vine cards, with a drawn sign. And "Say to all" among the faces, to match.
 //
 // The buttons are those of index.html, which others fill and listen to (together.ts, shop.ts, album.ts). Here one only looks where
-// they are and paints on a canvas behind them. On a phone nothing of this is there.
+// they are and paints on a canvas behind them. A phone has a bar at the foot instead (phone-bar.ts).
 import { HANGINGS, HANGS_AT, hanging, trumpet } from './hangings.ts';
 import type { Hanging } from './hangings.ts';
 import { Passing, Sparks, clamp, dice, glow, lit, plant, push, sheet, smooth, sprigs, stem, swing, thread, way } from './paint.ts';

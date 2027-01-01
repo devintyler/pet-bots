@@ -1,5 +1,5 @@
 /* The buttons at the top of a wide screen, and "Say to all" among the faces (top-row.ts). What is painted lies on a canvas behind the
-   words. A phone has the buttons of page.css. */
+   words. A phone has a bar at the foot instead (phone-bar.ts). */
 .grown-top.night { --ink: #eef5f1; --shade: #0a1d30; }
 .grown-top.day { --ink: #19362d; --shade: #fbfcf0; }
 .grown-top.cave { --ink: #ebfafa; --shade: #0a1d30; }

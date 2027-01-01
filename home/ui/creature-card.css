@@ -1,4 +1,4 @@
-/* The creature's card and the row of faces on a wide screen (creature-card.ts, face-row.ts). For a phone, and inside the old
+/* The creature's card and the row of faces on a wide screen (creature-card.ts, face-row.ts). On a phone it is a sheet (sheet-card.ts, phone.css); inside the old
    tree, the card is the one of page.css. The size from which a screen is wide is WIDE in creature-card.ts. */
 
 /* ---- the card ---- */

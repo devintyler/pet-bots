@@ -54,7 +54,8 @@ node tools/serve.ts 8803 192.168.50.92     only the page; it needs a recording
       &hour=21                             at another time of day
       &area=cave                           begins in the cave, with the recording `cave`
       &season=summer                       in another season
-      &bubbles=b                           the other look of what they say and think (wide screens; `ui/over.css`)
+      &bubbles=b                           the other look of what they say and think (`ui/over.css`)
+      &phone=old                           a phone, or a small window, as it was before the new interface
   /home/bench/                             one tap: what building the place costs on this device (with the speed server below);
                                            `node home/bench/measure.ts` gives the same numbers for this machine
   /home/bench/?parts=3                     (or 4) the glade two or three times beside the cave: can a phone hold more parts, and
@@ -85,10 +86,13 @@ hand.ts, card.ts, settings-form.ts -> words back to the server
 ```
 
 ## The interface that grows (`ui/`)
-On a wide screen (`WIDE` in `ui/creature-card.ts`: 1000 x 600 and more) a creature's card and the row of faces are drawn as living
-things: Moonvine by day and by night, Still water in the cave, and carved wood for whoever is in the old tree. A phone keeps the card of
-`page.css`, the small sheet and the admin page. `kept-settings.ts` reads and changes the settings for all of them.
-The plan for the other panels is `docs/notes/ui-build.md`.
+A creature's card and the row of faces are drawn as living
+things: Moonvine by day and by night, Still water in the cave, and carved wood for whoever is in the old tree. `kept-settings.ts` reads and changes the settings for all of them.
+**Wide screens and phones** (`ui/screen.ts`): from 1000 x 600 panels stand beside the home. Anything smaller is a phone: the same panels as
+sheets from below, one at a time, and a bar at the foot (`ui/phone-bar.ts`). `screenIs.wide` asks for room, `screenIs.grown` for the look;
+`?phone=old` shows a phone as it was before. All places and sizes of a phone are in `ui/phone.css`, which comes last.
+Shop and basket have measures of their own for it (`CUTS`), upright and sideways.
+How it was built: `docs/notes/ui-build.md`, for the phone `docs/notes/ui-build-7.md`.
 
 | File | What it does |
 | --- | --- |
@@ -98,6 +102,10 @@ The plan for the other panels is `docs/notes/ui-build.md`.
 | `ui/sound.ts` | Every sound of the interface. `SECONDARY` is the one level for leaves and hovers. `UI` in `sounds.ts`: all of it beside the game; it follows the slider "Movement and things" and "Mute all" |
 | `ui/panel.ts` | What a panel stands on: glass and a canvas under it, opening and closing, the loop that stops when nothing moves. The top of the file says which `data-` marks it reads |
 | `ui/creature-card.ts` | The card "Clearings". It **moves** the parts of `#card` into its frame and back, so whatever fills them by id works in both forms |
+| `ui/screen.ts`, `ui/phone.css` | What kind of screen this is, where a sheet's foot is (bar, keyboard, the line at the bottom of an iPhone: the event `foot`), and everything a phone has in other measures |
+| `ui/phone-bar.ts` | The foot of a phone: Say, Follow, Basket, Shop and More on a vine; who hears what you say; `data-up`, which sheet is up |
+| `ui/sheet-card.ts` | The card of a creature on a phone, in glass, or in wood in the old tree |
+| `ui/drum.css` | The drum of the rhythm game |
 | `ui/arrange.ts` | Moves the parts of a panel into its grown frame, dresses its buttons, and puts all of it back |
 | `ui/leave.ts` | How every panel goes away: hidden at once, and a copy of it fades |
 | `ui/thing-pane.ts`, `ui/fly.ts` | One thing, "Climbing": a vine round the thing (or round its picture in the basket or on a card) with what can be done hanging on it. It goes along when the view moves. `together.ts` still decides what can be done |
@@ -114,7 +122,7 @@ The plan for the other panels is `docs/notes/ui-build.md`.
 | `ui/clearing.ts`, `ui/pop-ups.ts` | The small panels: hearts, the line to all, a name for a spot, the second egg, changed, grown. They follow the `hidden` of their element, so whoever shows or hides one need not know of them |
 | `ui/bits.ts` | Glass drops: what is new, the word beside the album, "Only looking" |
 | `ui/mist.ts`, `ui/meadow.ts` | The album and watching again, "Morning mist" |
-| `ui/loading.css` | The loading screen of a wide screen: a vine grows in place of the bar |
+| `ui/loading.css` | The loading screen: a vine grows in place of the bar |
 | `ui/ui.css`, `ui/creature-card.css`, `ui/thing-pane.css`, `ui/nook.css` | Colours, letters, panes and buttons for all panels; the card with its row; the thing; the shop and the basket |
 
 A new panel: put `data-b`, `data-pane` and `data-step` on its parts, give `Panel` a `Shape` (where its vines run), call `open` and `close`.

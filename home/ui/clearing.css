@@ -1,4 +1,4 @@
-/* The small panels of a wide screen (clearing.ts, pop-ups.ts). A phone has those of page.css. */
+/* The small panels of a wide screen (clearing.ts, pop-ups.ts). A phone: phone.css. */
 .clearing.vine { right: auto; bottom: auto; width: 400px; max-height: none; overflow: visible; padding: 0; background: none; border: 0; border-radius: 0; animation: none; z-index: 2; }
 .ui-under:has(+ .clearing) { position: relative; z-index: 2; }
 #grown.clearing, .ui-under:has(+ #grown.clearing) { z-index: 3; }

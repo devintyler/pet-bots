@@ -344,6 +344,8 @@ export class Belongings {
       this.show(null);
       button.classList.add('out');
       this.#p.take(id, e, () => button.classList.remove('out'));
+      // On a phone what it came out of lies over the whole home: it goes, and the thing can be let go of anywhere, or on the Basket button.
+      if (this.#p.grownUp() && !this.#p.beside()) setTimeout(() => (this.closePanels(), this.#p.closeCard()));
     });
     button.addEventListener('pointerup', end);
     button.addEventListener('pointercancel', end);

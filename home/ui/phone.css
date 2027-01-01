@@ -79,9 +79,9 @@
 
 /* ---- a sheet from below ---- */
 .phone :is(#card, #thing, .clearing).vine { zoom: 1; top: auto; right: auto; left: 50%; translate: -50% 0; bottom: calc(var(--foot) + 6px); width: var(--sheet); max-height: none; z-index: 4; }
-.phone .ui-under { position: relative; z-index: 4; }
+.phone .ui-under { position: relative; z-index: 4 !important; } /* just under the words of its sheet, whatever it is on a wide screen */
 .phone #card.vine { z-index: 3; }
-.phone .ui-under[data-of='card'] { z-index: 3; }
+.phone .ui-under[data-of='card'] { z-index: 3 !important; }
 .phone body:not(.typing) #card.vine { bottom: calc(var(--row) + var(--safe-b) + 6px); }
 .phone .vine [data-b='tiny'] { width: 44px; height: 44px; }
 .phone .vine :is(h3, .line .why, .line .left) { font-size: 15px; }

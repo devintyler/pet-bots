@@ -1,6 +1,6 @@
-// What lies over the home on a wide screen: bubbles, notices, the short lines of text (over.css has their form). This file says which
-// look they wear, paints the sprig that grows on them, and gives the buttons among them their sounds. On a narrow screen `data-over` is
-// not there, and everything looks as page.css says.
+// What lies over the home: bubbles, notices, the short lines of text (over.css has their form). This file says which
+// look they wear, paints the sprig that grows on them, and gives the buttons among them their sounds. With `?phone=old` a
+// narrow screen has no `data-over`, and everything looks as page.css says.
 import { glow, lay, plant, sheet } from './paint.ts';
 import type { Sheet } from './paint.ts';
 import type { UiSounds } from './sound.ts';

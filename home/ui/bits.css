@@ -1,5 +1,5 @@
 /* What lies lightly over the home on a wide screen and is no panel: what is new, the word beside the album, and the note for whoever
-   only looks (bits.ts). Glass drops with a leaf on them. A phone has those of page.css and album.css. */
+   only looks (bits.ts). Glass drops with a leaf on them. On a phone: phone.css. */
 .bit.night { --ink: #eef5f1; --soft: #b9d2cf; --on: #12304a; --berry: #ffb0bd; --pane: linear-gradient(165deg, #2f6573e6, #10293ff0); --rim: #cdeee888; --warm: #ffe6a066; --field: #0a1f3380; --yes: linear-gradient(#f2fbea, #b9e3c4 45%, #7dbb9c); }
 .bit.day { --ink: #19362d; --soft: #35564a; --on: #3c3010; --berry: #a32645; --pane: linear-gradient(175deg, #fffffaf5, #e3eecdf0); --rim: #ffffff; --warm: #ffd77799; --field: #ffffffc9; --yes: linear-gradient(#f9ffe6, #cfe59a 45%, #94bd62); }
 .bit.cave { --ink: #ebfafa; --soft: #aed6dc; --on: #0b3547; --berry: #ffc0d0; --pane: linear-gradient(165deg, #2c7186e8, #123f58f2); --rim: #d8f8fc99; --warm: #8fe9f466; --field: #06283e80; --yes: linear-gradient(#fff4fa, #efc6e8 45%, #b592dc); }

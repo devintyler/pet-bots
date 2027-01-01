@@ -42,9 +42,8 @@ screens opened in a browser with no page errors). Nothing goes to the real game 
 - Panels and pop-ups: top row hanging from a twig (second look, glass buttons: `/home/?top=b`), hearts (now top left),
   say to all, album in Morning mist, what is new, egg, changed, grown, name this, sign-in, loading.
 - The second looks need `/home/` in the address: the short address drops the option.
-- **Phone: being built (`ui-build-7`)**. Not talked through; the owner was asked what they mostly do there and had not
-  answered, so the aim is quick actions along the bottom near the thumb (say, follow, basket, shop), the rest one tap on.
-- Left old: the drum (with the phone builder).
+- **Phone and drum: built on the branch `ui-build-7`**, not merged, not yet seen by the owner (`ui-build-7.md`). `?phone=old`
+  shows the phone as it was.
 
 The earlier builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,
 `ui-settings` (never merged: keep them, they are the references).
