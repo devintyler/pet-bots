@@ -36,6 +36,7 @@ notices, name tag (`ui-over.md`); top row, hearts (top left), say to all, album,
 (`ui-build-7.md`), the drum. The notes other than this one and `card-settings.md` are on that branch.
 - Rounds of the owner's remarks: `ui-fix-5` and `draw-fix-1` (B49 to B56, I70 to I73; all confirmed), then `ui-fix-6`
   (phone, taking hold, drum, B57 to B62, I74 to I80; not yet tried). `fixes.md` has the states.
+- Then `ui-fix-7` (B63, B64: a creature that is an egg, and going to a friend; not merged, not yet tried): `ui-fix-7.md`.
 - I79 (phone slow and jerky) stays open: the redesign is not the cause (`?phone=old` is about the same), nearly all the
   time goes into drawing the world; what is left would cost looks (`ui-fix-6.md`). The owner will think it through later.
 - B59 (the drum skips beats) is also in the real game until this ships.
