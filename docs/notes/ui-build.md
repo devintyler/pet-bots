@@ -33,7 +33,19 @@ top row of buttons, thought and speech bubbles, notices and alerts, off-screen b
 changed, name this, goodbye), sign-in and loading, and the phone (quick actions near the hand are crucial).
 Open: B48 (the panels' room echo has been silent; repairing it changes every sound, the owner decides); one hedge edge
 seen in the glade when dragged far left beside a card. Later: the Arbour thing pane, "Where they are" as an option.
-Builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,
+
+## The rest, being built (2026-12-31, night)
+The owner asked for the remaining steps to be built while they cannot look much. So: builders finish each screen in the
+chosen styles without waiting, **into the test home only**; where a choice is a real one (speech and thought bubbles, the
+top row) a second look can be switched on to compare. Nothing goes to the real game without their yes.
+- `ui-build-5`, what lies over the home: speech and thought bubbles, the bubbles of creatures out of view, notices and
+  alerts, the line saying what goes on, the name tag.
+- `ui-build-6`, panels and pop-ups: top row of buttons, hearts panel, say to all, album and watching again (Morning
+  mist), what is new, egg, grown, changed, name this, name and voice, goodbye, sign-in and loading.
+- After both: the phone. How they use it has not been talked through; ask, and until then take quick actions near the
+  hand as the aim.
+
+The earlier builders' sessions are finished; the sample pages are on branches `ui-ideas`, `ui-ideas-opus`, `ui-thing`,
 `ui-settings` (never merged: keep them, they are the references).
 
 How each step and fix round was built: `docs/archive/ui-build-how.md`.
