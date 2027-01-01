@@ -109,6 +109,11 @@ The plan for the other panels is `docs/notes/ui-build.md`.
 | `ui/settings-words.ts` | In which drawer every setting is, and what it is called there. **A new setting needs a place here** (a test says so) |
 | `ui/wood-controls.ts` | Switches, sliders, drawers, planks, the bell and the jar: a small canvas under an ordinary button or slider |
 | `ui/face-row.ts` | The row "Low mist", around the same buttons as the small row |
+| `ui/top-row.ts`, `ui/hangings.ts` | The buttons at the top and "Say to all", in two looks (`?top=b`): things that hang from a twig, or glass |
+| `ui/clearing.ts`, `ui/pop-ups.ts` | The small panels: hearts, the line to all, a name for a spot, the second egg, changed, grown. They follow the `hidden` of their element, so whoever shows or hides one need not know of them |
+| `ui/bits.ts` | Glass drops: what is new, the word beside the album, "Only looking" |
+| `ui/mist.ts`, `ui/meadow.ts` | The album and watching again, "Morning mist" |
+| `ui/loading.css` | The loading screen of a wide screen: a vine grows in place of the bar |
 | `ui/ui.css`, `ui/creature-card.css`, `ui/thing-pane.css`, `ui/nook.css` | Colours, letters, panes and buttons for all panels; the card with its row; the thing; the shop and the basket |
 
 A new panel: put `data-b`, `data-pane` and `data-step` on its parts, give `Panel` a `Shape` (where its vines run), call `open` and `close`.

@@ -126,6 +126,12 @@ export class TopRow {
     else
       this.#buttons.forEach(({ is, box, feel }, i) => {
         if (!box.w) return;
+        if (!th.day) { // here no pane lies under the glass, and the home may be bright behind it
+          g.fillStyle = MIST[this.#look!];
+          g.beginPath();
+          g.roundRect(box.x, box.y, box.w, box.h, box.h / 2);
+          g.fill();
+        }
         paintButton(g, th, box, 'plain', feel, i, 1);
         g.save();
         g.translate(box.x + 15, box.y + box.h / 2 - 10 + feel.pressed);

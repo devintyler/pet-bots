@@ -35,7 +35,7 @@ export class Bits {
     for (const e of this.#all) e.classList.toggle('bit', on);
   }
   look(look: LookName): void {
-    if (look === this.#look) return;
+    if (!this.#on || look === this.#look) return; // a phone needs no leaf
     this.#look = look;
     for (const e of this.#all) {
       e.classList.remove(...LOOKS);
