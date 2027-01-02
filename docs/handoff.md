@@ -8,8 +8,9 @@ their work, merge, and keep the game running. Do not build large things yourself
 - The room ceremony's building animation and jingle (C) are in the code of the real game but only the test home's Scenes
   button plays them (`notes/room-ceremony.md`). Next slice: notice, colour choosing and words (show the prompt), existing
   rooms, album. The whole ceremony (`ceremony-2`, saved format: messages 40) is in the test home only, waiting for the owner; the
-  paid why-line (`--paid rooms`) needs their yes to the prompt, one trial call, and the word in the service file.
-  One builder agent is at work on quicker testing (`quicker-rounds`).
+  paid why-line (`--paid rooms`) the owner read the prompt and one real trial call worked ($0.000085, 2027-01-01). At ship time add the word
+  to the service file and CLAUDE.md, before the existing rooms are opened. Quicker testing is in `hearts-tree`
+  (`docs/testing.md`, `tools/look.ts`): point builders at it. No builders are pending.
 - All of the new interface is in the real game (2027-01-01), phone included. The owner has some rows still to try.
   Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
 - One builder agent at work inside the design session: `ceremony-1` (`notes/room-ceremony.md`). Otherwise; the test home runs the same code as the real game. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
