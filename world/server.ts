@@ -308,7 +308,7 @@ export class WorldServer {
   }
   private async askTalk(who: string, asks: TalkMoment, asked: number): Promise<void> {
     const talked = await this.options.talk!.answer(asks);
-    if ('none' in talked) console.log(`talking: no answer (${talked.why})`);
+    if ('none' in talked) console.error(`talking: no answer (${talked.why})`);
     if (!this.http.listening) return;
     this.tick();
     talkAnswered(this.life, who, asked, talked);
@@ -324,7 +324,8 @@ export class WorldServer {
       const asks = asksWhy(this.life, c);
       if (!this.save()) return; // that it was asked has to be written down before it costs something
       const why = toldWhy(this.life, c.id, await this.options.chooser!.ask(asks));
-      if (why) console.log(`a room's colour: plain words for ${c.record.name} (${why})`);
+      // An error, though the game goes on: what is only printed never reaches the log of the running game (deploy/pets-home.service).
+      if (why) console.error(`a room's colour: plain words for ${c.id}: ${why}`);
     } finally {
       this.choosing = false;
     }

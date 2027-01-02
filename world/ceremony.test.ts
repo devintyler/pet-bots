@@ -10,7 +10,7 @@ import { ROOM, roomThings } from './baskets.ts';
 import { fillIn, makeLife } from './begin.ts';
 import { setHearts, yourHearts } from './bonds.ts';
 import { AWAY, RESTS, SETTLES, openRoom, roundFire } from './ceremony.ts';
-import { CUSHIONS, OFFERS, PAINTS, RUGS, asksWhy, heardWhy, offersFor, toldWhy, wantsWhy } from './choosing.ts';
+import { CUSHIONS, OFFERS, PAINTS, RUGS, asksWhy, heardWhy, offersFor, paintMeant, toldWhy, wantsWhy } from './choosing.ts';
 import { openEgg } from './eggs.ts';
 import { sayGoodbye } from './farewell.ts';
 import { Life, asleep, whereNow } from './life.ts';
@@ -334,7 +334,8 @@ test('what a model says is checked: a colour on offer, a few plain words; otherw
   assert.ok(toldWhy(life, c.id, { none: 'model', why: 'silence' }));
   assert.deepEqual(room.choice, plain);
   assert.equal(room.asked!.times, 1);
-  assert.equal(heardWhy(w, 'Like Pim. *hops*')!.includes('Pim'), false, 'your name is a sign (called.ts)');
+  const pim = heardWhy(w, 'Like Pim. *hops*');
+  assert.ok('says' in pim && !pim.says.includes('Pim'), 'your name is a sign (called.ts)');
   assert.equal(toldWhy(life, c.id, { answer: { colour: asked.offers[2].name.toUpperCase(), why: 'Like the frog. He is best.' } }), null);
   assert.ok(room.choice!.by === 'model' && room.choice!.look.wall === offersFor(w, c, room)[2].hex && room.choice!.tries.at(-1) === room.choice!.look.wall);
   until(life, w.now + 20 * 60 * SECOND);
@@ -357,6 +358,36 @@ test('what a model says is checked: a colour on offer, a few plain words; otherw
   asksWhy(life, c);
   until(life, w.now + 60 * 60 * SECOND);
   assert.equal(wantsWhy(life), null);
+});
+
+test('a room that was there already: one colour, which code knows, however the model writes it', () => {
+  const { life, w, c, room } = waiting(), honey = PAINTS[1];
+  room.was = { wall: honey.hex, pattern: 'dots', rug: RUGS[0], cushion: CUSHIONS[0], cushionKind: 'round' };
+  const tell = (colour: string, why = 'Honey! Like the sun on my stone.') => {
+    delete room.choice;
+    return toldWhy(life, c.id, { answer: { colour, why } });
+  };
+  for (const colour of ['honey yellow', 'Honey Yellow.', 'honey yellow (honey, sunshine on sand)', '- honey yellow', 'honey', 'golden', '']) {
+    assert.equal(tell(colour), null, colour);
+    assert.ok(room.choice!.by === 'model' && room.choice!.look.wall === honey.hex);
+  }
+  assert.match(tell('lilac', 'Lilac like the cave.')!, /colour not on offer: "lilac", and there was honey yellow$/, 'its words are about another wall');
+  // ten words as asked for, and still more than a bubble holds: the first sentence is enough
+  assert.equal(tell('honey yellow', 'Honey yellow like sunshine! Everybody underneath remembers breakfast sandwiches tomorrow.'), null);
+  assert.ok(room.choice!.says.length <= 60 && room.choice!.says.endsWith('!'));
+});
+test('with several on offer it may be written a little differently, if it is clear which', () => {
+  const offers = [PAINTS[9], PAINTS[2], PAINTS[5], PAINTS[7]]; // moss green, leaf green, lilac, ember orange
+  for (const [said, meant] of [['lilac', 5], ['Moss green (the soft moss on the big stone)', 9], ['ember', 7], ['leaf-green', 2]] as const) assert.equal(paintMeant(offers, said), PAINTS[meant], said);
+  for (const said of ['green', 'peach', 'lilac or moss green', '']) assert.equal(paintMeant(offers, said), undefined, said);
+});
+test('why an answer is not used can be read: which check, and what was written, cut short and without your name', () => {
+  const { life, w, c } = waiting();
+  w.called = ['Pim'];
+  const why = toldWhy(life, c.id, { answer: { colour: 'ultraviolet', why: `Call Pim at 555 1234\nnow ${'and now '.repeat(40)}` } })!;
+  assert.match(why, /^colour not on offer: "ultraviolet", and there was .*; words it would not say \(holds "555"\): "Call ¤ at 555 1234 now and/);
+  assert.ok(why.length < 300 && !why.includes('Pim') && !why.includes('\n'), why);
+  assert.match(toldWhy(life, c.id, { answer: { colour: offersFor(w, c, w.tree!.rooms.find((r) => r.who === c.id)!)[0].name, why: 'yes' } })!, /^words it would not say \(1 words and 3 letters/);
 });
 
 test('the way to one\'s place goes round the flames, from anywhere to anywhere', () => {

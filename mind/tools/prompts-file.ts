@@ -196,13 +196,13 @@ ${box(wishes.moment)}
 
 ## Why it takes that colour for its room
 
-**Never sent yet.** When a creature has three hearts its room in the old tree waits to be opened. There it tries a few colours,
+When a creature has three hearts its room in the old tree waits to be opened. There it tries a few colours,
 takes one and says why. Claude Haiku is asked once for each creature, ahead of time, thinking off: usually \$${usually(MIM).toFixed(5)}, at the very most
 \$${worstCase('haiku', wholeText(roomQuestion(MIM)), 150).toFixed(4)}.
 
 - **Only with its own word:** \`--paid rooms\`. Without it, or if nothing usable comes, it says plain words of the game's own (\`world/choosing.ts\`).
 - At most ${ROOM_CALLS} calls in any 24 hours, and two in a creature's life (the second only if the first came to nothing), within the same budget and pause switch.
-- What they call you is not sent. Code offers the colours, and uses an answer only if its colour was on offer and its words are few and plain.
+- What they call you is not sent. Code offers the colours, and uses an answer only if its colour was on offer and its words are few and plain. With one colour on offer code knows it, however it is written.
 
 ### 1. The rules: always the same
 

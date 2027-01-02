@@ -19,7 +19,8 @@ RestartSec=20
 TimeoutStartSec=12min
 # When it is stopped, it waits up to a minute for an answer that is paid for already.
 TimeoutStopSec=90
-# Its greeting holds the owner's link with the secret key, which must not end up in the system's log. Errors do go there.
+# Its greeting holds the owner's link with the secret key, which must not end up in the system's log. Errors do go there: so whatever
+# somebody has to be able to read later is written with console.error and not console.log.
 StandardOutput=null
 StandardError=journal
 

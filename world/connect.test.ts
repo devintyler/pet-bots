@@ -359,6 +359,7 @@ test('numbers that are written down twice are the same', () => {
 
 test('why it takes that colour for its room: asked once with --paid rooms, ahead, and not again after a restart; never without it', async (t) => {
   let asked = 0, fails = true;
+  const printed = t.mock.method(console, 'error', () => {}); // the running game keeps errors only (deploy/pets-home.service)
   const real = pretendRoom(3), deep = path.resolve(import.meta.dirname, '../home/places/glade-deep.json');
   const asker: Asker = async (q) => { asked++; if (fails) throw new CallFailed('busy', { billed: false, again: true }); return real(q); };
   const one = await open(t, { paid: ['rooms'], asker, place: deep });
@@ -369,6 +370,7 @@ test('why it takes that colour for its room: asked once with --paid rooms, ahead
   await one.minutes(1);
   const room = one.world.tree!.rooms[0];
   assert.ok(Number(asked) === 1 && room.choice!.by === 'code' && one.world.tree!.next, 'the call failed: plain words, and it waits for you all the same');
+  assert.match(String(printed.mock.calls.at(-1)?.arguments[0]), /a room's colour: plain words for .*: .*busy/);
   fails = false;
   await one.minutes(12);
   assert.ok(Number(asked) === 2 && (room.choice!.by as string) === 'model', 'a second try');

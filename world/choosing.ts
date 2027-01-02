@@ -106,14 +106,35 @@ const LETTERS = 60;
 /** What no small creature says: numbers, addresses, markup, and what a model says of itself. */
 const ODD = /[@<>{}\\#_~`|]|\d{3,}|https?:|www\.|\b(ai|a\.i\.|language model|assistant|chatbot|json|prompt|user)\b/i;
 
-/** Its words as they will be said, or null: a few plain ones, without written actions; anything odd is not used. */
-export function heardWhy(w: World, why: string): string | null {
-  const plain = why.replace(/\*[^*]{1,40}\*|\([^()]{1,40}\)|\[[^\]]{1,40}\]/g, ' ').replace(/["“”*]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim();
-  const many = plain.split(' ').length;
-  if (many < 2 || many > WHY_WORDS.most || plain.length > LETTERS || ODD.test(plain) || !/\p{L}/u.test(plain)) return null;
-  const said = blur({ ...w.luck }, hide(plain, w.called), WELL);
-  return said.length <= LETTERS ? said : plain;
+/**
+ * Its words as they will be said, or why they are not used: a few plain ones, without written actions; anything odd is refused. Ten
+ * words (as many as are asked for) may be more than a bubble holds: then the first sentence is enough, if that one fits.
+ */
+export function heardWhy(w: Pick<World, 'luck' | 'called'>, why: string): { says: string } | { not: string } {
+  const plain = why.replace(/\*[^*]{1,40}\*|\([^()]{1,40}\)|\[[^\]]{1,40}\]/g, ' ').replace(/["“”*~]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim();
+  const odd = ODD.exec(plain)?.[0];
+  if (odd) return { not: `holds ${JSON.stringify(odd.slice(0, 20))}` };
+  if (!/\p{L}/u.test(plain)) return { not: 'no words' };
+  const many = (s: string) => s.split(' ').length, fits = (s: string) => many(s) >= 2 && many(s) <= WHY_WORDS.most && s.length <= LETTERS;
+  const short = [plain, /^.*?[.!?]+(?= )/.exec(plain)?.[0] ?? ''].find(fits);
+  if (!short) return { not: `${many(plain)} words and ${plain.length} letters, and 2 to ${WHY_WORDS.most} and at most ${LETTERS} fit` };
+  const said = blur({ ...w.luck }, hide(short, w.called), WELL);
+  return { says: said.length <= LETTERS ? said : hide(short, w.called) };
 }
+/**
+ * Which of the paints on offer it means. A model may write the whole line of the offer, a full stop, or only "honey".
+ * If there is only one on offer code knows the colour, and how it is written does not matter; only if it clearly names another one of
+ * the paints is the answer not for this wall.
+ */
+export function paintMeant(offers: readonly Paint[], colour: string): Paint | undefined {
+  const plain = (s: string) => s.toLowerCase().replace(/\(.*/s, '').replace(/[^\p{L}]+/gu, ' ').trim(), it = ` ${plain(colour)} `;
+  const named = (all: readonly Paint[]) => all.filter((p) => it.includes(` ${p.name} `));
+  if (offers.length === 1) return named(PAINTS).some((p) => p !== offers[0]) && !named(offers).length ? undefined : offers[0];
+  const whole = named(offers), meant = whole.length ? whole : offers.filter((p) => it.trim() && ` ${p.name} `.includes(it));
+  return meant.length === 1 ? meant[0] : undefined;
+}
+/** What a model wrote, for the log: one short line, and never what you are called (called.ts). */
+const quoted = (w: World, text: string) => JSON.stringify(hide(text, [...w.called, ...(w.everGiven ?? [])]).replace(/\s+/g, ' ').trim().slice(0, 80));
 
 /** Whose reason a model is to be asked for now: a room that waits, whose words are still none or plain ones. One at a time; null: nobody's. */
 export function wantsWhy(life: Life): Creature | null {
@@ -144,9 +165,11 @@ export function toldWhy(life: Life, who: string, answer: Why): string | null {
     if (answer.none === 'money') room.asked!.times--; // nobody was asked
     return plainWords(answer.why);
   }
-  const { colour, why } = answer.answer, paint = offersFor(w, c, room).find((p) => p.name === colour.trim().toLowerCase()), says = heardWhy(w, why);
-  if (!paint) return plainWords('a colour that was not on offer');
-  if (!says) return plainWords('words that it would not say');
+  const { colour, why } = answer.answer, offers = offersFor(w, c, room), paint = paintMeant(offers, colour), heard = heardWhy(w, why), says = 'says' in heard ? heard.says : null;
+  if (!paint || says === null) return plainWords([
+    ...(paint ? [] : [`colour not on offer: ${quoted(w, colour)}, and there was ${offers.map((p) => p.name).join(', ')}`]),
+    ...('not' in heard ? [`words it would not say (${heard.not}): ${quoted(w, why)}`] : []),
+  ].join('; '));
   room.choice = settle(w, c, room, paint, says, 'model');
   return null;
 }
