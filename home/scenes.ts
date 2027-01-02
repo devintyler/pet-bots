@@ -23,6 +23,8 @@ type Parts = {
   owl(kind: Owl): void;
   /** Opens this one's card (null: closes it). */
   card(id: string | null): void;
+  /** The shop, open at this thing, for this one. */
+  shop(thing: string, who: string): boolean;
   /** The opening of a room, which the page plays by the world's news (ceremony/play.ts): how far it is, or null if none goes on. */
   opening(): number | null;
   /** The same, as the world told it. */
@@ -186,6 +188,10 @@ const SCENES: Scene[] = [
   },
   { title: 'Its shelf: what you gave it (two more in the chest)', play: async (s) => s.tree(s.roomOf((await s.ask({ name: 'gifts-shelf' })).who)) },
   { title: 'Out in the glade, a present taken from its room to play with', play: async (s) => s.glade((await s.ask({ name: 'gift-out' })).who) },
+  // You give it what it wanted: the shop stands open at that thing, and the button is yours to press.
+  { title: 'It wants something from the shop: give it (it is across the glade)', play: async (s) => s.shop(await s.ask({ name: 'wants' })) },
+  { title: 'It wants something from the shop: give it (it is in the old tree)', play: async (s) => s.shop(await s.ask({ name: 'wants-tree' })) },
+  { title: 'It wants something from the shop: give it (it is in the cave)', play: async (s) => s.shop(await s.ask({ name: 'wants-cave' })) },
   {
     title: 'Taking a present back off its shelf',
     play: async (s) => {
@@ -299,6 +305,12 @@ class Player {
     this.#p.card(who);
     const button = document.getElementById('card-more');
     if (more && button?.getAttribute('aria-expanded') === 'false') button.click();
+  }
+  /** The shop, at what it wants, as a tap on that on its card does. */
+  async shop({ who, thing }: { who: string; thing?: string }): Promise<void> {
+    this.#p.follow(null);
+    await wait(500); // the news are on their way
+    if (!thing || !this.#p.shop(thing, who)) throw new Error('the shop is not open');
   }
   /** Whose room was opened last, and whose is next round the ring: nobody in particular the first time. */
   #opened: string | null = null;

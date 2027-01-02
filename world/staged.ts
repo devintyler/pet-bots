@@ -17,6 +17,7 @@ import { TALK_PER_DAY, rememberTalk, tireOut } from './talk.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
 import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
+import { beginWant } from './wants.ts';
 import { drop, giveThing, moveThing, ownerWatches, pickUp } from './owner.ts';
 import { roomThings } from './baskets.ts';
 import { makeSmall, modelOf } from './making.ts';
@@ -299,6 +300,29 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       if (!home) return no('it cannot carry it home now');
       Object.assign(c, { plan: { idea: 'carries it home', steps: [{ do: 'look', to: t.id, stay: 1, feel: 'love' }, { do: 'hop', feel: 'joy' }, ...home] }, owed: null });
       return { ok: true, who: c.id, thing: t.id };
+    }
+    // It wants something from the shop, which you can afford, and waits: across the glade, by the fire in the tree, or in the cave.
+    case 'wants':
+    case 'wants-tree':
+    case 'wants-cave': {
+      const good = w.shop.goods.find((g) => g.kind === 'odd') ?? w.shop.goods.find((g) => g.kind === 'food');
+      if (!good) return no('there is nothing in the shop it could want');
+      for (const o of w.creatures) delete o.want;
+      if (ask.name === 'wants-tree') {
+        inTree(life, c);
+        const fire = fireAt(w.tree!.rooms.length);
+        putDown(life, c, fire.x + 2, fire.z + 0.6);
+      } else {
+        inFront(life, c);
+        const cave = w.place.patches.find((p) => p.id === 'cave');
+        if (ask.name === 'wants-cave' && !cave) return no('there is no cave here');
+        c.at = freeSpot(w.place, dry(w.place, ask.name === 'wants' ? { ...c.at, x: c.at.x - 8 } : { patch: cave!.id, x: 104, z: 0.2 }), []);
+        life.tellCreature(c);
+      }
+      delete c.got;
+      beginWant(life, c, good.thing);
+      w.shop.has = Math.max(w.shop.has, good.price);
+      return { ...plays(life, c, 'waits for what it wants', [{ do: 'look', stay: 60, feel: 'curious' }]), ok: true, who: c.id, thing: good.thing };
     }
     // Ten things you gave it (two more than its shelf holds: the chest says +2), and it sits at home on its cushion.
     case 'gifts-shelf': {

@@ -15,6 +15,8 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // what you gave it, kept in its room: handed over and carried home; its shelf (and chest) with it at home; one of them
   // taken out to play with in the glade
   'gift-home', 'gift-give', 'gifts-shelf', 'gift-out',
+  // it would love something that is in the shop, and is far from the stall, in the old tree, or in the cave: the giving is yours
+  'wants', 'wants-tree', 'wants-cave',
   // sleeping in its room: bedtime, walking home to its cushion; everybody with a room asleep on its cushion
   'bed-home', 'asleep-home',
   // heart 9: its thoughts while you look at it (world/mind.ts): going about, going somewhere far, a wish and a quarrel, jealous

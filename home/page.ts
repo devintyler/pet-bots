@@ -1223,7 +1223,7 @@ async function toRoom(who: string, opens: boolean): Promise<boolean> {
 const opening = new RoomOpening({ stage: living, visit, sounds, camera, now: () => clock.now(), busy: (who) => { const act = room.acts.get(who); return hand.carrying === who || (!!act?.path.length && act.arrives > clock.now()) || (!!act?.words && act.ends > clock.now()); } });
 Object.assign(window, { roomOpening: opening }); // for scripts that look at it (`time`); nothing in the page uses it
 // Scenes to watch, in a test home only (scenes.ts): the button stays away in the running game.
-void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id), opening: () => opening.time, opens: () => room.opens });
+void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id), shop: (thing, who) => belongings.openShopFor(thing, who), opening: () => opening.time, opens: () => room.opens });
 eye.inner = visit.home;
 eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {
