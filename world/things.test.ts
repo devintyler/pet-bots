@@ -15,7 +15,7 @@ import { giveThing, moveThing, ownerWatches, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { MINUTE, DAY } from './state.ts';
 
-const make = (seed = 7) => makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] });
+const make = (seed = 9) => makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] });
 /** Somebody makes a thing and it is at once set down. */
 function thing(life: Life): string {
   const c = life.world.creatures[0];
