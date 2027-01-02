@@ -968,7 +968,7 @@ export class Inside3D {
     this.#fire.scale.setScalar(R * 0.8);
     if (!this.game && frame.count !== this.#placedFor) this.#placeFloor(frame.count);
 
-    const wide = this.#past.left + this.#past.right > 0 || this.#shifted ? 1 : 0; // it comes and goes softly
+    const wide = this.#past.left + this.#past.right > 0 || this.#shifted || frame.gather ? 1 : 0; // it comes and goes softly; also while a room at the side is opened, which the view goes up close to
     AROUND.value += (wide - AROUND.value) * (1 - Math.exp(-Math.min(seconds, 0.1) * 5));
     this.#around.visible = AROUND.value > 0.005;
     // close to one room, everything else goes black

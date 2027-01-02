@@ -46,7 +46,19 @@ feet; 25.6 party, petals in the room's colours; 34 over.
 - It pops up in bare wood and gets its colours only when its creature stands in it; otherwise the choosing would have nothing to show.
 - While it is built the room has its high far wall, as when it is opened, wherever it is in the ring; afterwards it goes back.
 - The tree darkens and the music rests in the quiet before the pop. Sounds are wood, a saw, leaves and one round pop; no melody.
-- The scene takes the room farthest back, always the same one, and hides the line with its name meanwhile.
+- The scene hides the line with its name meanwhile.
+
+**Second round (after the owner had watched it; they love it)**
+- **Every place in the ring:** each "Again" takes the next room round the ring, the farthest back first. Looked at in a home of four and one of
+  eleven, PC and phone, front rooms above all. The raised wall holds everywhere: it stands behind the room, so it hides neither creature nor
+  furniture, only other rooms' backs. No other staging for front rooms is needed. Repaired: in a side room the view cut off its outer edge in the quiet
+  before the pop; in a full tree everything was small (only watchers within 5 of the room count for the view now); some stood half behind the wall's
+  corner; black beside the trunk is old wood now.
+- The wall sinks to its everyday height while the view draws back, as when an opened room closes. A front room then has no window or
+  shelf to be seen in the whole tree; opened, it has both. That is how the ring is drawn, not the ceremony.
+- **Music when it is done:** four takes in `home/ceremony/jingle.ts`; the owner chooses on `docs/reviews/2027-01-01-room-jingle.html` (made by
+  `home/tools/jingle-page.ts`, from the game's own code). It begins with the colours and lands as the party begins; not at the pop, which has its
+  own sound and the gasps. Until then the scene plays "b"; `?jingle=a` to `d` or `off`, `&jingle-at=pop`. **Once chosen: delete the others.**
 
 **Not done**: notice and waiting, words and choosing, existing rooms, album, a page loaded in the middle (it sees them stand there).
 

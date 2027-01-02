@@ -80,7 +80,7 @@ void main(){
 export const AROUND = { value: 0 };
 /**
  * The tree goes on around its hollow: old wood in the dark, on a flat wall behind it. It is seen only while a panel lies beside the
- * picture, for then one may look past the hollow's edge (home/beside.ts), which otherwise ended in black. `half` is the hollow's own
+ * picture or a room is opened at the side of the ring, for then one may look past the hollow's edge (home/beside.ts), which otherwise ended in black. `half` is the hollow's own
  * half width: near it the wood is lightest, as if a little of the fire came through.
  */
 export function woodAround(half: number): THREE.ShaderMaterial {
