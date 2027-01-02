@@ -5,7 +5,7 @@ their work, merge, and keep the game running. Do not build large things yourself
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
 ## Now (2027-01-02, early) — read this first
-- **Next: talking to them** (`notes/talking.md`): agreed in full, nothing built. No builders or reminders are pending.
+- **Next: talking to them** (`notes/talking.md`): agreed in full; a builder is on it (branch `talking-1`). No reminders.
 - The real game has all of the new interface, the room ceremony (`notes/room-ceremony.md`, `--paid rooms`) and the
   wished-gift view; nothing is waiting to ship. Newest backup: `data/copies/replaced-before-gift-view.sqlite`.
 - Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree, which holds the same code as `main`
