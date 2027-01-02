@@ -20,3 +20,5 @@ and the creature dances if it is free.
 The flow is agreed (2027-01-01): about 40 seconds (notice, gathering, building, colour and why, party); an egg waits;
 sleepers wake, also at night; kept in the album. First slice being built on branch `ceremony-1`: the building
 animation, watched from the Scenes button, for the owner to comment on. Then the rest.
+
+Owner, 2027-01-01: try C (The tree opens) at its full length; they fear it is long, the reveal is all it is needed for.
