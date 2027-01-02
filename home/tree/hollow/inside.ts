@@ -90,8 +90,8 @@ export type FireStyle = (typeof FIRE_STYLES)[number];
 export type Frame = {
   rooms: RoomIn[]; ringR: number; count: number; hour: Hour; time: number; fireLevel: number; fire: FireKind; fireStyle?: FireStyle; pillow?: piece.PillowKind;
   focus: number; zoom: number; width: number; height: number; usable: number; top: number;
-  /** In the game, while a room is opened: the view comes to these points (the world's), as far as `part` says (0 to 1), nearer by `near`. */
-  gather?: { points: THREE.Vector3[]; part: number; near: number };
+  /** In the game, while a room is opened: the view comes to these points (the world's), as far as `part` says (0 to 1), nearer by `near`, and then towards `middle`. */
+  gather?: { points: THREE.Vector3[]; middle: THREE.Vector3; part: number; near: number };
   /** The picture's height in real pixels, for the small lights (raising.ts). */
   pixels?: number;
 };
@@ -1042,6 +1042,9 @@ export class Inside3D {
     if (frame.gather && frame.gather.part > 0) {
       const { points, part } = frame.gather, upright = width < height * 0.8, near = upright ? 1 - (1 - frame.gather.near) * 0.4 : frame.gather.near, to = this.#fitTo(points.map((v) => this.root.worldToLocal(v.clone())), frame, slant, 0.94);
       to.target.addScaledVector(camRight, this.#own.is.x).addScaledVector(camUp, this.#own.is.y); // the hand still moves it
+      // Nearer means nearer to the room, which may stand at the side of the picture with everybody on its other side: it is brought in a little as well.
+      const own = this.root.worldToLocal(frame.gather.middle.clone()).sub(to.target), side = own.dot(camRight), rise = own.dot(camUp);
+      to.target.addScaledVector(camRight, side * (1 - near ** 2.5)).addScaledVector(camUp, rise * (1 - near));
       if (upright) to.target.addScaledVector(camUp, -0.22 * to.far * Math.tan((FOV * Math.PI) / 360)); // an upright phone has height to spare: clear of the buttons below
       goal = { target: goal.target.clone().lerp(to.target, part), far: goal.far + (Math.min(to.far * near, tree.far * 1.1) * this.#own.is.far - goal.far) * part };
     }
@@ -1094,6 +1097,8 @@ export class Inside3D {
   aimFor(camera: THREE.PerspectiveCamera): void {
     this.root.updateMatrixWorld();
     camera.fov = FOV;
+    // On an upright phone a full tree is looked at from farther off than the glade ever is: past the glade's own limit its back was cut away, black.
+    camera.far = Math.max(80, (this.#aim.far + this.#trunkR * 2 + 12) * GAME_SCALE);
     camera.position.copy(this.root.localToWorld(this.camera.position.clone()));
     camera.lookAt(this.root.localToWorld(this.#aim.target.clone()));
     camera.updateMatrixWorld();

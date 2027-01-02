@@ -25,6 +25,8 @@ const ACTS = 1_500_000_000; // the numbers of this page's own acts, far from the
 const MARK = 'ceremony';
 /** So late something may still be heard and seen to happen; what is older was missed (the page was away). */
 const LATE = 0.5;
+/** So far from the room's middle the view holds those who watch. */
+const NEAR_ROOM = 5;
 const smooth = (t: number) => { const v = Math.min(1, Math.max(0, t)); return v * v * (3 - 2 * v); };
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 const WOOD: [number, number, number] = [0.86, 0.66, 0.42], DUST: [number, number, number] = [0.93, 0.84, 0.7], GOLD: [number, number, number] = [1, 0.84, 0.42];
@@ -87,7 +89,7 @@ export class RoomOpening {
       d.stage.marks.delete(MARK);
       return;
     }
-    home.ceremony = { who: c.who, time: t, gather: { points: this.#points(c, k), part: smooth((t + 3.2) / 4) * (1 - smooth((t - STEPS.leaves) / (STEPS.ends - STEPS.leaves - 0.2))), near: nearness(t) } };
+    home.ceremony = { who: c.who, time: t, gather: { ...this.#points(c, k), part: smooth((t + 3.2) / 4) * (1 - smooth((t - STEPS.leaves) / (STEPS.ends - STEPS.leaves - 0.2))), near: nearness(t) } };
     const raising = home.inside.raising(k);
     if (!raising) return; // the first picture makes it
     if (!this.#beats.length) this.#beats = raising.beats;
@@ -110,13 +112,13 @@ export class RoomOpening {
     if (t > STEPS.party - 0.3 && t < STEPS.party + 5) this.#rains(k, seconds);
   }
 
-  /** What the view has to hold: the room with its walls, and everybody who watches. */
-  #points(c: CeremonyNow, k: number): THREE.Vector3[] {
+  /** What the view has to hold: the room with its walls, and those who watch from near it. In a full tree the last ones stand far off, and would make everything small. */
+  #points(c: CeremonyNow, k: number): { points: THREE.Vector3[]; middle: THREE.Vector3 } {
     const m = roomAt(k, this.#d.visit.home.rooms.length), R = TREE.room, points: THREE.Vector3[] = [];
     for (const [x, z] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) points.push(new THREE.Vector3(m.x + x * R * 1.15, 0, m.z + z * R * 1.15));
     points.push(new THREE.Vector3(m.x - R * 0.8, R * 2.25, m.z - R * 0.6), new THREE.Vector3(m.x + R * 0.8, R * 2.25, m.z - R * 0.6));
-    for (const s of c.cast) points.push(new THREE.Vector3(s.x - 0.45, 0, s.z + 0.15), new THREE.Vector3(s.x + 0.45, 1.25, s.z));
-    return points;
+    for (const s of c.cast) if (Math.hypot(s.x - m.x, s.z - m.z) < NEAR_ROOM) points.push(new THREE.Vector3(s.x - 0.45, 0, s.z + 0.15), new THREE.Vector3(s.x + 0.45, 1.25, s.z));
+    return { points, middle: new THREE.Vector3(m.x, R * 0.9, m.z) };
   }
 
   // ---- what is heard and flies about ----

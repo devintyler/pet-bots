@@ -128,12 +128,14 @@ export class TreeVisit {
   #then: (() => void) | null = null;
   #armed = true; // carried in through the door, the door does not take it out again until the finger has left the door once
   #was = false;
+  readonly #far: number; // how far the camera sees outside
   #over = { k: null as number | null, held: 0 }; // a creature held over its own room inside, and for how long
   #overSince = 0;
   #scorched = new Set<string>(); // in the flames just now: scorched once, until it is out of them
 
   constructor(p: Page, phone: boolean) {
     this.#p = p;
+    this.#far = p.camera.far;
     this.home = new TreeHome(phone);
     this.sound = new TreeSound(p.game);
     const down = (e: PointerEvent) => {
@@ -283,7 +285,7 @@ export class TreeVisit {
     // in or out, by whatever way (the door, a tab at the edge, a creature carried in): the light, the fire's sound
     if (this.inside !== this.#was) {
       if (this.inside) this.home.inside.relight(); // showing an area puts out the light worked out for lamps
-      else this.home.close();
+      else (this.home.close(), (this.#p.camera.far = this.#far), this.#p.camera.updateProjectionMatrix());
       void this.sound.wake();
       this.sound.place(this.inside ? 'inside' : 'outside', hourOf(hour));
       this.sound.fire(0, 1);
