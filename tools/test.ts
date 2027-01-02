@@ -5,7 +5,7 @@
 //   npm test                            the type check and everything
 //   npm run test:merge                  everything, unless this very tree has passed it before
 //
-// Flags: --changed, --since <ref> (instead of `main`), --if-untested, --no-types.
+// Flags: --changed, --since <ref> (instead of `main`), --if-untested, --no-types, --slowest (names the slowest tests at the end).
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -18,7 +18,7 @@ const root = path.resolve(import.meta.dirname, '..');
 process.chdir(root);
 const { values: ask, positionals: named } = parseArgs({
   allowPositionals: true,
-  options: { changed: { type: 'boolean' }, since: { type: 'string', default: 'main' }, 'if-untested': { type: 'boolean' }, 'no-types': { type: 'boolean' } },
+  options: { changed: { type: 'boolean' }, since: { type: 'string', default: 'main' }, 'if-untested': { type: 'boolean' }, 'no-types': { type: 'boolean' }, slowest: { type: 'boolean' } },
 });
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' });
 const lines = (text: string) => text.split('\n').filter(Boolean);
@@ -76,7 +76,7 @@ else delete process.env.PETS_QUICK_CHANGED;
 os.setPriority(10);
 
 type Failure = { file: string; at: string; name: string; why: string };
-const failures: Failure[] = [], printed = new Map<string, string[]>(), took: Record<string, number> = {}, left: string[] = [];
+const failures: Failure[] = [], printed = new Map<string, string[]>(), took: Record<string, number> = {}, left: string[] = [], each: { ms: number; what: string }[] = [];
 const began = performance.now();
 let passed = 0;
 const rel = (file = '') => path.relative(root, file);
@@ -97,6 +97,7 @@ stream.on('test:pass', (t) => {
   if (t.skip !== undefined) return void left.push(t.name);
   if (t.details.type === 'suite') return;
   passed++;
+  each.push({ ms: t.details.duration_ms, what: `${rel(t.file)}:${t.line}  ${t.name}` });
   took[rel(t.file)] = (took[rel(t.file)] ?? 0) + t.details.duration_ms;
 });
 stream.on('test:fail', (t) => {
@@ -118,6 +119,7 @@ for (const file of new Set(failures.slice(0, SHOWN).map((f) => f.file))) {
 const seconds = Math.round((performance.now() - began) / 1000);
 const what = full ? 'all' : ask.changed && !named.length ? `affected by ${changed.length} changed files` : 'named';
 console.log(`${failures.length ? '\n' : ''}${ask['no-types'] ? '' : 'types ok · '}${passed} passed, ${failures.length} failed · ${files.length} of ${allTests.length} files (${what}) · ${Math.floor(seconds / 60)} m ${seconds % 60} s`);
+if (ask.slowest) console.log(each.sort((a, b) => b.ms - a.ms).slice(0, 15).map((e) => `${(e.ms / 1000).toFixed(1).padStart(6)} s  ${e.what}`).join('\n'));
 if (left.length) console.log(`${left.length} long tests left out; npm test runs them`);
 
 if (full) {

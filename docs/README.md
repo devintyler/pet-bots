@@ -13,6 +13,7 @@ Then the README of the folder you work in (`world/`, `home/`, `draw/`, `mind/`, 
 | --- | --- |
 | [backlog.md](backlog.md) | Features: what to try, what is next, ideas, with priorities |
 | [fixes.md](fixes.md) | Bugs and small improvements, done in rounds |
+| [testing.md](testing.md) | For builders: how to test and look at your work quickly, and what to do before handing over |
 | `notes/` | The why and the decisions behind each piece of work in hand (the `notes` skill) |
 | [handoff.md](handoff.md) | For a new design session: how to work, merge and run the game, what is in flight |
 | [plan-2026-12-26.md](plan-2026-12-26.md) | The plan for building what the owner chose from the ideas: six rounds, a design for each item, prompts and trials to approve, questions |

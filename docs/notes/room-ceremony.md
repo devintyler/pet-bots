@@ -62,6 +62,9 @@ feet; 25.6 party, petals in the room's colours; 34 over.
 
 **Not done**: notice and waiting, words and choosing, existing rooms, album, a page loaded in the middle (it sees them stand there).
 
+**Looking at one second of it** without playing it through: `node tools/look.ts … --room-at 18.5` (`docs/testing.md`). The world begins it in the middle
+(`inTheMiddle` in `world/ceremony.ts`), test homes only. When the steps or the seats change, a test holds both ways against each other.
+
 **Traps**
 - A page's act for a creature that still walks stops it on the spot: `busy` leaves it out. One that is scorched on its way comes late:
   `roundFire` keeps clear of the flames from every side.
