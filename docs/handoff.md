@@ -4,32 +4,21 @@ You are the **design partner**: you talk design with the owner, record decisions
 their work, merge, and keep the game running. Do not build large things yourself. Read `CLAUDE.md`, `docs/README.md`, then
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
-## Now (2027-01-01, evening) — read this first
-- The room ceremony is in the real game (2027-01-01, late), with `--paid rooms`; backup before it:
-  `data/copies/replaced-before-ceremony.sqlite`. One real room waits for the owner's tap, its words written by Haiku on
-  the second try (B65). No builders are pending.
-- The room ceremony's building animation and jingle (C) are in the code of the real game but only the test home's Scenes
-  button plays them (`notes/room-ceremony.md`). Next slice: notice, colour choosing and words (show the prompt), existing
-  rooms, album. The whole ceremony (`ceremony-2`, saved format: messages 40) is in the test home only, waiting for the owner; the
-  paid why-line (`--paid rooms`) the owner read the prompt and one real trial call worked ($0.000085, 2027-01-01). At ship time add the word
-  to the service file and CLAUDE.md, before the existing rooms are opened. Quicker testing is in `hearts-tree`
-  (`docs/testing.md`, `tools/look.ts`): point builders at it. No builders are pending.
-- All of the new interface is in the real game (2027-01-01), phone included. The owner has some rows still to try.
-  Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
-- One builder agent at work inside the design session: `ceremony-1` (`notes/room-ceremony.md`). Otherwise; the test home runs the same code as the real game. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
+## Now (2027-01-01, late) — read this first
+- The real game has all of the new interface and the room ceremony (`notes/room-ceremony.md`), with `--paid rooms`.
+  Backup before the ceremony: `data/copies/replaced-before-ceremony.sqlite`. One real room waits for the owner's tap;
+  its words were accepted on the second try (B65, open).
+- No builders are pending. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
   after `stop` start it again with `systemd-run`, options as in its last journal entry).
-- The owner loosened `~/.claude/settings.json` (2027-01-01). Message sessions with `SendMessage`, not the remote MCP
-  send (`~/.claude/CLAUDE.md`); leave old check-ins alone. Since then I push `main` myself (never force),
-  and builders are started with the built-in Agent tool.
-- Next idea to design: a ceremony when a room opens at three hearts (`backlog.md`).
-- Builders and design: **`claude-opus-5-6` or `claude-sonnet-5-6` by name**, never 5.5. Fixes go in rounds; merge the fix
-  list with care (never commit conflict marks).
-- The owner's things to try are on the "Pet bots try-it list" page (ticked rows move to "Completed" after three seconds).
+- The owner still has rows to try on the "Pet bots try-it list" page (ticked rows move to "Completed").
+- The owner loosened `~/.claude/settings.json`. Message sessions with `SendMessage` (`~/.claude/CLAUDE.md`); leave old
+  check-ins alone. I push `main` myself (never force). Builders are started with the built-in Agent tool, model Opus;
+  point them at `docs/testing.md`; never 5.5.
+- Fixes wait for a round; tests `npm run check`, `npm test`, `npm run test:merge`; a complete brief at the start.
 - Waiting for the owner: the Backblaze lifecycle rule, sound mixes and auto sign-in (I16, I19).
-- **Paid, standing:** real game $6 a day, $30 a month, $2 a creature; talking 1000 lines a day; the test home $2 a day,
-  $20 in all. Before saying something paid is on, send one real call through it.
-- Fixes wait for a round and are seen in the whole; tests `npm run check`, `npm test`, `npm run test:merge`; give a
-  builder a complete brief at the start.
+- **Paid, standing:** real game $6 a day, $30 a month, $2 a creature; talking 1000 lines a day; room words 6 calls in 24
+  hours; the test home $2 a day, $20 in all. Before saying something paid is on, send one real call through it, of the
+  kind the game will really send.
 
 ## How the owner likes to work
 - **Keep a working note** for each piece of work (`docs/notes/`, skill `notes`); to take work over, read its note first.
