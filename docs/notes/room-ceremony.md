@@ -69,3 +69,6 @@ feet; 25.6 party, petals in the room's colours; 34 over.
 - `smoothstep` with its edges the wrong way round fills what it should draw a line in (the floors of unbuilt rooms are black for that reason).
 
 Owner, 2027-01-01: try C (The tree opens) at its full length; they fear it is long, the reveal is all it is needed for.
+
+Shipped 2027-01-01: the code is in the real game, unwired (only the test home's scene plays it). Backup before it:
+`data/copies/replaced-before-ceremony-animation.sqlite`.
