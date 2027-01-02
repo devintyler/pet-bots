@@ -40,10 +40,9 @@ About $0.0002 a line, Haiku.
 
 **2027-01-02: the owner approved the calls; one real Haiku call of each of the seven forms worked** (about $0.0002 each,
 every answer usable, the request picked rightly; when told only that it does not feel like it, it made up "too sleepy").
-Next: ask the owner to turn it on for the test home (they have not yet). Done then: one real call of each form (`--form NAME --paid --keys
-/home/devin/Friend/pet-bots/.env`: request, chat, all, unwilling, cross, drum, nine); then the switch on (also run
-`mind/tools/prompts-file.ts`, change the test that holds it off), test home, their yes to ship. Shipping with the switch
-off already gives the real game code replies and requests.
+Next: ask the owner to turn it on for the test home (set `REPLY.approved`, run `mind/tools/prompts-file.ts`, change the
+test that holds it off), they try it, their yes to ship. The trial is `--form NAME --paid --keys
+/home/devin/Friend/pet-bots/.env`. Shipping with the switch off already gives the real game code replies and requests.
 
 **For the owner to confirm** (I recommend keeping each): busy in a scene it does it afterwards; shy at hearts 0 to 2
 (always, 65 %, 35 %); willing at hearts 0 to 7 (30 to 95 %), always from 8; answers by code while calls are paused; a
