@@ -11,6 +11,7 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
+| 0 | P2 | **Talking to them:** a spoken reply to every said line, and asking them to do things (`notes/talking.md`) |
 | 1 | P2 | The rest of the hearts work: presents given away, the golden thing at ten, rooms that change, feelings below zero, kinds of friendship, special days, the dust-ball tussle, found eggs |
 | 2 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
 | 3 | P3 | A home that changes: big things from the shop, corners of their own, customs |
@@ -44,15 +45,6 @@ to switch on; the thing pane that swings with the mouse (the Arbour look); the r
   they grow.
 - A better long memory and personality (from the review of 2026-12-25).
 - A reset of the world to the first egg, at the very end (how: `archive/backlog-2026-12-24.md`).
-
-**Asking it to do something (P2, asked 2026-12-31)**
-- Typing something like "go do this" to a creature makes it go and do it. Needs the talking to tell a request from
-  chat (a change to the paid prompt, to be shown first) and a short list of things it can be asked: come here, go and
-  sit by the fire, play with that toy, go to bed, and the like; not "follow me".
-
-**Understanding what you say (P2, asked 2026-12-31)**
-- A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
-  tells nothing. To be improved.
 
 **Asked 2026-12-31, for later**
 - **Playing at a play place (P2):** call a creature over to it (the song crystals; the fire for a marshmallow), or when
