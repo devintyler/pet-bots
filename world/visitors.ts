@@ -167,7 +167,7 @@ const headOf = (c: Creature) => 0.85 * c.record.body.size * c.record.body.tall *
 function tellVisitor(life: Life, v: Visitor): void {
   life.tell({ kind: 'visitor', visitor: asTold(v) });
 }
-export const asTold = ({ leaves, sits, going, ...told }: Visitor) => (void leaves, void sits, void going, structuredClone(told));
+export const asTold = ({ leaves, sits, going, ...told }: Visitor) => (void leaves, void sits, void going, { ...told, path: told.path.map((p) => ({ ...p })) });
 
 /** Its moment has come: it goes on, lands on somebody, or leaves. */
 export function visitorThinks(life: Life, id: string): void {

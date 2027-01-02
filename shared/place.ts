@@ -100,9 +100,15 @@ export function areaAt(place: Place, x: number): Area | null {
 }
 export function areasOf(place: Place): Area[] {
   if (place.areas) return place.areas;
-  const xs = place.patches.flatMap((p) => p.corners.map((c) => c.x));
-  return [{ id: place.id, name: place.name, left: Math.min(...xs), right: Math.max(...xs) }];
+  let whole = WHOLE.get(place);
+  if (!whole) {
+    const xs = place.patches.flatMap((p) => p.corners.map((c) => c.x));
+    WHOLE.set(place, (whole = [{ id: place.id, name: place.name, left: Math.min(...xs), right: Math.max(...xs) }]));
+  }
+  return whole;
 }
+/** Kept, because it is asked for all the time. Nobody changes a place: a rebuilt one is a new one. */
+const WHOLE = new WeakMap<Place, Area[]>();
 /** Only what lies in this area, as a place of its own. */
 export function onlyArea(place: Place, area: Area): Place {
   if (!place.areas) return place;
