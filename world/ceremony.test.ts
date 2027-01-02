@@ -311,6 +311,14 @@ test('what a model says is checked: a colour on offer, a few plain words; otherw
   assert.ok(room.choice!.by === 'model' && room.choice!.look.wall === offersFor(w, c, room)[2].hex && room.choice!.tries.at(-1) === room.choice!.look.wall);
   until(life, w.now + 20 * 60 * SECOND);
   assert.equal(wantsWhy(life), null, 'it has its words');
+  // The server stopped while it was asked, and the answer never came: plain words, and its notice.
+  delete room.choice;
+  delete w.tree!.next;
+  room.asked!.at = w.now;
+  until(life, w.now + 30 * SECOND);
+  assert.ok(!room.choice && !nextOf(life));
+  until(life, w.now + 40 * SECOND);
+  assert.ok((room as { choice?: { by: string } }).choice!.by === 'code' && nextOf(life) === c.id);
   // No money: nobody was asked, and it does not count. A second call only after a while, and never a third.
   room.choice = plain;
   asksWhy(life, c);

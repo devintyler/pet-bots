@@ -65,7 +65,8 @@ function announce(life: Life): boolean {
   const w = life.world, tree = w.tree!, line = inLine(life);
   let changed = false;
   if (tree.next && !line.some((r) => r.who === tree.next!.who)) [changed] = [true, delete tree.next];
-  if (!life.asksWhy) for (const r of line) r.choice ??= codeChooses(life, life.creature(r.who)!, r);
+  // Plain words where no model is asked, or if its answer never came (a server that stopped meanwhile): nobody waits for that.
+  for (const r of line) if (!life.asksWhy || (r.asked && w.now - r.asked.at > MINUTE)) r.choice ??= codeChooses(life, life.creature(r.who)!, r);
   if (tree.next || w.now < (tree.rests ?? 0)) return changed;
   const [first] = line;
   if (!first?.choice || w.now - first.earned! < SETTLES) return changed;
