@@ -108,7 +108,7 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
   let incubator: Incubator | undefined;
   if (paid.includes('eggs')) {
     const [{ Incubator }, { Opus, readKey }, { firefoxStudio }] = await Promise.all([import('../studio/incubator.ts'), import('../studio/model.ts'), import('../studio/studio.ts')]);
-    incubator = new Incubator({ folder, purse, studio: firefoxStudio, model: new Opus(MODELS.opus.model, readKey(keys)), clock, log: (line) => console.log(line) });
+    incubator = new Incubator({ folder, purse, studio: firefoxStudio, model: new Opus(MODELS.opus.model, readKey(keys)), clock, log: (line) => console.error(line) });
   }
   let tailor: Tailor | undefined;
   if (paid.includes('forms') || practice) {
@@ -121,7 +121,7 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
     }
     // What a pretend model "costs" is not written down beside the real money.
     const own = practice ? new FilePurse(path.join(folder, 'practice.jsonl'), () => ({ ...settings().money, perDay: 1000, perMonth: 1000 }), { clock }) : purse;
-    tailor = new Tailor({ folder, purse: own, studio: drawing?.studio ?? firefoxStudio, model, clock, log: (line) => console.log(line) });
+    tailor = new Tailor({ folder, purse: own, studio: drawing?.studio ?? firefoxStudio, model, clock, log: (line) => console.error(line) });
   }
   const eggErrors = () => {
     const day = (at: number) => new Date(at + offset(at) * MINUTE).toISOString().slice(0, 10);
