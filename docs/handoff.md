@@ -7,7 +7,8 @@ their work, merge, and keep the game running. Do not build large things yourself
 ## Now (2027-01-01, evening) — read this first
 - The room ceremony's building animation and jingle (C) are in the code of the real game but only the test home's Scenes
   button plays them (`notes/room-ceremony.md`). Next slice: notice, colour choosing and words (show the prompt), existing
-  rooms, album. One builder agent is at work on quicker testing (`quicker-rounds`).
+  rooms, album. Two builder agents are at work: the rest of the ceremony (`ceremony-2`) and quicker testing
+  (`quicker-rounds`).
 - All of the new interface is in the real game (2027-01-01), phone included. The owner has some rows still to try.
   Notes: `docs/notes/ui-build.md` and `docs/notes/card-settings.md`.
 - One builder agent at work inside the design session: `ceremony-1` (`notes/room-ceremony.md`). Otherwise; the test home runs the same code as the real game. Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
