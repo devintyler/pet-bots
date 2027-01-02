@@ -17,6 +17,7 @@ import { TALK_PER_DAY, rememberTalk, tireOut } from './talk.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
 import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
+import { shopNow } from './shop.ts';
 import { beginWant } from './wants.ts';
 import { drop, giveThing, moveThing, ownerWatches, pickUp } from './owner.ts';
 import { roomThings } from './baskets.ts';
@@ -322,6 +323,8 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       delete c.got;
       beginWant(life, c, good.thing);
       w.shop.has = Math.max(w.shop.has, good.price);
+      const shop = shopNow(w);
+      if (shop) life.tell({ kind: 'shop', shop });
       return { ...plays(life, c, 'waits for what it wants', [{ do: 'look', stay: 60, feel: 'curious' }]), ok: true, who: c.id, thing: good.thing };
     }
     // Ten things you gave it (two more than its shelf holds: the chest says +2), and it sits at home on its cushion.
