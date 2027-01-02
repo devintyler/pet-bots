@@ -12,7 +12,7 @@ import { instruments, playNote } from '../tunes.ts';
 export const JINGLES = ['a', 'b', 'c', 'd'] as const;
 export type Jingle = (typeof JINGLES)[number];
 /** The one that plays if nobody asks for another. */
-export const RECOMMENDED: Jingle = 'b';
+export const RECOMMENDED: Jingle = 'c';
 export const NAMES: Record<Jingle, { name: string; text: string }> = {
   a: { name: 'The flute comes home', text: 'Soft piano and pan flute, as in the music of the home. Warm and unhurried.' },
   b: { name: 'Thumb piano', text: 'Plucked little tongues of metal on a wooden box, with taps on wood. A skipping dance, at the pace the creatures sway.' },
