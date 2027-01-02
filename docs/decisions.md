@@ -1159,3 +1159,8 @@ Later: feelings below zero between creatures (`backlog.md`). Built; the table is
 B49 to B54 and I70 to I73, no paid call. Every panel now wears the place you are in, also while it is open, and stands on carved wood in the
 old tree: a board for the small ones, a wall of boards for the album. The second looks (`?bubbles=b`, `?top=b`) are gone. Builder's choices: the
 bar under a memory stays pale mist, and is wood only for a memory in the tree; the settings are the same wood everywhere. The why: `notes/ui-fix-5.md`.
+
+### The room-opening ceremony, whole (builder, 2027-01-01; branch `ceremony-2`, not merged)
+The notice, the waiting, the colour and why, the rooms that exist already, the album; the jingle is C. Format 40. **No paid call was made**, and
+nothing is asked without the new word `--paid rooms`, which is not in the service file. The prompt is for the owner to read first:
+`mind/PROMPTS.md`, "Why it takes that colour for its room". Builder's choices to confirm: `notes/room-ceremony.md`, "The second slice".

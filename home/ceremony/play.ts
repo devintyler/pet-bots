@@ -5,10 +5,10 @@
 // stage: only what they can do anyway.
 //
 // It can be joined in the middle and left at any time: what is drawn follows from the time alone, and what was missed is not made
-// up for. Starting it is `begin`, for now from a test home's scenes (home/scenes.ts).
+// up for. The world's news begin it, and may call it off (`begin`). What the creature says about its colour is an act of the world's.
 import * as THREE from 'three';
 import type { Act } from '../../shared/messages.ts';
-import { STEPS, endOf } from '../../shared/ceremony.ts';
+import { SAYS, STEPS, TRIES, endOf } from '../../shared/ceremony.ts';
 import type { CeremonyNow } from '../../shared/ceremony.ts';
 import { TREE, roomAt } from '../../shared/tree.ts';
 import type { Feel } from '../../shared/verbs.ts';
@@ -17,7 +17,6 @@ import type { How, SignName, Signs } from '../../draw/motion/signs.ts';
 import type { Sounds } from '../sounds.ts';
 import type { TreeVisit } from '../tree/visit.ts';
 import type { Beat } from '../tree/hollow/raising.ts';
-import type { Jingle } from './jingle.ts';
 import { Noises } from './noises.ts';
 
 const ACTS = 1_500_000_000; // the numbers of this page's own acts, far from the world's and the marshmallow's (toasting/play.ts)
@@ -38,10 +37,8 @@ type Deps = {
   camera: THREE.Camera;
   /** The world's clock, in ms. */
   now: () => number;
-  /** In your hand just now, or still on its way: it has other things on its mind. */
+  /** In your hand just now, still on its way, or saying something: it has other things on its mind. */
   busy: (who: string) => boolean;
-  /** Which music plays when it is done (`null`: none), and whether already at the pop: a test home's address may say (page.ts). */
-  jingle: { which: Jingle | null; atPop: boolean };
 };
 /** One thing a creature does, when (as STEPS), and for how long. */
 type Cue = { at: number; who: string; do: Act['do']; takes: number; feel?: Feel; to?: string; says?: string; how?: Act['how'] };
@@ -72,27 +69,30 @@ export class RoomOpening {
     return t !== null && t > STEPS.hush - 1 && t < STEPS.colours + 1; // until its own music has begun, which then keeps the tune down by itself
   }
 
-  begin(c: CeremonyNow): void {
+  /** One begins, or goes on already (a page that comes in the middle). Null: none does, or it was called off. */
+  begin(c: CeremonyNow | null): void {
+    if (!c) return this.#ends();
     this.#now = c;
     this.#beats = [];
     [this.#cue, this.#beat, this.#confetti, this.#sawn, this.#played] = [0, 0, 0, 0, false];
     this.#cues = choreography(c);
   }
 
+  #ends(): void {
+    this.#now = this.#d.visit.home.ceremony = null;
+    this.#d.stage.marks.delete(MARK);
+  }
   /** Every frame, after the stage has moved and before the tree is drawn. */
   update(seconds: number): void {
     const c = this.#now, t = this.time;
     if (!c || t === null) return;
     const d = this.#d, { home } = d.visit, k = home.rooms.findIndex((r) => r.who === c.who);
-    if (k < 0 || d.now() > endOf(c)) {
-      this.#now = home.ceremony = null;
-      d.stage.marks.delete(MARK);
-      return;
-    }
-    home.ceremony = { who: c.who, time: t, gather: { ...this.#points(c, k), part: smooth((t + 3.2) / 4) * (1 - smooth((t - STEPS.leaves) / (STEPS.ends - STEPS.leaves - 0.2))), near: nearness(t) } };
+    if (k < 0 || d.now() > endOf(c)) return this.#ends();
+    home.ceremony = { who: c.who, time: t, tries: c.tries, gather: { ...this.#points(c, k), part: smooth((t + 3.2) / 4) * (1 - smooth((t - STEPS.leaves) / (STEPS.ends - STEPS.leaves - 0.2))), near: nearness(t) } };
     const raising = home.inside.raising(k);
     if (!raising) return; // the first picture makes it
-    if (!this.#beats.length) this.#beats = raising.beats;
+    if (!this.#beats.length) this.#beats = raising.beats.filter((b, i, all) => b.what !== 'try' || all.slice(0, i).filter((o) => o.what === 'try').length < c.tries.length);
+    raising.tries = c.tries.length;
     const look = t < STEPS.enters ? home.inside.inRoom(k, raising.looksAt(t)) : d.stage.where(c.who)?.middle;
     if (look) d.stage.marks.set(MARK, { x: look.x, y: look.y, z: look.z });
     this.noises.wake(d.sounds.forTree);
@@ -100,10 +100,9 @@ export class RoomOpening {
       const b = this.#beats[this.#beat];
       if (t - b.at < LATE) this.#happens(b, k);
     }
-    const { which, atPop } = d.jingle, music = atPop ? STEPS.pop + 0.12 : STEPS.colours;
-    if (!this.#played && t >= music) {
+    if (!this.#played && t >= STEPS.colours) {
       this.#played = true;
-      if (which && t < music + LATE && d.visit.inside) d.sounds.jingle(which);
+      if (t < STEPS.colours + LATE && d.visit.inside) d.sounds.jingle();
     }
     for (; this.#cue < this.#cues.length && this.#cues[this.#cue].at <= t; this.#cue++) {
       const q = this.#cues[this.#cue], left = q.takes - (t - q.at);
@@ -171,6 +170,9 @@ export class RoomOpening {
       case 'thing':
         n.thing(b.strong, this.#beats.filter((o) => o.what === 'thing').indexOf(b));
         return fly('puff', 4, () => ({ dx: between(-0.3, 0.3), vx: between(-0.7, 0.7), vy: between(0, 0.3), size: between(0.06, 0.1), life: 0.6, color: DUST }));
+      case 'try':
+        n.light(side);
+        return fly('star', 4, () => ({ dx: between(-0.5, 0.5), vx: between(-0.4, 0.4), vy: between(0.3, 0.8), size: 0.05, life: 0.8, color: GOLD }));
       case 'bloom':
         n.bloom();
         return;
@@ -250,8 +252,12 @@ export function choreography(c: CeremonyNow): Cue[] {
     }
   }
   add(own, STEPS.pop + 1.2, 'hop', 1.3, { feel: 'love' });
-  // on its cushion: a look round (here, later, it chooses its colours and says why) ... and the colours spread from its feet
-  add(own, STEPS.chooses, 'look', STEPS.colours - STEPS.chooses, { feel: 'happy' });
+  // on its cushion it looks at each colour: hm; no; that one! Then it says why (the world's own act), and the colours spread from its feet
+  const tried = (i: number) => STEPS.chooses + TRIES.first + i * TRIES.each, last = c.tries.length - 1;
+  add(own, STEPS.chooses, 'look', TRIES.first, { feel: 'happy' });
+  for (let i = 0; i < last; i++) add(own, tried(i) + 0.1, i % 2 ? 'inspect' : 'look', TRIES.each - 0.15, { feel: 'curious', how: 'hard' });
+  add(own, tried(last) + 0.1, 'hop', STEPS.chooses + SAYS - tried(last) - 0.15, { feel: 'joy' });
+  add(one(0), STEPS.colours - 1.6, 'nod', 1.5, { to: own, feel: 'happy' });
   add(own, STEPS.colours + 0.05, 'hop', 1.7, { feel: 'love', says: 'wiiii' });
   // the party
   const P = STEPS.party, over = STEPS.ends - 0.4;

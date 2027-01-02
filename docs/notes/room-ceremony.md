@@ -16,10 +16,44 @@ and the creature dances if it is free.
 
 - Creatures that already have a room get a ceremony too, one at a time; their room looks unfinished until the tap.
 
+- The jingle is C, "The tree opens", at its full length. The other three takes are deleted; the listening page stays in `reviews/`.
+
 ## Where it stands
-The flow is agreed (2027-01-01): about 40 seconds (notice, gathering, building, colour and why, party); an egg waits;
-sleepers wake, also at night; kept in the album. First slice built: the building
-animation, watched from the Scenes button, for the owner to comment on. Then the rest.
+All of it is built (2027-01-01, branch `ceremony-2`), not merged, for the owner to try in the test home. **The prompt waits for their yes**
+(`mind/PROMPTS.md`, "Why it takes that colour for its room"), and then `--paid rooms` has to be added to the game's service file.
+Without it the creatures say plain words of the game's own. No paid call was made.
+
+## The second slice: the real thing (built 2027-01-01, branch `ceremony-2`)
+**How it goes.** Third heart → what it will choose and say is settled, unseen → "…'s room is ready" → a tap takes the view into the
+tree, and only then it begins → gathering (about 5 s), building, pop, in it goes → **choosing (8 s):** it looks at two colours, each
+coming some way up the wall and going again, hops at the third, and says why → the colour draws back to its feet and spreads over all,
+with the jingle → party → 42 s after the gathering it is over.
+
+**Where it is made.** `world/ceremony.ts` (the line, the tap, seen or not), `world/choosing.ts` (colours and words), `mind/room.ts` and
+`mind/prompts/room.ts` (the call), `waitForOpenings` in `world/tree.ts` (old worlds), `home/notices-words.ts` and `toRoom` in `home/page.ts`
+(the notice), `home/ceremony/play.ts` (the page). Format 40 (`ready`, `room-opens`, `open-room`).
+
+**Decided by the builder, for the owner to change**
+- **All rooms that exist already look unfinished at once**, from the moment the game runs this, and are opened one after the other: the
+  oldest first, a newly earned one before them. The next notice comes 5 minutes after the last party. The other way (each only when its
+  turn comes) would have taken a finished room apart before the owner's eyes.
+- A room that was there gets **the very colours it had**, and its things; only the reason is new.
+- A new room: code offers four wall colours (the two nearest the creature's own, two by dice, none a neighbour's); the rest of the room is code's.
+- **Seen or not:** if no page of the owner shows the tree for 12 seconds before the party begins, it is called off and the notice comes
+  back; a restart of the server counts the same. After the party has begun it counts as seen.
+- The notice closed with its cross comes back after 20 minutes. Tapping the unfinished room in the tree opens it too, and the door of the
+  tree opens also while the only room is one that waits.
+- While it goes on: no goodbye, no egg, no transformation, no scene begins (the first two say why); its own creature cannot be picked
+  up or startled; anybody else can, and walks back. Talking waits.
+- The old little moment (the room lights up, tries two colours, the creature dances) is gone: the ceremony takes its place.
+- An existing room that waits still takes presents in, out of sight, so that nothing has to leave it. Its creature stays out.
+
+**Traps**
+- In tests and scenes a room is no longer built by three hearts alone: `openAtOnce` (tree.ts) does it. `makeLife({ hearts })` calls it.
+- What it will choose and say is in the saved world long before: `treeNow` tells the page field by field, never the whole room.
+- The reason is an ordinary `say` of the world, so that bubble, babble, privacy and album work by themselves. The page's own acts leave
+  one that speaks alone (`busy`).
+- A screenshot of the page takes seconds: pictures of it have to come from a screencast, or everything is long over.
 
 ## The first slice: the building animation (built 2027-01-01, branch `ceremony-1`, from `hearts-tree`; for the owner to comment on)
 Only a scene of the test home: Scenes, "Three hearts: the room opens". Ordinary play, prompts and saved formats are as they were.
@@ -35,7 +69,7 @@ feet; 25.6 party, petals in the room's colours; 34 over.
 - `shared/ceremony.ts`: the steps, and who stands where (`watchSpots`: near, both sides, hiding nothing). `CeremonyNow` is what the page is
   told; now it comes as the answer to the scene, later it can be a piece of news as `toasting` is.
 - `world/ceremony.ts`: brings all in (who is outside waits behind the door, sleepers wake first), keeps them there (`atCeremony`, asked first in
-  `takeTurn`), holds the room back as "being built" until the pop (`heldBack`, in `tendTree`), sends its creature in. In memory only.
+  `takeTurn`), holds the room back as "being built" until the pop (`heldBack`, in `tendTree`), sends its creature in. (Since the second slice in the saved world.)
 - `home/tree/hollow/raising.ts`: the drawing, worked out from the time alone, so it can be joined or left at any moment.
 - `home/ceremony/play.ts`: the view, dust, sounds (`noises.ts`), and what the creatures do (`choreography`): acts they already had, played
   on the page's stage while the world keeps them standing, as the marshmallow does.
@@ -56,19 +90,14 @@ feet; 25.6 party, petals in the room's colours; 34 over.
   corner; black beside the trunk is old wood now.
 - The wall sinks to its everyday height while the view draws back, as when an opened room closes. A front room then has no window or
   shelf to be seen in the whole tree; opened, it has both. That is how the ring is drawn, not the ceremony.
-- **Music when it is done:** four takes in `home/ceremony/jingle.ts`; the owner chooses on `docs/reviews/2027-01-01-room-jingle.html` (made by
-  `home/tools/jingle-page.ts`, from the game's own code). It begins with the colours and lands as the party begins; not at the pop, which has its
-  own sound and the gasps. The owner tried C at full length and is content (2027-01-01), so the scene plays it; `?jingle=a` to `d` or `off`, `&jingle-at=pop`. **Once chosen: delete the others.**
-
-**Not done**: notice and waiting, words and choosing, existing rooms, album, a page loaded in the middle (it sees them stand there).
+- **Music when it is done:** four takes to choose from on `docs/reviews/2027-01-01-room-jingle.html` (C was chosen). It begins with the colours and lands as the party begins; not at the pop, which has its
+  own sound and the gasps. The owner tried C at full length and is content (2027-01-01).
 
 **Traps**
 - A page's act for a creature that still walks stops it on the spot: `busy` leaves it out. One that is scorched on its way comes late:
   `roundFire` keeps clear of the flames from every side.
 - Making a drawing takes a moment: the chest, shelf and cushion are made unseen during the gathering, so that the pop does not stutter.
 - `smoothstep` with its edges the wrong way round fills what it should draw a line in (the floors of unbuilt rooms are black for that reason).
-
-Owner, 2027-01-01: try C (The tree opens) at its full length; they fear it is long, the reveal is all it is needed for.
 
 Shipped 2027-01-01: the code is in the real game, unwired (only the test home's scene plays it). Backup before it:
 `data/copies/replaced-before-ceremony-animation.sqlite`.

@@ -15,7 +15,9 @@ import { FROM_WHERE_THEY_ARE, LINE_ANSWER, NAMES_HEAD, NAMES_TAIL, SAID_HEAD, SA
 import { DREAM } from '../prompts/night.ts';
 import { APPROVED } from '../prompts/approved.ts';
 import { SPARKS } from '../prompts/sparks.ts';
+import { ROOM_CALLS, roomQuestion } from '../room.ts';
 import { CAP } from './cap.ts';
+import { EXAMPLE as MIM, usually } from './trial-room.ts';
 
 const FILE = path.resolve(import.meta.dirname, '../PROMPTS.md');
 /** Measured in the story test: Haiku's prompts there had this many characters per token. */
@@ -96,7 +98,7 @@ export function everyPrompt(): string {
   return `# Every prompt of the mind, and what it costs
 
 Scenes, nights, what happens while nobody watches, wishes, and the paragraph with your name have all been sent in the running
-game, since 2026-12-23. Only the lines about a goodbye have never been sent to a model. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
+game, since 2026-12-23. Only the lines about a goodbye, and the question about a room's colour, have never been sent to a model. This file is made by \`mind/tools/prompts-file.ts\` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
 ${switchedOff()}## A trial outside the game (each run waits for the owner's go)
@@ -191,6 +193,26 @@ ${box(wishes.rules)}
 ### 2. Who wishes: an example
 
 ${box(wishes.moment)}
+
+## Why it takes that colour for its room
+
+**Never sent yet.** When a creature has three hearts its room in the old tree waits to be opened. There it tries a few colours,
+takes one and says why. Claude Haiku is asked once for each creature, ahead of time, thinking off: usually \$${usually(MIM).toFixed(5)}, at the very most
+\$${worstCase('haiku', wholeText(roomQuestion(MIM)), 150).toFixed(4)}.
+
+- **Only with its own word:** \`--paid rooms\`. Without it, or if nothing usable comes, it says plain words of the game's own (\`world/choosing.ts\`).
+- At most ${ROOM_CALLS} calls in any 24 hours, and two in a creature's life (the second only if the first came to nothing), within the same budget and pause switch.
+- What they call you is not sent. Code offers the colours, and uses an answer only if its colour was on offer and its words are few and plain.
+
+### 1. The rules: always the same
+
+${box(roomQuestion(MIM).rules)}
+
+### 2. Who chooses: an example
+
+${box(roomQuestion(MIM).moment)}
+
+A creature that had a room already gets its old colour back. Then the last part is only that one, after "There is one colour for you, and you have wanted it all along:".
 
 ## If they have a name for you
 

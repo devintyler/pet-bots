@@ -5,7 +5,6 @@
 // The running game never shows the button: GET /hearts says `on` only in a test home, and the server refuses /scene anyway.
 import type { Camera, Vector3 } from 'three';
 import type { StageAnswer, StageAsk } from '../shared/staged.ts';
-import type { CeremonyNow } from '../shared/ceremony.ts';
 import { TREE } from '../shared/tree.ts';
 import type { TreeVisit } from './tree/visit.ts';
 import { HOLD } from './grip.ts';
@@ -23,8 +22,7 @@ type Parts = {
   owl(kind: Owl): void;
   /** Opens this one's card (null: closes it). */
   card(id: string | null): void;
-  /** A room opens: the page plays it (ceremony/play.ts). `opening`: how far it is, or null once it is over. */
-  opens(c: CeremonyNow): void;
+  /** The opening of a room, which the page plays by the world's news (ceremony/play.ts): how far it is, or null if none goes on. */
   opening(): number | null;
 };
 /** A scene: its name in the list, and what happens, step by step. */
@@ -64,15 +62,12 @@ const SCENES: Scene[] = [
     },
   },
   {
-    title: 'The third heart, and its room lights up',
+    title: 'The third heart, then the notice (tap it)',
     play: async (s) => {
       const { who } = await s.ask({ name: 'room-before' });
       await s.glade(who);
       await wait(1200);
-      await s.ask({ name: 'room-3', who });
-      await wait(3600); // the moment, out in the glade; then in, to its room, which lights up while you look
-      await s.tree(s.roomOf(who));
-      await s.ask({ name: 'room-light', who });
+      await s.ask({ name: 'room-3', who }); // the moment; some twelve seconds after it the notice comes, and the tap on it is yours
     },
   },
   // The opening of its room, as often as one likes (docs/notes/room-ceremony.md): its room is built again from the start, and
@@ -88,6 +83,7 @@ const SCENES: Scene[] = [
       await s.opens(who);
     },
   },
+  { title: 'Three hearts: "its room is ready" (tap it)', play: async (s) => void (await s.ask({ name: 'room-ready', who: s.nextRoom() })) },
   // In the tree the view comes closer, to the fire, so that a creature there is big enough to see on a phone.
   { title: 'Too near the fire', play: async (s) => (await s.tree(null, 0.5), void (await s.ask({ name: 'scorch' }))) },
   { title: 'A visit to a friend at home', play: async (s) => (await s.tree(null, 0.75), void (await s.ask({ name: 'visit' }))) },
@@ -315,9 +311,8 @@ class Player {
   }
   /** Everybody comes in, and its room is opened: until it is over. */
   async opens(who: string): Promise<void> {
-    const { ceremony } = await this.ask({ name: 'ceremony', who });
-    if (!ceremony) throw new Error('the world did not open it');
-    this.#p.opens(ceremony);
+    await this.ask({ name: 'ceremony', who });
+    for (let tries = 0; this.#p.opening() === null && tries < 20; tries++) await wait(100); // the news are on their way
     // The line that says which scene this is hangs right over the room: away with it until it is over.
     const line = document.getElementById('scene-now');
     if (line) line.style.visibility = 'hidden';
@@ -339,7 +334,7 @@ class Player {
     form.requestSubmit();
   }
   /** The world sets the stage. A refusal ends the scene, and says why. */
-  async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string; ceremony?: CeremonyNow }> {
+  async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string }> {
     const reply = await fetch('/scene', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask) });
     const a = (await reply.json()) as StageAnswer;
     if (!a.ok) throw new Error(a.why);

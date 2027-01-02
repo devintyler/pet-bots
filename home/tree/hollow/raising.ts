@@ -9,7 +9,7 @@
 // The measure is a room's own: its middle on the floor is 0, x to the right, z to the front, in the tree's units (ROOM).
 import * as THREE from 'three';
 import type { Drawing } from '../../../draw/ink/index.ts';
-import { STEPS, boardTimes } from '../../../shared/ceremony.ts';
+import { MOST_TRIES, STEPS, TRIES, boardTimes, trying } from '../../../shared/ceremony.ts';
 import { farSide, rimHeight } from '../ring.ts';
 import * as piece from './pieces.ts';
 import { Lights, rawBoard } from './surfaces.ts';
@@ -37,7 +37,7 @@ const TRIMS = { from: STEPS.trims, to: STEPS.trims + 2.1 };
 
 type Board = { angle: number; high: number; crook: number; tilt: number; lands: number; hits: number[]; from: V; mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial> };
 /** Something that is heard, and seen to do something: when, what, where, how strongly (0 to 1). */
-export type Beat = { at: number; what: 'light' | 'wake' | 'lift' | 'land' | 'nail' | 'creak' | 'fall' | 'clatter' | 'saw' | 'lie' | 'rattle' | 'crouch' | 'pop' | 'thing' | 'bloom'; where: V; strong: number };
+export type Beat = { at: number; what: 'light' | 'wake' | 'lift' | 'land' | 'nail' | 'creak' | 'fall' | 'clatter' | 'saw' | 'lie' | 'rattle' | 'crouch' | 'pop' | 'thing' | 'try' | 'bloom'; where: V; strong: number };
 
 /** The hammer as it lies in a room that is being built (`#furnish` in inside.ts), and how large it is once it is awake. */
 const LIES = { hammer: { x: 0.42, y: 0.05, z: 0.18, turn: -1.45 }, saw: { x: -0.15, y: 0.035, z: 0.05 }, size: 1.05 }, AWAKE = 1.75;
@@ -117,6 +117,7 @@ export class Raising {
     say(STEPS.crouch, 'crouch', mid, 1);
     say(STEPS.pop, 'pop', mid, 1);
     for (const [i, name] of (['chest', 'shelf', 'pillow'] as const).entries()) say(STEPS.things + i * 0.38, 'thing', { chest: { x: -0.5 * s, y: 0.1, z: -0.5 * s }, shelf: { x: 0.27 * s, y: 0.7 * s, z: -0.6 * s }, pillow: { x: 0.04 * s, y: 0.1, z: 0.14 * s } }[name], 0.8);
+    for (let i = 0; i < MOST_TRIES; i++) say(STEPS.chooses + TRIES.first + i * TRIES.each, 'try', { x: 0.04 * s, y: 0.1, z: 0.1 * s }, 0.5 + 0.2 * i);
     say(STEPS.colours, 'bloom', { x: 0.04 * s, y: 0.1, z: 0.1 * s }, 1);
     this.beats.sort((a, b) => a.at - b.at);
     this.#visits.sort((a, b) => a.at - b.at);
@@ -159,9 +160,13 @@ export class Raising {
     const u = (t - STEPS.wakes - 0.35) / 0.75;
     return smooth(u) + 0.12 * Math.max(0, ring(u - 1, 9, 4)) * (u > 1 ? 1 : 0);
   }
+  /** How many colours it tries (`tries` of the ceremony). */
+  tries = MOST_TRIES;
   /** How far its colours have come, in room radii (`uBloom` in surfaces.ts). */
   bloom(t: number): number {
-    return t < STEPS.colours ? -1 : -0.2 + 3 * smooth((t - STEPS.colours) / 2.1) ** 1.15;
+    if (t >= STEPS.colours) return -0.2 + 3 * smooth((t - STEPS.colours) / 2.1) ** 1.15;
+    const tries = trying(t, this.tries); // in the choosing each colour comes some way up the wall, and goes again
+    return tries ? 0.85 + 0.95 * tries.part : -1;
   }
   /** Light from inside: it grows in the quiet, is brightest at the pop, and sinks to a soft shine. 0 to about 1.5. */
   shine(t: number): number {

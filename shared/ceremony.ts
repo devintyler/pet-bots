@@ -18,6 +18,8 @@ export const CHOOSING = 8.2;
 export const TRIES = { first: 0.3, each: 1.05 } as const, SAYS = 3.6;
 /** So many colours are tried, the one it takes among them, last. */
 export const MOST_TRIES = 3;
+/** Before the colours spread, the one it has taken draws back into its cushion: so long. */
+const DRAWS_BACK = 0.55;
 const CHOOSES = 23;
 export const STEPS = {
   lights: 0.2, // small lights rise out of the fire and fly over to the tools
@@ -36,6 +38,17 @@ export const STEPS = {
   leaves: CHOOSES + CHOOSING + 8.6, // the view draws back to the whole tree
   ends: CHOOSES + CHOOSING + 10.6,
 } as const;
+
+/**
+ * Which of `count` colours it is trying at `t`, and how far that has come up the wall, 0 to 1: each comes and goes, the last one
+ * stays while it says why. Null: none of them.
+ */
+export function trying(t: number, count: number): { k: number; part: number } | null {
+  const u = t - STEPS.chooses - TRIES.first, left = STEPS.colours - t, smooth = (v: number) => { const x = Math.min(1, Math.max(0, v)); return x * x * (3 - 2 * x); };
+  if (u < 0 || left <= 0) return null;
+  const k = Math.min(count - 1, Math.floor(u / TRIES.each)), at = u - k * TRIES.each, up = smooth(at / 0.4);
+  return { k, part: k < count - 1 ? up * (1 - smooth((at - TRIES.each + 0.3) / 0.3)) : up * smooth(left / DRAWS_BACK) };
+}
 
 /** How long the gathering may take: as long as the last one walks, within these. */
 export const GATHERS = { least: 3, most: 9.5 } as const;

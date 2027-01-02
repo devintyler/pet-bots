@@ -31,7 +31,7 @@ import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { apart, dry, freeSpot, together } from './walk.ts';
-import { callOff, openRoom } from './ceremony.ts';
+import { SETTLES, callOff, openRoom } from './ceremony.ts';
 import { stageToast } from './toasting.ts';
 import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, openAtOnce, roomOf, tendTree, unbuild, visiting } from './tree.ts';
 
@@ -74,8 +74,11 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     // Second half: the third heart and its moment; a while after it, its room is ready and the notice waits for your tap (ceremony.ts).
     case 'room-3':
       setHearts(life, c, 3);
-      waits(life, c);
-      delete w.tree!.next; // not before the moment has passed
+      if (waits(life, c)) {
+        delete w.tree!.next; // not before the moment has passed, and then before any other that waits
+        w.tree!.rests = w.now + SETTLES;
+        roomOf(w, c.id)!.earned = 0;
+      }
       life.staged = null; // the notice may come
       return moment(life, c, 3);
     // Any other heart's moment: it has that many hearts now, and the moment plays.

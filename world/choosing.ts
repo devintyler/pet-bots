@@ -14,12 +14,12 @@ import { WHY_WORDS } from '../mind/prompts/room.ts';
 import type { RoomMoment } from '../mind/prompts/room.ts';
 import type { Why } from '../mind/room.ts';
 import { ownThings } from './baskets.ts';
-import { hide } from './called.ts';
+import { hide, holdsName } from './called.ts';
 import type { Life } from './life.ts';
 import { dice } from './luck.ts';
 import { MINUTE } from './state.ts';
 import type { Creature, World } from './state.ts';
-import { TALK_SKILL, temperOf } from './talk.ts';
+import { temperOf } from './talk.ts';
 import type { Look, Room } from './tree.ts';
 import { blur } from './words.ts';
 
@@ -45,6 +45,8 @@ export const RUGS = ['#c4584f', '#4f8fc4', '#d8a43c', '#6aa86a', '#9a6ac4', '#e2
 export const CUSHIONS = ['#f4d27a', '#f2a0a8', '#a8d4f0', '#c8b4f0', '#b8e0a8', '#f6c49a', '#fff0d8', '#e8a8d8', '#9fd8d0', '#f0b878'];
 type Paint = (typeof PAINTS)[number];
 
+/** How well it speaks: it has thought about this line, and everybody is listening (talking is 0.5). */
+const WELL = 0.7;
 /** So many wall colours are offered. */
 export const OFFERS = 4;
 /** Calls for one creature, in its whole life: a second one only if the first came to nothing. */
@@ -94,7 +96,7 @@ function settle(w: World, c: Creature, room: Room, paint: Paint, says: string, b
 /** What code settles on by itself: its first offer, and the plain words that go with it. */
 export function codeChooses(life: Life, c: Creature, room: Room): Choice {
   const w = life.world, paint = offersFor(w, c, room)[0];
-  return settle(w, c, room, paint, blur({ at: Math.floor(dice(`${c.id} ${room.since} says`)() * 2 ** 32) }, paint.says, TALK_SKILL).slice(0, LETTERS), 'code');
+  return settle(w, c, room, paint, blur({ at: Math.floor(dice(`${c.id} ${room.since} says`)() * 2 ** 32) }, paint.says, WELL).slice(0, LETTERS), 'code');
 }
 
 // ---- the model -----------------------------------------------------------------------------------------------------------
@@ -109,7 +111,7 @@ export function heardWhy(w: World, why: string): string | null {
   const plain = why.replace(/\*[^*]{1,40}\*|\([^()]{1,40}\)|\[[^\]]{1,40}\]/g, ' ').replace(/["“”*]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim();
   const many = plain.split(' ').length;
   if (many < 2 || many > WHY_WORDS.most || plain.length > LETTERS || ODD.test(plain) || !/\p{L}/u.test(plain)) return null;
-  const said = blur({ ...w.luck }, hide(plain, w.called), TALK_SKILL);
+  const said = blur({ ...w.luck }, hide(plain, w.called), WELL);
   return said.length <= LETTERS ? said : plain;
 }
 
@@ -129,7 +131,7 @@ export function asksWhy(life: Life, c: Creature): RoomMoment {
     name: c.record.name, note: c.record.note, temper: temperOf(c), own: paintOf(c.record.colors?.main ?? '#c9c08a').name,
     offers: offersFor(w, c, room).map(({ name, like }) => ({ name, like })),
     ...(point && { place: point.text.split(';')[0] }),
-    things: ownThings(w, c.id).filter((t) => !t.wrapped).slice(0, 4).map((t) => `the ${t.record.name.toLowerCase()}`),
+    things: ownThings(w, c.id).filter((t) => !t.wrapped && !holdsName(t.record.name, w.called)).slice(0, 4).map((t) => `the ${t.record.name.toLowerCase()}`),
     others: w.creatures.filter((o) => o !== c).map((o) => o.record.name),
   };
 }

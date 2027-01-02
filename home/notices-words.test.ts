@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import type { CreatureNow } from '../shared/messages.ts';
+import { TreeNow } from '../shared/tree.ts';
+import type { News } from '../shared/messages.ts';
+import { endOf } from '../shared/ceremony.ts';
+import { must } from '../shared/check.ts';
 import { noticesNow } from './notices-words.ts';
 
 const news = JSON.parse(fs.readFileSync(new URL('../shared/examples/heart-moments/invites.json', import.meta.url), 'utf8'));
@@ -33,4 +37,16 @@ test('somebody hopping you a rhythm, or waiting for your taps, gets a notice; on
   const withHop = { ...room(hopping), acts: new Map([['beware', hop]]) } as Parameters<typeof noticesNow>[0];
   assert.equal(noticesNow(withHop, hop.arrives + 500, true).length, 1, 'already while it hops it the first time');
   assert.equal(noticesNow(withHop, hop.ends + 5000, true).length, 0);
+});
+
+test('a room that waits for you has a notice until it is opened, only for you; while it is being built one leads there', () => {
+  const read = (name: string) => JSON.parse(fs.readFileSync(new URL(`../shared/examples/${name}.json`, import.meta.url), 'utf8'));
+  const tree = must(TreeNow, read('tree/one-waits'), 'the rooms'), { opens } = read('room-opens/begins') as Extract<News, { kind: 'room-opens' }>;
+  const c = { ...(news.creature as CreatureNow), id: 'selvedge', record: { ...news.creature.record, name: 'Selvedge' } };
+  const [n] = noticesNow({ ...room(c), tree }, Date.now(), true);
+  assert.deepEqual([n.text, n.room, n.again, n.seen], ['Selvedge’s room is ready', { who: 'selvedge', opens: true }, true, true]);
+  assert.equal(noticesNow({ ...room(c), tree }, Date.now(), false).length, 0);
+  const [b] = noticesNow({ ...room(c), opens }, opens!.builds, false);
+  assert.ok(b.text === 'Selvedge’s room is being built!' && !b.room!.opens && !b.seen);
+  assert.equal(noticesNow({ ...room(c), opens }, endOf(opens!) + 1, true).length, 0);
 });

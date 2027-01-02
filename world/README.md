@@ -57,7 +57,8 @@ start and the same touches always give the same week.
 | `enjoy.ts` | Being stroked or brushed: it holds still until your hand is gone, and then goes on where it was |
 | `touched.ts` | **Your finger on the scenery:** every page is told, a lamp stays dark, a frog jumps, the nearest one answers |
 | `toasting.ts` | **A marshmallow by the fire in the old tree:** from the afternoon into the night a sitting by the fire often becomes one (once a sitting); now and then one goes in to toast, alone or with a friend; the friend sits beside it; the ending; the owner's tap on the flame. Kept only while the world runs |
-| `ceremony.ts` | **A room in the old tree is opened** (only a test home's scene so far): everybody comes in and keeps to its place, the room counts as being built until it pops up, its creature goes in. Kept only while the world runs |
+| `ceremony.ts` | **A room in the old tree is opened**: whose turn it is (`next`), your tap (`openRoom`), everybody comes in and keeps to its place, the room counts as being built until it pops up, its creature goes in and says why. Called off if nobody looks. In the saved world, so it outlives a restart |
+| `choosing.ts` | The colour of a room and why, settled ahead: what is offered, what a model (`--paid rooms`) may say, the plain words without one |
 | `moment.ts` | **The moment a heart with you fills** (told to the page as `heart`, and what the creature does: looks out at you, hops or dances). `AFTER_THE_MOMENT` is where what a heart brings beyond the moment hooks in (heart 3: the room) |
 | `shy.ts` | **Shy of you at 0 to 2 hearts:** how shy (`shyOf`), and what that changes: it keeps back from the front, peeks instead of waving, wriggles free of a grab, scurries off a stroke |
 | `looked.ts` | Somebody you have come close to notices, and looks back |
@@ -195,14 +196,23 @@ things in one spot, taking a rock for walks, learning to juggle, looking for the
 - The inside of the old tree is an area of the place (`tree`, far to the right like the cave), joined to the hollow at its
   foot by a portal. `shared/tree.ts` says where the rooms, cushions, fire and door stand; the door stays put and the trunk
   grows backwards from it.
-- Every creature has a room from the day it comes, being built; at three hearts with you it is built, lit, and the
-  creature picks its wall, pattern, rug and cushion (dice of the tree's own, so the world's dice are left as they were). A
-  goodbye takes the room away. "Set hearts" below three in a test home takes it back to being built.
+- Every creature has a room from the day it comes, being built; at three hearts with you it is `earned`, and waits for you to
+  open it. A goodbye takes the room away. "Set hearts" below three in a test home takes it back to being built.
+- **Its opening** (`ceremony.ts`, `docs/notes/room-ceremony.md`): one room at a time is announced (`next` of the tree, `ready` of the
+  room; the newly earned first), 12 seconds after its heart at the earliest and 5 minutes after the last opening. Until you tap it is
+  still being built, for everybody (`mayGoIn`). `open-room` begins it, if no goodbye, egg or transformation goes on, and those
+  wait while it does. It is built at the pop and `opened` as the party begins. If none of your pages shows the tree for 12
+  seconds before that, or the server is away for longer, it is called off and waits again.
+- **The colour and why** (`choosing.ts`) are settled as soon as it is earned, and kept in `choice`: code offers four wall colours and
+  picks the rest; Haiku takes one and says why (`--paid rooms`, mind/room.ts), or code does, in plain words.
+- **Rooms from before there were openings** (`waitForOpenings`, as a world is loaded): a built room without `opened` keeps its look
+  in `was`, its things keep `room`, and it waits for its own opening; then it has the same look again. Meanwhile presents go on
+  into it (`belongsInRoom`), out of sight.
 - Once, the hollow is emptied: things there are set down at the foot of the tree, and whoever is in it walks out.
 - Who has a built room goes home now and then by day (`treeIdea`), round the fire to its cushion, sits a few minutes and
   comes out. Nobody else gets a way in (`wayTo` refuses it), nothing flies in, and no scene is played inside.
 - `go-home`: the owner held it over the door. In it goes, or it is set down outside and looks at the door.
-- **What you gave it** (`baskets.ts`): once its room is built, a present from you (not food) is kept in its room, not its
+- **What you gave it** (`baskets.ts`): once its room is opened, a present from you (not food) is kept in its room, not its
   basket of four: `in` the creature with `room` (format 31). The first eight stand on its shelf in the order of the things,
   the rest are in its chest. `tendTree` sweeps such things in (`carriesIn`: from before the room, given while it slept, old
   saves). Only it takes one out, from wherever it is ('look into its basket', and in its room); others never take anything
@@ -225,6 +235,7 @@ node world/main.ts 8802 192.168.50.92 --paid scenes    REAL MODELS for scenes an
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid away    also what happens while you are away: at most five calls a day
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid eggs    also buys a new egg from Opus when none is in reserve and there is room
 node world/main.ts 8802 192.168.50.92 --paid forms     Opus draws new forms for those who live here: as often as the settings say, about 30 to 40 cents each
+node world/main.ts 8802 192.168.50.92 --paid rooms     Haiku says why a creature takes the colour of its room: once for each, at most six calls a day
 node world/main.ts 8814 --data /tmp/try --practice-forms    the same with a pretend model, for free, in a home of its own
 node world/main.ts 8802 192.168.50.92 --paid scenes --paid wishes    also things to wish for, thought up by a model: at most three calls a day
 node world/main.ts 8802 192.168.50.92 --also 100.78.201.111      also on a second address of this machine (Tailscale), same port

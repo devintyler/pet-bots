@@ -161,7 +161,7 @@ export type RoomPaint = {
    * How far its colours have spread from its cushion, in room radii: beyond that it is bare wood, without a rug (the opening
    * of a room, raising.ts). Far more than any room is large: all of it painted, as a room is every other day.
    */
-  uBloom: { value: number };
+  uBloom: { value: number }; uFloor: { value: number };
   /** How far the frame of a room that is being built is opened, 0 to 1: its rough boards draw in to slender posts, for new boards to be nailed on. */
   uOpen: { value: number };
 };
@@ -170,17 +170,18 @@ export const PAINTED = 99;
 export const roomPaint = (seed: number): RoomPaint => ({
   uWall: { value: new THREE.Color() }, uRoomLamp: { value: new THREE.Color() }, uRug: { value: new THREE.Color() },
   uPattern: { value: 0 }, uWas: { value: 0 }, uMix: { value: 1 }, uLit: { value: 1 }, uBuilt: { value: 1 }, uGold: { value: 0 },
-  uWinSky: { value: new THREE.Color() }, uSeed: { value: seed }, uFade: { value: 1 }, uBloom: { value: PAINTED }, uOpen: { value: 0 },
+  uWinSky: { value: new THREE.Color() }, uSeed: { value: seed }, uFade: { value: 1 }, uBloom: { value: PAINTED }, uFloor: { value: PAINTED }, uOpen: { value: 0 },
 });
 
 /**
  * The edge of the colours as they spread over bare wood: `bloomed` is 1 where they have come, 0 where not yet; `brim` is the
  * light that runs along the edge.
  */
-const BLOOM_CODE = /* glsl */ `
-uniform float uBloom;
-float bloomed(float far, vec2 p){ if(uBloom>50.) return 1.; return 1.-smoothstep(uBloom-.05,uBloom,far+.16*fbm(p*3.)); }
-float brim(float far, vec2 p){ if(uBloom>50.) return 0.; float e=far+.16*fbm(p*3.)-uBloom; return smoothstep(-.22,-.02,e)*(1.-smoothstep(-.02,.03,e)); }
+/** `of`: the uniform that says how far: the floor has its own, so that a colour that is only tried is seen on the wall alone. */
+const bloomCode = (of: 'uBloom' | 'uFloor') => /* glsl */ `
+uniform float ${of};
+float bloomed(float far, vec2 p){ if(${of}>50.) return 1.; return 1.-smoothstep(${of}-.05,${of},far+.16*fbm(p*3.)); }
+float brim(float far, vec2 p){ if(${of}>50.) return 0.; float e=far+.16*fbm(p*3.)-${of}; return smoothstep(-.22,-.02,e)*(1.-smoothstep(-.02,.03,e)); }
 `;
 
 /** The six patterns of look.ts as masks, 0 or 1, in units of the wall (a room's radius is 1). */
@@ -203,7 +204,7 @@ export function roomFloor(paint: RoomPaint): THREE.ShaderMaterial {
   return material(/* glsl */ `
 uniform vec3 uWall, uRoomLamp, uRug, uWinSky; uniform float uLit, uBuilt, uGold, uSeed, uFade, uPattern;
 uniform vec2 uMiddle; uniform float uSize, uTurn, uTop;
-${PATTERN_CODE}${BLOOM_CODE}
+${PATTERN_CODE}${bloomCode('uFloor')}
 void main(){
   vec3 n=normalize(vN);
   vec2 d=(loc.xz-uMiddle)/uSize; float r=length(d);
@@ -256,7 +257,7 @@ export function roomWall(paint: RoomPaint): THREE.ShaderMaterial {
   return material(/* glsl */ `
 uniform vec3 uWall, uRoomLamp, uWinSky; uniform float uLit, uBuilt, uGold, uSeed, uFade, uPattern, uWas, uMix, uWindow, uWindowHigh, uOpen;
 varying float top;
-${PATTERN_CODE}${BLOOM_CODE}
+${PATTERN_CODE}${bloomCode('uBloom')}
 void main(){
   vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
   float u=vUv.x, v=vUv.y, h=top;
