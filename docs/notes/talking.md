@@ -38,7 +38,9 @@ real game. Its new call is off (`REPLY.approved` false in `mind/prompts/approved
 The prompt is `mind/prompts/reply.ts`; print every form free with `node mind/tools/trial-reply.ts` (in `hearts-tree`).
 About $0.0002 a line, Haiku.
 
-Next: the owner reads the prompt; their go; one real call of each form (`--form NAME --paid --keys
+**2027-01-02: the owner approved the calls; one real Haiku call of each of the seven forms worked** (about $0.0002 each,
+every answer usable, the request picked rightly; when told only that it does not feel like it, it made up "too sleepy").
+Next: ask the owner to turn it on for the test home (they have not yet). Done then: one real call of each form (`--form NAME --paid --keys
 /home/devin/Friend/pet-bots/.env`: request, chat, all, unwilling, cross, drum, nine); then the switch on (also run
 `mind/tools/prompts-file.ts`, change the test that holds it off), test home, their yes to ship. Shipping with the switch
 off already gives the real game code replies and requests.
