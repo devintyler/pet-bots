@@ -58,7 +58,7 @@ feet; 25.6 party, petals in the room's colours; 34 over.
   shelf to be seen in the whole tree; opened, it has both. That is how the ring is drawn, not the ceremony.
 - **Music when it is done:** four takes in `home/ceremony/jingle.ts`; the owner chooses on `docs/reviews/2027-01-01-room-jingle.html` (made by
   `home/tools/jingle-page.ts`, from the game's own code). It begins with the colours and lands as the party begins; not at the pop, which has its
-  own sound and the gasps. Until then the scene plays "b"; `?jingle=a` to `d` or `off`, `&jingle-at=pop`. **Once chosen: delete the others.**
+  own sound and the gasps. The owner tried C at full length and is content (2027-01-01), so the scene plays it; `?jingle=a` to `d` or `off`, `&jingle-at=pop`. **Once chosen: delete the others.**
 
 **Not done**: notice and waiting, words and choosing, existing rooms, album, a page loaded in the middle (it sees them stand there).
 
@@ -67,3 +67,5 @@ feet; 25.6 party, petals in the room's colours; 34 over.
   `roundFire` keeps clear of the flames from every side.
 - Making a drawing takes a moment: the chest, shelf and cushion are made unseen during the gathering, so that the pop does not stutter.
 - `smoothstep` with its edges the wrong way round fills what it should draw a line in (the floors of unbuilt rooms are black for that reason).
+
+Owner, 2027-01-01: try C (The tree opens) at its full length; they fear it is long, the reveal is all it is needed for.

@@ -83,3 +83,4 @@ to switch on; the thing pane that swings with the mouse (the Arbour look); the r
 | P3 | Thin the log (about 3,000 events a day); the running game gets a checkout of its own |
 | P3 | A phone can hitch when a new creature or item first appears |
 | P3 | Code: `draw/stage.ts` is long; two money logs; no test opens the page in a browser; the status page says nothing about memory |
+| P3 | Quicker rounds, only where it costs nothing in catching bugs (asked 2027-01-01): look for long tests; draw a scene at a chosen second for screenshots rather than playing it through; wait for the page to say it is ready rather than a fixed 30 s; have a builder merge `main` before its last test run, so the same run is not done twice |
