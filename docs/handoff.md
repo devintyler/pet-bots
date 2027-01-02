@@ -5,6 +5,9 @@ their work, merge, and keep the game running. Do not build large things yourself
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
 ## Now (2027-01-01, evening) — read this first
+- The room ceremony is in the real game (2027-01-01, late), with `--paid rooms`; backup before it:
+  `data/copies/replaced-before-ceremony.sqlite`. One real room waits for the owner's tap, its words written by Haiku on
+  the second try (B65). No builders are pending.
 - The room ceremony's building animation and jingle (C) are in the code of the real game but only the test home's Scenes
   button plays them (`notes/room-ceremony.md`). Next slice: notice, colour choosing and words (show the prompt), existing
   rooms, album. The whole ceremony (`ceremony-2`, saved format: messages 40) is in the test home only, waiting for the owner; the
