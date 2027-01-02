@@ -33,13 +33,17 @@ Most of these they already do by themselves; singing at the crystals and showing
 - Names the owner gave to things and places are understood ("go to the echo stone").
 
 ## Where it stands
-A builder (Opus agent, branch `talking-1`) was started the night of 2027-01-02 and is building. The note left some things
-open; it was told these, **for the owner to confirm**:
-- The new call has its own approval flag, off: `--paid talk` is already on in the game and test home. Until then replies
-  and requests work by code alone.
-- One call per said line, even to all (one or two answer aloud).
-- A line carried out as a request asks for no scene; other lines reach the next scene as now.
-- The limit setting may go up to 50; a saved 5 becomes 20.
+Built (`talking-1` at 68f2b14), tested (969), merged into `hearts-tree`, **on the test home since 2027-01-02**; not in the
+real game. Its new call is off (`REPLY.approved` false in `mind/prompts/approved.ts`): replies and requests are by code.
+The prompt is `mind/prompts/reply.ts`; print every form free with `node mind/tools/trial-reply.ts` (in `hearts-tree`).
+About $0.0002 a line, Haiku.
 
-Next: read its report, show the owner the prompt word for word, their go, one real call of each form, test home, try-it
-rows, their yes to ship.
+Next: the owner reads the prompt; their go; one real call of each form (`--form NAME --paid --keys
+/home/devin/Friend/pet-bots/.env`: request, chat, all, unwilling, cross, drum, nine); then the switch on (also run
+`mind/tools/prompts-file.ts`, change the test that holds it off), test home, their yes to ship. Shipping with the switch
+off already gives the real game code replies and requests.
+
+**For the owner to confirm** (I recommend keeping each): busy in a scene it does it afterwards; shy at hearts 0 to 2
+(always, 65 %, 35 %); willing at hearts 0 to 7 (30 to 95 %), always from 8; answers by code while calls are paused; a
+refused request asks for no scene; to all only the answering one does give, toast or drum, and a line starting with a name
+is for that one; the nine-heart chat takes requests too.

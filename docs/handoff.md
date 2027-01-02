@@ -5,10 +5,10 @@ their work, merge, and keep the game running. Do not build large things yourself
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
 ## Now (2027-01-02, early) — read this first
-- **Next: talking to them** (`notes/talking.md`): agreed in full; a builder is on it (branch `talking-1`). No reminders.
+- **Next: talking to them** (`notes/talking.md`): built and on the test home, the paid reply still off; waiting for the owner to read the prompt and try it. No builders or reminders.
 - The real game has all of the new interface, the room ceremony (`notes/room-ceremony.md`, `--paid rooms`) and the
-  wished-gift view; nothing is waiting to ship. Newest backup: `data/copies/replaced-before-gift-view.sqlite`.
-- Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree, which holds the same code as `main`
+  wished-gift view; talking is not in it yet. Newest backup: `data/copies/replaced-before-gift-view.sqlite`.
+- Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree, which holds `main` and `talking-1`
   (transient: after `stop` start it again with `systemd-run`, options as in its last journal entry).
 - The owner still has rows to try on the "Pet bots try-it list" page (ticked rows move to "Completed").
 - The owner loosened `~/.claude/settings.json`. Message sessions with `SendMessage` (`~/.claude/CLAUDE.md`); leave old
