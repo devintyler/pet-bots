@@ -19,7 +19,7 @@ import { SLOTS, ShopNow, onCounter } from './shop.ts';
 import { BASKET_SHOWN, SHELF_SLOTS, inBasket, onShelf } from './furniture.ts';
 import { TodoNow } from './todo.ts';
 import { HeartsNow, Together } from './together.ts';
-import { TREE, TreeNow, cushionAt, doorInside, fireAt, roomAt, trunkFor } from './tree.ts';
+import { TREE, TreeNow, cushionAt, doorInside, doorOpen, fireAt, roomAt, trunkFor } from './tree.ts';
 import { visitorAt, visitorKind } from './visitor.ts';
 import { ANSWERS, PASTIMES, SEATED, VERBS, VERB_NAMES, rulesOf, walkSeconds } from './verbs.ts';
 
@@ -54,6 +54,7 @@ const EXAMPLES: Record<string, Format<any>> = {
   todo: TodoNow,
   things: ThingNow,
   toasting: News,
+  'room-opens': News,
 };
 test('every example passes its checker, and passes again once it is filled in', () => {
   assert.deepEqual(fs.readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).sort(), 'a folder without a format, or the reverse');
@@ -521,6 +522,17 @@ test('the rooms in the old tree are told as a whole; a room is built with a mome
   refuses(TreeNow, { rooms: [{ ...building, home: true }] }, /being built/);
   refuses(TreeNow, { rooms: [{ ...built, lit: undefined }] }, /when it was lit/);
   refuses(TreeNow, { rooms: [built, built] }, /one room for each/);
+});
+test('a room waits for you to open it, one at a time; its opening says who stands where, and what colours are tried', () => {
+  const [built, waits] = read('tree/one-waits').rooms;
+  refuses(TreeNow, { rooms: [{ ...built, ready: 1 }] }, /does not wait/);
+  refuses(TreeNow, { rooms: [waits, { ...waits, who: 'beware' }] }, /one room waits/);
+  assert.ok(doorOpen(must(TreeNow, { rooms: [waits] }, 'one that waits')), 'one may go in and see it');
+  assert.deepEqual(problems(Word, { kind: 'open-room', page: 'p1', who: 'beware' }), []);
+  const news = read('room-opens/begins');
+  refuses(News, { ...news, opens: { ...news.opens, cast: news.opens.cast.slice(1) } }, /watches too/);
+  refuses(News, { ...news, opens: { ...news.opens, tries: [] } }, /tries/);
+  refuses(News, { ...news, opens: { ...news.opens, builds: 1 } }, /gather/);
 });
 test('the trunk grows backwards from the door, and every room and cushion stays inside it', () => {
   for (let n = 1; n <= 12; n++) {

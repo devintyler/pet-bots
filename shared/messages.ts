@@ -31,6 +31,7 @@ import { Asks } from './questions.ts';
 import { MindNow, OnMind } from './mind.ts';
 import { TALK_TYPED, TalkNow } from './talk.ts';
 import { ToastNow } from './toasting.ts';
+import { CeremonyNow } from './ceremony.ts';
 import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 
 /** Goes up when an old page can no longer understand a new server. A page that sees another number loads itself again. */
@@ -61,7 +62,8 @@ import { VISITOR_KINDS, VisitorNow } from './visitor.ts';
 // 37: a creature record may hold a fifth part of its own: what a matching look borrows from the friend
 // 38: `quiet` of `look-at`: you follow this one from further off; it counts, and it does not break off to look back
 // 39: the shop has eight places (`offers`, `slot`), not four
-export const FORMAT = 39;
+// 40: a room in the old tree waits for you to open it (`ready` of a room, the word `open-room`), and its opening is told (`room-opens` news, `opens` of the welcome; ceremony.ts)
+export const FORMAT = 40;
 
 // ---- what there is ---------------------------------------------------------------------------------------------------
 
@@ -279,6 +281,7 @@ export const News = kinds({
     minds: maybe(list(MindNow, { most: 12 })), // what those with nine hearts have on their minds (mind.ts)
     talks: maybe(list(TalkNow, { most: 12 })), // talking at nine hearts (talk.ts). Left out: this home cannot talk (no `--paid talk`, and not a test home)
     toasting: maybe(list(ToastNow, { most: 12 })), // marshmallows being toasted now (toasting.ts). Left out: none
+    opens: maybe(CeremonyNow), // a room in the old tree is being opened now (ceremony.ts), so that a page that opens in the middle sees it
   },
   act: { ...head, act: Act },
   /** Somebody is new here, or changed in another way than by an act: grown, picked up, put down. */
@@ -358,6 +361,8 @@ export const News = kinds({
   talk: { ...head, talk: TalkNow },
   /** Marshmallows being toasted by the fire in the old tree (toasting.ts): always all of them, whenever one begins, is rescued or is over. */
   toasting: { ...head, toasting: list(ToastNow, { most: 12 }) },
+  /** A room in the old tree is being opened (ceremony.ts). Without `opens`: that is over, or was called off and waits again. */
+  'room-opens': { ...head, opens: maybe(CeremonyNow) },
 });
 export type News = Typed<typeof News>;
 
@@ -392,6 +397,7 @@ export const Word = kinds({
   'answer-form': { ...from, who: id(), keep: yesNo() }, // out of its second egg: keep the new form, or go back to the one before
   wear: { ...from, who: id(), form: maybe(id()) }, // from its wardrobe, for a while. Without `form` it chooses for itself again
   'go-home': { ...from, who: id() }, // held over the door of the old tree: into its room, if it has one built
+  'open-room': { ...from, who: id() }, // tapped "…'s room is ready" (`ready` of a room): its opening begins. Said once the page shows the tree
   'help-toast': { ...from, who: id() }, // tapped the flame of the marshmallow this one is toasting alone: it is put out (toasting.ts)
   'set-hearts': { ...from, who: id(), hearts: whole(0, 10) }, // ONLY IN A TEST HOME (`--test-hearts`): hearts with the owner, 0 to 10; the running game refuses it
   'try-heart': { ...from, who: id(), hearts: whole(1, YOUR_HEARTS) }, // ONLY IN A TEST HOME (`--test-hearts`): plays the moment of that heart for that one, and changes nothing else
@@ -475,6 +481,7 @@ export const Recording = also(object({ about: text(200), news: list(News, { leas
     if (n.kind === 'touched') know(i, n.point);
     if (n.kind === 'mind') [n.who, n.mind?.of, n.mind?.cross].forEach((what) => know(i, what));
     if (n.kind === 'talk') know(i, n.talk.who);
+    if (n.kind === 'room-opens') n.opens?.cast.forEach((s) => know(i, s.who));
     const nameable = (what: string) => (VISITOR_KINDS as readonly string[]).includes(what) || know(i, what);
     if (n.kind === 'named') nameable(n.what);
     if (n.kind === 'name-wanted') [nameable(n.what), know(i, n.who)];

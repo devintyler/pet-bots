@@ -1,0 +1,8 @@
+{
+  "kind": "room-opens", "number": 812, "when": 1767400010000,
+  "opens": {
+    "who": "selvedge", "room": 1, "starts": 1767400010300, "builds": 1767400016100,
+    "cast": [{ "who": "selvedge", "x": 172.1, "z": -4.2 }, { "who": "beware", "x": 177.9, "z": -4.4 }, { "who": "steepwell", "x": 171, "z": -3.1 }],
+    "tries": ["#e9b8a0", "#8fb8e0", "#b9d49a"]
+  }
+}
