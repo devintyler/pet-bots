@@ -74,7 +74,7 @@ export function watchSpots(k: number, rooms: number, count: number): { x: number
       if (Math.hypot(x - doorInside.x, z - doorInside.z) < 1) continue;
       if (others.some((o) => Math.hypot(x - o.x, z - o.z) < R + 0.15 || (z < o.z && z > o.z - 4 && Math.abs(x - o.x) < R))) continue; // in another's room, or behind its wall
       if (dz > 0 && dz < R + 2.3 && Math.abs(dx) < R + 0.2) continue; // it would hide the room
-      if (dz <= 0 && Math.abs(dx) < R + 0.35) continue; // and the room would hide it
+      if (dz <= 0 && Math.abs(dx) < R + 0.75) continue; // and the room would hide it: its wall stands high behind it while it is built
       seats.push({ x, z, costs: far + (dz > 0 ? 0.55 : 0.25) * Math.abs(dz) + (Math.abs(dx) < 0.5 ? 0.5 : 0) });
     }
   const taken: Seat[] = [];
