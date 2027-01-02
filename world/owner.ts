@@ -27,6 +27,7 @@ import { timePasses } from './habits.ts';
 import { apart, dry, freeSpot, inSight } from './walk.ts';
 import { shooOff, visitorsSoon } from './visitors.ts';
 import { chance } from './luck.ts';
+import { itsDay } from './ceremony.ts';
 import { isInside, landsInTree } from './tree.ts';
 
 const yes: Answer = { ok: true, lines: [] };
@@ -95,6 +96,7 @@ export function pickUp(life: Life, who: string): Answer {
   if (!c) return no('nobody here is called that');
   if (c.carried) return yes;
   if (hatching(c, w.now)) return no('it is just changing');
+  if (itsDay(w, who)) return no('its room is being opened: it cannot take its eyes off it');
   if (asleep(c)) life.note({ kind: 'woke', from: 'owner', who });
   const because = life.note({ kind: 'owner-picked-up', from: 'owner', who });
   if (w.playing?.cast.includes(who)) endScene(life, false, because);
@@ -222,7 +224,7 @@ export function letGoOf(life: Life, who: string): Answer {
 
 export function poke(life: Life, who: string): Answer {
   const c = life.creature(who), w = life.world;
-  if (!c || c.carried || hatching(c, w.now)) return c ? yes : no('nobody here is called that');
+  if (!c || c.carried || hatching(c, w.now) || itsDay(w, who)) return c ? yes : no('nobody here is called that');
   timePasses(life, c);
   const because = life.note({ kind: 'owner-poked', from: 'owner', who });
   if (w.playing?.cast.includes(who)) return yes;

@@ -55,7 +55,7 @@ to switch on; the thing pane that swings with the mouse (the Arbour look); the r
 - A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
   tells nothing. To be improved.
 
-**A room-opening ceremony at three hearts (P2, asked 2027-01-01, being designed: `notes/room-ceremony.md`)**
+**A room-opening ceremony at three hearts (P2, asked 2027-01-01; built on `ceremony-2`, for the owner to try: `notes/room-ceremony.md`)**
 - While the owner is there, everybody goes into the tree and watches the room being built; it pops into place; the
   creature chooses its first colours and says why; a party; then everyday life again.
 

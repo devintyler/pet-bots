@@ -496,6 +496,7 @@ export class Inside3D {
     p.uWinSky.value.copy(WINDOW_SKY[hour]);
     p.uFade.value = fade;
     p.uBloom.value = room.raising === undefined ? PAINTED : (r.raising?.bloom(room.raising) ?? PAINTED);
+    p.uFloor.value = room.raising !== undefined && room.raising < STEPS.colours ? -1 : p.uBloom.value;
     p.uOpen.value = room.raising === undefined ? 0 : (r.raising?.open(room.raising) ?? 0);
     const f = r.floor.material.uniforms, C = this.middle(room);
     f.uMiddle.value.set(C.x, C.z);

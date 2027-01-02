@@ -108,6 +108,8 @@ type Page = {
   touch(id: string, how: Touch, point: THREE.Vector3): void;
   /** Is a creature under this point of the screen? */
   onCreature(x: number, y: number): boolean;
+  /** The owner tapped a room that waits to be opened (`ready`). */
+  openRoom(who: string): void;
   /** The owner tapped the fire: its card, where it can be named. */
   nameFire(): void;
 };
@@ -257,8 +259,10 @@ export class TreeVisit {
       return true;
     }
     if (this.home.onDoor(px, py)) return this.goOut(), true;
+    if (this.home.ceremony) return true; // a room is being opened: the view is its own, and only the door leads away
     if (this.#onFire(x, y)) return this.#p.nameFire(), true;
-    const k = this.home.roomAt(px, py, this.#p.camera);
+    const k = this.home.roomAt(px, py, this.#p.camera), waits = k !== null && this.home.rooms[k];
+    if (waits && waits.ready !== undefined) return this.#p.openRoom(waits.who), true;
     if (k !== null) (this.home.openRoom(k), this.sound.turn(true));
     return true;
   }

@@ -34,6 +34,7 @@ import { knowsNow } from './questions.ts';
 import { MINUTE, SECOND } from './state.ts';
 import type { Creature, Step } from './state.ts';
 import { free } from './touched.ts';
+import { ceremonyOn } from './ceremony.ts';
 import { roomOf } from './tree.ts';
 import { blur, mutter } from './words.ts';
 import { apart } from './walk.ts';
@@ -92,7 +93,7 @@ export function talk(life: Life, who: string, typed: string): { answer: Answer; 
   if (!talksWith(c)) return { answer: no('it does not talk with you yet: that comes with nine hearts') };
   if (!words) return { answer: no('Type something first.') };
   if (asleep(c)) return { answer: no('it is asleep') };
-  if (hatching(c, w.now) || w.farewell) return { answer: no('it cannot answer just now') };
+  if (hatching(c, w.now) || w.farewell || ceremonyOn(w)) return { answer: no('it cannot answer just now') };
   if (c.talk?.waits && w.now - c.talk.waits < THINKS + 5 * SECOND) return { answer: no('it is still thinking about the last one') };
   const t = (c.talk ??= { facts: [], lines: [], at: w.now });
   t.lines = [...visit(life, c), { you: true, words: hide(words, w.called) }].slice(-TALK_LINES);
@@ -245,18 +246,22 @@ export function speaksUp(life: Life, c: Creature): void {
 
 // ---- what the model is told ---------------------------------------------------------------------------------------
 
+/** Its temper in words, as a model is told it: "timid, cheerful, very curious". */
+export function temperOf({ record: { mind: m } }: Creature): string {
+  const level = (v: number, low: string, mid: string, high: string) => (v < 0.35 ? low : v < 0.65 ? mid : high);
+  return [level(m.bold, 'timid', 'neither timid nor bold', 'bold'), level(m.cheer, 'grumpy', 'even-tempered', 'cheerful'), level(m.curious, 'not very curious', 'fairly curious', 'very curious')].join(', ');
+}
 /** The changing part of the question, from the saved world: names as the scenes send them, your name only if approved. */
 function momentOf(life: Life, c: Creature, said: string): TalkMoment {
   const w = life.world, name = (id: string | undefined) => life.nameOf(id, APPROVED.yourWord) ?? 'something';
   const thing = (id: string) => (life.creature(id) ? name(id) : `the ${name(id).toLowerCase()}`);
   const you = APPROVED.yourWord ? w.settings.world.callsYou : '', fill = (text: string) => text.replaceAll(SIGN, you || 'you');
-  const held = life.held(c), m = c.record.mind;
-  const level = (v: number, low: string, mid: string, high: string) => (v < 0.35 ? low : v < 0.65 ? mid : high);
+  const held = life.held(c);
   const room = roomOf(w, c.id);
   return {
     name: c.record.name,
     note: c.record.note,
-    temper: [level(m.bold, 'timid', 'neither timid nor bold', 'bold'), level(m.cheer, 'grumpy', 'even-tempered', 'cheerful'), level(m.curious, 'not very curious', 'fairly curious', 'very curious')].join(', '),
+    temper: temperOf(c),
     words: 'you are still learning words, and say them a little wrong',
     you,
     mind: (() => {

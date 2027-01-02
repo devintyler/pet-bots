@@ -16,6 +16,10 @@ import type { Settings } from '../shared/settings.ts';
 import type { Situation } from '../shared/scene.ts';
 import type { Mind } from '../mind/mind.ts';
 import type { Talker } from '../mind/talk.ts';
+import type { Chooser } from '../mind/room.ts';
+import { asksWhy, toldWhy, wantsWhy } from './choosing.ts';
+import { openRoom } from './ceremony.ts';
+import { TREE } from '../shared/tree.ts';
 import { answered as talkAnswered, talk, talksNow } from './talk.ts';
 import { tapped } from './rhythm.ts';
 import type { TalkMoment } from '../mind/prompts/talk.ts';
@@ -52,7 +56,7 @@ import { drop, giveThing, heldOver, letGoOf, moveThing, ownerWatches, pet, pickU
 import { advance } from './run.ts';
 import { situationNow, startScene } from './scenes.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
-import type { World } from './state.ts';
+import type { Creature, World } from './state.ts';
 import { Refused } from './store.ts';
 import type { Store } from './store.ts';
 import { linesFor, sentence } from './tell.ts';
@@ -89,6 +93,7 @@ export type ServerOptions = {
   onScene?: (life: Life) => Life['onScene'];
   mind?: Mind; // writes the scenes and looks back at night. Without one there are only habits
   talk?: Talker; // answers when you talk with one at nine hearts (talk.ts). Without one nobody talks: `--paid talk`, or a test home
+  chooser?: Chooser; // says why a creature takes the colour of its room (choosing.ts). Without one the words are code's own: `--paid rooms`, or a test home
   away?: boolean; // it may also write what happens while nobody watches
   wishes?: boolean; // it may think up things to wish for
   shelf?: Shelf; // finished eggs for the nest
@@ -136,6 +141,7 @@ export class WorldServer {
     this.patience = options.patience ?? 15_000;
     this.life = new Life(world);
     this.life.onScene = options.mind ? (situation) => this.meanwhile(this.askMind(situation)) : (options.onScene?.(this.life) ?? null);
+    this.life.asksWhy = !!options.chooser;
     this.life.onHatched = this.life.onGrown = (c) => store.keepRecord(c.id, world.now, c.record);
     this.door = new Door(store.folder, []);
     this.password = new Password(store.folder, this.clock);
@@ -252,6 +258,8 @@ export class WorldServer {
     if (this.options.mind?.nightIsDue && !this.notSaved) this.meanwhile(this.lookBack());
     if (this.options.mind && this.options.away && this.ready && happeningDue(this.life)) this.meanwhile(this.askAway());
     if (this.options.mind && this.options.wishes && this.ready && now >= this.wishAt) this.meanwhile(this.askWish(now));
+    const chooses = this.options.chooser && this.ready && !this.choosing && !this.stopping ? wantsWhy(this.life) : null;
+    if (chooses) this.meanwhile(this.askWhy(chooses));
     const wall = new Date(now + this.life.world.offset * MINUTE); // read with the UTC functions, it shows the wall clock
     if (wall.getUTCHours() >= 4 && !this.copied(wall.toISOString().slice(0, 10))) this.save();
   }
@@ -306,6 +314,20 @@ export class WorldServer {
     talkAnswered(this.life, who, asked, talked);
     this.tellTogether(this.clock());
     this.send();
+  }
+
+  private choosing = false; // one question at a time
+  /** Why it takes that colour for its room: asked ahead, once for each, while its room waits (choosing.ts). */
+  private async askWhy(c: Creature): Promise<void> {
+    this.choosing = true;
+    try {
+      const asks = asksWhy(this.life, c);
+      if (!this.save()) return; // that it was asked has to be written down before it costs something
+      const why = toldWhy(this.life, c.id, await this.options.chooser!.ask(asks));
+      if (why) console.log(`a room's colour: plain words for ${c.record.name} (${why})`);
+    } finally {
+      this.choosing = false;
+    }
   }
 
   private meanwhile(work: Promise<void>): void {
@@ -518,6 +540,7 @@ export class WorldServer {
   private attention(): void {
     const pages = [...this.pages.values()].filter((p) => p.visible);
     ownerWatches(this.life, pages.some((p) => p.may === 'act'), pages.filter((p) => p.may === 'act').sort((a, b) => (b.said ?? 0) - (a.said ?? 0))[0]?.area);
+    this.life.treeSeen = pages.some((p) => p.may === 'act' && p.area === TREE.area); // for the opening of a room, which waits for eyes (ceremony.ts)
     // An older page cannot say whether anybody is really there: then it counts.
     this.life.world.owner.active = pages.some((p) => p.may === 'act' && p.active !== false);
     somebodyLooks(this.life, pages.length > 0);
@@ -698,6 +721,7 @@ export class WorldServer {
       case 'held-over': return heldOver(life, word.who, word.over);
       case 'drop': return drop(life, word.who, word.at, word.onto);
       case 'go-home': return goHome(life, word.who);
+      case 'open-room': return openRoom(life, word.who);
       case 'help-toast': return helpToast(life, word.who);
       case 'pet': return pet(life, word.who);
       case 'poke': return poke(life, word.who);

@@ -168,6 +168,13 @@ export class Words {
     this.#saidUntil = performance.now() + SAID;
     return answer;
   }
+  /** A short word of the home's own, in the same place as your lines: why something cannot be just now. */
+  note(text: string): void {
+    const said = at('said');
+    said.textContent = text;
+    said.classList.add('shown');
+    this.#saidUntil = performance.now() + SAID;
+  }
   #nameOf(id: string): string {
     return this.#p.room.creatures.get(id)?.record.name ?? 'it';
   }

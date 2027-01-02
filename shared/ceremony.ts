@@ -1,17 +1,25 @@
 // The opening of a room in the old tree (docs/notes/room-ceremony.md): everybody comes in and gathers round the room's place,
 // it is built before their eyes, pops into place, its creature goes in and its colours spread, and there is a small party.
 // The steps and their times are here, so that the world (who stands where, when the room counts as built) and the page (which
-// plays all of it) agree. Plain sums and no saved format: the world keeps a running ceremony only while it runs.
-import { TREE, doorInside, fireAt, flamesFor, roomAt, trunkFor } from './tree.ts';
+// plays all of it) agree. `CeremonyNow` is what the page is told of one that goes on (`room-opens` news, `opens` of the welcome).
+import { also, colour, id, list, moment, number, object, whole } from './check.ts';
+import type { Typed } from './check.ts';
+import { MOST_ROOMS, TREE, doorInside, fireAt, flamesFor, roomAt, trunkFor } from './tree.ts';
 
 /**
- * The steps, in seconds after everybody has gathered (`builds`). About 34 s, and the gathering before it about 6.
+ * The steps, in seconds after everybody has gathered (`builds`). About 42 s, and the gathering before it about 6.
  *
- * **The place for the choosing** is between `chooses` and `colours`: the room stands there in bare wood and its creature is on
- * its cushion. Later it picks its colour there and says why; until then CHOOSING is only the breath it takes to look round.
- * Everything after it is counted from it, so a longer choosing moves the rest along.
+ * **The choosing** is between `chooses` and `colours`: the room stands there in bare wood and its creature is on its cushion. It
+ * tries its colours (`tries`, each a patch on the wall that grows and fades again, the last one stays), then says why it takes
+ * that one (`says`), and then the colour spreads over all of it. Everything after is counted from it: a longer choosing moves the rest along.
  */
-export const CHOOSING = 0.7;
+export const CHOOSING = 8.2;
+/** In the choosing: how long it looks at each colour, and when, after `chooses`, it begins to say why. */
+export const TRIES = { first: 0.3, each: 1.05 } as const, SAYS = 3.6;
+/** So many colours are tried, the one it takes among them, last. */
+export const MOST_TRIES = 3;
+/** Before the colours spread, the one it has taken draws back into its cushion: so long. */
+const DRAWS_BACK = 0.55;
 const CHOOSES = 23;
 export const STEPS = {
   lights: 0.2, // small lights rise out of the fire and fly over to the tools
@@ -31,6 +39,17 @@ export const STEPS = {
   ends: CHOOSES + CHOOSING + 10.6,
 } as const;
 
+/**
+ * Which of `count` colours it is trying at `t`, and how far that has come up the wall, 0 to 1: each comes and goes, the last one
+ * stays while it says why. Null: none of them.
+ */
+export function trying(t: number, count: number): { k: number; part: number } | null {
+  const u = t - STEPS.chooses - TRIES.first, left = STEPS.colours - t, smooth = (v: number) => { const x = Math.min(1, Math.max(0, v)); return x * x * (3 - 2 * x); };
+  if (u < 0 || left <= 0) return null;
+  const k = Math.min(count - 1, Math.floor(u / TRIES.each)), at = u - k * TRIES.each, up = smooth(at / 0.4);
+  return { k, part: k < count - 1 ? up * (1 - smooth((at - TRIES.each + 0.3) / 0.3)) : up * smooth(left / DRAWS_BACK) };
+}
+
 /** How long the gathering may take: as long as the last one walks, within these. */
 export const GATHERS = { least: 3, most: 9.5 } as const;
 /** When each of `count` boards lands, in seconds after `boards`: one, and one, and then a run. */
@@ -45,14 +64,23 @@ export function boardTimes(count: number): number[] {
 }
 
 /** One that is going on. `starts`: they set off; `builds`: all are there, and STEPS begins. In ms of the world's clock. */
-export type CeremonyNow = {
-  who: string; // whose room it is
-  room: number; // its place in the ring
-  starts: number;
-  builds: number;
-  /** Where everybody stands to watch, its own creature too. */
-  cast: { who: string; x: number; z: number }[];
-};
+export const CeremonyNow = also(
+  object({
+    who: id(), // whose room it is
+    room: whole(0, MOST_ROOMS - 1), // its place in the ring
+    starts: moment(),
+    builds: moment(),
+    /** Where everybody stands to watch, its own creature too. */
+    cast: list(object({ who: id(), x: number(-1000, 1000), z: number(-1000, 1000) }), { least: 1, most: 12 }),
+    /** The wall colours it tries, one after the other; the last one is the one it takes. */
+    tries: list(colour(), { least: 1, most: MOST_TRIES }),
+  }),
+  (c, problem) => {
+    if (c.builds < c.starts) problem('they gather before it is built');
+    if (!c.cast.some((s) => s.who === c.who)) problem('whose room it is watches too');
+  },
+);
+export type CeremonyNow = Typed<typeof CeremonyNow>;
 export const endOf = (c: CeremonyNow): number => c.builds + STEPS.ends * 1000;
 
 /**

@@ -31,9 +31,9 @@ import { sitsWithIt } from './console.ts';
 import { endScene } from './scenes.ts';
 import type { Creature, Step, Thing } from './state.ts';
 import { apart, dry, freeSpot, together } from './walk.ts';
-import { holdBack, openRoom } from './ceremony.ts';
+import { SETTLES, callOff, openRoom } from './ceremony.ts';
 import { stageToast } from './toasting.ts';
-import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, roomOf, tendTree, visiting } from './tree.ts';
+import { BUILT_AT, HOME, bedAtHome, byTheFire, carriesHome, openAtOnce, roomOf, tendTree, unbuild, visiting } from './tree.ts';
 
 const no = (why: string): StageAnswer => ({ ok: false, why });
 /** How long after a scene is set the world's own big moments wait: the longest scenes are over by then. */
@@ -71,22 +71,22 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       tendTree(life);
       inFront(life, c);
       return plays(life, c, 'waits for its heart', [{ do: 'look', stay: 3 }]);
-    // Second half: the third heart and its moment; the room is built and lights up on the next turn.
+    // Second half: the third heart and its moment; a while after it, its room is ready and the notice waits for your tap (ceremony.ts).
     case 'room-3':
       setHearts(life, c, 3);
+      if (waits(life, c)) {
+        delete w.tree!.next; // not before the moment has passed, and then before any other that waits
+        w.tree!.rests = w.now + SETTLES;
+        roomOf(w, c.id)!.earned = 0;
+      }
+      life.staged = null; // the notice may come
       return moment(life, c, 3);
-    // Once the view is in its room: the room is built afresh, so that it lights up and tries its colours while you look.
-    case 'room-light':
-      setHearts(life, c, 2);
-      tendTree(life);
-      setHearts(life, c, 3);
-      tendTree(life);
-      return { ok: true, who: c.id };
     // Any other heart's moment: it has that many hearts now, and the moment plays.
     case 'heart': {
       const n = Math.max(1, Math.min(10, Math.round(ask.hearts ?? 1)));
       setHearts(life, c, n);
-      tendTree(life);
+      if (n === BUILT_AT) tendTree(life);
+      else openAtOnce(life, c.id);
       inFront(life, c);
       return moment(life, c, n);
     }
@@ -397,23 +397,24 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       else if (w.talked?.lines === TALK_PER_DAY) delete w.talked; // the day's lines back, after the tired scene
       return plays(life, c, 'waits for your words', [{ do: 'look', stay: 6, feel: 'curious' }]);
     }
-    // A room is opened, whoever has it and however often: first it is one that is being built again (the page takes the view into
-    // the tree meanwhile), then everybody comes in and watches.
+    // A room is opened, whoever has it and however often: first it is one that is being built again and waits (the page takes the
+    // view into the tree meanwhile), then everybody comes in and watches. `room-ready`: it only waits, and the notice is yours to tap.
     case 'ceremony-before':
+    case 'room-ready':
     case 'ceremony': {
       if (w.farewell || w.opening || w.forms?.turning || w.forms?.wrapped) return no('a goodbye, an egg or a transformation is under way: let it finish first');
+      if (ask.name === 'ceremony') {
+        const begun = openRoom(life, c.id, ask.from);
+        return begun.ok ? { ok: true, who: c.id } : no(begun.why ?? 'it cannot be opened now');
+      }
       // Whose: if nobody is asked for, the one whose room is farthest back, where it is seen best (always the same one).
-      if (!ask.who && ask.name === 'ceremony-before' && w.tree?.rooms.length) {
+      if (!ask.who && w.tree?.rooms.length) {
         const n = w.tree.rooms.length, back = w.tree.rooms.map((r, k) => ({ who: r.who, z: roomAt(k, n).z })).filter((r) => life.creature(r.who)).sort((a, b) => a.z - b.z)[0];
         if (back && back.who !== c.id) return stage(life, { ...ask, who: back.who }, draws);
       }
-      if (yourHearts(c) < BUILT_AT) setHearts(life, c, BUILT_AT);
-      holdBack(life, c, 30 * SECOND);
-      tendTree(life);
-      if (!roomOf(w, c.id)) return no('it has no room in the tree');
-      if (ask.name === 'ceremony-before') return { ok: true, who: c.id };
-      for (const o of w.creatures) if (!asleep(o) || o.carried) free(life, o);
-      return { ok: true, who: c.id, ceremony: openRoom(life, c, ask.from) };
+      if (!waits(life, c)) return no('it has no room in the tree');
+      if (ask.name === 'room-ready') life.staged = null; // the notice may come
+      return { ok: true, who: c.id };
     }
     case 'carry-out': {
       inTree(life, c);
@@ -469,10 +470,25 @@ function inFront(life: Life, c: Creature, back = 0): void {
   c.at = { ...at, z: at.z - back };
   life.tellCreature(c);
 }
+/** Its room is one that has just been earned, built from the start and chosen anew, and it is the one that waits for you. */
+function waits(life: Life, c: Creature): boolean {
+  const w = life.world;
+  callOff(life);
+  if (yourHearts(c) < BUILT_AT) setHearts(life, c, BUILT_AT);
+  tendTree(life);
+  const room = roomOf(w, c.id);
+  if (!room) return false;
+  unbuild(room);
+  for (const key of ['opened', 'was', 'choice', 'asked'] as const) delete room[key];
+  room.earned = w.now;
+  w.tree!.next = { who: c.id, since: Math.round(w.now) };
+  delete w.tree!.rests;
+  return true;
+}
 /** In the tree it needs a built room: at least three hearts (four, so that it is not on the edge of shy). */
 function inTree(life: Life, c: Creature): void {
   if (yourHearts(c) < BUILT_AT) setHearts(life, c, 4);
-  tendTree(life);
+  openAtOnce(life, c.id);
 }
 /** As your hand does it: picked up and put down there. */
 function putDown(life: Life, c: Creature, x: number, z: number): void {

@@ -11,8 +11,9 @@ const DEEP = 'home/places/glade-deep.json', all = ['steepwell', 'selvedge', 'bew
 
 test('a moved thing: at most two take it up, soon, and nobody minutes later', () => {
   let late = 0, most = 0;
+  // Not at ten sharp: whether one goes home is the dice of the moment, the same for every seed, and at ten the same one always did.
   for (const seed of [1, 2, 3, 4, 5]) {
-    const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed, place: DEEP, creatures: all, hearts: 3 }), w = life.world;
+    const life = makeLife({ now: Date.UTC(2027, 0, 1, 10, 3), seed, place: DEEP, creatures: all, hearts: 3 }), w = life.world;
     ownerWatches(life, true, 'glade');
     advance(life, w.now + 2 * MINUTE); // everybody is at something
     const t = w.things.find((x) => x.at)!, movedAt = w.now;

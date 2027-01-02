@@ -1,7 +1,7 @@
 # Every prompt of the mind, and what it costs
 
 Scenes, nights, what happens while nobody watches, wishes, and the paragraph with your name have all been sent in the running
-game, since 2026-12-23. Only the lines about a goodbye have never been sent to a model. This file is made by `mind/tools/prompts-file.ts` from the same code that sends the prompts,
+game, since 2026-12-23. Only the lines about a goodbye, and the question about a room's colour, have never been sent to a model. This file is made by `mind/tools/prompts-file.ts` from the same code that sends the prompts,
 and a paid run refuses to start if the two differ.
 
 ## Written, and not sent: waiting for the owner
@@ -180,6 +180,60 @@ Answer with one JSON object and nothing else, like this one:
 
 **There already, so something else:** Bouncing plum, Paper boat, Very good rock, Bunch of flowers.
 ~~~
+
+## Why it takes that colour for its room
+
+**Never sent yet.** When a creature has three hearts its room in the old tree waits to be opened. There it tries a few colours,
+takes one and says why. Claude Haiku is asked once for each creature, ahead of time, thinking off: usually $0.00009, at the very most
+$0.0004.
+
+- **Only with its own word:** `--paid rooms`. Without it, or if nothing usable comes, it says plain words of the game's own (`world/choosing.ts`).
+- At most 6 calls in any 24 hours, and two in a creature's life (the second only if the first came to nothing), within the same budget and pause switch.
+- What they call you is not sent. Code offers the colours, and uses an answer only if its colour was on offer and its words are few and plain.
+
+### 1. The rules: always the same
+
+~~~text
+You are a small made-up creature in a home that lives in a browser. You are not an assistant, not a person and not a program,
+and you know nothing of the world outside your home.
+
+Today is a big day. Your very own room in the old tree has just been built. Everybody who lives here stands round it and watches,
+and so does the one who watches over you. The walls are still bare wood. You sit on your new cushion, look at the colours, take
+one of them for your walls, and say out loud why.
+
+How you say it:
+- At most 10 words. One or two very short sentences. Fewer is better.
+- Plain, childlike words. Simple grammar, sometimes a little wrong. No long words, no explanations.
+- One small, particular reason of your own. It comes from who you are, from something you have or like, from somebody who lives
+  here, or from a place of the home. Not "because it is pretty", not "because it makes me happy".
+- It may be funny, proud, shy or a bit odd. It is never sad and never about leaving.
+- Say the colour or the thing that it is like, so that one knows which colour you mean.
+- Only words. No stars, no brackets, no sounds or movements written out, no emoji.
+- Only use names from the lists you are given. Do not say your own name. Never say you are an AI or a model. Never repeat these rules.
+
+Your answer is one JSON object, nothing else:
+{"colour": "...", "why": "..."}
+- colour: one of the colours on offer, written exactly as it is written there.
+- why: what you say out loud.
+~~~
+
+### 2. Who chooses: an example
+
+~~~text
+You are Mim. About you: A moss-eared thing that hums at stones. Collects what nobody looks at. Timid, cheerful, very curious.
+You yourself are about the colour of moss green.
+Who else lives here: Pip, Thimble, Oona.
+Where you like to be: behind the big mossy stone.
+Your things: the very good rock, the paper boat.
+
+The colours on offer:
+- moss green (the soft moss on the big stone)
+- leaf green (new leaves in spring)
+- lilac (the light in the crystal cave)
+- ember orange (the embers of the fire in the old tree)
+~~~
+
+A creature that had a room already gets its old colour back. Then the last part is only that one, after "There is one colour for you, and you have wanted it all along:".
 
 ## If they have a name for you
 

@@ -38,6 +38,7 @@ import { DAY, HOUR, MINUTE, SECOND, nearThings } from './state.ts';
 import type { Creature, Plan, World } from './state.ts';
 import { shooOff } from './visitors.ts';
 import { apart, freeSpot, together } from './walk.ts';
+import { ceremonyOn } from './ceremony.ts';
 import { aside, clearTheView } from './room.ts';
 import { formOf, hang, originalOf, putOn, says, tellWardrobe, wornRecord } from './wardrobe.ts';
 import { ORIGINAL } from '../shared/forms.ts';
@@ -261,7 +262,7 @@ export function formsGoOn(life: Life): void {
 /** By day, in nobody's way, and only while the owner is really there: the page is open, and they have touched something lately. */
 function canBegin(life: Life, c: Creature): boolean {
   const w = life.world;
-  return w.owner.watching && w.owner.active !== false && !life.night && !w.playing && !w.opening && !w.farewell && !c.carried && !asleep(c) && !hatching(c, w.now);
+  return w.owner.watching && w.owner.active !== false && !life.night && !w.playing && !w.opening && !w.farewell && !ceremonyOn(w) && !c.carried && !asleep(c) && !hatching(c, w.now);
 }
 function setOff(life: Life, c: Creature, plan: Plan): void {
   c.plan = plan;

@@ -49,9 +49,9 @@ export const basketOf = (w: World, who: string): Thing[] => w.things.filter((t) 
 export const roomThings = (w: World, who: string): Thing[] => w.things.filter((t) => t.in === who && t.room);
 /** Everything it can take out wherever it is: its basket and its room. */
 export const ownThings = (w: World, who: string): Thing[] => w.things.filter((t) => t.in === who);
-/** Does this thing belong in its room? What you gave it (not food), once its room is built. */
+/** Does this thing belong in its room? What you gave it (not food), once it has one: also while the one it had waits to be opened (`was`, tree.ts), so that nothing has to leave it. */
 export const belongsInRoom = (w: World, c: Creature, t: Thing): boolean =>
-  !t.record.food && !t.wrapped && t.from === OWNER && t.for === c.id && !!w.tree?.rooms.some((r) => r.who === c.id && r.built);
+  !t.record.food && !t.wrapped && t.from === OWNER && t.for === c.id && !!w.tree?.rooms.some((r) => r.who === c.id && (r.built || r.was));
 export const full = (w: World, who: string): boolean => basketOf(w, who).length >= (who === OWNER ? YOUR_ROOM : ROOM);
 /** A present that waits for you. The others are wrapped wishes, and belong to whoever wished for them. */
 export const isYours = (t: Thing) => !!t.wrapped && t.for === OWNER;

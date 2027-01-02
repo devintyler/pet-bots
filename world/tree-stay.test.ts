@@ -10,13 +10,13 @@ import { giveName } from './names.ts';
 import { drop, ownerWatches, pickUp } from './owner.ts';
 import { advance } from './run.ts';
 import { MINUTE, SECOND } from './state.ts';
-import { SCORCHED, VISIT, roomOf, tendTree, whereInTree } from './tree.ts';
+import { SCORCHED, VISIT, roomOf, openAtOnce, whereInTree } from './tree.ts';
 
 const DEEP = 'home/places/glade-deep.json', all = ['steepwell', 'selvedge', 'beware'];
 function make(seed = 1) {
   const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed, place: DEEP, creatures: all }), w = life.world;
   for (const c of w.creatures) setHearts(life, c, 4);
-  tendTree(life);
+  openAtOnce(life);
   ownerWatches(life, true, 'glade');
   return life;
 }

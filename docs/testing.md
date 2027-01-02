@@ -21,7 +21,7 @@ node tools/look.ts 8859 --data FOLDER --out PICTURES --run my-script.mjs      yo
 - In a script, `scenes.play('title')`, `scenes.ask(…)`, `roomOpening.time` and `pets` are there. `pets.clock.speed(0)` holds everything that goes by the
   home's clock while a picture is taken, which itself takes two seconds.
 - **`--room-at` shows** the building, the light, the view, who stands where and what they are doing, as in a playthrough. **It does not show**
-  the gathering, what led up to the moment more than 2 s earlier, sound, or whether the motion is smooth. Colours, and who stands on which side, are
+  the gathering, a mood left over from more than 2 s earlier, sound, or whether the motion is smooth. Colours, and who stands on which side, are
   another throw of the dice each time, as in the game. So: pictures while you work, one playthrough of the whole scene at the end.
 - Another scene can have the same if its drawing follows from the time alone: let the world begin it in the middle (`inTheMiddle` in
   `world/ceremony.ts`), and hold both ways against each other in a test.

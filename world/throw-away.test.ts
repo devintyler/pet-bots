@@ -18,12 +18,12 @@ import { advance } from './run.ts';
 import { startScene } from './scenes.ts';
 import { MINUTE, SECOND } from './state.ts';
 import type { Creature, World } from './state.ts';
-import { tendTree } from './tree.ts';
+import { openAtOnce } from './tree.ts';
 
 function make(seed = 3): Life {
   const life = makeLife({ hearts: 4, now: Date.UTC(2027, 0, 1, 10), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] });
   for (const c of life.world.creatures) setHearts(life, c, 4);
-  tendTree(life);
+  openAtOnce(life);
   ownerWatches(life, true, 'glade');
   return life;
 }

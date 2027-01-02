@@ -1,6 +1,6 @@
 // The homes in the old tree: a ring of rooms round a fire, inside the trunk. A creature's room is being built from the day
-// it moves in, and is built (it lights up) when it has three hearts with you. The world keeps the rooms and says where each
-// stands; the page draws them (home/tree/). World → home.
+// it moves in, and at three hearts with you it waits for you to see it opened (ceremony.ts): from then on it is built. The world keeps
+// the rooms and says where each stands; the page draws them (home/tree/). World → home.
 //
 // The inside is an area of the place of its own (`TREE.area`), far off to the right like the cave, joined to the hollow at
 // the foot of the old tree by a portal: whoever goes home walks to the door and through it, by the game's own movement.
@@ -20,8 +20,9 @@ export const ROOM_SHELF = 8;
 
 /**
  * One room, in the order of the ring (the first next to the door, on its left as you look in). `built`: false while it is
- * being built, dark with a hammer and saw lying in it. `since`: when its creature moved in. `lit`: when it was built, the
- * moment of its third heart. `home`: its creature is in it now ("in its room").
+ * being built, dark with a hammer and saw lying in it. `since`: when its creature moved in. `lit`: when it was built, as it
+ * was opened. `home`: its creature is in it now ("in its room"). `ready`: it has its three hearts, and its opening has been
+ * waiting for your tap since then ("…'s room is ready"); it is still being built for everybody. Only one of them at a time.
  */
 export const RoomNow = also(
   object({
@@ -31,21 +32,24 @@ export const RoomNow = also(
     since: moment(),
     lit: maybe(moment()),
     home: yesNo(false),
+    ready: maybe(moment()),
   }),
   (r, problem) => {
     if (r.built !== (r.lit !== undefined)) problem('a built room says when it was lit, and only a built one');
     if (r.home && !r.built) problem('nobody lives in a room that is being built');
+    if (r.built && r.ready !== undefined) problem('a built room does not wait to be opened');
   },
 );
 export type RoomNow = Typed<typeof RoomNow>;
 
-/** All the rooms. The door opens once one of them is built. */
+/** All the rooms. The door opens once one of them is built, or waits for you to open it. */
 export const TreeNow = also(object({ rooms: list(RoomNow, { most: MOST_ROOMS }) }), ({ rooms }, problem) => {
   if (new Set(rooms.map((r) => r.who)).size < rooms.length) problem('one room for each creature');
+  if (rooms.filter((r) => r.ready !== undefined).length > 1) problem('only one room waits for you at a time');
 });
 export type TreeNow = Typed<typeof TreeNow>;
 
-export const doorOpen = (tree: TreeNow | undefined | null): boolean => !!tree?.rooms.some((r) => r.built);
+export const doorOpen = (tree: TreeNow | undefined | null): boolean => !!tree?.rooms.some((r) => r.built || r.ready !== undefined);
 
 // ---- where everything stands -------------------------------------------------------------------------------------------
 //

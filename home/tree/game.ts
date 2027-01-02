@@ -9,12 +9,12 @@ import * as THREE from 'three';
 import type { Built } from '../scenery/glade.ts';
 import type { Lens } from '../lens.ts';
 import type { HourLook } from '../../draw/ink/index.ts';
-import { STEPS } from '../../shared/ceremony.ts';
+import { STEPS, trying } from '../../shared/ceremony.ts';
 import { ROOM_SHELF, TREE, doorOpen, slotAngle } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { Inside3D, INSIDE_LOOK } from './hollow/inside.ts';
 import type { Frame, RoomIn } from './hollow/inside.ts';
-import { PATTERNS, WALLS } from './look.ts';
+import { PATTERNS } from './look.ts';
 import type { Rgb } from './look.ts';
 import type { Hour } from './paint.ts';
 import type { ItemRecord } from '../../shared/item.ts';
@@ -23,8 +23,6 @@ import { drawsYou } from './hollow/drawing-of-you.ts';
 
 const hex = (text: string): Rgb => [1, 3, 5].map((i) => parseInt(text.slice(i, i + 2), 16)) as Rgb;
 const ease = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
-/** How long the moment of the third heart takes: it lights up, and tries three colours before it settles. */
-const MOMENT = 4500;
 /** How quickly a room opens and closes (the look page: about half a second). */
 const OPENS = 2.2;
 
@@ -42,7 +40,7 @@ export type Gifts = (who: string) => readonly { id: string; record: ItemRecord }
  * A room that is being opened: which, how far the ceremony is (STEPS of shared/ceremony.ts, in seconds), and the
  * view that goes with it (`gather` in hollow/inside.ts).
  */
-export type Opening = { who: string; time: number; gather: NonNullable<Frame['gather']> };
+export type Opening = { who: string; time: number; tries: readonly string[]; gather: NonNullable<Frame['gather']> };
 /** A room before its creature has chosen its colours: everything in it is bare wood and undyed wool. */
 const BARE = { wall: [222, 186, 138] as Rgb, rug: [214, 190, 150] as Rgb, cushion: [240, 226, 200] as Rgb };
 
@@ -136,19 +134,17 @@ export class TreeHome {
       this.#angle.set(r.who, angle);
       const dweller = names(r.who), since = r.lit !== undefined ? now - r.lit : Infinity;
       const lit = r.built ? Math.min(1, Math.max(0, since / 1800)) : 0;
-      // the moment: the wall tries two other colours before it settles on its own
-      const tries = [WALLS[(k * 5 + 3) % WALLS.length], WALLS[(k * 7 + 8) % WALLS.length], hex(r.wall)];
-      const wall = since < MOMENT ? tries[Math.min(2, Math.floor((since / MOMENT) * 3.2))] : hex(r.wall);
       const look = { wall: 0, pattern: r.pattern, lamp: 0, rug: 0, pillow: 0 };
       const opening = this.ceremony?.who === r.who ? this.ceremony : null;
       if (opening) {
         // What is seen is the ceremony's: the world's news that it is built comes at about the same moment as the pop, never just then.
-        const { time } = opening, up = time >= STEPS.pop, painted = time >= STEPS.colours && r.built;
+        // While it chooses, only the wall shows the colour it tries; rug and pattern come with the one it takes.
+        const { time, tries } = opening, up = time >= STEPS.pop, painted = time >= STEPS.colours && r.built, now = trying(time, tries.length);
         return {
           k, leaving: null, name: '', seed: k + 1, gold: false, pics: null as never, raising: time,
           state: up ? 'awake' : 'building', angle, radius: 0, grow: 1, lamp: [255, 200, 120], was: null, mixing: 1, look, lit: up ? 1 : 0,
-          wall: r.built ? hex(r.wall) : BARE.wall, rug: r.built ? hex(r.rug) : BARE.rug, pillow: painted ? hex(r.cushion) : BARE.cushion,
-          pattern: r.built && PATTERNS.includes(r.pattern) ? r.pattern : 'plain',
+          wall: now ? hex(tries[now.k]) : painted ? hex(r.wall) : BARE.wall, rug: painted ? hex(r.rug) : BARE.rug, pillow: painted ? hex(r.cushion) : BARE.cushion,
+          pattern: painted && PATTERNS.includes(r.pattern) ? r.pattern : 'plain',
           gifts: up && r.built ? gifts(r.who) : [],
           ...(painted && dweller?.record && drawsYou(dweller.hearts ?? 0) && { you: { id: r.who, record: dweller.record } }),
         };
@@ -156,7 +152,7 @@ export class TreeHome {
       return {
         k, leaving: null, name: dweller?.name ?? '', seed: k + 1, gold: false, pics: null as never,
         state: !r.built ? 'building' : r.home || this.#welcome === k ? (dweller?.asleep ? 'asleep' : 'awake') : 'out',
-        angle, radius: 0, grow, wall, lamp: [255, 200, 120], rug: hex(r.rug), pillow: hex(r.cushion),
+        angle, radius: 0, grow, wall: hex(r.wall), lamp: [255, 200, 120], rug: hex(r.rug), pillow: hex(r.cushion),
         pattern: PATTERNS.includes(r.pattern) ? r.pattern : 'plain', was: null, mixing: 1, look, lit,
         gifts: r.built ? gifts(r.who) : [],
         ...(r.built && dweller?.record && drawsYou(dweller.hearts ?? 0) && { you: { id: r.who, record: dweller.record } }),

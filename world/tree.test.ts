@@ -13,7 +13,7 @@ import type { Life } from './life.ts';
 import { ownerWatches, pickUp } from './owner.ts';
 import { advance } from './run.ts';
 import { MINUTE, SECOND } from './state.ts';
-import { goHome, roomOf, tendTree, treeNow } from './tree.ts';
+import { goHome, mayGoIn, openAtOnce, roomOf, tendTree, treeNow } from './tree.ts';
 import { findPath } from './walk.ts';
 import { welcome } from './welcome.ts';
 
@@ -21,18 +21,19 @@ const DEEP = 'home/places/glade-deep.json', all = ['steepwell', 'selvedge', 'bew
 const make = (seed = 1, hour = 10) => makeLife({ now: Date.UTC(2027, 0, 1, hour), seed, place: DEEP, creatures: all });
 const inside = (life: Life, id: string) => inTree(whereNow(life.creature(id)!, life.world.now).at.x);
 
-test('every creature has a room being built from the start, and gets it at three hearts', () => {
+test('every creature has a room being built from the start, and earns it at three hearts', () => {
   const life = make(), w = life.world;
   tendTree(life);
   assert.deepEqual(w.tree!.rooms.map((r) => [r.who, r.built]), all.map((id) => [id, false]));
   const c = life.creature('selvedge')!;
   Object.assign(c, { plan: null, owed: null, freeAt: w.now });
   setHearts(life, c, 3);
-  assert.ok(tendTree(life), 'a change to tell');
   const room = roomOf(w, c.id)!;
+  tendTree(life);
+  assert.ok(!room.built && room.earned === w.now && !mayGoIn(w, c), 'earned, and still being built until you see it opened (ceremony.test.ts)');
+  openAtOnce(life);
   assert.ok(room.built && room.lit === w.now);
   assert.notEqual(room.wall, '#8a6a50', 'it has picked a colour');
-  assert.equal(c.plan?.idea, 'its room is ready');
   assert.ok(!tendTree(life), 'nothing more to tell');
   must(News, { kind: 'tree', number: 1, when: w.now, tree: treeNow(life) }, 'tree news');
   assert.ok(welcome(life, 'p', 'act').tree?.rooms.some((r) => r.built));
@@ -63,6 +64,7 @@ test('with a room it goes home now and then, sits there, and comes out again', (
   for (const seed of [1, 2, 3]) {
     const life = make(seed), w = life.world;
     for (const c of w.creatures) setHearts(life, c, 4);
+    openAtOnce(life);
     ownerWatches(life, true, 'glade');
     let was = false;
     for (let t = 0; t < 8 * 60; t++) {
@@ -82,7 +84,7 @@ test('held over the door it goes in to its room; one without a room is too shy t
   const life = make(), w = life.world, [a, b] = w.creatures;
   tendTree(life);
   setHearts(life, a, 3);
-  tendTree(life);
+  openAtOnce(life);
   assert.ok(pickUp(life, a.id).ok && goHome(life, a.id).ok);
   assert.ok(inTree(a.at.x));
   advance(life, w.now + 20 * SECOND);
@@ -97,7 +99,7 @@ test('while it is an egg and changes, its room stays as it is and waits for it (
   const life = make(), w = life.world, c = life.creature('selvedge')!;
   tendTree(life);
   setHearts(life, c, 3);
-  tendTree(life);
+  openAtOnce(life);
   const before = structuredClone(w.tree!.rooms);
   // as `wrapsUp` in forms.ts leaves it: out of the home, and kept whole in its egg
   w.creatures = w.creatures.filter((x) => x !== c);

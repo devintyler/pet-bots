@@ -15,13 +15,13 @@ import { giveThing, ownerWatches } from './owner.ts';
 import { advance } from './run.ts';
 import { MINUTE, SECOND } from './state.ts';
 import type { Thing } from './state.ts';
-import { tendTree } from './tree.ts';
+import { openAtOnce } from './tree.ts';
 
 const DEEP = 'home/places/glade-deep.json';
 function make(seed = 1, hearts = 4) {
   const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed, place: DEEP, creatures: ['steepwell', 'selvedge'] }), w = life.world;
   for (const c of w.creatures) setHearts(life, c, hearts);
-  tendTree(life);
+  openAtOnce(life);
   ownerWatches(life, true, 'glade');
   return life;
 }
@@ -48,7 +48,7 @@ test('what you give one with a room is kept there, not in its basket; before its
   assert.ok(until(life, () => t.in === c.id), 'it puts it away');
   assert.ok(!t.room && basketOf(w, c.id).includes(t), 'two hearts: no room yet, so its basket');
   setHearts(life, c, 3);
-  tendTree(life);
+  openAtOnce(life);
   assert.ok(t.room && roomThings(w, c.id).includes(t) && !basketOf(w, c.id).includes(t), 'its room is built: in it goes');
   assert.equal(thingNow(life, t).room, true, 'and the page is told');
   const u = yours(life);
@@ -60,7 +60,7 @@ test('what you give one with a room is kept there, not in its basket; before its
 test('its basket of four is for its own things: a room full of your presents never fills it', () => {
   const life = make(), w = life.world, c = life.creature('selvedge')!;
   for (let i = 0; i < 10; i++) Object.assign(yours(life), { in: c.id, from: OWNER, for: c.id });
-  tendTree(life);
+  openAtOnce(life);
   assert.equal(roomThings(w, c.id).length, 10);
   assert.equal(full(w, c.id), false);
 });
@@ -80,7 +80,7 @@ test('a present you hand it is often carried home at once, through the door and 
 
 test('only it takes things out of its room, and it does so wherever it is', () => {
   const life = make(), w = life.world, [a, b] = w.creatures, t = Object.assign(yours(life), { in: a.id, from: OWNER, for: a.id });
-  tendTree(life);
+  openAtOnce(life);
   assert.ok(t.room);
   // Its basket is empty: looking into it, it takes out a thing from its room (here in the glade).
   const steps = IDEAS['look into its basket'].steps(new View(life, a))!;
@@ -122,7 +122,7 @@ test('you can take a present back out of its room: into your basket, with a smal
 test('a goodbye brings what you gave it back to your basket; what it made stays with the others', () => {
   const life = make(), w = life.world, c = life.creature('selvedge')!;
   const gift = Object.assign(yours(life), { in: c.id, from: OWNER, for: c.id }), own = Object.assign(yours(life), { in: c.id, by: c.id });
-  tendTree(life);
+  openAtOnce(life);
   assert.ok(gift.room && !own.room);
   assert.ok(sayGoodbye(life, c.id).ok);
   for (let i = 0; i < 400 && w.creatures.includes(c); i++) {

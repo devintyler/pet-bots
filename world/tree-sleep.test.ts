@@ -11,7 +11,7 @@ import { ownerWatches, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature } from './state.ts';
-import { HOME_NIGHTS, cushionOf, nightInside, sleepsAtHome, tendTree, whereInTree } from './tree.ts';
+import { HOME_NIGHTS, cushionOf, nightInside, sleepsAtHome, openAtOnce, whereInTree } from './tree.ts';
 
 const DEEP = 'home/places/glade-deep.json', all = ['steepwell', 'selvedge', 'beware'];
 /** A home whose clock on the wall is UTC (offset 0), at `hour` on the first of January. */
@@ -19,7 +19,7 @@ function make(hour: number, seed = 1) {
   const life = makeLife({ now: Date.UTC(2027, 0, 1, hour), seed, place: DEEP, creatures: all }), w = life.world;
   w.offset = 0;
   for (const c of w.creatures) setHearts(life, c, 4);
-  tendTree(life);
+  openAtOnce(life);
   return life;
 }
 const run = (life: Life, ms: number, step = 20 * SECOND) => {
@@ -41,7 +41,7 @@ test('each night it rolls once where it sleeps: about six nights in ten at home,
   assert.ok(Math.abs(home / nights - HOME_NIGHTS) < 0.08, `${home} of ${nights}`);
   const without = make(22);
   setHearts(without, without.creature('selvedge')!, 2);
-  tendTree(without);
+  openAtOnce(without);
   assert.equal(sleepsAtHome(without, without.creature('selvedge')!), false, 'no room built: never');
 });
 

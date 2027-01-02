@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { must } from '../shared/check.ts';
 import { CreatureFile } from '../shared/creature.ts';
 import { change } from '../studio/forms.ts';
+import { SNOWMAN_DONE } from '../shared/sky.ts';
 import type { FormOrder, Made } from '../studio/tailor.ts';
 import { makeLife, loadCreature } from './begin.ts';
 import { grow, setHearts, yourHearts } from './bonds.ts';
@@ -83,6 +84,7 @@ function looked(life: Life, label: string): number {
 test('heart 6: the others gather to the sides of the egg, and stay to the sides when it opens', () => {
   for (const seed of [1, 2, 3, 5, 7]) {
     const life = make(seed), w = life.world, c = life.creature('selvedge')!;
+    w.sky.snowman = SNOWMAN_DONE; // or it may be finished in the very moment, and everybody looks at that first
     setHearts(life, c, SIXTH_SOON);
     go(life, 10 * SECOND);
     setHearts(life, c, 5.95);

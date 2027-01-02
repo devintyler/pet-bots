@@ -101,7 +101,6 @@ import type { LookName } from './ui/themes.ts';
 import { beyond, liftFor, slideFor } from './beside.ts';
 import type { Box } from './beside.ts';
 import { Toasts } from './toasting/play.ts';
-import { JINGLES, RECOMMENDED } from './ceremony/jingle.ts';
 import { RoomOpening } from './ceremony/play.ts';
 import { bigEvent } from './tunes.ts';
 import { hides } from './covers.ts';
@@ -207,8 +206,11 @@ const room = new Room(stage, clock, {
       if (kept && start.id === kept.area) returnToView(kept);
       else eye.jump(news.creatures.find((c) => areaAt(news.place, c.at.x)?.id === start.id)?.at.x ?? (start.left + start.right) / 2);
     } else eye.place(news.place, eye.area);
-    if (first) void buildAll(season);
-    else showArea();
+    if (first) {
+      // Loaded again in the middle of a room's opening, by somebody who was watching it: straight back in.
+      const kept = keptView(), back = news.opens && kept?.area === TREE.area && Date.now() - kept.at < 60_000 ? news.opens.who : null;
+      void buildAll(season).then(() => void (back && toRoom(back, false)));
+    } else showArea();
     at('look').hidden = false; // a visitor sets the sound there too
     at('owners').hidden = news.may !== 'act';
     at('looker').hidden = news.may === 'act';
@@ -275,6 +277,7 @@ const room = new Room(stage, clock, {
     treeRooms(room.tree?.rooms.length ?? 0);
     if (was !== room.tree?.rooms.length) stage.cushionsMoved(); // the ring has grown or closed up: the cushions moved
   },
+  opens: (c) => opening.begin(c),
   together() {
     card.together();
     belongings.refresh();
@@ -808,6 +811,7 @@ const album = new Album({
     const area = areaAt(room.place, where[0].x)?.id ?? eye.area;
     const go = () => {
       eye.enter(area, x, 0.95, eye.farFor(3.6));
+      if (area === TREE.area) visit?.home.whole();
       replayed = { cast, moved: eye.moved };
     };
     if (!lean || scenery.has(area)) return go(), showArea();
@@ -834,7 +838,7 @@ const album = new Album({
 });
 
 /** The view is not moved away from somebody who holds it, reads a card, or has asked to follow. */
-const occupied = () => hand.busy || !!eye.following || !!hand.brush || words.typing || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'album', 'more'].some((id) => !at(id).hidden) || travels;
+const occupied = () => hand.busy || !!eye.following || !!hand.brush || words.typing || ['card', 'thing', 'egg', 'changed', 'grown', 'hearts', 'basket', 'shop', 'sheet', 'spot', 'say', 'album', 'more'].some((id) => !at(id).hidden) || travels || (opening.time !== null && !!visit?.inside); // a room that is being opened has the view
 let moved = 0;
 /** Whom the view that moves by itself is showing. */
 let showing: readonly string[] = [];
@@ -1043,7 +1047,7 @@ const toasts = new Toasts({ stage: living, toasting: () => room.toasting, now: (
 scene.add(toasts.group);
 Object.assign(window, { toasting: toasts }); // for scripts that try it in a browser (flames(), lastTap); nothing in the page uses it
 const drum = new Drum({ room, now: () => clock.now(), tell: (say) => void tell(say), sound: (heard) => sounds.noise(heard, { side: 0, near: 1 }), portrait: (id) => pictures.of(id, ''), here: (id) => { const c = room.creatures.get(id); return !!c && !!room.place && areaAt(room.place, c.at.x)?.id === eye.area; } });
-const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call(), out: (then) => (visit?.inside ? (visit.goOut(then), true) : false) });
+const notices = new Notices({ room, eye, stage, clock, pictures, rings: () => sounds.call(), out: (then) => (visit?.inside ? (visit.goOut(then), true) : false), toRoom });
 // "Hear it" is a tap, so it may wake the sound; whoever has it switched off hears just this once.
 const ownSheet = new OwnSheet({ room, tell, hear: async (voice, who) => {
   await sounds.wake();
@@ -1191,18 +1195,35 @@ visit = new TreeVisit({
   where: (id) => stage.where(id),
   touch: (id, how, point) => stage.touch(id, how, point),
   onCreature: (x, y) => { const id = hand.under(x, y); return !!id && room.is(id) === 'creature'; },
+  openRoom: (who) => void toRoom(who, room.may === 'act'),
   nameFire: () => (chosen(null), words.show({ point: TREE_FIRE })),
 }, phone);
 addArea(TREE.area, () => visit!.home.built());
 (globalThis as { treeVisit?: unknown }).treeVisit = Object.assign(visit, { where: (id: string) => stage.where(id), camera }); // for scripts that look at the tree (as the look page's `window.tree`)
 scene.add(visit.door.group);
-// A room that is built before everybody's eyes (ceremony/play.ts); for now only a test home's scene begins one.
-// `&jingle=a` to `d` in the address plays another of its four takes, `off` none; `&jingle-at=pop` has it begin at the pop already.
-const asked = wishes.get('jingle'), jingle = { which: asked === 'off' ? null : (JINGLES.find((j) => j === asked) ?? RECOMMENDED), atPop: wishes.get('jingle-at') === 'pop' };
-const opening = new RoomOpening({ jingle, stage: living, visit, sounds, camera, now: () => clock.now(), busy: (who) => { const act = room.acts.get(who); return hand.carrying === who || (!!act?.path.length && act.arrives > clock.now()); } });
+/**
+ * Into the old tree, to see this one's room opened. `opens`: you have tapped its sign, or the room, so it begins, but only once the
+ * tree is in the picture. False: it could not be (and why is said).
+ */
+async function toRoom(who: string, opens: boolean): Promise<boolean> {
+  if (travels || album.watching) return false;
+  card.show(null);
+  belongings.show(null);
+  belongings.closePanels();
+  eye.follow(null);
+  ownWay();
+  if (visit!.inside) visit!.home.close();
+  else await new Promise<void>((there) => travel(TREE.area, { x: TREE.x, y: 1, far: 30 }, () => (visit!.home.whole(), there())));
+  if (!opens) return true;
+  const { ok, why } = await tell({ kind: 'open-room', who });
+  if (!ok && why) words.note(why.replace(/^./, (x) => x.toUpperCase()));
+  return ok;
+}
+// A room that is built before everybody's eyes (ceremony/play.ts), when the world says so.
+const opening = new RoomOpening({ stage: living, visit, sounds, camera, now: () => clock.now(), busy: (who) => { const act = room.acts.get(who); return hand.carrying === who || (!!act?.path.length && act.arrives > clock.now()) || (!!act?.words && act.ends > clock.now()); } });
 Object.assign(window, { roomOpening: opening }); // for scripts that look at it (`time`); nothing in the page uses it
 // Scenes to watch, in a test home only (scenes.ts): the button stays away in the running game.
-void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id), opens: (c) => opening.begin(c), opening: () => opening.time });
+void sceneButton({ canvas, camera, where: (id) => stage.where(id), visit: () => visit, follow: (id) => (eye.follow(id), director.handed(clock.now())), owl: (kind) => void sounds.wake().then(() => sounds.owl(kind)), card: (id) => card.show(id), opening: () => opening.time, opens: () => room.opens });
 eye.inner = visit.home;
 eye.insideArea = TREE.area;
 at('its-room').addEventListener('click', () => {

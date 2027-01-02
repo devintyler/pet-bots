@@ -1,0 +1,7 @@
+{
+  "rooms": [
+    { "who": "beware", "built": true, "wall": "#8fcfc0", "pattern": "dots", "rug": "#c4584f", "cushion": "#f4d27a", "since": 1767000000000, "lit": 1767300000000 },
+    { "who": "selvedge", "wall": "#8a6a50", "pattern": "plain", "rug": "#8a6a50", "cushion": "#8a6a50", "since": 1767000000000, "ready": 1767400000000 },
+    { "who": "steepwell", "wall": "#8a6a50", "pattern": "plain", "rug": "#8a6a50", "cushion": "#8a6a50", "since": 1767100000000 }
+  ]
+}

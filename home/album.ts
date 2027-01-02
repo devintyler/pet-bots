@@ -18,7 +18,7 @@ const AFTER = 3500; // ms that the last picture is played on after its last news
 const LEAST = 8000; // a quiet picture has no news at all, and is looked at for a while
 const REMEMBER = 1600; // ms that the first picture stands in its old colours before the moment begins
 const FADES = 1000; // ms that the old colours take to come back at the end, before the picture stops
-const BIG = ['hatching', 'form', 'matching', 'farewell', 'first'];
+const BIG = ['hatching', 'form', 'matching', 'farewell', 'room', 'first'];
 
 export type AlbumHost = {
   room: Room;

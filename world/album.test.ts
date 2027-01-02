@@ -14,6 +14,9 @@ import { AlbumStore } from './album-store.ts';
 import { Album, dayOf } from './album.ts';
 import { loadCreature, makeLife } from './begin.ts';
 import { rollScene } from './dice/roll.ts';
+import { setHearts } from './bonds.ts';
+import { openRoom } from './ceremony.ts';
+import { endOf } from '../shared/ceremony.ts';
 import { openEgg, tendNest } from './eggs.ts';
 import { sayGoodbye } from './farewell.ts';
 import { ownerWatches } from './owner.ts';
@@ -266,4 +269,28 @@ test('the server gives them to the owner alone', async (t) => {
   assert.ok(check(MomentsNow, await (await fetch(`${at}/moments`, { headers: { cookie } })).json()).ok);
   assert.equal(dayOf(MORNING, 0), dayOf(MORNING + 18 * HOUR, 0));
   assert.notEqual(dayOf(MORNING, 0), dayOf(MORNING + 20 * HOUR, 0));
+});
+
+test('the opening of a room is kept whole, and can be played again; one that was called off is not', (t) => {
+  const { life, album, run } = home(t), w = life.world, c = w.creatures[0];
+  setHearts(life, c, 3);
+  run(20 * SECOND);
+  life.treeSeen = true;
+  assert.ok(openRoom(life, c.id).ok);
+  run(30 * SECOND);
+  life.treeSeen = false;
+  run(20 * SECOND);
+  assert.ok(!w.tree!.opening);
+  run(MINUTE);
+  assert.ok(!playable(album).some((m) => m.kind === 'room'));
+  life.treeSeen = true;
+  assert.ok(openRoom(life, c.id).ok);
+  const opens = w.tree!.opening!.now;
+  run(endOf(opens) - w.now + 10 * SECOND);
+  const [m, ...more] = playable(album).filter((x) => x.kind === 'room');
+  assert.ok(m && !more.length && m.line === `${c.record.name}’s room was opened` && m.faces[0].id === c.id);
+  const { news } = album.play(m.id), first = news[0] as Extract<News, { kind: 'welcome' }>;
+  assert.deepEqual(first.opens, opens, 'it begins with everybody setting off');
+  assert.equal(first.tree!.rooms[0].built, false);
+  assert.ok(news.some((n) => n.kind === 'act' && n.act.who === c.id && n.act.do === 'say'), 'it says why');
 });

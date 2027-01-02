@@ -15,7 +15,7 @@ import { giveThing, moveThing, ownerWatches, poke } from './owner.ts';
 import { advance } from './run.ts';
 import { MINUTE, DAY } from './state.ts';
 
-const make = (seed = 7) => makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] });
+const make = (seed = 9) => makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] });
 /** Somebody makes a thing and it is at once set down. */
 function thing(life: Life): string {
   const c = life.world.creatures[0];
@@ -122,7 +122,7 @@ test('a creature makes one or two things a day, whoever proposes it, and a drawi
 // ---- lending and giving ----------------------------------------------------------------------------------------------
 
 /** A home where one of them stands about, and a plain thing of your own lies beside it. */
-function handOver(lend: boolean, seed = 7) {
+function handOver(lend: boolean, seed = 9) {
   const life = makeLife({ hearts: 3, now: Date.UTC(2027, 0, 1, 9), seed, place: 'home/places/glade-deep.json', creatures: ['steepwell', 'selvedge'] }), w = life.world;
   ownerWatches(life, true);
   advance(life, w.now + MINUTE);

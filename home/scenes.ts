@@ -23,9 +23,10 @@ type Parts = {
   owl(kind: Owl): void;
   /** Opens this one's card (null: closes it). */
   card(id: string | null): void;
-  /** A room opens: the page plays it (ceremony/play.ts). `opening`: how far it is, or null once it is over. */
-  opens(c: CeremonyNow): void;
+  /** The opening of a room, which the page plays by the world's news (ceremony/play.ts): how far it is, or null if none goes on. */
   opening(): number | null;
+  /** The same, as the world told it. */
+  opens(): CeremonyNow | null;
 };
 /** A scene: its name in the list, and what happens, step by step. */
 type Scene = { title: string; play: (s: Player) => Promise<void> };
@@ -64,15 +65,12 @@ const SCENES: Scene[] = [
     },
   },
   {
-    title: 'The third heart, and its room lights up',
+    title: 'The third heart, then the notice (tap it)',
     play: async (s) => {
       const { who } = await s.ask({ name: 'room-before' });
       await s.glade(who);
       await wait(1200);
-      await s.ask({ name: 'room-3', who });
-      await wait(3600); // the moment, out in the glade; then in, to its room, which lights up while you look
-      await s.tree(s.roomOf(who));
-      await s.ask({ name: 'room-light', who });
+      await s.ask({ name: 'room-3', who }); // the moment; some twelve seconds after it the notice comes, and the tap on it is yours
     },
   },
   // The opening of its room, as often as one likes (docs/notes/room-ceremony.md): its room is built again from the start, and
@@ -88,6 +86,7 @@ const SCENES: Scene[] = [
       await s.opens(who);
     },
   },
+  { title: 'Three hearts: "its room is ready" (tap it)', play: async (s) => void (await s.ask({ name: 'room-ready', who: s.nextRoom() })) },
   // In the tree the view comes closer, to the fire, so that a creature there is big enough to see on a phone.
   { title: 'Too near the fire', play: async (s) => (await s.tree(null, 0.5), void (await s.ask({ name: 'scorch' }))) },
   { title: 'A visit to a friend at home', play: async (s) => (await s.tree(null, 0.75), void (await s.ask({ name: 'visit' }))) },
@@ -315,9 +314,8 @@ class Player {
   }
   /** Everybody comes in, and its room is opened: until it is over. */
   async opens(who: string): Promise<void> {
-    const { ceremony } = await this.ask({ name: 'ceremony', who });
-    if (!ceremony) throw new Error('the world did not open it');
-    this.#p.opens(ceremony);
+    await this.ask({ name: 'ceremony', who });
+    for (let tries = 0; this.#p.opening() === null && tries < 20; tries++) await wait(100); // the news are on their way
     // The line that says which scene this is hangs right over the room: away with it until it is over.
     const line = document.getElementById('scene-now');
     if (line) line.style.visibility = 'hidden';
@@ -329,24 +327,26 @@ class Player {
    * For scripts that look at it: a room's opening at this second of its STEPS, without playing it through. Everybody stands there
    * at once, and it runs from a little earlier, so that what was begun by then is under way. Gives the second it is at.
    */
-  async roomAt(second: number, who?: string): Promise<number> {
+  async roomAt(second: number, who?: string, tries = 3): Promise<number> {
     this.noCard();
     const before = await this.ask({ name: 'ceremony-before', who });
     await this.tree(null);
-    const { ceremony } = await this.ask({ name: 'ceremony', who: before.who, from: second - 2 });
-    if (!ceremony) throw new Error('the world did not open it');
-    // Its own creature may have gone in already: that is near enough to its place here.
-    const away = () => ceremony.cast.find((s) => { const at = this.#p.where(s.who)?.middle; return !at || Math.hypot(at.x - s.x, at.z - s.z) > (s.who === ceremony.who ? 4 : 0.6); });
-    for (let tries = 0; away() && tries < 30; tries++) await wait(15); // the news of it is on its way
-    await wait(250); // and that one step is done
-    this.#p.opens(ceremony);
-    for (;;) {
-      const at = this.#p.opening();
-      if (at === null) throw new Error('it is over before that second');
-      if (at >= second && away()) throw new Error(`${away()!.who} is not at its place, so this is not what one would see`);
-      if (at >= second) return at;
-      await wait(15);
+    await this.ask({ name: 'ceremony', who: before.who, from: second - 2 });
+    for (let i = 0; this.#p.opening() === null && i < 100; i++) await wait(20); // the news are on their way
+    for (let at = this.#p.opening(); at !== null; at = this.#p.opening()) {
+      if (at < second) {
+        await wait(15);
+        continue;
+      }
+      const { who: own, cast } = this.#p.opens()!;
+      // Its own creature may have gone in already: that is near enough to its place here.
+      const away = cast.find((s) => { const m = this.#p.where(s.who)?.middle; return !m || Math.hypot(m.x - s.x, m.z - s.z) > (s.who === own ? 4 : 0.3); });
+      if (!away) return at;
+      // Whoever was far off in the tree slides to its place, slowly. Once more: by now it is nearly there.
+      if (tries > 1) return this.roomAt(second, before.who, tries - 1);
+      throw new Error(`${away.who} is not at its place, so this is not what one would see`);
     }
+    throw new Error('it is over before that second');
   }
   /** Types a line on the open card and sends it, letter by letter as a person would (talking at nine hearts: home/talk.ts). */
   async type(words: string): Promise<void> {
@@ -362,7 +362,7 @@ class Player {
     form.requestSubmit();
   }
   /** The world sets the stage. A refusal ends the scene, and says why. */
-  async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string; ceremony?: CeremonyNow }> {
+  async ask(ask: StageAsk): Promise<{ who: string; other?: string; thing?: string }> {
     const reply = await fetch('/scene', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask) });
     const a = (await reply.json()) as StageAnswer;
     if (!a.ok) throw new Error(a.why);

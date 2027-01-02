@@ -63,8 +63,10 @@ flowchart LR
 | What somebody wishes for, at most 3 calls in 24 hours | as for scenes | none | `--paid wishes` |
 | New creatures | Opus | none | `--paid eggs` |
 | Transformations | Opus | none | `--paid forms` |
+| Talking at nine hearts, at most 1000 lines a day | Haiku | none | `--paid talk` |
+| Why a creature takes the colour of its room, once for each, at most 6 calls in 24 hours | Haiku | none: plain words of the game's own | `--paid rooms` (**not switched on**; the prompt waits for the owner) |
 
-- Without a word, that job makes no paid call. `--paid away` and `--paid wishes` need `--paid scenes`. **The running game has all five.**
+- Without a word, that job makes no paid call. `--paid away` and `--paid wishes` need `--paid scenes`. **The running game has all but `rooms`.**
 - Which model does which job is a setting in the admin panel. Exact models and prices are in `mind/models.ts`.
 - **Backup:** after two bad answers the job goes to the backup; after three such jobs in ten the first model rests for an hour. "Bad" means no
   answer, or one that cannot be played. Code cannot tell a dull one.

@@ -13,6 +13,7 @@ import type { OnMind } from '../shared/mind.ts';
 import type { TalkNow } from '../shared/talk.ts';
 import type { Ceremony, Wardrobe } from '../shared/forms.ts';
 import type { VisitorNow } from '../shared/visitor.ts';
+import type { CeremonyNow } from '../shared/ceremony.ts';
 import type { Clock } from './clock.ts';
 
 type Welcome = Extract<News, { kind: 'welcome' }>;
@@ -22,6 +23,7 @@ export type RoomEvents = {
   feel(feel: FeelSettings): void;
   together(): void; // hearts, wishes, or what is new
   tree?(): void; // the rooms in the old tree
+  opens?(c: CeremonyNow | null): void; // one of them is being opened; null: that is over, or was called off
   sky?(sky: SkyNow): void; // the weather has turned, or the snowman has grown
   farewell(who: CreatureNow): void; // it sets off for good
   left(who: CreatureNow): void; // and now it is gone
@@ -51,6 +53,8 @@ export class Room {
   together: Together | null = null;
   /** The rooms in the old tree (shared/tree.ts); left out where the place has no tree home. */
   tree: TreeNow | undefined = undefined;
+  /** The room in the old tree that is being opened now (world/ceremony.ts; home/ceremony/ plays it). */
+  opens: CeremonyNow | null = null;
   /** Marshmallows being toasted by the fire in the old tree now (world/toasting.ts; home/toasting/ plays them). */
   toasting: ToastNow[] = [];
   acts = new Map<string, Act>(); // the latest of each creature, also when it is over
@@ -170,7 +174,9 @@ export class Room {
     this.nameWanted = news.nameWanted ?? null;
     this.dark = new Map((news.dark ?? []).map((d) => [d.point, d.until]));
     this.wardrobes = new Map((news.wardrobes ?? []).map((w) => [w.who, w]));
+    this.opens = news.opens ?? null;
     this.#events.welcome(news, first);
+    this.#events.opens?.(this.opens);
     this.#events.feel(news.feel);
     this.scene = null;
     this.acts.clear();
@@ -194,6 +200,9 @@ export class Room {
         this.tree = news.tree;
         this.#events.tree?.();
         break;
+      case 'room-opens':
+        this.opens = news.opens ?? null;
+        return this.#events.opens?.(this.opens);
       case 'toasting':
         this.toasting = news.toasting;
         break;
@@ -299,7 +308,10 @@ export class Room {
     this.#events.changed();
   }
   #act(act: Act): void {
-    if (!this.creatures.has(act.who)) return;
+    const c = this.creatures.get(act.who);
+    if (!c) return;
+    // Waking is told only as an act: without this the Zs went on over its room in the tree.
+    if ((c.stance === 'sleep' || c.stance === 'nap') && act.do !== 'nap') this.creatures.set(act.who, { ...c, stance: 'stand' });
     this.#stage.act(act);
     this.acts.set(act.who, act);
     if (act.ends > this.#time) this.#events.act(act); // what is over is not said any more

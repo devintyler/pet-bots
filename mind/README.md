@@ -27,6 +27,7 @@ situation -> spark (dice) -> one question, one scene -> readScene -> speech -> w
 | `prompts/away.ts` | The same for what happens while nobody watches: what is different then, and its 13 nudges |
 | `prompts/approved.ts` | **New words that wait for the owner.** While a switch is off, what is sent is as it was |
 | `prompts/wish.ts` | A thing that somebody may wish for, and how it is drawn. Only with `--paid wishes` |
+| `prompts/room.ts`, `room.ts` | Why a creature takes the colour of its room in the old tree: one Haiku call for each, ahead, through the money lock. Only with `--paid rooms`; `pretend/room.ts` in a test home; `tools/trial-room.ts` shows what is sent |
 | `prompts/talk.ts`, `talk.ts` | Talking at nine hearts: the prompt, and one Haiku call per line through the money lock (thinking off, no backup). Only with `--paid talk`; `pretend/talk.ts` answers in a test home |
 | `prompts/sparks.ts` | 28 nudges, picked by dice, against always the same story. **The place to add to** |
 | `memory.ts` | What is in their heads: opinions, a project, own words, games, a diary. Plain data |

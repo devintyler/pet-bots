@@ -21,6 +21,7 @@ import { FIRST } from '../studio/limits.ts';
 import type { Nest } from '../studio/nest.ts';
 import { wake } from './acts.ts';
 import { beginsAfter } from './after.ts';
+import { ceremonyOn } from './ceremony.ts';
 import { comesOut, secondEgg, whirling } from './forms.ts';
 import { asNow, asleep, half, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
@@ -97,6 +98,7 @@ export function openEgg(life: Life, id: string): Answer {
   if (w.opening?.stage === 'coming' && w.opening.egg === id) return { ok: true, lines: [] }; // tapped again: they are on their way
   if (whirling(w)) return { ok: false, why: 'two of them are just changing; in a moment', lines: [] };
   if (w.farewell) return { ok: false, why: 'first the goodbye, then the egg', lines: [] }; // everybody is wanted at both
+  if (ceremonyOn(w)) return { ok: false, why: 'first the room, then the egg', lines: [] };
   const second = secondEgg(w), at = w.eggs.find((e) => e.id === id)?.at ?? nestPoint(w);
   if (second?.id === id) {
     if (!second.ready) return { ok: false, why: `${second.of!.name} needs a little longer in there`, lines: [] };
