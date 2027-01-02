@@ -41,9 +41,9 @@ pocket device. Code runs the world and language models write what happens. Caref
 
 ## The running game
 - It is the systemd user unit `pets-home` (`deploy/pets-home.service` has its options; restart with `systemctl --user restart pets-home`):
-  `node world/main.ts 8802 192.168.50.92 --also <the Tailscale address> --place home/places/glade-deep.json --paid scenes --paid away --paid wishes --paid forms --paid eggs --paid talk`,
+  `node world/main.ts 8802 192.168.50.92 --also <the Tailscale address> --place home/places/glade-deep.json --paid scenes --paid away --paid wishes --paid forms --paid eggs --paid talk --paid rooms`,
   from the main checkout, with its `data/`. The place is the deep glade with the crystal cave.
-- **Paid calls happen only with `--paid`** and a word: `scenes`, `away`, `wishes`, `eggs`, `forms`, `talk`. Without it a pretend model writes the scenes. Try things
+- **Paid calls happen only with `--paid`** and a word: `scenes`, `away`, `wishes`, `eggs`, `forms`, `talk`, `rooms`. Without it a pretend model writes the scenes. Try things
   without it, on another port, with another `--data` folder.
 - **Never start a second server on the running game's `data/`.** Port 8799 and `build-web/` are the owner's test pages: leave both alone.
 
@@ -62,6 +62,7 @@ pocket device. Code runs the world and language models write what happens. Caref
   and merged into `main` (and pushed), remove your own worktree and its branch as the last step (`git worktree remove
   <path>` + `git branch -d <branch>`, never `-D`). Leave it if the work is unmerged or waiting for the owner's review.
   Never touch another session's worktree.
+- **Builders:** how to test and how to look at a test home quickly is in `docs/testing.md`; read it before you start.
 - Tests (free; `npm ci` once per worktree). Output is a summary, with detail only for failures. Do not use `node --test` on
   the whole of it, and do not run everything while working:
   - **While working:** `npm run check -- <the test files of what you are changing>`, as often as you like. Before a commit
