@@ -11,11 +11,10 @@ Bugs and small improvements are in [fixes.md](fixes.md), and are done in rounds.
 ## Next, in order
 | # | P | What |
 | --- | --- | --- |
-| 1 | P2 | A room-opening ceremony at three hearts (below; `notes/room-ceremony.md`) |
-| 2 | P2 | The rest of the hearts work: presents given away, the golden thing at ten, rooms that change, feelings below zero, kinds of friendship, special days, the dust-ball tussle, found eggs |
-| 3 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
-| 4 | P3 | A home that changes: big things from the shop, corners of their own, customs |
-| 5 | P3 | Coming and going: letters, days out, guests |
+| 1 | P2 | The rest of the hearts work: presents given away, the golden thing at ten, rooms that change, feelings below zero, kinds of friendship, special days, the dust-ball tussle, found eggs |
+| 2 | P2 | A bigger world: a meadow and an orchard, walking between parts, 10 to 12 at home |
+| 3 | P3 | A home that changes: big things from the shop, corners of their own, customs |
+| 4 | P3 | Coming and going: letters, days out, guests |
 
 ## Asked for, to be designed with the owner first
 **Feelings between creatures that go below zero (P2, asked 2026-12-30)**
@@ -54,10 +53,6 @@ to switch on; the thing pane that swings with the mouse (the Arbour look); the r
 **Understanding what you say (P2, asked 2026-12-31)**
 - A message to a creature got no real reply, only a line at the bottom saying it was not sure what you meant, which
   tells nothing. To be improved.
-
-**A room-opening ceremony at three hearts (P2, asked 2027-01-01; built on `ceremony-2`, for the owner to try: `notes/room-ceremony.md`)**
-- While the owner is there, everybody goes into the tree and watches the room being built; it pops into place; the
-  creature chooses its first colours and says why; a party; then everyday life again.
 
 **Asked 2026-12-31, for later**
 - **Playing at a play place (P2):** call a creature over to it (the song crystals; the fire for a marshmallow), or when
