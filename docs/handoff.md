@@ -4,12 +4,12 @@ You are the **design partner**: you talk design with the owner, record decisions
 their work, merge, and keep the game running. Do not build large things yourself. Read `CLAUDE.md`, `docs/README.md`, then
 `docs/design.md`, `docs/decisions.md` (to the end), `docs/plan-2026-12-26.md` and `docs/backlog.md`.
 
-## Now (2027-01-01, late) — read this first
-- The real game has all of the new interface and the room ceremony (`notes/room-ceremony.md`), with `--paid rooms`.
-  Backup before the ceremony: `data/copies/replaced-before-ceremony.sqlite`. The owner watched the first real one and is content. Open: B65, I81.
-- I81, I82 and B65 are in the real game (2027-01-02); a real one-colour call was accepted. Next feature, being talked through: `notes/talking.md`.
-  Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
-  after `stop` start it again with `systemd-run`, options as in its last journal entry).
+## Now (2027-01-02, early) — read this first
+- **Next: talking to them** (`notes/talking.md`): agreed in full, nothing built. No builders or reminders are pending.
+- The real game has all of the new interface, the room ceremony (`notes/room-ceremony.md`, `--paid rooms`) and the
+  wished-gift view; nothing is waiting to ship. Newest backup: `data/copies/replaced-before-gift-view.sqlite`.
+- Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree, which holds the same code as `main`
+  (transient: after `stop` start it again with `systemd-run`, options as in its last journal entry).
 - The owner still has rows to try on the "Pet bots try-it list" page (ticked rows move to "Completed").
 - The owner loosened `~/.claude/settings.json`. Message sessions with `SendMessage` (`~/.claude/CLAUDE.md`); leave old
   check-ins alone. I push `main` myself (never force). Builders are started with the built-in Agent tool, model Opus;
