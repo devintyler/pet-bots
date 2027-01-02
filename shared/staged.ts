@@ -3,10 +3,9 @@
 // of a scene (POST /scene, owner only, refused by the running game), the world sets it up (world/staged.ts), and the page
 // moves the view there and, where a scene needs it, plays your hand with a fingertip you can see (home/scenes.ts).
 // A plain list, not a saved format: nothing of it is kept.
-import type { CeremonyNow } from './ceremony.ts';
 
 /** The parts the world can set up. A scene on the page is one or more of them, with time between. */
-export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-before', 'room-3', 'room-light', 'heart', 'scorch', 'visit', 'fire', 'carry-in', 'carry-out',
+export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-before', 'room-3', 'heart', 'scorch', 'visit', 'fire', 'carry-in', 'carry-out',
   // the middle of the ladder: a game at 4, questions at 5, remembering at 7, first at the front at 8
   'throw-ask', 'throw', 'ask', 'forgets', 'right-at-last', 'remembers', 'tells', 'first-before', 'first',
   // heart 6: its first transformation (needs a home started with --practice-forms: the look is drawn by the pretend model first)
@@ -27,12 +26,12 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
   // toasting a marshmallow by the fire (world/toasting.ts): with a friend beside it, and alone (`ending` says which)
   'toast', 'toast-alone',
   // the opening of a room (shared/ceremony.ts): `-before` has it built again from the start, as often as one likes; then everybody
-  // comes in and watches
-  'ceremony-before', 'ceremony'] as const;
+  // comes in and watches (the page is told by news, as in the game). `room-ready`: it only waits, with its notice, for your tap
+  'ceremony-before', 'ceremony', 'room-ready'] as const;
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 
 /** What the page asks: a part, for whom (the first creature if not said), for `heart` which one, for `toast` which ending. */
 export type StageAsk = { name: Staged; who?: string; hearts?: number; ending?: 'golden' | 'saved' | 'lost' };
-/** What the world answers: who plays it, the other one if there is one, the thing it is about if there is one, and for a room's opening when it begins and who stands where. */
-export type StageAnswer = { ok: true; who: string; other?: string; thing?: string; ceremony?: CeremonyNow } | { ok: false; why: string };
+/** What the world answers: who plays it, the other one if there is one and the thing it is about if there is one. */
+export type StageAnswer = { ok: true; who: string; other?: string; thing?: string } | { ok: false; why: string };

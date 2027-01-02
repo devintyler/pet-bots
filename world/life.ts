@@ -41,6 +41,10 @@ export class Life {
    * filling, a transformation), so that they do not overtake the scene (I45). Not saved; never set in the real game.
    */
   staged: { until: number } | null = null;
+  /** A model may be asked why a creature takes the colour of its room (choosing.ts; the server says so). Not saved. */
+  asksWhy = false;
+  /** Does one of the owner's pages show the old tree now? The server says so; undefined: nobody has, and `owner.area` counts. Not saved. */
+  treeSeen: boolean | undefined = undefined;
   /** Called when somebody has come out of an egg, so that its record can be kept. */
   onHatched: ((c: Creature) => void) | null = null;
 

@@ -11,6 +11,7 @@ import { CallFailed } from '../mind/ask/question.ts';
 import type { Asker } from '../mind/ask/question.ts';
 import { MODELS } from '../mind/models.ts';
 import { pretend } from '../mind/pretend/model.ts';
+import { pretendRoom } from '../mind/pretend/room.ts';
 import { must } from '../shared/check.ts';
 import { Health } from '../shared/messages.ts';
 import type { News } from '../shared/messages.ts';
@@ -20,6 +21,7 @@ import { FilePurse } from '../studio/money.ts';
 import { PretendOpus } from '../studio/pretend.ts';
 import { BlankStudio } from '../studio/tests/kit.ts';
 import { fillIn, loadCreature, makeLife } from './begin.ts';
+import { setHearts } from './bonds.ts';
 import { HATCHES, nestOf } from './eggs.ts';
 import { connect } from './models.ts';
 import type { Payable } from './models.ts';
@@ -35,13 +37,13 @@ const NO_KEYS = '/nowhere/.env';
 // Lets the pretend model's answer arrive. It waits for nothing but its turn, so no time has to pass.
 const soon = () => new Promise((ok) => setImmediate(ok));
 
-type Setup = { folder?: string; clock?: { now: number }; paid?: Payable[]; asker?: Asker };
-async function open(t: TestContext, { folder, clock = { now: MORNING }, paid = ['scenes'], asker }: Setup = {}) {
+type Setup = { folder?: string; clock?: { now: number }; paid?: Payable[]; asker?: Asker; place?: string };
+async function open(t: TestContext, { folder, clock = { now: MORNING }, paid = ['scenes'], asker, place = GLADE }: Setup = {}) {
   if (!folder) {
     folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-connect-'));
     t.after(() => fs.rmSync(folder!, { recursive: true, force: true }));
   }
-  const store = new Store(folder), world = fillIn(store.load() ?? makeLife({ now: clock.now, seed: 3, place: GLADE }).world);
+  const store = new Store(folder), world = fillIn(store.load() ?? makeLife({ now: clock.now, seed: 3, place }).world);
   const offset = () => 0, model = asker ?? pretend(5, { mishaps: 0, clock: () => clock.now });
   const parts = await connect({ paid, keys: NO_KEYS, store, world, clock: () => clock.now, offset, models: paid.length ? { haiku: model, deepseek: model } : undefined });
   const server = new WorldServer({ port: 0, address: '127.0.0.1', store, world, clock: () => clock.now, offset, ...parts });
@@ -353,4 +355,32 @@ test('a new egg is only bought when none is in reserve and there will be room fo
 test('numbers that are written down twice are the same', () => {
   assert.equal(HATCHES, HATCH_SECONDS);
   assert.deepEqual(PRICE, MODELS.opus.price);
+});
+
+test('why it takes that colour for its room: asked once with --paid rooms, ahead, and not again after a restart; never without it', async (t) => {
+  let asked = 0, fails = true;
+  const real = pretendRoom(3), deep = path.resolve(import.meta.dirname, '../home/places/glade-deep.json');
+  const asker: Asker = async (q) => { asked++; if (fails) throw new CallFailed('busy', { billed: false, again: true }); return real(q); };
+  const one = await open(t, { paid: ['rooms'], asker, place: deep });
+  one.watch();
+  await one.minutes(1);
+  assert.ok(Number(asked) === 0, 'nobody has three hearts');
+  setHearts(one.server.life, one.world.creatures[0], 3);
+  await one.minutes(1);
+  const room = one.world.tree!.rooms[0];
+  assert.ok(Number(asked) === 1 && room.choice!.by === 'code' && one.world.tree!.next, 'the call failed: plain words, and it waits for you all the same');
+  fails = false;
+  await one.minutes(12);
+  assert.ok(Number(asked) === 2 && (room.choice!.by as string) === 'model', 'a second try');
+  const says = room.choice!.says;
+  await one.stop();
+  const two = await open(t, { folder: one.folder, clock: one.clock, paid: ['rooms'], asker });
+  await two.minutes(30);
+  assert.ok(Number(asked) === 2 && two.world.tree!.rooms[0].choice!.says === says, 'kept');
+  await two.stop();
+  const free = await open(t, { paid: [], asker, place: deep });
+  assert.equal(free.parts.chooser, undefined);
+  setHearts(free.server.life, free.world.creatures[0], 3);
+  await free.minutes(30);
+  assert.ok(Number(asked) === 2 && free.world.tree!.rooms[0].choice!.by === 'code');
 });

@@ -1,52 +1,139 @@
 // The opening of a room in the old tree, on the world's side (docs/notes/room-ceremony.md; shared/ceremony.ts has the steps and
-// the places). The world brings everybody in, keeps them where they watch from, holds the room back as one that is still being
-// built until it pops into place, and sends its creature in. The page plays the building and how they all take it.
+// the places). A room that is earned (tree.ts) waits in line; the first one is announced once what its creature will say is settled
+// (choosing.ts), and you tap "…'s room is ready". Then the world brings everybody in, keeps them where they watch from, holds the
+// room back as one that is still being built until it pops into place, sends its creature in and has it say why it takes that
+// colour. The page plays the building and how they all take it.
 //
-// For now only a TEST HOME's scene starts one (world/staged.ts); a room earned in ordinary play lights up as before. What is
-// going on is kept only while the world runs: after a restart the room is simply built (tree.ts `tendTree`).
-import { GATHERS, STEPS, endOf, watchSpots } from '../shared/ceremony.ts';
+// It never happens while nobody looks: it begins with your tap, and if none of your pages has shown the tree for AWAY, it is called
+// off, everything is as it was, and the notice comes back. Once the party has begun you have seen it. All of it is in the saved
+// world (`opening` of the tree), so it goes on after a restart if a page is back in time, and is called off if not.
+import type { Answer } from '../shared/messages.ts';
+import { GATHERS, SAYS, STEPS, endOf, watchSpots } from '../shared/ceremony.ts';
 import type { CeremonyNow } from '../shared/ceremony.ts';
 import type { Spot } from '../shared/place.ts';
 import { TREE, cushionAt, doorInside, fireAt, flamesFor, inTree } from '../shared/tree.ts';
 import { walkSeconds } from '../shared/verbs.ts';
 import { begin, wake } from './acts.ts';
-import { asleep, whereNow } from './life.ts';
+import { codeChooses } from './choosing.ts';
+import { letBe } from './enjoy.ts';
+import { whirling } from './forms.ts';
+import { asleep, hatching, whereNow } from './life.ts';
 import type { Life } from './life.ts';
+import { drop } from './owner.ts';
+import { endScene } from './scenes.ts';
 import type { Creature, World } from './state.ts';
-import { SECOND } from './state.ts';
-import { HOME, isInside, spot } from './tree.ts';
+import { MINUTE, SECOND } from './state.ts';
+import { HOME, build, isInside, isOpened, roomOf, spot, unbuild } from './tree.ts';
+import type { Room } from './tree.ts';
 import { findPath, pathLength } from './walk.ts';
 
-type Seat = { at: Spot; leaves: number };
-/** `opens`: null while the room only waits for it (`holdBack`). */
-type Running = { who: string; until: number; opens: CeremonyNow | null; seats: Map<string, Seat> };
-const running = new WeakMap<World, Running>();
-const now = (w: World): Running | undefined => {
-  const r = running.get(w);
-  return r && w.now < r.until && w.creatures.some((c) => c.id === r.who) ? r : undefined;
-};
-/** Is one going on? Then nothing else big begins (scenes.ts). */
-export const ceremonyOn = (w: World): boolean => !!now(w);
-/** Is this one's room held back: earned, but not to be seen built yet? */
-export function heldBack(w: World, who: string): boolean {
-  const r = now(w);
-  return r?.who === who && (!r.opens || w.now < r.opens.builds + STEPS.pop * SECOND);
+/** `seats`: where each watches from, and when it sets off. `unseen`: none of your pages shows the tree since then. `said`: it has said why. */
+export type Opening = { now: CeremonyNow; seats: Record<string, { at: Spot; leaves: number }>; unseen?: number; said?: true };
+
+/** So long may nobody see it (a page that loads again, another app for a moment, a restart) before it is called off. */
+export const AWAY = 12 * SECOND;
+/** After its third heart, so long until its room can be announced: the moment of the heart comes first. */
+export const SETTLES = 12 * SECOND;
+/** After a ceremony, so long until the next one waits for you. */
+export const RESTS = 5 * MINUTE;
+
+const yes: Answer = { ok: true, lines: [] };
+const no = (why: string): Answer => ({ ok: false, why, lines: [] });
+
+/** Is one going on? Then nothing else big begins (scenes.ts, eggs.ts, farewell.ts, forms.ts). */
+export const ceremonyOn = (w: World): boolean => !!w.tree?.opening;
+/** Is this the one whose room is being opened now? It is on its big day, and is not picked up or startled. */
+export const itsDay = (w: World, who: string): boolean => w.tree?.opening?.now.who === who;
+/** What goes on already and comes first, in words for you; null: nothing. */
+function busyWith(w: World): string | null {
+  if (w.farewell) return 'first the goodbye, then the room';
+  if (w.opening) return 'first the egg, then the room';
+  if (whirling(w) || w.forms?.turning?.begins || w.forms?.matching?.begins) return 'somebody is just changing; in a moment';
+  return null;
+}
+/** Does one of your pages show the tree? */
+const seesIt = (life: Life): boolean => life.world.owner.watching && (life.treeSeen ?? life.world.owner.area === TREE.area);
+
+// ---- waiting in line ---------------------------------------------------------------------------------------------------
+
+/** Whose rooms wait to be opened: the newly earned first (their heart has only just filled), then those that had a room before, the oldest first. */
+const inLine = (life: Life): Room[] =>
+  life.world.tree!.rooms.filter((r) => r.earned !== undefined && !r.opened && life.creature(r.who) && !hatching(life.creature(r.who)!, life.world.now)).sort((a, b) => Number(!!a.was) - Number(!!b.was) || a.earned! - b.earned!);
+
+/** Whose room waits for your tap. One that has become an egg meanwhile gives its turn away, and has it again later. */
+function announce(life: Life): boolean {
+  const w = life.world, tree = w.tree!, line = inLine(life);
+  let changed = false;
+  if (tree.next && !line.some((r) => r.who === tree.next!.who)) [changed] = [true, delete tree.next];
+  if (!life.asksWhy) for (const r of line) r.choice ??= codeChooses(life, life.creature(r.who)!, r);
+  if (tree.next || w.now < (tree.rests ?? 0)) return changed;
+  const [first] = line;
+  if (!first?.choice || w.now - first.earned! < SETTLES) return changed;
+  tree.next = { who: first.who, since: Math.round(w.now) };
+  return true;
 }
 
-/** From now on its room is one that is being built, for at most `ms`, until the ceremony begins. */
-export function holdBack(life: Life, c: Creature, ms: number): void {
-  running.set(life.world, { who: c.id, until: life.world.now + ms, opens: null, seats: new Map() });
+/** Called before every turn of the world (tree.ts `tendTree`): the line, and how the one that goes on is doing. True: the rooms have changed. */
+export function tendOpening(life: Life): boolean {
+  const w = life.world, tree = w.tree!, o = tree.opening;
+  if (!o) return announce(life);
+  const at = (step: number) => o.now.builds + step * SECOND, c = life.creature(o.now.who), room = roomOf(w, o.now.who);
+  const long = o.unseen !== undefined && w.now - o.unseen > AWAY; // asked first: after a restart a page may be back only now
+  if (seesIt(life)) delete o.unseen;
+  else o.unseen ??= w.now;
+  // Once it is opened you have been there for the party: what you leave after that is no loss.
+  if (!c || !room || (!room.opened && (long || w.now >= endOf(o.now)))) return callOff(life), true;
+  let changed = false;
+  if (w.now >= at(STEPS.pop) && !room.built) [changed] = [true, build(life, c, room)];
+  if (w.now >= at(STEPS.party) && o.unseen === undefined && !room.opened) isOpened(room);
+  if (w.now < endOf(o.now)) return changed;
+  delete tree.opening;
+  delete tree.next;
+  tree.rests = w.now + RESTS;
+  life.tell({ kind: 'room-opens' });
+  return true;
+}
+/** Everything is as it was before your tap, and it waits for you again. */
+export function callOff(life: Life): void {
+  const w = life.world, tree = w.tree!, o = tree.opening;
+  if (!o) return;
+  const room = roomOf(w, o.now.who);
+  delete tree.opening;
+  if (room && !room.opened) {
+    unbuild(room);
+    tree.next = { who: room.who, since: Math.round(w.now) };
+  }
+  life.tell({ kind: 'room-opens' });
+  w.creatures.forEach((c, i) => !c.carried && Object.assign(c, { plan: null, owed: null, freeAt: Math.min(c.freeAt, w.now + 300 + 400 * i) }));
+}
+
+// ---- it begins ---------------------------------------------------------------------------------------------------------
+
+/** The word `open-room`: you have tapped the notice, or the room itself, and your page shows the tree. */
+export function openRoom(life: Life, who: string): Answer {
+  const w = life.world, c = life.creature(who), room = roomOf(w, who);
+  if (!c || !room) return no('nobody here is called that');
+  if (w.tree!.opening) return itsDay(w, who) ? yes : no('one room at a time'); // tapped on two pages
+  if (w.tree!.next?.who !== who) return no(room.built ? 'its room is open already' : 'its room is not ready yet');
+  const busy = busyWith(w);
+  if (busy) return no(busy);
+  beginOpening(life, c, room);
+  return yes;
 }
 
 /**
  * It begins: everybody sets off for the place to watch from, sleepers after they have woken. Whoever is not in the tree waits
  * behind its door, so that they come in one after the other. (The view is inside by now: nobody sees them put there.)
  */
-export function openRoom(life: Life, c: Creature): CeremonyNow {
-  const w = life.world, rooms = w.tree!.rooms, room = rooms.findIndex((r) => r.who === c.id), starts = Math.round(w.now) + 300;
-  const spots = watchSpots(room, rooms.length, w.creatures.length);
-  const r: Running = { who: c.id, until: w.now + 60 * SECOND, opens: null, seats: new Map() };
-  running.set(w, r);
+export function beginOpening(life: Life, c: Creature, room: Room): void {
+  const w = life.world, rooms = w.tree!.rooms, k = rooms.indexOf(room), starts = Math.round(w.now) + 300;
+  if (w.playing) endScene(life, false);
+  for (const o of w.creatures) {
+    if (o.carried) drop(life, o.id, o.at);
+    if (o.enjoys) letBe(life, o);
+  }
+  const choice = (room.choice ??= codeChooses(life, c, room)), seats: Opening['seats'] = {};
+  const spots = watchSpots(k, rooms.length, w.creatures.length);
   // Its own creature has the nearest place. Of the others, whoever is in the tree already takes the one nearest to it.
   const inside = w.creatures.filter((o) => isInside(w, o)), outside = w.creatures.filter((o) => !inside.includes(o)), left = spots.slice(1);
   const seat = (o: Creature) => {
@@ -68,13 +155,13 @@ export function openRoom(life: Life, c: Creature): CeremonyNow {
     else Object.assign(o, whereNow(o, w.now), { act: null });
     const leaves = turn < 0 ? (sleeps ? 2.2 : 0.2 * inside.indexOf(o)) : 0.2 + turn * apart;
     Object.assign(o, { plan: null, owed: null, freeAt: starts + leaves * SECOND });
-    r.seats.set(o.id, { at, leaves: starts + leaves * SECOND });
+    seats[o.id] = { at, leaves: starts + leaves * SECOND };
     last = Math.max(last, leaves + walkTo(life, o, at).takes + 0.4);
   }
   const builds = starts + Math.round(Math.min(GATHERS.most, last) * SECOND);
-  r.opens = { who: c.id, room, starts, builds, cast: order.map((o) => ({ who: o.id, x: r.seats.get(o.id)!.at.x, z: r.seats.get(o.id)!.at.z })) };
-  r.until = endOf(r.opens);
-  return r.opens;
+  const now: CeremonyNow = { who: c.id, room: k, starts, builds, cast: order.map((o) => ({ who: o.id, x: seats[o.id].at.x, z: seats[o.id].at.z })), tries: choice.tries };
+  w.tree!.opening = { now, seats };
+  life.tell({ kind: 'room-opens', opens: now }); // last: whoever keeps it for the album takes its picture now, with everybody in place
 }
 
 /**
@@ -105,19 +192,24 @@ function walkTo(life: Life, o: Creature, to: Spot): { path: Spot[]; takes: numbe
  * room it is goes in when its time has come. Put down somewhere by your hand, it walks back. False: none is going on.
  */
 export function atCeremony(life: Life, c: Creature): boolean {
-  const w = life.world, r = now(w), mine = r?.seats.get(c.id);
-  if (!r?.opens || !mine) return false;
-  const { builds } = r.opens, goesIn = builds + STEPS.enters * SECOND;
+  const w = life.world, o = w.tree?.opening, mine = o?.seats[c.id];
+  if (!o || !mine) return false;
+  const { builds, who } = o.now, goesIn = builds + STEPS.enters * SECOND, says = builds + (STEPS.chooses + SAYS) * SECOND;
   Object.assign(c, { plan: null, owed: null });
   if (asleep(c)) return wake(life, c), true;
   if (w.now < mine.leaves) return (c.freeAt = mine.leaves), true;
-  const own = c.id === r.who && w.now >= goesIn, to = own ? spot(cushionAt(r.opens.room, w.tree!.rooms.length)) : mine.at;
+  const own = c.id === who && w.now >= goesIn, to = own ? spot(cushionAt(o.now.room, w.tree!.rooms.length)) : mine.at;
   const at = whereNow(c, w.now).at;
   if (isInside(w, c) === (to.patch === TREE.area) && Math.hypot(at.x - to.x, at.z - to.z) < 0.12) {
     // There already. On after the end, one by one, so that they do not all turn away at once.
-    const index = [...r.seats.keys()].indexOf(c.id), ends = endOf(r.opens) + 400 + index * 700;
+    const ends = endOf(o.now) + 400 + Object.keys(o.seats).indexOf(c.id) * 700, choice = roomOf(w, who)?.choice;
     c.lastTime[HOME] = w.now; // for those with a room their stay in the tree begins now: they do not all leave again
-    c.freeAt = c.id === r.who && w.now < goesIn ? goesIn : ends;
+    c.freeAt = c.id === who && w.now < goesIn ? goesIn : own && !o.said && w.now < says ? says : ends;
+    if (!own || o.said || w.now < says || !choice || w.now >= builds + STEPS.party * SECOND) return true;
+    // It has tried its colours, and says why it takes this one. An act like any other: its bubble, its babble, the album.
+    o.said = true;
+    begin(life, c, { do: 'say', words: choice.says, feel: 'proud', takes: Math.min(STEPS.colours - STEPS.chooses - SAYS, Math.max(2.2, choice.says.length * 0.08)) });
+    c.freeAt = ends;
     return true;
   }
   const way = walkTo(life, c, to), by = own ? (STEPS.chooses - STEPS.enters - 0.5) : way.takes;

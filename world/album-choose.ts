@@ -6,10 +6,10 @@ export const A_DAY = 5;
 export type Ranked = { id: string; kind: MomentKind; score: number; who: string[]; at: number };
 
 /** The really big ones: nothing else of the day comes before them. */
-const BIG: MomentKind[] = ['hatching', 'form', 'matching', 'farewell'];
+const BIG: MomentKind[] = ['hatching', 'form', 'matching', 'farewell', 'room'];
 /** After those: one first time, one quarrel made up, and then the best scenes. Whatever is left fills the rest. */
 const TURNS: ((k: MomentKind) => boolean)[] = [(k) => k === 'first', (k) => k === 'made-up', (k) => k === 'scene'];
-const FALLBACK: Record<MomentKind, number> = { hatching: 5, form: 5, matching: 5, farewell: 5, 'made-up': 3, first: 2, scene: 4, together: 1, small: 0 };
+const FALLBACK: Record<MomentKind, number> = { hatching: 5, form: 5, matching: 5, farewell: 5, room: 5, 'made-up': 3, first: 2, scene: 4, together: 1, small: 0 };
 
 /**
  * `best` first by score; somebody who is in a moment already taken counts against another one, so that they are
@@ -57,6 +57,7 @@ export function lineFor(kind: MomentKind, names: string[], verb = ''): string {
     form: `${a} came out changed`,
     matching: `${both} changed to match`,
     farewell: `We said goodbye to ${a}`,
+    room: `${a}’s room was opened`,
     first: `${a}’s ${WORDS[verb]?.[0] ?? 'first time'}`,
     'made-up': `${both} made it up`,
     together: b ? `${a} ${WORDS[verb]?.[1] ?? 'was with'} ${b}` : `A moment with ${a}`,

@@ -10,6 +10,8 @@ import { MODELS } from '../mind/models.ts';
 import { Ledger, carryOver } from '../mind/money.ts';
 import { pretend } from '../mind/pretend/model.ts';
 import { pretendTalk } from '../mind/pretend/talk.ts';
+import { pretendRoom } from '../mind/pretend/room.ts';
+import { Chooser } from '../mind/room.ts';
 import { Talker } from '../mind/talk.ts';
 import type { Incubator } from '../studio/incubator.ts';
 import type { Model } from '../studio/model.ts';
@@ -22,10 +24,10 @@ import { MINUTE } from './state.ts';
 import type { World } from './state.ts';
 import type { Store } from './store.ts';
 
-/** What the server may pay for. `scenes`: everyday scenes and the look back at night. `away`: what happens
+/** What the server may pay for. `rooms`: Haiku says why a creature takes the colour of its room, once for each. `scenes`: everyday scenes and the look back at night. `away`: what happens
  * while nobody watches; `wishes`: things to wish for, thought up by a model. Both go with `scenes`. `eggs`: new creatures by Opus.
  * `forms`: new forms by Opus for those who live here. `talk`: Haiku answers when you talk with one at nine hearts. */
-export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs', 'forms', 'talk'] as const;
+export const PAYABLE = ['scenes', 'away', 'wishes', 'eggs', 'forms', 'talk', 'rooms'] as const;
 /**
  * A test home (`--test-hearts`) may pay for talking and for nothing else, so that the owner can hear real answers there; with these
  * limits of its own, in its own spending log, besides the day and the month of the settings. Dollars.
@@ -57,7 +59,7 @@ export type Choice = {
 };
 export const wallOffset = (at: number) => -new Date(at).getTimezoneOffset();
 
-export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models, practice = false, drawing, testHome = false }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'wishes' | 'shelf' | 'incubator' | 'tailor' | 'spending' | 'talk'> & { purse: FilePurse }> {
+export async function connect({ paid, keys, store, world, clock = Date.now, offset = wallOffset, models, practice = false, drawing, testHome = false }: Choice): Promise<Pick<ServerOptions, 'mind' | 'away' | 'wishes' | 'shelf' | 'incubator' | 'tailor' | 'spending' | 'talk' | 'chooser'> & { purse: FilePurse }> {
   const settings = (): Settings => world.settings;
   const folder = path.join(store.folder, 'studio');
 
@@ -96,6 +98,13 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
     talk = new Talker({ ask: pretendTalk(seed, { wait: 900 }), ledger: new Ledger(new DatabaseSync(':memory:'), () => settings().money, wall), clock });
   }
 
+  // Why it takes that colour for its room: the same. Without `--paid rooms` the game has plain words of its own (world/choosing.ts).
+  let chooser: Chooser | undefined;
+  if (paid.includes('rooms')) {
+    const ask = models?.haiku ?? (await import('../mind/ask/claude.ts')).claude((await import('../mind/ask/key.ts')).readKey('PETS_CLAUDE_KEY', keys));
+    chooser = new Chooser({ ask, ledger, clock, wall });
+  } else if (testHome) chooser = new Chooser({ ask: pretendRoom(seed, { wait: 900 }), ledger: new Ledger(new DatabaseSync(':memory:'), () => settings().money, wall), clock, wall });
+
   let incubator: Incubator | undefined;
   if (paid.includes('eggs')) {
     const [{ Incubator }, { Opus, readKey }, { firefoxStudio }] = await Promise.all([import('../studio/incubator.ts'), import('../studio/model.ts'), import('../studio/studio.ts')]);
@@ -121,6 +130,7 @@ export async function connect({ paid, keys, store, world, clock = Date.now, offs
   return {
     mind,
     talk,
+    chooser,
     away: paid.includes('away') || !paid.includes('scenes'), // a real model needs a word of its own for this; the pretend one is free
     wishes: paid.includes('wishes'), // the pretend model has none: then they come from the list in making.ts
     purse,

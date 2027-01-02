@@ -13,14 +13,14 @@ import { startScene } from './scenes.ts';
 import { MINUTE, SECOND } from './state.ts';
 import type { Creature, Step } from './state.ts';
 import { OWES_FOR, TALKS, answered, talk } from './talk.ts';
-import { tendTree } from './tree.ts';
+import { openAtOnce } from './tree.ts';
 
 const GLADE = 'home/places/glade-deep.json';
 function make(): { life: Life; c: Creature } {
   const life = makeLife({ now: Date.UTC(2027, 0, 1, 10), seed: 5, place: GLADE, creatures: ['steepwell', 'selvedge', 'beware'] });
   for (const c of life.world.creatures) setHearts(life, c, 4);
   setHearts(life, life.creature('selvedge')!, 9);
-  tendTree(life);
+  openAtOnce(life);
   ownerWatches(life, true, 'glade');
   advance(life, life.world.now + 2 * MINUTE);
   return { life, c: life.creature('selvedge')! };

@@ -20,7 +20,7 @@ const make = () => {
 test('every scene stages, one after the other, and nobody is left carried', () => {
   const life = make(), w = life.world;
   for (const name of STAGED.filter((n) => n !== 'sixth')) { // the sixth needs a look drawn first: below
-    let a = stage(life, { name, hearts: 6 });
+    let a = stage(life, { name, hearts: 6, ...(name === 'ceremony' && { who: w.tree!.next!.who }) }); // the one whose room was made ready just before
     // Your throw waits until it has brought the thing and asked (the page asks again, as here).
     for (let i = 0; !a.ok && name === 'throw' && i < 30; i++) (advance(life, w.now + SECOND), (a = stage(life, { name, hearts: 6 })));
     assert.ok(a.ok, `${name}: ${a.ok ? '' : a.why}`);

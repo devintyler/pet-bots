@@ -16,6 +16,7 @@ import { DAY, HOUR, behindCover, nearThings, newShop, newSky, newWorld } from '.
 import type { World } from './state.ts';
 import { whereNow } from './life.ts';
 import { freeSpot } from './walk.ts';
+import { openAtOnce, waitForOpenings } from './tree.ts';
 
 const EXAMPLES = path.resolve(import.meta.dirname, '../shared/examples');
 const read = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -29,11 +30,14 @@ const ITEMS: Record<string, string> = { plum: 'bouncing-plum', rock: 'very-good-
 /** What lies about on the first day: something that rolls, something that floats, something that glows, and a rock. */
 export const THINGS = ['plum', 'rock', 'boat', 'jar'];
 
-/** `hearts`: for tests, everybody has so many hearts with you from the start (a new creature has none, and is shy: shy.ts). */
+/** `hearts`: for tests, everybody has so many hearts with you from the start, and a room if that is enough (a new creature has none, and is shy: shy.ts). */
 export type Choice = { now: number; offset?: number; seed?: number; place?: string; creatures?: string[]; things?: string[]; hearts?: number };
 export function makeLife({ now, offset = 0, seed = 1, place = 'corner', creatures = ['steepwell'], things = THINGS, hearts }: Choice): Life {
   const life = new Life(newWorld({ now, offset, seed, place: loadPlace(place), settings: startingSettings(), creatures: creatures.map(loadCreature), things: things.map(loadThing) }));
-  if (hearts !== undefined) for (const c of life.world.creatures) setHearts(life, c, hearts);
+  if (hearts !== undefined) {
+    for (const c of life.world.creatures) setHearts(life, c, hearts);
+    openAtOnce(life);
+  }
   return life;
 }
 
@@ -94,6 +98,7 @@ export function fillIn(world: World): World {
   world.pairs ??= {};
   if (!world.slowBonds) beginAgain(world);
   carryHearts(world);
+  waitForOpenings(world); // a room built before there were ceremonies waits for its own
   countHearts(new Life(world));
   return world;
 }

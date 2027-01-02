@@ -1,7 +1,10 @@
 // The homes in the old tree, on the world's side (shared/tree.ts has the format and where everything stands).
 //
 // - Every creature that lives here has a room in the ring, in the order they came. It is being built from the day it moves
-//   in, and is built, lit and coloured by the creature itself, when it has three hearts with you. A goodbye takes it away.
+//   in. At three hearts with you it is **earned**: what it will look like is settled ahead (choosing.ts), and it waits until you
+//   come to see it opened (ceremony.ts). Until then it is still being built, for everybody. A goodbye takes it away.
+// - One that was built before rooms had an opening waits for its own too (`waitForOpenings`, once, as the world is loaded): how it
+//   looked is kept in `was` and comes back with it, and what is in it stays in it meanwhile, out of sight.
 // - Once, when a saved world first meets the tree, the hollow at its foot is emptied: what lies there is set down outside,
 //   and whoever is in it walks out. From then on the door is the nook's back wall: one may rest in the nook in front of it
 //   (I27), and whoever goes through squeezes past (world/acts.ts `wayTo`).
@@ -11,8 +14,8 @@
 // - Nobody hangs about in the tree: whoever is anywhere else inside (put down by you, or left there by a saved world) picks one
 //   of those after about ten seconds, or goes out. The flames are nobody's place: whoever finds itself in them is scorched a
 //   little, jumps out of the way, and goes on.
-// - What you gave it is kept in its room (baskets.ts, `room` of a thing): what was in its basket goes in the moment the room
-//   is built, and a present you hand it later is often carried home at once and put on the shelf (`carriesHome`).
+// - What you gave it is kept in its room (baskets.ts, `room` of a thing): what was in its basket goes in as its room is
+//   opened, and a present you hand it later is often carried home at once and put on the shelf (`carriesHome`).
 // - At night (owner, 2026-12-28: they choose; about six nights in ten at home; a sleepy one may sleep outside): each night
 //   it rolls once whether it sleeps at home (`sleepsAtHome`, HOME_NIGHTS). If so it goes in at bedtime, carrying home a
 //   present it still has in its hands, and lies down on its cushion (`bedAtHome`, from habits.ts `toBed`). One that has
@@ -22,13 +25,16 @@
 import type { Answer } from '../shared/messages.ts';
 import { isDoorway } from '../shared/place.ts';
 import type { Spot } from '../shared/place.ts';
-import { CUSHION_KINDS, FIRE_SEATS, MOST_ROOMS, ROOM_PATTERNS, TREE, TREE_FIRE, cushionAt, doorInside, fireAt, fireSeat, fireWide, flamesFor, inTree, roomAt, seatFor } from '../shared/tree.ts';
+import { FIRE_SEATS, MOST_ROOMS, TREE, TREE_FIRE, cushionAt, doorInside, fireAt, fireSeat, fireWide, flamesFor, inTree, roomAt, seatFor } from '../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../shared/tree.ts';
 import { begin } from './acts.ts';
 import { waitsForIt } from './forms.ts';
 import { bondOf, yourHearts } from './bonds.ts';
-import { ceremonyOn, heldBack } from './ceremony.ts';
-import { asleep, walking, whereNow } from './life.ts';
+import { ceremonyOn, tendOpening } from './ceremony.ts';
+import type { Opening } from './ceremony.ts';
+import { codeChooses } from './choosing.ts';
+import type { Choice } from './choosing.ts';
+import { asleep, staging, walking, whereNow } from './life.ts';
 import type { Life } from './life.ts';
 import { dice, roll } from './luck.ts';
 import { drop } from './owner.ts';
@@ -39,11 +45,19 @@ import { mutter } from './words.ts';
 import { belongsInRoom, ownThings } from './baskets.ts';
 import { fireside, goesInToToast, keptForToasting } from './toasting.ts';
 
-/** A room as the world keeps it. Whether its creature is in it is worked out from where it stands. */
-export type Room = Omit<RoomNow, 'home'>;
-export type Tree = { rooms: Room[]; emptied?: true };
+/** How a room looks, as its creature has chosen it. */
+export type Look = Pick<RoomNow, 'wall' | 'pattern' | 'rug' | 'cushion' | 'cushionKind'>;
+/**
+ * A room as the world keeps it. Whether its creature is in it is worked out from where it stands, and `ready` from the tree's `next`.
+ * `earned`: it has its three hearts since then. `opened`: you have seen it opened; only then are the next three forgotten.
+ * `was`: how it looked when it was built already, before rooms had an opening. `choice`: what it will choose and say (choosing.ts;
+ * never told before it says it). `asked`: how often a model was asked for that, and when last.
+ */
+export type Room = Omit<RoomNow, 'home' | 'ready'> & { earned?: number; opened?: true; was?: Look; choice?: Choice; asked?: { times: number; at: number } };
+/** `next`: whose room waits for your tap, since when. `rests`: no other one before that. `opening`: the one that goes on now (ceremony.ts). */
+export type Tree = { rooms: Room[]; emptied?: true; next?: { who: string; since: number }; rests?: number; opening?: Opening };
 
-/** The heart with you at which a room is built. */
+/** The heart with you at which a room is earned. */
 export const BUILT_AT = 3;
 /** Ideas, in `lastTime`. */
 export const HOME = 'goes home', OUT = 'comes out of its room', AT_HOME = 'at home', FIRESIDE = 'by the fire', VISIT = 'visits a friend', SCORCHED = 'too near the fire';
@@ -56,12 +70,8 @@ const nightOf = (w: World) => Math.floor((w.now + w.offset * MINUTE - 12 * HOUR)
 /** How long it stays in, and how seldom it goes. */
 const STAYS = { least: 2 * MINUTE, most: 6 * MINUTE }, AGAIN = 25 * MINUTE, GOES = 0.08;
 
-/** The colours a creature chooses among: soft paints for the wall, rugs and cushions (as on the look page, home/tree/look.ts). */
-export const WALLS = ['#e9b8a0', '#e8cf8c', '#b9d49a', '#8fcfc0', '#8fb8e0', '#b6a6e0', '#e0a6c8', '#f0a58a', '#c9c08a', '#9ccf9a', '#a0c4d8', '#d8b0a0'];
-export const RUGS = ['#c4584f', '#4f8fc4', '#d8a43c', '#6aa86a', '#9a6ac4', '#e27aa0', '#3fa8a0', '#d87a3c', '#7a8ad8', '#a8604a'];
-export const CUSHIONS = ['#f4d27a', '#f2a0a8', '#a8d4f0', '#c8b4f0', '#b8e0a8', '#f6c49a', '#fff0d8', '#e8a8d8', '#9fd8d0', '#f0b878'];
 /** Bare wood: how a room looks while it is being built (the page draws it dark anyway). */
-const WOOD = '#8a6a50';
+const WOOD = '#8a6a50', BARE: Look = { wall: WOOD, pattern: 'plain', rug: WOOD, cushion: WOOD, cushionKind: 'round' };
 
 const sitting = (roll: () => number) => 15 + roll() * 25;
 
@@ -118,26 +128,63 @@ export function tendTree(life: Life): boolean {
   for (const c of [...w.creatures].sort((a, b) => (a.came ?? 0) - (b.came ?? 0))) {
     let room = roomOf(w, c.id);
     if (!room && tree.rooms.length < MOST_ROOMS) {
-      tree.rooms.push((room = { who: c.id, built: false, wall: WOOD, pattern: 'plain', rug: WOOD, cushion: WOOD, cushionKind: 'round', since: c.came ?? w.now }));
+      tree.rooms.push((room = { who: c.id, built: false, ...BARE, since: c.came ?? w.now }));
       changed = true;
     }
     if (!room) continue;
-    const earned = yourHearts(c) >= BUILT_AT && !heldBack(w, c.id); // while its opening is under way it is still being built (ceremony.ts)
-    if (earned && !room.built) {
-      Object.assign(room, { built: true, lit: w.now }, choose(w, c, room));
-      celebrate(life, c);
-      changed = true;
-    } else if (!earned && room.built) {
-      // Only "Set hearts" and the scene of its opening, in a test home, take a room away: it goes back to being built.
-      Object.assign(room, { built: false, wall: WOOD, pattern: 'plain', rug: WOOD, cushion: WOOD });
-      delete room.lit;
+    const earned = yourHearts(c) >= BUILT_AT;
+    if (earned && room.earned === undefined && !room.opened) [room.earned, changed] = [w.now, true];
+    else if (!earned && (room.built || room.earned !== undefined)) {
+      // Only "Set hearts" and the scenes, in a test home, take a room away: it goes back to being built.
+      unbuild(room);
+      for (const key of ['earned', 'opened', 'was', 'choice', 'asked'] as const) delete room[key];
       changed = true;
       if (isInside(w, c) && !c.carried) Object.assign(c, { plan: null, freeAt: Math.min(c.freeAt, w.now + SECOND) }); // out it goes
     }
   }
+  if (tendOpening(life)) changed = true;
   for (const c of w.creatures) if (tree.rooms.length && !c.carried && isInside(w, c)) keepsMoving(life, c);
   carriesIn(life);
   return changed;
+}
+
+/** Bare boards again. What is known of it (`was`, `choice`) stays. */
+export function unbuild(room: Room): void {
+  Object.assign(room, { built: false, ...BARE });
+  delete room.lit;
+}
+/** There it stands, in its colours: those it had, or has settled on. */
+export function build(life: Life, c: Creature, room: Room): void {
+  const look = room.was ?? (room.choice ??= codeChooses(life, c, room)).look;
+  Object.assign(room, { ...look, built: true, lit: Math.round(life.world.now) });
+}
+/** You have seen it: from now on it is simply its room. */
+export function isOpened(room: Room): void {
+  room.opened = true;
+  for (const key of ['earned', 'was', 'choice', 'asked'] as const) delete room[key];
+}
+/** Every room that is earned is opened at once, without a ceremony: for the scenes of a test home, and for tests. */
+export function openAtOnce(life: Life, who?: string): void {
+  tendTree(life);
+  for (const room of life.world.tree?.rooms ?? []) {
+    const c = life.creature(room.who);
+    if (!c || room.earned === undefined || (who && room.who !== who)) continue;
+    if (!room.built) build(life, c, room);
+    isOpened(room);
+  }
+  tendTree(life);
+}
+/**
+ * Once, as a world is loaded that was saved before rooms had an opening: each built room waits for its own now, one after the other.
+ * Nothing of it is lost: how it looked is kept, and the things in it keep their mark. Whoever sleeps in one sleeps on.
+ */
+export function waitForOpenings(w: World): void {
+  for (const room of w.tree?.rooms ?? []) {
+    if (!room.built || room.opened || w.tree!.opening?.now.who === room.who) continue;
+    const { wall, pattern, rug, cushion, cushionKind, lit } = room;
+    Object.assign(room, { was: { wall, pattern, rug, cushion, cushionKind }, earned: lit ?? w.now });
+    unbuild(room);
+  }
 }
 
 /**
@@ -178,35 +225,6 @@ export function carriesHome(life: Life, c: Creature, t: Thing, anyHour = false):
 }
 
 /**
- * The creature picks its colours: the paint nearest its own main colour and the cushion nearest its second, each unlike
- * its neighbours' in the ring; a rug and a pattern of its liking. The round cushion for now (the kinds stay in the format).
- */
-function choose(w: World, c: Creature, room: Room): Pick<Room, 'wall' | 'pattern' | 'rug' | 'cushion' | 'cushionKind'> {
-  const rooms = w.tree!.rooms, k = rooms.indexOf(room), roll = dice(`${c.id} ${room.since} ${w.now}`);
-  const near = [rooms[k - 1], rooms[k + 1]].filter((r) => r?.built);
-  const free = (all: string[], of: 'wall' | 'rug' | 'cushion') => all.filter((x) => !near.some((r) => r[of] === x));
-  const nearest = (all: string[], to: string | undefined) => (to ? [...all].sort((a, b) => far(a, to) - far(b, to))[Math.floor(roll() * 2)] : undefined) ?? all[Math.floor(roll() * all.length)];
-  const colours = c.record.colors;
-  return {
-    wall: nearest(free(WALLS, 'wall'), colours?.main),
-    cushion: nearest(free(CUSHIONS, 'cushion'), colours?.second),
-    rug: free(RUGS, 'rug')[Math.floor(roll() * free(RUGS, 'rug').length)],
-    pattern: ROOM_PATTERNS[Math.floor(roll() * ROOM_PATTERNS.length)],
-    cushionKind: CUSHION_KINDS[0],
-  };
-}
-const far = (a: string, b: string) => [1, 3, 5].reduce((sum, i) => sum + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0);
-
-/** Its room has just lit up: a happy little dance where it is, if it is awake and free. */
-function celebrate(life: Life, c: Creature): void {
-  const w = life.world;
-  // Only one that is free: what it is in the middle of, or what was just done to it, comes first.
-  if (asleep(c) || c.carried || w.playing?.cast.includes(c.id) || w.farewell || c.upset || c.owed || c.plan?.steps.length || c.freeAt > w.now + 2 * SECOND) return;
-  c.plan = { idea: 'its room is ready', steps: [{ do: 'dance', feel: 'happy', main: true }, { do: 'look', stay: 1 }] };
-  c.freeAt = Math.min(c.freeAt, w.now + SECOND);
-}
-
-/**
  * Once, when a saved world first meets the tree: what lies in the nook is set down at the foot of the tree, and whoever stands
  * in it walks out, so that the door is seen clear the first time. Nothing is lost. A creature crossing it is left alone.
  */
@@ -229,10 +247,12 @@ function emptyHollow(life: Life): void {
 export function treeNow(life: Life): TreeNow | undefined {
   const w = life.world;
   if (!hasTree(w) || !w.tree) return undefined;
+  // While a scene of a test home plays, no sign of another one comes over it (I45).
+  const next = w.tree.opening || staging(life) ? undefined : w.tree.next;
   return {
-    rooms: w.tree.rooms.map((r) => {
-      const c = life.creature(r.who);
-      return { ...r, home: r.built && !!c && !c.carried && isInside(w, c) };
+    rooms: w.tree.rooms.map(({ who, built, wall, pattern, rug, cushion, cushionKind, since, lit }) => {
+      const c = life.creature(who); // field by field: what it will choose and say is not told before it does
+      return { who, built, wall, pattern, rug, cushion, cushionKind, since, ...(lit !== undefined && { lit }), home: built && !!c && !c.carried && isInside(w, c), ...(next?.who === who && !built && { ready: next.since }) };
     }),
   };
 }

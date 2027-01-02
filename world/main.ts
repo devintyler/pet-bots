@@ -13,6 +13,9 @@
 //                         a dollar at most. Without it nobody transforms.
 //     --paid talk         Haiku answers when you talk with one at nine hearts: about half a hundredth of a cent a line, 1000 lines a day
 //                         at most. Without it nobody talks (in a test home the pretend model does, for nothing).
+//     --paid rooms        Haiku says why a creature takes the colour of its room in the old tree, once for each: about a seventieth of a
+//                         cent, six calls a day at most. Without it they say plain words of the game's own (in a test home the
+//                         pretend model does, for nothing).
 //                         Several can be given. The limits and the pause switch are in the settings.
 //     --practice-forms    forms by a pretend model, for free, to try them out. Only with a --data FOLDER of its own
 //     --keys FILE         where the two keys are (.env of this checkout); read only with --paid
@@ -45,7 +48,7 @@ const { values: ask, positionals: [port, address = '127.0.0.1'] } = parseArgs({
 });
 const wrong = ask.paid!.find((p) => !PAYABLE.includes(p as Payable));
 if (!/^\d+$/.test(port ?? '') || !mayListenOn(address) || !ask.also!.every(mayListenOn) || wrong || (ask.dice && ask.paid!.includes('scenes')) || ((ask.paid!.includes('away') || ask.paid!.includes('wishes')) && !ask.paid!.includes('scenes'))) {
-  console.error('usage: node world/main.ts PORT [ADDRESS] [--also ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs] [--paid forms] [--paid talk]   (one address of this machine, not 0.0.0.0)');
+  console.error('usage: node world/main.ts PORT [ADDRESS] [--also ADDRESS] [--with selvedge] [--place corner] [--dice] [--paid scenes [--paid away] [--paid wishes]] [--paid eggs] [--paid forms] [--paid talk] [--paid rooms]   (one address of this machine, not 0.0.0.0)');
   process.exit(2);
 }
 // What a pretend model draws is not fit for the real home, and would hang in the wardrobes there for good.

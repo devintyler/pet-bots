@@ -10,7 +10,7 @@ import type { ModelName, Settings } from '../shared/settings.ts';
 import type { Usage } from './models.ts';
 
 export class NoMoney extends Error {}
-export type Job = 'scenes' | 'nights' | 'creatures' | 'talk';
+export type Job = 'scenes' | 'nights' | 'creatures' | 'talk' | 'rooms';
 export type Limits = Settings['money'];
 /** `creature`: with a name here, the limit for one new creature holds too. */
 export type Purpose = { job: Job; what: string; model: ModelName; creature?: string };

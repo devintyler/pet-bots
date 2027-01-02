@@ -11,6 +11,7 @@
 //
 // What a moment begins with is a picture of the world as it was:
 //   - a scene, an egg that was tapped and two who whirl announce themselves, so the picture is taken right then;
+//   - the opening of a room in the old tree, too: the picture has everybody in the tree, and the rooms;
 //   - a quarrel made up, a first time and the like are only known when they happen, so a picture is taken every now and
 //     then, and the moment begins with the last one that is old enough (the "tape").
 //
@@ -32,6 +33,8 @@ import { sparksNow } from './shop.ts';
 import { skyNow } from './sky.ts';
 import { DAY, HOUR, MINUTE, SECOND, dayOf } from './state.ts';
 import { darkNow } from './touched.ts';
+import { endOf } from '../shared/ceremony.ts';
+import { roomOf, treeNow } from './tree.ts';
 import { asTold } from './visitors.ts';
 import { wardrobeNow } from './wardrobe.ts';
 
@@ -136,11 +139,11 @@ export class Album {
   private picture(number: number): Picture {
     const { life } = this, w = life.world, at = Math.round(w.now);
     const wardrobes = w.creatures.flatMap((c) => wardrobeNow(life, c) ?? []).slice(0, 12);
-    const dark = darkNow(life);
+    const dark = darkNow(life), tree = treeNow(life);
     const welcome = {
       kind: 'welcome', number: Math.max(1, number), when: at, format: FORMAT, page: 'album', may: 'look', hour: life.hour(),
       creatures: w.creatures.map((c) => asNow(c, w.now)), things: w.things.slice(0, 200).map((t) => thingNow(life, t)), eggs: w.eggs, visitors: w.visitors.map(asTold), acts: actsNow(w),
-      feel: w.settings.feel, sky: skyNow(w), sparks: sparksNow(w), ...(wardrobes.length && { wardrobes }), ...(w.ceremony && w.ceremony.until > w.now && { ceremony: w.ceremony }), ...(w.playing?.told && { scene: w.playing.told }), ...(dark.length && { dark }),
+      feel: w.settings.feel, sky: skyNow(w), sparks: sparksNow(w), ...(wardrobes.length && { wardrobes }), ...(w.ceremony && w.ceremony.until > w.now && { ceremony: w.ceremony }), ...(w.playing?.told && { scene: w.playing.told }), ...(dark.length && { dark }), ...(tree && { tree }), ...(w.tree?.opening && { opens: w.tree.opening.now }),
     };
     return { welcome: JSON.stringify(welcome), place: JSON.stringify(w.place), at, after: this.tape.count };
   }
@@ -178,7 +181,7 @@ export class Album {
     const w = this.life.world, open = this.open;
     switch (news.kind) {
       case 'scene': {
-        if (open && (open.kind === 'hatching' || open.kind === 'form' || open.kind === 'farewell')) return;
+        if (open && (open.kind === 'hatching' || open.kind === 'form' || open.kind === 'farewell' || open.kind === 'room')) return;
         const moment = this.begin(news.big === 'farewell' ? 'farewell' : 'scene', news.cast, news.when + LONGEST, this.picture(news.number));
         if (!moment) return;
         moment.scene = news.scene;
@@ -211,6 +214,14 @@ export class Album {
         const { ceremony } = news;
         if (!ceremony.whirl || open?.kind === 'matching') return;
         this.begin('matching', ceremony.who, ceremony.whirl.ends + TAIL, this.picture(news.number));
+        return;
+      }
+      case 'room-opens': {
+        if (news.opens) return void this.begin('room', [news.opens.who, ...news.opens.cast.map((s) => s.who)], endOf(news.opens) + TAIL, this.picture(news.number));
+        // Over, with the party seen; or called off before that: then it comes again, and that one is kept.
+        if (open?.kind !== 'room') return;
+        if (roomOf(w, [...open.who][0])?.opened) open.until = Math.min(open.until, news.when + TAIL);
+        else this.open = null;
         return;
       }
       case 'gone':
@@ -459,4 +470,4 @@ export class Album {
 }
 
 const pair = (a: string, b: string) => [a, b].sort().join('+');
-const weight = (kind: MomentKind) => ({ hatching: 5, form: 5, matching: 5, farewell: 6, first: 3, 'made-up': 4, scene: 2, together: 1, small: 0 })[kind];
+const weight = (kind: MomentKind) => ({ hatching: 5, form: 5, matching: 5, farewell: 6, room: 5, first: 3, 'made-up': 4, scene: 2, together: 1, small: 0 })[kind];

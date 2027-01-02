@@ -8,8 +8,8 @@ import type { Job, Ledger } from '../money.ts';
 import { CallFailed, wholeText } from './question.ts';
 import type { Asker, Question } from './question.ts';
 
-/** The jobs that have a role in the settings. Talking never comes to the desk: it has one model and no backup (mind/talk.ts). */
-type Asked = Exclude<Job, 'talk'>;
+/** The jobs that have a role in the settings. Talking and a room's colour never come to the desk: one model, no backup (talk.ts, room.ts). */
+type Asked = Exclude<Job, 'talk' | 'rooms'>;
 export type Read<T> = { ok: true; value: T } | { ok: false; problems: string[] };
 /** How a job has been going: for each of the last jobs, whether the backup had to do it. Saved, so a restart keeps it. */
 export type Spell = { last: boolean[]; restsUntil: number };

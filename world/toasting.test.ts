@@ -20,14 +20,14 @@ import { advance } from './run.ts';
 import { stage } from './staged.ts';
 import { HOUR, SECOND } from './state.ts';
 import { helpToast, toastingNow } from './toasting.ts';
-import { tendTree } from './tree.ts';
+import { openAtOnce } from './tree.ts';
 import { welcome } from './welcome.ts';
 
 const DEEP = 'home/places/glade-deep.json', all = ['steepwell', 'selvedge', 'beware'];
 function make(seed = 1, hour = 13) {
   const life = makeLife({ now: Date.UTC(2027, 0, 1, hour), seed, place: DEEP, creatures: all });
   for (const c of life.world.creatures) setHearts(life, c, 4);
-  tendTree(life);
+  openAtOnce(life);
   return life;
 }
 /** Lets the world run in short steps and notes every toasting that began, with the hour it began at. */

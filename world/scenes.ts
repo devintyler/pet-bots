@@ -243,6 +243,7 @@ export function startScene(life: Life, written: unknown, { from = 'world', away 
   const w = life.world;
   if (w.playing || (w.farewell && from === 'world')) return { ok: false, problems: ['something else is being played'] };
   if (w.opening) return { ok: false, problems: ['an egg is opening, and everybody is watching'] };
+  if (ceremonyOn(w)) return { ok: false, problems: ['a room is being opened, and everybody is watching'] };
   if (from === 'world' && wishComesTrue(w)) return { ok: false, problems: ['somebody is opening a present'] };
   const situation = situationNow(life, area);
   if (!situation.cast.length) return { ok: false, problems: ['nobody is there'] };

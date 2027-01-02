@@ -20,6 +20,9 @@ import { deliver, hasShop } from './shop.ts';
 import { formsGoOn, formsGoOnBy } from './forms.ts';
 import { takeTurn } from './habits.ts';
 import { answering } from './talk.ts';
+import { ceremonyOn } from './ceremony.ts';
+import { endOf } from '../shared/ceremony.ts';
+import { SECOND } from './state.ts';
 import { tendTree } from './tree.ts';
 import { tendToasts } from './toasting.ts';
 import { growAtNight, nextGrowing } from './growth.ts';
@@ -176,7 +179,7 @@ function happen(life: Life, l: Later): void {
       return c?.enjoys ? sees(life, c) : undefined;
     }
     case 'room': return makeRoom(life);
-    case 'heart': return staging(life) ? life.later({ ...l, when: life.staged!.until }) : heartFilled(life, l.who, l.hearts); // after the scene (I45)
+    case 'heart': return staging(life) ? life.later({ ...l, when: life.staged!.until }) : ceremonyOn(w) ? life.later({ ...l, when: endOf(w.tree!.opening!.now) + SECOND }) : heartFilled(life, l.who, l.hearts); // after the scene (I45)
     case 'hurt': return fellOut(life, l.who, l.until);
     case 'hear-said': return hearSaid(life);
     case 'name-itself': return nameItself(life);

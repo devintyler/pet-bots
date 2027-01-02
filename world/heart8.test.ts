@@ -44,6 +44,7 @@ test('at eight, back after hours, it runs to you first with something in its han
   setHearts(life, a, 5);
   setHearts(life, b, 8);
   setHearts(life, c, 3);
+  life.world.sky.until = Infinity; // no storm, which would be looked at first
   comeBack(life, 5);
   assert.equal(b.plan?.idea, BROUGHT_YOU);
   const held = life.held(b)!;
