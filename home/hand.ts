@@ -81,6 +81,8 @@ export type HandParts = {
   takesHold?: (x: number, y: number) => boolean;
   /** Where a creature let go of now comes down instead of under the finger (its own room in the tree, lit for it). */
   dropAt?: (id: string) => Spot | null;
+  /** A thing is about to be handed to this one. */
+  gives?: (thing: string, to: string) => void;
   /** Does it not know you yet (fewer than three hearts)? Then it lets itself be carried only a short way. */
   shy?: (id: string) => boolean;
 };
@@ -403,6 +405,7 @@ export class Hand {
       // Back to the one it was taken from: then nothing has happened.
       if (whose?.heldBy === taker || whose?.in === taker) return room.putBack(h.id);
       // Dragged onto somebody, it is lent: that one plays with it and sets it down. A present is made with "give it to".
+      this.#p.gives?.(h.id, taker);
       if (!(await tell({ kind: 'give-thing', thing: h.id, to: taker, lend: true })).ok) room.putBack(h.id);
       return;
     }

@@ -201,6 +201,7 @@ export class Inside3D {
   #bakedAt = 0;
   #pixels = 1;
   #aim = { target: new THREE.Vector3(0, 0.4, 0), far: 20, ready: false };
+  #treeTarget = new THREE.Vector3(0, 0.4, 0); // what the whole tree is looked at by, before the hand has moved anything
   #own: { is: Own; wants: Own; coast: { x: number; y: number; atOnce: boolean } | null; focus: number } = { is: { x: 0, y: 0, far: 1 }, wants: { x: 0, y: 0, far: 1 }, coast: null, focus: -1 };
   #last = 0;
   #ready = false; // after the first moments: from then on, somebody who comes is seen to come
@@ -888,6 +889,18 @@ export class Inside3D {
     this.#keepOwn();
   }
   /**
+   * Brings a point of the world into the middle, with `tall` of the world's height round it, or what is seen now if that is less. True
+   * once it is there. To be called again and again on the way: whoever stands there may walk.
+   */
+  bringTo(point: THREE.Vector3, tall: number): boolean {
+    const o = this.#own, slant = this.#lastSlant, from = this.root.worldToLocal(point.clone()).sub(this.#treeTarget);
+    const far = tall / GAME_SCALE / (2 * this.#treeFar * Math.tan((FOV * Math.PI) / 360));
+    o.coast = null;
+    o.wants = { x: from.x, y: from.y * Math.cos(slant) - from.z * Math.sin(slant), far: clamp(Math.min(far, o.wants.far), 0.28, 1) }; // along the picture's own right and up (draw)
+    this.#keepOwn();
+    return Math.hypot(o.is.x - o.wants.x, o.is.y - o.wants.y) * GAME_SCALE < 0.3 && Math.abs(o.is.far / o.wants.far - 1) < 0.08;
+  }
+  /**
    * Moved only as far as the tree goes, as home/eye.ts keeps the glade's view inside the place: a little of what lies beyond
    * may be seen (SPARE), and when the whole width fits it stays in the middle. Only `wants` is kept in; the view eases there.
    */
@@ -1037,6 +1050,7 @@ export class Inside3D {
     this.#moveOwn(seconds);
     const tree = this.#fitTree(frame, slant);
     this.#treeFar = tree.far;
+    this.#treeTarget.copy(tree.target);
     const camRight = new THREE.Vector3(1, 0, 0), camUp = new THREE.Vector3(0, Math.cos(slant), -Math.sin(slant));
     const ownTarget = tree.target.clone().addScaledVector(camRight, this.#own.is.x).addScaledVector(camUp, this.#own.is.y);
     let goal = { target: ownTarget, far: tree.far * this.#own.is.far };

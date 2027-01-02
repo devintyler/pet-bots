@@ -108,7 +108,7 @@ const PANELS = [['friends', 'hearts'], ['basket-open', 'basket'], ['shop-open', 
 type Panel = (typeof PANELS)[number][1];
 /** The grown form of a panel at the side (ui/hollow.ts, ui/knothole.ts). */
 type Grown = { arrange(on: boolean): void; open(look: LookName): void; close(): void };
-type Parts = { grown: { shop: Grown; basket: Grown }; look: () => LookName; /** Its form on a wide screen (ui/thing-pane.ts). */ pane: ThingPane; /** The grown forms of the panels, or the small ones of before. */ grownUp: () => boolean; /** There is room for two panels side by side. */ beside: () => boolean; shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void; /** Its card, from the hearts panel. */ openCard: (id: string) => void };
+type Parts = { grown: { shop: Grown; basket: Grown }; look: () => LookName; /** Its form on a wide screen (ui/thing-pane.ts). */ pane: ThingPane; /** The grown forms of the panels, or the small ones of before. */ grownUp: () => boolean; /** There is room for two panels side by side. */ beside: () => boolean; shop: { refresh(): void; choose(id: string): void; chooseFor(id: string, who: string): void; opened(): void }; room: Room; eye: Eye; stage: Stage; tell: Link['tell']; pictures: Pictures; /** The card of a creature goes away. */ closeCard: () => void; sound: (id: string) => void; /** Somebody drags it out. */ take: (id: string, e: PointerEvent, back: () => void) => void; /** The card of somebody who has grown. */ grew: (found: Together['found'][number]) => void; /** Its card, from the hearts panel. */ openCard: (id: string) => void; /** Does this one want the very thing? */ wished: (thing: string, who: string) => boolean; /** Then everything closes, the view goes to it, and only then it is sent. */ gladden: (who: string, send: () => ReturnType<Link['tell']>) => Promise<unknown> };
 
 export class Belongings {
   #p: Parts;
@@ -455,6 +455,7 @@ export class Belongings {
     this.#act({ kind: 'move-thing', thing: this.#thing, at: { patch: ground.id, x: Math.round(eye.is.x * 100) / 100, z: 0.7 } });
   }
   async #act(say: Parameters<Link['tell']>[0]): Promise<void> {
+    if (say.kind === 'give-thing' && this.#p.wished(say.thing, say.to)) return void (await this.#p.gladden(say.to, () => this.#p.tell(say)));
     const id = this.#thing, { pane } = this.#p, { foot } = pane, grown = pane.on, { ok, why } = await this.#p.tell(say);
     if (!ok) this.#tossed = '';
     if (ok && grown && say.kind === 'keep-thing') fly(this.#p.stage.portrait(id!, 128), foot, at(at('basket').hidden ? 'basket-open' : 'basket'));

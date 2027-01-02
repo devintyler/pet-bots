@@ -17,7 +17,7 @@ import { TALK_PER_DAY, rememberTalk, tireOut } from './talk.ts';
 import type { Life } from './life.ts';
 import { tryHeart } from './moment.ts';
 import { orderSixth, sixthIsDrawn, sixthIsReady } from './forms.ts';
-import { shopNow } from './shop.ts';
+import { deliver, shopNow } from './shop.ts';
 import { beginWant } from './wants.ts';
 import { drop, giveThing, moveThing, ownerWatches, pickUp } from './owner.ts';
 import { roomThings } from './baskets.ts';
@@ -306,6 +306,7 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
     case 'wants':
     case 'wants-tree':
     case 'wants-cave': {
+      if (!w.shop.goods.some((g) => g.kind !== 'egg')) deliver(life); // played so often that all is sold
       const good = w.shop.goods.find((g) => g.kind === 'odd') ?? w.shop.goods.find((g) => g.kind === 'food');
       if (!good) return no('there is nothing in the shop it could want');
       for (const o of w.creatures) delete o.want;

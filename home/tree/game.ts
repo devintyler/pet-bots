@@ -10,7 +10,7 @@ import type { Built } from '../scenery/glade.ts';
 import type { Lens } from '../lens.ts';
 import type { HourLook } from '../../draw/ink/index.ts';
 import { STEPS, trying } from '../../shared/ceremony.ts';
-import { ROOM_SHELF, TREE, doorOpen, slotAngle } from '../../shared/tree.ts';
+import { ROOM_SHELF, TREE, doorOpen, roomAt, slotAngle } from '../../shared/tree.ts';
 import type { RoomNow, TreeNow } from '../../shared/tree.ts';
 import { Inside3D, INSIDE_LOOK } from './hollow/inside.ts';
 import type { Frame, RoomIn } from './hollow/inside.ts';
@@ -25,6 +25,8 @@ const hex = (text: string): Rgb => [1, 3, 5].map((i) => parseInt(text.slice(i, i
 const ease = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
 /** How quickly a room opens and closes (the look page: about half a second). */
 const OPENS = 2.2;
+/** So much of the world's height is seen round somebody the view goes up to: a little more than when one is followed in the glade. */
+const NEAR_TALL = 4.6;
 
 export const hourOf = (hour: number): Hour => (hour >= 7.5 && hour < 18.5 ? 'day' : (hour >= 18.5 && hour < 21) || (hour >= 5.5 && hour < 7.5) ? 'dusk' : 'night');
 
@@ -259,6 +261,15 @@ export class TreeHome {
   }
   past(left: number, right: number): void {
     this.inside.past(left, right);
+  }
+  /** Up to somebody who is to be looked at now. True once it stands in the middle (also if its room is open round it). */
+  bringTo(middle: THREE.Vector3): boolean {
+    if (this.focus !== null) {
+      const room = roomAt(this.focus, this.#tree.rooms.length);
+      if (Math.hypot(middle.x - room.x, middle.z - room.z) < TREE.room * 1.05) return this.#zoom > 0.95;
+      this.close();
+    }
+    return this.inside.bringTo(middle, NEAR_TALL) && this.#zoom < 0.05;
   }
   /** As `pan`, on nobody's behalf, and whether a room is open or not. */
   nudge(dx: number, dy = 0): void {

@@ -55,6 +55,12 @@ with the jingle → party → 42 s after the gathering it is over.
   one that speaks alone (`busy`).
 - A screenshot of the page takes seconds: pictures of it have to come from a screencast, or everything is long over.
 
+**The first paid answer was refused (B65, 2027-01-02).** Which check it was is lost: the service drops what is printed, so the reason is now
+an error line (`askWhy` in `world/server.ts`). Two checks did not fit the question: a model that copies the whole line of an offer ("honey yellow
+(honey, …)") was refused, and ten words, as many as are asked for, may be more than the 60 letters of a bubble. Both are accepted now
+(`paintMeant`, `heardWhy` in `world/choosing.ts`). With one colour on offer how it is written does not matter; only an answer that names
+another of our paints is refused, for its words are about that one. The prompt is as it was. `mind/tools/trial-room.ts --one` is that form.
+
 ## The first slice: the building animation (built 2027-01-01, branch `ceremony-1`, from `hearts-tree`; for the owner to comment on)
 Only a scene of the test home: Scenes, "Three hearts: the room opens". Ordinary play, prompts and saved formats are as they were.
 

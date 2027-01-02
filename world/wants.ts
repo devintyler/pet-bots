@@ -5,6 +5,7 @@
 // `want` of a creature is the wish itself. `got` is what it has been given and has not yet been happy about: it may have
 // been asleep, or in the middle of a scene.
 import { SHOP } from '../shared/shop.ts';
+import { SHELF } from '../shared/furniture.ts';
 import { OWNER } from '../shared/together.ts';
 import { asleep } from './life.ts';
 import type { Life } from './life.ts';
@@ -46,8 +47,8 @@ export const spokenFor = (w: World): Set<string> => new Set(w.creatures.flatMap(
 /** Is it happy about its new thing, or about to be? No scene begins then: it would take the happy one away from it. */
 export const GOT = 'got what it wanted';
 export const rejoices = (c: Creature) => c.plan?.idea === GOT || (!!c.got && !asleep(c));
-/** For the page: only what is on the counter or in your basket can be shown to be wanted. */
+/** For the page: only what can be given to it can be shown to be wanted. */
 export const wantShown = (w: World, c: Creature): string | undefined => {
   const t = wanted(w, c);
-  return t && (t.in === SHOP || t.in === OWNER || t.at) ? t.id : undefined;
+  return t && (t.in === SHOP || t.in === OWNER || t.in === SHELF || t.at) ? t.id : undefined;
 };

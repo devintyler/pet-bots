@@ -150,6 +150,7 @@ The shop and the basket are at the right and stay open beside a creature's card;
 | `together.ts` | The hearts panel (one row for each creature, its ladder of hearts; a tap opens its card), your basket, the card about a thing, and the row of what is new: one line, the rest behind "+N" |
 | `forms.ts`, `forms-words.ts` | Second eggs, the question when somebody comes out, and the wardrobe on the card |
 | `furniture.ts` | Where the basket and the shelf of the home are on the screen: to let go there, and to tap the basket |
+| `arrive.ts` | Waiting until the view has arrived, for what should be seen from its start |
 | `shop.ts` | The panel of the shop, the button with your sparks, and the switch that makes everything free |
 | `notices.ts`, `notices-words.ts` | The sign at the top: what is about to happen, counting down, and the way there. The picture never goes there by itself |
 | `drum.ts` | The drum of the rhythm game at heart 8: up while one in the part on the screen hops a rhythm or waits for your taps; its landings light the dots, your taps tik and go to the world, which judges them |
@@ -223,6 +224,10 @@ Signs on the round portraits: a tear for whoever feels left alone, a small cloud
 **The shelf and your basket** stand in the glade (`shelf` and `basket` in the place). The stage draws what is in them: up to six things on the shelf, and the newest five of your basket peeking out. A thing let go of on either goes there; a tap on the basket opens it.
 
 **The stall:** four things on the counter and four on the shelf behind it (`onCounter` in `shared/shop.ts`). The snail on its roof is awake (`scenery/snail.ts`).
+
+**Giving what was wished for** (`toSee`, `gladden` in `page.ts`, `arrive.ts`): everything closes, the view goes to that creature, wherever in the home it
+is, and only when it stands in the middle is the gift sent, so that its joy is seen from the start. In the old tree the view comes up to it too
+(`bringTo`). Nothing is paid before it is sent. Dragged onto it, it is sent at once: it is in the picture already.
 
 **The shop:** a tap on the stall, on something on it, or on the button with the star opens the panel. **A spark** is taken with a tap. **The brush** is on the
 card of a creature: then one rubs, until "Done" or Escape. **The bathtub:** whoever is held in front of it and let go of sits in it (`#overTub` in `hand.ts`).

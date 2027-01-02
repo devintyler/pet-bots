@@ -35,6 +35,7 @@ import { Belongings, Pictures } from './together.ts';
 import { Card, brushWords } from './card.ts';
 import { OwnSheet, SAMPLE } from './own-sheet.ts';
 import { keeperWatches, peek } from './scenery/snail.ts';
+import { arrived } from './arrive.ts';
 import { ShopPanel } from './shop.ts';
 import { SHOP } from '../shared/shop.ts';
 import { Clock } from './clock.ts';
@@ -918,14 +919,19 @@ const hollow = new HollowShop({ sounds: uiSounds, rowHeight, close: () => belong
 const knothole = new KnotholeBasket({ sounds: uiSounds, rowHeight, close: () => belongings.closePanels() });
 const shop = new ShopPanel({
   grown: hollow,
+  wished,
+  async gladden({ thing }, to, send) {
+    peek();
+    if (screenIs.grown) flyFromShop(thing, document.querySelector(`#who [data-who="${CSS.escape(to)}"]`));
+    if ((await gladden(to, send)).ok) screenIs.grown ? uiSounds.bought() : sounds.bell();
+  },
   room, tell, pictures, now: () => clock.now(), bell: () => sounds.bell(),
   look: () => { const c = stall(); if (c && !(screenIs.wide && card.who)) (eye.follow(null), eye.show(c.x, 1.16, 8)); },
   bought: ({ thing, kind }, to, note) => {
     peek(); // who was that?
     if (screenIs.grown && kind !== 'egg') {
       // The shop stays open beside the rest: the thing flies out of it, to whom it is for or into your basket.
-      const from = document.querySelector('#shop .n-shown')!.getBoundingClientRect(), face = to && document.querySelector(`#who [data-who="${CSS.escape(to)}"]`);
-      fly(stage.portrait(thing, 128), { x: from.x + from.width / 2, y: from.y + from.height * 0.9, wide: from.width * 0.7 }, face || at('basket-open'));
+      flyFromShop(thing, to && document.querySelector(`#who [data-who="${CSS.escape(to)}"]`));
       return;
     }
     if (to) {
@@ -944,6 +950,49 @@ const shop = new ShopPanel({
     belongings.show(thing); // whom is it for?
   },
 });
+/** What was bought flies out of the shop: to the face of whom it is for, or into your basket. */
+function flyFromShop(thing: string, face: Element | null | '' ): void {
+  const from = document.querySelector('#shop .n-shown')!.getBoundingClientRect();
+  fly(stage.portrait(thing, 128), { x: from.x + from.width / 2, y: from.y + from.height * 0.9, wide: from.width * 0.7 }, face || at('basket-open'));
+}
+// ---- giving somebody what it wished for (I81) ----
+/** Does it want this very thing? As its card says it: from the shop, your basket, the shelf or the ground. */
+function wished(thing: string, who: string): boolean {
+  return !!room.together?.each.some((e) => e.who === who && e.wants === thing);
+}
+/** Everything closes, and the view goes to this one, wherever in the home it is. Comes back when it stands in the middle. */
+async function toSee(who: string): Promise<void> {
+  card.show(null);
+  belongings.show(null);
+  belongings.closePanels();
+  words.close();
+  ownWay(); // or sitting back would take the view somewhere else
+  const byHand = eye.byHand, busy = () => travels || preparing || !!waiting;
+  const areaOf = () => { const x = stage.where(who)?.middle.x; return x === undefined || !room.place ? undefined : areaAt(room.place, x)?.id; };
+  await arrived(() => {
+    const area = areaOf(), middle = stage.where(who)?.middle;
+    // A room is being opened, and that has the view; or you have moved it yourself meanwhile; or it is gone: nothing to wait for.
+    if (opening.time !== null || eye.byHand !== byHand || !area || !middle) return true;
+    if (area !== eye.area) {
+      eye.follow(null);
+      travel(area, area === TREE.area ? { x: TREE.x, y: 1, far: 30 } : { x: middle.x, far: eye.near }, () => area === TREE.area && visit!.home.whole());
+      return false;
+    }
+    if (area === TREE.area) return visit!.home.bringTo(middle);
+    if (eye.following !== who) return eye.follow(who), false; // the shift that a card gave the picture does not count any more (B64)
+    return !eye.goes && Math.hypot(eye.is.x - eye.wants.x, eye.is.y - eye.wants.y) < 0.35 && Math.abs(eye.is.far / eye.wants.far - 1) < 0.08 && Math.abs(eye.slid.x) < 0.03;
+  }, busy);
+}
+/**
+ * First the view, then the gift: it is glad the moment it gets it, and by then the view may still be in another part of the home. Nothing
+ * is paid before it is sent, and if it cannot be given any more the line in the middle says why.
+ */
+async function gladden(who: string, send: () => ReturnType<typeof tell>): ReturnType<typeof tell> {
+  await toSee(who);
+  const answer = await send();
+  if (answer.why) words.note(answer.why.replace(/^./, (x) => x.toUpperCase()));
+  return answer;
+}
 /** The snail on the stall looks after your hand. */
 addEventListener('pointermove', (e) => {
   const c = stall();
@@ -1039,7 +1088,7 @@ const pane = new ThingPane({
 /** The wood of the shop and the basket is painted ahead, one at a time, once the page has settled. */
 if (screenIs.wide) [hollow, knothole].forEach((x, i) => setTimeout(() => requestIdleCallback?.(() => x.prepare(lookIn(eye.is.x)), { timeout: 4000 }), 6000 + i * 1500));
 onKind(() => (belongings.show(null), belongings.closePanels())); // the next one opens in the other form
-const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: shopLook, pane, grownUp: () => screenIs.grown, beside: () => screenIs.wide, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), card.goTo(id)) });
+const belongings: Belongings = new Belongings({ grown: { shop: hollow, basket: knothole }, look: shopLook, pane, grownUp: () => screenIs.grown, beside: () => screenIs.wide, grew: (found) => grown.show(found), shop, room, eye, stage, tell, pictures, closeCard: () => card.show(null), sound: (id) => sounds.noise({ what: 'newcomer', id, strength: 0.5 }, from(id)), take: (id, e, back) => hand.take(id, e, back), openCard: (id) => (belongings.closePanels(), card.goTo(id)), wished, gladden });
 const forms: Forms = new Forms({ room, eye, stage, clock, tell, opens: () => (card.show(null), belongings.show(null)) });
 // The drum of the rhythm game at heart 8: your taps go to the world, which judges them.
 // Marshmallows toasted by the fire in the old tree (world/toasting.ts): the stick, the marshmallow and their moves on this stage.
@@ -1164,7 +1213,7 @@ const lifted = () => {
 };
 visualViewport?.addEventListener('resize', lifted);
 visualViewport?.addEventListener('scroll', lifted);
-const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), first: (x, y) => toasts.tap(x, y), takesHold: (x, y) => { const r = ring(); return !!visit?.takesHold(x, y) || (!!r && Math.hypot(x - r.x, y - r.y) < r.r); }, scenery: (x, y) => { if (visit?.inside) return chosen(null), visit.tap(x, y); /* a tap beside a card closes it in the tree as everywhere (B45) */ visit?.tap(x, y); if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
+const hand: Hand = new Hand({ canvas, camera, eye, stage, room, tell, chosen, gust, basket: belongings.overBasket, furniture: (x, y) => furnitureAt(room, camera, canvas, x, y), now: () => clock.now(), waitingEgg: (id) => (eggSays = { id, until: performance.now() + 3600 }), first: (x, y) => toasts.tap(x, y), takesHold: (x, y) => { const r = ring(); return !!visit?.takesHold(x, y) || (!!r && Math.hypot(x - r.x, y - r.y) < r.r); }, scenery: (x, y) => { if (visit?.inside) return chosen(null), visit.tap(x, y); /* a tap beside a card closes it in the tree as everywhere (B45) */ visit?.tap(x, y); if (onLamp(x, y)) return true; if (onStall(x, y)) return belongings.openShop(), true; if (room.may === 'act' && furnitureAt(room, camera, canvas, x, y) === 'basket') return belongings.openBasket(), true; const r = ring(); if (r && Math.hypot(x - r.x, y - r.y) < r.r) return goThrough(), true; return onScenery(x, y); }, firstTouch: () => soundOn && sounds.wake(), dropAt: (id) => visit?.landing(id) ?? null, gives: (thing, to) => void (wished(thing, to) && toSee(to)) /* it is right there: no waiting */, shy: (id) => (room.together?.pairs.find((p) => p.a === id && p.b === OWNER)?.hearts ?? 0) < NO_LONGER_SHY });
 // ---- the old tree: its door, the rooms inside (tree/visit.ts) ----
 /** What the owner gave this one, kept in its room, in the order of the things (its shelf, then its chest). */
 const giftsOf = (who: string) => [...room.things.values()].filter((t) => t.in === who && t.room);

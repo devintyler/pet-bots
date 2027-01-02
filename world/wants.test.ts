@@ -10,13 +10,14 @@ import { loadCreature, makeLife } from './begin.ts';
 import { bondOf, setHearts, togetherNow } from './bonds.ts';
 import { IDEAS, View } from './ideas.ts';
 import type { Life } from './life.ts';
+import { SHELF } from '../shared/furniture.ts';
 import { giveThing, ownerWatches, pickUp } from './owner.ts';
 import { advance } from './run.ts';
 import { buy, deliver, shopNow, tendShop } from './shop.ts';
 import { nestOf } from './eggs.ts';
 import { DAY, HOUR, MINUTE, SECOND } from './state.ts';
 import type { Creature } from './state.ts';
-import { beginWant, mayWant, wanted } from './wants.ts';
+import { beginWant, mayWant, wanted, wantShown } from './wants.ts';
 
 const MORNING = Date.UTC(2027, 0, 1, 9), DEEP = 'home/places/glade-deep.json', three = ['steepwell', 'selvedge', 'beware'];
 const run = (life: Life, ms: number) => advance(life, life.world.now + ms);
@@ -69,6 +70,13 @@ test('never an egg, never what another one wants already, and only one new want 
   assert.ok(mayWant(w, b, offer(life, 'food')));
   w.shop.goods.find((g) => g.thing === offer(life, 'food'))!.kind = 'egg';
   assert.ok(w.shop.goods.filter((g) => g.kind === 'egg').every((g) => !mayWant(w, b, g.thing)));
+});
+test('bought and put on the shelf, it is still shown to be wanted, and can be given from there', () => {
+  const life = home(), w = life.world, [a] = w.creatures, id = offer(life, 'odd');
+  beginWant(life, a, id);
+  assert.ok(buy(life, id).ok);
+  Object.assign(life.thing(id)!, { in: SHELF });
+  assert.equal(wantShown(w, a), id);
 });
 function giveAndFinish(life: Life, c: Creature, id: string): void {
   if (life.world.shop.goods.some((g) => g.thing === id)) assert.ok(buy(life, id).ok);

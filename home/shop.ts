@@ -29,6 +29,9 @@ type Parts = {
   now: () => number;
   bell: () => void;
   bought: (offer: Offer, to: string | null, note: string | undefined) => void; // `to`: whom it was given to, if it was bought for somebody
+  wished: (thing: string, who: string) => boolean; // this one wants the very thing
+  /** It is given what it wished for: the page goes there to see it, and then sends it (page.ts). The panel has closed. */
+  gladden: (offer: Offer, who: string, send: () => ReturnType<Link['tell']>) => Promise<void>;
   look: () => void; // at the stall
   grown: HollowShop; // its form on a wide screen
 };
@@ -163,7 +166,9 @@ export class ShopPanel {
     if (!offer || this.#busy) return;
     this.#busy = true;
     const to = this.#for;
-    const { ok, why } = await this.#p.tell({ kind: 'buy', thing: offer.thing, ...(to && { for: to }) }).finally(() => (this.#busy = false));
+    const send = () => this.#p.tell({ kind: 'buy', thing: offer.thing, ...(to && { for: to }) });
+    if (to && this.#p.wished(offer.thing, to)) return this.#p.gladden(offer, to, send).finally(() => (this.#busy = false));
+    const { ok, why } = await send().finally(() => (this.#busy = false));
     if (!ok) return void (at('shop-why').textContent = why ?? 'That did not work.');
     this.#p.grown.arranged ? this.#p.grown.bought() : this.#p.bell();
     this.#for = null;
