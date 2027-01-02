@@ -12,6 +12,11 @@ bed; not "follow me"). Chosen as the next feature (2027-01-02).
 - At nine hearts: a chat on the card, Haiku, answers in a bubble (`world/talk.ts`).
 - Any new words to a model are shown to the owner before they are sent.
 
+## Decisions (2027-01-02)
+- The one that failed them is the said line: the answer is mostly "oh" or the like, nothing to do with what was said.
+- Any creature hears a request; hearts decide how willing it is. A shy one says it is too shy, or giggles and runs off:
+  no model call for that.
+- Every said line gets a spoken reply at once. The daily limit stays for now (they doubt it is needed).
+
 ## Where it stands
-Asking the owner: which of the two failed them; from which heart they do what is asked; whether every said line gets a
-spoken answer at once.
+Asked for recommendations on what else could be asked of them. Then: a plan, and the prompt shown before anything paid.
