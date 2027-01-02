@@ -76,12 +76,14 @@ const SCENES: Scene[] = [
     },
   },
   // The opening of its room, as often as one likes (docs/notes/room-ceremony.md): its room is built again from the start, and
-  // everybody comes in to watch, from wherever they are.
+  // everybody comes in to watch, from wherever they are. First the one farthest back, then with every "Again" the next one round the
+  // ring, so that all places can be judged.
   {
     title: 'Three hearts: the room opens',
     play: async (s) => {
       s.noCard();
-      const { who } = await s.ask({ name: 'ceremony-before' });
+      const { who } = await s.ask({ name: 'ceremony-before', who: s.nextRoom() });
+      s.roomNow(who);
       await s.tree(null);
       await s.opens(who);
     },
@@ -298,6 +300,15 @@ class Player {
     this.#p.card(who);
     const button = document.getElementById('card-more');
     if (more && button?.getAttribute('aria-expanded') === 'false') button.click();
+  }
+  /** Whose room was opened last, and whose is next round the ring: nobody in particular the first time. */
+  #opened: string | null = null;
+  roomNow(who: string): void {
+    this.#opened = who;
+  }
+  nextRoom(): string | undefined {
+    const rooms = this.#p.visit()?.home.rooms ?? [], k = rooms.findIndex((r) => r.who === this.#opened);
+    return k < 0 ? undefined : rooms[(k + 1) % rooms.length].who;
   }
   noCard(): void {
     this.#p.card(null);

@@ -5,6 +5,8 @@ import type { Heard } from '../shared/drawing.ts';
 import type { ItemRecord } from '../shared/item.ts';
 import type { Season } from '../shared/season.ts';
 import type { Feel } from '../shared/verbs.ts';
+import { jingleLength, playJingle } from './ceremony/jingle.ts';
+import type { Jingle } from './ceremony/jingle.ts';
 import { babble } from './babble.ts';
 import { heartNotes } from './heart-notes.ts';
 import type { Voice } from './babble.ts';
@@ -193,6 +195,13 @@ export class Sounds {
     this.#endMusic?.();
     this.#music?.quiet(Math.max(0, swaps) + 12);
     this.#endMusic = playWhirl(this.#audio!, this.#buses!.music, this.#audio!.currentTime + starts, swaps - starts);
+  }
+  /** The short music when a room in the old tree is done (ceremony/jingle.ts), from `starts` seconds from now. */
+  jingle(which: Jingle, starts = 0): void {
+    if (!this.awake) return;
+    this.#endMusic?.();
+    this.#music?.quiet(starts + jingleLength(which));
+    this.#endMusic = playJingle(this.#audio!, this.#buses!.music, this.#audio!.currentTime + Math.max(0.03, starts), which);
   }
   /** Three soft bells: something is happening somewhere. */
   call(): void {

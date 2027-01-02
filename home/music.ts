@@ -100,11 +100,12 @@ const LIFT = [[0, 4], [0.25, 3.1], [0.5, 2.2], [0.75, 1.5], [1, 1]] as const;
 /** How a swell rises and dies: along the first quarter of a circle, as [part of the time, how loud]. */
 const CURVE = [[1 / 3, 0.5], [2 / 3, 0.866], [1, 1]] as const;
 
-function playAir(audio: BaseAudioContext, out: AudioNode, when: number, swaps: number, notes: readonly Air[]): () => void {
+/** `lifts`: with the quiet beginning of the whirl made louder (LIFT). The voices alone serve the jingle of a room too (ceremony/jingle.ts). */
+export function playAir(audio: BaseAudioContext, out: AudioNode, when: number, swaps: number, notes: readonly Air[], lifts = true): () => void {
   const lift = audio.createGain(), all = audio.createGain(), room = audio.createConvolver(), wet = audio.createGain();
   all.gain.value = LEVEL;
-  lift.gain.setValueAtTime(LIFT[0][1], Math.max(0, when));
-  for (const [part, times] of LIFT.slice(1)) lift.gain.linearRampToValueAtTime(times, Math.max(0, when + part * swaps));
+  lift.gain.setValueAtTime(lifts ? LIFT[0][1] : 1, Math.max(0, when));
+  if (lifts) for (const [part, times] of LIFT.slice(1)) lift.gain.linearRampToValueAtTime(times, Math.max(0, when + part * swaps));
   lift.connect(all);
   room.normalize = false;
   room.buffer = roomOf(audio);

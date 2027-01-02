@@ -17,6 +17,7 @@ import type { How, SignName, Signs } from '../../draw/motion/signs.ts';
 import type { Sounds } from '../sounds.ts';
 import type { TreeVisit } from '../tree/visit.ts';
 import type { Beat } from '../tree/hollow/raising.ts';
+import type { Jingle } from './jingle.ts';
 import { Noises } from './noises.ts';
 
 const ACTS = 1_500_000_000; // the numbers of this page's own acts, far from the world's and the marshmallow's (toasting/play.ts)
@@ -37,6 +38,8 @@ type Deps = {
   now: () => number;
   /** In your hand just now, or still on its way: it has other things on its mind. */
   busy: (who: string) => boolean;
+  /** Which music plays when it is done (`null`: none), and whether already at the pop: a test home's address may say (page.ts). */
+  jingle: { which: Jingle | null; atPop: boolean };
 };
 /** One thing a creature does, when (as STEPS), and for how long. */
 type Cue = { at: number; who: string; do: Act['do']; takes: number; feel?: Feel; to?: string; says?: string; how?: Act['how'] };
@@ -52,6 +55,7 @@ export class RoomOpening {
   #acts = ACTS;
   #confetti = 0;
   #sawn = 0;
+  #played = false;
 
   constructor(d: Deps) {
     this.#d = d;
@@ -63,13 +67,13 @@ export class RoomOpening {
   /** Is it so quiet just now that the music rests? */
   get quiet(): boolean {
     const t = this.time;
-    return t !== null && t > STEPS.hush - 1 && t < STEPS.pop + 0.6;
+    return t !== null && t > STEPS.hush - 1 && t < STEPS.colours + 1; // until its own music has begun, which then keeps the tune down by itself
   }
 
   begin(c: CeremonyNow): void {
     this.#now = c;
     this.#beats = [];
-    [this.#cue, this.#beat, this.#confetti, this.#sawn] = [0, 0, 0, 0];
+    [this.#cue, this.#beat, this.#confetti, this.#sawn, this.#played] = [0, 0, 0, 0, false];
     this.#cues = choreography(c);
   }
 
@@ -93,6 +97,11 @@ export class RoomOpening {
     for (; this.#beat < this.#beats.length && this.#beats[this.#beat].at <= t; this.#beat++) {
       const b = this.#beats[this.#beat];
       if (t - b.at < LATE) this.#happens(b, k);
+    }
+    const { which, atPop } = d.jingle, music = atPop ? STEPS.pop + 0.12 : STEPS.colours;
+    if (!this.#played && t >= music) {
+      this.#played = true;
+      if (which && t < music + LATE && d.visit.inside) d.sounds.jingle(which);
     }
     for (; this.#cue < this.#cues.length && this.#cues[this.#cue].at <= t; this.#cue++) {
       const q = this.#cues[this.#cue], left = q.takes - (t - q.at);
