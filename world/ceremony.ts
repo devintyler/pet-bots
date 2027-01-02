@@ -41,8 +41,11 @@ export function holdBack(life: Life, c: Creature, ms: number): void {
 /**
  * It begins: everybody sets off for the place to watch from, sleepers after they have woken. Whoever is not in the tree waits
  * behind its door, so that they come in one after the other. (The view is inside by now: nobody sees them put there.)
+ *
+ * `from`: it is at that second of STEPS already, and everybody stands where they would by then. For looking at one moment
+ * without waiting for it (docs/testing.md).
  */
-export function openRoom(life: Life, c: Creature): CeremonyNow {
+export function openRoom(life: Life, c: Creature, from?: number): CeremonyNow {
   const w = life.world, rooms = w.tree!.rooms, room = rooms.findIndex((r) => r.who === c.id), starts = Math.round(w.now) + 300;
   const spots = watchSpots(room, rooms.length, w.creatures.length);
   const r: Running = { who: c.id, until: w.now + 60 * SECOND, opens: null, seats: new Map() };
@@ -73,8 +76,25 @@ export function openRoom(life: Life, c: Creature): CeremonyNow {
   }
   const builds = starts + Math.round(Math.min(GATHERS.most, last) * SECOND);
   r.opens = { who: c.id, room, starts, builds, cast: order.map((o) => ({ who: o.id, x: r.seats.get(o.id)!.at.x, z: r.seats.get(o.id)!.at.z })) };
+  if (from !== undefined) inTheMiddle(life, r, r.opens, from);
   r.until = endOf(r.opens);
   return r.opens;
+}
+
+/** Everybody is at their place, and the building began so long ago. Not while its creature walks in and up on its cushion: then just before that. */
+function inTheMiddle(life: Life, r: Running, opens: CeremonyNow, from: number): void {
+  const w = life.world, second = from > STEPS.enters && from < STEPS.chooses + 1.5 ? STEPS.enters : Math.min(Math.max(0, from), STEPS.ends - 1);
+  opens.builds = Math.round(w.now - second * SECOND);
+  opens.starts = opens.builds - GATHERS.least * SECOND;
+  for (const [id, seat] of r.seats) {
+    const o = life.creature(id)!, home = id === r.who && second > STEPS.enters;
+    const at = home ? spot(cushionAt(opens.room, w.tree!.rooms.length)) : seat.at;
+    seat.leaves = w.now;
+    Object.assign(o, { at, act: null, stance: 'stand' });
+    life.tellCreature(o);
+    // The page believes an act on the way through the door more than the news of where somebody is: so one step, there.
+    begin(life, o, { do: 'go', path: [{ ...at, z: at.z - 0.1 }, at], walk: 0.2, feel: 'happy', takes: 0.1 });
+  }
 }
 
 /**

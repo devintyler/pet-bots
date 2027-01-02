@@ -413,7 +413,7 @@ export function stage(life: Life, ask: StageAsk, draws = false): StageAnswer {
       if (!roomOf(w, c.id)) return no('it has no room in the tree');
       if (ask.name === 'ceremony-before') return { ok: true, who: c.id };
       for (const o of w.creatures) if (!asleep(o) || o.carried) free(life, o);
-      return { ok: true, who: c.id, ceremony: openRoom(life, c) };
+      return { ok: true, who: c.id, ceremony: openRoom(life, c, ask.from) };
     }
     case 'carry-out': {
       inTree(life, c);

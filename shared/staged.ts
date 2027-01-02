@@ -32,7 +32,10 @@ export const STAGED = ['shy-0', 'shy-1', 'shy-2', 'grab', 'pet-run', 'room-befor
 export type Staged = (typeof STAGED)[number];
 export const isStaged = (name: unknown): name is Staged => (STAGED as readonly unknown[]).includes(name);
 
-/** What the page asks: a part, for whom (the first creature if not said), for `heart` which one, for `toast` which ending. */
-export type StageAsk = { name: Staged; who?: string; hearts?: number; ending?: 'golden' | 'saved' | 'lost' };
+/**
+ * What the page asks: a part, for whom (the first creature if not said), for `heart` which one, for `toast` which ending, and for
+ * `ceremony` at which second of it to begin (as its STEPS count them; for scripts that look at one moment).
+ */
+export type StageAsk = { name: Staged; who?: string; hearts?: number; ending?: 'golden' | 'saved' | 'lost'; from?: number };
 /** What the world answers: who plays it, the other one if there is one, the thing it is about if there is one, and for a room's opening when it begins and who stands where. */
 export type StageAnswer = { ok: true; who: string; other?: string; thing?: string; ceremony?: CeremonyNow } | { ok: false; why: string };

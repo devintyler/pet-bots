@@ -591,9 +591,9 @@ export class WorldServer {
     if (!this.options.testHearts) return json(answer, 403, no('scenes can only be played in a test home'));
     const data = (await this.fromPage(ask, answer, 1000)) as Partial<StageAsk> | undefined;
     if (data === undefined) return;
-    if (!isStaged(data?.name) || (data.who !== undefined && typeof data.who !== 'string') || (data.hearts !== undefined && typeof data.hearts !== 'number') || (data.ending !== undefined && !['golden', 'saved', 'lost'].includes(data.ending))) return json(answer, 400, no('there is no such scene'));
+    if (!isStaged(data?.name) || (data.who !== undefined && typeof data.who !== 'string') || (data.hearts !== undefined && typeof data.hearts !== 'number') || (data.ending !== undefined && !['golden', 'saved', 'lost'].includes(data.ending)) || (data.from !== undefined && typeof data.from !== 'number')) return json(answer, 400, no('there is no such scene'));
     this.tick();
-    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts, ending: data.ending }, !!this.tailor);
+    const reply = stage(this.life, { name: data.name, who: data.who, hearts: data.hearts, ending: data.ending, from: data.from }, !!this.tailor);
     this.tellTogether(this.clock());
     this.send();
     this.save();

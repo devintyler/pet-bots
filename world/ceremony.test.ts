@@ -83,6 +83,33 @@ test('a room is opened: all come in from wherever they are, it is built only whe
   assert.equal(Math.floor(yourHearts(a)), 5, 'no hearts are taken for it');
 });
 
+test('begun in the middle, it is as if it had been played up to there: the room, who stands where, and how it ends', () => {
+  const begun = (from?: number) => {
+    const life = make(), w = life.world, a = w.creatures[0];
+    setHearts(life, a, 5);
+    Object.assign(w.creatures[1], { stance: 'sleep' });
+    assert.ok(stage(life, { name: 'ceremony-before', who: a.id }).ok);
+    const answer = stage(life, { name: 'ceremony', who: a.id, from });
+    assert.ok(answer.ok && answer.ceremony);
+    const n = answer.ceremony, to = (second: number) => { const end = n.builds + second * SECOND; while (w.now < end) advance(life, Math.min(end, w.now + 200)); };
+    return { life, n, to, looks: () => ({
+      built: roomOf(w, a.id)!.built, awake: !w.creatures.some(asleep), plans: w.creatures.filter((c) => c.plan).length,
+      stand: Object.fromEntries(w.creatures.map((c) => [c.id, whereNow(c, w.now).at])),
+    }) };
+  };
+  for (const second of [1, 12, STEPS.pop - 0.2, STEPS.pop + 0.2, 21.5, STEPS.chooses + 0.1, STEPS.party + 1, STEPS.ends - 0.5]) {
+    const played = begun(), jumped = begun(second - 0.5);
+    played.to(second);
+    jumped.to(Math.max(second, STEPS.enters < second && second < STEPS.chooses ? STEPS.chooses : 0));
+    if (second > STEPS.enters && second < STEPS.chooses) played.to(STEPS.chooses); // on its way, each a little in its own time: compared when it is there
+    const a = played.looks(), b = jumped.looks();
+    assert.deepEqual({ ...b, stand: 0 }, { ...a, stand: 0 }, `at ${second}`);
+    // Who of the watchers takes which place follows from where they come from; that is the same here. How exactly they stand: within a hand.
+    for (const [id, at] of Object.entries(a.stand)) assert.ok(Math.hypot(at.x - b.stand[id].x, at.z - b.stand[id].z) < 0.15 && at.patch === b.stand[id].patch, `${id} at ${second}`);
+    assert.deepEqual(new Set(jumped.n.cast.map((s) => s.who)), new Set(played.n.cast.map((s) => s.who)));
+  }
+});
+
 test('the way to one\'s place goes round the flames, from anywhere to anywhere', () => {
   for (const rooms of [1, 4, 12]) {
     const f = fireAt(rooms), around = (r: number, a: number) => ({ x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r });

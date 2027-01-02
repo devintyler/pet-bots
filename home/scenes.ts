@@ -325,6 +325,29 @@ class Player {
     while (this.#p.opening() !== null);
     if (line) line.style.visibility = '';
   }
+  /**
+   * For scripts that look at it: a room's opening at this second of its STEPS, without playing it through. Everybody stands there
+   * at once, and it runs from a little earlier, so that what was begun by then is under way. Gives the second it is at.
+   */
+  async roomAt(second: number, who?: string): Promise<number> {
+    this.noCard();
+    const before = await this.ask({ name: 'ceremony-before', who });
+    await this.tree(null);
+    const { ceremony } = await this.ask({ name: 'ceremony', who: before.who, from: second - 2 });
+    if (!ceremony) throw new Error('the world did not open it');
+    // Its own creature may have gone in already: that is near enough to its place here.
+    const away = () => ceremony.cast.find((s) => { const at = this.#p.where(s.who)?.middle; return !at || Math.hypot(at.x - s.x, at.z - s.z) > (s.who === ceremony.who ? 4 : 0.6); });
+    for (let tries = 0; away() && tries < 30; tries++) await wait(15); // the news of it is on its way
+    await wait(250); // and that one step is done
+    this.#p.opens(ceremony);
+    for (;;) {
+      const at = this.#p.opening();
+      if (at === null) throw new Error('it is over before that second');
+      if (at >= second && away()) throw new Error(`${away()!.who} is not at its place, so this is not what one would see`);
+      if (at >= second) return at;
+      await wait(15);
+    }
+  }
   /** Types a line on the open card and sends it, letter by letter as a person would (talking at nine hearts: home/talk.ts). */
   async type(words: string): Promise<void> {
     const form = document.getElementById('card-talk-line') as HTMLFormElement | null, input = form?.querySelector('input');
@@ -668,7 +691,7 @@ export async function sceneButton(p: Parts): Promise<void> {
     play: (title: string) => { const scene = SCENES.find((x) => x.title.startsWith(title)); return scene ? play(scene) : Promise.reject(new Error('no such scene')); },
     on: (id: string) => { try { return player.on(id); } catch { return null; } },
     at: (id: string) => { const w = p.where(id); return w && { x: w.middle.x, y: w.middle.y, z: w.middle.z }; }, // in the world, not on the screen
-    ask: (a: StageAsk) => player.ask(a), glade: (who: string) => player.glade(who), fling: (thing: string, who: string) => player.fling(thing, who), tree: () => player.tree(null),
+    ask: (a: StageAsk) => player.ask(a), glade: (who: string) => player.glade(who), fling: (thing: string, who: string) => player.fling(thing, who), tree: () => player.tree(null), roomAt: (second: number, who?: string) => player.roomAt(second, who),
     get busy() { return busy; },
   };
 }
