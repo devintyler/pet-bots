@@ -7,7 +7,8 @@ their work, merge, and keep the game running. Do not build large things yourself
 ## Now (2027-01-01, late) — read this first
 - The real game has all of the new interface and the room ceremony (`notes/room-ceremony.md`), with `--paid rooms`.
   Backup before the ceremony: `data/copies/replaced-before-ceremony.sqlite`. The owner watched the first real one and is content. Open: B65, I81.
-- One builder agent at work: `fix-gift-words` (I81, B65). Next feature, being talked through: `notes/talking.md`.
+- I81 and B65 are in the test home (`fix-gift-words`), not shipped; one real one-colour call waits for the owner's go
+  (`node mind/tools/trial-room.ts --one --paid`). Next feature, being talked through: `notes/talking.md`.
   Test home: unit `pets-hearts-test`, port 8840, from the `hearts-tree` worktree (transient:
   after `stop` start it again with `systemd-run`, options as in its last journal entry).
 - The owner still has rows to try on the "Pet bots try-it list" page (ticked rows move to "Completed").
